@@ -1447,6 +1447,26 @@ describe('Small store modules', () => {
       expect(store.getters.conceptFolders).toEqual([])
       expect(store.getters.linkedConcepts).toEqual([])
     })
+
+    test('RESET_ALL forgets the selection', async () => {
+      const store = await buildLoadedStore()
+      select(store, ['concept-1'])
+
+      store.commit(RESET_ALL)
+
+      expect(store.getters.selectedConcepts.size).toBe(0)
+    })
+
+    test('RESET_ALL forgets a concept edited before any load', async () => {
+      const store = await buildConceptStore()
+      client.pput.mockResolvedValueOnce({ id: 'concept-1' })
+      await store.dispatch('editConcept', { id: 'concept-1' })
+
+      store.commit(RESET_ALL)
+
+      expect(store.getters.concepts).toEqual([])
+      expect(store.getters.conceptMap.size).toBe(0)
+    })
   })
 
   describe('task statuses', () => {
@@ -1912,6 +1932,15 @@ describe('Small store modules', () => {
 
         expect(store.getters.getTaskStatusForCurrentUser('other')).toEqual([])
       })
+    })
+
+    test('RESET_ALL empties the list and the map', async () => {
+      const store = await buildLoadedStore()
+
+      store.commit(RESET_ALL)
+
+      expect(allNames(store)).toEqual([])
+      expect(store.getters.taskStatusMap.size).toBe(0)
     })
   })
 })

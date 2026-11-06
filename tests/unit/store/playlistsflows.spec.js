@@ -1480,6 +1480,40 @@ describe('Playlists flows', () => {
     })
   })
 
+  describe('end of a session', () => {
+    test('forgets the lists and the opened playlist', async () => {
+      const store = await buildStore()
+      listPlaylists(store, [{ id: 'playlist-1' }])
+      await openPlaylist(store, [
+        buildEntry('shot-1', 'anim-1', { 'task-type-1': [file('anim-1', 1)] })
+      ])
+
+      store.commit('RESET_ALL')
+
+      expect(store.getters.playlists).toEqual([])
+      expect(store.getters.playlistMap.size).toBe(0)
+      expect(store.getters.previewFileMap.size).toBe(0)
+      expect(store.getters.playlistEntryMap.size).toBe(0)
+      expect(store.state.playlists.previewFileEntityMap.size).toBe(0)
+    })
+
+    // Both maps were swapped for new ones during the session: the reset must
+    // not bring back the first ones with what they held.
+    test('forgets the maps replaced during the session', async () => {
+      const store = await buildStore()
+      client.ppost.mockResolvedValueOnce({ id: 'playlist-1' })
+      await store.dispatch('newPlaylist', {})
+      await openPlaylist(store, [buildEntry('shot-1', 'anim-1')])
+      listPlaylists(store, [])
+      store.commit('SET_PLAYLIST_ENTRY_MAP', {})
+
+      store.commit('RESET_ALL')
+
+      expect(store.getters.playlistMap.size).toBe(0)
+      expect(store.getters.playlistEntryMap.size).toBe(0)
+    })
+  })
+
   describe('entries of a temporary playlist', () => {
     test('the entry map follows the playlist built by the modal', async () => {
       const store = await buildStore()

@@ -82,7 +82,7 @@ const helpers = {
   }
 }
 
-const initialState = {
+const initialState = () => ({
   playlists: [],
   // The list the playlists make once loaded, see getPlaylistListKey.
   playlistListKey: null,
@@ -90,9 +90,9 @@ const initialState = {
   previewFileMap: new Map(),
   previewFileEntityMap: new Map(),
   playlistEntryMap: new Map()
-}
+})
 
-const state = { ...initialState }
+const state = initialState()
 
 const getters = {
   playlists: state => state.playlists,
@@ -833,8 +833,7 @@ const mutations = {
   },
 
   [RESET_ALL](state) {
-    state.playlistEntryMap.clear()
-    Object.assign(state, { ...initialState })
+    Object.assign(state, initialState())
   }
 }
 

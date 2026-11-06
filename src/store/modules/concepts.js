@@ -42,7 +42,9 @@ const helpers = {
   }
 }
 
-const initialState = {
+// A factory, not a literal: the mutations fill the list and the maps in place,
+// and RESET_ALL must not hand the same ones back.
+const initialState = () => ({
   concepts: [],
   conceptFolders: [],
   conceptMap: new Map(),
@@ -50,11 +52,9 @@ const initialState = {
   conceptSearchQueries: [],
   linkedConcepts: [],
   selectedConcepts: new Map()
-}
+})
 
-const state = {
-  ...initialState
-}
+const state = initialState()
 
 const getters = {
   concepts: state => state.concepts,
@@ -342,7 +342,7 @@ const mutations = {
   },
 
   [RESET_ALL](state) {
-    Object.assign(state, { ...initialState })
+    Object.assign(state, initialState())
   }
 }
 
