@@ -739,9 +739,12 @@ const mutations = {
     if (playlist) {
       playlist.shots.forEach(entity => {
         if (entity.preview_files[taskTypeId]) {
-          const previewFile = helpers.getEntityPreviewFile(
-            entity,
-            entity.preview_files[taskTypeId]
+          // The preview an entry holds stays free for that entry: on the
+          // latest one, it must not step back a revision.
+          const previewFile = entity.preview_files[taskTypeId].find(
+            file =>
+              file.id === entity.preview_file_id ||
+              !state.playlistEntryMap.has(`${entity.id}-${file.id}`)
           )
           if (previewFile) {
             state.playlistEntryMap.delete(

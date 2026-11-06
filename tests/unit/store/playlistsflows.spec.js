@@ -1035,6 +1035,37 @@ describe('Playlists flows', () => {
       expect(entryKeys(store)).toEqual(['shot-1-anim-1', 'shot-1-comp-1'])
     })
 
+    // Aligning a mixed playlist on one type goes through the same modal: the
+    // entries already on that type must not step back a revision.
+    test('keeps an entry on the latest preview of the type', async () => {
+      const store = await buildStore()
+      const playlist = await openPlaylist(store, [
+        buildEntry('shot-1', 'comp-1', buildPreviewFiles()),
+        buildEntry('shot-2', 'anim-2', buildPreviewFiles())
+      ])
+
+      await changeType(store, playlist, 'task-type-anim')
+
+      expect(savedEntries()).toEqual([
+        { entity_id: 'shot-1', preview_file_id: 'anim-2' },
+        { entity_id: 'shot-2', preview_file_id: 'anim-2' }
+      ])
+      expect(entryKeys(store)).toEqual(['shot-1-anim-2', 'shot-2-anim-2'])
+    })
+
+    test('keeps two entries of an entity on their revisions', async () => {
+      const store = await buildStore()
+      const playlist = await openPlaylist(store, [
+        buildEntry('shot-1', 'anim-2', buildPreviewFiles()),
+        buildEntry('shot-1', 'anim-1', buildPreviewFiles())
+      ])
+
+      await changeType(store, playlist, 'task-type-anim')
+
+      expect(previewIds(playlist)).toEqual(['anim-2', 'anim-1'])
+      expect(entryKeys(store)).toEqual(['shot-1-anim-1', 'shot-1-anim-2'])
+    })
+
     test.each(['CHANGE_PLAYLIST_TYPE', 'UPDATE_PLAYLIST_TO_LATEST_VERSION'])(
       '%s ignores a missing playlist',
       async mutation => {
