@@ -1049,6 +1049,7 @@ describe('Comments for clients', () => {
       '/api/data/comments/comment-1',
       { for_client: false }
     )
+    expect(getComment('comment-1').for_client).toBe(false)
   })
 
   describe('BLANK_COMMENT_CONTENT', () => {

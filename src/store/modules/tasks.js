@@ -2174,6 +2174,7 @@ const mutations = {
       // renders with a broken avatar until the page is reloaded.
       helpers.enrichCommentAuthors(comment)
       localComment.replies = comment.replies
+      localComment.for_client = comment.for_client
     }
   },
 
