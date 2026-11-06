@@ -70,8 +70,11 @@ jobs:
           key: vitest-${{ env.VITEST_CACHE_VERSION }}-${{ runner.os }}-node${{ matrix.node }}-${{ hashFiles('package-lock.json', 'vite.config.js') }}-${{ github.sha }}
           restore-keys: |
             vitest-${{ env.VITEST_CACHE_VERSION }}-${{ runner.os }}-node${{ matrix.node }}-${{ hashFiles('package-lock.json', 'vite.config.js') }}-
+      # The coverage slows a run by about a third: one job is enough, and not
+      # Node 22, often the slowest. This job fails under the floors of
+      # vite.config.js.
       - name: Run tests
-        run: npm run test:unit
+        run: npm run ${{ matrix.node == 'current' && 'test:coverage' || 'test:unit' }}
 
   lint:
     name: Lint
