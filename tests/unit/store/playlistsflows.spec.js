@@ -230,6 +230,28 @@ describe('Playlists flows', () => {
       expect(playlistMap.get('playlist-3').entities).toEqual([{ id: 'shot-1' }])
     })
 
+    // Zou pages by offset: a playlist created or moved up during the scroll
+    // pushes the last row of a page into the next one.
+    test('lists once a playlist the next page repeats', async () => {
+      const store = await buildStore()
+      listPlaylists(store, [{ id: 'playlist-1' }, { id: 'playlist-2' }])
+      client.pget.mockResolvedValueOnce([
+        { id: 'playlist-2' },
+        { id: 'playlist-3' }
+      ])
+
+      const page = await store.dispatch('loadMorePlaylists', { page: 2 })
+
+      expect(page).toHaveLength(2)
+      expect(ids(store.getters.playlists)).toEqual([
+        'playlist-1',
+        'playlist-2',
+        'playlist-3'
+      ])
+      store.commit('EDIT_PLAYLIST_END', { id: 'playlist-2', name: 'Weeklies' })
+      expect(store.getters.playlists[1].name).toBe('Weeklies')
+    })
+
     test('asks no further page of an empty list', async () => {
       const store = await buildStore()
 

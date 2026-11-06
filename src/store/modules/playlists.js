@@ -812,8 +812,13 @@ const mutations = {
   },
 
   [ADD_PLAYLISTS](state, playlists) {
-    state.playlists = state.playlists.concat(playlists)
-    playlists.forEach(playlist => {
+    // Zou pages by offset: a playlist created or moved up during the scroll
+    // pushes the last row of a page into the next one.
+    const newPlaylists = playlists.filter(
+      playlist => !state.playlistMap.has(playlist.id)
+    )
+    state.playlists = state.playlists.concat(newPlaylists)
+    newPlaylists.forEach(playlist => {
       if (!playlist.entities) playlist.entities = []
       state.playlistMap.set(playlist.id, playlist)
     })
