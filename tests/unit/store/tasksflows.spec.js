@@ -600,7 +600,8 @@ describe('Editing a comment', () => {
       text: 'Reworded',
       task_status_id: WFA,
       task_status: { short_name: 'wfa' },
-      checklist: [{ text: 'Check the lights', checked: true }]
+      checklist: [{ text: 'Check the lights', checked: true }],
+      links: ['https://example.com/take']
     })
     expect(getComment('comment-2').text).toBe('Other')
   })

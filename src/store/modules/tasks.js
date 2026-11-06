@@ -1738,7 +1738,8 @@ const mutations = {
       task_status: taskStatusStore.cache.taskStatusMap.get(
         comment.task_status_id
       ),
-      checklist: comment.checklist || []
+      checklist: comment.checklist || [],
+      links: comment.links
     })
   },
 
