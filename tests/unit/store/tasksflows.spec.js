@@ -2290,7 +2290,9 @@ describe('Thin task members', () => {
 
   test.each([
     [{ taskStatusId: WFA }, { task_status_id: WFA, nb_assets_ready: 2 }],
-    [{ nbAssetsReady: 3 }, { nb_assets_ready: 3, task_status_id: TODO }]
+    [{ nbAssetsReady: 3 }, { nb_assets_ready: 3, task_status_id: TODO }],
+    // The ready assets went back to zero.
+    [{ nbAssetsReady: 0 }, { nb_assets_ready: 0, task_status_id: TODO }]
   ])('UPDATE_TASK changes %j only', (change, expected) => {
     const task = buildTask('task-1', { nb_assets_ready: 2, updated_at: NOV_1 })
 

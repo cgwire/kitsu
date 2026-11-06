@@ -2015,7 +2015,7 @@ const mutations = {
   },
 
   [UPDATE_TASK](state, { task, nbAssetsReady, taskStatusId }) {
-    if (nbAssetsReady) task.nb_assets_ready = nbAssetsReady
+    if (nbAssetsReady !== undefined) task.nb_assets_ready = nbAssetsReady
     if (taskStatusId) task.task_status_id = taskStatusId
   },
 
