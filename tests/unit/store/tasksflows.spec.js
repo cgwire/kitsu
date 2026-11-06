@@ -1956,6 +1956,16 @@ describe('Assignations', () => {
     expect(getTask('task-2').assignees).toEqual(['person-1'])
   })
 
+  // Zou skips the tasks the user may not clear and answers the others.
+  test('unassignSelectedTasks keeps the assignees of the tasks Zou left out', async () => {
+    client.pput.mockResolvedValue(['task-1'])
+
+    await store.dispatch('unassignSelectedTasks')
+
+    expect(getTask('task-1').assignees).toEqual([])
+    expect(getTask('task-2').assignees).toEqual(['person-1'])
+  })
+
   test('unassignPersonFromTask clears that person only', async () => {
     const task = getTask('task-1')
     task.assignees = ['person-1', 'person-2']

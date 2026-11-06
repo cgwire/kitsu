@@ -1353,7 +1353,12 @@ const actions = {
       commit(UNASSIGN_TASKS, [taskId])
     )
     return tasksApi.unassignTasks(selectedTaskIds).then(
-      () => edits.keep(),
+      clearedTaskIds => {
+        // Zou answers with the tasks it cleared, and skips a refused one.
+        const cleared = new Set(clearedTaskIds)
+        edits.keep(selectedTaskIds.filter(taskId => cleared.has(taskId)))
+        edits.undo(selectedTaskIds.filter(taskId => !cleared.has(taskId)))
+      },
       err => {
         edits.undo()
         reloadAfterFailure(context, selectedTaskIds)
