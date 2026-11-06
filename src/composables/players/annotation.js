@@ -858,7 +858,6 @@ export const useAnnotation = ({
       // flow — studio users can scale and rotate shapes.
       shape = await buildReadOnlyShape(annotation, obj, canvas)
       if (shape) {
-        shape.set('id', obj.id)
         shape.set('canvasWidth', canvasWidth)
         shape.set('canvasHeight', canvasHeight)
         shape.set('selectable', !isReadOnly.value)

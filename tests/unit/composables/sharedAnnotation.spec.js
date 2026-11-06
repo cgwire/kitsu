@@ -799,6 +799,25 @@ describe('useSharedAnnotationCanvas', () => {
       expect(annotation.hasChanges()).toBe(false)
     })
 
+    it.each(['rectangle', 'circle', 'arrow'])(
+      'takes an undone %s out of the diff',
+      async tool => {
+        const canvas = openDrawingCanvas()
+        drawStroke(canvas)
+        const [stroke] = canvas.getObjects()
+        drawShape(canvas, tool, [
+          [100, 80],
+          [160, 110]
+        ])
+        await rerender(canvas)
+
+        annotation.undo()
+
+        expect(canvas.getObjects().map(({ id }) => id)).toEqual([stroke.id])
+        expect(diffIds()).toEqual([stroke.id])
+      }
+    )
+
     it('still clears a stroke', async () => {
       const canvas = openDrawingCanvas()
       drawStroke(canvas)
