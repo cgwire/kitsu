@@ -876,6 +876,22 @@ describe('Small store modules', () => {
         expect(store.getters.notificationCount).toBe(count)
       })
 
+      test('stops the counter at zero, so the next notification still shows', async () => {
+        const store = await buildLoadedStore(0)
+        client.pput.mockResolvedValueOnce({})
+
+        await store.dispatch(
+          'toggleNotificationReadStatus',
+          getNotification(store, 'n2')
+        )
+
+        expect(store.getters.notificationCount).toBe(0)
+
+        store.dispatch('incrementNotificationCounter')
+
+        expect(store.getters.isNewNotification).toBe(true)
+      })
+
       test('restores the entry and the counter when the server refuses', async () => {
         const store = await buildLoadedStore()
         const error = new Error('Server error')
@@ -889,6 +905,64 @@ describe('Small store modules', () => {
         ).rejects.toBe(error)
 
         expect(getNotification(store, 'n2').read).toBe(false)
+        expect(store.getters.notificationCount).toBe(2)
+      })
+
+      test('gives back a counter stopped at zero when the server refuses', async () => {
+        const store = await buildLoadedStore(0)
+        const error = new Error('Server error')
+        client.pput.mockRejectedValueOnce(error)
+
+        await expect(
+          store.dispatch(
+            'toggleNotificationReadStatus',
+            getNotification(store, 'n2')
+          )
+        ).rejects.toBe(error)
+
+        expect(getNotification(store, 'n2').read).toBe(false)
+        expect(store.getters.notificationCount).toBe(0)
+      })
+
+      test('keeps a counter stopped at zero when the entry was deleted on the server', async () => {
+        const store = await buildLoadedStore(0)
+        // Imported after the reset of the modules, to mark the failure in the
+        // same lib/errors as the store.
+        const { buildRefusal } = await import('../fixtures/refusal')
+        client.pput.mockRejectedValueOnce(buildRefusal(404))
+
+        await store.dispatch(
+          'toggleNotificationReadStatus',
+          getNotification(store, 'n2')
+        )
+
+        expect(getNotification(store, 'n2')).toBeUndefined()
+        expect(store.getters.notificationCount).toBe(0)
+      })
+
+      test('keeps the toggle of another tab during a refused one', async () => {
+        const store = await buildLoadedStore(3)
+        const error = new Error('Server error')
+        let refuse
+        client.pput.mockReturnValueOnce(
+          new Promise((resolve, reject) => {
+            refuse = reject
+          })
+        )
+
+        const toggling = store.dispatch(
+          'toggleNotificationReadStatus',
+          getNotification(store, 'n2')
+        )
+        store.dispatch(
+          'toggleNotificationReadStatusLocal',
+          getNotification(store, 'n3')
+        )
+        refuse(error)
+
+        await expect(toggling).rejects.toBe(error)
+        expect(getNotification(store, 'n2').read).toBe(false)
+        expect(getNotification(store, 'n3').read).toBe(true)
         expect(store.getters.notificationCount).toBe(2)
       })
 

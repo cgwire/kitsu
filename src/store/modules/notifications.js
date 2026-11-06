@@ -124,13 +124,18 @@ const actions = {
     return true
   },
 
-  toggleNotificationReadStatus({ commit }, notification) {
+  toggleNotificationReadStatus({ commit, state }, notification) {
+    const countBefore = state.notificationCount
     commit(TOGGLE_NOTIFICATION_READ_STATUS, notification)
+    // 0 when the counter stopped at zero, which toggling again cannot tell.
+    const change = state.notificationCount - countBefore
     return notificationsApi
       .updateNotificationReadStatus(notification.id, notification.read)
       .catch(err => {
-        // The mutation toggles: re-committing restores the previous state.
+        // Take back this change only: other tabs may have moved the counter.
+        const count = state.notificationCount
         commit(TOGGLE_NOTIFICATION_READ_STATUS, notification)
+        commit(SET_NOTIFICATION_COUNT, Math.max(count - change, 0))
         // Zou deleted it with its comment or its reply, and no event names it.
         if (isNotFound(err)) {
           commit(REMOVE_NOTIFICATION, notification.id)
@@ -229,8 +234,9 @@ const mutations = {
 
   [TOGGLE_NOTIFICATION_READ_STATUS](state, notification) {
     notification.read = !notification.read
+    // The notifications page lists a new entry without counting it.
     state.notificationCount = notification.read
-      ? state.notificationCount - 1
+      ? Math.max(state.notificationCount - 1, 0)
       : state.notificationCount + 1
   },
 
