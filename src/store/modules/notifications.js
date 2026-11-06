@@ -101,11 +101,20 @@ const actions = {
     commit(RESET_NOTIFICATION_COUNTER)
   },
 
-  markAllNotificationsAsRead({ commit, dispatch }) {
+  markAllNotificationsAsRead({ commit, state }) {
+    const { notificationCount } = state
+    const unread = state.notifications.filter(({ read }) => !read)
     commit(MARK_ALL_NOTIFICATIONS_AS_READ)
     return notificationsApi.markAllNotificationsAsRead().catch(err => {
-      // No cheap rollback for a bulk toggle: resync from the server.
-      dispatch('loadNotifications')
+      // What live events counted during the request, read before the toggles
+      // move the counter.
+      const countedSince = state.notificationCount
+      unread
+        .filter(({ read }) => read)
+        .forEach(notification => {
+          commit(TOGGLE_NOTIFICATION_READ_STATUS, notification)
+        })
+      commit(SET_NOTIFICATION_COUNT, notificationCount + countedSince)
       throw err
     })
   },

@@ -806,6 +806,44 @@ describe('Small store modules', () => {
         expect(store.getters.notificationCount).toBe(0)
       })
 
+      test('keeps the list and gives back its unread entries and the counter when the server refuses to mark all as read', async () => {
+        // The counter covers unread entries past the loaded page too.
+        const store = await buildLoadedStore(5)
+        const error = new Error('Server error')
+        client.ppost.mockRejectedValueOnce(error)
+
+        await expect(store.dispatch('markAllNotificationsAsRead')).rejects.toBe(
+          error
+        )
+
+        expect(client.pget).not.toHaveBeenCalled()
+        expect(ids(store.getters.notifications)).toEqual(['n1', 'n2', 'n3'])
+        expect(store.getters.notifications.map(({ read }) => read)).toEqual([
+          true,
+          false,
+          false
+        ])
+        expect(store.getters.notificationCount).toBe(5)
+      })
+
+      test('keeps a notification counted during a refused mark all', async () => {
+        const store = await buildLoadedStore(5)
+        const error = new Error('Server error')
+        let refuse
+        client.ppost.mockReturnValueOnce(
+          new Promise((resolve, reject) => {
+            refuse = reject
+          })
+        )
+
+        const marking = store.dispatch('markAllNotificationsAsRead')
+        store.dispatch('incrementNotificationCounter')
+        refuse(error)
+
+        await expect(marking).rejects.toBe(error)
+        expect(store.getters.notificationCount).toBe(6)
+      })
+
       test('applies the mark all event of another tab without a request', async () => {
         const store = await buildLoadedStore()
 
