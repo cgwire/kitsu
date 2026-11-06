@@ -21,6 +21,8 @@ import client from '@/store/api/client'
 import {
   DATA_LOADING_START,
   DATA_LOADING_END,
+  SET_ORGANISATION,
+  USER_LOGIN,
   USER_LOGIN_FAIL,
   USER_LOGOUT
 } from '@/store/mutation-types.js'
@@ -65,6 +67,46 @@ describe('auth', () => {
       await expect(auth.isServerLoggedIn()).resolves.toBeUndefined()
       expect(store.commit.mock.calls).toEqual([[USER_LOGIN_FAIL]])
     })
+
+    describe('with an answer', () => {
+      const user = { id: 'user-1' }
+      const answerOk = body =>
+        superagent.get.mockReturnValue({
+          timeout: vi.fn().mockResolvedValue({ body })
+        })
+
+      test('ends the session on an empty answer', async () => {
+        answerOk(null)
+
+        await auth.isServerLoggedIn()
+
+        expect(store.commit.mock.calls).toEqual([[USER_LOGIN_FAIL]])
+      })
+
+      test('sets the organisation, then the user', async () => {
+        const organisation = { id: 'organisation-1', name: 'Studio' }
+        answerOk({ user, organisation })
+
+        await auth.isServerLoggedIn()
+
+        expect(superagent.get).toHaveBeenCalledWith('/api/auth/authenticated')
+        expect(store.commit.mock.calls).toEqual([
+          [SET_ORGANISATION, organisation],
+          [USER_LOGIN, user]
+        ])
+      })
+
+      test('falls back on an empty organisation', async () => {
+        answerOk({ user })
+
+        await auth.isServerLoggedIn()
+
+        expect(store.commit.mock.calls).toEqual([
+          [SET_ORGANISATION, {}],
+          [USER_LOGIN, user]
+        ])
+      })
+    })
   })
 
   describe('requireAuth', () => {
@@ -83,6 +125,54 @@ describe('auth', () => {
         [DATA_LOADING_START],
         [DATA_LOADING_END]
       ])
+    })
+
+    describe('with a server that answers', () => {
+      const setSession = (user, isAuthenticated) => {
+        store.state.user.user = user
+        store.state.user.isAuthenticated = isAuthenticated
+      }
+
+      afterEach(() => {
+        setSession(null, false)
+      })
+
+      test('lets a known user through without asking the server', async () => {
+        setSession({ id: 'user-1' }, true)
+        const isServerLoggedIn = vi.spyOn(auth, 'isServerLoggedIn')
+
+        const result = await auth.requireAuth({ fullPath: '/target' }, {})
+
+        expect(result).toBeUndefined()
+        expect(isServerLoggedIn).not.toHaveBeenCalled()
+        expect(store.commit.mock.calls).toEqual([[DATA_LOADING_START]])
+      })
+
+      test('lets a user through once the server recognizes them', async () => {
+        vi.spyOn(auth, 'isServerLoggedIn').mockImplementation(async () => {
+          setSession({ id: 'user-1' }, true)
+        })
+
+        const result = await auth.requireAuth({ fullPath: '/target' }, {})
+
+        expect(result).toBeUndefined()
+        expect(store.commit.mock.calls).toEqual([[DATA_LOADING_START]])
+      })
+
+      test('sends a visitor to the login page, then back to the path', async () => {
+        vi.spyOn(auth, 'isServerLoggedIn').mockResolvedValue()
+
+        const result = await auth.requireAuth({ fullPath: '/target' }, {})
+
+        expect(result).toEqual({
+          name: 'login',
+          query: { redirect: '/target' }
+        })
+        expect(store.commit.mock.calls).toEqual([
+          [DATA_LOADING_START],
+          [DATA_LOADING_END]
+        ])
+      })
     })
   })
 
@@ -127,6 +217,13 @@ describe('auth', () => {
   })
 
   describe('logIn', () => {
+    const credentials = { email: 'jane@studio.com', password: 'secret' }
+    const user = { id: 'user-1' }
+
+    const answerWith = body =>
+      superagent.post.mockReturnValue({
+        send: () => Promise.resolve({ body })
+      })
     const failWith = fields => {
       const error = Object.assign(new Error('failed'), fields)
       superagent.post.mockReturnValue({ send: () => Promise.reject(error) })
@@ -195,6 +292,86 @@ describe('auth', () => {
         server_error: true
       })
     })
+
+    test('posts the credentials and returns the user', async () => {
+      const send = vi.fn().mockResolvedValue({ body: { login: true, user } })
+      superagent.post.mockReturnValue({ send })
+
+      await expect(auth.logIn(credentials)).resolves.toBe(user)
+
+      expect(superagent.post).toHaveBeenCalledWith('/api/auth/login')
+      expect(send).toHaveBeenCalledWith(credentials)
+      expect(store.commit.mock.calls).toEqual([
+        [USER_LOGIN, user],
+        [DATA_LOADING_START]
+      ])
+    })
+
+    test('fails when the server answers without a login', async () => {
+      answerWith({ login: false })
+
+      await expect(auth.logIn(credentials)).rejects.toThrow('Login failed')
+
+      expect(store.commit.mock.calls).toEqual([[USER_LOGIN_FAIL]])
+    })
+
+    test('stops short of loading the app when a second factor is required', async () => {
+      answerWith({
+        login: true,
+        user,
+        two_factor_authentication_required: true
+      })
+
+      const error = await auth.logIn(credentials).catch(err => err)
+
+      expect(error.two_factor_authentication_required).toBe(true)
+      expect(store.commit.mock.calls).toEqual([[USER_LOGIN, user]])
+    })
+
+    // The login page picks its message from these fields of the error.
+    test.each([
+      [
+        'a default password to change',
+        400,
+        { default_password: true, token: 'token-1' }
+      ],
+      ['too many attempts', 400, { too_many_failed_login_attemps: true }],
+      ['a wrong one-time password', 400, { wrong_OTP: true }],
+      [
+        'a missing one-time password',
+        400,
+        {
+          missing_OTP: true,
+          preferred_two_factor_authentication: 'totp',
+          two_factor_authentication_enabled: ['recovery_code', 'totp', 'fido']
+        }
+      ],
+      ['a disabled account', 401, { unactive: true }]
+    ])('tells the page about %s', async (_, status, fields) => {
+      const error = failWith({
+        status,
+        response: { body: { login: false, ...fields } }
+      })
+
+      await expect(auth.logIn(credentials)).rejects.toBe(error)
+
+      expect(error).toMatchObject(fields)
+      expect(error.server_error).toBeUndefined()
+      expect(store.commit.mock.calls).toEqual([])
+    })
+
+    test('adds no reason to a refusal that gives none', async () => {
+      const error = failWith({
+        status: 400,
+        response: {
+          body: { login: false, message: 'Wrong email or password.' }
+        }
+      })
+
+      await expect(auth.logIn(credentials)).rejects.toBe(error)
+
+      expect(Object.keys(error)).toEqual(['status', 'response'])
+    })
   })
 
   describe('logout', () => {
@@ -233,6 +410,21 @@ describe('auth', () => {
 
       expect(store.commit.mock.calls).toEqual([[USER_LOGOUT]])
       expect(messages).toEqual(['logout'])
+    })
+
+    // Safari has it from 15.4 only, above the browser floor (Safari 14).
+    test('ends the session in a browser without BroadcastChannel', async () => {
+      vi.stubGlobal('window', {})
+      vi.resetModules()
+      const { default: freshAuth } = await import('@/lib/auth')
+      const { default: freshStore } = await import('@/store')
+      const { default: freshSuperagent } = await import('superagent')
+      freshSuperagent.get.mockResolvedValue({})
+
+      await freshAuth.logout()
+
+      expect(freshStore.commit.mock.calls).toEqual([[USER_LOGOUT]])
+      expect(messages).toEqual([])
     })
   })
 
