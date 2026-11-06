@@ -1053,6 +1053,26 @@ describe('Playlists flows', () => {
       expect(entryKeys(store)).toEqual(['shot-1-anim-2', 'shot-2-anim-2'])
     })
 
+    // A revision of several files keeps the others in its previews, and the
+    // strip is rebuilt from the entries once the change is saved.
+    test('takes the other files of the new revision', async () => {
+      const store = await buildStore()
+      const page = file('comp-2-page-2', 2)
+      const playlist = await openPlaylist(store, [
+        {
+          ...buildEntry('shot-1', 'anim-1', {
+            'task-type-anim': [file('anim-1', 1)],
+            'task-type-comp': [file('comp-2', 2, { previews: [page] })]
+          }),
+          preview_file_previews: [file('anim-1-page-2', 1)]
+        }
+      ])
+
+      await changeType(store, playlist, 'task-type-comp')
+
+      expect(playlist.shots[0].preview_file_previews).toEqual([page])
+    })
+
     test('keeps two entries of an entity on their revisions', async () => {
       const store = await buildStore()
       const playlist = await openPlaylist(store, [
@@ -1116,6 +1136,26 @@ describe('Playlists flows', () => {
         { entity_id: 'shot-2', preview_file_id: 'comp-9' }
       ])
       expect(entryKeys(store)).toEqual(['shot-1-anim-3', 'shot-2-comp-9'])
+    })
+
+    test('takes the other files of the latest revision', async () => {
+      const store = await buildStore()
+      const page = file('anim-1-page-2', 1)
+      const playlist = await openPlaylist(store, [
+        {
+          ...buildEntry('shot-1', 'anim-1', {
+            'task-type-anim': [
+              file('anim-2', 2),
+              file('anim-1', 1, { previews: [page] })
+            ]
+          }),
+          preview_file_previews: [page]
+        }
+      ])
+
+      await updateToLatest(store, playlist)
+
+      expect(playlist.shots[0].preview_file_previews).toEqual([])
     })
 
     test('leaves the entries already up to date', async () => {
