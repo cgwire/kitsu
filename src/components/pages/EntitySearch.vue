@@ -197,8 +197,8 @@
 /*
  * Page to allow wide search on every entities stored in the open projects.
  */
+import { SearchIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
-import { SearchIcon } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'

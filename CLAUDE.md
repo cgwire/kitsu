@@ -130,7 +130,7 @@ Underline every section title with a dashed line padded to the 80-column limit:
 
 Within `<script setup>`, sort imports **alphabetically by source path** within each of these blocks (separate blocks with a blank line):
 
-1. Third-party packages, alphabetical by package name (`@unhead/vue`, `lucide-vue-next`, `moment`, `vue`, `vue-i18n`, `vue-router`, `vuex`, …).
+1. Third-party packages, alphabetical by package name (`@lucide/vue`, `@unhead/vue`, `moment`, `vue`, `vue-i18n`, `vue-router`, `vuex`, …).
 2. Project libs and composables (`@/composables/...`, `@/lib/...`, `@/store/...`).
 3. Vue components (`@/components/...`), alphabetical by path; named imports alphabetical too.
 

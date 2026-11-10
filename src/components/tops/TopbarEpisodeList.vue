@@ -71,7 +71,7 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { ChevronDownIcon } from 'lucide-vue-next'
+import { ChevronDownIcon } from '@lucide/vue'
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'

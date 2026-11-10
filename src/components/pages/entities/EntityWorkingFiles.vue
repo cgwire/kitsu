@@ -72,7 +72,7 @@
 </template>
 
 <script setup>
-import { FolderIcon } from 'lucide-vue-next'
+import { FolderIcon } from '@lucide/vue'
 import { firstBy } from 'thenby'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useStore } from 'vuex'

@@ -69,7 +69,7 @@
 
 <script setup>
 // Imports
-import { XIcon } from 'lucide-vue-next'
+import { XIcon } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'

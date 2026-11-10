@@ -9,9 +9,9 @@
 </template>
 
 <script setup>
+import * as icons from '@lucide/vue'
 import { computed } from 'vue'
 import stringHelpers from '@/lib/string'
-import * as icons from 'lucide-vue-next'
 
 const props = defineProps({
   name: {

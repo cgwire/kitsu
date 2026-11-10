@@ -76,8 +76,8 @@
 </template>
 
 <script setup>
+import { MailIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
-import { MailIcon } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'

@@ -135,7 +135,7 @@ import {
   TriangleIcon,
   XIcon,
   ZoomInIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 
 import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
 

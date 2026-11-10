@@ -36,8 +36,8 @@
 </template>
 
 <script setup>
+import { CheckIcon, XIcon } from '@lucide/vue'
 import { ref, watch } from 'vue'
-import { CheckIcon, XIcon } from 'lucide-vue-next'
 
 const props = defineProps({
   label: {

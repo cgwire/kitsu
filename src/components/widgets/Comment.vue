@@ -575,6 +575,14 @@
 
 <script setup>
 import {
+  ChevronDownIcon,
+  CopyIcon,
+  DownloadIcon,
+  LinkIcon,
+  PaperclipIcon,
+  ThumbsUpIcon
+} from '@lucide/vue'
+import {
   computed,
   nextTick,
   onBeforeUnmount,
@@ -587,14 +595,6 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 import AtTa from 'vue-at/dist/vue-at-textarea'
 import moment from 'moment'
-import {
-  ChevronDownIcon,
-  CopyIcon,
-  DownloadIcon,
-  LinkIcon,
-  PaperclipIcon,
-  ThumbsUpIcon
-} from 'lucide-vue-next'
 
 import { isClientThread } from '@/lib/comments'
 import files from '@/lib/files'

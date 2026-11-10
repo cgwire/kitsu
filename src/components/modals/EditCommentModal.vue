@@ -189,7 +189,7 @@
 </template>
 
 <script setup>
-import { XIcon } from 'lucide-vue-next'
+import { XIcon } from '@lucide/vue'
 import AtTa from 'vue-at/dist/vue-at-textarea'
 import { computed, ref, toRef, watch } from 'vue'
 import { useRoute } from 'vue-router'

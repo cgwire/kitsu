@@ -51,7 +51,7 @@
       @keydown.space.prevent="$emit('delete-clicked')"
       v-if="isEditAllowed"
     >
-      <trash2-icon class="menu-icon" :size="14" />
+      <trash-icon class="menu-icon" :size="14" />
       {{ $t('main.delete') }}
     </div>
   </div>
@@ -63,8 +63,8 @@ import {
   PencilIcon,
   PinIcon,
   PinOffIcon,
-  Trash2Icon
-} from 'lucide-vue-next'
+  TrashIcon
+} from '@lucide/vue'
 
 defineProps({
   isEditAllowed: {

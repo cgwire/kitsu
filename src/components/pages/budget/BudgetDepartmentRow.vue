@@ -125,10 +125,9 @@
 
 <script setup>
 import { localeCode } from '@/lib/lang'
+import { ChevronDownIcon, ChevronRightIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useStore } from 'vuex'
-
-import { ChevronDownIcon, ChevronRightIcon } from 'lucide-vue-next'
 
 const store = useStore()
 

@@ -221,13 +221,8 @@
 </template>
 
 <script setup>
+import { HandshakeIcon, MessageCircleIcon, StarIcon, XIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
-import {
-  HandshakeIcon,
-  MessageCircleIcon,
-  StarIcon,
-  XIcon
-} from 'lucide-vue-next'
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'

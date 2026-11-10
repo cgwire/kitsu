@@ -38,12 +38,7 @@
 </template>
 
 <script setup>
-import {
-  ChevronDownIcon,
-  LanguagesIcon,
-  MoonIcon,
-  SunIcon
-} from 'lucide-vue-next'
+import { ChevronDownIcon, LanguagesIcon, MoonIcon, SunIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useStore } from 'vuex'
 

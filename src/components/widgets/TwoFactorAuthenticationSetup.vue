@@ -535,10 +535,6 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, useId } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { useStore } from 'vuex'
-import QrcodeVue from 'qrcode.vue'
 import {
   CopyIcon,
   KeyIcon,
@@ -549,7 +545,11 @@ import {
   SmartphoneIcon,
   TrashIcon,
   XCircleIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
+import { computed, onMounted, onUnmounted, reactive, useId } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useStore } from 'vuex'
+import QrcodeVue from 'qrcode.vue'
 
 import { downloadBlob } from '@/lib/download'
 

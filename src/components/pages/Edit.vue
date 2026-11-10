@@ -215,13 +215,13 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { useHead } from '@unhead/vue'
 import {
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   CornerLeftUpIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
+import { useHead } from '@unhead/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'

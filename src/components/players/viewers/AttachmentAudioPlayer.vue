@@ -68,7 +68,7 @@ import {
   PlayIcon,
   Volume2Icon,
   VolumeXIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import { ref } from 'vue'
 
 import { useMediaPlayer } from '@/composables/players/mediaPlayer'

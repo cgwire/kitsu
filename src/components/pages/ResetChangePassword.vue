@@ -132,8 +132,8 @@
 </template>
 
 <script setup>
+import { LockIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
-import { LockIcon } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'

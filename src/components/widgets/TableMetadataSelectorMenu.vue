@@ -108,7 +108,7 @@
 </template>
 
 <script setup>
-import { GripVerticalIcon, PlusIcon } from 'lucide-vue-next'
+import { GripVerticalIcon, PlusIcon } from '@lucide/vue'
 import {
   computed,
   nextTick,

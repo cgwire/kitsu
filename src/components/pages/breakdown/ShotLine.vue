@@ -297,7 +297,7 @@
 
 <script setup>
 /* eslint-disable no-unused-vars */
-import { CopyIcon } from 'lucide-vue-next'
+import { CopyIcon } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useStore } from 'vuex'
 

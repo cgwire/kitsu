@@ -684,7 +684,7 @@ import {
   LinkIcon,
   ListChevronsUpDownIcon,
   PlusIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import moment from 'moment-timezone'
 import {
   computed,

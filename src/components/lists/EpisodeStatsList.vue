@@ -235,7 +235,7 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { ChevronDownIcon, ChevronRightIcon } from 'lucide-vue-next'
+import { ChevronDownIcon, ChevronRightIcon } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 

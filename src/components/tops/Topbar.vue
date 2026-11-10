@@ -314,7 +314,7 @@ import {
   HelpCircleIcon,
   LogOutIcon,
   ZapIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import {
   computed,
   getCurrentInstance,

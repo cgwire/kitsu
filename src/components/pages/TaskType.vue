@@ -416,8 +416,8 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
+import { CornerLeftUpIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
-import { CornerLeftUpIcon } from 'lucide-vue-next'
 import moment from 'moment'
 import { firstBy } from 'thenby'
 import {

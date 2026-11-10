@@ -1,5 +1,5 @@
+import { GripVerticalIcon } from '@lucide/vue'
 import { flushPromises, shallowMount } from '@vue/test-utils'
-import { GripVerticalIcon } from 'lucide-vue-next'
 import { describe, expect, it } from 'vitest'
 
 import {

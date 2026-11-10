@@ -38,7 +38,7 @@
 </template>
 
 <script setup>
-import { AlertTriangleIcon } from 'lucide-vue-next'
+import { AlertTriangleIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'

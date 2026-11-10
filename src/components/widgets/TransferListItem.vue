@@ -26,7 +26,7 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { PlusIcon, XIcon } from 'lucide-vue-next'
+import { PlusIcon, XIcon } from '@lucide/vue'
 import { onBeforeUnmount, onUnmounted, useTemplateRef } from 'vue'
 
 // Props / Emits

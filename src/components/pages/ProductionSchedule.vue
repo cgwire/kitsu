@@ -577,13 +577,8 @@
  * to set milestones too.
  */
 
+import { ListRestartIcon, TrashIcon, UserCheckIcon, XIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
-import {
-  ListRestartIcon,
-  TrashIcon,
-  UserCheckIcon,
-  XIcon
-} from 'lucide-vue-next'
 import moment from 'moment-timezone'
 import { firstBy } from 'thenby'
 import {

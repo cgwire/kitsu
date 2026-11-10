@@ -80,7 +80,7 @@
 </template>
 
 <script setup>
-import { DownloadIcon, LogOutIcon } from 'lucide-vue-next'
+import { DownloadIcon, LogOutIcon } from '@lucide/vue'
 
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 

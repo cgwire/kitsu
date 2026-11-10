@@ -29,7 +29,7 @@
 </template>
 
 <script setup>
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon } from 'lucide-vue-next'
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon } from '@lucide/vue'
 import { computed, inject } from 'vue'
 
 const props = defineProps({

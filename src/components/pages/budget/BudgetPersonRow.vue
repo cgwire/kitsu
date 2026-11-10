@@ -137,7 +137,7 @@
 <script setup>
 import { getMonthCost } from '@/lib/budget'
 import { localeCode } from '@/lib/lang'
-import { XIcon } from 'lucide-vue-next'
+import { XIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useStore } from 'vuex'
 

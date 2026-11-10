@@ -518,7 +518,6 @@
 </template>
 
 <script setup>
-import { useHead } from '@unhead/vue'
 import {
   CalendarIcon,
   ChevronLeftIcon,
@@ -527,7 +526,8 @@ import {
   CornerLeftUpIcon,
   ImageIcon,
   XIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
+import { useHead } from '@unhead/vue'
 import {
   computed,
   defineAsyncComponent,

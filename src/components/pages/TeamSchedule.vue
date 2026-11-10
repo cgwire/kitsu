@@ -279,8 +279,8 @@
 /*
  * Page to manage the schedule of all the people in the studio
  */
+import { UserSearchIcon, XIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
-import { UserSearchIcon, XIcon } from 'lucide-vue-next'
 import moment from 'moment-timezone'
 import { firstBy } from 'thenby'
 import {

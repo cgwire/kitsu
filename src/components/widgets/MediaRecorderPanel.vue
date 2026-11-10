@@ -102,7 +102,7 @@
 </template>
 
 <script setup>
-import { MicIcon, MonitorIcon, SquareIcon, VideoIcon } from 'lucide-vue-next'
+import { MicIcon, MonitorIcon, SquareIcon, VideoIcon } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { useMediaRecorder } from '@/composables/useMediaRecorder'

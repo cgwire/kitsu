@@ -21,7 +21,7 @@
 </template>
 
 <script setup>
-import { ImageOffIcon } from 'lucide-vue-next'
+import { ImageOffIcon } from '@lucide/vue'
 import { ref } from 'vue'
 
 defineProps({

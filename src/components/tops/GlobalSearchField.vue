@@ -144,7 +144,7 @@
 </template>
 
 <script setup>
-import { SearchIcon } from 'lucide-vue-next'
+import { SearchIcon } from '@lucide/vue'
 import {
   computed,
   onMounted,

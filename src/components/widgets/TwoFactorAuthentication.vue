@@ -102,11 +102,10 @@
 </template>
 
 <script setup>
+import { SmartphoneIcon, KeyIcon, MailIcon } from '@lucide/vue'
 import { computed, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
-
-import { SmartphoneIcon, KeyIcon, MailIcon } from 'lucide-vue-next'
 
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 

@@ -97,7 +97,7 @@
 </template>
 
 <script setup>
-import { FolderOutputIcon } from 'lucide-vue-next'
+import { FolderOutputIcon } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 

@@ -280,8 +280,8 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
+import { ImageIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
-import { ImageIcon } from 'lucide-vue-next'
 import { firstBy } from 'thenby'
 import {
   computed,

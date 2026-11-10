@@ -111,7 +111,7 @@ import {
   RefreshCwIcon,
   RotateCcwIcon,
   TrashIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import { computed } from 'vue'
 import { useStore } from 'vuex'
 

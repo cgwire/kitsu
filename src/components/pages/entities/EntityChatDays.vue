@@ -101,7 +101,7 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { XIcon } from 'lucide-vue-next'
+import { XIcon } from '@lucide/vue'
 import moment from 'moment-timezone'
 import { computed, ref, useTemplateRef } from 'vue'
 import { useStore } from 'vuex'

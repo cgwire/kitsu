@@ -90,10 +90,10 @@
 </template>
 
 <script setup>
+import { ChevronDownIcon } from '@lucide/vue'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { ChevronDownIcon } from 'lucide-vue-next'
 
 import { useComboboxKeyboard } from '@/composables/comboboxKeyboard'
 

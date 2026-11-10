@@ -1,4 +1,4 @@
-import { CopyIcon } from 'lucide-vue-next'
+import { CopyIcon } from '@lucide/vue'
 import { RouterLink, createRouter, createWebHistory } from 'vue-router'
 import { createStore } from 'vuex'
 

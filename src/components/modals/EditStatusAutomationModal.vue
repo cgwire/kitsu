@@ -191,7 +191,7 @@
 </template>
 
 <script setup>
-import { ArrowDownIcon } from 'lucide-vue-next'
+import { ArrowDownIcon } from '@lucide/vue'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'

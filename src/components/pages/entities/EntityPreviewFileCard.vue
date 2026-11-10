@@ -65,7 +65,7 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { DownloadIcon } from 'lucide-vue-next'
+import { DownloadIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useStore } from 'vuex'
 

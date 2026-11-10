@@ -71,7 +71,7 @@
 </template>
 
 <script setup>
-import { UploadIcon } from 'lucide-vue-next'
+import { UploadIcon } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref } from 'vue'
 
 const EXTENSIONS = {

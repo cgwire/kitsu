@@ -124,7 +124,7 @@
 
 <script setup>
 // Imports
-import { XIcon } from 'lucide-vue-next'
+import { XIcon } from '@lucide/vue'
 import {
   computed,
   getCurrentInstance,
