@@ -11,7 +11,9 @@
 <script setup>
 import * as icons from '@lucide/vue'
 import { computed } from 'vue'
-import stringHelpers from '@/lib/string'
+
+// Props
+// --------------------------------------------------------------------------
 
 const props = defineProps({
   name: {
@@ -24,8 +26,16 @@ const props = defineProps({
   defaultClass: String
 })
 
-const icon = computed(() => {
-  const iconName = stringHelpers.snakeToPascal(props.name)
-  return icons[iconName]
-})
+// Computed
+// --------------------------------------------------------------------------
+
+const icon = computed(() => icons[toPascalCase(props.name)])
+
+// Functions
+// --------------------------------------------------------------------------
+
+// pen-tool, grid-3x3, home (an old name), lucide-leaf, and leaf-icon: the
+// Pascal case form of each is an export of @lucide/vue.
+const toPascalCase = name =>
+  name.replace(/(^|-)([a-z0-9])/g, (_, __, letter) => letter.toUpperCase())
 </script>

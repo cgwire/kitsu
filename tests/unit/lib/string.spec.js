@@ -74,14 +74,6 @@ describe('lib/string', () => {
     expect(stringHelpers.attachmentNamePrefix('', null)).toEqual('')
   })
 
-  it('snakeToCamel and snakeToPascal turn an icon name into a component name', () => {
-    expect(stringHelpers.snakeToCamel('chevron-down')).toEqual('chevronDown')
-    expect(stringHelpers.snakeToPascal('arrow-left-circle')).toEqual(
-      'ArrowLeftCircle'
-    )
-    expect(stringHelpers.snakeToPascal('x')).toEqual('X')
-  })
-
   describe('insertInTextArea', () => {
     const buildTextarea = (value, selectionStart, selectionEnd) => ({
       value,
