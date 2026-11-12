@@ -4,7 +4,6 @@
     :size="size"
     :color="color"
     :stroke-width="strokeWidth"
-    :default-class="defaultClass"
   />
 </template>
 
@@ -22,8 +21,7 @@ const props = defineProps({
   },
   size: Number,
   color: String,
-  strokeWidth: Number,
-  defaultClass: String
+  strokeWidth: Number
 })
 
 // Computed
