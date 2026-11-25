@@ -1,5 +1,5 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { nextTick, shallowRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createStore } from 'vuex'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -113,6 +113,7 @@ const mountPanel = async ({
       currentUserRoleForProduction: () => () => 'user',
       getTaskComment: () => () => null,
       getTaskComments: () => () => comments,
+      getTaskEntityPreviews: () => () => ({}),
       getTaskPreviews: () => () => previews,
       getTaskStatusForCurrentUser: () => () => [],
       isCurrentUserAdmin: () => false,
@@ -130,7 +131,6 @@ const mountPanel = async ({
       selectedShots: () => new Map(),
       selectedTasks: () => new Map(),
       shotMap: () => new Map(),
-      taskEntityPreviews: () => [],
       taskMap: () => new Map([[TASK_ID, task]]),
       taskTypeMap: () => new Map([[taskType.id, taskType]]),
       teamRolesForProduction: () => () => ({}),
@@ -208,7 +208,18 @@ describe('TaskInfo.vue', () => {
       const { store } = await mountPanel()
       expect(store.dispatch).toHaveBeenCalledWith('loadTaskComments', {
         taskId: TASK_ID,
-        entityId: ENTITY_ID
+        entityId: ENTITY_ID,
+        withEntityPreviews: true
+      })
+    })
+
+    // Beside a playlist, the panel shows no player.
+    it('loads no revisions to compare without a player', async () => {
+      const { store } = await mountPanel({ props: { isPreview: false } })
+      expect(store.dispatch).toHaveBeenCalledWith('loadTaskComments', {
+        taskId: TASK_ID,
+        entityId: ENTITY_ID,
+        withEntityPreviews: false
       })
     })
 
@@ -229,8 +240,194 @@ describe('TaskInfo.vue', () => {
       await flushPromises()
       expect(store.dispatch).toHaveBeenCalledWith('loadTaskComments', {
         taskId: 'task-2',
-        entityId: ENTITY_ID
+        entityId: ENTITY_ID,
+        withEntityPreviews: true
       })
+    })
+
+    // The comments of an earlier load may answer last.
+    describe('of an earlier load answered after a later one', () => {
+      const failure = new Error('Request has been terminated')
+      let wrapper
+      let loads
+
+      // The loads in the order the panel sent them.
+      const settle = (index, outcome) => {
+        loads[index][outcome]()
+        return flushPromises()
+      }
+      const spinnerShown = () => wrapper.findComponent(Spinner).exists()
+      const showTask = id => wrapper.setProps({ task: buildTask({ id }) })
+
+      beforeEach(async () => {
+        loads = []
+        const mounted = await mountPanel({ props: { silent: true } })
+        wrapper = mounted.wrapper
+        mounted.store.dispatch.mockImplementation(type => {
+          if (type !== 'loadTaskComments') return Promise.resolve()
+          return new Promise((resolve, reject) => {
+            loads.push({ resolve, reject: () => reject(failure) })
+          })
+        })
+        await wrapper.setProps({ silent: false })
+        await showTask('task-2')
+      })
+
+      afterEach(() => {
+        vi.restoreAllMocks()
+      })
+
+      it('keeps the spinner until the comments of the task shown come', async () => {
+        await settle(0, 'resolve')
+        expect(spinnerShown()).toBe(true)
+
+        await settle(1, 'resolve')
+        expect(spinnerShown()).toBe(false)
+      })
+
+      it('shows no loading error of the task left', async () => {
+        const consoleError = vi
+          .spyOn(console, 'error')
+          .mockImplementation(() => {})
+
+        await settle(0, 'reject')
+        expect(consoleError).toHaveBeenCalledWith(failure)
+        expect(spinnerShown()).toBe(true)
+
+        await settle(1, 'resolve')
+        expect(wrapper.find('.no-comment').text()).toBe('tasks.no_comment')
+      })
+
+      it('shows no loading error of an earlier load of the task shown', async () => {
+        const consoleError = vi
+          .spyOn(console, 'error')
+          .mockImplementation(() => {})
+        await showTask(TASK_ID)
+        await settle(2, 'resolve')
+
+        await settle(0, 'reject')
+
+        expect(consoleError).toHaveBeenCalledWith(failure)
+        expect(spinnerShown()).toBe(false)
+        expect(wrapper.find('.no-comment').text()).toBe('tasks.no_comment')
+      })
+    })
+
+    // Back on a task before its comments came: the answer of its first load
+    // can bring the revisions of its shot while the panel still shows the
+    // previews of the task before.
+    it('compares the previews shown with the revisions of their shot only', async () => {
+      const previewOf = taskId => ({
+        id: `preview-${taskId}`,
+        revision: 1,
+        extension: 'png',
+        task_id: taskId
+      })
+      const listOf = entityId => ({
+        [taskType.id]: [{ id: `revision-of-${entityId}` }]
+      })
+      // The store holds the revisions of one shot at a time.
+      const listed = shallowRef({ entityId: ENTITY_ID, list: listOf(ENTITY_ID) })
+      const loads = []
+      const { wrapper, store } = await mountPanel({
+        props: { silent: true },
+        getterOverrides: {
+          getTaskEntityPreviews: () => entityId =>
+            listed.value.entityId === entityId ? listed.value.list : {},
+          getTaskPreviews: () => taskId => [previewOf(taskId)]
+        },
+        stubs: {
+          PreviewPlayer: {
+            props: [
+              'canComment',
+              'entityPreviewFiles',
+              'fps',
+              'lastPreviewFiles',
+              'previews',
+              'readOnly'
+            ],
+            template: '<div />',
+            methods: { focus: () => {}, setCurrentFrame: () => {} }
+          }
+        }
+      })
+      store.dispatch.mockImplementation(type =>
+        type === 'loadTaskComments'
+          ? new Promise(resolve => loads.push(resolve))
+          : Promise.resolve()
+      )
+      const player = () => wrapper.findComponent(PreviewPlayer)
+      const showTask = (id, entityId) =>
+        wrapper.setProps({ task: buildTask({ id, entity_id: entityId }) })
+      const settle = index => {
+        loads[index]()
+        return flushPromises()
+      }
+      await wrapper.setProps({ silent: false })
+      await settle(0)
+      expect(player().props('entityPreviewFiles')).toEqual(listOf(ENTITY_ID))
+
+      await showTask('task-2', 'entity-2')
+      await showTask(TASK_ID, ENTITY_ID)
+      await showTask('task-2', 'entity-2')
+      listed.value = { entityId: 'entity-2', list: listOf('entity-2') }
+      await settle(1)
+
+      expect(player().props('lastPreviewFiles')).toEqual([previewOf(TASK_ID)])
+      expect(player().props('entityPreviewFiles')).toEqual({})
+
+      await settle(3)
+      expect(player().props('lastPreviewFiles')).toEqual([previewOf('task-2')])
+      expect(player().props('entityPreviewFiles')).toEqual(listOf('entity-2'))
+    })
+
+    // The previews of the task before stay until the comments of the next
+    // one come, with the revisions of their shot.
+    it('refreshes the revisions of the shot shown while another task loads', async () => {
+      const loads = []
+      const { wrapper, store, socket } = await mountPanel({
+        props: { silent: true }
+      })
+      store.dispatch.mockImplementation(type =>
+        type === 'loadTaskComments'
+          ? new Promise(resolve => loads.push(resolve))
+          : Promise.resolve()
+      )
+      await wrapper.setProps({ silent: false })
+      loads[0]()
+      await flushPromises()
+      await wrapper.setProps({
+        task: buildTask({ id: 'task-2', entity_id: 'entity-2' })
+      })
+      await flushPromises()
+      const [, onCommentDelete] = socket.on.mock.calls.find(
+        ([event]) => event === 'comment:delete'
+      )
+
+      onCommentDelete({ comment_id: 'comment-elsewhere', task_id: 'task-3' })
+      await flushPromises()
+
+      expect(store.dispatch).toHaveBeenCalledWith(
+        'refreshTaskEntityPreviewFiles',
+        { entityId: ENTITY_ID, taskId: 'task-3' }
+      )
+    })
+
+    // Beside a playlist, the panel shows no player.
+    it('refreshes no revisions to compare without a player', async () => {
+      const { store, socket } = await mountPanel({
+        props: { isPreview: false }
+      })
+      const [, onCommentDelete] = socket.on.mock.calls.find(
+        ([event]) => event === 'comment:delete'
+      )
+
+      onCommentDelete({ comment_id: 'comment-elsewhere', task_id: 'task-3' })
+      await flushPromises()
+
+      expect(dispatchedTypes(store)).not.toContain(
+        'refreshTaskEntityPreviewFiles'
+      )
     })
   })
 

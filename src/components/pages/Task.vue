@@ -593,6 +593,9 @@ const socket = instance.appContext.config.globalProperties.$socket
 const task = ref(null)
 const taskComments = ref([])
 const taskPreviews = ref([])
+// The previews stay those of the task left until the comments of the next
+// one come.
+const previewsEntityId = ref(null)
 const commentToEdit = ref(null)
 const failedActionCommentId = ref(null)
 // The revision of the URL shows from the first render, not after the latest.
@@ -682,7 +685,10 @@ const isTVShow = computed(() => store.getters.isTVShow)
 const personMap = computed(() => store.getters.personMap)
 const productionMap = computed(() => store.getters.productionMap)
 const shotMap = computed(() => store.getters.shotMap)
-const taskEntityPreviews = computed(() => store.getters.taskEntityPreviews)
+// The previews shown, not the task, name the shot or asset to compare with.
+const taskEntityPreviews = computed(() =>
+  store.getters.getTaskEntityPreviews(previewsEntityId.value)
+)
 const taskStatusForCurrentUser = computed(
   () => store.getters.taskStatusForCurrentUser
 )
@@ -1213,6 +1219,11 @@ const getCurrentTaskComments = () => getTaskComments.value(route.params.task_id)
 
 const getCurrentTaskPreviews = () => getTaskPreviews.value(route.params.task_id)
 
+const showTaskPreviews = () => {
+  taskPreviews.value = getCurrentTaskPreviews()
+  previewsEntityId.value = getCurrentTask()?.entity_id ?? null
+}
+
 // Ported from taskMixin, which guarded refs the legacy template could omit.
 const resetModals = () => {
   addPreviewModalRef.value?.reset()
@@ -1222,7 +1233,7 @@ const resetPreview = (changeRoute = true) => {
   const previews = taskPreviews.value || []
   const preview = previews.length > 0 ? previews[0] : null
   taskComments.value = getCurrentTaskComments()
-  taskPreviews.value = getCurrentTaskPreviews()
+  showTaskPreviews()
   if (preview && changeRoute) {
     router.push(previewPath(preview.id))
   }
@@ -1243,7 +1254,7 @@ const reset = ({ keepPreviewFiles = false } = {}) => {
     clearPreviewFiles()
   }
   taskComments.value = getCurrentTaskComments()
-  taskPreviews.value = getCurrentTaskPreviews()
+  showTaskPreviews()
   task.value = getCurrentTask()
   setTimeout(() => {
     if (route.params.preview_id) {
@@ -1623,7 +1634,7 @@ const createExtraPreview = forms => {
       // A file may start over a revision the trash emptied meanwhile. One of
       // the previous task leaves the page as it is.
       if (isTaskOfPage(taskId)) {
-        taskPreviews.value = getCurrentTaskPreviews()
+        showTaskPreviews()
       }
       setTimeout(() => {
         // The page may have moved on to another task, with or without a
@@ -1770,7 +1781,7 @@ const confirmAddPreviewModal = forms => {
 }
 
 const onPreviewsOrderChanged = () => {
-  taskPreviews.value = getCurrentTaskPreviews()
+  showTaskPreviews()
 }
 
 const onPreviewFormRemoved = previewForm => {
@@ -1995,7 +2006,7 @@ const onCommentNew = eventData => {
     if (eventData.task_id !== task.value?.id) return
     if (getCurrentTaskComments().length !== taskComments.value.length) {
       taskComments.value = getCurrentTaskComments()
-      taskPreviews.value = getCurrentTaskPreviews()
+      showTaskPreviews()
     }
   }, 1000)
 }
@@ -2038,11 +2049,11 @@ const onCommentDelete = eventData => {
   if (comment) {
     store.commit('REMOVE_TASK_COMMENT', { task: task.value, comment })
     taskComments.value = getCurrentTaskComments()
-    taskPreviews.value = getCurrentTaskPreviews()
+    showTaskPreviews()
   } else if (eventData.task_id !== task.value.id) {
     store
       .dispatch('refreshTaskEntityPreviewFiles', {
-        entityId: task.value.entity_id,
+        entityId: previewsEntityId.value,
         taskId: eventData.task_id
       })
       .catch(logRequestFailure)
@@ -2080,7 +2091,7 @@ const onAnnotationUpdate = eventData => {
           eventData.updated_at
         )
         if (isStillValid) {
-          taskPreviews.value = getCurrentTaskPreviews()
+          showTaskPreviews()
           nextTick(() => {
             previewPlayerRef.value.reloadAnnotations()
             previewPlayerRef.value.loadAnnotation()

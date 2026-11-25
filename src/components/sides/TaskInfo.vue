@@ -555,6 +555,8 @@ let extraFileRevision = null
 let lastWidth = 0
 let lastWidthX = 0
 
+let taskLoadCount = 0
+
 // The unreadable picture errors hold the name of the file Zou could not read.
 const errors = reactive({
   addComment: false,
@@ -626,7 +628,10 @@ const productionMap = computed(() => store.getters.productionMap)
 const selectedConcepts = computed(() => store.getters.selectedConcepts)
 const selectedTasks = computed(() => store.getters.selectedTasks)
 const shotMap = computed(() => store.getters.shotMap)
-const taskEntityPreviews = computed(() => store.getters.taskEntityPreviews)
+// The previews shown, not the task, name the shot or asset to compare with.
+const taskEntityPreviews = computed(() =>
+  store.getters.getTaskEntityPreviews(previewsTask.value?.entity_id)
+)
 const taskMap = computed(() => store.getters.taskMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
 const uploadProgress = computed(() => store.getters.uploadProgress)
@@ -969,17 +974,24 @@ const loadTaskData = () => {
     store
       .dispatch('loadTeamRolesOnce', props.task.project_id)
       .catch(console.error)
+    taskLoadCount += 1
+    const call = taskLoadCount
     store
       .dispatch('loadTaskComments', {
         taskId: props.task.id,
-        entityId: props.task.entity_id
+        entityId: props.task.entity_id,
+        withEntityPreviews: props.isPreview
       })
       .then(() => {
+        // Answers come in any order: that of an earlier load would show the
+        // task now shown as loaded, or its error on it.
+        if (call !== taskLoadCount) return
         loading.task = false
         reset()
       })
       .catch(err => {
         console.error(err)
+        if (call !== taskLoadCount) return
         loading.task = false
         errors.task = true
       })
@@ -1756,10 +1768,10 @@ const onRemoteCommentDelete = eventData => {
       store.commit('REMOVE_TASK_COMMENT', { task: props.task, comment })
       resetComments()
       showTaskPreviews()
-    } else if (eventData.task_id !== props.task.id) {
+    } else if (props.isPreview && eventData.task_id !== props.task.id) {
       store
         .dispatch('refreshTaskEntityPreviewFiles', {
-          entityId: props.task.entity_id,
+          entityId: previewsTask.value?.entity_id,
           taskId: eventData.task_id
         })
         .catch(logRequestFailure)
