@@ -23,6 +23,7 @@ vi.mock('wavesurfer.js', () => ({ default: waveSurfer }))
 import '@/lib/auth'
 import { useModal } from '@/composables/modal'
 import clipboard from '@/lib/clipboard'
+import { markRequestFailure } from '@/lib/errors'
 import playlistStore from '@/store/modules/playlists'
 
 import PlaylistPlayer from '@/components/players/players/PlaylistPlayer.vue'
@@ -2320,6 +2321,186 @@ describe('PlaylistPlayer.vue', () => {
 
     expect(comparison.pause).toHaveBeenCalledWith(627)
     expect(comparison.setCurrentTimeRaw).not.toHaveBeenCalled()
+  })
+
+  // Zou leaves the annotations out of the revisions of a playlist: the
+  // player fetched those of the playing revision only, so the compared one
+  // showed none.
+  describe('annotations of the compared revision', () => {
+    const annotation = { time: 0, drawing: { objects: [] } }
+    // The progress bar marks each annotation of the compared revision.
+    const VideoProgressWithMarks = {
+      ...withMethods(['updateProgressBar']),
+      name: 'VideoProgress',
+      props: {
+        comparisonAnnotations: { type: Array, default: () => [] },
+        handleIn: Number,
+        handleOut: Number,
+        readOnly: Boolean
+      }
+    }
+    // The canvas over the compared movie, the others fake.
+    const comparisonCanvasStub = canvas => ({
+      name: 'AnnotationCanvas',
+      template: '<div ref="overlay"><canvas /></div>',
+      setup: (_, { attrs }) => ({
+        canvas: markRaw(
+          attrs['canvas-id'] === 'playlist-annotation-canvas-comparison'
+            ? canvas
+            : createFakeCanvas()
+        ),
+        overlay: ref(null)
+      })
+    })
+    const openComparison = async (
+      entities,
+      loadAnnotations,
+      canvas = createFakeCanvas()
+    ) => {
+      wrapper = mountPlayer({
+        entities,
+        taskTypeMap: comparedTaskTypeMap,
+        stubs: {
+          AnnotationCanvas: comparisonCanvasStub(canvas),
+          VideoProgress: VideoProgressWithMarks
+        }
+      })
+      await flushPromises()
+      wrapper.vm.$store.dispatch.mockImplementation((type, previewFileId) =>
+        Promise.resolve(
+          type === 'loadPreviewFileAnnotations'
+            ? loadAnnotations(previewFileId)
+            : undefined
+        )
+      )
+      wrapper
+        .findComponent({ name: 'PlayerComparisonBar' })
+        .vm.$emit('compare-clicked')
+      await flushPromises()
+    }
+    const loads = () =>
+      wrapper.vm.$store.dispatch.mock.calls
+        .filter(([type]) => type === 'loadPreviewFileAnnotations')
+        .map(([, previewFileId]) => previewFileId)
+    const marks = () =>
+      wrapper
+        .findComponent({ name: 'VideoProgress' })
+        .props('comparisonAnnotations')
+    const toggleComparison = () =>
+      wrapper
+        .findComponent({ name: 'PlayerComparisonBar' })
+        .vm.$emit('compare-clicked')
+    const playbackBar = () => wrapper.findComponent({ name: 'PlayerPlaybackBar' })
+    // They come after the comparison opened, as from a server.
+    const openWithLateAnswer = async canvas => {
+      let answerLayout
+      await openComparison(
+        [comparedEntity('shot-1')],
+        previewFileId =>
+          previewFileId === 'shot-1-layout'
+            ? new Promise(resolve => {
+                answerLayout = resolve
+              })
+            : [],
+        canvas
+      )
+      return answerLayout
+    }
+
+    it('fetches them when the revision comes without', async () => {
+      await openComparison([comparedEntity('shot-1')], previewFileId =>
+        previewFileId === 'shot-1-layout' ? [annotation] : []
+      )
+
+      expect(loads()).toContain('shot-1-layout')
+      expect(marks()).toEqual([annotation])
+    })
+
+    it('draws them over the compared movie once they come', async () => {
+      const canvas = createFakeCanvas()
+      const answerLayout = await openWithLateAnswer(canvas)
+      expect(shownIds(canvas)).toEqual([])
+
+      answerLayout([drawing(0, 'layout-stroke')])
+      await flushPromises()
+
+      expect(shownIds(canvas)).toEqual(['layout-stroke'])
+    })
+
+    // Drawn on a playing movie, it would stay over the frames that follow.
+    it('draws nothing over the playing compared movie', async () => {
+      const canvas = createFakeCanvas()
+      const answerLayout = await openWithLateAnswer(canvas)
+      wrapper.findComponent({ ref: 'raw-player' }).vm.isPlaying = true
+      playbackBar().vm.$emit('play-pause-clicked')
+      await flushPromises()
+      expect(playbackBar().props('isPlaying')).toBe(true)
+
+      answerLayout([drawing(0, 'layout-stroke')])
+      await flushPromises()
+
+      expect(marks()).toEqual([drawing(0, 'layout-stroke')])
+      expect(shownIds(canvas)).toEqual([])
+    })
+
+    // A refused or lost load leaves nothing kept: the next comparison asks
+    // again.
+    it('fetches them again after a failed load', async () => {
+      const failure = new Error('Forbidden')
+      markRequestFailure(failure)
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      let layoutLoads = 0
+      await openComparison([comparedEntity('shot-1')], previewFileId => {
+        if (previewFileId !== 'shot-1-layout') return []
+        layoutLoads++
+        return layoutLoads === 1 ? Promise.reject(failure) : [annotation]
+      })
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      expect(marks()).toEqual([])
+
+      toggleComparison()
+      await flushPromises()
+      toggleComparison()
+      await flushPromises()
+      consoleError.mockRestore()
+
+      expect(layoutLoads).toBe(2)
+      expect(marks()).toEqual([annotation])
+    })
+
+    it('fetches those of the next entity compared', async () => {
+      await openComparison(
+        [comparedEntity('shot-1'), comparedEntity('shot-2')],
+        previewFileId => [{ ...annotation, previewFileId }]
+      )
+
+      wrapper
+        .findAllComponents({ name: 'ButtonSimple' })
+        .find(
+          button =>
+            button.attributes('title') === 'playlists.actions.next_shot'
+        )
+        .vm.$emit('click')
+      await flushPromises()
+
+      expect(loads()).toEqual(
+        expect.arrayContaining(['shot-1-layout', 'shot-2-layout'])
+      )
+      expect(marks()).toEqual([
+        { ...annotation, previewFileId: 'shot-2-layout' }
+      ])
+    })
+
+    it('reads them from a revision that holds them', async () => {
+      const entity = comparedEntity('shot-1')
+      entity.preview_files['tt-layout'][0].annotations = [annotation]
+      await openComparison([entity], () => [])
+
+      expect(loads()).not.toContain('shot-1-layout')
+      expect(marks()).toEqual([annotation])
+    })
   })
 
   describe('comparison movie of a picture', () => {

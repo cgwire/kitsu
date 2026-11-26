@@ -1000,6 +1000,7 @@ import { useTouchNavigation } from '@/composables/players/touchNavigation'
 import { usePlayerTransport } from '@/composables/players/transport'
 import { usePreviewRoom } from '@/composables/previewRoom'
 import { isSupervisorInDepartments } from '@/lib/descriptors'
+import { logRequestFailure } from '@/lib/errors'
 import { isValidRoomId } from '@/lib/players/events'
 import { pointOnMainMedia } from '@/lib/players/panzoom'
 import { scrubFrame } from '@/lib/players/scrub'
@@ -3461,6 +3462,24 @@ const loadComparisonAnnotation = time => {
   if (annotation) loadSingleAnnotationComparison(annotation)
 }
 
+// The revisions of a playlist come without their annotations.
+const ensureComparisonAnnotations = () => {
+  const revision = currentRevisionToCompare.value
+  if (!isComparing.value || !revision?.id) return
+  if (revision.annotations !== undefined) return
+  store
+    .dispatch('loadPreviewFileAnnotations', revision.id)
+    .then(loaded => {
+      if (revision.annotations === undefined) {
+        revision.annotations = loaded || []
+      }
+      if (isComparing.value && !isComparisonOverlay.value && !isPlaying.value) {
+        loadComparisonAnnotation(currentTimeRaw.value)
+      }
+    })
+    .catch(logRequestFailure)
+}
+
 // Triggered when AnnotationCanvas's internal canvas has been resized to
 // match the comparison video bounds. We re-load the annotation here so
 // the scale multipliers in addObjectToCanvas are computed against the
@@ -5371,6 +5390,8 @@ watch(currentRevisionToCompare, () => {
     loadComparisonAnnotation(currentTimeRaw.value)
   }
 })
+
+watch([isComparing, currentRevisionToCompare], ensureComparisonAnnotations)
 
 // PlayerComparisonBar drives these via v-model only (no change events), so we
 // re-derive the side effects the inline @update:model-value handlers used to
