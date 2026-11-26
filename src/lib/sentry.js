@@ -99,6 +99,7 @@ const isOwnData = path =>
 
 // The status of the answer, or why there was none.
 const getFailureKind = err => {
+  if (err?.isEmptyAnswer) return 'empty answer'
   if (err?.status) return err.status
   return err?.timeout ? 'timeout' : 'no response'
 }
