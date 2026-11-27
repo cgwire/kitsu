@@ -35,6 +35,7 @@ import '@/lib/auth'
 
 import { downloadBlob } from '@/lib/download'
 import errors from '@/lib/errors'
+import { DEFAULT_WORKING_DAYS, setWorkingDays } from '@/lib/time'
 
 import assetStore from '@/store/modules/assets'
 import assetTypeStore from '@/store/modules/assettypes'
@@ -2772,6 +2773,38 @@ describe('ProductionSchedule page', () => {
       ])
       expect(propsRow.nbTasksOutOfRange).toBe(2)
       assetStore.cache.assetMap.clear()
+    })
+
+    // A bar without end date, due date, or estimation ends on the first
+    // working day of the studio after its start.
+    it('ends a bar without end date on the next working day of the studio', async () => {
+      setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+      propAssets.forEach(asset => assetStore.cache.assetMap.set(asset.id, asset))
+      try {
+        const { wrapper } = await mountAssignments({
+          actions: {
+            loadTasks: vi.fn(() => [
+              {
+                id: 'task-thursday',
+                entity_id: propAssets[0].id,
+                assignees: [],
+                // Thursday 5 February
+                start_date: '2026-02-05'
+              }
+            ])
+          }
+        })
+        const modelingRow = rowsOf(wrapper)[0]
+        findSchedule(wrapper).vm.$emit('root-element-expanded', modelingRow)
+        await waitForLoad()
+
+        const [propsRow] = modelingRow.children
+        const [bar] = propsRow.children.get('unassigned')
+        expect(format(bar.endDate)).toBe('2026-02-08')
+      } finally {
+        setWorkingDays(DEFAULT_WORKING_DAYS)
+        assetStore.cache.assetMap.clear()
+      }
     })
 
     it('counts the tasks of the real mode without a real start as undated', async () => {

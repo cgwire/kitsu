@@ -469,6 +469,7 @@ import {
   addBusinessDays,
   formatSimpleDate,
   getDatesFromStartDate,
+  getNextWorkingDay,
   minutesToDays,
   parseDate
 } from '@/lib/time'
@@ -938,8 +939,7 @@ const productionEndDate = computed(() =>
 
 const disabledDates = computed(() => ({
   to: parseDate(currentProduction.value.start_date).toDate(),
-  from: parseDate(currentProduction.value.end_date).toDate(),
-  days: [6, 0]
+  from: parseDate(currentProduction.value.end_date).toDate()
 }))
 
 // The pseudo-episodes have no name: they get the label of the entity type.
@@ -1886,8 +1886,7 @@ const buildPersonElement = (
     }
 
     if (!endDate || endDate.isBefore(startDate)) {
-      const nbDays = startDate.isoWeekday() === 5 ? 3 : 1
-      endDate = startDate.clone().add(nbDays, 'days')
+      endDate = getNextWorkingDay(startDate)
     }
     if (endDate.isAfter(productionEndDate.value)) {
       endDate = productionEndDate.value.clone().add(-1, 'days')
