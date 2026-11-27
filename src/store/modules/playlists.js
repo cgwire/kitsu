@@ -51,6 +51,11 @@ const annotationRequests = new Map()
 // queued a save of its own meanwhile.
 const orderSaves = new Map()
 
+// The latest live refresh of each playlist, keyed by playlist id. Two events
+// close together can be answered in the reverse order.
+const latestRefreshes = new Map()
+let refreshCount = 0
+
 const helpers = {
   getEntityPreviewFile(entity, previewFileList, taskTypeId) {
     const previewFiles = taskTypeId
@@ -173,11 +178,15 @@ const actions = {
   // not refetched. Older Zou versions leave the flag out of the event, and
   // refuse the refetch instead (403). A deleted playlist is gone (404). An
   // unreadable playlist resolves to false and leaves the list. A failed
-  // fetch resolves to null.
+  // fetch resolves to null, as one that a later refresh of the same playlist
+  // overtook: only the latest counts.
   async refreshPlaylist(
     { commit, state, rootGetters },
     { id, scope = null, forClient }
   ) {
+    const refresh = ++refreshCount
+    latestRefreshes.set(id, refresh)
+    const isOvertaken = () => latestRefreshes.get(id) !== refresh
     const currentProduction = rootGetters.currentProduction
     if (
       forClient === false &&
@@ -193,11 +202,13 @@ const actions = {
     } catch (err) {
       const isUnreadable = [403, 404].includes(err?.status)
       if (!isUnreadable) console.error(err)
+      if (isOvertaken()) return null
       if (isUnreadable && state.playlistMap.get(id)) {
         commit(DELETE_PLAYLIST_END, { id })
       }
       return isUnreadable ? false : null
     }
+    if (isOvertaken()) return null
     const isListed = scope
       ? isPlaylistInScope(playlist, scope)
       : Boolean(state.playlistMap.get(playlist.id))

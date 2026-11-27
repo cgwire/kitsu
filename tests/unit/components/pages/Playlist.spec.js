@@ -2603,6 +2603,74 @@ describe('Playlist page, unreadable playlist', () => {
     const player = wrapper.findComponent(PlaylistPlayer)
     expect(player.props('playlist').name).toBe('Renamed')
   })
+
+  // A click changes the address at once, and the playlist shown only once
+  // the clicked one loads: a refresh can answer between.
+  describe('during the load of a playlist clicked', () => {
+    const first = { id: 'pl-1', name: 'A', project_id: 'p1', shots }
+    const second = { id: 'pl-2', name: 'B', project_id: 'p1', shots }
+    const listed = new Map([
+      [first.id, first],
+      [second.id, second]
+    ])
+    // Shows the first playlist, clicks the second, whose load waits, then
+    // refreshes the playlist given.
+    const refreshDuringClick = async (playlistId, refreshed) => {
+      const { wrapper, actions, socket } = await openPlaylist(first, {
+        state: { playlists: [first, second] },
+        getters: { playlistMap: () => listed },
+        actions: {
+          loadPlaylist: vi.fn((context, { id }) =>
+            Promise.resolve({ ...listed.get(id) })
+          ),
+          refreshPlaylist: vi.fn(() => Promise.resolve(refreshed))
+        }
+      })
+      await flushPromises()
+      routeHolder.router.push.mockClear()
+      const releaseLoad = gateNextCall(actions.loadPlaylist)
+      const onPlaylistUpdate = socket.on.mock.calls.find(
+        ([name]) => name === 'playlist:update'
+      )[1]
+      Object.assign(routeHolder.route, {
+        params: { playlist_id: second.id },
+        fullPath: `/${second.id}`
+      })
+      await flushPromises()
+      await onPlaylistUpdate({ project_id: 'p1', playlist_id: playlistId })
+      await flushPromises()
+      const shownPlaylist = () =>
+        wrapper.findComponent(PlaylistPlayer).props('playlist')
+      return { releaseLoad, shownPlaylist }
+    }
+
+    it('stays on the playlist clicked when the one left turns unreadable', async () => {
+      const { releaseLoad, shownPlaylist } = await refreshDuringClick(
+        first.id,
+        false
+      )
+      releaseLoad({ ...second })
+      await flushPromises()
+
+      expect(routeHolder.router.push).not.toHaveBeenCalled()
+      expect(shownPlaylist().id).toBe(second.id)
+    })
+
+    it('leaves the playlist clicked when it turns unreadable', async () => {
+      await refreshDuringClick(second.id, false)
+
+      expect(routeHolder.router.push).toHaveBeenCalled()
+    })
+
+    it('leaves the playlist clicked to its load', async () => {
+      const { shownPlaylist } = await refreshDuringClick(second.id, {
+        ...second,
+        name: 'Renamed'
+      })
+
+      expect(shownPlaylist().id).toBe(first.id)
+    })
+  })
 })
 
 describe('Playlist page, client flag of the playlist events', () => {
@@ -2903,7 +2971,6 @@ describe('Playlist page, playlist shared with clients after the list loaded', ()
   })
 
   it.each([
-    ['a client, a playlist still internal', client, false],
     ['a client, an event of a Zou without the flag', client, undefined],
     ['a team member', {}, true]
   ])('leaves an unlisted playlist alone for %s', async (label, getters, forClient) => {
@@ -2912,6 +2979,45 @@ describe('Playlist page, playlist shared with clients after the list loaded', ()
     await send('playlist:update', forClient)
 
     expect(refreshPlaylist).not.toHaveBeenCalled()
+  })
+
+  // The store of the app: the second event must reach it, which skips the
+  // playlist without a fetch and drops the answer of the first one.
+  it('keeps out a playlist made internal again before its fetch answers', async () => {
+    const shown = { id: 'pl-1', name: 'A', project_id: 'p1', shots: [] }
+    let answer
+    const getPlaylist = vi.spyOn(playlistsApi, 'getPlaylist').mockImplementation(
+      () =>
+        new Promise(resolve => {
+          answer = resolve
+        })
+    )
+    const { socket, store } = await openPlaylist(shown, {
+      state: { playlists: [shown], playlistMap: new Map([['pl-1', shown]]) },
+      getters: {
+        ...client,
+        currentUserRoleForProduction: () => () => 'client',
+        playlistMap: state => state.playlistMap
+      },
+      actions: { refreshPlaylist: playlistStore.actions.refreshPlaylist },
+      mutations: {
+        DELETE_PLAYLIST_END: playlistStore.mutations.DELETE_PLAYLIST_END,
+        EDIT_PLAYLIST_END: playlistStore.mutations.EDIT_PLAYLIST_END
+      }
+    })
+    await flushPromises()
+    const onPlaylistUpdate = socket.on.mock.calls.find(
+      ([name]) => name === 'playlist:update'
+    )[1]
+    const event = { project_id: 'p1', playlist_id: 'pl-shared' }
+
+    onPlaylistUpdate({ ...event, for_client: true })
+    await onPlaylistUpdate({ ...event, for_client: false })
+    answer({ id: 'pl-shared', name: 'Shared', project_id: 'p1' })
+    await flushPromises()
+
+    expect(getPlaylist).toHaveBeenCalledTimes(1)
+    expect(store.state.playlists.map(({ id }) => id)).toEqual(['pl-1'])
   })
 
   it.each([
@@ -3025,6 +3131,38 @@ describe('Playlist page, playlist shared with clients after the list loaded', ()
 
       expect(loadPlaylist).toHaveBeenCalledTimes(loads)
       expect(shownId()).toBeUndefined()
+    })
+
+    // The store answers only the latest refresh of a playlist: the one it
+    // overtook resolves to null.
+    it('opens it once for two events close together', async () => {
+      const answers = []
+      const { loadPlaylist, shownId, update } = await openRefusedLink(
+        deferRefreshes(answers)
+      )
+      let finishLoad
+      loadPlaylist.mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            finishLoad = resolve
+          })
+      )
+      const loads = loadPlaylist.mock.calls.length
+
+      // The latest refresh answers first and opens the playlist: the one it
+      // overtook answers while the playlist loads.
+      const first = update(true)
+      const second = update(true)
+      answers[1](shared)
+      await second
+      await flushPromises()
+      answers[0](null)
+      await first
+      finishLoad({ ...shared })
+      await flushPromises()
+
+      expect(shownId()).toBe(shared.id)
+      expect(loadPlaylist).toHaveBeenCalledTimes(loads + 1)
     })
 
     it('loads it no more once the address opened it meanwhile', async () => {

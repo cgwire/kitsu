@@ -196,6 +196,99 @@ describe('Playlists store', () => {
       })
     })
 
+    // Two events of one playlist close together: Zou can answer the first
+    // fetch last. Only the latest refresh of a playlist counts.
+    describe('refreshPlaylist answering out of order', () => {
+      const deferred = () => {
+        const handlers = {}
+        const promise = new Promise((resolve, reject) => {
+          Object.assign(handlers, { resolve, reject })
+        })
+        return { promise, ...handlers }
+      }
+      const refresh = (commit, payload, { role = 'manager', isListed }) =>
+        store.actions.refreshPlaylist(
+          {
+            commit,
+            state: {
+              playlistMap: new Map(
+                isListed ? [['playlist-1', { id: 'playlist-1' }]] : []
+              )
+            },
+            rootGetters: {
+              currentProduction: { id: 'production-1' },
+              currentUserRoleForProduction: () => role
+            }
+          },
+          { id: 'playlist-1', ...payload }
+        )
+
+      test('keeps the answer of the latest refresh', async () => {
+        const [older, newer] = [deferred(), deferred()]
+        vi.spyOn(playlistsApi, 'getPlaylist')
+          .mockReturnValueOnce(older.promise)
+          .mockReturnValueOnce(newer.promise)
+        const commit = vi.fn()
+        const first = refresh(commit, {}, { isListed: true })
+        const second = refresh(commit, {}, { isListed: true })
+
+        newer.resolve({ id: 'playlist-1', name: 'New' })
+        expect(await second).toEqual({ id: 'playlist-1', name: 'New' })
+        older.resolve({ id: 'playlist-1', name: 'Old' })
+
+        expect(await first).toBeNull()
+        expect(commit.mock.calls).toEqual([
+          ['EDIT_PLAYLIST_END', { id: 'playlist-1', name: 'New' }]
+        ])
+      })
+
+      test('ignores a refusal that answers after a later refresh', async () => {
+        const [older, newer] = [deferred(), deferred()]
+        vi.spyOn(playlistsApi, 'getPlaylist')
+          .mockReturnValueOnce(older.promise)
+          .mockReturnValueOnce(newer.promise)
+        const commit = vi.fn()
+        const first = refresh(commit, {}, { isListed: true })
+        const second = refresh(commit, {}, { isListed: true })
+
+        newer.resolve({ id: 'playlist-1' })
+        await second
+        older.reject({ status: 403 })
+
+        expect(await first).toBeNull()
+        expect(commit.mock.calls).toEqual([
+          ['EDIT_PLAYLIST_END', { id: 'playlist-1' }]
+        ])
+      })
+
+      // A playlist shared with clients, then internal again: the fetch of the
+      // first event must not list it once the second one skipped it.
+      test('ignores a fetch that a skip for a client overtook', async () => {
+        const pending = deferred()
+        vi.spyOn(playlistsApi, 'getPlaylist').mockReturnValueOnce(
+          pending.promise
+        )
+        const commit = vi.fn()
+        const scope = { productionId: 'production-1' }
+        const first = refresh(
+          commit,
+          { forClient: true, scope },
+          { role: 'client', isListed: false }
+        )
+        const second = refresh(
+          commit,
+          { forClient: false, scope },
+          { role: 'client', isListed: false }
+        )
+
+        expect(await second).toBe(false)
+        pending.resolve({ id: 'playlist-1', project_id: 'production-1' })
+
+        expect(await first).toBeNull()
+        expect(commit).not.toHaveBeenCalled()
+      })
+    })
+
     // A playlist of the All shots list of production-1, created while the
     // store holds the list of listKey once Zou answers.
     const createInList = async listKey => {

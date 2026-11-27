@@ -1751,19 +1751,23 @@ const SOCKET_EVENTS = {
     const isShown = eventData.playlist_id === currentPlaylist.value.id
     // A client lists only the playlists shared with clients: one missing from
     // the list joins it at its next change, as a new playlist does, whether
-    // shared since the list loaded or past the pages loaded.
+    // shared since the list loaded or past the pages loaded. The store skips
+    // one the event names internal without a fetch, and drops the answer of
+    // an earlier fetch of it.
     if (
       isCurrentProjectEvent(eventData) &&
       !playlistMap.value.get(eventData.playlist_id) &&
       !isShown &&
-      eventData.for_client === true &&
+      typeof eventData.for_client === 'boolean' &&
       isCurrentUserClient.value
     ) {
-      await refreshUnlistedPlaylist(eventData)
+      const playlist = await refreshUnlistedPlaylist(eventData)
       // A link can name it, refused while it was internal: the page then
       // shows none, and a click on its new list entry repeats the address.
-      // It opens once listed, unless the address opened it since.
+      // It opens with the latest refresh that lists it, unless the address
+      // opened it since.
       if (
+        playlist &&
         eventData.playlist_id === route.params.playlist_id &&
         eventData.playlist_id !== currentPlaylist.value.id &&
         playlistMap.value.get(eventData.playlist_id)
@@ -1799,13 +1803,24 @@ const SOCKET_EVENTS = {
         return
       }
       const playlist = await refresh()
-      if (eventData.playlist_id !== currentPlaylist.value.id) return
+      const isStillShown = eventData.playlist_id === currentPlaylist.value.id
       if (!playlist) {
-        // Left once unreadable (made internal for a client, or deleted); a
-        // failed refresh keeps it on screen.
-        if (playlist === false) goFirstPlaylist()
+        // Left once unreadable (made internal for a client, or deleted), as on
+        // playlist:delete: once shown or while it loads, if the address still
+        // names it. A click changes the address at once, and the playlist
+        // shown only once the clicked one loads. A failed refresh, or one a
+        // later refresh overtook, keeps it on screen.
+        if (
+          playlist === false &&
+          eventData.playlist_id === route.params.playlist_id &&
+          (isStillShown || loading.playlist)
+        ) {
+          goFirstPlaylist()
+        }
         return
       }
+      // A playlist clicked shows as its load answers.
+      if (!isStillShown) return
       currentPlaylist.value = playlist
       nextTick(() => {
         rebuildCurrentEntities()
