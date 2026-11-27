@@ -2637,6 +2637,230 @@ describe('Playlist page, client flag of the playlist events', () => {
   })
 })
 
+describe('Playlist page, live changes beside the addition panel', () => {
+  // An empty playlist opens the addition panel, shown only to the users who
+  // can add entities. The panel keeps the playlist shown as its user edits
+  // it: a change of that playlist waits for the panel to close.
+  const shown = { id: 'pl-1', name: 'Playlist', project_id: 'p1', shots: [] }
+  const other = { id: 'pl-2', name: 'Other', project_id: 'p1', shots: [] }
+  const openEmptyPlaylist = async (getters = {}, actions = {}) => {
+    const refreshPlaylist = vi.fn((context, { id }) =>
+      Promise.resolve({ ...(id === shown.id ? shown : other), name: 'Renamed' })
+    )
+    const page = await openPlaylist(shown, {
+      getters: {
+        playlistMap: () =>
+          new Map([
+            [shown.id, shown],
+            [other.id, other]
+          ]),
+        ...getters
+      },
+      actions: {
+        loadPlaylist: vi.fn((context, { id }) =>
+          Promise.resolve({ ...(id === other.id ? other : shown) })
+        ),
+        refreshPlaylist,
+        ...actions
+      },
+      stubs: {
+        PlaylistPlayer: {
+          name: 'PlaylistPlayer',
+          props: PlaylistPlayer.props,
+          template: '<div />',
+          methods: { scrollToRight: () => {} }
+        }
+      }
+    })
+    await flushPromises()
+    const player = () => page.wrapper.findComponent({ name: 'PlaylistPlayer' })
+    const onPlaylistUpdate = page.socket.on.mock.calls.find(
+      ([name]) => name === 'playlist:update'
+    )[1]
+    const update = async playlistId => {
+      await onPlaylistUpdate({ project_id: 'p1', playlist_id: playlistId })
+      await flushPromises()
+    }
+    const hasPanel = () => page.wrapper.find('.addition-header').exists()
+    const closePanel = async () => {
+      await page.wrapper.find('.addition-header .close-button').trigger('click')
+      await flushPromises()
+    }
+    const openPanel = async () => {
+      player().vm.$emit('show-add-entities')
+      await flushPromises()
+    }
+    const openAt = async playlistId => {
+      Object.assign(routeHolder.route, {
+        params: { playlist_id: playlistId },
+        fullPath: `/${playlistId}`
+      })
+      await flushPromises()
+    }
+    const shownName = () => player().props('playlist').name
+    return {
+      ...page,
+      refreshPlaylist,
+      update,
+      hasPanel,
+      closePanel,
+      openPanel,
+      openAt,
+      shownName
+    }
+  }
+  const viewers = [
+    [
+      'a client',
+      {
+        isCurrentUserClient: () => true,
+        isCurrentUserProductionManager: () => false
+      }
+    ],
+    ['an artist', { isCurrentUserProductionManager: () => false }]
+  ]
+  const editors = [
+    ['a manager', {}],
+    [
+      'a supervisor',
+      {
+        isCurrentUserProductionManager: () => false,
+        isCurrentUserProductionSupervisor: () => true
+      }
+    ]
+  ]
+
+  it.each(viewers)(
+    'shows %s a change of the empty playlist shown',
+    async (role, getters) => {
+      const { refreshPlaylist, update, shownName } =
+        await openEmptyPlaylist(getters)
+
+      await update(shown.id)
+
+      expect(refreshPlaylist).toHaveBeenCalledTimes(1)
+      expect(shownName()).toBe('Renamed')
+    }
+  )
+
+  it.each(editors)(
+    'refreshes another playlist of the list for %s while the panel is open',
+    async (role, getters) => {
+      const { wrapper, refreshPlaylist, update, shownName } =
+        await openEmptyPlaylist(getters)
+      expect(wrapper.find('.addition-header').exists()).toBe(true)
+
+      await update(other.id)
+
+      expect(refreshPlaylist).toHaveBeenCalledTimes(1)
+      expect(lastPayload(refreshPlaylist)).toMatchObject({ id: other.id })
+      expect(shownName()).toBe('Playlist')
+    }
+  )
+
+  it.each(editors)(
+    'reloads the playlist shown for %s once the panel closes on a change it held',
+    async (role, getters) => {
+      const page = await openEmptyPlaylist(getters)
+      const { actions, refreshPlaylist, update, hasPanel, closePanel } = page
+      const loads = actions.loadPlaylist.mock.calls.length
+
+      // Its entry in the list follows at once, the player once it closes.
+      await update(shown.id)
+      expect(refreshPlaylist).toHaveBeenCalledTimes(1)
+      expect(lastPayload(refreshPlaylist)).toEqual({ id: shown.id })
+      expect(page.shownName()).toBe('Playlist')
+      expect(hasPanel()).toBe(true)
+      await closePanel()
+      expect(actions.loadPlaylist).toHaveBeenCalledTimes(loads + 1)
+      // Still empty, the playlist reloaded keeps the panel closed.
+      expect(hasPanel()).toBe(false)
+
+      await page.openPanel()
+      await closePanel()
+      expect(actions.loadPlaylist).toHaveBeenCalledTimes(loads + 1)
+    }
+  )
+
+  it('fetches nothing for the list while it holds a change of a playlist past it', async () => {
+    const { actions, refreshPlaylist, update, hasPanel, closePanel } =
+      await openEmptyPlaylist({ playlistMap: () => new Map([[other.id, other]]) })
+    expect(hasPanel()).toBe(true)
+    const loads = actions.loadPlaylist.mock.calls.length
+
+    await update(shown.id)
+    expect(refreshPlaylist).not.toHaveBeenCalled()
+    await closePanel()
+
+    expect(actions.loadPlaylist).toHaveBeenCalledTimes(loads + 1)
+  })
+
+  it('closes an untouched panel without a reload', async () => {
+    const { actions, update, closePanel } = await openEmptyPlaylist()
+    const loads = actions.loadPlaylist.mock.calls.length
+
+    await update(other.id)
+    await closePanel()
+
+    expect(actions.loadPlaylist).toHaveBeenCalledTimes(loads)
+  })
+
+  it('keeps the panel its user closed on a live change of the empty playlist', async () => {
+    const { refreshPlaylist, update, hasPanel, closePanel, shownName } =
+      await openEmptyPlaylist()
+
+    await closePanel()
+    await update(shown.id)
+
+    expect(refreshPlaylist).toHaveBeenCalledTimes(1)
+    expect(shownName()).toBe('Renamed')
+    expect(hasPanel()).toBe(false)
+  })
+
+  it('opens the panel again on the empty playlist once another one showed', async () => {
+    const { hasPanel, closePanel, openAt } = await openEmptyPlaylist()
+
+    await closePanel()
+    await openAt(other.id)
+    expect(hasPanel()).toBe(true)
+    await openAt(shown.id)
+
+    expect(hasPanel()).toBe(true)
+  })
+
+  it('opens the panel again on the empty playlist after the page without a playlist', async () => {
+    const { hasPanel, closePanel, openAt } = await openEmptyPlaylist()
+
+    await closePanel()
+    await openAt(undefined)
+    await openAt(shown.id)
+
+    expect(hasPanel()).toBe(true)
+  })
+
+  // A bulk addition loads the playlist again, here still empty: the panel
+  // its user opened again stays open.
+  it('keeps the panel opened again on a reload of the empty playlist', async () => {
+    const { wrapper, actions, hasPanel, closePanel, openPanel } =
+      await openEmptyPlaylist(
+        {},
+        { getPendingShots: vi.fn(() => Promise.resolve([{ id: 's9' }])) }
+      )
+    const loads = actions.loadPlaylist.mock.calls.length
+
+    await closePanel()
+    await openPanel()
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === 'playlists.build_weekly')
+      .trigger('click')
+    await flushPromises()
+
+    expect(actions.loadPlaylist).toHaveBeenCalledTimes(loads + 1)
+    expect(hasPanel()).toBe(true)
+  })
+})
+
 describe('Playlist page, playlist past the list loaded', () => {
   // The list holds the first 20 playlists in the order picked: the playlist
   // of a link, or the one "View created playlist" opens, can come after.

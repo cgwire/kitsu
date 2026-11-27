@@ -633,7 +633,9 @@ const modals = reactive({
   isEditDisplayed: false
 })
 
+let closedPanelPlaylistId = null
 let entitiesAddedWhilePanelOpen = false
+let heldUpdatePlaylistId = null
 let isReloadPending = false
 let isServedScopeStale = false
 let isSilent = false
@@ -1546,13 +1548,19 @@ const onEntityDragStart = (event, entity) => {
 // Changes
 
 const toggleAddEntities = () => {
+  const playlistId = currentPlaylist.value.id
   if (isAddingEntity.value) {
-    // Only rebuild the playlist when entities were actually added:
-    // closing an untouched panel otherwise reloads the whole player.
-    if (entitiesAddedWhilePanelOpen) resetPlaylist()
+    // Only rebuild the playlist when entities were actually added, or when a
+    // change of it waited for the panel to close: closing an untouched panel
+    // otherwise reloads the whole player.
+    if (entitiesAddedWhilePanelOpen || heldUpdatePlaylistId === playlistId) {
+      resetPlaylist()
+    }
     entitiesAddedWhilePanelOpen = false
   }
+  heldUpdatePlaylistId = null
   isAddingEntity.value = !isAddingEntity.value
+  closedPanelPlaylistId = isAddingEntity.value ? null : playlistId
 }
 
 const rebuildAfter = (action, payload) =>
@@ -1736,18 +1744,34 @@ const SOCKET_EVENTS = {
   },
 
   'playlist:update': async eventData => {
+    const isShown = eventData.playlist_id === currentPlaylist.value.id
     if (
       isCurrentProjectEvent(eventData) &&
       // The playlist shown can be past the pages of the list loaded.
-      (playlistMap.value.get(eventData.playlist_id) ||
-        eventData.playlist_id === currentPlaylist.value.id) &&
-      !isSilent &&
-      !isAddingEntity.value
+      (playlistMap.value.get(eventData.playlist_id) || isShown) &&
+      !isSilent
     ) {
-      const playlist = await store.dispatch('refreshPlaylist', {
-        id: eventData.playlist_id,
-        forClient: eventData.for_client
-      })
+      const refresh = () =>
+        store.dispatch('refreshPlaylist', {
+          id: eventData.playlist_id,
+          forClient: eventData.for_client
+        })
+      // The addition panel keeps the playlist shown as its user edits it,
+      // and reloads it once it closes: only its entry in the list, if listed,
+      // follows at once. Only the users who can add entities see the panel,
+      // while an empty playlist opens it for everyone.
+      if (
+        isShown &&
+        isAddingEntity.value &&
+        (isCurrentUserManager.value || isCurrentUserSupervisor.value)
+      ) {
+        heldUpdatePlaylistId = eventData.playlist_id
+        if (playlistMap.value.get(eventData.playlist_id)) {
+          refresh()
+        }
+        return
+      }
+      const playlist = await refresh()
       if (eventData.playlist_id !== currentPlaylist.value.id) return
       if (!playlist) {
         // Left once unreadable (made internal for a client, or deleted); a
@@ -1818,10 +1842,13 @@ watch(
 
 // Another playlist closes the form editing the playlist shown, which would
 // save its values on the other one. A creation form does not depend on it.
+// The addition panel closed on the playlist left opens again on the next
+// visit of an empty one.
 watch(
   () => route.params.playlist_id,
   () => {
     if (modals.isEditDisplayed && playlistToEdit.value.id) hideEditModal()
+    closedPanelPlaylistId = null
   }
 )
 
@@ -1838,10 +1865,16 @@ watch(searchFieldRef, field => {
   if (additionSearchText.value) onSearchChange(additionSearchText.value, false)
 })
 
+// An empty playlist opens the addition panel, unless its user closed it on
+// that playlist since its address opened: its live changes and the reloads
+// that answer keep the panel closed. A playlist not loaded yet, or whose
+// load failed, opens it.
 watch(currentPlaylist, () => {
   if (currentPlaylist.value.shots) {
     isSilentMore = false
-    isAddingEntity.value = Object.keys(currentPlaylist.value.shots).length === 0
+    const isClosedHere = currentPlaylist.value.id === closedPanelPlaylistId
+    isAddingEntity.value =
+      Object.keys(currentPlaylist.value.shots).length === 0 && !isClosedHere
   } else {
     isAddingEntity.value = true
   }
