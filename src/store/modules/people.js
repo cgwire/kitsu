@@ -11,7 +11,13 @@ import { sortTasks, sortPeople } from '@/lib/sorting'
 import { indexSearch, buildTaskIndex, buildPeopleIndex } from '@/lib/indexing'
 import { applyFilters, getFilters, getKeyWords } from '@/lib/filtering'
 import { addSavedRow, getSavedList } from '@/lib/searchfilters'
-import { getDayOffRange, getMonthsBetween, range } from '@/lib/time'
+import {
+  DEFAULT_WORKING_DAYS,
+  getDayOffRange,
+  getMonthsBetween,
+  range,
+  setWorkingDays
+} from '@/lib/time'
 import auth from '@/lib/auth'
 
 import taskStatusStore from '@/store/modules/taskstatus'
@@ -160,7 +166,8 @@ const initialState = {
     timesheets_locked: false,
     use_original_file_name: false,
     format_duration_in_hours: false,
-    dark_theme_by_default: false
+    dark_theme_by_default: false,
+    working_days: DEFAULT_WORKING_DAYS
   },
 
   people: [],
@@ -1166,6 +1173,7 @@ const mutations = {
 
   [SET_ORGANISATION](state, organisation) {
     state.organisation = { ...state.organisation, ...organisation }
+    setWorkingDays(state.organisation.working_days)
   },
 
   [SET_USER_LIMIT](state, userLimit) {
@@ -1179,6 +1187,7 @@ const mutations = {
     cache.personDoneTasksIndex = {}
     cache.personDoneTasks = []
     cache.guests = []
+    setWorkingDays(DEFAULT_WORKING_DAYS)
   },
 
   [SAVE_PEOPLE_SEARCH_END](state, { searchQuery }) {
