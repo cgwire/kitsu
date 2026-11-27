@@ -1723,28 +1723,55 @@ const onBuildJobEvent = update => eventData => {
   }
 }
 
+// A playlist missing from the list joins it if it matches the scope the list
+// was loaded for: the one of isPlaylistListStale, plus the task type filter.
+const refreshUnlistedPlaylist = eventData =>
+  store.dispatch('refreshPlaylist', {
+    id: eventData.playlist_id,
+    forClient: eventData.for_client,
+    scope: {
+      productionId: currentProduction.value.id,
+      episodeId: isTVShow.value ? currentEpisode.value?.id : undefined,
+      forEntity: allForEntity.value,
+      taskTypeId: taskTypeId.value
+    }
+  })
+
 const SOCKET_EVENTS = {
   'playlist:new': eventData => {
     if (
       isCurrentProjectEvent(eventData) &&
       !playlistMap.value.get(eventData.playlist_id)
     ) {
-      store.dispatch('refreshPlaylist', {
-        id: eventData.playlist_id,
-        forClient: eventData.for_client,
-        // The scope the list was loaded for, as in isPlaylistListStale.
-        scope: {
-          productionId: currentProduction.value.id,
-          episodeId: isTVShow.value ? currentEpisode.value?.id : undefined,
-          forEntity: allForEntity.value,
-          taskTypeId: taskTypeId.value
-        }
-      })
+      refreshUnlistedPlaylist(eventData)
     }
   },
 
   'playlist:update': async eventData => {
     const isShown = eventData.playlist_id === currentPlaylist.value.id
+    // A client lists only the playlists shared with clients: one missing from
+    // the list joins it at its next change, as a new playlist does, whether
+    // shared since the list loaded or past the pages loaded.
+    if (
+      isCurrentProjectEvent(eventData) &&
+      !playlistMap.value.get(eventData.playlist_id) &&
+      !isShown &&
+      eventData.for_client === true &&
+      isCurrentUserClient.value
+    ) {
+      await refreshUnlistedPlaylist(eventData)
+      // A link can name it, refused while it was internal: the page then
+      // shows none, and a click on its new list entry repeats the address.
+      // It opens once listed, unless the address opened it since.
+      if (
+        eventData.playlist_id === route.params.playlist_id &&
+        eventData.playlist_id !== currentPlaylist.value.id &&
+        playlistMap.value.get(eventData.playlist_id)
+      ) {
+        setCurrentPlaylist()
+      }
+      return
+    }
     if (
       isCurrentProjectEvent(eventData) &&
       // The playlist shown can be past the pages of the list loaded.

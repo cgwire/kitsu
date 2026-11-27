@@ -164,9 +164,10 @@ const actions = {
       })
   },
 
-  // A live event refetches a playlist. A new one joins the list only when it
-  // matches the scope the list was loaded for, an updated one is refreshed
-  // only while listed: the list may have been replaced during the fetch.
+  // A live event refetches a playlist. Given the scope the list was loaded
+  // for (a new playlist, or one a client sees shared since), it joins the
+  // list only if it matches that scope; without a scope, it is refreshed only
+  // while listed: the list may have been replaced during the fetch.
   // Events reach every user of the event stream, while a client reads only
   // the playlists shared with clients: one that the event names internal is
   // not refetched. Older Zou versions leave the flag out of the event, and

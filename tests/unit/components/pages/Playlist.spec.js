@@ -2861,6 +2861,210 @@ describe('Playlist page, live changes beside the addition panel', () => {
   })
 })
 
+describe('Playlist page, playlist shared with clients after the list loaded', () => {
+  // A client lists only the playlists shared with clients: one shared since
+  // the list loaded joins it, as a new playlist does.
+  const client = {
+    isCurrentUserClient: () => true,
+    isCurrentUserProductionManager: () => false
+  }
+  // The playlist pl-1 is shown, listed unless the getters say otherwise.
+  const openList = async getters => {
+    const refreshPlaylist = vi.fn(() => Promise.resolve(null))
+    const { actions, socket } = await openPlaylist(
+      { shots: [{ id: 's1' }] },
+      { getters, actions: { refreshPlaylist } }
+    )
+    await flushPromises()
+    const send = async (name, forClient, playlistId = 'pl-shared') => {
+      const onPlaylistEvent = socket.on.mock.calls.find(
+        ([event]) => event === name
+      )[1]
+      await onPlaylistEvent({
+        project_id: 'p1',
+        playlist_id: playlistId,
+        for_client: forClient
+      })
+      await flushPromises()
+    }
+    return { actions, refreshPlaylist, send }
+  }
+
+  it('lists for a client a playlist shared with clients later', async () => {
+    const { refreshPlaylist, send } = await openList(client)
+
+    await send('playlist:update', true)
+    expect(refreshPlaylist).toHaveBeenCalledTimes(1)
+    const onUpdate = lastPayload(refreshPlaylist)
+    await send('playlist:new', true)
+
+    expect(onUpdate.scope).toMatchObject({ productionId: 'p1' })
+    expect(onUpdate).toEqual(lastPayload(refreshPlaylist))
+  })
+
+  it.each([
+    ['a client, a playlist still internal', client, false],
+    ['a client, an event of a Zou without the flag', client, undefined],
+    ['a team member', {}, true]
+  ])('leaves an unlisted playlist alone for %s', async (label, getters, forClient) => {
+    const { refreshPlaylist, send } = await openList(getters)
+
+    await send('playlist:update', forClient)
+
+    expect(refreshPlaylist).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [
+      'a listed playlist',
+      new Map([['pl-shared', { id: 'pl-shared', project_id: 'p1' }]]),
+      'pl-shared'
+    ],
+    ['the playlist shown past the list', new Map(), 'pl-1']
+  ])(
+    'refreshes for a client %s as before',
+    async (label, playlistMap, playlistId) => {
+      const { refreshPlaylist, send } = await openList({
+        ...client,
+        playlistMap: () => playlistMap
+      })
+
+      await send('playlist:update', true, playlistId)
+
+      expect(refreshPlaylist).toHaveBeenCalledTimes(1)
+      expect(lastPayload(refreshPlaylist)).toEqual({
+        id: playlistId,
+        forClient: true
+      })
+    }
+  )
+
+  // A link can name a playlist still internal: Zou refuses it and the page
+  // shows none. Its address stays, which a click on its list entry repeats.
+  describe('at the address of a playlist refused while internal', () => {
+    const shared = {
+      id: 'pl-link',
+      name: 'Link',
+      project_id: 'p1',
+      shots: [{ id: 's1' }]
+    }
+    const other = { id: 'pl-1', name: 'A', project_id: 'p1', shots: [] }
+    const openRefusedLink = async refresh => {
+      const listed = new Map([[other.id, other]])
+      const loadPlaylist = vi.fn(() => Promise.resolve({ ...shared }))
+      loadPlaylist.mockResolvedValueOnce({})
+      const { wrapper, socket } = await mountPage({
+        params: { playlist_id: shared.id },
+        state: { playlists: [other] },
+        getters: { ...client, playlistMap: () => listed },
+        actions: { loadPlaylist, refreshPlaylist: () => refresh(listed) }
+      })
+      await flushPromises()
+      // With no playlist shown, the page lists the recent ones instead.
+      const shownId = () => {
+        const player = wrapper.findComponent(PlaylistPlayer)
+        return player.exists() ? player.props('playlist').id : undefined
+      }
+      expect(shownId()).toBeUndefined()
+      const onPlaylistUpdate = socket.on.mock.calls.find(
+        ([name]) => name === 'playlist:update'
+      )[1]
+      const update = forClient =>
+        onPlaylistUpdate({
+          project_id: 'p1',
+          playlist_id: shared.id,
+          for_client: forClient
+        })
+      const send = async forClient => {
+        await update(forClient)
+        await flushPromises()
+      }
+      return { loadPlaylist, shownId, send, update }
+    }
+    // Each refresh answers when the test says so; an answer lists the
+    // playlist it gives.
+    const deferRefreshes = answers => listed =>
+      new Promise(resolve => {
+        answers.push(playlist => {
+          if (playlist) listed.set(shared.id, shared)
+          resolve(playlist)
+        })
+      })
+
+    it('opens it for a client once shared', async () => {
+      const { shownId, send } = await openRefusedLink(listed => {
+        listed.set(shared.id, shared)
+        return Promise.resolve(shared)
+      })
+
+      await send(true)
+
+      expect(shownId()).toBe(shared.id)
+    })
+
+    it('asks no more for it while it stays internal', async () => {
+      const { loadPlaylist, shownId, send } = await openRefusedLink(() =>
+        Promise.resolve(false)
+      )
+      const loads = loadPlaylist.mock.calls.length
+
+      await send(false)
+
+      expect(loadPlaylist).toHaveBeenCalledTimes(loads)
+      expect(shownId()).toBeUndefined()
+    })
+
+    // Out of the scope of the list, of another episode for instance.
+    it('asks no more for it once shared out of the list', async () => {
+      const { loadPlaylist, shownId, send } = await openRefusedLink(() =>
+        Promise.resolve(shared)
+      )
+      const loads = loadPlaylist.mock.calls.length
+
+      await send(true)
+
+      expect(loadPlaylist).toHaveBeenCalledTimes(loads)
+      expect(shownId()).toBeUndefined()
+    })
+
+    it('loads it no more once the address opened it meanwhile', async () => {
+      const answers = []
+      const { loadPlaylist, shownId, update } = await openRefusedLink(
+        deferRefreshes(answers)
+      )
+      const loads = loadPlaylist.mock.calls.length
+
+      const event = update(true)
+      routeHolder.route.fullPath = `/${shared.id}?again`
+      await flushPromises()
+      expect(shownId()).toBe(shared.id)
+      answers[0](shared)
+      await event
+      await flushPromises()
+
+      expect(loadPlaylist).toHaveBeenCalledTimes(loads + 1)
+    })
+  })
+
+  it('keeps the playlist shown when another one joins the list of a client', async () => {
+    const listed = new Map()
+    const { actions, refreshPlaylist, send } = await openList({
+      ...client,
+      playlistMap: () => listed
+    })
+    refreshPlaylist.mockImplementation((context, { id }) => {
+      listed.set(id, { id, project_id: 'p1' })
+      return Promise.resolve(listed.get(id))
+    })
+    const loads = actions.loadPlaylist.mock.calls.length
+
+    await send('playlist:update', true)
+
+    expect(listed.has('pl-shared')).toBe(true)
+    expect(actions.loadPlaylist).toHaveBeenCalledTimes(loads)
+  })
+})
+
 describe('Playlist page, playlist past the list loaded', () => {
   // The list holds the first 20 playlists in the order picked: the playlist
   // of a link, or the one "View created playlist" opens, can come after.
