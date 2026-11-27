@@ -1,6 +1,8 @@
 import { flushPromises } from '@vue/test-utils'
 import { reactive } from 'vue'
 
+import { DEFAULT_WORKING_DAYS, setWorkingDays } from '@/lib/time'
+
 import Quota from '@/components/pages/quota/Quota.vue'
 
 import { mountEntityPage } from '../../../fixtures/entity-page'
@@ -193,6 +195,27 @@ describe('Quota loading', () => {
 
     expect(wrapper.find('.datatable-body').exists()).toBe(false)
     expect(wrapper.find('.empty-quota').exists()).toBe(true)
+  })
+})
+
+describe('Quota days off of the studio week', () => {
+  afterEach(() => {
+    setWorkingDays(DEFAULT_WORKING_DAYS)
+  })
+
+  // September 2026, in a studio that works from Sunday to Thursday: Friday 4
+  // and Saturday 5 are its first days off
+  test('grays the days off of the studio week', async () => {
+    setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+    const wrapper = await mountQuota({ detailLevel: 'day', year: 2026, month: 9 })
+
+    const [row] = wrapper.findAll('.datatable-row')
+    const grayedDays = row
+      .findAll('td')
+      .slice(1)
+      .map((cell, index) => (cell.classes('weekend') ? index + 1 : null))
+      .filter(Boolean)
+    expect(grayedDays.slice(0, 4)).toEqual([4, 5, 11, 12])
   })
 })
 
