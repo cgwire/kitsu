@@ -5,7 +5,7 @@ import {
 } from '@/lib/playlist'
 import playlistsApi from '@/store/api/playlists'
 import { sortByDate } from '@/lib/sorting'
-import { removeModelFromList, updateModelFromList } from '@/lib/models'
+import { removeModelFromList } from '@/lib/models'
 
 import {
   ADD_PLAYLISTS,
@@ -29,8 +29,6 @@ import {
   LOAD_PRODUCTIONS_END,
   EDIT_TASK_STATUS_END,
   EDIT_TASK_TYPE_END,
-  ADD_NEW_JOB,
-  MARK_JOB_AS_DONE,
   REMOVE_BUILD_JOB,
   SET_CURRENT_PRODUCTION,
   SET_PLAYLIST_ENTRY_MAP,
@@ -360,14 +358,6 @@ const actions = {
 
   removeBuildJobFromList({ commit }, job) {
     commit(REMOVE_BUILD_JOB, job)
-  },
-
-  addNewBuildJob({ commit }, job) {
-    commit(ADD_NEW_JOB, job)
-  },
-
-  markBuildJobAsDone({ commit }, job) {
-    commit(MARK_JOB_AS_DONE, job)
   },
 
   runPlaylistBuild({ commit }, { playlist, full }) {
@@ -733,26 +723,6 @@ const mutations = {
       state.playlistEntryMap.set(`${entityId}-${previewFileId}`, entityToChange)
       entityToChange.preview_file_id = previewFileId
     }
-  },
-
-  [ADD_NEW_JOB](state, job) {
-    const playlist = state.playlistMap.get(job.playlist_id)
-    playlist.build_jobs = [
-      {
-        id: job.build_job_id,
-        created_at: job.created_at,
-        status: 'running',
-        playlist_id: playlist.id
-      }
-    ].concat(playlist.build_jobs)
-  },
-
-  [MARK_JOB_AS_DONE](state, job) {
-    const playlist = state.playlistMap.get(job.playlist_id)
-    updateModelFromList(playlist.build_jobs, {
-      id: job.build_job_id,
-      status: 'succeeded'
-    })
   },
 
   [REMOVE_BUILD_JOB](state, job) {

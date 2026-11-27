@@ -214,7 +214,6 @@
           @remove-entity="removeEntity"
           @order-change="onOrderChange"
           @annotation-changed="onAnnotationChanged"
-          @for-client-changed="onForClientChanged"
           @annotations-refreshed="onAnnotationsRefreshed"
           @new-entity-dropped="onNewEntityDropped"
         />
@@ -1446,15 +1445,6 @@ const onSearchChange = (searchQuery, isNewSearch = true) => {
 }
 
 // Playlist list
-
-const onForClientChanged = forClient => {
-  store.dispatch('editPlaylist', {
-    data: {
-      id: currentPlaylist.value.id,
-      for_client: forClient
-    }
-  })
-}
 
 const runAddPlaylist = async form => {
   // Cancel and any form opened next replace this object, while leaving the
