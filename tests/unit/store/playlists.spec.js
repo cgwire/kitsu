@@ -65,7 +65,9 @@ describe('Playlists store', () => {
       })
     })
 
-    // Every internal playlist a manager creates reaches the clients' sockets.
+    // Every internal playlist a manager creates reaches the clients' sockets,
+    // and a Zou that leaves the client flag out of its events lets the
+    // refetch answer 403.
     test('refreshPlaylist quietly skips a new playlist the user may not read', async () => {
       vi.spyOn(playlistsApi, 'getPlaylist').mockRejectedValue({ status: 403 })
       const consoleError = vi
@@ -109,6 +111,89 @@ describe('Playlists store', () => {
       expect(playlist).toBeNull()
       expect(commit).not.toHaveBeenCalled()
       expect(consoleError).toHaveBeenCalledWith(error)
+    })
+
+    // Zou names the client flag of the playlist in its events: a client
+    // skips the reload of an internal playlist, which Zou would refuse.
+    describe('refreshPlaylist with the client flag of the event', () => {
+      const refresh = ({ role, forClient, isListed }) => {
+        const commit = vi.fn()
+        const listed = [['playlist-1', { id: 'playlist-1' }]]
+        const result = store.actions.refreshPlaylist(
+          {
+            commit,
+            state: { playlistMap: new Map(isListed ? listed : []) },
+            rootGetters: {
+              currentProduction: { id: 'production-1' },
+              currentUserRoleForProduction: productionId =>
+                productionId === 'production-1' ? role : 'manager'
+            }
+          },
+          isListed
+            ? { id: 'playlist-1', forClient }
+            : {
+                id: 'playlist-1',
+                forClient,
+                scope: { productionId: 'production-1' }
+              }
+        )
+        return { commit, result }
+      }
+
+      test('drops a listed internal playlist for a client without a reload', async () => {
+        const getPlaylist = vi
+          .spyOn(playlistsApi, 'getPlaylist')
+          .mockResolvedValue({ id: 'playlist-1' })
+
+        const { commit, result } = refresh({
+          role: 'client',
+          forClient: false,
+          isListed: true
+        })
+
+        expect(await result).toBe(false)
+        expect(getPlaylist).not.toHaveBeenCalled()
+        expect(commit).toHaveBeenCalledWith('DELETE_PLAYLIST_END', {
+          id: 'playlist-1'
+        })
+      })
+
+      test('skips a new internal playlist for a client without a reload', async () => {
+        const getPlaylist = vi
+          .spyOn(playlistsApi, 'getPlaylist')
+          .mockResolvedValue({ id: 'playlist-1' })
+
+        const { commit, result } = refresh({
+          role: 'client',
+          forClient: false,
+          isListed: false
+        })
+
+        expect(await result).toBe(false)
+        expect(getPlaylist).not.toHaveBeenCalled()
+        expect(commit).not.toHaveBeenCalled()
+      })
+
+      test.each([
+        ['a team member, for an internal playlist', 'manager', false],
+        ['a client, for a playlist shared with clients', 'client', true],
+        ['a client, from a Zou that leaves the flag out', 'client', undefined]
+      ])('reloads the playlist for %s', async (_, role, forClient) => {
+        const getPlaylist = vi
+          .spyOn(playlistsApi, 'getPlaylist')
+          .mockResolvedValue({ id: 'playlist-1' })
+
+        const { commit, result } = refresh({ role, forClient, isListed: true })
+
+        expect(await result).toEqual({ id: 'playlist-1' })
+        expect(getPlaylist).toHaveBeenCalledWith(
+          { id: 'production-1' },
+          { id: 'playlist-1' }
+        )
+        expect(commit).toHaveBeenCalledWith('EDIT_PLAYLIST_END', {
+          id: 'playlist-1'
+        })
+      })
     })
 
     // A playlist of the All shots list of production-1, created while the

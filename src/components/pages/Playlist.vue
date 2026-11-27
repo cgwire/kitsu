@@ -1723,6 +1723,7 @@ const SOCKET_EVENTS = {
     ) {
       store.dispatch('refreshPlaylist', {
         id: eventData.playlist_id,
+        forClient: eventData.for_client,
         // The scope the list was loaded for, as in isPlaylistListStale.
         scope: {
           productionId: currentProduction.value.id,
@@ -1744,7 +1745,8 @@ const SOCKET_EVENTS = {
       !isAddingEntity.value
     ) {
       const playlist = await store.dispatch('refreshPlaylist', {
-        id: eventData.playlist_id
+        id: eventData.playlist_id,
+        forClient: eventData.for_client
       })
       if (eventData.playlist_id !== currentPlaylist.value.id) return
       if (!playlist) {

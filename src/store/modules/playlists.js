@@ -167,11 +167,25 @@ const actions = {
   // A live event refetches a playlist. A new one joins the list only when it
   // matches the scope the list was loaded for, an updated one is refreshed
   // only while listed: the list may have been replaced during the fetch.
-  // Events reach every member of the production, so a client is refused the
-  // internal playlists (403), and a deleted one is gone (404): it resolves to
-  // false and leaves the list. A failed fetch resolves to null.
-  async refreshPlaylist({ commit, state, rootGetters }, { id, scope = null }) {
+  // Events reach every user of the event stream, while a client reads only
+  // the playlists shared with clients: one that the event names internal is
+  // not refetched. Older Zou versions leave the flag out of the event, and
+  // refuse the refetch instead (403). A deleted playlist is gone (404). An
+  // unreadable playlist resolves to false and leaves the list. A failed
+  // fetch resolves to null.
+  async refreshPlaylist(
+    { commit, state, rootGetters },
+    { id, scope = null, forClient }
+  ) {
     const currentProduction = rootGetters.currentProduction
+    if (
+      forClient === false &&
+      rootGetters.currentUserRoleForProduction(currentProduction.id) ===
+        'client'
+    ) {
+      if (state.playlistMap.get(id)) commit(DELETE_PLAYLIST_END, { id })
+      return false
+    }
     let playlist
     try {
       playlist = await playlistsApi.getPlaylist(currentProduction, { id })

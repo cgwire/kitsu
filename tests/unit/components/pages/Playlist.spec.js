@@ -2605,6 +2605,38 @@ describe('Playlist page, unreadable playlist', () => {
   })
 })
 
+describe('Playlist page, client flag of the playlist events', () => {
+  // Zou names the client flag of the playlist in its events: the store
+  // skips the reload that Zou would refuse to a client.
+  it.each([
+    ['playlist:new', 'pl-new'],
+    ['playlist:update', 'pl-1']
+  ])('passes the flag of %s to the refresh', async (name, playlistId) => {
+    const refreshPlaylist = vi.fn(() => Promise.resolve(null))
+    const { socket } = await openPlaylist(
+      { shots: [{ id: 's1' }] },
+      { actions: { refreshPlaylist } }
+    )
+    await flushPromises()
+    const onPlaylistEvent = socket.on.mock.calls.find(
+      ([event]) => event === name
+    )[1]
+
+    await onPlaylistEvent({
+      project_id: 'p1',
+      playlist_id: playlistId,
+      for_client: false
+    })
+    await flushPromises()
+
+    expect(refreshPlaylist).toHaveBeenCalledTimes(1)
+    expect(lastPayload(refreshPlaylist)).toMatchObject({
+      id: playlistId,
+      forClient: false
+    })
+  })
+})
+
 describe('Playlist page, playlist past the list loaded', () => {
   // The list holds the first 20 playlists in the order picked: the playlist
   // of a link, or the one "View created playlist" opens, can come after.
