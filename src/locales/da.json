@@ -1462,6 +1462,7 @@
       "fields": {
         "name": "Studionavn",
         "hours_by_day": "Timer pr. dag",
+        "working_days": "Arbejdsdage",
         "slack_token": "Slack-token (valgfrit)",
         "use_original_name": "Brug originalt filnavn til downloads",
         "timesheets_locked": "Lås kunstneres tidsregistreringer, der er ældre end 1 uge",
