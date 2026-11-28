@@ -1247,6 +1247,70 @@ describe('composables/annotation', () => {
     })
   })
 
+  // Edits made outside the canvas: a timeline marker moved or held.
+  describe('edits queued for the next save', () => {
+    const obj = { id: 'a', createdBy: 'user-1' }
+    const entry = time => ({ time, frame: 0, drawing: { objects: [obj] } })
+    const deletion = time => ({ time, frame: 0, objects: ['a'] })
+    const move = (from, to) => ({
+      additions: [entry(to)],
+      updates: [],
+      deletions: [deletion(from)]
+    })
+
+    // Zou applies the deletions last: with both moves sent as they came,
+    // it deletes the drawing on the two frames.
+    it('cancels a move with the move back queued after it', () => {
+      const { api, wrapper } = mountAnnotation()
+      api.queueAnnotationEdits(move(2, 1))
+      api.queueAnnotationEdits(move(1, 2))
+      expect(api.additions.value).toEqual([entry(2)])
+      expect(api.deletions.value).toEqual([deletion(1)])
+      wrapper.unmount()
+    })
+
+    it('reports each edit to the hooks', () => {
+      const postAnnotationAddition = vi.fn()
+      const postAnnotationDeletion = vi.fn()
+      const { api, wrapper } = mountAnnotation({
+        postAnnotationAddition,
+        postAnnotationDeletion
+      })
+      api.queueAnnotationEdits(move(1, 2))
+      expect(postAnnotationAddition).toHaveBeenCalledWith(2, obj)
+      expect(postAnnotationDeletion).toHaveBeenCalledWith(1, { id: 'a' })
+      wrapper.unmount()
+    })
+
+    it('puts a failed save back before the edits made since', () => {
+      const { api, wrapper } = mountAnnotation()
+      api.queueAnnotationEdits(move(1, 2))
+      api.startAnnotationSaving({ id: 'p-1' }, [])
+      api.endAnnotationSaving()
+      api.queueAnnotationEdits(move(5, 6))
+      api.restoreFailedAnnotations()
+      expect(api.additions.value).toEqual([entry(2), entry(6)])
+      expect(api.deletions.value).toEqual([deletion(1), deletion(5)])
+      expect(api.notSaved.value).toBe(true)
+      api.endAnnotationSaving()
+      wrapper.unmount()
+    })
+
+    // The move back was queued during the save that failed.
+    it('drops from a failed save the edits reverted since', () => {
+      const { api, wrapper } = mountAnnotation()
+      api.queueAnnotationEdits(move(1, 2))
+      api.startAnnotationSaving({ id: 'p-1' }, [])
+      api.endAnnotationSaving()
+      api.queueAnnotationEdits(move(2, 1))
+      api.restoreFailedAnnotations()
+      expect(api.additions.value).toEqual([entry(1)])
+      expect(api.deletions.value).toEqual([deletion(2)])
+      api.endAnnotationSaving()
+      wrapper.unmount()
+    })
+  })
+
   describe('onWindowsClosed', () => {
     it('returns the warning message when annotations are not saved', () => {
       const { api, wrapper } = mountAnnotation()

@@ -196,3 +196,83 @@ export const applyAnnotationEdits = (annotations, edits, fps) => {
   result = result.filter(annotation => annotation.drawing.objects.length > 0)
   return result
 }
+
+const isSameTime = (a, b) => Math.abs(a - b) < 0.0001
+
+// An entry of the save buffers lists drawing objects (additions, updates)
+// or object ids (deletions).
+const getItems = entry => entry.drawing?.objects || entry.objects || []
+const getItemId = item => item?.id || item
+const setItems = (entry, items) =>
+  entry.drawing
+    ? { ...entry, drawing: { ...entry.drawing, objects: items } }
+    : { ...entry, objects: items }
+
+const removeItems = (entries, time, ids) =>
+  entries
+    .map(entry =>
+      isSameTime(entry.time, time)
+        ? setItems(
+            entry,
+            getItems(entry).filter(item => !ids.has(getItemId(item)))
+          )
+        : entry
+    )
+    .filter(entry => getItems(entry).length > 0)
+
+// The newer items replace the pending ones of the same id, in the entry of
+// their time when there is one.
+const addItems = (entries, edit) => {
+  const ids = new Set(getItems(edit).map(getItemId))
+  const kept = removeItems(entries, edit.time, ids)
+  const index = kept.findIndex(entry => isSameTime(entry.time, edit.time))
+  if (index < 0) return [...kept, setItems(edit, [...getItems(edit)])]
+  return kept.map((entry, i) =>
+    i === index
+      ? setItems(entry, [...getItems(entry), ...getItems(edit)])
+      : entry
+  )
+}
+
+/*
+ * The pending edits of the next save once newer edits join them. Zou applies
+ * the additions, then the updates, then the deletions, whatever the order
+ * they were made in: a newer edit removes the pending one it reverts, on the
+ * same time and object, or a drawing moved and moved back is deleted on both
+ * frames. The inputs are not mutated.
+ */
+export const mergeAnnotationEdits = (pending, edits) => {
+  let { additions, updates, deletions } = pending
+  edits.additions.forEach(addition => {
+    const ids = new Set(getObjects(addition).map(obj => obj.id))
+    const revived = new Set(
+      deletions
+        .filter(deletion => isSameTime(deletion.time, addition.time))
+        .flatMap(deletion => deletion.objects)
+        .filter(id => ids.has(id))
+    )
+    deletions = removeItems(deletions, addition.time, ids)
+    additions = addItems(additions, addition)
+    // Zou may still hold the object of a cancelled deletion, and an addition
+    // never overwrites an object: an update carries its new state.
+    if (revived.size > 0) {
+      updates = addItems(
+        updates,
+        setItems(
+          addition,
+          getObjects(addition).filter(obj => revived.has(obj.id))
+        )
+      )
+    }
+  })
+  edits.updates.forEach(update => {
+    updates = addItems(updates, update)
+  })
+  edits.deletions.forEach(deletion => {
+    const ids = new Set(deletion.objects)
+    additions = removeItems(additions, deletion.time, ids)
+    updates = removeItems(updates, deletion.time, ids)
+    deletions = addItems(deletions, deletion)
+  })
+  return { additions, updates, deletions }
+}

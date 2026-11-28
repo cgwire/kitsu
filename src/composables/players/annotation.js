@@ -28,6 +28,7 @@ import {
   deserializePSStroke,
   getAnnotationContainMapping
 } from '@/lib/players/annotation'
+import { mergeAnnotationEdits } from '@/lib/players/annotationMarkers'
 import { normalizeType } from '@/lib/players/annotationTypes'
 import {
   Eraser,
@@ -488,35 +489,32 @@ export const useAnnotation = ({
     postAnnotationUpdate(currentTime, obj)
   }
 
+  const getPendingEdits = () => ({
+    additions: additions.value,
+    updates: updates.value,
+    deletions: deletions.value
+  })
+
+  const setPendingEdits = edits => {
+    additions.value = edits.additions
+    updates.value = edits.updates
+    deletions.value = edits.deletions
+  }
+
   // Edits made outside the canvas (a timeline marker moved or held), each
   // entry on its own time. They join the buffers the next save flushes.
   const queueAnnotationEdits = edits => {
     markLastAnnotationTime()
-    edits.additions.forEach(({ time, frame, drawing }) => {
-      const entry = findAnnotation(additions.value, time)
-      if (entry) entry.drawing.objects.push(...drawing.objects)
-      else additions.value.push({ time, frame, drawing: { ...drawing } })
+    setPendingEdits(mergeAnnotationEdits(getPendingEdits(), edits))
+    edits.additions.forEach(({ time, drawing }) =>
       drawing.objects.forEach(obj => postAnnotationAddition(time, obj))
-    })
-    edits.updates.forEach(({ time, frame, drawing }) => {
-      const ids = new Set(drawing.objects.map(obj => obj.id))
-      const entry = findAnnotation(updates.value, time)
-      if (entry) {
-        entry.drawing.objects = [
-          ...entry.drawing.objects.filter(obj => !ids.has(obj.id)),
-          ...drawing.objects
-        ]
-      } else {
-        updates.value.push({ time, frame, drawing: { ...drawing } })
-      }
+    )
+    edits.updates.forEach(({ time, drawing }) =>
       drawing.objects.forEach(obj => postAnnotationUpdate(time, obj))
-    })
-    edits.deletions.forEach(({ time, frame, objects }) => {
-      const entry = findAnnotation(deletions.value, time)
-      if (entry) entry.objects.push(...objects)
-      else deletions.value.push({ time, frame, objects: [...objects] })
+    )
+    edits.deletions.forEach(({ time, objects }) =>
       objects.forEach(id => postAnnotationDeletion(time, { id }))
-    })
+    )
     updateAnnotationsInStore()
   }
 
@@ -1785,14 +1783,12 @@ export const useAnnotation = ({
   }
 
   // Called by the parent component when the Vuex save action rejects.
-  // Pre-pends the in-flight items back to the head of the active arrays
-  // (so they take priority over anything drawn since), flips notSaved back
-  // on and schedules a retry with a longer backoff.
+  // Puts the in-flight items back before the edits made since, without
+  // those that these edits revert, flips notSaved back on and schedules a
+  // retry with a longer backoff.
   const restoreFailedAnnotations = () => {
     if (!pendingSave) return
-    additions.value = [...pendingSave.additions, ...additions.value]
-    updates.value = [...pendingSave.updates, ...updates.value]
-    deletions.value = [...pendingSave.deletions, ...deletions.value]
+    setPendingEdits(mergeAnnotationEdits(pendingSave, getPendingEdits()))
     pendingSave = null
     notSaved.value = true
     clearTimeout(annotationToSave)

@@ -9,7 +9,8 @@ import {
   getAnnotationHoldEnd,
   getHeldAnnotationsAtFrame,
   getOwnObjectHolds,
-  hasOwnObjects
+  hasOwnObjects,
+  mergeAnnotationEdits
 } from '@/lib/players/annotationMarkers'
 
 const FPS = 25
@@ -352,6 +353,92 @@ describe('lib/players/annotationMarkers', () => {
         mine('a', { holdFrames: 2 }),
         theirs('b')
       ])
+    })
+  })
+
+  describe('mergeAnnotationEdits', () => {
+    const empty = { additions: [], updates: [], deletions: [] }
+    const move = (from, to, objects = [mine('a')]) =>
+      buildMoveEdits({
+        annotation: annotationAt(from, objects),
+        toFrame: to,
+        fps: FPS,
+        userId: 'me'
+      })
+    const ids = entries =>
+      entries.map(entry => [
+        entry.time,
+        entry.drawing.objects.map(obj => obj.id)
+      ])
+
+    it('queues the edits of a move', () => {
+      expect(mergeAnnotationEdits(empty, move(10, 30))).toEqual(move(10, 30))
+    })
+
+    // Zou applies the deletions last: with both moves queued as they came,
+    // it deletes the drawing on the two frames.
+    it('cancels a move with the move back', () => {
+      const pending = mergeAnnotationEdits(
+        mergeAnnotationEdits(empty, move(30, 10)),
+        move(10, 30)
+      )
+      expect(ids(pending.additions)).toEqual([[1.2, ['a']]])
+      expect(pending.deletions).toEqual([
+        { time: 0.4, frame: 10, objects: ['a'] }
+      ])
+    })
+
+    // Zou may still hold the object of the cancelled deletion, and its
+    // additions never overwrite an object.
+    it('updates an object whose pending deletion is cancelled', () => {
+      const back = move(30, 10, [mine('a', { holdFrames: 4 })])
+      const pending = mergeAnnotationEdits(
+        mergeAnnotationEdits(empty, move(10, 30)),
+        back
+      )
+      expect(pending.deletions).toEqual([
+        { time: 1.2, frame: 30, objects: ['a'] }
+      ])
+      expect(pending.updates).toEqual([
+        {
+          time: 0.4,
+          frame: 10,
+          drawing: { objects: [mine('a', { holdFrames: 4 })] }
+        }
+      ])
+    })
+
+    it('gathers the edits of a time in one entry', () => {
+      const pending = mergeAnnotationEdits(
+        mergeAnnotationEdits(empty, move(10, 30)),
+        move(20, 30, [mine('b')])
+      )
+      expect(ids(pending.additions)).toEqual([[1.2, ['a', 'b']]])
+    })
+
+    it('keeps the last hold queued for an object', () => {
+      const hold = holdFrames =>
+        buildHoldEdits({
+          annotation: annotationAt(10, [mine('a')]),
+          holdFrames,
+          fps: FPS,
+          userId: 'me'
+        })
+      const pending = mergeAnnotationEdits(
+        mergeAnnotationEdits(empty, hold(2)),
+        hold(5)
+      )
+      expect(pending.updates).toHaveLength(1)
+      expect(pending.updates[0].drawing.objects).toEqual([
+        mine('a', { holdFrames: 5 })
+      ])
+    })
+
+    it('leaves the pending edits as they were', () => {
+      const pending = mergeAnnotationEdits(empty, move(30, 10))
+      const snapshot = JSON.parse(JSON.stringify(pending))
+      mergeAnnotationEdits(pending, move(10, 30))
+      expect(pending).toEqual(snapshot)
     })
   })
 })
