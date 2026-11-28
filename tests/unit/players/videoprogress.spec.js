@@ -261,6 +261,20 @@ describe('players/VideoProgress', () => {
       expect(wrapper.emitted('progress-changed')).toEqual([[10]])
     })
 
+    // A marker moved is the last of the list: with a hold, it covered the
+    // markers of the frames it spans.
+    it('draws a held marker under the markers that start after it', async () => {
+      const wrapper = mountMarkers([
+        annotationAt(15, [theirs]),
+        annotationAt(10, [{ ...mine, holdFrames: 20 }])
+      ])
+      await wrapper.vm.$nextTick()
+      const lefts = wrapper
+        .findAll('.annotation-mark')
+        .map(mark => mark.element.style.left)
+      expect(lefts).toEqual(['100px', '150px'])
+    })
+
     it('seeks to the clicked frame inside the held part of a marker', async () => {
       const wrapper = mountMarkers([
         annotationAt(10, [{ ...mine, holdFrames: 20 }])

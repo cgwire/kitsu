@@ -82,7 +82,7 @@
         @touchend="isFrameNumberVisible = false"
         @touchcancel="isFrameNumberVisible = false"
         @click="onMarkerClicked($event, annotation)"
-        v-for="(annotation, index) in annotations"
+        v-for="(annotation, index) in sortedAnnotations"
       >
       </span>
       <span
@@ -454,6 +454,12 @@ watch(
 
 const MARKER_COLOR = '#ee2750'
 const MARKER_HOLD_COLOR = 'rgba(238, 39, 80, 0.5)'
+
+// A held marker lies under the markers that start after it, whatever the
+// order of the list: a marker moved is its last entry.
+const sortedAnnotations = computed(() =>
+  [...props.annotations].sort((a, b) => a.time - b.time)
+)
 
 const getAnnotationPosition = annotation => {
   if (props.nbFrames === 0) return 0
