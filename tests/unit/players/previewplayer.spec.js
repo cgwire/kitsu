@@ -2821,4 +2821,62 @@ describe('PreviewPlayer.vue', () => {
       expect(() => wrapper.vm.focus()).not.toThrow()
     })
   })
+
+  describe('timeline markers', () => {
+    const heldPreview = {
+      ...moviePreview,
+      annotations: [
+        {
+          time: 0,
+          drawing: {
+            objects: [
+              { ...annotatedPreview.annotations[0].drawing.objects[0] },
+              { id: 'stroke-2', type: 'path', createdBy: 'user-1' }
+            ]
+          }
+        }
+      ]
+    }
+
+    // Loading the drawing of the frame pauses the movie under a player
+    // that still shows it playing.
+    it('plays on when a hold changes during the playback', async () => {
+      wrapper = mountPlayer({
+        props: { previews: [heldPreview], readOnly: false },
+        stubs: { AnnotationCanvas: annotationCanvasStub(createFakeCanvas()) }
+      })
+      await nextTick()
+      wrapper
+        .findComponent({ name: 'PlayerPlaybackBar' })
+        .vm.$emit('play-pause-clicked')
+      await nextTick()
+      viewer.pause.mockClear()
+
+      const progress = wrapper.findComponent({ name: 'VideoProgress' })
+      const [annotation] = progress.vm.$attrs.annotations
+      progress.vm.$emit('annotation-hold-changed', {
+        annotation,
+        holdFrames: 3
+      })
+      await nextTick()
+
+      expect(wrapper.emitted('annotation-changed')[0][0].updates).toEqual([
+        {
+          time: 0,
+          frame: 0,
+          drawing: {
+            objects: [
+              {
+                id: 'stroke-2',
+                type: 'path',
+                createdBy: 'user-1',
+                holdFrames: 3
+              }
+            ]
+          }
+        }
+      ])
+      expect(viewer.pause).not.toHaveBeenCalled()
+    })
+  })
 })

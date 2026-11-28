@@ -1910,8 +1910,12 @@ const applyMarkerEdits = edits => {
   queueAnnotationEdits(edits)
   if (!notSaved.value) startAnnotationSaving(preview, annotations.value)
   endAnnotationSaving()
-  clearCanvas()
-  loadAnnotation()
+  // The playback keeps the editable canvas empty, and loading the drawing
+  // of the frame would pause the movie under a player that shows it playing.
+  if (!isPlaying.value) {
+    clearCanvas()
+    loadAnnotation()
+  }
 }
 
 const getAnnotationAtFrame = frame => getAnnotation(frame * frameDuration.value)
