@@ -76,6 +76,14 @@ const getFrameDuration = fps => roundToFrame(1 / fps, fps)
 const getFrame = (annotation, fps) =>
   getAnnotationFrame(annotation, getFrameDuration(fps))
 
+// Zou finds an entry by the exact time it stored. An entry of an older
+// Kitsu keeps an unrounded one (see mergeAnnotationsByFrame): the edit of
+// an object already stored goes to each of them.
+const getStoredTimes = annotation => [
+  annotation.time,
+  ...(annotation.legacyTimes || [])
+]
+
 // The given objects (undo / redo replays a move on the objects it moved),
 // else the user's own.
 const selectObjects = (annotation, userId, ids) => {
@@ -98,9 +106,11 @@ export const buildMoveEdits = ({ annotation, toFrame, fps, userId, ids }) => {
       }
     ],
     updates: [],
-    deletions: [
-      { time: annotation.time, frame, objects: objects.map(obj => obj.id) }
-    ]
+    deletions: getStoredTimes(annotation).map(time => ({
+      time,
+      frame,
+      objects: objects.map(obj => obj.id)
+    }))
   }
 }
 
@@ -129,13 +139,11 @@ export const buildHoldEdits = ({
   if (!objects.length) return null
   return {
     additions: [],
-    updates: [
-      {
-        time: annotation.time,
-        frame: getFrame(annotation, fps),
-        drawing: { objects }
-      }
-    ],
+    updates: getStoredTimes(annotation).map(time => ({
+      time,
+      frame: getFrame(annotation, fps),
+      drawing: { objects }
+    })),
     deletions: []
   }
 }

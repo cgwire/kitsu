@@ -170,6 +170,41 @@ describe('lib/players/annotationMarkers', () => {
     })
   })
 
+  // Zou finds an entry by the exact time it stored, and an entry of an older
+  // Kitsu keeps an unrounded one.
+  describe('edits of an entry stored on legacy times', () => {
+    const annotation = {
+      ...annotationAt(10, [mine('a')]),
+      legacyTimes: [0.416]
+    }
+
+    it('deletes the moved objects on every stored time', () => {
+      const edits = buildMoveEdits({
+        annotation,
+        toFrame: 30,
+        fps: FPS,
+        userId: 'me'
+      })
+      expect(edits.deletions).toEqual([
+        { time: 0.4, frame: 10, objects: ['a'] },
+        { time: 0.416, frame: 10, objects: ['a'] }
+      ])
+    })
+
+    it('updates the hold on every stored time', () => {
+      const edits = buildHoldEdits({
+        annotation,
+        holdFrames: 2,
+        fps: FPS,
+        userId: 'me'
+      })
+      expect(edits.updates.map(update => update.time)).toEqual([0.4, 0.416])
+      expect(edits.updates[1].drawing.objects).toEqual([
+        mine('a', { holdFrames: 2 })
+      ])
+    })
+  })
+
   describe('buildMoveEdits with ids (undo / redo)', () => {
     it('moves the given objects whoever drew them', () => {
       const annotation = annotationAt(30, [mine('a'), theirs('b'), mine('c')])
