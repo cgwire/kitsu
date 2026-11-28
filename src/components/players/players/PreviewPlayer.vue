@@ -199,6 +199,7 @@
         :preview-id="isMovie && currentPreview ? currentPreview.id : ''"
         :read-only="areHandlesReadOnly"
         :editable-markers="areMarkersEditable"
+        show-holds
         :current-user-id="userId || ''"
         :get-annotation-label="getAnnotationAuthorsLabel"
         @start-scrub="$refs['button-bar'].classList.add('unselectable')"

@@ -217,6 +217,12 @@ const props = defineProps({
     default: false,
     type: Boolean
   },
+  // Stretch a marker over the frames its drawings are held on. For the
+  // players that paint the held drawings on these frames.
+  showHolds: {
+    default: false,
+    type: Boolean
+  },
   urlPrefix: {
     default: null,
     type: String
@@ -454,13 +460,18 @@ const getAnnotationPosition = annotation => {
   return frameToX(getAnnotationFrame(annotation, props.frameDuration))
 }
 
+const getHoldEnd = annotation =>
+  props.showHolds
+    ? getAnnotationHoldEnd(annotation, props.frameDuration)
+    : getAnnotationFrame(annotation, props.frameDuration)
+
 const getSpanWidth = (startFrame, endFrame) =>
   Math.max((endFrame - startFrame + 1) * effectiveFrameSize.value - 1, 5) + 'px'
 
 // The held frames are drawn lighter than the annotated one.
 const getMarkerStyle = annotation => {
   const startFrame = getAnnotationFrame(annotation, props.frameDuration)
-  const endFrame = getAnnotationHoldEnd(annotation, props.frameDuration)
+  const endFrame = getHoldEnd(annotation)
   const style = {
     left: getAnnotationPosition(annotation) + 'px',
     width: getSpanWidth(startFrame, endFrame)
@@ -577,7 +588,7 @@ const onMarkerClicked = (event, annotation) => {
   const clickedFrame = getMouseFrame(event).frameNumber
   const isOnHeldFrame =
     clickedFrame > getAnnotationFrame(annotation, props.frameDuration) &&
-    clickedFrame <= getAnnotationHoldEnd(annotation, props.frameDuration)
+    clickedFrame <= getHoldEnd(annotation)
   emitProgressEvent(event, isOnHeldFrame ? null : annotation)
 }
 

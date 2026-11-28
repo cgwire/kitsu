@@ -2878,5 +2878,15 @@ describe('PreviewPlayer.vue', () => {
       ])
       expect(viewer.pause).not.toHaveBeenCalled()
     })
+
+    it('stretches the markers over the held frames', async () => {
+      wrapper = mountPlayer({
+        props: { previews: [heldPreview] },
+        stubs: { AnnotationCanvas: annotationCanvasStub(createFakeCanvas()) }
+      })
+      await nextTick()
+      const progress = wrapper.findComponent({ name: 'VideoProgress' })
+      expect(progress.vm.$attrs).toHaveProperty('show-holds')
+    })
   })
 })

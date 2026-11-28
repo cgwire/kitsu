@@ -158,6 +158,7 @@ describe('players/VideoProgress', () => {
         annotations,
         editableMarkers: true,
         currentUserId: 'me',
+        showHolds: true,
         ...props
       })
     }
@@ -244,6 +245,20 @@ describe('players/VideoProgress', () => {
       const style = wrapper.find('.annotation-mark').attributes('style')
       expect(style).toContain('left: 100px')
       expect(style).toContain('width: 49px')
+    })
+
+    // A player with no layer for the held drawings shows them on their
+    // own frame only.
+    it('spans a single frame in a player that shows no hold', async () => {
+      const wrapper = mountMarkers(
+        [annotationAt(10, [{ ...mine, holdFrames: 20 }])],
+        { showHolds: false }
+      )
+      await wrapper.vm.$nextTick()
+      const mark = wrapper.find('.annotation-mark')
+      expect(mark.attributes('style')).toContain('width: 9px')
+      await mark.trigger('click', { clientX: 105 })
+      expect(wrapper.emitted('progress-changed')).toEqual([[10]])
     })
 
     it('seeks to the clicked frame inside the held part of a marker', async () => {
