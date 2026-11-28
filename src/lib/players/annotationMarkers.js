@@ -69,6 +69,10 @@ export const getOwnObjectHolds = (annotation, userId) =>
     getOwnObjects(annotation, userId).map(obj => [obj.id, getHoldFrames(obj)])
   )
 
+export const getOwnHoldEnd = (annotation, frameDuration, userId) =>
+  getAnnotationFrame(annotation, frameDuration) +
+  Math.max(0, ...getOwnObjects(annotation, userId).map(getHoldFrames))
+
 // The player grid: frame n is at n times the frame duration, rounded to 4
 // decimals (0.0417 at 24 fps). n / fps leaves that grid late in a movie.
 const getFrameDuration = fps => roundToFrame(1 / fps, fps)

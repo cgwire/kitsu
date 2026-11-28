@@ -136,6 +136,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import {
   getAnnotationFrame,
   getAnnotationHoldEnd,
+  getOwnHoldEnd,
   hasOwnObjects
 } from '@/lib/players/annotationMarkers'
 import {
@@ -244,7 +245,8 @@ const handleInDragging = ref(false)
 const handleOutDragging = ref(false)
 const hoverFrame = ref(0)
 const isFrameNumberVisible = ref(false)
-// { annotation, mode: 'move' | 'hold', startFrame, endFrame, frame }
+// { annotation, mode: 'move' | 'hold', startFrame, endFrame, frame }, where
+// endFrame is the last frame the drawings of the user are held on.
 const markerDrag = ref(null)
 const markerGesture = ref(null)
 const markerLabel = ref('')
@@ -538,7 +540,11 @@ const onMarkerMouseDown = (event, annotation) => {
   event.preventDefault()
   event.stopPropagation()
   const startFrame = getAnnotationFrame(annotation, props.frameDuration)
-  const endFrame = getAnnotationHoldEnd(annotation, props.frameDuration)
+  const endFrame = getOwnHoldEnd(
+    annotation,
+    props.frameDuration,
+    props.currentUserId
+  )
   markerGrabFrame = getMouseFrame(event).frameNumber
   markerDrag.value = {
     annotation,
@@ -551,14 +557,17 @@ const onMarkerMouseDown = (event, annotation) => {
 
 const doMarkerDrag = event => {
   const drag = markerDrag.value
-  const { frameNumber } = getMouseFrame(event)
+  // Both gestures follow the cursor from the frame grabbed: a click with
+  // no drag changes nothing.
+  const delta = getMouseFrame(event).frameNumber - markerGrabFrame
   const lastFrame = props.nbFrames - 1
   if (drag.mode === 'move') {
     const span = drag.endFrame - drag.startFrame
-    const frame = drag.startFrame + frameNumber - markerGrabFrame
+    const frame = drag.startFrame + delta
     drag.frame = Math.min(Math.max(frame, 0), Math.max(lastFrame - span, 0))
   } else {
-    drag.frame = Math.min(Math.max(frameNumber, drag.startFrame), lastFrame)
+    const frame = drag.endFrame + delta
+    drag.frame = Math.min(Math.max(frame, drag.startFrame), lastFrame)
   }
   hoverFrame.value = drag.frame + 1
   frameNumberLeftPosition.value = frameToX(drag.frame)

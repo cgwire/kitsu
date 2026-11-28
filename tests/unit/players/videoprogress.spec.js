@@ -208,6 +208,37 @@ describe('players/VideoProgress', () => {
       ])
     })
 
+    // The hold follows the drag from the frame grabbed: a Shift and click on
+    // the first frame of a held marker dropped its hold.
+    it('keeps the hold on a Shift and click', async () => {
+      const wrapper = mountMarkers([
+        annotationAt(10, [{ ...mine, holdFrames: 20 }])
+      ])
+      await drag(wrapper, { shiftKey: true }, 105, 107)
+      expect(wrapper.emitted('annotation-hold-changed')).toBeUndefined()
+    })
+
+    it('extends the hold by the dragged frames', async () => {
+      const annotation = annotationAt(10, [{ ...mine, holdFrames: 20 }])
+      const wrapper = mountMarkers([annotation])
+      await drag(wrapper, { shiftKey: true }, 105, 155)
+      expect(wrapper.emitted('annotation-hold-changed')).toEqual([
+        [{ annotation, holdFrames: 25 }]
+      ])
+    })
+
+    it('starts from the hold of the user, not from a longer one', async () => {
+      const annotation = annotationAt(10, [
+        { ...mine, holdFrames: 2 },
+        { ...theirs, holdFrames: 20 }
+      ])
+      const wrapper = mountMarkers([annotation])
+      await drag(wrapper, { shiftKey: true }, 105, 135)
+      expect(wrapper.emitted('annotation-hold-changed')).toEqual([
+        [{ annotation, holdFrames: 5 }]
+      ])
+    })
+
     it('emits nothing when dropped where it started', async () => {
       const wrapper = mountMarkers([annotationAt(10, [mine])])
       await drag(wrapper, { ctrlKey: true }, 105, 107)
