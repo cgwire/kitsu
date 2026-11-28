@@ -520,7 +520,10 @@ const getGesture = event => {
   return null
 }
 
+// During a drag, the tooltip shows the frame of the drop: the cursor leaves
+// the marker, which stays in place, and crosses the other ones.
 const onMarkerEnter = annotation => {
+  if (markerDrag.value) return
   isFrameNumberVisible.value = true
   markerLabel.value = props.getAnnotationLabel?.(annotation) || ''
 }
@@ -530,6 +533,7 @@ const onMarkerHover = event => {
 }
 
 const onMarkerLeave = () => {
+  if (markerDrag.value) return
   isFrameNumberVisible.value = false
   markerGesture.value = null
   markerLabel.value = ''
@@ -581,6 +585,7 @@ const stopMarkerDrag = () => {
   const drag = markerDrag.value
   if (!drag) return
   markerDrag.value = null
+  onMarkerLeave()
   // The click that ends the gesture must not seek on top of it.
   isMarkerClickSuppressed = true
   setTimeout(() => {

@@ -329,6 +329,32 @@ describe('players/VideoProgress', () => {
       expect(lefts).toEqual(['100px', '150px'])
     })
 
+    it('keeps the frame of the drop on screen during a drag', async () => {
+      const getAnnotationLabel = vi.fn(annotation => annotation.label)
+      const wrapper = mountMarkers(
+        [
+          { ...annotationAt(10, [mine]), label: 'Me' },
+          { ...annotationAt(20, [theirs]), label: 'Them' }
+        ],
+        { getAnnotationLabel }
+      )
+      const [mark, other] = wrapper.findAll('.annotation-mark')
+      const tooltip = wrapper.find('.frame-number')
+      await mark.trigger('mouseenter')
+      await mark.trigger('mousedown', { clientX: 105, ctrlKey: true })
+      await mark.trigger('mouseleave')
+      await other.trigger('mouseenter')
+      document.dispatchEvent(new MouseEvent('mousemove', { clientX: 305 }))
+      await wrapper.vm.$nextTick()
+      expect(tooltip.element.style.display).not.toBe('none')
+      expect(tooltip.text()).toContain('31')
+      expect(wrapper.find('.annotation-authors').text()).toBe('Me')
+
+      document.dispatchEvent(new MouseEvent('mouseup', { clientX: 305 }))
+      await wrapper.vm.$nextTick()
+      expect(tooltip.element.style.display).toBe('none')
+    })
+
     it('seeks to the clicked frame inside the held part of a marker', async () => {
       const wrapper = mountMarkers([
         annotationAt(10, [{ ...mine, holdFrames: 20 }])
