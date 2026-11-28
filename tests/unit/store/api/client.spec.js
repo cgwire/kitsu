@@ -383,6 +383,27 @@ describe('store/api/client', () => {
       })
     })
 
+    test('says nothing of a list read past the deadline of the stream', async () => {
+      const reporter = vi.fn()
+      setSlowReporter(reporter)
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () =>
+          ndjsonResponse([
+            { compact: true, asset_fields: ['id'], task_fields: [] },
+            ['asset-1']
+          ])
+        )
+      )
+      let now = 0
+      vi.spyOn(Date, 'now').mockImplementation(() => (now += 300001))
+      await expect(
+        client.pgetNdjson('/api/data/assets/with-tasks')
+      ).resolves.toEqual([{ id: 'asset-1' }])
+      await new Promise(resolve => setTimeout(resolve))
+      expect(reporter).not.toHaveBeenCalled()
+    })
+
     test('a 401 redirects to login and never settles the promise', async () => {
       vi.stubGlobal('fetch', vi.fn(async () => ({ status: 401 })))
       const outcome = await Promise.race([
@@ -630,6 +651,35 @@ describe('store/api/client', () => {
       h.response = { body: {} }
       runFor(120000)
       await client.ppost('/api/data/a', {})
+      await settle()
+      expect(reporter).not.toHaveBeenCalled()
+    })
+
+    test('hears of an answer that came by the deadline of its request', async () => {
+      const reporter = vi.fn()
+      setSlowReporter(reporter)
+      h.response = { body: {} }
+      runFor(300000)
+      await client.pget('/api/data/a')
+      runFor(600000)
+      await client.pput('/api/data/b', {})
+      await settle()
+      expect(reporter.mock.calls).toEqual([
+        [{ method: 'GET', path: '/api/data/a', duration: 300000 }],
+        [{ method: 'PUT', path: '/api/data/b', duration: 600000 }]
+      ])
+    })
+
+    // The computer went into sleep mode: the timers that would have cut the
+    // request stopped, and the clock went on.
+    test('says nothing of an answer read past the deadline of its request', async () => {
+      const reporter = vi.fn()
+      setSlowReporter(reporter)
+      h.response = { body: {} }
+      runFor(300001)
+      await client.pget('/api/data/a')
+      runFor(600001)
+      await client.pput('/api/data/b', {})
       await settle()
       expect(reporter).not.toHaveBeenCalled()
     })

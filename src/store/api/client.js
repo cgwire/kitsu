@@ -7,6 +7,7 @@ let errorReporter = null
 // Hears of the API answers that took over 2 minutes: a write may take up to
 // 10 minutes and still go through, and no failure would tell of it. File
 // uploads and downloads stay out: their time follows the size of the files.
+// The answers a timer should have cut stay out too (see reportSlowAnswer).
 let slowReporter = null
 const SLOW_ANSWER_MS = 120000
 
@@ -25,9 +26,12 @@ function reportError(err, request) {
     .catch(console.error)
 }
 
-function reportSlowAnswer(method, path, startedAt) {
+// An answer read past the deadline of its request comes from a computer that
+// went into sleep mode: the timers that would have cut the request stopped,
+// the clock went on, and the duration counts the time in sleep mode.
+function reportSlowAnswer(method, path, startedAt, deadline) {
   const duration = Date.now() - startedAt
-  if (duration <= SLOW_ANSWER_MS) return
+  if (duration <= SLOW_ANSWER_MS || duration > deadline) return
   Promise.resolve()
     .then(() => slowReporter?.({ method, path, duration }))
     .catch(console.error)
@@ -154,7 +158,7 @@ const client = {
       .then(res => {
         const body = handleResponse(res)
         if (!(data instanceof FormData)) {
-          reportSlowAnswer(method, path, startedAt)
+          reportSlowAnswer(method, path, startedAt, timeout.deadline)
         }
         return body
       })
@@ -207,7 +211,12 @@ const client = {
           }
           return handleNdjsonResponse(response, onReadFailure).then(
             entities => {
-              reportSlowAnswer('GET', streamPath, startedAt)
+              reportSlowAnswer(
+                'GET',
+                streamPath,
+                startedAt,
+                REQUEST_TIMEOUT.deadline
+              )
               return entities
             }
           )
