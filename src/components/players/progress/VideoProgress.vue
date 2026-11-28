@@ -133,6 +133,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 
+import { isMacOS } from '@/lib/keyboard'
 import {
   getAnnotationFrame,
   getAnnotationHoldEnd,
@@ -510,7 +511,10 @@ const ghostMarkerStyle = computed(() => {
 const isOwnMarker = annotation =>
   props.editableMarkers && hasOwnObjects(annotation, props.currentUserId)
 
+// Only the main button drags. On macOS, Ctrl and a click open the context
+// menu, which takes the mouseup: the drag would never end.
 const getGesture = event => {
+  if (event.button > 0 || (event.ctrlKey && isMacOS())) return null
   if (event.ctrlKey || event.metaKey) return 'move'
   if (event.shiftKey) return 'hold'
   return null

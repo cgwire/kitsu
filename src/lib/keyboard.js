@@ -27,7 +27,7 @@ const isTextField = element =>
   element.tagName === 'TEXTAREA' ||
   (element.tagName === 'INPUT' && !TEXTLESS_INPUT_TYPES.includes(element.type))
 
-const isMacOS = () => /Mac|iPhone|iPad|iPod/.test(navigator.platform)
+export const isMacOS = () => /Mac|iPhone|iPad|iPod/.test(navigator.platform)
 
 // A field keeps the Escape while it holds text that the page acting on the
 // key could drop, like a comment draft. An empty field does not (the

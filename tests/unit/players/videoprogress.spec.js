@@ -239,6 +239,29 @@ describe('players/VideoProgress', () => {
       ])
     })
 
+    it('starts no gesture from another button than the main one', async () => {
+      const wrapper = mountMarkers([annotationAt(10, [mine])])
+      await drag(wrapper, { ctrlKey: true, button: 2 }, 105, 305)
+      expect(wrapper.emitted('annotation-moved')).toBeUndefined()
+    })
+
+    // On macOS, Ctrl and a click open the context menu, which takes the
+    // mouseup: the drag never ended, and the next click moved the drawing.
+    it('leaves Ctrl to the context menu on macOS', async () => {
+      const platform = vi
+        .spyOn(navigator, 'platform', 'get')
+        .mockReturnValue('MacIntel')
+      try {
+        const wrapper = mountMarkers([annotationAt(10, [mine])])
+        await drag(wrapper, { ctrlKey: true }, 105, 305)
+        expect(wrapper.emitted('annotation-moved')).toBeUndefined()
+        await drag(wrapper, { metaKey: true }, 105, 305)
+        expect(wrapper.emitted('annotation-moved')[0][0].frame).toBe(30)
+      } finally {
+        platform.mockRestore()
+      }
+    })
+
     it('emits nothing when dropped where it started', async () => {
       const wrapper = mountMarkers([annotationAt(10, [mine])])
       await drag(wrapper, { ctrlKey: true }, 105, 107)

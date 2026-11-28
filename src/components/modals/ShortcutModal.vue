@@ -54,6 +54,8 @@ import { Box, LayoutGrid, ListVideo, Pencil, Play } from 'lucide-vue-next'
 import { computed, markRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { isMacOS } from '@/lib/keyboard'
+
 import BaseModal from '@/components/modals/BaseModal.vue'
 import Card from '@/components/widgets/Card.vue'
 
@@ -127,7 +129,8 @@ const shortcutGroups = computed(() => [
       { keys: ['Alt', 'Mouse Drag'], text: t('keyboard.pan_image') },
       { keys: ['Ctrl', 'Mouse Wheel'], text: t('keyboard.zoom_image') },
       {
-        keys: ['Ctrl', 'Mouse Drag'],
+        // On macOS, Ctrl and a click open the context menu.
+        keys: [isMacOS() ? 'Cmd' : 'Ctrl', 'Mouse Drag'],
         text: t('keyboard.move_annotation_marker')
       },
       {
