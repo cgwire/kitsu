@@ -54,6 +54,7 @@
                 <template #actions>
                   <button-simple
                     class="is-small flexrow-item"
+                    :title="$t('productions.metadata.title')"
                     icon="plus"
                     :text="''"
                     @click="onAddMetadataClicked"
@@ -65,21 +66,19 @@
                 </template>
               </sortable-field-header>
             </th>
-            <template v-if="displaySettings.showInfos">
-              <metadata-header
-                :ref="`editor-${j}`"
-                :key="descriptor.id"
-                :descriptor="descriptor"
-                :left="
-                  offsets['editor-' + j] ? `${offsets['editor-' + j]}px` : '0'
-                "
-                is-stick
-                @show-metadata-header-menu="
-                  event => showMetadataHeaderMenu(descriptor.id, event)
-                "
-                v-for="(descriptor, j) in stickedVisibleMetadataDescriptors"
-              />
-            </template>
+            <metadata-header
+              :ref="`editor-${j}`"
+              :key="descriptor.id"
+              :descriptor="descriptor"
+              :left="
+                offsets['editor-' + j] ? `${offsets['editor-' + j]}px` : '0'
+              "
+              is-stick
+              @show-metadata-header-menu="
+                event => showMetadataHeaderMenu(descriptor.id, event)
+              "
+              v-for="(descriptor, j) in stickedVisibleMetadataDescriptors"
+            />
             <validation-header
               :ref="`validation-${columnIndexInGrid}`"
               :key="columnId"
@@ -203,6 +202,7 @@
 
               <button-simple
                 class="is-small is-pulled-right mr05"
+                :title="$t('main.column_visibility')"
                 icon="down"
                 @click="toggleColumnSelector"
                 v-if="
@@ -257,13 +257,11 @@
               </th>
 
               <!-- Metadata stick -->
-              <template v-if="displaySettings.showInfos && !isLoading">
+              <template v-if="!isLoading">
                 <td
                   class="metadata-descriptor datatable-row-header"
                   @keyup.ctrl="onInputKeyUp"
-                  :title="
-                    sequence.data ? sequence.data[descriptor.field_name] : ''
-                  "
+                  :title="getOwnValue(sequence.data, descriptor.field_name)"
                   :style="{
                     'z-index': 1000 - i, // Need for combo to be above the next cell
                     left: offsets['editor-' + j]
@@ -296,7 +294,6 @@
                   :column-y="j"
                   :entity="sequence"
                   :is-assignees="displaySettings.showAssignations"
-                  :is-static="true"
                   :left="
                     offsets['validation-' + j]
                       ? `${offsets['validation-' + j]}px`
@@ -304,7 +301,6 @@
                   "
                   :minimized="hiddenColumns[columnId]"
                   :row-x="i"
-                  :selected="isSelected(i, j)"
                   :sticked="true"
                   :task-href="taskHref(sequence.validations?.get(columnId))"
                   :task-test="taskMap.get(sequence.validations?.get(columnId))"
@@ -370,9 +366,7 @@
                 <td
                   class="metadata-descriptor"
                   @keyup.ctrl="onInputKeyUp"
-                  :title="
-                    sequence.data ? sequence.data[descriptor.field_name] : ''
-                  "
+                  :title="getOwnValue(sequence.data, descriptor.field_name)"
                   :key="sequence.id + '-' + descriptor.id"
                   v-for="(
                     descriptor, j
@@ -433,9 +427,6 @@
                     )
                   "
                   :minimized="hiddenColumns[columnId]"
-                  :selected="
-                    isSelected(i, j + stickedDisplayedValidationColumns.length)
-                  "
                   :row-x="i"
                   :column-y="j"
                   :is-assignees="displaySettings.showAssignations"
@@ -511,6 +502,7 @@ import { useStore } from 'vuex'
 import { useEntityList } from '@/composables/entityList'
 import { useFormat } from '@/composables/format'
 import { getMetadataFieldValue } from '@/lib/descriptors'
+import { getOwnValue } from '@/lib/models'
 import { getEntityPath, getTaskHref } from '@/lib/path'
 
 /* eslint-disable no-unused-vars */
@@ -599,9 +591,6 @@ const sequenceMetadataDescriptors = computed(
   () => store.getters.sequenceMetadataDescriptors
 )
 const sequenceSearchText = computed(() => store.getters.sequenceSearchText)
-const sequenceSelectionGrid = computed(
-  () => store.getters.sequenceSelectionGrid
-)
 const taskMap = computed(() => store.getters.taskMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
 
@@ -656,7 +645,8 @@ const {
   stickedColumns,
   stickedDisplayedValidationColumns,
   stickedVisibleMetadataDescriptors,
-  toggleColumnSelector
+  toggleColumnSelector,
+  unselectTask
 } = useEntityList({
   type: 'sequence',
   props,
@@ -670,9 +660,6 @@ const {
 
 // Functions
 // --------------------------------------------------------------------------
-
-const isSelected = (lineIndex, columnIndex) =>
-  sequenceSelectionGrid.value.has(`${lineIndex}-${columnIndex}`)
 
 const taskHref = taskId =>
   getTaskHref(
@@ -693,7 +680,7 @@ const sequencePath = sequenceId =>
   )
 
 // The pages drive the list through a ref.
-defineExpose({ selectTaskFromQuery, setScrollPosition })
+defineExpose({ selectTaskFromQuery, setScrollPosition, unselectTask })
 </script>
 
 <style lang="scss" scoped>

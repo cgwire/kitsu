@@ -1,20 +1,36 @@
 // @vitest-environment node
 
 import { vi } from 'vitest'
+import { computed } from 'vue'
+import { createStore } from 'vuex'
 
 vi.mock('@/store', () => ({ default: {} }))
 vi.mock('@/lib/auth', () => ({ default: { logIn: vi.fn(), logOut: vi.fn() } }))
 vi.mock('@/store/api/people', () => ({
   default: {
+    createFilter: vi.fn(),
+    createFilterGroup: vi.fn(),
+    enableEmailOTP: vi.fn(),
+    enableTOTP: vi.fn(),
     loadDone: vi.fn(),
     loadTasksToCheck: vi.fn(),
     loadTimeSpents: vi.fn(),
+    loadTodos: vi.fn(),
+    preEnableEmailOTP: vi.fn(),
+    registerFIDO: vi.fn(),
+    removeFilter: vi.fn(),
+    removeFilterGroup: vi.fn(),
+    sendEmailOTP: vi.fn(),
     unregisterFIDO: vi.fn(),
+    updateFilter: vi.fn(),
+    updateFilterGroup: vi.fn(),
+    updatePerson: vi.fn(),
     updatePersonLocale: vi.fn()
   }
 }))
 
 import peopleApi from '@/store/api/people'
+import peopleStore from '@/store/modules/people'
 import store from '@/store/modules/user'
 import taskStatusStore from '@/store/modules/taskstatus'
 
@@ -84,6 +100,23 @@ describe('User store', () => {
         expect(roleFor('production-2')).toEqual('user')
         expect(roleFor(null)).toEqual('user')
       })
+
+      // Zou keeps the team role of a supervisor promoted to admin, and
+      // applies none to an admin.
+      test('is admin for an admin, whatever the project role says', () => {
+        const roleFor = getter(
+          stateFor('admin', { 'production-1': 'supervisor' })
+        )
+        expect(roleFor('production-1')).toEqual('admin')
+        expect(roleFor('production-2')).toEqual('admin')
+      })
+
+      // The API of Zou never accepted the admin role on a team link, and Zou
+      // mostly reads one written some other way as the global role.
+      test('is the global role where the team link holds admin', () => {
+        const roleFor = getter(stateFor('user', { 'production-1': 'admin' }))
+        expect(roleFor('production-1')).toEqual('user')
+      })
     })
 
     describe('isCurrentUserProductionManager', () => {
@@ -94,7 +127,7 @@ describe('User store', () => {
         })
 
       test('admin always manages, whatever the project role says', () => {
-        expect(call('admin', { 'production-1': 'user' }, 'user')).toBe(true)
+        expect(call('admin', { 'production-1': 'user' }, 'admin')).toBe(true)
       })
 
       test('effective manager manages', () => {
@@ -135,6 +168,28 @@ describe('User store', () => {
         )
       })
 
+      // The page of an entity hides the assignation bar from vendors through
+      // this getter alone: nothing in the bar handles them any more.
+      test('vendors count as artists', () => {
+        const projectVendor = stateFor('supervisor', {
+          'production-1': 'vendor'
+        })
+        expect(
+          store.getters.isCurrentUserArtist(
+            stateFor('vendor'),
+            {},
+            routeFor(null)
+          )
+        ).toBe(true)
+        expect(
+          store.getters.isCurrentUserArtist(
+            projectVendor,
+            {},
+            routeFor('production-1')
+          )
+        ).toBe(true)
+      })
+
       test('admin stays manager whatever the project role says', () => {
         expect(
           store.getters.isCurrentUserManager(
@@ -142,6 +197,17 @@ describe('User store', () => {
             {},
             routeFor('production-1')
           )
+        ).toBe(true)
+      })
+
+      test('a team link holding admin makes no manager', () => {
+        const linkAdmin = stateFor('user', { 'production-1': 'admin' })
+        const rootState = routeFor('production-1')
+        expect(
+          store.getters.isCurrentUserManager(linkAdmin, {}, rootState)
+        ).toBe(false)
+        expect(
+          store.getters.isCurrentUserArtist(linkAdmin, {}, rootState)
         ).toBe(true)
       })
     })
@@ -156,6 +222,19 @@ describe('User store', () => {
         expect(
           getter(stateFor('supervisor'), { currentUserEffectiveRole: 'user' })
         ).toBe(false)
+      })
+
+      test('is false for an admin whose team role is supervisor', () => {
+        const state = stateFor('admin', { 'production-1': 'supervisor' })
+        const currentUserEffectiveRole = store.getters.currentUserEffectiveRole(
+          state,
+          {
+            currentUserRoleForProduction:
+              store.getters.currentUserRoleForProduction(state)
+          },
+          rootStateFor('production-1')
+        )
+        expect(getter(state, { currentUserEffectiveRole })).toBe(false)
       })
     })
   })
@@ -190,12 +269,12 @@ describe('User store', () => {
     })
   })
 
-  describe('canEditShotTrim', () => {
+  describe('canEditTrim', () => {
     const task = { project_id: 'production-1' }
     const call = (role, departments, options = {}) => {
       const { team = ['person-1'], projectRoles = {} } = options
       const state = { user: { id: 'person-1', role, departments }, projectRoles }
-      return store.getters.canEditShotTrim(
+      return store.getters.canEditTrim(
         state,
         {
           currentUserRoleForProduction:
@@ -232,7 +311,161 @@ describe('User store', () => {
     test('nobody edits it without a user', () => {
       const rootGetters = { productionMap: new Map() }
       expect(
-        store.getters.canEditShotTrim({ user: null }, {}, {}, rootGetters)(task)
+        store.getters.canEditTrim({ user: null }, {}, {}, rootGetters)(task)
+      ).toBe(false)
+    })
+  })
+
+  describe('canEditRealDates', () => {
+    const call = ({ user, isExpertMode = true, projectRoles = {} }) => {
+      const state = { user, projectRoles }
+      return store.getters.canEditRealDates(
+        state,
+        { isCurrentUserAdmin: store.getters.isCurrentUserAdmin(state) },
+        {},
+        { isExpertMode }
+      )
+    }
+    const person = role => ({ id: 'person-1', role })
+
+    test('the studio managers edit them in expert mode', () => {
+      expect(call({ user: person('admin') })).toBe(true)
+    })
+
+    test('nobody edits them without the expert mode', () => {
+      expect(call({ user: person('admin'), isExpertMode: false })).toBe(false)
+    })
+
+    test('the production managers and the other roles do not', () => {
+      expect(call({ user: person('manager') })).toBe(false)
+      const projectRoles = { 'production-1': 'manager' }
+      expect(call({ user: person('user'), projectRoles })).toBe(false)
+      expect(call({ user: person('supervisor') })).toBe(false)
+    })
+
+    test('nobody edits them without a user', () => {
+      expect(call({ user: null })).toBe(false)
+    })
+  })
+
+  describe('canReadDaysOff', () => {
+    const colleague = { id: 'person-2', departments: ['dep-1'], is_bot: false }
+    const call = (role, departments, options = {}) => {
+      const {
+        person = colleague,
+        projectRoles = {},
+        productions = [{ id: 'production-1', team: ['person-1', person.id] }]
+      } = options
+      const state = { user: { id: 'person-1', role, departments }, projectRoles }
+      return store.getters.canReadDaysOff(
+        state,
+        {
+          currentUserRoleForProduction:
+            store.getters.currentUserRoleForProduction(state)
+        },
+        { people: { personMapVersion: 0 } },
+        {
+          openProductions: productions,
+          personMap: new Map([[person.id, person]])
+        }
+      )(person.id)
+    }
+
+    test('admins and the person read them', () => {
+      expect(call('admin', [], { productions: [] })).toBe(true)
+      const self = { id: 'person-1', departments: [] }
+      expect(call('user', [], { person: self, productions: [] })).toBe(true)
+    })
+
+    test('managers of a production of the person read them', () => {
+      expect(call('manager', ['dep-2'])).toBe(true)
+      const projectRoles = { 'production-1': 'manager' }
+      expect(call('user', [], { projectRoles })).toBe(true)
+    })
+
+    test('supervisors of a production of the person are held to their departments', () => {
+      expect(call('supervisor', [])).toBe(true)
+      expect(call('supervisor', ['dep-2', 'dep-1'])).toBe(true)
+      expect(call('supervisor', ['dep-2'])).toBe(false)
+      const newcomer = { id: 'person-2', departments: [] }
+      expect(call('supervisor', ['dep-2'], { person: newcomer })).toBe(false)
+      const projectRoles = { 'production-1': 'supervisor' }
+      expect(call('user', ['dep-1'], { projectRoles })).toBe(true)
+    })
+
+    test('a manager role on another production of the person wins', () => {
+      const team = ['person-1', 'person-2']
+      const productions = [
+        { id: 'production-1', team },
+        { id: 'production-2', team }
+      ]
+      const projectRoles = { 'production-2': 'manager' }
+      expect(
+        call('supervisor', ['dep-2'], { productions, projectRoles })
+      ).toBe(true)
+    })
+
+    test('artists, clients, and roles outside the productions of the person do not', () => {
+      expect(call('user', ['dep-1'])).toBe(false)
+      expect(call('client', [])).toBe(false)
+      const productions = [{ id: 'production-1', team: ['person-1'] }]
+      expect(call('manager', [], { productions })).toBe(false)
+      expect(call('supervisor', [], { productions })).toBe(false)
+    })
+
+    test('nobody reads the days off of a bot', () => {
+      const bot = { id: 'person-2', departments: [], is_bot: true }
+      expect(call('admin', [], { person: bot })).toBe(false)
+      expect(call('manager', [], { person: bot })).toBe(false)
+    })
+
+    // the person map keeps its identity when a person changes
+    test('a computed over the rule follows the departments of the person', () => {
+      const realStore = createStore({
+        modules: {
+          people: {
+            state: { personMapVersion: 0 },
+            getters: peopleStore.getters,
+            mutations: peopleStore.mutations
+          },
+          productions: {
+            state: {
+              openProductions: [
+                { id: 'production-1', team: ['person-1', colleague.id] }
+              ]
+            },
+            getters: { openProductions: state => state.openProductions }
+          },
+          user: {
+            state: {
+              user: { id: 'person-1', role: 'supervisor', departments: ['dep-1'] },
+              projectRoles: {}
+            },
+            getters: store.getters
+          }
+        }
+      })
+      const person = { ...colleague, first_name: 'Ada' }
+      realStore.commit('EDIT_PEOPLE_END', person)
+      const canRead = computed(() =>
+        realStore.getters.canReadDaysOff(person.id)
+      )
+      expect(canRead.value).toBe(true)
+
+      realStore.commit('EDIT_PEOPLE_END', { ...person, departments: ['dep-2'] })
+
+      expect(canRead.value).toBe(false)
+    })
+
+    test('nobody reads them without a user', () => {
+      const rootGetters = { openProductions: [], personMap: new Map() }
+      expect(
+        store.getters.canReadDaysOff(
+          { user: null },
+          {},
+          {},
+          rootGetters
+        )('person-2')
       ).toBe(false)
     })
   })
@@ -260,6 +493,107 @@ describe('User store', () => {
         role: null
       })
       expect(state.projectRoles['production-1']).toBeUndefined()
+    })
+
+    // Each code sent by email makes Zou refuse the codes of the earlier ones.
+    test('USER_EMAIL_OTP_SENT counts the codes of each address', () => {
+      const state = {}
+      store.mutations.RESET_ALL(state)
+
+      store.mutations.USER_EMAIL_OTP_SENT(state, 'ada@example.com')
+      store.mutations.USER_EMAIL_OTP_SENT(state, 'ada@example.com')
+      store.mutations.USER_EMAIL_OTP_SENT(state, 'bob@example.com')
+
+      expect(state.emailOTPCodesSent).toEqual({
+        'ada@example.com': 2,
+        'bob@example.com': 1
+      })
+
+      store.mutations.RESET_ALL(state)
+
+      expect(state.emailOTPCodesSent).toEqual({})
+    })
+
+    // The day held names the time spents held: a list that cannot be read
+    // changes neither.
+    test('USER_LOAD_TIME_SPENTS_END keeps the day held on an answer with no list', () => {
+      const state = {}
+      store.mutations.RESET_ALL(state)
+      store.mutations.USER_LOAD_TIME_SPENTS_END(state, {
+        date: '2026-08-05',
+        timeSpents: [{ task_id: 'task-1', duration: 90 }]
+      })
+
+      expect(() =>
+        store.mutations.USER_LOAD_TIME_SPENTS_END(state, {
+          date: '2026-08-06',
+          timeSpents: null
+        })
+      ).toThrow()
+
+      expect(state.timeSpentDate).toBe('2026-08-05')
+      expect(state.timeSpentTotal).toBe(1.5)
+    })
+
+    // A reload of the tasks keeps the time spents of the day held until it
+    // reads them again, so their total stays with them.
+    test('USER_LOAD_TODOS_START keeps the total of the day held', () => {
+      const state = {}
+      store.mutations.RESET_ALL(state)
+      store.mutations.USER_LOAD_TIME_SPENTS_END(state, {
+        date: '2026-08-05',
+        timeSpents: [{ task_id: 'task-1', duration: 90 }]
+      })
+
+      store.mutations.USER_LOAD_TODOS_START(state)
+
+      expect(state.isTodosLoading).toBe(true)
+      expect(state.timeSpentDate).toBe('2026-08-05')
+      expect(state.timeSpentTotal).toBe(1.5)
+    })
+
+    test('USER_LOAD_TIME_SPENTS_END keeps the day of the time spents', () => {
+      const state = {}
+      store.mutations.RESET_ALL(state)
+
+      store.mutations.USER_LOAD_TIME_SPENTS_END(state, {
+        date: '2026-08-05',
+        timeSpents: [{ task_id: 'task-1', duration: 90 }]
+      })
+
+      expect(state.timeSpentDate).toBe('2026-08-05')
+      expect(state.timeSpentMap).toEqual({
+        'task-1': { task_id: 'task-1', duration: 90 }
+      })
+      expect(state.timeSpentTotal).toBe(1.5)
+    })
+
+    // A save answered once the timesheet shows another day belongs to the
+    // day left.
+    test('SET_TIME_SPENT leaves out the time of another day', () => {
+      const state = {
+        timeSpentDate: '2026-08-05',
+        timeSpentMap: {},
+        timeSpentTotal: 0,
+        user: { id: 'person-1' }
+      }
+      const save = date =>
+        store.mutations.SET_TIME_SPENT(state, {
+          date,
+          duration: 120,
+          person_id: 'person-1',
+          task_id: 'task-1'
+        })
+
+      save('2026-08-04')
+
+      expect(state.timeSpentMap).toEqual({})
+      expect(state.timeSpentTotal).toBe(0)
+
+      save('2026-08-05')
+
+      expect(state.timeSpentMap['task-1'].duration).toBe(120)
+      expect(state.timeSpentTotal).toBe(2)
     })
 
     // Zou picks the next preferred method in the same order
@@ -505,9 +839,313 @@ describe('User store', () => {
     })
   })
 
+  // These pages list their searches straight from the user filters, through
+  // the getters.
+  describe.each([
+    { page: 'All Tasks', type: 'AllTasks', listType: 'alltasks' },
+    { page: 'Main Schedule', type: 'MainSchedule', listType: 'mainschedule' },
+    { page: 'Team Schedule', type: 'TeamSchedule', listType: 'teamschedule' },
+    { page: 'News Feed', type: 'NewsFeed', listType: 'newsfeed' },
+    { page: 'Timesheets', type: 'Timesheets', listType: 'timesheets' },
+    {
+      page: 'Notifications',
+      type: 'Notifications',
+      listType: 'notifications'
+    },
+    { page: 'Bots', type: 'Bots', listType: 'bots' },
+    { page: 'My Checks', type: 'MyChecks', listType: 'mychecks' },
+    { page: 'Event Logs', type: 'EventLogs', listType: 'eventlogs' },
+    { page: 'Login Logs', type: 'LoginLogs', listType: 'loginlogs' },
+    {
+      page: 'Concepts',
+      type: 'Concepts',
+      listType: 'concepts',
+      productionId: 'production-1'
+    },
+    {
+      page: 'Breakdown',
+      type: 'BreakdownFilters',
+      listType: 'breakdownfilters',
+      productionId: 'production-1'
+    },
+    {
+      page: 'Asset Type Stats',
+      type: 'AssetTypeStats',
+      listType: 'assettypestats',
+      productionId: 'production-1'
+    },
+    { page: 'Asset Library', type: 'AssetLibrary', listType: 'assetlibrary' },
+    {
+      page: 'Sequence Stats',
+      type: 'SequenceStats',
+      listType: 'sequencestats',
+      productionId: 'production-1'
+    },
+    {
+      page: 'Episode Stats',
+      type: 'EpisodeStats',
+      listType: 'episodestats',
+      productionId: 'production-1'
+    },
+    {
+      page: 'Team',
+      type: 'Team',
+      listType: 'team',
+      productionId: 'production-1'
+    },
+    {
+      page: 'Quotas',
+      type: 'Quotas',
+      listType: 'quotas',
+      productionId: 'production-1'
+    },
+    {
+      page: 'Production Schedule',
+      type: 'ProductionSchedule',
+      listType: 'productionschedule',
+      productionId: 'production-1'
+    },
+    {
+      page: 'Production News Feed',
+      type: 'ProductionNewsFeed',
+      listType: 'newsfeed',
+      productionId: 'production-1'
+    }
+  ])('$page searches', ({ type, listType, productionId = null }) => {
+    const prefix = type.charAt(0).toLowerCase() + type.slice(1)
+    // Zou files the searches under its production, if any under "all"
+    const key = productionId || 'all'
+    const rootGetters = { currentProduction: () => ({ id: 'production-1' }) }
+    const late = {
+      id: 'filter-1',
+      name: 'Late',
+      search_query: 'due_date=2026-11-30'
+    }
+    const mountStore = (userFilters = {}) =>
+      createStore({
+        getters: rootGetters,
+        modules: {
+          user: {
+            state: { userFilters },
+            getters: store.getters,
+            mutations: store.mutations,
+            actions: store.actions
+          }
+        }
+      })
+
+    afterEach(() => {
+      vi.clearAllMocks()
+    })
+
+    test('lists the searches loaded with the context', () => {
+      const realStore = mountStore()
+      const queries = computed(() => realStore.getters[`${prefix}SearchQueries`])
+      expect(queries.value).toEqual([])
+
+      realStore.commit('LOAD_USER_FILTERS_END', { [listType]: { [key]: [late] } })
+
+      expect(queries.value).toEqual([late])
+    })
+
+    test('saves a search under its production, if any', async () => {
+      peopleApi.createFilter.mockResolvedValue(late)
+      const realStore = mountStore()
+      const queries = computed(() => realStore.getters[`${prefix}SearchQueries`])
+      const searchFilter = { name: 'Late', search_query: late.search_query }
+
+      await realStore.dispatch(`save${type}Search`, searchFilter)
+
+      expect(peopleApi.createFilter).toHaveBeenCalledWith(
+        listType,
+        searchFilter,
+        productionId,
+        null
+      )
+      expect(queries.value).toEqual([late])
+    })
+
+    test('drops a removed search', async () => {
+      peopleApi.removeFilter.mockResolvedValue()
+      const kept = { ...late, id: 'filter-2', name: 'Mine' }
+      const realStore = mountStore({ [listType]: { [key]: [late, kept] } })
+      const queries = computed(() => realStore.getters[`${prefix}SearchQueries`])
+
+      await realStore.dispatch(`remove${type}Search`, late)
+
+      expect(peopleApi.removeFilter).toHaveBeenCalledWith(late)
+      expect(queries.value).toEqual([kept])
+    })
+
+    test('saves a group under its production, if any', async () => {
+      const group = { id: 'group-1', name: 'Mine', color: '#000' }
+      peopleApi.createFilterGroup.mockResolvedValue(group)
+      const realStore = createStore({
+        getters: rootGetters,
+        modules: {
+          user: {
+            state: { userFilters: {}, userFilterGroups: {} },
+            getters: store.getters,
+            mutations: store.mutations,
+            actions: store.actions
+          }
+        }
+      })
+      const groups = computed(
+        () => realStore.getters[`${prefix}SearchFilterGroups`]
+      )
+      expect(groups.value).toEqual([])
+
+      await realStore.dispatch(`save${type}SearchFilterGroup`, {
+        name: 'Mine',
+        color: '#000',
+        is_shared: false
+      })
+
+      expect(peopleApi.createFilterGroup).toHaveBeenCalledWith(
+        listType,
+        'Mine',
+        '#000',
+        productionId,
+        false,
+        undefined
+      )
+      expect(groups.value).toEqual([group])
+    })
+
+    test('drops a removed group', async () => {
+      const group = { id: 'group-1', name: 'Mine' }
+      peopleApi.removeFilterGroup.mockResolvedValue()
+      const realStore = createStore({
+        getters: rootGetters,
+        modules: {
+          user: {
+            state: {
+              userFilters: {},
+              userFilterGroups: { [listType]: { [key]: [group] } }
+            },
+            getters: store.getters,
+            mutations: store.mutations,
+            actions: store.actions
+          }
+        }
+      })
+      const groups = computed(
+        () => realStore.getters[`${prefix}SearchFilterGroups`]
+      )
+
+      await realStore.dispatch(`remove${type}SearchFilterGroup`, group)
+
+      expect(peopleApi.removeFilterGroup).toHaveBeenCalledWith(group)
+      expect(groups.value).toEqual([])
+    })
+  })
+
   describe('Actions', () => {
     afterEach(() => {
       vi.clearAllMocks()
+    })
+
+    describe('saveSearchPositions', () => {
+      const row = (id, position) => ({ id, name: id, position })
+      // a list of three rows, the second one already placed
+      const context = list => {
+        const rows = [row('a', null), row('b', 1), row('c', null)]
+        const state = {
+          userFilters: {},
+          userFilterGroups: {},
+          [list]: { shot: { 'production-1': rows } }
+        }
+        const commit = (type, payload) => store.mutations[type](state, payload)
+        const positions = () => rows.map(({ id, position }) => [id, position])
+        return { commit, positions, rows }
+      }
+
+      test('places the rows at once and saves the moved ones', async () => {
+        let save
+        peopleApi.updateFilter.mockReturnValue(
+          new Promise(resolve => {
+            save = resolve
+          })
+        )
+        const { commit, positions, rows } = context('userFilters')
+        const [a, b, c] = rows
+
+        const saving = store.actions.saveSearchPositions(
+          { commit },
+          { rows: [c, b, a] }
+        )
+
+        expect(positions()).toEqual([
+          ['a', 2],
+          ['b', 1],
+          ['c', 0]
+        ])
+        save()
+        await saving
+        // the position alone: a whole row would run the checks of an edit
+        expect(peopleApi.updateFilter.mock.calls).toEqual([
+          [{ id: 'c', position: 0 }],
+          [{ id: 'a', position: 2 }]
+        ])
+        expect(peopleApi.updateFilterGroup).not.toHaveBeenCalled()
+      })
+
+      test('saves the groups as groups', async () => {
+        peopleApi.updateFilterGroup.mockResolvedValue({})
+        const { commit, positions, rows } = context('userFilterGroups')
+        const [a, b, c] = rows
+
+        await store.actions.saveSearchPositions(
+          { commit },
+          { rows: [b, a, c], isGroup: true }
+        )
+
+        expect(positions()).toEqual([
+          ['a', 1],
+          ['b', 0],
+          ['c', 2]
+        ])
+        expect(peopleApi.updateFilterGroup).toHaveBeenCalledTimes(3)
+        expect(peopleApi.updateFilter).not.toHaveBeenCalled()
+      })
+
+      test('puts the rows back when Zou refuses', async () => {
+        const failure = new Error('Forbidden')
+        peopleApi.updateFilter.mockRejectedValue(failure)
+        const { commit, positions, rows } = context('userFilters')
+        const [a, b, c] = rows
+
+        await expect(
+          store.actions.saveSearchPositions({ commit }, { rows: [c, b, a] })
+        ).rejects.toBe(failure)
+
+        expect(positions()).toEqual([
+          ['a', null],
+          ['b', 1],
+          ['c', null]
+        ])
+      })
+
+      // What the list shows is what Zou holds.
+      test('puts back only the rows Zou refused', async () => {
+        const failure = new Error('Forbidden')
+        peopleApi.updateFilter.mockImplementation(({ id }) =>
+          id === 'a' ? Promise.reject(failure) : Promise.resolve({})
+        )
+        const { commit, positions, rows } = context('userFilters')
+        const [a, b, c] = rows
+
+        await expect(
+          store.actions.saveSearchPositions({ commit }, { rows: [c, b, a] })
+        ).rejects.toBe(failure)
+
+        expect(positions()).toEqual([
+          ['a', null],
+          ['b', 1],
+          ['c', 0]
+        ])
+      })
     })
 
     describe('saveUserLocale', () => {
@@ -605,6 +1243,153 @@ describe('User store', () => {
       })
     })
 
+    // The 2FA code step and the setup of OTP via email both send codes: the
+    // count of an address has to follow every one of them.
+    describe('codes sent by email', () => {
+      const context = () => ({
+        commit: vi.fn(),
+        state: { user: { email: 'ada@example.com' } }
+      })
+
+      test('sendEmailOTP counts the code sent to the address', async () => {
+        peopleApi.sendEmailOTP.mockResolvedValue({ success: true })
+        const { commit, state } = context()
+
+        await store.actions.sendEmailOTP({ commit, state }, 'bob@example.com')
+
+        expect(peopleApi.sendEmailOTP).toHaveBeenCalledWith('bob@example.com')
+        expect(commit).toHaveBeenCalledWith(
+          'USER_EMAIL_OTP_SENT',
+          'bob@example.com'
+        )
+      })
+
+      test('preEnableEmailOTP counts it for the address of the user', async () => {
+        peopleApi.preEnableEmailOTP.mockResolvedValue({ success: true })
+        const { commit, state } = context()
+
+        await store.actions.preEnableEmailOTP({ commit, state })
+
+        expect(commit).toHaveBeenCalledWith(
+          'USER_EMAIL_OTP_SENT',
+          'ada@example.com'
+        )
+      })
+
+      test.each(['sendEmailOTP', 'preEnableEmailOTP'])(
+        '%s counts no code when the request fails',
+        async action => {
+          peopleApi[action].mockRejectedValue(new Error('down'))
+          const { commit, state } = context()
+
+          await expect(
+            store.actions[action]({ commit, state }, 'ada@example.com')
+          ).rejects.toThrow('down')
+
+          expect(commit).not.toHaveBeenCalled()
+        }
+      )
+
+      // Zou stores the new code before it mails it: past the time limit, the
+      // code of the earlier email may already be refused.
+      test.each(['sendEmailOTP', 'preEnableEmailOTP'])(
+        '%s counts the code of a request out of time',
+        async action => {
+          const timeout = Object.assign(new Error('timeout'), {
+            isTimeout: true
+          })
+          peopleApi[action].mockRejectedValue(timeout)
+          const { commit, state } = context()
+
+          await expect(
+            store.actions[action]({ commit, state }, 'ada@example.com')
+          ).rejects.toBe(timeout)
+
+          expect(commit).toHaveBeenCalledWith(
+            'USER_EMAIL_OTP_SENT',
+            'ada@example.com'
+          )
+        }
+      )
+    })
+
+    // Zou asks for a factor already enabled before it adds a method.
+    describe('2FA method setup', () => {
+      const twoFactorPayload = { recovery_code: 'abcd' }
+      const credential = {
+        id: 'key',
+        rawId: new Uint8Array([1]).buffer,
+        type: 'public-key',
+        response: { clientDataJSON: new Uint8Array([2]).buffer }
+      }
+
+      afterEach(() => vi.unstubAllGlobals())
+
+      test.each([
+        { action: 'enableTOTP', payload: { totp: '111111' }, sent: ['111111'] },
+        {
+          action: 'enableEmailOTP',
+          payload: { otp: '222222' },
+          sent: ['222222']
+        },
+        {
+          action: 'registerFIDO',
+          payload: { registrationResponse: credential, deviceName: 'Yubikey' },
+          sent: [expect.objectContaining({ id: 'key' }), 'Yubikey']
+        }
+      ])(
+        '$action sends the code of an enabled factor',
+        async ({ action, payload, sent }) => {
+          // The credential of a FIDO device is encoded with window.btoa.
+          vi.stubGlobal('window', globalThis)
+          peopleApi[action].mockResolvedValue(['recovery'])
+
+          await store.actions[action](
+            { commit: vi.fn() },
+            { ...payload, twoFactorPayload }
+          )
+
+          expect(peopleApi[action]).toHaveBeenCalledWith(
+            ...sent,
+            twoFactorPayload
+          )
+        }
+      )
+    })
+
+    // Zou asks for the current password to change one's own email.
+    describe('saveProfile', () => {
+      const context = () => ({
+        commit: vi.fn(),
+        state: { user: { id: 'person-1' } }
+      })
+
+      test('sends the password and the 2FA code with a new email', async () => {
+        peopleApi.updatePerson.mockResolvedValue({})
+        const form = { email: 'new@example.com' }
+
+        await store.actions.saveProfile(context(), {
+          form,
+          currentPassword: 'secret',
+          twoFactorPayload: { totp: '123456' }
+        })
+
+        expect(peopleApi.updatePerson).toHaveBeenCalledWith(form, {
+          current_password: 'secret',
+          totp: '123456'
+        })
+      })
+
+      test('sends no credentials with the rest of the profile', async () => {
+        peopleApi.updatePerson.mockResolvedValue({})
+        const form = { phone: '0102030405' }
+
+        await store.actions.saveProfile(context(), { form })
+
+        expect(peopleApi.updatePerson).toHaveBeenCalledWith(form, undefined)
+      })
+    })
+
     describe('loadUserTimeSpents', () => {
       test('commits an empty list when the API resolves null', async () => {
         peopleApi.loadTimeSpents.mockResolvedValue(null)
@@ -616,7 +1401,126 @@ describe('User store', () => {
         )
 
         expect(peopleApi.loadTimeSpents).toHaveBeenCalledWith('2026-08-06')
-        expect(commit).toHaveBeenCalledWith('USER_LOAD_TIME_SPENTS_END', [])
+        expect(commit).toHaveBeenCalledWith('USER_LOAD_TIME_SPENTS_END', {
+          date: '2026-08-06',
+          timeSpents: []
+        })
+      })
+    })
+
+    // The timesheet steps from a day to the next faster than Zou answers
+    describe('time spents of a day left since', () => {
+      const deferred = () => {
+        const handlers = {}
+        const promise = new Promise(resolve => {
+          handlers.resolve = resolve
+        })
+        return { promise, ...handlers }
+      }
+      const firstDayTime = { task_id: 'task-1', duration: 60 }
+      const secondDayTime = { task_id: 'task-2', duration: 120 }
+      const timeSpentCommits = commit =>
+        commit.mock.calls.filter(
+          ([type]) => type === 'USER_LOAD_TIME_SPENTS_END'
+        )
+
+      afterEach(() => {
+        peopleApi.loadTimeSpents.mockReset()
+        peopleApi.loadTodos.mockReset()
+      })
+
+      test('keeps the time spents of the day asked last', async () => {
+        const firstDay = deferred()
+        peopleApi.loadTimeSpents
+          .mockReturnValueOnce(firstDay.promise)
+          .mockResolvedValueOnce([secondDayTime])
+        const commit = vi.fn()
+
+        const firstLoad = store.actions.loadUserTimeSpents(
+          { commit },
+          { date: '2026-08-04' }
+        )
+        await store.actions.loadUserTimeSpents(
+          { commit },
+          { date: '2026-08-05' }
+        )
+        firstDay.resolve([firstDayTime])
+        await firstLoad
+
+        expect(timeSpentCommits(commit)).toEqual([
+          [
+            'USER_LOAD_TIME_SPENTS_END',
+            { date: '2026-08-05', timeSpents: [secondDayTime] }
+          ]
+        ])
+      })
+
+      test('keeps the tasks but not the time spents of a day left meanwhile', async () => {
+        const todos = deferred()
+        peopleApi.loadTodos.mockReturnValueOnce(todos.promise)
+        peopleApi.loadTimeSpents.mockImplementation(async date =>
+          date === '2026-08-04' ? [firstDayTime] : [secondDayTime]
+        )
+        const commit = vi.fn()
+        const context = {
+          commit,
+          rootGetters: { taskTypeMap: new Map(), userFilters: {} },
+          state: { todos: [] }
+        }
+
+        const todoLoad = store.actions.loadTodos(context, {
+          date: '2026-08-04',
+          forced: true
+        })
+        await store.actions.loadUserTimeSpents(
+          { commit },
+          { date: '2026-08-05' }
+        )
+        todos.resolve([{ id: 'task-1' }])
+        await todoLoad
+
+        expect(commit).toHaveBeenCalledWith('USER_LOAD_TODOS_END', {
+          tasks: [{ id: 'task-1' }],
+          userFilters: {},
+          taskTypeMap: new Map()
+        })
+        expect(timeSpentCommits(commit)).toEqual([
+          [
+            'USER_LOAD_TIME_SPENTS_END',
+            { date: '2026-08-05', timeSpents: [secondDayTime] }
+          ]
+        ])
+      })
+
+      // The page read another day on an earlier visit
+      test('reads the time spents of the day along with the tasks', async () => {
+        peopleApi.loadTodos.mockResolvedValue([])
+        peopleApi.loadTimeSpents.mockImplementation(async date =>
+          date === '2026-08-04' ? [firstDayTime] : [secondDayTime]
+        )
+        const commit = vi.fn()
+        const context = {
+          commit,
+          rootGetters: { taskTypeMap: new Map(), userFilters: {} },
+          state: { todos: [] }
+        }
+
+        await store.actions.loadUserTimeSpents(
+          { commit },
+          { date: '2026-08-04' }
+        )
+        await store.actions.loadTodos(context, { date: '2026-08-05' })
+
+        expect(timeSpentCommits(commit)).toEqual([
+          [
+            'USER_LOAD_TIME_SPENTS_END',
+            { date: '2026-08-04', timeSpents: [firstDayTime] }
+          ],
+          [
+            'USER_LOAD_TIME_SPENTS_END',
+            { date: '2026-08-05', timeSpents: [secondDayTime] }
+          ]
+        ])
       })
     })
 

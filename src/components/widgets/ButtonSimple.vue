@@ -16,6 +16,7 @@
     @click="$emit('click', $event)"
   >
     <bell-icon class="icon" v-if="icon === 'bell'" />
+    <briefcase-icon class="icon" v-else-if="icon === 'briefcase'" />
     <chart-line-icon class="icon" v-else-if="icon === 'chart'" />
     <chart-column-icon class="icon" v-else-if="icon === 'chart-column'" />
     <grid-icon class="icon" v-else-if="icon === 'grid'" />
@@ -88,7 +89,7 @@
     />
     <span
       :class="{
-        'is-hidden-touch': isResponsive
+        'visuallyhidden-touch': isResponsive
       }"
       v-if="text"
     >
@@ -100,6 +101,7 @@
 <script setup>
 import {
   BellIcon,
+  BriefcaseIcon,
   CalendarIcon,
   CalendarPlusIcon,
   ChartColumnIcon,
@@ -204,7 +206,9 @@ defineEmits(['click'])
 </script>
 
 <style lang="scss" scoped>
-.is-primary {
+// Production builds load this CSS before Bulma and App.vue, so the rules
+// that compete with their .button rules take the .button prefix to win.
+.button.is-primary {
   border-radius: 10px;
 }
 
@@ -214,7 +218,7 @@ defineEmits(['click'])
   padding: 0.5em 1em;
 }
 
-.is-medium {
+.button.is-medium {
   font-size: 1rem;
   height: 40px;
 }
@@ -225,7 +229,7 @@ defineEmits(['click'])
   padding: 0.25em 0.5em;
 }
 
-.active {
+.button.active {
   box-shadow: inset 0 0 2px 2px var(--box-shadow);
 }
 

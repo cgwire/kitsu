@@ -1,6 +1,10 @@
 <template>
-  <div class="columns fixed-page">
-    <div class="column main-column">
+  <panel-layout
+    class="production-schedule"
+    :side="isSideShown"
+    :side-focused="isSideShown"
+  >
+    <template #filters>
       <div class="schedule-toolbar">
         <div class="toolbar-row">
           <combobox
@@ -21,42 +25,44 @@
                 :options="versionOptions"
                 @update:model-value="onVersionChanged"
               />
-              <button-simple
-                class="ml05"
-                icon="calendar-plus"
-                :title="$t('schedule.new_version')"
-                @click="openEditScheduleVersion()"
-              />
-              <button-simple
-                class="ml05"
-                :disabled="version === 'ref'"
-                icon="pencil"
-                :title="$t('schedule.edit_version')"
-                @click="openEditScheduleVersion(currentVersion)"
-              />
-              <button-simple
-                class="ml05"
-                :disabled="version === 'ref'"
-                icon="trash"
-                :title="$t('schedule.delete_version')"
-                @click="openDeleteScheduleVersion(version)"
-              />
+              <template v-if="isCurrentUserManager">
+                <button-simple
+                  class="ml05 version-action"
+                  icon="calendar-plus"
+                  :title="$t('schedule.new_version')"
+                  @click="openEditScheduleVersion()"
+                />
+                <button-simple
+                  class="ml05 version-action"
+                  :disabled="version === 'ref'"
+                  icon="pencil"
+                  :title="$t('schedule.edit_version')"
+                  @click="openEditScheduleVersion(currentVersion)"
+                />
+                <button-simple
+                  class="ml05 version-action"
+                  :disabled="version === 'ref'"
+                  icon="trash"
+                  :title="$t('schedule.delete_version')"
+                  @click="openDeleteScheduleVersion(version)"
+                />
+              </template>
             </div>
           </div>
           <button-simple
-            class="flexrow-item"
+            class="flexrow-item version-action"
             :disabled="loading.expandSchedule"
             icon="export"
             :title="$t('schedule.export')"
             @click="modals.exportSchedule = true"
           />
           <button-simple
-            class="flexrow-item"
+            class="flexrow-item version-action"
             :disabled="version === 'ref'"
             icon="save"
             :text="$t('schedule.apply_to_prod')"
             @click="modals.applyScheduleVersion = true"
-            v-if="!isTVShow && mode === 'prev'"
+            v-if="!isTVShow && mode === 'prev' && isCurrentUserManager"
           />
           <div class="filler"></div>
           <combobox-number
@@ -77,28 +83,25 @@
           <div class="flexrow-item" v-if="hasTaskTypeFilter">
             <label class="label">{{ $t('task_types.title') }}</label>
             <combobox-options
+              :aria-label="$t('task_types.title')"
               :title="taskTypeFilterTitle"
               :options="taskTypeFilterOptions"
               :model-value="taskTypeVisibilityMap"
               @change="onTaskTypeVisibilityChanged"
             />
           </div>
-          <button-simple
-            class="flexrow-item toggle-filters"
-            :active="showMoreFilters"
-            :icon="showMoreFilters ? 'minus' : 'plus'"
-            :title="
-              showMoreFilters
-                ? $t('main.less_filters')
-                : $t('main.more_filters')
-            "
-            @click="showMoreFilters = !showMoreFilters"
+          <filters-toggle
+            class="flexrow-item"
+            :resettable="hasFilters"
+            v-model="showMoreFilters"
+            @reset="resetFilters"
           />
         </div>
         <div class="toolbar-row" v-show="showMoreFilters">
           <div class="flexrow-item">
             <date-field
               :can-delete="false"
+              :disabled="!isCurrentUserManager"
               :label="$t('main.start_date')"
               utc
               v-model="selectedStartDate"
@@ -107,11 +110,17 @@
           <div class="flexrow-item">
             <date-field
               :can-delete="false"
+              :disabled="!isCurrentUserManager"
               :label="$t('main.end_date')"
               utc
               v-model="selectedEndDate"
             />
           </div>
+          <info-question-mark
+            class="flexrow-item dates-help"
+            :text="$t('schedule.production_dates_locked')"
+            v-if="!isCurrentUserManager"
+          />
           <div class="filler"></div>
           <button-simple
             class="flexrow-item"
@@ -130,6 +139,23 @@
           />
         </div>
       </div>
+    </template>
+
+    <template #list>
+      <search-query-list
+        class="query-list"
+        :groups="productionScheduleSearchFilterGroups"
+        :is-group-enabled="true"
+        :production-id="currentProduction?.id"
+        :queries="productionScheduleSearchQueries"
+        type="productionSchedule"
+        with-route-query
+      />
+      <error-text
+        class="has-text-centered"
+        :text="scheduleSaveErrorText"
+        v-if="scheduleSaveErrorText"
+      />
 
       <schedule
         ref="schedule"
@@ -157,12 +183,9 @@
         @task-unselected="onTaskUnselected"
         @plan-entity="onPlanEntity"
       />
-    </div>
+    </template>
 
-    <div
-      class="column side-column"
-      v-if="isSidePanelOpen && !isLockedSchedule && !isAllEpisodes"
-    >
+    <template #side>
       <div class="side" ref="sidePanel">
         <div class="side-header">
           <h2>
@@ -174,6 +197,7 @@
           </h2>
           <a
             class="close-button"
+            :title="$t('main.close')"
             role="button"
             tabindex="0"
             @click="unselectAndCloseSidePanel"
@@ -358,6 +382,7 @@
                 />
                 <a
                   class="reset-quotas ml05"
+                  :title="$t('schedule.clear_daily_quota')"
                   role="button"
                   tabindex="0"
                   @click="assignments.forcedDailyQuota = null"
@@ -447,7 +472,7 @@
                 }}
               </em>
             </p>
-            <div class="mt2 has-text-right">
+            <div class="apply mt2">
               <button-simple
                 :disabled="!hasDraggedEntities || !availablePersons.length"
                 :is-loading="assignments.saving"
@@ -473,8 +498,8 @@
           </form>
         </div>
       </div>
-    </div>
-  </div>
+    </template>
+  </panel-layout>
 
   <edit-schedule-version-modal
     :schedule-version-to-edit="scheduleVersionToEdit"
@@ -505,6 +530,7 @@
 
   <confirm-modal
     active
+    :confirm-button-text="$t('schedule.apply_to_prod_button')"
     :text="$t('schedule.apply_to_prod_confirm')"
     :error-text="$t('schedule.apply_to_prod_error')"
     :is-loading="loading.applyScheduleVersion"
@@ -531,6 +557,7 @@
   />
   <confirm-modal
     active
+    :confirm-button-text="$t('schedule.move_children_button')"
     :text="
       $t('schedule.confirm_move_children', {
         count: pendingParentChange ? pendingParentChange.affected.length : 0
@@ -573,6 +600,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useFormat } from '@/composables/format'
+import {
+  getBarDates,
+  getBarOrigin,
+  useScheduleSave
+} from '@/composables/scheduleSave'
 import colors from '@/lib/colors'
 import { downloadBlob } from '@/lib/download'
 import { isFreeEscape } from '@/lib/keyboard'
@@ -582,25 +614,28 @@ import {
   DEFAULT_MODE,
   DEFAULT_VERSION,
   DEFAULT_ZOOM,
-  formatHiddenTaskTypeIds,
+  formatHiddenIds,
+  getFilterTitle,
   getMaxDate,
   getMinDate,
   getScheduleRouteChange,
   getTaskTypeFilterOptions,
-  getTaskTypeFilterTitle,
-  getTaskTypeVisibilityMap,
   getTaskUpdate,
   getVersionedTaskUpdate,
+  getVisibilityMap,
+  getZoomOptions,
   isTaskTypeFilterShown,
   movedSubItems,
-  parseHiddenTaskTypeIds,
+  parseHiddenIds,
   refreshRawDates,
   removeHiddenTaskTypes,
-  setTaskTypeVisibility,
+  setVisibility,
   subItemsOf,
   widenParents
 } from '@/lib/productionSchedule'
+import { toSortedQueryString } from '@/lib/query'
 import {
+  sortAssets,
   sortByName,
   sortPeople,
   sortTaskTypeScheduleItems
@@ -625,6 +660,7 @@ import sequenceStore from '@/store/modules/sequences'
 import shotStore from '@/store/modules/shots'
 import taskTypeStore from '@/store/modules/tasktypes'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import EditScheduleVersionModal from '@/components/modals/EditScheduleVersionModal.vue'
 import HardDeleteModal from '@/components/modals/HardDeleteModal.vue'
@@ -636,9 +672,13 @@ import ComboboxNumber from '@/components/widgets/ComboboxNumber.vue'
 import ComboboxOptions from '@/components/widgets/ComboboxOptions.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import DateField from '@/components/widgets/DateField.vue'
+import ErrorText from '@/components/widgets/ErrorText.vue'
+import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
+import InfoQuestionMark from '@/components/widgets/InfoQuestionMark.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import PeopleName from '@/components/widgets/PeopleName.vue'
 import ProgressBar from '@/components/widgets/ProgressBar.vue'
+import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import TextField from '@/components/widgets/TextField.vue'
 
@@ -649,6 +689,14 @@ const route = useRoute()
 const router = useRouter()
 const store = useStore()
 const { durationUnit, formatDuration } = useFormat()
+// a task bar shows the name of its entity
+const {
+  groupSaves,
+  saveAssignment,
+  saveBar,
+  saveTracked,
+  scheduleSaveErrorText
+} = useScheduleSave(bar => bar.entity?.name ?? bar.name)
 
 // State
 // --------------------------------------------------------------------------
@@ -698,6 +746,14 @@ const mode = ref(DEFAULT_MODE)
 const scheduleVersionToEdit = ref({})
 const version = ref(DEFAULT_VERSION)
 const showMoreFilters = ref(false)
+
+// The path the filters were loaded for: the route watcher sees the query of
+// the next production, or of the next page, before this one follows.
+let loadedPath = null
+// The query the page wrote last. Two filters changed in a row each write
+// theirs over the query of before: the URL then lacks the first one, which
+// the page must not read back as unset.
+let writtenQuery = null
 const loading = ref({
   schedule: false,
   deleteScheduleVersion: false,
@@ -740,6 +796,12 @@ const isTVShow = computed(() => store.getters.isTVShow)
 const organisation = computed(() => store.getters.organisation)
 const personMap = computed(() => store.getters.personMap)
 const productionAssetTypes = computed(() => store.getters.productionAssetTypes)
+const productionScheduleSearchFilterGroups = computed(
+  () => store.getters.productionScheduleSearchFilterGroups
+)
+const productionScheduleSearchQueries = computed(
+  () => store.getters.productionScheduleSearchQueries
+)
 const scheduleVersions = computed(() => store.getters.scheduleVersions)
 const user = computed(() => store.getters.user)
 const isCurrentUserManager = computed(
@@ -749,12 +811,7 @@ const isCurrentUserSupervisor = computed(
   () => store.getters.isCurrentUserProductionSupervisor
 )
 
-const zoomOptions = computed(() => [
-  { label: t('main.week'), value: 0 },
-  { label: '1', value: 1 },
-  { label: '2', value: 2 },
-  { label: '3', value: 3 }
-])
+const zoomOptions = computed(() => getZoomOptions(t, [0, 1, 2, 3]))
 
 const modeOptions = computed(() => [
   { label: t('schedule.mode_prev'), value: 'prev' },
@@ -910,6 +967,10 @@ const isAllEpisodes = computed(() => {
   return isTVShow.value && currentEpisode.value?.id === 'all'
 })
 
+const isSideShown = computed(
+  () => isSidePanelOpen.value && !isLockedSchedule.value && !isAllEpisodes.value
+)
+
 // The 'main' pseudo-episode scopes the planning to the main pack: the
 // assets attached to no episode.
 const isMainPack = computed(() => {
@@ -1008,7 +1069,7 @@ const hasTaskTypeFilter = computed(() => {
 })
 
 const taskTypeFilterTitle = computed(() => {
-  return getTaskTypeFilterTitle(
+  return getFilterTitle(
     filteredScheduleItems.value.length,
     taskTypeFilterOptions.value.length,
     t('main.all')
@@ -1016,10 +1077,7 @@ const taskTypeFilterTitle = computed(() => {
 })
 
 const taskTypeVisibilityMap = computed(() => {
-  return getTaskTypeVisibilityMap(
-    taskTypeFilterOptions.value,
-    hiddenTaskTypeIds.value
-  )
+  return getVisibilityMap(taskTypeFilterOptions.value, hiddenTaskTypeIds.value)
 })
 
 const filteredScheduleItems = computed(() => {
@@ -1028,6 +1086,11 @@ const filteredScheduleItems = computed(() => {
     hiddenTaskTypeIds.value
   )
 })
+
+// the mode, the version and the zoom choose a view: they are no filters
+const hasFilters = computed(
+  () => Boolean(entityType.value) || hiddenTaskTypeIds.value.length > 0
+)
 
 // the batch panel plans the task types the schedule shows, named like
 // their rows
@@ -1050,12 +1113,17 @@ const saveFilterPreferences = () => {
   preferences.setPreference(ENTITY_TYPE_STORAGE_KEY, entityType.value ?? '')
   preferences.setPreference(
     hiddenTypesStorageKey(),
-    formatHiddenTaskTypeIds(hiddenTaskTypeIds.value) ?? ''
+    formatHiddenIds(hiddenTaskTypeIds.value) ?? ''
   )
 }
 
+// undefined values are dropped, as the router does
+const toQueryKey = query =>
+  toSortedQueryString(JSON.parse(JSON.stringify(query)))
+
 const updateRoute = changes => {
   const change = getScheduleRouteChange(route.query, changes)
+  if (change) writtenQuery = toQueryKey(change.query)
   if (change?.isReplace) {
     router.replace({ query: change.query })
   } else if (change) {
@@ -1176,7 +1244,53 @@ const reset = () => {
   }, 50)
 }
 
+// The mode, the entities and the hidden types a query names: one it leaves
+// out is unset. The zoom is no filter: a query without one keeps it.
+const applyFilters = ({
+  mode: nextMode,
+  type,
+  version: nextVersion,
+  zoom,
+  hiddenTypes
+}) => {
+  const pick = (options, value, fallback) =>
+    options.value.some(option => option.value === value) ? value : fallback
+  mode.value = pick(modeOptions, nextMode, DEFAULT_MODE)
+  entityType.value = pick(entityTypeOptions, type, null)
+  version.value = pick(versionOptions, nextVersion, DEFAULT_VERSION)
+  zoomLevel.value = pick(zoomOptions, Number(zoom), zoomLevel.value)
+  hiddenTaskTypeIds.value = parseHiddenIds(hiddenTypes, taskTypeMap.value)
+}
+
+// A saved search, or the back button, sets a query the page did not write.
+const applyRouteQuery = () => {
+  const scope = `${mode.value}/${version.value}`
+  applyFilters(route.query)
+  saveFilterPreferences()
+  if (scope !== `${mode.value}/${version.value}`) {
+    // the mode and the version both decide what is editable and reload the
+    // rows
+    refreshScheduleItemsEditable()
+    closeSidePanel()
+    refreshSchedule()
+  } else if (
+    selectedTaskType.value &&
+    !filteredScheduleItems.value.includes(selectedTaskType.value)
+  ) {
+    // the side panel would keep planning a task type no longer displayed
+    closeSidePanel()
+  }
+}
+
+// The route watcher shows again what the query no longer filters.
+const resetFilters = () => {
+  router.push({
+    query: { ...route.query, type: undefined, hiddenTypes: undefined }
+  })
+}
+
 const loadSchedule = async () => {
+  const path = route.path
   closeSidePanel()
 
   if (currentProduction.value.start_date) {
@@ -1192,31 +1306,22 @@ const loadSchedule = async () => {
 
   // the query wins over the filters of the last visit
   const stored = key => preferences.getPreference(key) ?? undefined
-  const queryMode = route.query.mode
-  const queryType = route.query.type ?? stored(ENTITY_TYPE_STORAGE_KEY)
-  const queryVersion = route.query.version
-  const queryZoom = Number(route.query.zoom ?? stored(ZOOM_STORAGE_KEY))
-  const queryHiddenTypes =
-    route.query.hiddenTypes ?? stored(hiddenTypesStorageKey())
-
-  mode.value = modeOptions.value.map(o => o.value).includes(queryMode)
-    ? queryMode
-    : DEFAULT_MODE
-  entityType.value = entityTypeOptions.value
-    .map(o => o.value)
-    .includes(queryType)
-    ? queryType
-    : null
-  version.value = versionOptions.value.map(o => o.value).includes(queryVersion)
-    ? queryVersion
-    : DEFAULT_VERSION
-  zoomLevel.value = zoomOptions.value.map(o => o.value).includes(queryZoom)
-    ? queryZoom
-    : DEFAULT_ZOOM
-  hiddenTaskTypeIds.value = parseHiddenTaskTypeIds(
-    queryHiddenTypes,
-    taskTypeMap.value
-  )
+  applyFilters({
+    ...route.query,
+    type: route.query.type ?? stored(ENTITY_TYPE_STORAGE_KEY),
+    zoom: route.query.zoom ?? stored(ZOOM_STORAGE_KEY),
+    hiddenTypes: route.query.hiddenTypes ?? stored(hiddenTypesStorageKey())
+  })
+  // A search is saved from the URL, and the route watcher reads a filter
+  // missing from it as unset: the filters of the last visit go there too.
+  // Not on the page the user left for meanwhile.
+  if (route.path === path) {
+    loadedPath = path
+    updateRoute({
+      type: entityType.value ?? '',
+      hiddenTypes: formatHiddenIds(hiddenTaskTypeIds.value) ?? ''
+    })
+  }
 
   // loadData computed the editable flags with the default mode/version,
   // before the query params were applied
@@ -1760,36 +1865,82 @@ const saveTaskChanged = task => {
     : store.dispatch('updateTask', getTaskUpdate(task))
 }
 
+// Whether Zou took every save of the change: a move to confirm saves later.
 const onScheduleItemChanged = async item => {
+  // read before the rows of a collapsed bar load: a new drag stamps again
+  const origin = getBarOrigin(item)
   if (!item.parentElement && !item.expanded && !subItemsOf(item).length) {
     const generation = scheduleGeneration
     await loadRootRows(item)
-    if (isStaleSchedule(generation)) return
+    if (isStaleSchedule(generation)) return true
     scheduleRef.value?.applyMoveToLoadedRows(item)
   }
   const affected = item.type === 'Task' ? [] : movedSubItems(item)
   if (affected.length) {
     pendingParentChange.value = { item, affected }
     modals.value.confirmChildMove = true
-    return
+    return true
   }
-  await saveChangedItem(item)
+  return saveChangedItem(item, origin)
 }
 
-const saveChangedItem = async item => {
+// A refused move of a thousand rows puts them all back: the rows of each
+// parent redraw once.
+const barsToRedraw = new Set()
+const redrawBar = bar => {
+  if (barsToRedraw.size === 0) {
+    queueMicrotask(() => {
+      barsToRedraw.forEach(item =>
+        scheduleRef.value?.refreshItemPositions(item)
+      )
+      barsToRedraw.clear()
+    })
+  }
+  barsToRedraw.add(bar.parentElement ?? bar)
+}
+
+// A bar Zou refuses goes back to origin, where the widget found it by
+// default: the bars a move widens go back to the dates they had. Each save
+// tells whether it went through.
+const saveTaskBar = (task, origin) =>
+  saveBar(task, () => saveTaskChanged(task), { origin, onPutBack: redrawBar })
+
+// the raw dates of a row follow its moments
+const putBackScheduleItem = item => {
+  refreshRawDates(item)
+  redrawBar(item)
+}
+
+const saveScheduleItemBar = (item, origin = getBarOrigin(item)) =>
+  saveBar(item, () => updateScheduleItem(item), {
+    origin,
+    onPutBack: putBackScheduleItem
+  })
+
+// A task and the rows it widens: whether Zou took the task, and each row.
+const saveTaskChange = async (item, origin) => {
+  // update dates with weekends and days off
+  const daysOff = item.assignees
+    .flatMap(assigneeId => daysOffByPerson.value[assigneeId])
+    .filter(Boolean)
+  item.startDate = addBusinessDays(item.startDate, 0, daysOff)
+  item.endDate = addBusinessDays(
+    item.startDate,
+    Math.ceil(minutesToDays(organisation.value, item.estimation)) - 1,
+    daysOff
+  )
+  const [parentSaves, isSaved] = await Promise.all([
+    widenScheduleItemParents(item),
+    saveTaskBar(item, origin)
+  ])
+  return { isSaved, parentSaves }
+}
+
+// Whether Zou took every save of the change.
+const saveChangedItem = async (item, origin = getBarOrigin(item)) => {
   if (item.type === 'Task') {
-    // update dates with weekends and days off
-    const daysOff = item.assignees
-      .flatMap(assigneeId => daysOffByPerson.value[assigneeId])
-      .filter(Boolean)
-    item.startDate = addBusinessDays(item.startDate, 0, daysOff)
-    item.endDate = addBusinessDays(
-      item.startDate,
-      Math.ceil(minutesToDays(organisation.value, item.estimation)) - 1,
-      daysOff
-    )
-    await Promise.all([widenScheduleItemParents(item), saveTaskChanged(item)])
-    return
+    const { isSaved, parentSaves } = await saveTaskChange(item, origin)
+    return isSaved && parentSaves.every(Boolean)
   }
 
   const parentSaves = []
@@ -1799,24 +1950,37 @@ const saveChangedItem = async item => {
       // type bar spans the production: they can widen it, not shrink it
       parentSaves.push(widenScheduleItemParents(item))
     } else {
-      item.parentElement.startDate = getMinDate(
-        item.parentElement,
-        endDate.value
-      )
-      item.parentElement.endDate = getMaxDate(
-        item.parentElement,
-        startDate.value
-      )
-      parentSaves.push(updateScheduleItem(item.parentElement))
+      const parent = item.parentElement
+      const parentDates = getBarDates(parent)
+      parent.startDate = getMinDate(parent, endDate.value)
+      parent.endDate = getMaxDate(parent, startDate.value)
+      parentSaves.push(saveScheduleItemBar(parent, parentDates))
     }
   }
 
-  await Promise.all([...parentSaves, updateScheduleItem(item)])
+  const saves = await Promise.all([
+    ...parentSaves,
+    saveScheduleItemBar(item, origin)
+  ])
+  return saves.flat().every(Boolean)
 }
 
+const ancestorsOf = item =>
+  item.parentElement
+    ? [item.parentElement, ...ancestorsOf(item.parentElement)]
+    : []
+
 // save each widened bar once, with both its dates
-const widenScheduleItemParents = item =>
-  Promise.all(widenParents(item).map(updateScheduleItem))
+const widenScheduleItemParents = item => {
+  const datesByParent = new Map(
+    ancestorsOf(item).map(parent => [parent, getBarDates(parent)])
+  )
+  return Promise.all(
+    widenParents(item).map(parent =>
+      saveScheduleItemBar(parent, datesByParent.get(parent))
+    )
+  )
+}
 
 const updateScheduleItem = async item => {
   refreshRawDates(item)
@@ -1828,7 +1992,7 @@ const updateScheduleItem = async item => {
 const saveMovedElement = element =>
   element.type === 'Task'
     ? saveChangedItem(element)
-    : updateScheduleItem(element)
+    : saveScheduleItemBar(element)
 
 // a thousand tasks at once would flood the browser's connection pool
 const SAVE_BATCH_SIZE = 10
@@ -1839,13 +2003,17 @@ const confirmChildMove = async () => {
   const elements = [item, ...affected]
   childMoveProgress.value = 0
   try {
-    for (let start = 0; start < elements.length; start += SAVE_BATCH_SIZE) {
-      const batch = elements.slice(start, start + SAVE_BATCH_SIZE)
-      await Promise.all(batch.map(saveMovedElement))
-      childMoveProgress.value = Math.round(
-        ((start + batch.length) / elements.length) * 100
-      )
-    }
+    // one change, its batches included: a later batch going through keeps
+    // the refusals of an earlier one
+    await groupSaves(async () => {
+      for (let start = 0; start < elements.length; start += SAVE_BATCH_SIZE) {
+        const batch = elements.slice(start, start + SAVE_BATCH_SIZE)
+        await Promise.all(batch.map(saveMovedElement))
+        childMoveProgress.value = Math.round(
+          ((start + batch.length) / elements.length) * 100
+        )
+      }
+    })
   } finally {
     childMoveProgress.value = null
     pendingParentChange.value = null
@@ -2007,8 +2175,9 @@ const selectTaskTypeElement = async (
           for_entity: taskType.for_entity,
           expanded: assetType.id === selectedEntityType?.object_id,
           entity_type_id: assetType.id,
-          children: assetStore.cache.assets
-            .filter(
+          // The Assets page sorts this list in place.
+          children: sortAssets(
+            assetStore.cache.assets.filter(
               asset =>
                 asset.asset_type_id === assetType.id &&
                 !asset.canceled &&
@@ -2016,12 +2185,10 @@ const selectTaskTypeElement = async (
                 assetInScope(asset) &&
                 taskEntityIds.has(asset.id)
             )
-            .map(asset => ({
-              ...asset,
-              assigned: taskType.entitiesByType[assetType.id]?.includes(
-                asset.id
-              )
-            }))
+          ).map(asset => ({
+            ...asset,
+            assigned: taskType.entitiesByType[assetType.id]?.includes(asset.id)
+          }))
         }
       })
   } else if (taskType.for_entity === 'Shot') {
@@ -2526,8 +2693,13 @@ const saveTask = async () => {
       estimation: getTaskEstimation(assignments.value.task),
       assignees: availablePersons.value.map(person => person.id)
     }
-    // update task and assignments
-    await onScheduleItemChanged(task)
+    // update task and assignments: a row the task widens goes back on a
+    // refusal with its own line, and the assignees still follow the task
+    const { isSaved } = await saveTaskChange(task, getBarOrigin(task))
+    if (!isSaved) {
+      panel.isError = true
+      return
+    }
     if (!isVersioned.value) {
       // One task update carrying the full assignee list replaces the
       // unassign request plus one assign request per person.
@@ -2565,21 +2737,49 @@ const onScheduleExpandAll = async () => {
   loading.value.expandSchedule = false
 }
 
+// The rows of the task types whose reassignment Zou refused: a drag
+// reassigns as it crosses the rows of the people, and Zou tells who holds
+// the task in the end, once the drag is over.
+const rowsToReload = new Set()
+
+const rootOf = item => (item.parentElement ? rootOf(item.parentElement) : item)
+
+const reloadRefusedRows = () => {
+  const roots = [...rowsToReload]
+  rowsToReload.clear()
+  roots.forEach(async root => {
+    const generation = scheduleGeneration
+    await loadRootRows(root)
+    if (!isStaleSchedule(generation)) {
+      scheduleRef.value?.refreshItemPositions(root)
+    }
+  })
+}
+
+const saveReassignment = async (task, save) => {
+  const generation = scheduleGeneration
+  if (await saveAssignment(task, save)) return
+  // the rows of a production or an episode left meanwhile are gone
+  if (isStaleSchedule(generation)) return
+  rowsToReload.add(rootOf(task))
+  if (!scheduleRef.value?.isEditingDates) reloadRefusedRows()
+}
+
 const onScheduleItemAssigned = async (task, personId) => {
   task.assignees.push(personId)
   task.parentElement.children.get(personId).push(task)
 
-  if (isVersioned.value) {
-    return store.dispatch('updateScheduleVersionedTask', {
-      id: task.versionedTaskId,
-      assignees: task.assignees
-    })
-  } else {
-    await store.dispatch('assignSelectedTasks', {
-      personId,
-      taskIds: [task.id]
-    })
-  }
+  await saveReassignment(task, () =>
+    isVersioned.value
+      ? store.dispatch('updateScheduleVersionedTask', {
+          id: task.versionedTaskId,
+          assignees: task.assignees
+        })
+      : store.dispatch('assignSelectedTasks', {
+          personId,
+          taskIds: [task.id]
+        })
+  )
 }
 
 const onScheduleItemUnassigned = async (task, personId) => {
@@ -2592,16 +2792,20 @@ const onScheduleItemUnassigned = async (task, personId) => {
   }
 
   if (isVersioned.value) {
-    return store.dispatch('updateScheduleVersionedTask', {
-      id: task.versionedTaskId,
-      assignees: task.assignees
-    })
+    await saveReassignment(task, () =>
+      store.dispatch('updateScheduleVersionedTask', {
+        id: task.versionedTaskId,
+        assignees: task.assignees
+      })
+    )
   } else if (personId !== 'unassigned') {
     // 'unassigned' is a local placeholder, not a person known to the API
-    await store.dispatch('unassignPersonFromTask', {
-      person: { id: personId },
-      task
-    })
+    await saveReassignment(task, () =>
+      store.dispatch('unassignPersonFromTask', {
+        person: { id: personId },
+        task
+      })
+    )
   }
 }
 
@@ -2623,13 +2827,9 @@ const onEntityTypeChanged = type => {
 }
 
 const onTaskTypeVisibilityChanged = ({ key, value }) => {
-  hiddenTaskTypeIds.value = setTaskTypeVisibility(
-    hiddenTaskTypeIds.value,
-    key,
-    value
-  )
+  hiddenTaskTypeIds.value = setVisibility(hiddenTaskTypeIds.value, key, value)
   updateRoute({
-    hiddenTypes: formatHiddenTaskTypeIds(hiddenTaskTypeIds.value)
+    hiddenTypes: formatHiddenIds(hiddenTaskTypeIds.value)
   })
   saveFilterPreferences()
 
@@ -3042,24 +3242,64 @@ const buildExportFile = async () => {
 // --------------------------------------------------------------------------
 
 // a picked range date moves the schedule and, once the production has
-// one, its own date
+// one, its own date: only an admin or its managers pick one, as Zou allows.
+// Refused, the field and the view go back to the date of the production.
+// The saves of a date belong to its production: the field stays across a
+// production switch.
+const rangeDateKeys = new Map()
+const getRangeDateKey = (production, field) => {
+  const id = `${production.id}/${field}`
+  if (!rangeDateKeys.has(id)) rangeDateKeys.set(id, {})
+  return rangeDateKeys.get(id)
+}
+
 const watchRangeDate = (selectedDate, rangeDate, field) =>
-  watch(selectedDate, () => {
+  watch(selectedDate, async () => {
     rangeDate.value = parseDate(selectedDate.value)
     const date = rangeDate.value.format('YYYY-MM-DD')
-    if (
-      currentProduction.value[field] &&
-      currentProduction.value[field] !== date
-    ) {
-      store.dispatch('editProduction', {
-        id: currentProduction.value.id,
-        [field]: date
+    const production = currentProduction.value
+    if (production[field] && production[field] !== date) {
+      await saveTracked(getRangeDateKey(production, field), production, {
+        origin: production[field],
+        sent: date,
+        save: () =>
+          store.dispatch('editProduction', {
+            id: production.id,
+            [field]: date
+          }),
+        // the date of the store, which another session may have moved: the
+        // watcher sees nothing new to save there
+        putBack: () => {
+          if (currentProduction.value?.id === production.id) {
+            selectedDate.value = parseDate(
+              currentProduction.value[field]
+            ).toDate()
+          }
+        }
       })
     }
   })
 
 watchRangeDate(selectedStartDate, startDate, 'start_date')
 watchRangeDate(selectedEndDate, endDate, 'end_date')
+
+// the rows of a refused reassignment wait for the drop
+watch(
+  () => scheduleRef.value?.isEditingDates,
+  isEditing => {
+    if (!isEditing && rowsToReload.size) reloadRefusedRows()
+  }
+)
+
+watch(
+  () => route.query,
+  query => {
+    if (route.path !== loadedPath || toQueryKey(query) === writtenQuery) return
+    // Back and forward land on a query written before: it is read again
+    writtenQuery = null
+    applyRouteQuery()
+  }
+)
 
 watch(currentProduction, value => {
   if (!value) return
@@ -3103,11 +3343,6 @@ useHead({
 }
 
 .schedule-toolbar {
-  background: var(--background-panel);
-  border-radius: 12px;
-  margin-bottom: 1em;
-  padding: 0.5em 1em 1em;
-
   .field {
     padding-bottom: 0;
     margin-bottom: 0;
@@ -3137,6 +3372,13 @@ useHead({
   .zoom-level :deep(.select) {
     height: 42px;
   }
+
+  // centered on the date inputs it follows
+  .dates-help {
+    align-items: center;
+    display: flex;
+    height: 42px;
+  }
 }
 
 // #app .dp--input sets the height globally; the id outranks the scope
@@ -3164,30 +3406,31 @@ useHead({
   }
 }
 
-.fixed-page {
-  padding: 1em;
-  // the 60px topbar, then the same 1em as the sides
-  padding-top: calc(60px + 1em);
-}
-
-.main-column {
-  display: flex;
-  border: 0;
+// The schedule paints its corner and its month names with the page
+// background and leaves the rest of its headers transparent: on the panel
+// tone they came out as patches.
+.production-schedule .schedule-wrapper {
+  background: var(--background);
+  border-radius: 10px;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
-  flex-direction: column;
 }
 
-.side-column {
-  margin-top: 0;
-  padding: 0 0 0 1em;
+// its names sit 5px from its left edge, made for a page margin beside them
+.production-schedule .schedule-wrapper :deep(.schedule) {
+  padding-left: 10px;
+}
 
-  .side {
-    background: var(--background-panel);
-    border-radius: 12px;
-    height: 100%;
-    overflow-y: auto;
-    padding: 1em;
-  }
+.side {
+  background: var(--background-panel);
+  border-radius: 12px;
+  height: 100%;
+  overflow-y: auto;
+  padding: 14px;
+  // room to scroll the Apply button above the support chat bubble, fixed
+  // at the bottom right of the screen
+  padding-bottom: 70px;
 
   .side-header {
     display: flex;
@@ -3242,9 +3485,13 @@ useHead({
   }
 }
 
-// the page background App.vue gives every side column
-.dark .side-column {
-  background: transparent;
+@media screen and (max-width: 768px) {
+  // Mobile is read-only: no version to make, change, apply or export, and
+  // the filters keep their toggle.
+  .version-action,
+  .schedule-toolbar :deep(.reset-filters) {
+    display: none;
+  }
 }
 
 .assignments {
@@ -3337,6 +3584,12 @@ useHead({
     &:hover {
       opacity: 1;
     }
+  }
+
+  .apply :deep(.button) {
+    height: 42px;
+    justify-content: center;
+    width: 100%;
   }
 
   .estimation {

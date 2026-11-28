@@ -305,6 +305,39 @@ describe('TaskInfo.vue', () => {
     })
   })
 
+  describe('selected tasks', () => {
+    // The page unselects the cell of the task in its list.
+    it('removes a task from the selection and hands it to the page', async () => {
+      const other = buildTask({
+        id: 'task-2',
+        entity_id: 'entity-2',
+        entity_name: 'SH02'
+      })
+      const { wrapper, store } = await mountPanel({
+        props: { withActions: true },
+        getterOverrides: {
+          nbSelectedTasks: () => 2,
+          selectedTasks: () =>
+            new Map([
+              [TASK_ID, buildTask()],
+              [other.id, other]
+            ])
+        }
+      })
+      store.dispatch.mockClear()
+      const line = wrapper
+        .findAll('.selected-task-line')
+        .find(row => row.text().includes('SH02'))
+
+      await line.find('[role="button"]').trigger('click')
+
+      expect(store.dispatch.mock.calls).toEqual([
+        ['removeSelectedTask', { task: other }]
+      ])
+      expect(wrapper.emitted('task-removed')).toEqual([[other]])
+    })
+  })
+
   describe('action panel', () => {
     it('shows the actions of a task selection', async () => {
       const { wrapper } = await mountPanel({
@@ -323,6 +356,100 @@ describe('TaskInfo.vue', () => {
         }
       })
       expect(wrapper.findComponent(ActionPanel).exists()).toBe(false)
+    })
+
+    describe('beside a movie', () => {
+      const previews = [{ id: 'preview-1', revision: 1, extension: 'mp4' }]
+      const mountWithMovie = (stubs = {}) =>
+        mountPanel({
+          task: buildTask({ assignees: [USER_ID] }),
+          previews,
+          props: { withActions: true },
+          getterOverrides: { nbSelectedTasks: () => 1 },
+          stubs
+        })
+
+      it('gives the actions the frame the player shows', async () => {
+        const { wrapper } = await mountWithMovie()
+
+        wrapper.findComponent(PreviewPlayer).vm.$emit('frame-updated', 12)
+
+        expect(wrapper.findComponent(ActionPanel).props('getFrame')()).toBe(12)
+      })
+
+      // The player emits each frame while it plays.
+      it('keeps the actions still while the player plays', async () => {
+        let updates = 0
+        const { wrapper } = await mountWithMovie({
+          ActionPanel: {
+            template: '<div />',
+            updated: () => {
+              updates += 1
+            }
+          }
+        })
+        expect(wrapper.findComponent(ActionPanel).exists()).toBe(true)
+        const updatesBefore = updates
+
+        const player = wrapper.findComponent(PreviewPlayer)
+        player.vm.$emit('frame-updated', 12)
+        await nextTick()
+        player.vm.$emit('frame-updated', 13)
+        await nextTick()
+
+        expect(wrapper.findComponent(AddComment).props('frame')).toBe(13)
+        expect(updates).toBe(updatesBefore)
+      })
+    })
+  })
+
+  // A frame points at a movie: the comment fields offer it beside one only.
+  describe('frame of the comment fields', () => {
+    it('tells the comment fields that the preview is a movie', async () => {
+      const { wrapper } = await mountPanel({
+        task: buildTask({ assignees: [USER_ID] }),
+        previews: [{ id: 'preview-1', revision: 1, extension: 'mp4' }],
+        comments: [{ id: 'comment-1', mentions: [], replies: [] }]
+      })
+
+      expect(wrapper.findComponent(AddComment).props('isMovie')).toBe(true)
+      expect(wrapper.findComponent(Comment).props('isMovie')).toBe(true)
+      expect(wrapper.findComponent(EditCommentModal).props('isMovie')).toBe(
+        true
+      )
+    })
+
+    // The playlist and the full screen player show a preview of their own:
+    // a pinned or older revision, or another file of the revision.
+    describe('in a player', () => {
+      const mountInPlayer = (taskExtension, shownExtension) =>
+        mountPanel({
+          task: buildTask({ assignees: [USER_ID] }),
+          previews: [{ id: 'preview-2', revision: 2, extension: taskExtension }],
+          comments: [{ id: 'comment-1', mentions: [], replies: [] }],
+          props: {
+            currentParentPreview: {
+              id: 'preview-1',
+              revision: 1,
+              extension: shownExtension
+            },
+            isPreview: false
+          }
+        })
+      const movieFlags = wrapper =>
+        [AddComment, Comment, EditCommentModal].map(component =>
+          wrapper.findComponent(component).props('isMovie')
+        )
+
+      it('offers the frame of the movie it shows', async () => {
+        const { wrapper } = await mountInPlayer('png', 'mp4')
+        expect(movieFlags(wrapper)).toEqual([true, true, true])
+      })
+
+      it('leaves the frame out beside the picture it shows', async () => {
+        const { wrapper } = await mountInPlayer('mp4', 'png')
+        expect(movieFlags(wrapper)).toEqual([false, false, false])
+      })
     })
   })
 
@@ -601,6 +728,55 @@ describe('TaskInfo.vue', () => {
     })
   })
 
+  // My Tasks shows tasks of any production, whatever the current one.
+  describe('task of another production than the current one', () => {
+    const modeling = {
+      id: 'task-type-2',
+      name: 'Modeling',
+      for_entity: 'Shot',
+      department_id: 'department-2'
+    }
+    const mountOnOtherProduction = () =>
+      mountPanel({
+        task: buildTask({
+          assignees: [USER_ID],
+          project_id: 'production-2',
+          task_type_id: modeling.id
+        }),
+        getterOverrides: {
+          productionMap: () =>
+            new Map([
+              ['production-1', { id: 'production-1', task_types: [taskType.id] }],
+              ['production-2', { id: 'production-2', task_types: [modeling.id] }]
+            ]),
+          taskTypeMap: () =>
+            new Map([
+              [taskType.id, taskType],
+              [modeling.id, modeling]
+            ])
+        }
+      })
+
+    it('offers the task types of its production to the comment form', async () => {
+      const { wrapper } = await mountOnOtherProduction()
+
+      expect(
+        wrapper
+          .findComponent(AddComment)
+          .props('taskTypes')
+          .map(taskTypeValue => taskTypeValue.name)
+      ).toEqual(['Modeling'])
+    })
+
+    it('gives its production to the comment edit window', async () => {
+      const { wrapper } = await mountOnOtherProduction()
+
+      expect(wrapper.findComponent(EditCommentModal).props('productionId')).toBe(
+        'production-2'
+      )
+    })
+  })
+
   describe('commenting permissions', () => {
     const canComment = wrapper => wrapper.findComponent(AddComment).exists()
 
@@ -665,6 +841,22 @@ describe('TaskInfo.vue', () => {
         }
       })
       expect(canComment(wrapper)).toBe(true)
+    })
+
+    // Its copy fills the comment form: a click without one threw.
+    it('offers the copy of a client comment only with the comment form', async () => {
+      const comments = [
+        { id: 'from-client', person: { id: 'client-1', role: 'client' } }
+      ]
+      const duplicable = async options => {
+        const { wrapper } = await mountPanel({ comments, ...options })
+        return wrapper.findComponent(Comment).props('isDuplicable')
+      }
+
+      expect(await duplicable()).toBe(false)
+      expect(
+        await duplicable({ task: buildTask({ assignees: [USER_ID] }) })
+      ).toBe(true)
     })
   })
 
@@ -921,6 +1113,14 @@ describe('TaskInfo.vue', () => {
       expect(isReadOnly(wrapper)).toBe(false)
     })
 
+    it('is writable for an admin', async () => {
+      const { wrapper } = await mountPanel({
+        previews,
+        getterOverrides: { isCurrentUserAdmin: () => true }
+      })
+      expect(isReadOnly(wrapper)).toBe(false)
+    })
+
     it('is writable for the supervisor of the task department', async () => {
       const { wrapper } = await mountPanel({
         previews,
@@ -953,6 +1153,333 @@ describe('TaskInfo.vue', () => {
         }
       })
       expect(isReadOnly(wrapper)).toBe(true)
+    })
+
+    // The panel keeps the previews of the previous task until the comments
+    // of the next one load: a drawing went onto them with the rights of the
+    // next task, and Zou refused it.
+    describe('on the previews of the previous task', () => {
+      const otherTaskType = {
+        ...taskType,
+        id: 'task-type-2',
+        department_id: 'department-2'
+      }
+      const ownTask = id => buildTask({ id })
+      const otherTask = (id, overrides = {}) =>
+        buildTask({ id, task_type_id: otherTaskType.id, ...overrides })
+      const previewsByTask = {
+        'task-a': [
+          { id: 'preview-a', revision: 1, task_id: 'task-a', previews: ['a'] }
+        ],
+        'task-b': [
+          { id: 'preview-b', revision: 1, task_id: 'task-b', previews: ['b'] }
+        ]
+      }
+
+      it.each([
+        {
+          title: 'locks them for a supervisor of another department',
+          previousTask: otherTask('task-a'),
+          nextTask: ownTask('task-b'),
+          roles: { 'production-1': 'supervisor' },
+          readOnlyWhileLoading: true,
+          readOnlyOnceLoaded: false
+        },
+        {
+          title: 'leaves them open to a supervisor of their department',
+          previousTask: ownTask('task-a'),
+          nextTask: otherTask('task-b'),
+          roles: { 'production-1': 'supervisor' },
+          readOnlyWhileLoading: false,
+          readOnlyOnceLoaded: true
+        },
+        {
+          title: 'leaves them open to a manager',
+          previousTask: otherTask('task-a'),
+          nextTask: ownTask('task-b'),
+          roles: { 'production-1': 'manager' },
+          readOnlyWhileLoading: false,
+          readOnlyOnceLoaded: false
+        },
+        {
+          title: 'leaves them open to a manager of their production only',
+          previousTask: otherTask('task-a', { project_id: 'production-2' }),
+          nextTask: otherTask('task-b'),
+          roles: { 'production-1': 'supervisor', 'production-2': 'manager' },
+          readOnlyWhileLoading: false,
+          readOnlyOnceLoaded: true
+        },
+        // All Tasks and Concepts keep their tasks out of the store.
+        {
+          title: 'leaves them open to a manager on a page without stored tasks',
+          previousTask: otherTask('task-a'),
+          nextTask: ownTask('task-b'),
+          roles: { 'production-1': 'manager' },
+          areTasksStored: false,
+          readOnlyWhileLoading: false,
+          readOnlyOnceLoaded: false
+        },
+        {
+          title:
+            'locks them for a supervisor of another department on a page without stored tasks',
+          previousTask: otherTask('task-a'),
+          nextTask: ownTask('task-b'),
+          roles: { 'production-1': 'supervisor' },
+          areTasksStored: false,
+          readOnlyWhileLoading: true,
+          readOnlyOnceLoaded: false
+        }
+      ])(
+        '$title',
+        async ({
+          previousTask,
+          nextTask,
+          roles,
+          areTasksStored = true,
+          readOnlyWhileLoading,
+          readOnlyOnceLoaded
+        }) => {
+          const storedTasks = areTasksStored ? [previousTask, nextTask] : []
+          const { wrapper, store } = await mountPanel({
+            task: previousTask,
+            getterOverrides: {
+              currentUserRoleForProduction: () => productionId =>
+                roles[productionId] ?? 'user',
+              getTaskPreviews: () => taskId => previewsByTask[taskId] ?? [],
+              taskMap: () => new Map(storedTasks.map(task => [task.id, task])),
+              taskTypeMap: () =>
+                new Map([
+                  [taskType.id, taskType],
+                  [otherTaskType.id, otherTaskType]
+                ]),
+              user: () => ({ id: USER_ID, departments: ['department-1'] })
+            }
+          })
+          const player = () => wrapper.findComponent(PreviewPlayer)
+          let endCommentsLoad
+          store.dispatch.mockImplementation(type =>
+            type === 'loadTaskComments'
+              ? new Promise(resolve => {
+                  endCommentsLoad = resolve
+                })
+              : Promise.resolve()
+          )
+
+          await wrapper.setProps({ task: nextTask })
+
+          expect(player().props('previews')).toEqual(['a'])
+          expect(player().props('readOnly')).toBe(readOnlyWhileLoading)
+
+          endCommentsLoad()
+          await flushPromises()
+
+          expect(player().props('previews')).toEqual(['b'])
+          expect(player().props('readOnly')).toBe(readOnlyOnceLoaded)
+        }
+      )
+
+      // The player sends the strokes of the previous preview as its preview
+      // changes, once the panel shows the next task.
+      it('files a drawing under the task of its preview', async () => {
+        const confirmAnnotationsSaved = vi.fn()
+        const { wrapper, store } = await mountPanel({
+          task: ownTask('task-a'),
+          stubs: {
+            PreviewPlayer: {
+              props: ['canComment', 'fps', 'previews', 'readOnly'],
+              template: '<div />',
+              methods: {
+                confirmAnnotationsSaved,
+                focus: () => {},
+                restoreFailedAnnotations: () => {},
+                setCurrentFrame: () => {}
+              }
+            }
+          },
+          getterOverrides: {
+            currentUserRoleForProduction: () => () => 'manager',
+            getTaskPreviews: () => taskId => previewsByTask[taskId] ?? []
+          }
+        })
+        await wrapper.setProps({ task: ownTask('task-b') })
+        await flushPromises()
+        const changes = {
+          preview: { id: 'preview-a', task_id: 'task-a' },
+          additions: [{ id: 'stroke-1' }],
+          deletions: [],
+          updates: []
+        }
+
+        wrapper
+          .findComponent(PreviewPlayer)
+          .vm.$emit('annotation-changed', changes)
+        await flushPromises()
+
+        expect(store.dispatch).toHaveBeenCalledWith('updatePreviewAnnotation', {
+          taskId: 'task-a',
+          ...changes
+        })
+        expect(confirmAnnotationsSaved).toHaveBeenCalled()
+      })
+
+      // The "+" of the player adds a file to a revision shown: it shows to the
+      // assignees of their task, not to those of the next one.
+      it.each([
+        ['the previous task', 'task-a', true, false],
+        ['the next task', 'task-b', false, true]
+      ])(
+        'counts an assignee of %s as assigned to its previews only',
+        async (_, assignedTaskId, isAssignedWhileLoading, isAssignedOnceLoaded) => {
+          const assignees = id => (id === assignedTaskId ? [USER_ID] : [])
+          const { wrapper, store } = await mountPanel({
+            task: buildTask({ id: 'task-a', assignees: assignees('task-a') }),
+            stubs: {
+              PreviewPlayer: {
+                props: ['isAssigned', 'previews'],
+                template: '<div />',
+                methods: { focus: () => {} }
+              }
+            },
+            getterOverrides: {
+              getTaskPreviews: () => taskId => previewsByTask[taskId] ?? []
+            }
+          })
+          const player = () => wrapper.findComponent(PreviewPlayer)
+          let endCommentsLoad
+          store.dispatch.mockImplementation(type =>
+            type === 'loadTaskComments'
+              ? new Promise(resolve => {
+                  endCommentsLoad = resolve
+                })
+              : Promise.resolve()
+          )
+
+          await wrapper.setProps({
+            task: buildTask({ id: 'task-b', assignees: assignees('task-b') })
+          })
+
+          expect(player().props('previews')).toEqual(['a'])
+          expect(player().props('isAssigned')).toBe(isAssignedWhileLoading)
+
+          endCommentsLoad()
+          await flushPromises()
+
+          expect(player().props('previews')).toEqual(['b'])
+          expect(player().props('isAssigned')).toBe(isAssignedOnceLoaded)
+        }
+      )
+
+      // A failed load leaves the previews of the previous task on screen:
+      // whatever then shows the previews of the next task gives their rights.
+      describe('after a failed load of the next task', () => {
+        afterEach(() => {
+          vi.useRealTimers()
+          vi.restoreAllMocks()
+        })
+
+        const commentsByTask = {
+          'task-a': [{ id: 'comment-a' }],
+          'task-b': [{ id: 'comment-b1' }, { id: 'comment-b2' }]
+        }
+
+        const failNextTaskLoad = async () => {
+          vi.spyOn(console, 'error').mockImplementation(() => {})
+          const { wrapper, store, socket } = await mountPanel({
+            task: otherTask('task-a'),
+            stubs: {
+              PreviewPlayer: {
+                props: ['canComment', 'fps', 'previews', 'readOnly'],
+                template: '<div />',
+                data: () => ({
+                  currentPreview: { id: 'preview-a', task_id: 'task-a' }
+                }),
+                methods: {
+                  focus: () => {},
+                  isValidPreviewModification: () => true,
+                  loadAnnotation: () => {},
+                  reloadAnnotations: () => {},
+                  setCurrentFrame: () => {}
+                }
+              }
+            },
+            getterOverrides: {
+              currentUserRoleForProduction: () => () => 'supervisor',
+              getTaskComments: () => taskId => commentsByTask[taskId] ?? [],
+              getTaskPreviews: () => taskId => previewsByTask[taskId] ?? [],
+              taskTypeMap: () =>
+                new Map([
+                  [taskType.id, taskType],
+                  [otherTaskType.id, otherTaskType]
+                ]),
+              user: () => ({ id: USER_ID, departments: ['department-1'] })
+            }
+          })
+          store.dispatch.mockImplementation(type =>
+            type === 'loadTaskComments'
+              ? Promise.reject(new Error('Request has been terminated'))
+              : Promise.resolve()
+          )
+          await wrapper.setProps({ task: ownTask('task-b') })
+          await flushPromises()
+          const emitEvent = (event, data) => {
+            const [, handler] = socket.on.mock.calls.find(
+              ([name]) => name === event
+            )
+            handler(data)
+          }
+          return { wrapper, emitEvent }
+        }
+
+        it.each([
+          {
+            title: 'when the player reorders the previews',
+            show: ({ wrapper }) =>
+              wrapper.findComponent(PreviewPlayer).vm.$emit('previews-order-change')
+          },
+          {
+            title: 'when a comment comes for it',
+            show: ({ emitEvent }) => {
+              vi.useFakeTimers({ toFake: ['setTimeout'] })
+              emitEvent('comment:new', {
+                task_id: 'task-b',
+                comment_id: 'comment-b2'
+              })
+              vi.runAllTimers()
+            }
+          },
+          {
+            title: 'when a comment of the previous task is deleted',
+            show: ({ emitEvent }) =>
+              emitEvent('comment:delete', {
+                task_id: 'task-a',
+                comment_id: 'comment-a'
+              })
+          },
+          {
+            title: 'when someone annotates the shown preview',
+            show: ({ emitEvent }) =>
+              emitEvent('preview-file:annotation-update', {
+                preview_file_id: 'preview-a',
+                updated_at: '2026-11-16T12:00:00'
+              })
+          }
+        ])(
+          'shows the previews of the next task with its rights $title',
+          async ({ show }) => {
+            const panel = await failNextTaskLoad()
+            const player = () => panel.wrapper.findComponent(PreviewPlayer)
+            expect(console.error).toHaveBeenCalled()
+            expect(player().props('previews')).toEqual(['a'])
+            expect(player().props('readOnly')).toBe(true)
+
+            show(panel)
+            await flushPromises()
+
+            expect(player().props('previews')).toEqual(['b'])
+            expect(player().props('readOnly')).toBe(false)
+          }
+        )
+      })
     })
   })
 
@@ -1226,6 +1753,185 @@ describe('TaskInfo.vue', () => {
         'sh010.mp4'
       ])
       expect(store.commit).not.toHaveBeenCalledWith('CLEAR_UPLOAD_PROGRESS')
+    })
+
+    // Zou names no file in its refusal: the store tells which one it was.
+    describe('refused by Zou', () => {
+      const refusal = (status, message) =>
+        Object.assign(new Error(`${status}`), {
+          status,
+          body: { message },
+          uploadFileName: 'sh010.png'
+        })
+      const unreadable = () =>
+        refusal(400, 'Uploaded file is not a readable picture.')
+      const failOn = (store, action, err) =>
+        store.dispatch.mockImplementation(type =>
+          type === action ? Promise.reject(err) : Promise.resolve()
+        )
+
+      let consoleError = null
+
+      afterEach(() => {
+        consoleError?.mockRestore()
+        consoleError = null
+      })
+
+      it('names the file it cannot read as a picture', async () => {
+        const { wrapper, store } = await mountCommentingPanel()
+        const err = unreadable()
+        failOn(store, 'commentTaskWithPreview', err)
+        consoleError = vi
+          .spyOn(console, 'error')
+          .mockImplementation(() => {})
+
+        commentBox(wrapper).vm.$emit('file-drop', [previewForm('sh010.png')])
+        await publish(wrapper)
+
+        expect(consoleError).toHaveBeenCalledWith(err)
+        expect(commentBox(wrapper).vm.$attrs).toMatchObject({
+          'is-error': false,
+          'unreadable-picture-name': 'sh010.png'
+        })
+      })
+
+      it('keeps the general message for another refusal', async () => {
+        const { wrapper, store } = await mountCommentingPanel()
+        failOn(store, 'commentTaskWithPreview', refusal(413, ''))
+        consoleError = vi
+          .spyOn(console, 'error')
+          .mockImplementation(() => {})
+
+        commentBox(wrapper).vm.$emit('file-drop', [previewForm('sh010.png')])
+        await publish(wrapper)
+
+        expect(commentBox(wrapper).vm.$attrs).toMatchObject({
+          'is-error': true,
+          'unreadable-picture-name': ''
+        })
+      })
+
+      it('names the extra file it cannot read as a picture', async () => {
+        const { wrapper, store } = await mountCommentingPanel()
+        failOn(store, 'addCommentExtraPreview', unreadable())
+        consoleError = vi
+          .spyOn(console, 'error')
+          .mockImplementation(() => {})
+        const extraModal = wrapper.findComponent({
+          ref: 'add-extra-preview-modal'
+        })
+
+        extraModal.vm.$emit('confirm', [previewForm('sh010.png')])
+        await flushPromises()
+
+        expect(extraModal.vm.$attrs).toMatchObject({
+          'is-error': false,
+          'unreadable-picture-name': 'sh010.png'
+        })
+      })
+
+      it.each([
+        ['a picture it cannot read', unreadable],
+        ['another refusal', () => refusal(413, '')]
+      ])(
+        'opens the window of the "+" without %s refused after it closed',
+        async (_, failure) => {
+          const previews = [
+            { id: 'preview-1', revision: 1, extension: 'mp4', previews: [] }
+          ]
+          const { wrapper, store } = await mountCommentingPanel({ previews })
+          let fail = null
+          store.dispatch.mockImplementation(type =>
+            type === 'addCommentExtraPreview'
+              ? new Promise((resolve, reject) => {
+                  fail = reject
+                })
+              : Promise.resolve()
+          )
+          consoleError = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => {})
+          const open = () =>
+            wrapper.findComponent(PreviewPlayer).vm.$emit('add-extra-preview')
+          const extraModal = () =>
+            wrapper.findComponent({ ref: 'add-extra-preview-modal' })
+          open()
+          await flushPromises()
+          extraModal().vm.$emit('confirm', [previewForm('sh010.png')])
+          await flushPromises()
+          extraModal().vm.$emit('cancel')
+          await flushPromises()
+
+          fail(failure())
+          await flushPromises()
+          open()
+          await flushPromises()
+
+          expect(extraModal().vm.$attrs).toMatchObject({
+            active: true,
+            'is-error': false,
+            'unreadable-picture-name': ''
+          })
+        }
+      )
+
+      // The comment box of the next task holds none of the files refused.
+      it.each([
+        ['a picture it cannot read', unreadable],
+        ['the retake limit', () => refusal(400, 'No more retakes allowed')],
+        ['another refusal', () => refusal(413, '')]
+      ])(
+        'leaves the error of %s behind when the panel shows another task',
+        async (_, failure) => {
+          const { wrapper, store } = await mountCommentingPanel()
+          failOn(store, 'commentTaskWithPreview', failure())
+          consoleError = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => {})
+          commentBox(wrapper).vm.$emit('file-drop', [previewForm('sh010.png')])
+          await publish(wrapper)
+
+          await wrapper.setProps({ task: buildTask({ id: 'task-2' }) })
+          await flushPromises()
+
+          expect(commentBox(wrapper).vm.$attrs).toMatchObject({
+            'is-error': false,
+            'is-max-retakes-error': false,
+            'unreadable-picture-name': ''
+          })
+        }
+      )
+
+      // A publication that fails after the move has no other place to show
+      // its error.
+      it('shows the error of a publication that fails once the panel shows another task', async () => {
+        const { wrapper, store } = await mountCommentingPanel()
+        let fail = null
+        store.dispatch.mockImplementation(type =>
+          type === 'commentTaskWithPreview'
+            ? new Promise((resolve, reject) => {
+                fail = reject
+              })
+            : Promise.resolve()
+        )
+        consoleError = vi
+          .spyOn(console, 'error')
+          .mockImplementation(() => {})
+        commentBox(wrapper).vm.$emit('file-drop', [previewForm('sh010.png')])
+        await publish(wrapper)
+
+        await wrapper.setProps({ task: buildTask({ id: 'task-2' }) })
+        await flushPromises()
+        const err = unreadable()
+        fail(err)
+        await flushPromises()
+
+        expect(consoleError).toHaveBeenCalledWith(err)
+        expect(commentBox(wrapper).vm.$attrs).toMatchObject({
+          'is-error': false,
+          'unreadable-picture-name': 'sh010.png'
+        })
+      })
     })
 
     // The extra preview modal uploads its own files: the comment box keeps
@@ -2396,7 +3102,7 @@ describe('TaskInfo.vue', () => {
       })
 
       // Alt and the arrows walk the list behind a modal.
-      it('adds a file to the revision shown once the task changes', async () => {
+      it('adds a file to the revision it opened on once the task changes', async () => {
         const panel = await mountOnRevisions([2, 1], {
           PreviewPlayer: playerStub
         })
@@ -2413,11 +3119,13 @@ describe('TaskInfo.vue', () => {
         expect(panel.store.dispatch).toHaveBeenCalledWith(
           'addCommentExtraPreview',
           expect.objectContaining({
-            taskId: 'task-2',
-            commentId: 'comment-5',
-            previewId: 'preview-5'
+            taskId: TASK_ID,
+            commentId: 'comment-2',
+            previewId: 'preview-2'
           })
         )
+        // A file of the previous task leaves the panel as it is.
+        expect(shownFiles(panel.wrapper)).toEqual(['preview-5'])
       })
 
       it('tells a trash Zou refuses once the only revision went', async () => {
@@ -2447,6 +3155,143 @@ describe('TaskInfo.vue', () => {
         expect(modal.props('isLoading')).toBe(false)
         expect(modal.props('isError')).toBe(true)
         consoleError.mockRestore()
+      })
+
+      // The panel shows the revisions of the previous task until the comments
+      // of the next one load: the "+" sent the next task with a comment of the
+      // previous one, and the trash a comment it could not find.
+      describe('on a revision of the previous task', () => {
+        const nextTask = buildTask({ id: 'task-2' })
+
+        // The trash shows the first file of the revision before it removes one.
+        const trashPlayerStub = {
+          ...playerStub,
+          methods: { ...playerStub.methods, displayFirst: () => {} }
+        }
+
+        // The panel moves on to the next task, whose comments load until the
+        // returned function runs.
+        const moveOn = async ({ state, store, wrapper }) => {
+          let endLoad
+          store.dispatch.mockImplementation(type =>
+            type === 'loadTaskComments'
+              ? new Promise(resolve => {
+                  endLoad = resolve
+                })
+              : Promise.resolve()
+          )
+          await wrapper.setProps({ task: nextTask })
+          await flushPromises()
+          return async () => {
+            mutations.LOAD_TASK_COMMENTS_END(state, {
+              taskId: nextTask.id,
+              comments: [
+                buildComment(5, [
+                  {
+                    id: 'preview-5',
+                    revision: 5,
+                    extension: 'png',
+                    task_id: nextTask.id
+                  }
+                ])
+              ]
+            })
+            endLoad()
+            await flushPromises()
+          }
+        }
+
+        it.each([
+          ['opened before the move', true, false],
+          ['opened before the move, confirmed once the next task loads', true, true],
+          ['opened on it', false, false],
+          ['opened on it, confirmed once the next task loads', false, true]
+        ])(
+          'adds a file to it from a modal %s',
+          async (_, isOpenedBeforeMove, isConfirmedOnceLoaded) => {
+            const panel = await mountOnRevisions([2, 1], {
+              PreviewPlayer: playerStub
+            })
+            const openModal = () =>
+              panel.wrapper
+                .findComponent(PreviewPlayer)
+                .vm.$emit('add-extra-preview')
+            if (isOpenedBeforeMove) openModal()
+
+            const endLoad = await moveOn(panel)
+            expect(shownFiles(panel.wrapper)).toEqual(['preview-2'])
+            if (!isOpenedBeforeMove) openModal()
+            if (isConfirmedOnceLoaded) {
+              await endLoad()
+              expect(shownFiles(panel.wrapper)).toEqual(['preview-5'])
+            }
+            await confirmExtraFile(panel.wrapper)
+
+            expect(panel.store.dispatch).toHaveBeenCalledWith(
+              'addCommentExtraPreview',
+              expect.objectContaining({
+                taskId: TASK_ID,
+                commentId: 'comment-2',
+                previewId: 'preview-2'
+              })
+            )
+            // A file of the previous task leaves the panel as it is.
+            expect(shownFiles(panel.wrapper)).toEqual(
+              isConfirmedOnceLoaded ? ['preview-5'] : ['preview-2']
+            )
+          }
+        )
+
+        // The panel shows the latest revision of the previous task meanwhile.
+        it('adds a file to the older revision it opened on', async () => {
+          const panel = await mountOnRevisions([2, 1], {
+            PreviewPlayer: playerStub
+          })
+          await pick(panel.wrapper, 'preview-1')
+          panel.wrapper.findComponent(PreviewPlayer).vm.$emit('add-extra-preview')
+
+          await moveOn(panel)
+          expect(shownFiles(panel.wrapper)).toEqual(['preview-2'])
+          await confirmExtraFile(panel.wrapper)
+
+          expect(panel.store.dispatch).toHaveBeenCalledWith(
+            'addCommentExtraPreview',
+            expect.objectContaining({
+              taskId: TASK_ID,
+              commentId: 'comment-1',
+              previewId: 'preview-1'
+            })
+          )
+        })
+
+        it.each([
+          ['while it shows', false],
+          ['once the next task loads', true]
+        ])(
+          'removes a file of it confirmed %s',
+          async (_, isConfirmedOnceLoaded) => {
+            const panel = await mountOnRevisions([2, 1], {
+              PreviewPlayer: trashPlayerStub
+            })
+            const endLoad = await moveOn(panel)
+            panel.wrapper
+              .findComponent(PreviewPlayer)
+              .vm.$emit('remove-extra-preview', { id: 'preview-2' })
+            await flushPromises()
+            if (isConfirmedOnceLoaded) await endLoad()
+
+            panel.wrapper
+              .findAllComponents(DeleteModal)
+              .find(modal => modal.props('active'))
+              .vm.$emit('confirm')
+            await flushPromises()
+
+            expect(panel.store.dispatch).toHaveBeenCalledWith(
+              'deleteTaskPreview',
+              { taskId: TASK_ID, commentId: 'comment-2', previewId: 'preview-2' }
+            )
+          }
+        )
       })
     })
 

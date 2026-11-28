@@ -1,3 +1,17 @@
+import { toRaw } from 'vue'
+
+// A column named "Constructor" has the field name of a property every object
+// inherits: an object holds a value only under a key of its own. The `in`
+// check makes Vue track the key of a reactive object even while it is
+// missing, which hasOwnProperty alone does not.
+export const getOwnValue = (object, key) =>
+  typeof object === 'object' &&
+  object !== null &&
+  key in object &&
+  Object.prototype.hasOwnProperty.call(object, key)
+    ? object[key]
+    : undefined
+
 export const populateTask = task => {
   const type = task.entity_type_name
   const parts = []
@@ -43,6 +57,23 @@ export const setTasksEntityPreview = (tasks, entityId, previewId) => {
       if (task.entity) task.entity.preview_file_id = previewId
     }
   })
+}
+
+// Walks the raw map: the walk of a reactive one subscribes its reader to
+// every task it holds, 50,000 on a big production. The size read first
+// still tells the reader when a task comes, goes or is replaced.
+export const getEntityTasks = (taskMap, entityId) =>
+  taskMap.size === 0
+    ? []
+    : [...toRaw(taskMap).values()].filter(task => task.entity_id === entityId)
+
+export const applyTaskEdit = (task, { data: metadata, ...fields }) => {
+  Object.assign(task, fields)
+  // Mirror the server-side merge of the metadata bag instead of replacing it
+  // wholesale.
+  if (metadata) {
+    task.data = { ...(task.data || {}), ...metadata }
+  }
 }
 
 export const updateModelFromList = (items, modelToUpdate) => {
@@ -139,7 +170,7 @@ const copyFields = ({ data, ...fields }) => ({ fields, data: { ...data } })
 
 const getChangedKeys = (before, after) =>
   [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
-    key => before[key] !== after[key]
+    key => getOwnValue(before, key) !== getOwnValue(after, key)
   )
 
 // The edits of each cached entity still waiting for their save, oldest first.
@@ -184,15 +215,17 @@ export const trackEdit = (getEntity, applyEdit) => {
       const valuesBefore = edit.before[part]
       const valuesAfter = edit.after[part]
       getChangedKeys(valuesBefore, valuesAfter).forEach(key => {
-        if (current[part][key] === valuesAfter[key]) {
-          formerValues[part][key] = valuesBefore[key]
+        const valueBefore = getOwnValue(valuesBefore, key)
+        const valueAfter = getOwnValue(valuesAfter, key)
+        if (getOwnValue(current[part], key) === valueAfter) {
+          formerValues[part][key] = valueBefore
         } else {
           const nextEdit = laterEdits.find(
             later =>
-              later.before[part][key] === valuesAfter[key] &&
-              later.after[part][key] !== valuesAfter[key]
+              getOwnValue(later.before[part], key) === valueAfter &&
+              getOwnValue(later.after[part], key) !== valueAfter
           )
-          if (nextEdit) nextEdit.before[part][key] = valuesBefore[key]
+          if (nextEdit) nextEdit.before[part][key] = valueBefore
         }
       })
     })

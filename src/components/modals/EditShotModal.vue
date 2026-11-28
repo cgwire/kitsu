@@ -69,13 +69,15 @@
           :descriptor="descriptor"
           :entity="shotToEdit"
           @enter="runConfirmation"
-          v-model="form.data[descriptor.field_name]"
+          :model-value="getOwnValue(form.data, descriptor.field_name)"
+          @update:model-value="form.data[descriptor.field_name] = $event"
           v-for="descriptor in shotMetadataDescriptors"
         />
       </template>
     </form>
 
     <modal-footer
+      :confirm-label="isEditing ? $t('main.save_changes') : $t('shots.create')"
       :error-text="
         isDeleted && shotToEdit?.id
           ? $t('main.edit_deleted_error', { name: shotToEdit.name })
@@ -95,6 +97,8 @@ import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
 import { sanitizeInteger } from '@/composables/format'
+import { dropRemovedDataKeys } from '@/lib/descriptors'
+import { getOwnValue } from '@/lib/models'
 
 import BaseModal from '@/components/modals/BaseModal.vue'
 import ModalFooter from '@/components/modals/ModalFooter.vue'
@@ -118,6 +122,9 @@ const emit = defineEmits(['cancel', 'confirm', 'confirm-and-stay'])
 
 const form = ref({ data: {} })
 const nameField = ref(null)
+// Keys of the shot data the form was filled with: a column deleted or
+// renamed by someone else meanwhile took its key out of that data.
+let openedDataKeys = []
 
 const currentProduction = computed(() => store.getters.currentProduction)
 const isPaperProduction = computed(() => store.getters.isPaperProduction)
@@ -135,12 +142,26 @@ const modalTitle = computed(() =>
     : t('shots.new_shot')
 )
 
+// The store changes its own shot: a page can hand over a copy of it.
+const storedEntity = () =>
+  store.getters.shotMap?.get(props.shotToEdit?.id) ?? props.shotToEdit
+
+const formToSend = () => ({
+  ...form.value,
+  data: dropRemovedDataKeys(
+    form.value.data,
+    openedDataKeys,
+    storedEntity()?.data,
+    shotMetadataDescriptors.value.map(d => d.field_name)
+  )
+})
+
 const confirmClicked = () => {
-  emit('confirm', form.value)
+  emit('confirm', formToSend())
 }
 
 const confirmAndStayClicked = () => {
-  emit('confirm-and-stay', form.value)
+  emit('confirm-and-stay', formToSend())
 }
 
 const runConfirmation = () => {
@@ -151,6 +172,7 @@ const runConfirmation = () => {
 const resetForm = () => {
   if (isEditing.value) {
     const shotData = props.shotToEdit.data || {}
+    openedDataKeys = Object.keys(shotData)
     form.value = {
       sequence_id: props.shotToEdit.sequence_id,
       project_id: props.shotToEdit.project_id,
@@ -165,6 +187,7 @@ const resetForm = () => {
       data: { ...shotData }
     }
   } else {
+    openedDataKeys = []
     if (openProductions.value.length > 0) {
       form.value.project_id = currentProduction.value?.id || ''
     }

@@ -1,7 +1,18 @@
 import peopleApi from '@/store/api/people'
 import shotsApi from '@/store/api/shots'
 import shotStore from '@/store/modules/shots'
+import tasksStore from '@/store/modules/tasks'
+import taskTypesStore from '@/store/modules/tasktypes'
 
+import { getEntityCsvLines } from '@/lib/csv'
+import {
+  createColumnChangeLog,
+  getExportDescriptors,
+  logColumnChange,
+  removeMetadataField,
+  renameMetadataField,
+  replayColumnChanges
+} from '@/lib/descriptors'
 import { isEpisodeInLoadedScope } from '@/lib/episodes'
 import { getTaskTypePriorityOfProd } from '@/lib/productions'
 import { buildSequenceIndex, indexSearch } from '@/lib/indexing'
@@ -12,7 +23,12 @@ import {
   sortSequenceResult,
   sortValidationColumns
 } from '@/lib/sorting'
-import { buildSelectionGrid, clearSelectionGrid } from '@/lib/selection'
+import {
+  addRowToSelectionGrid,
+  buildSelectionGrid,
+  clearSelectionGrid,
+  removeRowFromSelectionGrid
+} from '@/lib/selection'
 import { applyFilters, getFilters, getKeyWords } from '@/lib/filtering'
 import { getFilledColumns, removeModelFromList, trackEdit } from '@/lib/models'
 import { computeStats, countEntities } from '@/lib/stats'
@@ -26,8 +42,10 @@ import {
   CLEAR_SHOTS,
   COMPUTE_SEQUENCE_STATS,
   CREATE_TASKS_END,
+  DELETE_METADATA_DESCRIPTOR_END,
   DELETE_TASK_END,
   EDIT_SEQUENCE_END,
+  IMPORT_SEQUENCES_END,
   LOAD_SEQUENCES_END,
   LOCK_SEQUENCE,
   NEW_SEQUENCE_END,
@@ -36,6 +54,7 @@ import {
   REMOVE_SEQUENCE_SEARCH,
   REMOVE_SELECTED_TASK,
   SAVE_SEQUENCE_SEARCH_END,
+  SEQUENCE_CSV_FILE_SELECTED,
   SET_CURRENT_EPISODE,
   SET_CURRENT_PRODUCTION,
   SET_SEQUENCE_LIST_SCROLL_POSITION,
@@ -43,6 +62,7 @@ import {
   SET_SEQUENCE_STATS_SEARCH,
   SET_SEQUENCES_WITH_TASKS,
   SET_PREVIEW,
+  SORT_SEQUENCES,
   UNLOCK_SEQUENCE,
   UPDATE_SEQUENCE,
   UPDATE_METADATA_DESCRIPTOR_END,
@@ -85,8 +105,10 @@ const helpers = {
     }
     result = sortSequenceResult(result, sorting, taskTypeMap, taskMap)
     cache.result = result
+    cache.sorting = sorting || []
 
-    const displayedSequences = result
+    // A new array: the sort works in place, and the same one reaches no render.
+    const displayedSequences = [...result]
 
     helpers.setListStats(state, result)
     Object.assign(state, {
@@ -96,6 +118,33 @@ const helpers = {
       sequenceSelectionGrid: buildSelectionGrid()
     })
     return result
+  },
+
+  // A row joining the list takes its place in the order of its rows. The
+  // Shots page loads the sequences with their tasks too, and does not apply
+  // the sort of the Sequences page.
+  sortList(sequences) {
+    if (!cache.sorting) return sortSequences(sequences)
+    return sortSequenceResult(
+      sequences,
+      cache.sorting,
+      taskTypesStore.cache.taskTypeMap,
+      tasksStore.state.taskMap
+    )
+  },
+
+  showInfoColumns(state, sequence) {
+    if (sequence.description) state.isSequenceDescription = true
+    if (sequence.data?.resolution) state.isSequenceResolution = true
+  },
+
+  // The listed rows, which "Create tasks", "Select column" and "Delete all"
+  // read, hold the cached sequences: an edit puts copies among the displayed
+  // ones.
+  setListedRows(state) {
+    cache.result = state.displayedSequences
+      .map(({ id }) => cache.sequenceMap.get(id))
+      .filter(Boolean)
   },
 
   getSequenceName(sequence) {
@@ -175,8 +224,15 @@ const cache = {
   // Settled or not, the last list load: the single-sequence load waits for
   // it before deciding, the response replaces the whole dataset.
   sequencesLoadingPromise: null,
+  // Columns deleted or renamed: a list load replays on its response the
+  // ones logged while it ran.
+  columnChanges: createColumnChangeLog(),
   sequences: [],
   result: [],
+  // The sort the rows are in: the one of the last search or sort change, an
+  // empty sort after a plain load (by name), or null for their default order
+  // after a load with tasks, a production switch, or a logout.
+  sorting: null,
   sequenceIndex: {},
   // Mutate sequenceMap in place, never reassign it (see tasktypes.js).
   sequenceMap: new Map()
@@ -200,6 +256,7 @@ const initialState = {
   sequenceListScrollPosition: 0,
   sequenceSearchText: '',
   sequenceSearchQueries: [],
+  sequencesCsvFormData: null,
   searchSequenceFilters: [],
   sequenceSorting: [],
   selectedSequences: new Map(),
@@ -212,6 +269,7 @@ const state = { ...initialState }
 
 const getters = {
   sequenceSearchQueries: state => state.sequenceSearchQueries,
+  sequencesCsvFormData: state => state.sequencesCsvFormData,
   sequenceSorting: state => state.sequenceSorting,
 
   isSequencesLoading: state => state.isSequencesLoading,
@@ -325,9 +383,10 @@ const actions = {
   ) {
     let taskIds
     if (selectionOnly) {
+      // A sequence received live comes without its tasks.
       taskIds = cache.result
-        .filter(sequence => sequence.validations.get(taskTypeId))
-        .map(sequence => sequence.validations.get(taskTypeId))
+        .map(sequence => sequence.validations?.get(taskTypeId))
+        .filter(Boolean)
     }
     return dispatch('deleteAllTasks', { projectId, taskTypeId, taskIds })
   },
@@ -361,6 +420,7 @@ const actions = {
     // the live insertion still knows which episode this dataset holds.
     const scope = isTVShow ? (currentEpisode?.id ?? '') : ''
     const loadingKey = `${production.id}/${scope}#partial`
+    const columnChangesSeen = cache.columnChanges.count
     const loadingPromise = shotsApi
       .getSequences(production, episode)
       .then(sequences => {
@@ -377,6 +437,7 @@ const actions = {
         }
         commit(LOAD_SEQUENCES_END, {
           sequences,
+          columnChangesSeen,
           episodeMap,
           production,
           userFilters,
@@ -432,6 +493,7 @@ const actions = {
     // decide whether their cache is stale. 'all' is a pseudo-episode: it must
     // be recorded as itself even though the request is not filtered by it.
     const loadingKey = `${production.id}/${isTVShow ? (episode?.id ?? '') : ''}`
+    const columnChangesSeen = cache.columnChanges.count
     const loadingPromise = shotsApi
       .getSequencesWithTasks(production, isAllEpisodes ? null : episode)
       .then(sequences => {
@@ -448,6 +510,7 @@ const actions = {
         if (!isTVShow || isCurrentScope) {
           commit(SET_SEQUENCES_WITH_TASKS, {
             sequences,
+            columnChangesSeen,
             episodeMap,
             personMap,
             production,
@@ -486,7 +549,10 @@ const actions = {
         entityId: sequence.id,
         taskTypeIds
       })
-        .then(() => sequence)
+        .then(() => {
+          commit(SORT_SEQUENCES)
+          return sequence
+        })
         .catch(console.error)
     })
   },
@@ -565,7 +631,6 @@ const actions = {
         }
         return sequence
       })
-      .catch(console.error)
   },
 
   computeSequenceStats({ commit, rootGetters }) {
@@ -576,6 +641,33 @@ const actions = {
 
   resetSequences({ commit }) {
     commit(RESET_SEQUENCES)
+  },
+
+  uploadSequenceFile({ commit, state, rootGetters }, toUpdate) {
+    const production = rootGetters.currentProduction
+    return shotsApi
+      .postSequencesCsv(production, state.sequencesCsvFormData, toUpdate)
+      .then(() => {
+        commit(IMPORT_SEQUENCES_END)
+      })
+  },
+
+  getSequencesCsvLines({ state, rootGetters }) {
+    // The rows of the search, or every row when it matches nothing.
+    const sequences = cache.result?.length > 0 ? cache.result : cache.sequences
+    return getEntityCsvLines(sequences, {
+      descriptors: getExportDescriptors(
+        rootGetters.currentProduction,
+        'Sequence'
+      ),
+      hasEpisode: rootGetters.isTVShow,
+      isEstimation: state.isSequenceEstimation,
+      isTime: state.isSequenceTime,
+      organisation: rootGetters.organisation,
+      personMap: rootGetters.personMap,
+      taskMap: rootGetters.taskMap,
+      validationColumns: state.sequenceValidationColumns
+    })
   }
 }
 
@@ -584,7 +676,16 @@ const mutations = {
     Object.assign(state, { ...initialState })
     cache.sequences = []
     cache.result = []
+    cache.sorting = null
     cache.sequenceIndex = {}
+  },
+
+  [SEQUENCE_CSV_FILE_SELECTED](state, formData) {
+    state.sequencesCsvFormData = formData
+  },
+
+  [IMPORT_SEQUENCES_END](state) {
+    state.sequencesCsvFormData = null
   },
 
   [CHANGE_SEQUENCE_SORT](
@@ -615,6 +716,7 @@ const mutations = {
 
   [CLEAR_SHOTS](state) {
     cache.sequences = []
+    cache.sorting = null
     state.displayedSequences = []
     state.sequencesLoadingKey = null
     cache.sequenceMap.clear()
@@ -622,7 +724,7 @@ const mutations = {
   },
 
   [CLEAR_SELECTED_SEQUENCES](state) {
-    state.selectedSequences = new Map()
+    if (state.selectedSequences.size > 0) state.selectedSequences = new Map()
   },
 
   [SET_CURRENT_PRODUCTION](state, production) {
@@ -637,12 +739,20 @@ const mutations = {
       personMap,
       production,
       sequences,
+      columnChangesSeen,
       taskMap,
       taskTypeMap,
       taskStatusMap,
       loadingKey
     }
   ) {
+    // A column deleted or renamed during the load: the response may predate it.
+    replayColumnChanges(
+      sequences,
+      cache.columnChanges,
+      columnChangesSeen,
+      production.id
+    )
     const validationColumns = {}
     let isDescription = false
     let isTime = false
@@ -695,6 +805,7 @@ const mutations = {
     sequences = sortSequences(sequences)
     cache.sequences = sequences
     cache.result = sequences
+    cache.sorting = null
     cache.sequenceIndex = buildSequenceIndex(sequences)
 
     const displayedSequences = cache.sequences
@@ -783,7 +894,7 @@ const mutations = {
     sequence.preview_file_id = ''
     sequence.tasks = []
     sequence.validations = new Map()
-    sequence.data = {}
+    sequence.data = sequence.data || {}
     helpers.setEpisodeInfo(sequence, episodeMap)
 
     state.sequenceSelectionGrid = buildSelectionGrid()
@@ -795,14 +906,29 @@ const mutations = {
     if (knownSequence) {
       Object.assign(knownSequence, sequence)
     } else {
-      cache.sequences.push(sequence)
-      cache.sequences = sortByName(cache.sequences)
-      state.displayedSequences = cache.sequences
+      // Each list copied from itself, like ADD_SEQUENCE: the displayed list
+      // is a search result, and taking the whole list for it dropped the
+      // search.
       cache.sequenceMap.set(sequence.id, sequence)
+      cache.sequences = helpers.sortList([...cache.sequences, sequence])
+      state.displayedSequences = helpers.sortList([
+        ...state.displayedSequences,
+        sequence
+      ])
+      helpers.setListedRows(state)
     }
-    helpers.setListStats(state, cache.sequences)
+    helpers.showInfoColumns(state, sequence)
+    helpers.setListStats(state, state.displayedSequences)
     state.sequenceFilledColumns = getFilledColumns(state.displayedSequences)
     cache.sequenceIndex = buildSequenceIndex(cache.sequences)
+  },
+
+  // A new sequence gets its tasks once in the list, and they decide its place
+  // under a task type sort. No search here: it would hide that sequence.
+  [SORT_SEQUENCES](state) {
+    cache.sequences = helpers.sortList([...cache.sequences])
+    state.displayedSequences = helpers.sortList([...state.displayedSequences])
+    helpers.setListedRows(state)
   },
 
   [EDIT_SEQUENCE_END](state, newSequence) {
@@ -821,17 +947,19 @@ const mutations = {
       return stateSequence
     })
     cache.sequenceIndex = buildSequenceIndex(cache.sequences)
-    if (sequence.description && !state.isSequenceDescription) {
-      state.isSequenceDescription = true
-    }
-    if (sequence.data.resolution && !state.isSequenceResolution) {
-      state.isSequenceResolution = true
-    }
+    helpers.showInfoColumns(state, sequence)
   },
 
   [LOAD_SEQUENCES_END](
     state,
-    { sequences, episodeMap, production, userFilters, loadingKey }
+    {
+      sequences,
+      columnChangesSeen,
+      episodeMap,
+      production,
+      userFilters,
+      loadingKey
+    }
   ) {
     cache.sequenceMap.clear()
     if (
@@ -844,11 +972,20 @@ const mutations = {
       state.sequenceSearchQueries = []
     }
     if (!sequences) sequences = []
+    // A column deleted or renamed during the load: the response may predate it.
+    replayColumnChanges(
+      sequences,
+      cache.columnChanges,
+      columnChangesSeen,
+      production?.id
+    )
     sequences.forEach(sequence => {
       cache.sequenceMap.set(sequence.id, sequence)
       helpers.setEpisodeInfo(sequence, episodeMap)
     })
     cache.sequences = sortByName(sequences)
+    // By name, as a search without a sort.
+    cache.sorting = []
     cache.sequenceIndex = buildSequenceIndex(cache.sequences)
     state.displayedSequences = cache.sequences
     state.displayedSequencesLength = cache.sequences.length
@@ -900,17 +1037,6 @@ const mutations = {
   },
 
   [REMOVE_SELECTED_TASK](state, validationInfo) {
-    if (
-      validationInfo.x === undefined &&
-      validationInfo.task?.column &&
-      cache.sequenceMap.get(validationInfo.task.entity.id)
-    ) {
-      const entity = validationInfo.task.entity
-      const taskType = validationInfo.task.column
-      const list = state.displayedSequences.flat()
-      validationInfo.x = list.findIndex(e => e.id === entity.id)
-      validationInfo.y = state.sequenceValidationColumns.indexOf(taskType.id)
-    }
     state.sequenceSelectionGrid.delete(
       `${validationInfo.x}-${validationInfo.y}`
     )
@@ -918,14 +1044,16 @@ const mutations = {
 
   [ADD_SELECTED_TASK](state, validationInfo) {
     state.sequenceSelectionGrid.add(`${validationInfo.x}-${validationInfo.y}`)
-    state.selectedSequences = new Map() // unselect all previously selected lines
+    // Unselect the lines. An empty selection keeps its Map: the lists read
+    // it in every row, and a new one renders them all at each cell click.
+    if (state.selectedSequences.size > 0) state.selectedSequences = new Map()
   },
 
   [ADD_SELECTED_TASKS](state, selection) {
     selection.forEach(validationInfo => {
       state.sequenceSelectionGrid.add(`${validationInfo.x}-${validationInfo.y}`)
     })
-    state.selectedSequences = new Map()
+    if (state.selectedSequences.size > 0) state.selectedSequences = new Map()
   },
 
   [CLEAR_SELECTED_TASKS](state) {
@@ -983,11 +1111,18 @@ const mutations = {
     // The episode is resolved first, the sort reads its name.
     helpers.setEpisodeInfo(sequence, episodeMap)
     cache.sequenceMap.set(sequence.id, sequence)
-    cache.sequences = sortSequences([...cache.sequences, sequence])
-    state.displayedSequences = sortSequences([
+    cache.sequences = helpers.sortList([...cache.sequences, sequence])
+    state.displayedSequences = helpers.sortList([
       ...state.displayedSequences,
       sequence
     ])
+    helpers.setListedRows(state)
+    // The selected cells are keyed by their row.
+    state.sequenceSelectionGrid = addRowToSelectionGrid(
+      state.sequenceSelectionGrid,
+      state.displayedSequences.indexOf(sequence)
+    )
+    helpers.showInfoColumns(state, sequence)
     cache.sequenceIndex = buildSequenceIndex(cache.sequences)
     state.displayedSequencesLength = state.displayedSequences.length
   },
@@ -1000,10 +1135,16 @@ const mutations = {
     )
     if (displayedSequence) Object.assign(displayedSequence, sequence)
     Object.assign(cache.sequenceMap.get(sequence.id), sequence)
+    helpers.showInfoColumns(state, sequence)
     cache.sequenceIndex = buildSequenceIndex(cache.sequences)
   },
 
   [REMOVE_SEQUENCE](state, sequenceToDelete) {
+    // The selected cells are keyed by their row.
+    state.sequenceSelectionGrid = removeRowFromSelectionGrid(
+      state.sequenceSelectionGrid,
+      state.displayedSequences.findIndex(({ id }) => id === sequenceToDelete.id)
+    )
     cache.sequenceMap.delete(sequenceToDelete.id)
     cache.sequences = removeModelFromList(cache.sequences, sequenceToDelete)
     cache.result = removeModelFromList(cache.result, sequenceToDelete)
@@ -1038,12 +1179,23 @@ const mutations = {
       previousDescriptorFieldName &&
       previousDescriptorFieldName !== descriptor.field_name
     ) {
-      cache.sequences.forEach(sequence => {
-        const data = { ...sequence.data }
-        data[descriptor.field_name] = data[previousDescriptorFieldName]
-        delete data[previousDescriptorFieldName]
-        sequence.data = data
-      })
+      renameMetadataField(
+        cache.sequences,
+        descriptor,
+        previousDescriptorFieldName
+      )
+      logColumnChange(
+        cache.columnChanges,
+        descriptor,
+        previousDescriptorFieldName
+      )
+    }
+  },
+
+  [DELETE_METADATA_DESCRIPTOR_END](state, { descriptor }) {
+    if (descriptor?.entity_type === 'Sequence') {
+      removeMetadataField(cache.sequences, descriptor)
+      logColumnChange(cache.columnChanges, descriptor)
     }
   },
 

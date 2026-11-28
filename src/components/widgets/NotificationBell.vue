@@ -1,6 +1,9 @@
 <template>
   <div class="notification-bell" :class="{ active: isNotificationPage }">
-    <router-link :to="{ name: 'notifications' }">
+    <router-link
+      :title="$t('notifications.title')"
+      :to="{ name: 'notifications' }"
+    >
       <bell-icon
         class="align-middle"
         :class="
@@ -64,7 +67,7 @@ const isNotificationPage = computed(() => {
 
   &.active {
     border-radius: 50%;
-    background: var(--background-selectable);
+    background: var(--selectable-accent);
 
     .dark & {
       background: $dark-grey-light;

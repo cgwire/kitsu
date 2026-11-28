@@ -1,7 +1,18 @@
 import peopleApi from '@/store/api/people'
 import shotsApi from '@/store/api/shots'
 import shotStore from '@/store/modules/shots'
+import tasksStore from '@/store/modules/tasks'
+import taskTypesStore from '@/store/modules/tasktypes'
 
+import { getEntityCsvLines } from '@/lib/csv'
+import {
+  createColumnChangeLog,
+  getExportDescriptors,
+  logColumnChange,
+  removeMetadataField,
+  renameMetadataField,
+  replayColumnChanges
+} from '@/lib/descriptors'
 import { getTaskTypePriorityOfProd } from '@/lib/productions'
 import { buildEpisodeIndex, indexSearch } from '@/lib/indexing'
 import {
@@ -10,7 +21,12 @@ import {
   sortEpisodeResult,
   sortValidationColumns
 } from '@/lib/sorting'
-import { buildSelectionGrid, clearSelectionGrid } from '@/lib/selection'
+import {
+  addRowToSelectionGrid,
+  buildSelectionGrid,
+  clearSelectionGrid,
+  removeRowFromSelectionGrid
+} from '@/lib/selection'
 import { applyFilters, getFilters, getKeyWords } from '@/lib/filtering'
 import { getFilledColumns, removeModelFromList, trackEdit } from '@/lib/models'
 import { computeStats } from '@/lib/stats'
@@ -25,8 +41,11 @@ import {
   CLEAR_SELECTED_TASKS,
   COMPUTE_EPISODE_STATS,
   CREATE_TASKS_END,
+  DELETE_METADATA_DESCRIPTOR_END,
   DELETE_TASK_END,
   EDIT_EPISODE_END,
+  EPISODE_CSV_FILE_SELECTED,
+  IMPORT_EPISODES_END,
   LOAD_EPISODES_END,
   NEW_EPISODE_END,
   NEW_TASK_END,
@@ -41,6 +60,7 @@ import {
   SET_EPISODE_STATS,
   SET_EPISODES_WITH_TASKS,
   SET_PREVIEW,
+  SORT_EPISODES,
   UPDATE_EPISODE,
   UPDATE_METADATA_DESCRIPTOR_END,
   LOCK_EPISODE,
@@ -84,7 +104,8 @@ const helpers = {
     result = sortEpisodeResult(result, sorting, taskTypeMap, taskMap)
     cache.result = result
 
-    const displayedEpisodes = result
+    // A new array: the sort works in place, and the same one reaches no render.
+    const displayedEpisodes = [...result]
 
     helpers.setListStats(state, result)
     Object.assign(state, {
@@ -93,6 +114,21 @@ const helpers = {
       episodeSearchText: episodeSearch,
       episodeSelectionGrid: buildSelectionGrid()
     })
+  },
+
+  showInfoColumns(state, episode) {
+    if (episode.description) state.isEpisodeDescription = true
+    if (episode.data?.resolution) state.isEpisodeResolution = true
+  },
+
+  // A row joining a sorted list takes its place in the order of that list.
+  sortList(state, episodes) {
+    return sortEpisodeResult(
+      episodes,
+      state.isEpisodeListLoadedWithTasks ? state.episodeSorting : [],
+      taskTypesStore.cache.taskTypeMap,
+      tasksStore.state.taskMap
+    )
   },
 
   populateTask(production, task, episode, taskTypeMap, taskStatusMap) {
@@ -117,6 +153,15 @@ const helpers = {
     })
 
     return task
+  },
+
+  // The listed rows, which "Create tasks", "Select column" and "Delete all"
+  // read, hold the cached episodes: an edit puts copies among the displayed
+  // ones, and a production switch clears the cache before them.
+  setListedRows(state) {
+    cache.result = state.displayedEpisodes
+      .map(({ id }) => cache.episodeMap.get(id))
+      .filter(Boolean)
   },
 
   setListStats(state, episodes) {
@@ -165,13 +210,19 @@ const cache = {
   episodes: [],
   result: [],
   episodeIndex: {},
-  episodeMap: new Map()
+  episodeMap: new Map(),
+  // Columns deleted or renamed: a list load replays on its response the
+  // ones logged while it ran.
+  columnChanges: createColumnChangeLog()
 }
 
 const initialState = {
   currentEpisode: null,
   episodes: [],
   isEpisodeListLoaded: false,
+  // Only the list of the Episodes page follows its sort: the plain list of the
+  // topbar stays by name, and state.episodeSorting outlives a production.
+  isEpisodeListLoadedWithTasks: false,
 
   displayedEpisodes: [],
   displayedEpisodesLength: 0,
@@ -189,11 +240,13 @@ const initialState = {
   episodeListScrollPosition: 0,
   episodeSearchText: '',
   episodeSearchQueries: [],
+  episodesCsvFormData: null,
   episodeSorting: [],
   selectedEpisodes: new Map(),
 
   episodeRetakeStats: {},
-  episodeStats: {}
+  episodeStats: {},
+  episodeStatColumns: []
 }
 
 const state = { ...initialState }
@@ -202,6 +255,7 @@ const getters = {
   currentEpisode: state => state.currentEpisode,
 
   episodeSearchQueries: state => state.episodeSearchQueries,
+  episodesCsvFormData: state => state.episodesCsvFormData,
   episodeSorting: state => state.episodeSorting,
 
   isEpisodesLoading: state => state.isEpisodesLoading,
@@ -210,6 +264,7 @@ const getters = {
   displayedEpisodesEstimation: state => state.displayedEpisodesEstimation,
   displayedEpisodesTimeSpent: state => state.displayedEpisodesTimeSpent,
   isEpisodeDescription: state => state.isEpisodeDescription,
+  isEpisodeListLoadedWithTasks: state => state.isEpisodeListLoadedWithTasks,
   isEpisodeResolution: state => state.isEpisodeResolution,
   isEpisodeEstimation: state => state.isEpisodeEstimation,
   isEpisodeTime: state => state.isEpisodeTime,
@@ -219,6 +274,7 @@ const getters = {
   episodeMap: state => cache.episodeMap,
   episodeRetakeStats: state => state.episodeRetakeStats,
   episodeStats: state => state.episodeStats,
+  episodeStatColumns: state => state.episodeStatColumns,
 
   episodeSearchText: state => state.episodeSearchText,
   episodeListScrollPosition: state => state.episodeListScrollPosition,
@@ -316,9 +372,10 @@ const actions = {
   ) {
     let taskIds
     if (selectionOnly) {
+      // An episode received live comes without its tasks.
       taskIds = cache.result
-        .filter(episode => episode.validations.get(taskTypeId))
-        .map(episode => episode.validations.get(taskTypeId))
+        .map(episode => episode.validations?.get(taskTypeId))
+        .filter(Boolean)
     }
     return dispatch('deleteAllTasks', { projectId, taskTypeId, taskIds })
   },
@@ -349,19 +406,16 @@ const actions = {
     const episode = cache.episodeMap.get(episodeId)
     if (episode?.lock) return
 
-    return shotsApi
-      .getEpisode(episodeId)
-      .then(episode => {
-        // The fetch may outlive a production switch: an episode of the
-        // production left behind would stay in the list of the new one.
-        if (episode.project_id !== rootGetters.currentProduction?.id) return
-        if (cache.episodeMap.get(episode.id)) {
-          commit(UPDATE_EPISODE, episode)
-        } else {
-          commit(ADD_EPISODE, episode)
-        }
-      })
-      .catch(console.error)
+    return shotsApi.getEpisode(episodeId).then(episode => {
+      // The fetch may outlive a production switch: an episode of the
+      // production left behind would stay in the list of the new one.
+      if (episode.project_id !== rootGetters.currentProduction?.id) return
+      if (cache.episodeMap.get(episode.id)) {
+        commit(UPDATE_EPISODE, episode)
+      } else {
+        commit(ADD_EPISODE, episode)
+      }
+    })
   },
 
   // Episodes of an arbitrary production, without touching the
@@ -373,6 +427,7 @@ const actions = {
   loadEpisodes({ commit, state, rootGetters }) {
     const currentProduction = rootGetters.currentProduction
     const userFilters = rootGetters.userFilters
+    const columnChangesSeen = cache.columnChanges.count
     return shotsApi.getEpisodes(currentProduction).then(episodes => {
       if (currentProduction?.id !== rootGetters.currentProduction?.id) {
         return episodes
@@ -381,7 +436,12 @@ const actions = {
       // episode during the fetch, and a snapshot taken at dispatch would
       // silently move the store back to the episode left behind.
       const routeEpisodeId = rootGetters.route.params.episode_id
-      commit(LOAD_EPISODES_END, { episodes, routeEpisodeId, userFilters })
+      commit(LOAD_EPISODES_END, {
+        episodes,
+        columnChangesSeen,
+        routeEpisodeId,
+        userFilters
+      })
       return episodes
     })
   },
@@ -394,12 +454,14 @@ const actions = {
     const taskMap = rootGetters.taskMap
     const taskStatusMap = rootGetters.taskStatusMap
     const taskTypeMap = rootGetters.taskTypeMap
+    const columnChangesSeen = cache.columnChanges.count
     return shotsApi.getEpisodesWithTasks(production).then(episodes => {
       if (production?.id !== rootGetters.currentProduction?.id) {
         return episodes
       }
       commit(SET_EPISODES_WITH_TASKS, {
         episodes,
+        columnChangesSeen,
         routeEpisodeId,
         personMap,
         production,
@@ -429,7 +491,10 @@ const actions = {
         entityId: episode.id,
         taskTypeIds
       })
-        .then(() => episode)
+        .then(() => {
+          commit(SORT_EPISODES)
+          return episode
+        })
         .catch(console.error)
     })
   },
@@ -507,10 +572,47 @@ const actions = {
     } else {
       dispatch('loadEpisodeStats', rootGetters.currentProduction.id)
     }
+  },
+
+  uploadEpisodeFile({ commit, state, rootGetters }, toUpdate) {
+    const production = rootGetters.currentProduction
+    return shotsApi
+      .postEpisodesCsv(production, state.episodesCsvFormData, toUpdate)
+      .then(() => {
+        commit(IMPORT_EPISODES_END)
+      })
+  },
+
+  // `extraValues` write the columns that follow the description: the page
+  // writes the status in the language of the user.
+  getEpisodesCsvLines({ state, rootGetters }, { extraValues = [] } = {}) {
+    // The rows of the search, or every row when it matches nothing.
+    const episodes = cache.result?.length > 0 ? cache.result : cache.episodes
+    return getEntityCsvLines(episodes, {
+      descriptors: getExportDescriptors(
+        rootGetters.currentProduction,
+        'Episode'
+      ),
+      extraValues,
+      isEstimation: state.isEpisodeEstimation,
+      isTime: state.isEpisodeTime,
+      organisation: rootGetters.organisation,
+      personMap: rootGetters.personMap,
+      taskMap: rootGetters.taskMap,
+      validationColumns: state.episodeValidationColumns
+    })
   }
 }
 
 const mutations = {
+  [EPISODE_CSV_FILE_SELECTED](state, formData) {
+    state.episodesCsvFormData = formData
+  },
+
+  [IMPORT_EPISODES_END](state) {
+    state.episodesCsvFormData = null
+  },
+
   [RESET_ALL](state) {
     Object.assign(state, { ...initialState })
     cache.episodes = []
@@ -535,6 +637,16 @@ const mutations = {
     })
   },
 
+  // A new episode gets its tasks once in the list, and they decide its place
+  // under a task type sort. No search here: it would hide that episode.
+  [SORT_EPISODES](state) {
+    cache.episodes = helpers.sortList(state, [...cache.episodes])
+    state.displayedEpisodes = helpers.sortList(state, [
+      ...state.displayedEpisodes
+    ])
+    helpers.setListedRows(state)
+  },
+
   [ADD_EPISODE_SEARCH](state, searchQuery) {
     state.episodeSearchQueries.push(searchQuery)
     state.episodeSearchQueries = sortByName(state.episodeSearchQueries)
@@ -550,15 +662,18 @@ const mutations = {
   },
 
   [CLEAR_SELECTED_EPISODES](state) {
-    state.selectedEpisodes = new Map()
+    if (state.selectedEpisodes.size > 0) state.selectedEpisodes = new Map()
   },
 
   [CLEAR_EPISODES](state) {
     state.episodes = []
+    // The Episodes page takes them for a list already loaded with its tasks.
+    state.episodeValidationColumns = []
     state.isEpisodeListLoaded = false
     state.currentEpisode = null
     cache.episodes = []
     cache.result = []
+    state.isEpisodeListLoadedWithTasks = false
     cache.episodeIndex = {}
     // clear(), never a new Map(): the episodeMap getter has no reactive
     // dependency, so Vuex memoizes the reference captured at its first read.
@@ -584,6 +699,7 @@ const mutations = {
     {
       production,
       episodes,
+      columnChangesSeen,
       userFilters,
       taskMap,
       taskTypeMap,
@@ -591,6 +707,13 @@ const mutations = {
       taskStatusMap
     }
   ) {
+    // A column deleted or renamed during the load: the response may predate it.
+    replayColumnChanges(
+      episodes,
+      cache.columnChanges,
+      columnChangesSeen,
+      production.id
+    )
     const validationColumns = {}
     let isDescription = false
     let isTime = false
@@ -652,6 +775,7 @@ const mutations = {
     })
     cache.episodes = episodes
     cache.result = episodes
+    state.isEpisodeListLoadedWithTasks = true
     cache.episodeIndex = buildEpisodeIndex(episodes)
 
     const displayedEpisodes = cache.episodes
@@ -686,14 +810,24 @@ const mutations = {
   },
 
   [ADD_EPISODE](state, episode) {
-    // Each list copied from itself: after LOAD_EPISODES_END the lists are
-    // the same array, and pushing into each in place inserted the episode
-    // twice, while the Episodes page keeps its rows with tasks in
-    // cache.episodes only and must not get the plain list instead.
+    // Each list copied from itself: after LOAD_EPISODES_END state.episodes and
+    // the displayed list are the same array, and pushing into each in place
+    // inserted the episode twice, while the Episodes page keeps its rows with
+    // tasks in cache.episodes only and must not get the plain list instead.
     cache.episodeMap.set(episode.id, episode)
     state.episodes = sortByName([...state.episodes, episode])
-    cache.episodes = sortByName([...cache.episodes, episode])
-    state.displayedEpisodes = sortByName([...state.displayedEpisodes, episode])
+    cache.episodes = helpers.sortList(state, [...cache.episodes, episode])
+    state.displayedEpisodes = helpers.sortList(state, [
+      ...state.displayedEpisodes,
+      episode
+    ])
+    helpers.setListedRows(state)
+    // The selected cells are keyed by their row.
+    state.episodeSelectionGrid = addRowToSelectionGrid(
+      state.episodeSelectionGrid,
+      state.displayedEpisodes.indexOf(episode)
+    )
+    helpers.showInfoColumns(state, episode)
     cache.episodeIndex = buildEpisodeIndex(cache.episodes)
     state.displayedEpisodesLength = state.displayedEpisodes.length
   },
@@ -707,10 +841,18 @@ const mutations = {
       if (listedEpisode) Object.assign(listedEpisode, episode)
     })
     Object.assign(cache.episodeMap.get(episode.id), episode)
-    cache.episodeIndex = buildEpisodeIndex(state.episodes)
+    helpers.showInfoColumns(state, episode)
+    cache.episodeIndex = buildEpisodeIndex(cache.episodes)
+    // A renamed episode moves in the topbar selector.
+    state.episodes = sortByName([...state.episodes])
   },
 
   [REMOVE_EPISODE](state, episodeToDelete) {
+    // The selected cells are keyed by their row.
+    state.episodeSelectionGrid = removeRowFromSelectionGrid(
+      state.episodeSelectionGrid,
+      state.displayedEpisodes.findIndex(({ id }) => id === episodeToDelete.id)
+    )
     cache.episodeMap.delete(episodeToDelete.id)
     cache.episodes = removeModelFromList(cache.episodes, episodeToDelete)
     // From the search result, not from the list it was just removed from:
@@ -740,7 +882,7 @@ const mutations = {
     episode.preview_file_id = ''
     episode.tasks = []
     episode.validations = new Map()
-    episode.data = {}
+    episode.data = episode.data || {}
 
     state.episodeSelectionGrid = buildSelectionGrid()
 
@@ -756,13 +898,15 @@ const mutations = {
       // episode the search filtered out, the topbar selector included.
       cache.episodeMap.set(episode.id, episode)
       state.episodes = sortByName([...state.episodes, episode])
-      cache.episodes = sortByName([...cache.episodes, episode])
-      state.displayedEpisodes = sortByName([
+      cache.episodes = helpers.sortList(state, [...cache.episodes, episode])
+      state.displayedEpisodes = helpers.sortList(state, [
         ...state.displayedEpisodes,
         episode
       ])
+      helpers.setListedRows(state)
     }
 
+    helpers.showInfoColumns(state, episode)
     helpers.setListStats(state, state.displayedEpisodes)
     state.episodeFilledColumns = getFilledColumns(state.displayedEpisodes)
     cache.episodeIndex = buildEpisodeIndex(cache.episodes)
@@ -785,21 +929,20 @@ const mutations = {
       }
       return stateEpisode
     })
-    cache.episodeIndex = buildEpisodeIndex(state.episodes)
-    if (episode.description && !state.isEpisodeDescription) {
-      state.isEpisodeDescription = true
-    }
-    if (episode.data.resolution && !state.isEpisodeResolution) {
-      state.isEpisodeResolution = true
-    }
+    cache.episodeIndex = buildEpisodeIndex(cache.episodes)
+    // A renamed episode moves in the topbar selector.
+    state.episodes = sortByName([...state.episodes])
+    helpers.showInfoColumns(state, episode)
   },
 
-  [LOAD_EPISODES_END](state, { episodes, routeEpisodeId }) {
+  [LOAD_EPISODES_END](state, { episodes, columnChangesSeen, routeEpisodeId }) {
     // The topbar refetches the list of a small production on every episode
     // change: a second response must not rebuild a list already loaded. An
     // empty list is rebuilt so the route episode is resolved again.
     if (state.isEpisodeListLoaded && state.episodes.length > 0) return
     if (!episodes) episodes = []
+    // A column deleted or renamed during the load: the response may predate it.
+    replayColumnChanges(episodes, cache.columnChanges, columnChangesSeen)
     // An episode:new received while the list was in flight filled the list
     // first, and the response may not hold that episode yet.
     const responseIds = new Set(episodes.map(({ id }) => id))
@@ -821,8 +964,10 @@ const mutations = {
     })
     state.episodes = sortByName(episodes)
 
-    cache.episodes = state.episodes
-    cache.result = state.episodes
+    // Its own array: the Episodes page sorts this one in place, and the topbar
+    // selector reads state.episodes.
+    cache.episodes = [...state.episodes]
+    cache.result = cache.episodes
     cache.episodeIndex = buildEpisodeIndex(state.episodes)
 
     state.displayedEpisodes = state.episodes
@@ -854,7 +999,7 @@ const mutations = {
   },
 
   [SET_EPISODE_STATS](state, { episodeStats, taskTypeMap, production }) {
-    state.episodeValidationColumns = helpers.sortStatColumns(
+    state.episodeStatColumns = helpers.sortStatColumns(
       episodeStats,
       taskTypeMap,
       production
@@ -906,30 +1051,21 @@ const mutations = {
   },
 
   [REMOVE_SELECTED_TASK](state, validationInfo) {
-    if (
-      validationInfo.x === undefined &&
-      validationInfo.task?.column &&
-      cache.episodeMap.get(validationInfo.task.entity.id)
-    ) {
-      const entity = validationInfo.task.entity
-      const taskType = validationInfo.task.column
-      const list = state.displayedEpisodes.flat()
-      validationInfo.x = list.findIndex(e => e.id === entity.id)
-      validationInfo.y = state.episodeValidationColumns.indexOf(taskType.id)
-    }
     state.episodeSelectionGrid.delete(`${validationInfo.x}-${validationInfo.y}`)
   },
 
   [ADD_SELECTED_TASK](state, validationInfo) {
     state.episodeSelectionGrid.add(`${validationInfo.x}-${validationInfo.y}`)
-    state.selectedEpisodes = new Map() // unselect all previously selected lines
+    // Unselect the lines. An empty selection keeps its Map: the lists read
+    // it in every row, and a new one renders them all at each cell click.
+    if (state.selectedEpisodes.size > 0) state.selectedEpisodes = new Map()
   },
 
   [ADD_SELECTED_TASKS](state, selection) {
     selection.forEach(validationInfo => {
       state.episodeSelectionGrid.add(`${validationInfo.x}-${validationInfo.y}`)
     })
-    state.selectedEpisodes = new Map()
+    if (state.selectedEpisodes.size > 0) state.selectedEpisodes = new Map()
   },
 
   [CLEAR_SELECTED_TASKS](state) {
@@ -1003,12 +1139,23 @@ const mutations = {
       previousDescriptorFieldName &&
       previousDescriptorFieldName !== descriptor.field_name
     ) {
-      cache.episodes.forEach(episode => {
-        const data = { ...episode.data }
-        data[descriptor.field_name] = data[previousDescriptorFieldName]
-        delete data[previousDescriptorFieldName]
-        episode.data = data
-      })
+      renameMetadataField(
+        cache.episodes,
+        descriptor,
+        previousDescriptorFieldName
+      )
+      logColumnChange(
+        cache.columnChanges,
+        descriptor,
+        previousDescriptorFieldName
+      )
+    }
+  },
+
+  [DELETE_METADATA_DESCRIPTOR_END](state, { descriptor }) {
+    if (descriptor?.entity_type === 'Episode') {
+      removeMetadataField(cache.episodes, descriptor)
+      logColumnChange(cache.columnChanges, descriptor)
     }
   },
 

@@ -11,6 +11,8 @@ vi.mock('@/store', () => ({ default: {} }))
 vi.mock('@/store/api/people', () => ({
   default: {
     deleteOrganisationLogo: vi.fn(),
+    deletePerson: vi.fn(),
+    disableTwoFactorAuthenticationPerson: vi.fn(),
     getDaysOff: vi.fn(),
     getDayTable: vi.fn(),
     getMonthTable: vi.fn(),
@@ -99,14 +101,76 @@ describe('People store', () => {
 
     test('SET_TIME_SPENT stores the entry for the displayed person', () => {
       state.person = { id: 'person-1' }
+      state.personTimeSpentKey = 'person-1/2026-11-02'
       state.personTimeSpentMap = {}
       store.mutations.SET_TIME_SPENT(state, {
         task_id: 'task-1',
         person_id: 'person-1',
+        date: '2026-11-02',
         duration: 120
       })
       expect(state.personTimeSpentMap['task-1'].duration).toEqual(120)
       expect(state.personTimeSpentTotal).toEqual(2)
+    })
+
+    // A save answered once the timesheet shows another day belongs to the
+    // day left.
+    test('SET_TIME_SPENT leaves out the time of another day or person', () => {
+      state.person = { id: 'person-1' }
+      state.personTimeSpentKey = 'person-1/2026-11-03'
+      state.personTimeSpentMap = {}
+      const save = (personId, date) =>
+        store.mutations.SET_TIME_SPENT(state, {
+          task_id: 'task-1',
+          person_id: personId,
+          date,
+          duration: 120
+        })
+
+      save('person-1', '2026-11-02')
+      save('person-2', '2026-11-03')
+
+      expect(state.personTimeSpentMap).toEqual({})
+      expect(state.personTimeSpentTotal).toEqual(0)
+
+      save('person-1', '2026-11-03')
+
+      expect(state.personTimeSpentMap['task-1'].duration).toEqual(120)
+      expect(state.personTimeSpentTotal).toEqual(2)
+    })
+
+    test('PERSON_LOAD_TIME_SPENTS_END keeps the person and day of the time spents', () => {
+      store.mutations.PERSON_LOAD_TIME_SPENTS_END(state, {
+        personId: 'person-1',
+        date: '2026-11-02',
+        timeSpents: [{ task_id: 'task-1', duration: 90 }]
+      })
+      expect(state.personTimeSpentKey).toBe('person-1/2026-11-02')
+      expect(state.personTimeSpentMap).toEqual({
+        'task-1': { task_id: 'task-1', duration: 90 }
+      })
+      expect(state.personTimeSpentTotal).toBe(1.5)
+    })
+
+    // The key names the time spents held: a list that cannot be read changes
+    // neither.
+    test('PERSON_LOAD_TIME_SPENTS_END keeps the key held on an answer with no list', () => {
+      store.mutations.PERSON_LOAD_TIME_SPENTS_END(state, {
+        personId: 'person-1',
+        date: '2026-11-02',
+        timeSpents: [{ task_id: 'task-1', duration: 90 }]
+      })
+
+      expect(() =>
+        store.mutations.PERSON_LOAD_TIME_SPENTS_END(state, {
+          personId: 'person-1',
+          date: '2026-11-03',
+          timeSpents: null
+        })
+      ).toThrow()
+
+      expect(state.personTimeSpentKey).toBe('person-1/2026-11-02')
+      expect(state.personTimeSpentTotal).toBe(1.5)
     })
 
     // The done tasks of the person page never reach the tasks module map,
@@ -123,6 +187,36 @@ describe('People store', () => {
 
       expect(done.entity_preview_file_id).toEqual('preview-1')
       expect(other.entity_preview_file_id).toBeUndefined()
+    })
+
+    // Same reason: a done task moved on the person schedule gets its dates
+    // here, its metadata merged as the tasks module does.
+    test('EDIT_TASK_DATES moves a task of the person done list', () => {
+      const done = {
+        id: 'task-1',
+        start_date: '2026-08-03',
+        due_date: '2026-08-05',
+        data: { mood: 'calm' }
+      }
+      const other = { id: 'task-2', start_date: '2026-08-03' }
+      state.displayedPersonDoneTasks = [done, other]
+
+      store.mutations.EDIT_TASK_DATES(state, {
+        taskId: 'task-1',
+        data: {
+          start_date: '2026-08-10',
+          due_date: '2026-08-12',
+          data: { note: 'moved' }
+        }
+      })
+
+      expect(done).toEqual({
+        id: 'task-1',
+        start_date: '2026-08-10',
+        due_date: '2026-08-12',
+        data: { mood: 'calm', note: 'moved' }
+      })
+      expect(other.start_date).toEqual('2026-08-03')
     })
 
     // NEW_TASK_COMMENT_END no longer rebuilds personDoneTasksIndex. That
@@ -276,6 +370,204 @@ describe('People store', () => {
 
         expect(displayedPeople.value).toEqual(['alice', 'robot'])
       })
+    })
+
+    // The person cells of the lists look their person up.
+    test('getPerson follows a rename, the guests, and a deletion', () => {
+      scope.run(() => {
+        const name = id => computed(() => vuexStore.getters.getPerson(id)?.name)
+        const bob = name('bob')
+        const guest = name('guest')
+        expect(bob.value).toBe('bob Doe')
+        expect(guest.value).toBeUndefined()
+
+        vuexStore.commit(
+          'EDIT_PEOPLE_END',
+          person('bob', { first_name: 'Robert' })
+        )
+        expect(bob.value).toBe('Robert Doe')
+
+        vuexStore.commit('LOAD_GUESTS_END', {
+          guests: [person('guest', { is_guest: true })]
+        })
+        expect(guest.value).toBe('guest Doe')
+        vuexStore.commit(
+          'EDIT_PEOPLE_END',
+          person('guest', { first_name: 'Gwen', is_guest: true })
+        )
+        expect(guest.value).toBe('Gwen Doe')
+
+        vuexStore.commit('DELETE_PEOPLE_END', person('bob'))
+        expect(bob.value).toBeUndefined()
+      })
+    })
+
+    // The People and Bots pages delete through this action: the person leaves
+    // the lists without waiting for the server to send the deletion back.
+    test('deletePeople takes the person out of the lists at once', async () => {
+      peopleApi.deletePerson.mockResolvedValue({})
+      const { bob, displayedPeople, people } = scope.run(() => ({
+        bob: computed(() => vuexStore.getters.getPerson('bob')?.name),
+        displayedPeople: computed(() =>
+          vuexStore.getters.displayedPeople.map(({ id }) => id)
+        ),
+        people: computed(() => vuexStore.getters.people.map(({ id }) => id))
+      }))
+      expect(bob.value).toBe('bob Doe')
+
+      await store.actions.deletePeople(
+        { commit: vuexStore.commit },
+        person('bob')
+      )
+
+      expect(peopleApi.deletePerson).toHaveBeenCalledWith(person('bob'))
+      expect(people.value).toEqual(['alice', 'robot'])
+      expect(displayedPeople.value).toEqual(['alice', 'robot'])
+      expect(bob.value).toBeUndefined()
+    })
+
+    // The People page lists copies of the displayed people: the row has to
+    // drop its 2FA tag once the password modal closes. The person lookups
+    // follow too.
+    test('disableTwoFactorAuthenticationPerson turns the 2FA off in the displayed people', async () => {
+      peopleApi.disableTwoFactorAuthenticationPerson.mockResolvedValue({})
+      vuexStore.commit('LOAD_PEOPLE_END', {
+        people: [
+          person('alice'),
+          person('bob', {
+            totp_enabled: true,
+            preferred_two_factor_authentication: 'totp'
+          })
+        ],
+        userFilters: {}
+      })
+      const { row, lookup } = scope.run(() => ({
+        row: computed(() => ({
+          ...vuexStore.getters.displayedPeople.find(({ id }) => id === 'bob')
+        })),
+        lookup: computed(() => vuexStore.getters.getPerson('bob').totp_enabled)
+      }))
+      expect(row.value.totp_enabled).toBe(true)
+      expect(lookup.value).toBe(true)
+
+      await store.actions.disableTwoFactorAuthenticationPerson(
+        { commit: vuexStore.commit },
+        row.value
+      )
+
+      expect(
+        peopleApi.disableTwoFactorAuthenticationPerson
+      ).toHaveBeenCalledWith(expect.objectContaining({ id: 'bob' }))
+      expect(row.value).toMatchObject({
+        totp_enabled: false,
+        preferred_two_factor_authentication: null
+      })
+      expect(lookup.value).toBe(false)
+    })
+
+    // Unlike an edit, the page does not search again once the modal closes.
+    test('disableTwoFactorAuthenticationPerson keeps the people of a filtered search', async () => {
+      peopleApi.disableTwoFactorAuthenticationPerson.mockResolvedValue({})
+      vuexStore.commit('LOAD_PEOPLE_END', {
+        people: [
+          person('alice', { departments: ['d-model'] }),
+          person('bob', { departments: ['d-anim'], totp_enabled: true }),
+          person('carl', { departments: ['d-anim'] })
+        ],
+        userFilters: {}
+      })
+      vuexStore.commit('PEOPLE_SEARCH_CHANGE', {
+        peopleSearch: 'department=Animation',
+        persons: vuexStore.getters.people,
+        departments: [
+          { id: 'd-anim', name: 'Animation' },
+          { id: 'd-model', name: 'Modeling' }
+        ]
+      })
+      const { displayed, row } = scope.run(() => ({
+        displayed: computed(() =>
+          vuexStore.getters.displayedPeople.map(({ id }) => id)
+        ),
+        row: computed(() => ({
+          ...vuexStore.getters.displayedPeople.find(({ id }) => id === 'bob')
+        }))
+      }))
+      expect(displayed.value).toEqual(['bob', 'carl'])
+      expect(row.value.totp_enabled).toBe(true)
+
+      await store.actions.disableTwoFactorAuthenticationPerson(
+        { commit: vuexStore.commit },
+        person('bob')
+      )
+
+      expect(displayed.value).toEqual(['bob', 'carl'])
+      expect(row.value.totp_enabled).toBe(false)
+    })
+
+    // The browser's Back button can bring a search that hides the person
+    // while the modal is open: the row shows the change once listed again.
+    test('disableTwoFactorAuthenticationPerson turns the 2FA off for a person the search hides', async () => {
+      peopleApi.disableTwoFactorAuthenticationPerson.mockResolvedValue({})
+      vuexStore.commit('LOAD_PEOPLE_END', {
+        people: [person('alice'), person('bob', { totp_enabled: true })],
+        userFilters: {}
+      })
+      const search = peopleSearch =>
+        vuexStore.commit('PEOPLE_SEARCH_CHANGE', {
+          peopleSearch,
+          persons: vuexStore.getters.people,
+          departments: []
+        })
+      const row = scope.run(() =>
+        computed(() => ({
+          ...vuexStore.getters.displayedPeople.find(({ id }) => id === 'bob')
+        }))
+      )
+      search('alice')
+      expect(row.value.id).toBeUndefined()
+
+      await store.actions.disableTwoFactorAuthenticationPerson(
+        { commit: vuexStore.commit },
+        person('bob')
+      )
+      search('')
+
+      expect(row.value).toMatchObject({ id: 'bob', totp_enabled: false })
+    })
+
+    // Zou disabled the 2FA: a person missing from the loaded people is no
+    // reason to show an error.
+    test('disableTwoFactorAuthenticationPerson resolves for a person out of the loaded people', async () => {
+      peopleApi.disableTwoFactorAuthenticationPerson.mockResolvedValue({})
+
+      await expect(
+        store.actions.disableTwoFactorAuthenticationPerson(
+          { commit: vuexStore.commit },
+          person('gone')
+        )
+      ).resolves.toBeUndefined()
+    })
+
+    // The People page lists the guests in their own tabs, where an archived
+    // guest can be deleted.
+    test('deletePeople takes a deleted guest out of the guests', async () => {
+      peopleApi.deletePerson.mockResolvedValue({})
+      const guest = id => person(id, { is_guest: true })
+      vuexStore.commit('LOAD_GUESTS_END', {
+        guests: [guest('gina'), guest('gus')]
+      })
+      const guests = scope.run(() =>
+        computed(() => vuexStore.getters.guests.map(({ id }) => id))
+      )
+      expect(guests.value).toEqual(['gina', 'gus'])
+
+      await store.actions.deletePeople(
+        { commit: vuexStore.commit },
+        guest('gina')
+      )
+
+      expect(guests.value).toEqual(['gus'])
+      expect(vuexStore.getters.getPerson('gina')).toBeUndefined()
     })
   })
 
@@ -477,9 +769,11 @@ describe('People store loadPersonTasks action', () => {
       'person-1',
       '2026-11-02'
     )
-    expect(commit).toHaveBeenCalledWith('PERSON_LOAD_TIME_SPENTS_END', [
-      timeSpent
-    ])
+    expect(commit).toHaveBeenCalledWith('PERSON_LOAD_TIME_SPENTS_END', {
+      personId: 'person-1',
+      date: '2026-11-02',
+      timeSpents: [timeSpent]
+    })
   })
 
   test('leaves the time spents out when not asked', async () => {
@@ -491,7 +785,136 @@ describe('People store loadPersonTasks action', () => {
     )
 
     expect(peopleApi.getTimeSpents).not.toHaveBeenCalled()
-    expect(commit).toHaveBeenCalledWith('PERSON_LOAD_TIME_SPENTS_END', [])
+    expect(commit).toHaveBeenCalledWith('PERSON_LOAD_TIME_SPENTS_END', {
+      personId: 'person-1',
+      date: '2026-11-02',
+      timeSpents: []
+    })
+  })
+})
+
+// The timesheet steps from a day to the next faster than Zou answers
+describe('People store time spents of a day left since', () => {
+  const rootGetters = { taskTypeMap: new Map(), userFilters: {} }
+  const deferred = () => {
+    const handlers = {}
+    const promise = new Promise(resolve => {
+      handlers.resolve = resolve
+    })
+    return { promise, ...handlers }
+  }
+  const firstTime = { task_id: 'task-1', duration: 60 }
+  const secondTime = { task_id: 'task-2', duration: 120 }
+  const timeSpentCommits = commit =>
+    commit.mock.calls.filter(([type]) => type === 'PERSON_LOAD_TIME_SPENTS_END')
+
+  beforeEach(() => {
+    peopleApi.getPersonTasks.mockResolvedValue([])
+    peopleApi.getTimeSpents.mockReset()
+  })
+
+  test('keeps the time spents of the day asked last', async () => {
+    const firstDay = deferred()
+    peopleApi.getTimeSpents
+      .mockReturnValueOnce(firstDay.promise)
+      .mockResolvedValueOnce([secondTime])
+    const commit = vi.fn()
+
+    const firstLoad = store.actions.loadPersonTimeSpents(
+      { commit },
+      { personId: 'person-1', date: '2026-11-02' }
+    )
+    await store.actions.loadPersonTimeSpents(
+      { commit },
+      { personId: 'person-1', date: '2026-11-03' }
+    )
+    firstDay.resolve([firstTime])
+    await firstLoad
+
+    expect(timeSpentCommits(commit)).toEqual([
+      [
+        'PERSON_LOAD_TIME_SPENTS_END',
+        { personId: 'person-1', date: '2026-11-03', timeSpents: [secondTime] }
+      ]
+    ])
+  })
+
+  test('keeps the time spents of the person shown next', async () => {
+    const firstPerson = deferred()
+    peopleApi.getTimeSpents
+      .mockReturnValueOnce(firstPerson.promise)
+      .mockResolvedValueOnce([secondTime])
+    const commit = vi.fn()
+
+    const firstLoad = store.actions.loadPersonTimeSpents(
+      { commit },
+      { personId: 'person-1', date: '2026-11-02' }
+    )
+    await store.actions.loadPersonTasks(
+      { commit, rootGetters },
+      { personId: 'person-2', date: '2026-11-02', withTimeSpents: true }
+    )
+    firstPerson.resolve([firstTime])
+    await firstLoad
+
+    expect(timeSpentCommits(commit)).toEqual([
+      [
+        'PERSON_LOAD_TIME_SPENTS_END',
+        { personId: 'person-2', date: '2026-11-02', timeSpents: [secondTime] }
+      ]
+    ])
+  })
+
+  test('keeps the time spents of a day picked during the task load', async () => {
+    const tasks = deferred()
+    peopleApi.getPersonTasks.mockReturnValueOnce(tasks.promise)
+    peopleApi.getTimeSpents.mockImplementation(async (personId, date) =>
+      date === '2026-11-02' ? [firstTime] : [secondTime]
+    )
+    const commit = vi.fn()
+
+    const taskLoad = store.actions.loadPersonTasks(
+      { commit, rootGetters },
+      { personId: 'person-1', date: '2026-11-02', withTimeSpents: true }
+    )
+    await store.actions.loadPersonTimeSpents(
+      { commit },
+      { personId: 'person-1', date: '2026-11-03' }
+    )
+    tasks.resolve([{ id: 'task-1' }])
+    await taskLoad
+
+    expect(commit).toHaveBeenCalledWith('LOAD_PERSON_TASKS_END', {
+      personId: 'person-1',
+      tasks: [{ id: 'task-1' }],
+      userFilters: {},
+      taskTypeMap: new Map()
+    })
+    expect(timeSpentCommits(commit)).toEqual([
+      [
+        'PERSON_LOAD_TIME_SPENTS_END',
+        { personId: 'person-1', date: '2026-11-03', timeSpents: [secondTime] }
+      ]
+    ])
+  })
+
+  // pget answers null to a 2xx without a JSON body, as loadUserTimeSpents
+  // expects
+  test('reads no time spent from an answer with no list', async () => {
+    peopleApi.getTimeSpents.mockResolvedValueOnce(null)
+    const commit = vi.fn()
+
+    await store.actions.loadPersonTimeSpents(
+      { commit },
+      { personId: 'person-1', date: '2026-11-03' }
+    )
+
+    expect(timeSpentCommits(commit)).toEqual([
+      [
+        'PERSON_LOAD_TIME_SPENTS_END',
+        { personId: 'person-1', date: '2026-11-03', timeSpents: [] }
+      ]
+    ])
   })
 })
 

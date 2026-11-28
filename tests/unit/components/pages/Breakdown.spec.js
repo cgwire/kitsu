@@ -18,12 +18,16 @@ vi.mock('vue-i18n', () => ({
 const routeHolder = vi.hoisted(() => ({ route: null }))
 vi.mock('vue-router', () => ({
   useRoute: () => routeHolder.route,
-  useRouter: () => ({
-    push: location => {
-      if (location.query) routeHolder.route.query = location.query
+  useRouter: () => {
+    // A named route without a query drops the one of the page.
+    const go = location => {
+      if (location.query || location.name) {
+        routeHolder.route.query = location.query ?? {}
+      }
       return Promise.resolve()
     }
-  })
+    return { push: go, replace: go }
+  }
 }))
 vi.mock('@/lib/preferences', () => ({
   default: {
@@ -33,6 +37,7 @@ vi.mock('@/lib/preferences', () => ({
   }
 }))
 
+import csv from '@/lib/csv'
 import preferences from '@/lib/preferences'
 
 import DeleteModal from '@/components/modals/DeleteModal.vue'
@@ -135,6 +140,7 @@ const mountPage = ({
       mixins,
       // The page drives its search field through a ref.
       stubs: {
+        PanelLayout: false,
         SearchField: {
           name: 'SearchField',
           template: '<div />',
@@ -153,6 +159,28 @@ const moveScope = async (store, scope) => {
   Object.assign(store.state, scope)
   await nextTick()
 }
+
+describe('Breakdown page, panel layout', () => {
+  test('lays its toolbar, its casting and its asset picker out in panels', async () => {
+    const { wrapper } = mountPage()
+    await flushPromises()
+
+    expect(wrapper.find('.filters-panel .casting-toolbar').exists()).toBe(true)
+    expect(wrapper.find('.list-panel .casting-list').exists()).toBe(true)
+    expect(wrapper.find('.side-column .assets-column').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  test('keeps the asset picker for the managers', async () => {
+    const { wrapper } = mountPage({
+      getters: { isCurrentUserProductionManager: () => false }
+    })
+    await flushPromises()
+
+    expect(wrapper.find('.side-column').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
 
 // The load races are covered by the spec of useBreakdownLoader.
 describe('Breakdown page, loading', () => {
@@ -634,7 +662,7 @@ describe('Breakdown page, casting helpers', () => {
   const villain = link('asset-2', 'Villain', 'Characters', 3)
   const forest = link('asset-3', 'Forest', 'Environments', 1)
 
-  const mountCasting = async (actions = {}) => {
+  const mountCasting = async (actions = {}, getters = {}) => {
     const mounted = mountPage({
       state: {
         isTVShow: false,
@@ -653,7 +681,8 @@ describe('Breakdown page, casting helpers', () => {
         productionShotTaskTypes: () => [
           { id: 'animation', name: 'Animation' },
           { id: 'layout', name: 'Layout' }
-        ]
+        ],
+        ...getters
       },
       stubs: { CastingTypeTotal: false }
     })
@@ -689,6 +718,38 @@ describe('Breakdown page, casting helpers', () => {
         'breakdown.nb_occurrences {"count":1}'
       ]
     })
+  })
+
+  // A column named "Constructor" has the field name of a property every
+  // object inherits.
+  test('exports an empty Constructor cell for a shot without a value', async () => {
+    const { wrapper } = await mountCasting(
+      {},
+      {
+        shotMetadataDescriptors: () => [
+          {
+            id: 'descriptor-c',
+            name: 'Constructor',
+            field_name: 'constructor',
+            data_type: 'string'
+          }
+        ]
+      }
+    )
+
+    const buildCsvFile = vi
+      .spyOn(csv, 'buildCsvFile')
+      .mockImplementation(() => {})
+    try {
+      wrapper.vm.exportViewToCsv()
+
+      const [headers, ...lines] = buildCsvFile.mock.calls[0][1]
+      const column = headers.indexOf('Constructor')
+      expect(column).toBeGreaterThan(-1)
+      expect(lines.map(line => line[column])).toEqual(['', '', ''])
+    } finally {
+      buildCsvFile.mockRestore()
+    }
   })
 
   test('displays the lines without casting only', async () => {
@@ -940,6 +1001,85 @@ describe('Breakdown page, saved searches', () => {
     wrapper.findComponent({ name: 'SearchField' }).vm.$emit('save', 'hero')
 
     expect(SearchQueryList.methods.addSearch).toHaveBeenCalledWith('hero')
+  })
+})
+
+describe('Breakdown page, saved line filters', () => {
+  test('lists the searches of its line filters above the casting', async () => {
+    const queries = [
+      { id: 'search-1', name: 'Empty', search_query: 'lines=empty' }
+    ]
+    const { wrapper } = mountPage({
+      getters: { breakdownFiltersSearchQueries: () => queries }
+    })
+    await flushPromises()
+
+    const list = wrapper
+      .find('.list-panel')
+      .findComponent({ name: 'SearchQueryList' })
+    expect(list.props()).toMatchObject({
+      // the search of the asset picker has its own list
+      keptQueryKeys: ['search'],
+      productionId: 'p1',
+      queries,
+      type: 'breakdownFilters',
+      withRouteQuery: true
+    })
+    wrapper.unmount()
+  })
+
+  test('writes its line filters in the URL, and nothing at their default', async () => {
+    // the search of the URL is the one of the asset picker, which applies it
+    const { wrapper } = mountPage({ actions: { setAssetSearch: vi.fn() } })
+    await flushPromises()
+    routeHolder.route.query = { search: 'hero' }
+
+    wrapper.vm.lineFilter = 'empty'
+    wrapper.vm.castedAssetSearch = 'vill'
+    await nextTick()
+
+    expect(routeHolder.route.query).toEqual({
+      search: 'hero',
+      lines: 'empty',
+      asset: 'vill'
+    })
+
+    wrapper.vm.lineFilter = 'all'
+    wrapper.vm.castedAssetSearch = ''
+    await nextTick()
+
+    expect(routeHolder.route.query).toEqual({ search: 'hero' })
+    wrapper.unmount()
+  })
+
+  test('keeps its line filters in the URL when the sequence changes', async () => {
+    routeHolder.route.query = { lines: 'empty' }
+    const { wrapper } = mountPage({
+      getters: { displayedSequences: () => [{ id: 'seq-1' }, { id: 'seq-2' }] }
+    })
+    await flushPromises()
+
+    wrapper.vm.sequenceId = 'seq-2'
+    await nextTick()
+
+    expect(routeHolder.route.query).toEqual({ lines: 'empty' })
+    wrapper.unmount()
+  })
+
+  test('takes the line filters of the URL, at first and when a search sets them', async () => {
+    routeHolder.route.query = { lines: 'standby', asset: 'hero' }
+    const { wrapper } = mountPage()
+    await flushPromises()
+
+    expect(wrapper.vm.lineFilter).toBe('standby')
+    expect(wrapper.vm.castedAssetSearch).toBe('hero')
+
+    routeHolder.route.query = { lines: 'empty' }
+    await nextTick()
+
+    expect(wrapper.vm.lineFilter).toBe('empty')
+    expect(wrapper.vm.castedAssetSearch).toBe('')
+    wrapper.unmount()
   })
 })
 

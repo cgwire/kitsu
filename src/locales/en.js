@@ -14,6 +14,7 @@ export default {
   assets: {
     casted_in_shots: 'Cast in {count} shot | Cast in {count} shots',
     cancel_text: 'Are you sure you want to archive {name}?',
+    create: 'Create an asset',
     delete_error: 'An error occurred while deleting this asset. There may be existing data currently linked to it. Are you sure this asset has no task linked to it?',
     delete_for_selection: 'Delete the selected asset | Delete the {nbSelectedAssets} selected assets',
     delete_for_selection_hard_text: 'Are you sure you want to permanently remove the selected assets? All related tasks, comments and previews will also be deleted. Please confirm by typing \'DELETE\' below.',
@@ -56,6 +57,7 @@ export default {
     add_asset_type_to_library: 'Add an asset type to the library',
     all_asset_types: 'All asset types',
     all_hidden: 'All asset types are hidden.',
+    create: 'Create an asset type',
     create_error: 'An error occurred while saving this asset type. Are you sure there is no asset type with a similar name?',
     delete_text: 'Are you sure you want to remove {name} from your database?',
     delete_error: 'An error occurred while deleting this asset type. There may be existing data currently linked to it. Are you sure this asset type has no asset linked to it?',
@@ -128,11 +130,12 @@ export default {
   },
 
   breakdown: {
-    all_assets: 'All available assets',
+    change_label: 'Change the label',
     copy_casting: 'Copy this casting (ctrl + V pastes it on the selected lines)',
     edit_label: 'Change the asset\'s label',
     empty: 'Empty casting',
     label: 'Label',
+    link_assets: 'Link assets',
     nb_assets: '{count} asset | {count} assets',
     nb_occurrences: '{count} occurrence | {count} occurrences',
     nb_ready: '{ready} / {total} ready',
@@ -253,16 +256,19 @@ export default {
     no_message_yet: 'No message',
     no_chat: 'You aren\'t currently participating in any entity chats. Search for an entity and join a chat from its page.',
     search_entity: 'Search for entity',
+    send: 'Send',
     send_error: 'An error occurred while sending the message.',
     title: 'Entity Chats',
   },
 
   comments: {
+    save: 'Save the comment',
     title: 'Comments',
     add_attachment: 'Add attachment',
     add_attachment_to_reply: 'Add attachment to reply',
     add_checklist: 'Add checklist',
     add_comment: 'Leave a comment...',
+    add_frame_to_checklist: 'Add current frame',
     add_frame_to_comment: 'Add current frame to comment',
     add_emoji: 'Add an emoji',
     add_link: 'Add a URL link',
@@ -274,6 +280,7 @@ export default {
     confirm_publish: 'There are no preview files set for publishing. Are you sure you want to publish your comment?',
     confirm_publish_button: 'Post comment without publishing files',
     comment_from_client: 'Comment from client',
+    copy_to_new_comment: 'Copy into a new comment',
     for_client_off: 'Text not visible to clients. Click to make text visible to clients',
     for_client_on: 'Text visible to clients. Click to hide text from clients',
     for_client_badge: 'Text visible to clients',
@@ -288,6 +295,7 @@ export default {
       'Revision {revision} already exists. Choose another number.',
     unknown_status_error:
       'The selected task status is not available anymore. Please reload the page and try again.',
+    unreadable_picture_error: '"{name}" could not be read as a picture.',
     no_attachments: 'There are no attachments for this comment.',
     pin: 'Pin',
     pinned: 'Pinned',
@@ -314,6 +322,7 @@ export default {
     validated: 'Validated!',
     move_to_task: 'Move to',
     move_modal: {
+      confirm: 'Move the comment',
       title: 'Move Comment to Another Task',
       intro: 'Pick a task of the same entity to move this comment to. Notifications will be sent on the destination task as for a new comment.',
       target_label: 'Destination task',
@@ -340,6 +349,7 @@ export default {
     },
     add_concept: 'Add files for new concepts',
     add_concept_error: 'An error occurred while adding concepts.',
+    add_confirm: 'Add the concepts',
     add_links: 'Add links to assets',
     add_new_concept: 'Add new concepts',
     delete_for_selection: 'Delete the selected concept | Delete the {nbSelectedConcepts} selected concepts',
@@ -357,6 +367,7 @@ export default {
       updated_at: 'Update date'
     },
     folders: {
+      create: 'Create a folder',
       delete: 'Delete folder',
       delete_error: 'An error occurred while deleting this folder.',
       delete_text: 'Are you sure you want to delete the folder {name}? Its concepts are kept and go back to the root.',
@@ -375,6 +386,7 @@ export default {
   },
 
   custom_actions: {
+    create: 'Create a custom action',
     create_error: 'An error occurred while saving this custom action. Are you sure that there is no other action with the same name?',
     delete_text: 'Are you sure you want to remove custom action {name} from your database?',
     delete_error: 'An error occurred while deleting this custom action.',
@@ -404,6 +416,7 @@ export default {
     add_status_automation_placeholder: '+ Add Status Automation',
     change_ready_for: 'changes "ready for" to',
     change_status: 'changes the status of',
+    create: 'Create an automation',
     create_error: 'Could not save. Please try again.',
     delete_text: 'Are you sure you want to remove this status automation from your database?',
     delete_error: 'An error occurred while deleting this status automation. It may be linked to a production or a production template. If so, you must remove it from every production and template first.',
@@ -474,6 +487,7 @@ export default {
   departments: {
     all_departments: 'All departments',
     available_items: 'Available Items',
+    create: 'Create a department',
     create_error: 'An error occurred while saving this department. Are you sure there is no department with a similar name?',
     delete_text: 'Are you sure you want to remove {name} from your database?',
     delete_error: 'An error occurred while deleting this department.',
@@ -497,6 +511,7 @@ export default {
 
   studios: {
     all_studios: 'All studios',
+    create: 'Create a studio',
     create_error: 'An error occurred while saving this studio. Are you sure there is no studio with a similar name?',
     delete_text: 'Are you sure you want to remove {name} from your database?',
     delete_error: 'An error occurred while deleting this studio.',
@@ -512,6 +527,7 @@ export default {
   },
 
   project_templates: {
+    create: 'Create a production template',
     title: 'Templates',
     new_project_template: 'Add a production template',
     edit_title: 'Edit production template',
@@ -555,7 +571,11 @@ export default {
 
   entities: {
     build_filter: {
+      add_descriptor_filter: 'Add a metadata filter',
+      add_status_filter: 'Add a task status filter',
+      add_value: 'Add a value',
       all_types: 'All asset types',
+      apply: 'Apply the filter',
       asset_type: 'Asset type',
       assets_ready: 'Ready',
       assets_not_ready: 'Not ready',
@@ -620,6 +640,7 @@ export default {
 
     thumbnails: {
       assets_pattern: '"AssetType AssetName" e.g. Environment_Forest.',
+      confirm: 'Add the thumbnails',
       edits_pattern: '"EditName" e.g. Trailer.',
       edits_tvshow_pattern: '"EpisodeName EditName" e.g. E01_Trailer.',
       error: 'An error occurred while uploading thumbnails',
@@ -636,6 +657,10 @@ export default {
       undefined: 'Undefined',
       undefined_pattern: 'Undefined',
       upload: 'Add Thumbnails'
+    },
+
+    working_files: {
+      no_working_files: 'There are no working files for this entity.'
     }
   },
 
@@ -646,6 +671,7 @@ export default {
   episodes: {
     all_episodes: 'All',
     all_hidden: 'All episodes are hidden.',
+    create: 'Create an episode',
     edit_error: 'An error occurred while saving this episode. Are you sure there is no episode with a similar name?',
     delete_error: 'An error occurred while deleting this episode. There may be existing data currently linked to it. Are you sure this episode has no sequence linked to it?',
     delete_text: 'Are you sure you want to remove {name} from your database? All related shots and previews will also be deleted. Please confirm by typing the episode name below.',
@@ -680,6 +706,7 @@ export default {
   },
 
   hardware_items: {
+    create: 'Create a hardware item',
     create_error: 'An error occurred while saving the hardware item.',
     delete_error: 'An error occurred while deleting the hardware item.',
     delete_text: 'Are you sure you want to delete this hardware item?',
@@ -779,11 +806,13 @@ export default {
     login_inactive: 'Login failed, your account is inactive.',
     login_server_failed: 'A server error occurred while logging in.',
     login_page: 'Cancel',
+    new_link_sent_to: 'A new link was sent to:',
+    new_link_use_most_recent: 'Please use the most recent email.',
     redirecting: 'Redirecting in {count} second... | Redirecting in {count} seconds...',
     reset_change_password: 'Change password',
     reset_change_password_failed: 'Changing password failed. Please restart the procedure.',
     reset_change_password_form_failed: 'There is a problem with the password you provided. Please verify that it is at least 8 characters long and that both passwords match.',
-    reset_change_password_token_failed: 'The password reset link is invalid or has expired. Please restart the procedure.',
+    reset_change_password_token_failed: 'This link has expired or has already been used.',
     reset_change_password_succeed: 'Your password was changed successfully. Please return to the login page to use it.',
     reset_change_password_title: 'Enter a new password',
     reset_password: 'Reset Password',
@@ -792,6 +821,8 @@ export default {
     reset_password_title: 'Enter your email to reset your password',
     retry_fido_challenge: 'Retry FIDO challenge',
     send_email_otp: 'Resend OTP by email',
+    send_new_link: 'Send me a new link',
+    send_new_link_failed: 'Could not send a new link. Please try again.',
     set_password_title: 'Welcome to Kitsu!',
     set_password: 'Set your password',
     title: 'Log In to Kitsu',
@@ -865,13 +896,13 @@ export default {
   main: {
     about: 'About',
     active: 'Active',
-    activity: 'Activity',
-    add: 'add',
+    add: 'Add',
     after: 'After',
     admin: 'Admin',
     all: 'All',
     all_assets: 'All assets',
     all_edits: 'All edits',
+    all_episodes: 'All episodes',
     all_shots: 'All shots',
     apply: 'Apply',
     archived: 'Archived',
@@ -888,15 +919,21 @@ export default {
       '"{name}" could not be saved: the previous value is back. Please reload the page and try again.',
     cells_save_error:
       'Some changes could not be saved: the previous values are back. Please reload the page and try again.',
+    changelog: 'Changelog',
+    clear_filters: 'Clear current filters',
     clear_selection: 'Clear current selection',
     clear_sorting: 'Clear current sorting',
+    click_to_add: 'Click to add',
+    click_to_remove: 'Click to remove',
     close: 'Close',
     color: 'Color',
     copy: 'Copy',
+    collapse: 'Collapse',
+    column_options: 'Column options',
     column_visibility: 'Visible columns',
-    confirmation: 'Confirm',
-    confirmation_and_stay: 'Confirm and stay',
     continue: 'Continue',
+    create_and_add_another: 'Create and add another',
+    create_and_stay: 'Create and stay',
     created_by: 'Created by',
     date: 'Date',
     dark_theme: 'Dark Theme',
@@ -905,6 +942,7 @@ export default {
     days_spent: 'day spent | days spent',
     days_estimated: 'day estimated | days estimated',
     days_expected: 'day expected | days expected',
+    filter_group_create: 'Create a filter group',
     hours_spent: 'hour spent | hours spent',
     hours_estimated: 'hour estimated | hours estimated',
     hours_expected: 'hour expected | hours expected',
@@ -916,6 +954,7 @@ export default {
     developer_documentation: 'Developer documentation',
     disable_desktop_notifications: 'Disable desktop notifications',
     documentation: 'Documentation',
+    download: 'Download',
     drop_files_here: 'Drop files here',
     edit: 'Edit',
     edit_deleted_error: '"{name}" could not be saved: it was deleted in the meantime.',
@@ -927,6 +966,7 @@ export default {
     entities: 'Entities',
     estimation: 'Estimation',
     estimation_short: 'Est.',
+    expand: 'Expand',
     expand_all: 'Expand all',
     export: 'Export',
     feedback: 'Roadmap / Feedback',
@@ -950,18 +990,19 @@ export default {
     hide_support_chat: 'Hide support chat',
     history: 'history',
     home: 'Return to the home page',
-    info: 'Information',
     import: 'Import',
     is_shared: 'Shared with the whole team',
     label:{
       casting: 'Casting',
       chat: 'Chat',
       concepts: 'Concepts',
-      info: 'Info',
+      metadata: 'Metadata',
       output_files: 'Output Files',
+      preview: 'Preview',
       preview_files: 'Preview Files',
       schedule: 'Schedule',
       timelog: 'Timelog',
+      working_files: 'Working Files'
     },
     less_filters: 'Fewer filters',
     link: 'Link',
@@ -982,6 +1023,7 @@ export default {
     nb_drawings: 'drawing | drawings',
     nb_frames: 'frame | frames',
     next: 'Next',
+    next_entity: 'Next entity',
     no: 'No',
     no_estimation: 'No estimation',
     no_results: 'No results',
@@ -995,6 +1037,7 @@ export default {
       '3D previews are not supported in this browser (WebGL2 is required). Please update it to its latest version.',
     preview_account_banner: 'Preview account (read-only)',
     previous: 'Previous',
+    previous_entity: 'Previous entity',
     profile: 'Profile',
     production: 'Production',
     productivity: 'Productivity',
@@ -1013,20 +1056,29 @@ export default {
       not_supported: 'Recording is not supported in this browser.'
     },
     remove: 'Remove',
+    remove_search_filter_group_button: 'Remove the group',
     remove_search_query: 'Are you sure you want to remove the search query "{name}"?',
+    remove_search_query_button: 'Remove the filter',
     remove_search_query_error: 'An error occurred while removing this search query.',
     remove_search_filter_group: 'Are you sure you want to remove the search filter group "{name}"?',
     remove_search_filter_group_error: 'An error occurred while removing this search filter group.',
     reload: 'Reload',
     remaining: 'Remaining',
     reply: 'Reply',
+    save_changes: 'Save changes',
+    save_picture: 'Save the picture',
+    search_query_create: 'Create a search filter',
+    select_section: 'Select a section',
     shared_by: 'Shared by {name}',
     save: 'Save',
+    search_example: 'ex: {example}',
     search_query: 'Search query',
     search_query_add: 'Add search filter',
     search_query_add_error: 'An error occurred while saving the search filter.',
     search_query_edit: 'Edit search filter',
     search_query_edit_error: 'An error occurred while updating the search filter.',
+    search_query_move_hint: 'Drag to reorder, or press Shift and an arrow key',
+    search_query_moved: '{name} moved to position {position} of {count}',
     search_query_too_long: 'This search query is too long. The limit is {count} character. | This search query is too long. The limit is {count} characters.',
     select_column: 'Select column',
     select_file: 'Select files from your hard drive',
@@ -1050,6 +1102,7 @@ export default {
     unknown: 'Unknown',
     unstick: 'Unstick',
     user: 'User',
+    view_preview: 'View preview',
     week: 'Week',
     white_theme: 'Light Theme',
     workspace: 'Workspace',
@@ -1068,6 +1121,7 @@ export default {
       choose: 'Choose',
       error_empty: 'The file is empty.',
       error_imported_rows: '{count} row was imported before the error. | {count} rows were imported before the error.',
+      import_data: 'Import the data',
       import_success: '{count} row was imported. | {count} rows were imported.',
       error_line: 'Line {line}',
       error_read: 'Could not read the file. Please select it again.',
@@ -1225,6 +1279,7 @@ export default {
   people: {
     active: 'Active',
     add_member_to_team: 'Add a member to the team',
+    archive_guest_button: 'Archive the guest',
     confirm_edit: 'Save user changes',
     create: 'Create user',
     create_invite: 'Create user and send invitation',
@@ -1245,14 +1300,17 @@ export default {
     copy_invite_link: 'Copy invitation link',
     invite_link_copied: 'Invitation link copied to clipboard!',
     invite_link_error: 'An error occurred while generating the invitation link',
+    invite_link_refused: 'This user\'s password is protected. Send the invitation by email instead.',
     new_person: 'Add a new user',
     no_task_assigned: 'There are no running tasks assigned to you',
     no_task_done: 'You have no validated task yet',
     no_task_pending: 'No task is waiting for feedback',
+    own_email_hint: 'Change your own email from your profile page.',
     persons: 'user | users',
     project_role: 'Project role',
     seats_remaining: 'no seats remaining | {count} seat remaining | {count} seats remaining',
     select_person: 'Select a user...',
+    self_role_downgrade_button: 'Lower my role',
     team: 'Team',
     title: 'People',
     unactive: 'Inactive',
@@ -1265,8 +1323,10 @@ export default {
     user_limit_error: 'You have reached your user limit. Please contact our team to upgrade your plan.',
     change_password_for: 'Change password for',
     change_password_error: 'An error occurred while changing password. Please verify the new password.',
+    change_password_refused: 'This user\'s password is protected. Only they can change it.',
     disable_2FA: 'Disable 2FA',
     disable_2FA_error: 'An error occurred while disabling two-factor authentication.',
+    disable_2FA_refused: 'This user\'s two-factor authentication is protected. Only they can disable it.',
     self_role_downgrade_confirm: 'Lower your own role from {currentRole} to {newRole}? You lose your administrator rights right away: creating productions and managing users will no longer be possible, and only another {currentRole} will be able to restore your role.',
     fields: {
       active: 'Active',
@@ -1362,6 +1422,7 @@ export default {
     clients_to_notify: 'Clients to notify',
     comparing_missing_plan: 'Entity missing for current type',
     create_for_selection: 'Generate a playlist from selected tasks',
+    create_for_selection_error: 'An error occurred while generating the playlist.',
     create_title: 'Create playlist',
     created: 'Playlist “{name}” created.',
     created_at: 'Created at:',
@@ -1483,11 +1544,13 @@ export default {
       overlay: 'Overlay',
       pause: 'Pause',
       play: 'Play',
+      playlist_list: 'Show/Hide playlist list',
       previous_frame: 'Previous frame',
       previous_shot: 'Previous entity',
       save_playlist: 'Save playlist',
       see_original_file: 'Open original file in a new tab',
       select_background: 'Select a background',
+      select_animation: 'Select an animation',
       side_by_side: 'Side by side',
       speed: 'Change speed',
       split_screen: 'Compare with other task types',
@@ -1504,6 +1567,7 @@ export default {
   },
 
   productions: {
+    closed_name: '{name} (closed)',
     current: 'Selected production',
     delete_text: 'Are you sure you want to remove {name} from your database? Please confirm by typing the name of the production you want to delete in the text field.',
     delete_error: 'An error occurred while deleting this production. There may be existing data currently linked to it. Are you sure this production has no task, shot, or asset linked to it? Kitsu doesn\'t allow production deletion. If you don\'t want to see the production anymore, you can close it instead.',
@@ -1535,6 +1599,7 @@ export default {
       copy: 'Copy',
       create: 'Create preview account',
       delete: 'Delete',
+      delete_button: 'Delete the account',
       delete_confirm: 'Delete the preview account of this production?',
       description:
         'See Kitsu exactly as a client, read-only, not counted as a seat.',
@@ -1641,6 +1706,9 @@ export default {
     },
 
     home: {
+      access_failed: 'Could not load the requested production. Please try again.',
+      access_forbidden: 'You don\'t have access to the requested production. Contact your site admin to obtain access.',
+      access_missing: 'The requested production was not found.',
       all_playlists: 'All playlists',
       all_stats: 'All statistics',
       create_new: 'Create a new production',
@@ -1659,20 +1727,31 @@ export default {
     },
 
     metadata: {
+      add_column: 'Add the column',
       applies_to_all_projects:
-        'This column is added to every production in the list. Each production can have its own value in the list view.',
+        'This column is added to every open production. Each production can have its own value in the list view.',
       add_new_values: 'There are currently no available values.',
       available_values: 'Available values',
       boolean: 'Checkbox',
       built_in_name: 'A built-in field already uses this name.',
+      taken_name: 'Another column already uses this name.',
       checklist: 'Checklist',
       choices: 'List of values',
       date: 'Date',
       delete_list_column_text:
-        'This will remove the column “{name}” from all productions, including stored values. Continue?',
+        'This will remove the column “{name}” from all open productions, including stored values. Continue?',
       delete_task_text:
         'Are you sure you want to delete this column and related data for all tasks of this task type?',
-      delete_text: 'Are you sure you want to delete this column and related data for all assets of this production?',
+      delete_asset_text:
+        'Are you sure you want to delete this column and related data for all assets of this production?',
+      delete_edit_text:
+        'Are you sure you want to delete this column and related data for all edits of this production?',
+      delete_episode_text:
+        'Are you sure you want to delete this column and related data for all episodes of this production?',
+      delete_sequence_text:
+        'Are you sure you want to delete this column and related data for all sequences of this production?',
+      delete_shot_text:
+        'Are you sure you want to delete this column and related data for all shots of this production?',
       delete_error: 'An error occurred while deleting this metadata column.',
       edit_title: 'Edit metadata column',
       error: 'An error occurred while adding the metadata column. Make sure there is no column with a similar name and that all fields are filled. If the problem persists, please contact the support team.',
@@ -1707,7 +1786,7 @@ export default {
       bitrates: 'Bitrates',
       encoding_explanation: 'Uploaded videos are converted to this frame rate, ratio and resolution; existing previews are not re-encoded.',
       encoding_title: 'Encoding',
-      frame_in_description: "The player counter starts at the shot's frame in instead of 0.",
+      frame_in_description: "The player counter starts at the shot's frame in instead of 1.",
       hd_bitrate_description: 'Full-resolution version, played in HD mode and used for downloads.',
       ld_bitrate_description: 'Lighter version, 1280 pixels wide, played in LD mode.',
       ld_bitrate_max: 'Maximum: {value} Mbit/s (HD bitrate)',
@@ -1831,13 +1910,15 @@ export default {
         button_validate_disable: 'Validate and disable OTP via email',
         button_validate: 'Validate and enable OTP via email',
         error_enable: 'An error occurred while enabling OTP via email.',
-        error_disable: 'An error occurred while disabling OTP via email.'
+        error_disable: 'An error occurred while disabling OTP via email.',
+        new_code_sent: 'A new code was sent by email. Only the code from the most recent email works.'
       },
       fido: {
         name: 'Security key',
         description: 'Use a hardware key (YubiKey) or a platform authenticator (Touch ID, Windows Hello).',
         device_name: 'FIDO device name',
         registered_devices_title: 'Registered FIDO devices:',
+        delete_device: 'Delete {name}',
         button_register: 'Register new FIDO device',
         error_register: 'An error occurred while registering FIDO device.',
         error_unregister: 'An error occurred while unregistering FIDO device.',
@@ -1853,7 +1934,8 @@ export default {
     },
     save: {
       button: 'Save changes',
-      error: 'An error occurred while saving changes'
+      error: 'An error occurred while saving changes',
+      error_email: 'Your email was not changed. Please verify your current password.'
     }
   },
 
@@ -1866,6 +1948,7 @@ export default {
     preferences_title: 'Preferences',
     no_more_available_items: 'There are no more items available to add.',
     remove_logo: 'Remove studio logo',
+    remove_logo_error: 'Could not remove the studio logo. Please try again.',
     set_logo: 'Set studio logo',
     title: 'Settings',
     webhook_error: 'An error occurred while posting webhook',
@@ -1920,6 +2003,7 @@ export default {
   task_status: {
     add_task_status_placeholder: '+ Add Task Status',
     add_task_status_to_library: 'Add a task status to the library',
+    create: 'Create a task status',
     create_error: 'An error occurred while saving this task status. Are you sure there is no task status with a similar name?',
     delete_text: 'Are you sure you want to remove {name} from your database?',
     delete_error: 'An error occurred while deleting this task status. There may be existing data currently linked to it. Are you sure this task status has no task linked to it?',
@@ -1953,6 +2037,7 @@ export default {
   task_types: {
     add_task_type_placeholder: '+ Add Task Type',
     add_task_type_to_library: 'Add a task type to the library',
+    create: 'Create a task type',
     delete_text: 'Are you sure you want to remove {name} from your database?',
     delete_error: 'An error occurred while deleting this task type. There may be existing data currently linked to it. Are you sure this task type has no task linked to it?',
     delete_blocked_by_automations: 'Status automations still use this task type, archived ones included. Edit or delete them first.',
@@ -1961,6 +2046,8 @@ export default {
     delete_force: 'Detach and delete',
     edit_title: 'Edit task type',
     create_error: 'An error occurred while creating the task type. Please check that there is no task type with a similar name.',
+    name_taken: 'Another task type already uses this name: {name} ({entity}).',
+    name_taken_archived: 'An archived task type already uses this name: {name} ({entity}).',
     new_task_type: 'Add a task type',
     no_task_types: 'There is no task type for this entity type',
     number: 'task type | task types',
@@ -1991,6 +2078,7 @@ export default {
   sequences: {
     all_hidden: 'All sequences are hidden.',
     all_sequences: 'All sequences',
+    create: 'Create a sequence',
     edit_error: 'An error occurred while saving this sequence. Are you sure there is no sequence with a similar name?',
     delete_text: 'Are you sure you want to remove {name} from your database? All related shots and previews will also be deleted. Please confirm by typing the sequence name below.',
     delete_error: 'An error occurred while deleting this sequence. There may be existing data currently linked to it. Are you sure this sequence has no shot linked to it?',
@@ -2016,6 +2104,7 @@ export default {
   edits: {
     all_edits: 'All edits',
     cancel_text: 'Are you sure you want to archive {name}?',
+    create: 'Create an edit',
     creation_explanation: 'Upload an edit file to create a new edit',
     delete_text: 'Are you sure you want to remove {name} from your database?',
     delete_error: 'An error occurred while deleting this edit. There may be existing data currently linked to it.',
@@ -2049,6 +2138,7 @@ export default {
   schedule: {
     already_assigned: 'Already assigned',
     apply_to_prod: 'Apply to production',
+    apply_to_prod_button: 'Apply to the production',
     apply_to_prod_confirm: 'Are you sure you want to apply this schedule version to the current production? This will override the current task values.',
     apply_to_prod_error: 'An error occurred while applying the schedule version to the current production.',
     assign: 'Assign to:',
@@ -2063,6 +2153,7 @@ export default {
     batch_schedule: 'Batch schedule tasks',
     confirm_move_children:
       'Moving this bar also changes the dates of {count} sub-item. Continue? | Moving this bar also changes the dates of {count} sub-items. Continue?',
+    clear_daily_quota: 'Clear the typed value',
     create_version: 'Create schedule version',
     daily_quota: 'Tasks per assignee per day',
     daily_quota_estimated:
@@ -2096,6 +2187,7 @@ export default {
     hours: 'h',
     md: 'md',
     milestone: {
+      add: 'Add a milestone',
       add_milestone: 'Add milestone for',
       delete_milestone: 'Delete milestone',
       edit_milestone: 'Edit milestone for',
@@ -2114,21 +2206,34 @@ export default {
     mode: 'View Mode',
     mode_prev: 'Forecast',
     mode_real: 'Real',
+    move_children_button: 'Move with the sub-items',
     nb_tasks_out_of_range:
       '{count} task outside the dates shown | {count} tasks outside the dates shown',
     nb_undated_tasks: '{count} task without dates | {count} tasks without dates',
     new_version: 'New version',
+    next_day: 'Next day',
+    next_month: 'Next month',
+    next_week: 'Next week',
     no_assignee: 'No assignable person',
     no_entity: 'No assignable entity',
     no_task: 'No task',
+    period_unit: 'Arrow step',
     plan_asset_type_tasks: 'Schedule tasks for this asset type',
     plan_entity_tasks: 'Schedule its tasks',
     plan_sequence_tasks: 'Schedule tasks for this sequence',
+    previous_day: 'Previous day',
+    previous_month: 'Previous month',
+    previous_week: 'Previous week',
+    production_dates_locked:
+      'Only Studio Managers and Production Managers can change the production dates.',
     reset_list: 'Reset list',
     save_task_error: 'Could not save the task. Please try again.',
     select_entity_group: 'Select a group of entities',
     select_task_type: 'Select a task type',
     show_assigned: 'Show assigned entities',
+    step_day: '1 day',
+    step_month: '1 month',
+    step_week: '1 week',
     title: 'Schedule',
     title_main: 'Main Schedule',
     today: 'Today',
@@ -2139,7 +2244,9 @@ export default {
       locked: 'locked',
       canceled: 'canceled'
     },
-    zoom_level: 'Zoom level'
+    zoom_days: 'Days ({size})',
+    zoom_level: 'Zoom level',
+    zoom_weeks: 'Weeks'
   },
 
   team_schedule: {
@@ -2194,6 +2301,7 @@ export default {
   shots: {
     casting: 'Shot casting',
     cancel_text: 'Are you sure you want to archive {name}?',
+    create: 'Create a shot',
     creation_explanation: 'To add shots, you first need to create an episode and a sequence. Type an episode name at the bottom of the left column, then click "Add" to create a new episode. Select this episode and repeat the same operation for the sequence. Finally, select a sequence and type a shot name in the field at the bottom of the right column. Click the "Add" button below. Your first shot is now created. You can add many more! If it\'s not a TV show, you can directly create a sequence.',
     delete_for_selection: 'Delete the selected shot | Delete the {nbSelectedShots} selected shots',
     delete_text: 'Are you sure you want to remove {name} from your database?',
@@ -2217,6 +2325,7 @@ export default {
     number: 'shot | shots',
     new_success: 'Shot {name} successfully created.',
     numbering_step: 'Numbering Step',
+    set_frames: 'Set the frame numbers',
     single_tab: 'Single',
     bulk_tab: 'Bulk',
     bulk_error: 'The bulk creation failed. Please try again.',
@@ -2291,6 +2400,7 @@ export default {
     big_thumbnails: 'Show big thumbnails',
     build_playlist: 'Build playlist from list',
     calendar: 'Calendar',
+    change_status_button: 'Change the status',
     confirm_attachments: 'Add files as attachments',
     change_status: 'Post comment',
     change_preview: 'Change preview',
@@ -2300,7 +2410,6 @@ export default {
     change_task_status_error: 'An error occurred while updating the selected task. | An error occurred while updating the {count} selected tasks: some of them may have changed. Check them before trying again.',
     clear_all_assignations: 'unassign all',
     clear_assignations: 'unassign from selection',
-    clear_own_assignations: 'clear your assignments',
     client_comments_copied: 'Comments created: {nbCopied}. Tasks without client comment: {nbSkipped}.',
     comment_image: 'Attach files',
     confirm_change_task_status: 'Change the status of the selected task to {status}? | Change the status of the {count} selected tasks to {status}?',
@@ -2312,6 +2421,7 @@ export default {
     create_tasks: 'Add tasks',
     create_tasks_all_missing: 'Add all missing ({count})',
     create_tasks_all_missing_empty: 'Add all missing',
+    create_tasks_confirm: 'Create the tasks',
     create_tasks_disclaimer: 'If your task type is missing, verify it is listed in the Task Types section of the production settings.',
     create_tasks_shot: 'Add tasks for current shots',
     create_tasks_shot_explanation: 'You are about to create a new task for each shot of the current production for the given task type. Do you want to continue?',
@@ -2367,18 +2477,21 @@ export default {
     my_checks: 'My Checks',
     my_tasks: 'My Tasks',
     new_revision_number: 'New revision number',
-    next: 'next task',
+    next: 'Next task',
     no_comment: 'There are currently no comments for this task.',
     no_preview: 'There are currently no previews for this task.',
     no_task_selected: 'No task selected',
     number: 'task | tasks',
+    open_page: 'Open the task page',
     pending: 'Pending',
     post: 'Post',
+    post_comment_button: 'Post the comment',
     post_comment_on_tasks: 'Post the comment on the selected task | Post the comment on the {count} selected tasks',
     publish: 'Publish',
+    publish_files: 'Publish the files',
     publish_revision: 'Publish revision',
     preview: 'Previews',
-    previous: 'previous task',
+    previous: 'Previous task',
     revision_preview_file: 'If one of your selected files contains a revision number in its name (e.g. "preview-v3.png"), then it will be suggested as a new revision name (e.g. "revision 3") at the next step.',
     retake_filter_none: 'No retakes',
     retake_filter_with_retakes: 'With retakes',
@@ -2398,7 +2511,6 @@ export default {
     subscribe_to_tasks: 'Subscribe to notifications of the selected task | Subscribe to notifications of the {nbSelectedTasks} selected tasks',
     unsubscribe_notifications: 'Unsubscribe from notifications',
     tasks: 'Tasks',
-    to_myself: 'To myself',
     use_current_frame: 'Use current frame',
     unassigned_tasks: 'Unassigned tasks',
     validated: 'Validated',
@@ -2478,6 +2590,7 @@ export default {
   },
 
   software_licenses: {
+    create: 'Create a software license',
     create_error: 'An error occurred while saving the software license.',
     delete_error: 'An error occurred while deleting the software license.',
     delete_text: 'Are you sure you want to delete this software license?',

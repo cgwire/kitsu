@@ -1,3 +1,4 @@
+import { CopyIcon } from 'lucide-vue-next'
 import { RouterLink, createRouter, createWebHistory } from 'vue-router'
 import { createStore } from 'vuex'
 
@@ -57,6 +58,8 @@ const task = {
 // user is null for the anonymous guests of a shared playlist, so the guard has
 // to survive that too.
 const makeStore = ({
+  actions = {},
+  getters = {},
   isAdmin = false,
   isClient = false,
   persons = [],
@@ -64,10 +67,12 @@ const makeStore = ({
   user = { id: 'person-1' }
 } = {}) =>
   createStore({
+    actions,
     getters: {
       canValidatePreviewFiles: () => () => false,
       dateFormat: () => 'dd/MM/yyyy',
       departmentMap: () => new Map(),
+      getProductionDepartmentIds: () => () => [],
       isCurrentUserAdmin: () => isAdmin,
       isCurrentUserArtist: () => false,
       isCurrentUserClient: () => isClient,
@@ -78,13 +83,13 @@ const makeStore = ({
           ['person-1', { id: 'person-1' }],
           ...persons.map(person => [person.id, person])
         ]),
-      productionDepartmentIds: () => [],
       taskTypeMap: () =>
         new Map([['task-type-1', { id: 'task-type-1', for_entity: 'Asset' }]]),
       teamRolesForProduction: () => productionId =>
         teamRoles[productionId] || {},
       use12HourClock: () => false,
-      user: () => user
+      user: () => user,
+      ...getters
     }
   })
 
@@ -92,9 +97,14 @@ const mountComment = ({
   comment = makeComment(),
   isAcknowledgeable,
   isActionError = false,
+  isDuplicable,
   isEditable = true,
+  isMovie,
+  isReplyable,
   storeOptions,
+  stubs = {},
   attachTo,
+  renderStubDefaultSlot = false,
   urlPrefix = ''
 } = {}) =>
   shallowMountWithI18n(Comment, {
@@ -103,7 +113,10 @@ const mountComment = ({
       comment,
       isAcknowledgeable,
       isActionError,
+      isDuplicable,
       isEditable,
+      isMovie,
+      isReplyable,
       task,
       taskTypes: [],
       team: [],
@@ -111,11 +124,13 @@ const mountComment = ({
     },
     global: {
       plugins: [makeStore(storeOptions), router],
+      renderStubDefaultSlot,
       stubs: {
         AttachmentAudioPlayer: true,
         AttachmentVideoPlayer: true,
         AddAttachmentModal: true,
-        'at-ta': true
+        'at-ta': true,
+        ...stubs
       }
     }
   })
@@ -299,6 +314,40 @@ describe('Comment', () => {
     })
   })
 
+  // Screen readers announced a bare "button", and the mouse got no tooltip.
+  test('names the icon that copies a client comment', () => {
+    const wrapper = mountComment({
+      comment: makeComment({
+        person_id: 'person-2',
+        person: { id: 'person-2', role: 'client' }
+      }),
+      isDuplicable: true,
+      renderStubDefaultSlot: true
+    })
+
+    const icon = wrapper.findComponent(CopyIcon)
+
+    expect(icon.attributes('role')).toBe('button')
+    expect(icon.element.querySelector('title')?.textContent ?? null).toBe(
+      'Copy into a new comment'
+    )
+  })
+
+  // The copy fills the comment form, which a user who may not comment lacks.
+  test('shows the copy icon only when the comment can be duplicated', () => {
+    const comment = makeComment({
+      person_id: 'person-2',
+      person: { id: 'person-2', role: 'client' }
+    })
+
+    const withoutCopy = mountComment({ comment })
+    expect(withoutCopy.find('.client-comment').exists()).toBe(true)
+    expect(withoutCopy.findComponent(CopyIcon).exists()).toBe(false)
+
+    const withCopy = mountComment({ comment, isDuplicable: true })
+    expect(withCopy.findComponent(CopyIcon).exists()).toBe(true)
+  })
+
   // Zou hands the client the internal comments that carry a preview, emptied
   // of their text, for the revisions they hold.
   describe('internal comment shown to a client', () => {
@@ -436,6 +485,143 @@ describe('Comment', () => {
         storeOptions: { persons: [{ id: 'person-2', name: 'Sam Supervisor' }] }
       })
       expect(wrapper.html()).not.toContain('Sam Supervisor')
+    })
+  })
+
+  describe('reply', () => {
+    test('wraps a pasted Windows path in backticks', async () => {
+      const replyToComment = vi.fn()
+      const wrapper = mountComment({
+        isReplyable: true,
+        storeOptions: { actions: { replyToComment } },
+        stubs: { AtTextarea: false }
+      })
+      await wrapper.find('span.reply-button').trigger('click')
+      const textarea = wrapper.find('textarea.reply')
+      await textarea.trigger('paste', {
+        clipboardData: { files: [], getData: () => 'S:\\8_anim\\_lib' }
+      })
+      await textarea.trigger('keyup.ctrl.enter')
+      expect(replyToComment).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ text: '`S:\\8_anim\\_lib`' })
+      )
+    })
+  })
+
+  describe('reply suggestions', () => {
+    const mounted = []
+    const mountReplyable = (storeOptions, { isMovie = true } = {}) => {
+      const wrapper = mountComment({
+        isMovie,
+        isReplyable: true,
+        storeOptions,
+        stubs: { AtTextarea: false },
+        attachTo: document.body
+      })
+      mounted.push(wrapper)
+      return wrapper
+    }
+    // vue-at opens its list 10 ms after the keystroke.
+    const typeReply = async (wrapper, text) => {
+      await wrapper.find('span.reply-button').trigger('click')
+      await wrapper.find('textarea.reply').setValue(text)
+      await vi.advanceTimersByTimeAsync(20)
+    }
+    const isListOpen = wrapper => wrapper.find('.atwho-panel').exists()
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    })
+
+    afterEach(() => {
+      mounted.splice(0).forEach(wrapper => wrapper.unmount())
+      vi.restoreAllMocks()
+      vi.useRealTimers()
+    })
+
+    // My Tasks shows tasks of any production, whatever the current one.
+    test('offers the departments of the production of the task', async () => {
+      const wrapper = mountReplyable({
+        getters: {
+          departmentMap: () =>
+            new Map([
+              ['department-layout', { id: 'department-layout', name: 'Layout' }],
+              ['department-model', { id: 'department-model', name: 'Modeling' }]
+            ]),
+          getProductionDepartmentIds: () => productionId =>
+            productionId === 'production-1'
+              ? ['department-model']
+              : ['department-layout']
+        }
+      })
+
+      await typeReply(wrapper, 'Thanks @')
+
+      expect(wrapper.find('.atwho-view').text()).toContain('Modeling')
+      expect(wrapper.find('.atwho-view').text()).not.toContain('Layout')
+    })
+
+    // A frame points at a movie: a picture or no preview has none.
+    test('leaves the frame out beside a picture', async () => {
+      const wrapper = mountReplyable(undefined, { isMovie: false })
+
+      await typeReply(wrapper, 'Ready @fra')
+      expect(isListOpen(wrapper)).toBe(false)
+
+      await wrapper.find('textarea.reply').setValue('Ready @frame ')
+      await vi.advanceTimersByTimeAsync(20)
+      expect(wrapper.find('textarea.reply').element.value).toBe(
+        'Ready @frame '
+      )
+    })
+
+    test('closes its list once the focus leaves the field', async () => {
+      const wrapper = mountReplyable()
+      await typeReply(wrapper, 'Ready @')
+      expect(isListOpen(wrapper)).toBe(true)
+
+      const nextField = document.createElement('button')
+      document.body.appendChild(nextField)
+      nextField.focus()
+      await vi.advanceTimersByTimeAsync(20)
+      nextField.remove()
+      expect(isListOpen(wrapper)).toBe(false)
+    })
+
+    // vue-at reopens its list at each new array of members, and the comment
+    // renders again at each frame of the player.
+    test('keeps its list closed while the frame changes', async () => {
+      const wrapper = mountReplyable()
+      await typeReply(wrapper, 'Ready @')
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+      await vi.advanceTimersByTimeAsync(20)
+
+      await wrapper.setProps({ frame: 12 })
+      await vi.advanceTimersByTimeAsync(20)
+      expect(isListOpen(wrapper)).toBe(false)
+    })
+
+    // A list of comments holds one reply field per comment.
+    test('listens on the document only while its reply field shows', async () => {
+      const added = vi.spyOn(document, 'addEventListener')
+      const removed = vi.spyOn(document, 'removeEventListener')
+      const focusCalls = spy =>
+        spy.mock.calls.filter(([type]) => type === 'focusin').length
+      const wrapper = mountReplyable({
+        actions: { replyToComment: vi.fn() }
+      })
+      await vi.advanceTimersByTimeAsync(20)
+      expect(focusCalls(added)).toBe(0)
+
+      await typeReply(wrapper, 'Ready')
+      expect(focusCalls(added)).toBe(1)
+
+      // A sent reply hides the field.
+      await wrapper.find('textarea.reply').trigger('keyup.ctrl.enter')
+      await vi.advanceTimersByTimeAsync(20)
+      expect(wrapper.find('textarea.reply').exists()).toBe(false)
+      expect(focusCalls(removed)).toBe(1)
     })
   })
 })

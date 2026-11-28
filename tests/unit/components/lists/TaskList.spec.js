@@ -14,6 +14,7 @@ import { trackTaskSelection } from '../../fixtures/task-selection'
 
 import MetadataInput from '@/components/cells/MetadataInput.vue'
 import TaskList from '@/components/lists/TaskList.vue'
+import DateField from '@/components/widgets/DateField.vue'
 import assetStore from '@/store/modules/assets'
 import editStore from '@/store/modules/edits'
 import episodeStore from '@/store/modules/episodes'
@@ -242,6 +243,44 @@ describe('lists/TaskList', () => {
     expect(selection.selectedIds()).toEqual(['task-2', 'task-1'])
 
     wrapper.unmount()
+  })
+
+  // The cards of a contact sheet grouped by sequence were numbered per
+  // group: a Shift+click in the second group selected cards of the first.
+  test('extends a Shift+click between the cards of a later group', async () => {
+    const shotMap = shotStore.cache.shotMap
+    onTestFinished(() => shotMap.clear())
+    const tasks = [1, 2, 3, 4].map(number => {
+      const sequenceNumber = number < 3 ? 1 : 2
+      shotMap.set(`shot-${number}`, {
+        id: `shot-${number}`,
+        name: `SH0${number}0`,
+        sequence_id: `sequence-${sequenceNumber}`
+      })
+      return {
+        ...task,
+        id: `task-${number}`,
+        entity: { id: `shot-${number}` },
+        sequence_name: `SQ0${sequenceNumber}`
+      }
+    })
+    const selection = trackTaskSelection()
+    const wrapper = mountList(undefined, {
+      selection,
+      props: {
+        entityType: 'Shot',
+        isContactSheet: true,
+        isGrouped: true,
+        tasks
+      }
+    })
+    onTestFinished(() => wrapper.unmount())
+    const cards = wrapper.findAll('.task-card')
+
+    await cards[2].trigger('click')
+    await cards[3].trigger('click', { shiftKey: true })
+
+    expect(selection.selectedIds()).toEqual(['task-3', 'task-4'])
   })
 
   // Alt+Down came back to the only row and unselected it.
@@ -522,6 +561,289 @@ describe('lists/TaskList', () => {
       expect(updateTask.mock.calls.map(([, { taskId }]) => taskId)).toEqual([
         'task-1'
       ])
+
+      wrapper.unmount()
+    })
+
+    // The x of the task panel only left the store selection: the row stayed
+    // highlighted, and the value typed in another row was saved on it too.
+    test('leaves a row the task panel removes out of the edit', async () => {
+      const other = { ...task, id: 'task-2' }
+      const updateTask = vi.fn()
+      const selection = trackTaskSelection()
+      const wrapper = mountList(undefined, {
+        selection,
+        getters: {
+          isCurrentUserProductionManager: () => true,
+          taskMap: () =>
+            new Map([
+              [task.id, task],
+              [other.id, other]
+            ])
+        },
+        actions: { updateTask },
+        props: { disabledDates: {}, tasks: [task, other] }
+      })
+      const names = wrapper.findAll('tbody td.name')
+      await names[0].trigger('click')
+      await names[1].trigger('click', { ctrlKey: true })
+
+      await wrapper.vm.$store.dispatch('removeSelectedTask', { task: other })
+      await nextTick()
+      await wrapper.find('tbody td.estimation input').setValue('1')
+
+      expect(wrapper.findAll('tbody tr.selected')).toHaveLength(1)
+      expect(updateTask.mock.calls.map(([, { taskId }]) => taskId)).toEqual([
+        'task-1'
+      ])
+
+      wrapper.unmount()
+    })
+  })
+
+  // Status changes set the real dates: the expert mode of the instance lets
+  // the studio managers set them too.
+  describe('real dates', () => {
+    const datedTask = {
+      ...task,
+      real_start_date: '2026-11-02T09:30:00',
+      end_date: '2026-11-10T17:00:00',
+      done_date: null
+    }
+    const realDateCells = ['real-start-date', 'real-end-date', 'done-date']
+    const taskStatuses = [
+      { id: 'task-status-1', is_done: true },
+      { id: 'status-wip' },
+      { id: 'status-feedback', is_feedback_request: true }
+    ]
+
+    const mountDatedList = ({
+      canEditRealDates = true,
+      tasks = [datedTask],
+      updateTask = vi.fn()
+    } = {}) =>
+      mountList(undefined, {
+        getters: {
+          canEditRealDates: () => canEditRealDates,
+          isCurrentUserProductionManager: () => true,
+          taskMap: () => new Map(tasks.map(entry => [entry.id, entry])),
+          taskStatusMap: () =>
+            new Map(taskStatuses.map(status => [status.id, status]))
+        },
+        actions: { updateTask },
+        props: { disabledDates: {}, tasks }
+      })
+    const dateField = (wrapper, cell) =>
+      wrapper.find(`tbody td.${cell}`).findComponent(DateField)
+    const payloads = updateTask =>
+      updateTask.mock.calls.map(([, payload]) => payload)
+
+    test('shows them as text on a row not selected', () => {
+      const wrapper = mountDatedList()
+
+      realDateCells.forEach(cell => {
+        expect(dateField(wrapper, cell).exists()).toBe(false)
+      })
+      expect(wrapper.find('tbody td.real-start-date').text()).toBe('2026-11-02')
+      expect(wrapper.find('tbody td.real-end-date').text()).toBe('2026-11-10')
+      expect(wrapper.find('tbody td.done-date').text()).toBe('')
+
+      wrapper.unmount()
+    })
+
+    test('gives a date field per real date of a selected row', async () => {
+      const wrapper = mountDatedList()
+      await wrapper.find('tbody td.name').trigger('click')
+
+      expect(dateField(wrapper, 'real-start-date').props('modelValue')).toEqual(
+        new Date(2026, 10, 2)
+      )
+      expect(dateField(wrapper, 'real-end-date').props('modelValue')).toEqual(
+        new Date(2026, 10, 10)
+      )
+      expect(dateField(wrapper, 'done-date').props('modelValue')).toBe(null)
+
+      wrapper.unmount()
+    })
+
+    // A selection can hold a thousand rows: their calendars would take
+    // seconds to load at once.
+    test('makes the date fields of a selected row lazy', async () => {
+      const wrapper = mountDatedList()
+      await wrapper.find('tbody td.name').trigger('click')
+
+      const cells = ['start-date', 'due-date', ...realDateCells]
+      expect(cells.map(cell => dateField(wrapper, cell).props('lazy'))).toEqual(
+        cells.map(() => true)
+      )
+
+      wrapper.unmount()
+    })
+
+    // As the import of Zou: a mistyped year would spread the task over
+    // decades of quota days.
+    test('offers the days from 2000 to 2100 only', async () => {
+      const wrapper = mountDatedList({
+        tasks: [{ ...datedTask, real_start_date: null, end_date: null }]
+      })
+      await wrapper.find('tbody td.name').trigger('click')
+
+      realDateCells.forEach(cell => {
+        expect(dateField(wrapper, cell).props('minDate')).toEqual(
+          new Date(2000, 0, 1)
+        )
+        expect(dateField(wrapper, cell).props('maxDate')).toEqual(
+          new Date(2100, 11, 31)
+        )
+      })
+
+      wrapper.unmount()
+    })
+
+    // As the import of Zou: the WIP date comes first, then the Feedback
+    // date, then the Approval date.
+    test('bounds each date field by the other real dates', async () => {
+      const wrapper = mountDatedList()
+      await wrapper.find('tbody td.name').trigger('click')
+
+      const bounds = cell => [
+        dateField(wrapper, cell).props('minDate'),
+        dateField(wrapper, cell).props('maxDate')
+      ]
+      expect(bounds('real-start-date')).toEqual([
+        new Date(2000, 0, 1),
+        new Date(2026, 10, 10)
+      ])
+      expect(bounds('real-end-date')).toEqual([
+        new Date(2026, 10, 2),
+        new Date(2100, 11, 31)
+      ])
+      expect(bounds('done-date')).toEqual([
+        new Date(2026, 10, 10),
+        new Date(2100, 11, 31)
+      ])
+
+      wrapper.unmount()
+    })
+
+    // As the import of Zou: a Feedback date needs a feedback or done status,
+    // an Approval date a done status.
+    test.each([
+      ['status-wip', ['real-start-date']],
+      ['status-feedback', ['real-start-date', 'real-end-date']],
+      ['task-status-1', realDateCells]
+    ])(
+      'gives a task of status %s the date fields it allows',
+      async (statusId, editable) => {
+        const wrapper = mountDatedList({
+          tasks: [{ ...datedTask, task_status_id: statusId }]
+        })
+        await wrapper.find('tbody td.name').trigger('click')
+
+        expect(
+          realDateCells.filter(cell => dateField(wrapper, cell).exists())
+        ).toEqual(editable)
+
+        wrapper.unmount()
+      }
+    )
+
+    test('skips the selected tasks whose status or dates refuse the day', async () => {
+      const wip = {
+        ...datedTask,
+        id: 'task-2',
+        entity: { id: 'asset-2' },
+        task_status_id: 'status-wip',
+        end_date: null
+      }
+      const updateTask = vi.fn()
+      const wrapper = mountDatedList({ tasks: [datedTask, wip], updateTask })
+      const names = wrapper.findAll('tbody td.name')
+      await names[0].trigger('click')
+      await names[1].trigger('click', { ctrlKey: true })
+
+      dateField(wrapper, 'done-date').vm.$emit(
+        'update:model-value',
+        new Date(2026, 10, 12)
+      )
+      // after the Feedback date of task-1, which task-2 has not
+      dateField(wrapper, 'real-start-date').vm.$emit(
+        'update:model-value',
+        new Date(2026, 10, 20)
+      )
+
+      expect(payloads(updateTask)).toEqual([
+        { taskId: 'task-1', data: { done_date: '2026-11-12T10:00:00' } },
+        { taskId: 'task-2', data: { real_start_date: '2026-11-20T10:00:00' } }
+      ])
+
+      wrapper.unmount()
+    })
+
+    test('keeps them as text for a user who cannot edit them', async () => {
+      const wrapper = mountDatedList({ canEditRealDates: false })
+      await wrapper.find('tbody td.name').trigger('click')
+
+      realDateCells.forEach(cell => {
+        expect(dateField(wrapper, cell).exists()).toBe(false)
+      })
+      expect(wrapper.find('tbody td.real-start-date').text()).toBe('2026-11-02')
+      // the planned dates stay editable
+      expect(dateField(wrapper, 'start-date').exists()).toBe(true)
+
+      wrapper.unmount()
+    })
+
+    // Zou counts a real date on the calendar day of each user: 10:00 UTC is
+    // the same day from UTC-10 to UTC+13, midnight the day before west of
+    // UTC.
+    test('saves each real date at 10:00 UTC on every selected task', async () => {
+      const other = {
+        ...datedTask,
+        id: 'task-2',
+        entity: { id: 'asset-2' },
+        real_start_date: null
+      }
+      const updateTask = vi.fn()
+      const wrapper = mountDatedList({ tasks: [datedTask, other], updateTask })
+      const names = wrapper.findAll('tbody td.name')
+      await names[0].trigger('click')
+      await names[1].trigger('click', { ctrlKey: true })
+
+      dateField(wrapper, 'real-start-date').vm.$emit(
+        'update:model-value',
+        new Date(2026, 10, 3)
+      )
+      dateField(wrapper, 'real-end-date').vm.$emit('update:model-value', null)
+      dateField(wrapper, 'done-date').vm.$emit(
+        'update:model-value',
+        new Date(2026, 10, 12)
+      )
+
+      expect(payloads(updateTask)).toEqual([
+        { taskId: 'task-1', data: { real_start_date: '2026-11-03T10:00:00' } },
+        { taskId: 'task-2', data: { real_start_date: '2026-11-03T10:00:00' } },
+        { taskId: 'task-1', data: { end_date: null } },
+        { taskId: 'task-2', data: { end_date: null } },
+        { taskId: 'task-1', data: { done_date: '2026-11-12T10:00:00' } },
+        { taskId: 'task-2', data: { done_date: '2026-11-12T10:00:00' } }
+      ])
+
+      wrapper.unmount()
+    })
+
+    test('skips a task whose real date stays the same', async () => {
+      const updateTask = vi.fn()
+      const wrapper = mountDatedList({ updateTask })
+      await wrapper.find('tbody td.name').trigger('click')
+
+      dateField(wrapper, 'real-start-date').vm.$emit(
+        'update:model-value',
+        new Date(2026, 10, 2)
+      )
+      dateField(wrapper, 'done-date').vm.$emit('update:model-value', null)
+
+      expect(updateTask).not.toHaveBeenCalled()
 
       wrapper.unmount()
     })

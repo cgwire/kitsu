@@ -8,7 +8,6 @@ vi.mock('@/store/api/client', () => ({
     pdel: vi.fn(),
     pget: vi.fn(),
     ppost: vi.fn(),
-    ppostImport: vi.fn(),
     pput: vi.fn()
   }
 }))
@@ -34,7 +33,6 @@ describe('store/api endpoints', () => {
     client.pdel.mockClear()
     client.pget.mockClear()
     client.ppost.mockClear()
-    client.ppostImport.mockClear()
     client.pput.mockClear()
   })
 
@@ -43,6 +41,24 @@ describe('store/api endpoints', () => {
       peopleApi.getUserTimeSpentsByPeriod('2026-10-01', '2026-10-31')
       expect(client.pget).toHaveBeenCalledWith(
         '/api/data/user/time-spents?start_date=2026-10-01&end_date=2026-10-31'
+      )
+    })
+  })
+
+  describe('saved searches', () => {
+    test('sends the position of a search alone', () => {
+      peopleApi.updateFilter({ id: 'search-1', position: 2 })
+      expect(client.pput).toHaveBeenCalledWith(
+        '/api/data/user/filters/search-1',
+        { position: 2 }
+      )
+    })
+
+    test('sends the position of a group alone', () => {
+      peopleApi.updateFilterGroup({ id: 'group-1', position: 0 })
+      expect(client.pput).toHaveBeenCalledWith(
+        '/api/data/user/filter-groups/group-1',
+        { position: 0 }
       )
     })
   })
@@ -75,8 +91,6 @@ describe('store/api endpoints', () => {
     })
   })
 
-  // Zou answers an import only once every row is processed: the imports
-  // must not go through the 60s response timeout of regular requests.
   describe('imports', () => {
     const production = { id: 'p1' }
     const formData = { file: 'import.csv' }
@@ -96,6 +110,16 @@ describe('store/api endpoints', () => {
         'edits CSV',
         () => editsApi.postCsv(production, formData, true),
         '/api/import/csv/projects/p1/edits?update=true'
+      ],
+      [
+        'sequences CSV',
+        () => shotsApi.postSequencesCsv(production, formData, true),
+        '/api/import/csv/projects/p1/sequences?update=true'
+      ],
+      [
+        'episodes CSV',
+        () => shotsApi.postEpisodesCsv(production, formData, false),
+        '/api/import/csv/projects/p1/episodes'
       ],
       [
         'people CSV',
@@ -129,21 +153,19 @@ describe('store/api endpoints', () => {
           ),
         '/api/import/csv/projects/p1/task-types/t1/estimations'
       ]
-    ])('%s posts through ppostImport', (label, post, path) => {
+    ])('%s posts the file to its route', (label, post, path) => {
       post()
 
-      expect(client.ppostImport).toHaveBeenCalledWith(path, formData)
-      expect(client.ppost).not.toHaveBeenCalled()
+      expect(client.ppost).toHaveBeenCalledWith(path, formData)
     })
 
-    test('the OTIO import posts through ppostImport', () => {
+    test('the OTIO import posts the file to its route', () => {
       shotsApi.postEdl(production, 'cut.otio', 'naming', true, { id: 'e1' })
 
-      expect(client.ppostImport).toHaveBeenCalledWith(
+      expect(client.ppost).toHaveBeenCalledWith(
         '/api/import/otio/projects/p1/episodes/e1',
         expect.any(FormData)
       )
-      expect(client.ppost).not.toHaveBeenCalled()
     })
   })
 
@@ -209,6 +231,56 @@ describe('store/api endpoints', () => {
     })
   })
 
+  // Zou asks for the current password to change one's own email, and for a
+  // factor already enabled to add a 2FA method.
+  describe('people credentials', () => {
+    test('updatePerson sends them next to the profile', () => {
+      peopleApi.updatePerson(
+        { id: 'person-1', email: 'new@example.com' },
+        { current_password: 'secret', totp: '123456' }
+      )
+
+      expect(client.pput).toHaveBeenCalledWith(
+        '/api/data/persons/person-1',
+        expect.objectContaining({
+          email: 'new@example.com',
+          current_password: 'secret',
+          totp: '123456'
+        })
+      )
+    })
+
+    test.each([
+      {
+        name: 'enableTOTP',
+        args: ['111111'],
+        path: '/api/auth/totp',
+        body: { totp: '111111' }
+      },
+      {
+        name: 'enableEmailOTP',
+        args: ['222222'],
+        path: '/api/auth/email-otp',
+        body: { email_otp: '222222' }
+      },
+      {
+        name: 'registerFIDO',
+        args: [{ id: 'key' }, 'Yubikey'],
+        path: '/api/auth/fido',
+        body: { registration_response: { id: 'key' }, device_name: 'Yubikey' }
+      }
+    ])('$name sends the code of an enabled factor', ({ name, args, path, body }) => {
+      client.ppost.mockResolvedValueOnce({})
+
+      peopleApi[name](...args, { recovery_code: 'abcd' })
+
+      expect(client.ppost).toHaveBeenCalledWith(path, {
+        ...body,
+        recovery_code: 'abcd'
+      })
+    })
+  })
+
   // The end field of the day-off form can be cleared: the day off then ends
   // on its start day
   describe('people day offs', () => {
@@ -244,6 +316,21 @@ describe('store/api endpoints', () => {
         totp: '123456',
         device_name: 'Yubikey'
       })
+    })
+  })
+
+  // A query string reads "+" as a space: Zou looked up another address, so
+  // the email code never came and the FIDO challenge was refused.
+  describe('people 2FA requests by email', () => {
+    test.each([
+      ['sendEmailOTP', '/api/auth/email-otp'],
+      ['getFIDOChallenge', '/api/auth/fido']
+    ])('%s keeps the plus sign of the email', (name, path) => {
+      peopleApi[name]('ada+kitsu@example.com')
+
+      expect(client.pget).toHaveBeenCalledWith(
+        `${path}?email=ada%2Bkitsu%40example.com`
+      )
     })
   })
 
@@ -474,6 +561,29 @@ describe('store/api endpoints', () => {
       { entity_id: 'shot-1', preview_file_id: 'preview-1' },
       { entity_id: 'shot-2', preview_file_id: null }
     ])
+  })
+
+  // A generated playlist is a read that Zou may build for minutes: ppost
+  // gives it the 10 minutes of a write, where a read gives up after 60 s.
+  test.each([
+    [
+      'from tasks',
+      () => playlistsApi.loadTempPlaylist({ id: 'p1' }, ['task-1'], false),
+      { task_ids: ['task-1'] }
+    ],
+    [
+      'from entities',
+      () =>
+        playlistsApi.loadTempPlaylistFromEntities({ id: 'p1' }, ['shot-1'], false),
+      { entity_ids: ['shot-1'] }
+    ]
+  ])('waits for a playlist generated %s as long as for a write', (label, load, data) => {
+    load()
+
+    expect(client.ppost).toHaveBeenCalledWith(
+      '/api/data/projects/p1/playlists/temp',
+      data
+    )
   })
 
   // The list route of Zou filters on a JSON list of ids.

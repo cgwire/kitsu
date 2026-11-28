@@ -102,10 +102,7 @@ export const showHeaderMenuAt = (
  * Left offset of each sticky column: the full width of the columns before
  * it, from the template refs of the headers.
  */
-export const getStickyOffsets = (
-  refs,
-  { showInfos, metadataCount, validationCount }
-) => {
+export const getStickyOffsets = (refs, { metadataCount, validationCount }) => {
   const nameWidth = refs['th-name'] ? getWidth(refs['th-name']) : 0
   let offset = nameWidth
   if (refs['th-episode']) offset += getWidth(refs['th-episode'])
@@ -117,7 +114,7 @@ export const getStickyOffsets = (
       offset += getWidth(refs[key][0].$el)
     })
   }
-  if (showInfos) place('editor', metadataCount)
+  place('editor', metadataCount)
   place('validation', validationCount)
   return { nameWidth, offsets }
 }
@@ -166,7 +163,7 @@ export const getNextEditableCell = (cell, key) => {
  * - emit: the list emit
  * - entities: ref of the displayed entities, grouped for assets and shots
  * - isEntityShown: whether the display settings show an entity of the store
- *   result, which Select column goes through
+ *   result, which Select column and unselectTask go through
  * - isCellSelectable: whether the cell of an entity in a task type column
  *   can be selected, which Select column goes through too
  * - filledColumns: ref of the columns holding at least one task
@@ -403,7 +400,6 @@ export const useEntityList = ({
     if (props.isLoading) return
     nextTick(() => {
       const sticky = getStickyOffsets(instance.refs, {
-        showInfos: props.displaySettings.showInfos,
         metadataCount: stickedVisibleMetadataDescriptors.value.length,
         validationCount: stickedDisplayedValidationColumns.value.length
       })
@@ -597,6 +593,15 @@ export const useEntityList = ({
 
   const getValidationCell = (x, y) => getRef(`validation-${x}-${y}`)?.[0]
 
+  // Each cell reads its own key of the grid: read from the template of the
+  // list, the grid rendered every row at each click.
+  provide('isCellSelected', (x, y, sticked) => {
+    const columnOffset = sticked
+      ? 0
+      : stickedDisplayedValidationColumns.value.length
+    return selectionGrid.value.has(`${x}-${y + columnOffset}`)
+  })
+
   // The last click stays on its entity, whichever row a new one moved it to.
   const getLastSelection = () => {
     if (!lastSelection) return null
@@ -615,6 +620,19 @@ export const useEntityList = ({
       nonStickedDisplayedValidationColumns.value.indexOf(taskTypeId)
     if (nonStickedIndex === -1) return -1
     return nonStickedIndex + stickedDisplayedValidationColumns.value.length
+  }
+
+  // Rows of the list, the rows not loaded yet included, which Select column
+  // numbers in the grid.
+  const getColumnRows = () =>
+    ENTITY_STORES[type].cache.result.filter(entity => isEntityShown(entity))
+
+  // Row of an entity in the selection grid, -1 when it is not displayed: a
+  // row not loaded yet keeps the number Select column gave it.
+  const getRowIndexInGrid = entityId => {
+    const x = entities.value.flat().findIndex(({ id }) => id === entityId)
+    if (x > -1) return x
+    return getColumnRows().findIndex(({ id }) => id === entityId)
   }
 
   /*
@@ -677,20 +695,10 @@ export const useEntityList = ({
     if (validationInfo.isShiftKey) {
       const anchor = getLastSelection()
       if (anchor) {
-        let startX = anchor.x
-        let endX = validationInfo.x
-        let startY = anchor.y
-        if (!sticked) startY += columnOffset
-        let endY = validationInfo.y
-        if (validationInfo.x < anchor.x) {
-          startX = validationInfo.x
-          endX = anchor.x
-        }
-        if (validationInfo.y < anchor.y) {
-          startY = validationInfo.y
-          endY = anchor.y
-          if (!sticked) endY += columnOffset
-        }
+        const startX = Math.min(anchor.x, validationInfo.x)
+        const endX = Math.max(anchor.x, validationInfo.x)
+        const startY = Math.min(anchor.y, validationInfo.y)
+        const endY = Math.max(anchor.y, validationInfo.y)
 
         for (let i = startX; i <= endX; i++) {
           for (let j = startY; j <= endY; j++) {
@@ -702,9 +710,7 @@ export const useEntityList = ({
                 column: validationCell.column,
                 task: validationCell.task,
                 x: validationCell.rowX,
-                y: sticked
-                  ? validationCell.columnY
-                  : validationCell.columnY + columnOffset
+                y: j
               })
             }
           }
@@ -722,8 +728,9 @@ export const useEntityList = ({
     updateTaskInQuery()
 
     if (!validationInfo.isShiftKey && validationInfo.isUserClick) {
-      const x = validationInfo.x
-      const y = sticked ? validationInfo.y : validationInfo.y - columnOffset
+      // Kept in grid columns, the stuck ones first: a range may end in the
+      // other group.
+      const { x, y } = validationInfo
       lastSelection = { x, y, entityId: validationInfo.entity?.id }
       const validationCell = getValidationCell(x, y)
       nextTick(() => {
@@ -749,19 +756,29 @@ export const useEntityList = ({
     updateTaskInQuery()
   }
 
+  const unselectTask = task => {
+    const x = getRowIndexInGrid(task.entity_id)
+    const y = getColumnIndexInGrid(task.task_type_id)
+    if (x > -1 && y > -1) {
+      store.commit('REMOVE_SELECTED_TASK', { task, x, y })
+    }
+  }
+
   const onSelectColumn = () => {
     const taskTypeId = lastHeaderMenuDisplayed.value
     const y = getColumnIndexInGrid(taskTypeId)
-    // The rows are numbered before the grayed cells leave: the next rows
-    // keep their place in the grid.
-    const selection = ENTITY_STORES[type].cache.result
-      .filter(entity => !entity.canceled && isEntityShown(entity))
+    // The rows are numbered before the canceled rows and the grayed cells
+    // leave: the next rows keep their place in the grid.
+    const selection = getColumnRows()
       .map((entity, x) => ({ entity, x }))
-      .filter(({ entity }) => isCellSelectable(entity, taskTypeId))
+      .filter(
+        ({ entity }) => !entity.canceled && isCellSelectable(entity, taskTypeId)
+      )
       .map(({ entity, x }) => ({
         entity,
         column: taskTypeMap.value.get(taskTypeId),
-        task: taskMap.value.get(entity.validations.get(taskTypeId)),
+        // An episode or a sequence received live comes without its tasks.
+        task: taskMap.value.get(entity.validations?.get(taskTypeId)),
         x,
         y
       }))
@@ -965,7 +982,7 @@ export const useEntityList = ({
   watch(stickedColumns, updateOffsets)
   watch(() => props.isLoading, updateOffsets)
   watch(() => props.displaySettings.bigThumbnails, updateOffsets)
-  // The infos add or remove sticky columns (metadata, TV show episodes).
+  // The infos add or remove the sticky episode column of the assets.
   watch(() => props.displaySettings.showInfos, updateOffsets)
   watch(() => props.validationColumns, initHiddenColumns, { deep: true })
 
@@ -1049,6 +1066,7 @@ export const useEntityList = ({
     startBrowsing,
     stickColumnClicked,
     toggleColumnSelector,
+    unselectTask,
     updateOffsets
   }
 }

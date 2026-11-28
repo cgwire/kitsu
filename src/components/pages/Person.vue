@@ -7,12 +7,7 @@
       <div class="person page task-page" v-if="person">
         <div class="flexrow page-header">
           <div class="flexrow-item">
-            <people-avatar
-              :person="person"
-              :size="80"
-              :font-size="30"
-              :is-text="false"
-            />
+            <people-avatar :person="person" :size="80" :font-size="30" />
           </div>
           <div class="flexrow-item entity-title">
             {{ person.name }}
@@ -130,7 +125,6 @@
             :empty-text="$t('people.no_task_assigned')"
             :is-loading="isTasksLoading"
             :is-error="isTasksLoadingError"
-            :selection-grid="personTaskSelectionGrid"
             :tasks="sortedTasks"
             @scroll="setPersonTasksScrollPosition"
             v-if="isActiveTab('todos')"
@@ -143,7 +137,6 @@
             :empty-text="$t('people.no_task_assigned')"
             :is-loading="isDoneTasksLoading"
             :is-error="isDoneTasksLoadingError"
-            :selection-grid="personTaskSelectionGrid"
             :tasks="sortedDoneTasks"
             v-else-if="isActiveTab('done')"
           />
@@ -202,8 +195,8 @@
             :person-id="person?.id"
             :tasks="loggablePersonTasks"
             :done-tasks="loggableDoneTasks"
-            :is-loading="isTasksLoading"
-            :is-error="isTasksLoadingError"
+            :is-loading="isTasksLoading || isTimeSpentsLoading"
+            :is-error="isTasksLoadingError || isTimeSpentsLoadingError"
             :days-off="daysOff"
             v-model:day-off-error="dayOffError"
             :time-spent-map="personTimeSpentMap"
@@ -220,6 +213,11 @@
             class="todos-panel schedule-panel"
             v-else-if="isActiveTab('schedule')"
           >
+            <error-text
+              class="has-text-centered"
+              :text="scheduleSaveErrorText"
+              v-if="scheduleSaveErrorText"
+            />
             <schedule
               ref="schedule-widget"
               :days-off="daysOff"
@@ -268,6 +266,7 @@
       />
       <people-timesheet-info
         :with-person="false"
+        :with-days-off="productivityWithDaysOff"
         :close-route="productivityCloseRoute"
         :day-offs="productivityDaysOff"
         :is-loading="isProductivityInfoLoading"
@@ -292,7 +291,9 @@ import {
   onBeforeUnmount,
   onMounted,
   onUnmounted,
+  reactive,
   ref,
+  toRaw,
   useTemplateRef,
   watch
 } from 'vue'
@@ -302,9 +303,12 @@ import { useStore } from 'vuex'
 
 import { useBoardStatuses } from '@/composables/board'
 import { useProductivity } from '@/composables/productivity'
+import { getBarOrigin, useScheduleSave } from '@/composables/scheduleSave'
 import { useTaskFilters } from '@/composables/taskFilters'
 import colors from '@/lib/colors'
+import { logRequestFailure } from '@/lib/errors'
 import preferences from '@/lib/preferences'
+import { getZoomOptions } from '@/lib/productionSchedule'
 import {
   addBusinessDays,
   getFirstStartDate,
@@ -325,6 +329,7 @@ import ComboboxNumber from '@/components/widgets/ComboboxNumber.vue'
 import ComboboxProduction from '@/components/widgets/ComboboxProduction.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
+import ErrorText from '@/components/widgets/ErrorText.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import ProductivityChart from '@/components/widgets/ProductivityChart.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
@@ -338,6 +343,7 @@ const route = useRoute()
 const router = useRouter()
 const store = useStore()
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
+const { saveBar, scheduleSaveErrorText } = useScheduleSave(bar => bar.name)
 
 // State
 // --------------------------------------------------------------------------
@@ -346,6 +352,7 @@ const activeTab = ref('todos')
 const calendarTimeSpents = ref([])
 const daysOff = ref([])
 const dayOffError = ref(false)
+const failedTimeSpentKey = ref(null)
 const init = ref(false)
 const isDoneTasksLoading = ref(false)
 const isDoneTasksLoadingError = ref(false)
@@ -368,9 +375,6 @@ const scheduleWidgetRef = useTemplateRef('schedule-widget')
 
 // Computed
 // --------------------------------------------------------------------------
-const currentUserRoleForProduction = computed(
-  () => store.getters.currentUserRoleForProduction
-)
 const displayedPersonTasks = computed(() => store.getters.displayedPersonTasks)
 const displayedPersonDoneTasks = computed(
   () => store.getters.displayedPersonDoneTasks
@@ -389,9 +393,7 @@ const personMap = computed(() => store.getters.personMap)
 const personTaskSearchQueries = computed(
   () => store.getters.personTaskSearchQueries
 )
-const personTaskSelectionGrid = computed(
-  () => store.getters.personTaskSelectionGrid
-)
+const personTimeSpentKey = computed(() => store.getters.personTimeSpentKey)
 const personTimeSpentMap = computed(() => store.getters.personTimeSpentMap)
 const personTimeSpentTotal = computed(() => store.getters.personTimeSpentTotal)
 const productionMap = computed(() => store.getters.productionMap)
@@ -418,12 +420,7 @@ const {
   defaultSort: 'entity_name'
 })
 
-const zoomOptions = computed(() => [
-  { label: t('main.week'), value: 0 },
-  { label: '1', value: 1 },
-  { label: '2', value: 2 },
-  { label: '3', value: 3 }
-])
+const zoomOptions = computed(() => getZoomOptions(t, [0, 1, 2, 3]))
 
 const isCurrentUserAllowed = computed(
   () =>
@@ -445,23 +442,28 @@ const canSeeProductivity = computed(
     user.value.id === route.params.person_id
 )
 
-// Zou only shows the days off of someone else to the managers and
-// supervisors of their productions
-const canReadDaysOff = computed(
-  () =>
-    isCurrentUserAdmin.value ||
-    user.value.id === route.params.person_id ||
-    openProductions.value.some(
-      production =>
-        production.team.includes(route.params.person_id) &&
-        ['manager', 'supervisor'].includes(
-          currentUserRoleForProduction.value(production.id)
-        )
-    )
+const canReadDaysOff = computed(() =>
+  store.getters.canReadDaysOff(route.params.person_id)
 )
 
 const isTimelogShown = computed(
   () => isActiveTab('timesheets') && canSeeTimelog.value
+)
+
+// The store holds the time spents of the person and day read last, which can
+// be a day or a person left since
+const shownTimeSpentKey = computed(
+  () => `${person.value?.id}/${selectedDate.value}`
+)
+
+const isTimeSpentsLoading = computed(
+  () => personTimeSpentKey.value !== shownTimeSpentKey.value
+)
+
+const isTimeSpentsLoadingError = computed(
+  () =>
+    isTimeSpentsLoading.value &&
+    failedTimeSpentKey.value === shownTimeSpentKey.value
 )
 
 const sortedTasks = computed(() =>
@@ -494,11 +496,23 @@ const tasksEndDate = computed(() =>
     : moment().add(15, 'days')
 )
 
+// read raw: a drag changes the dates of the rows, and the range would
+// slide the timeline under the mouse
 const scheduleTasks = computed(() =>
-  scheduleItems.value.flatMap(item => item.children)
+  toRaw(scheduleItems.value).flatMap(item => item.children)
 )
 
-const scheduleItems = computed(() => {
+// a task reloads on each task:update event, and the bar a drag moves has to
+// stay in the rows until the drop
+const scheduleItems = computed(previous =>
+  previous && scheduleWidgetRef.value?.isEditingDates
+    ? previous
+    : storeScheduleItems.value
+)
+
+// apart from scheduleItems: built there, after its read of the flag, the rows
+// would be rebuilt at each release, a plain click included
+const storeScheduleItems = computed(() => {
   const rootMap = new Map()
   sortedAllTasks.value.forEach(task => {
     if (!rootMap.get(task.project_id)) {
@@ -529,7 +543,8 @@ const scheduleItems = computed(() => {
       daysOff: daysOff.value
     })
   })
-  return rootElements
+  // reactive, so that a bar follows the mouse while the widget drags it
+  return reactive(rootElements)
 })
 
 const productionList = computed(() => [
@@ -581,6 +596,7 @@ const {
   productivityQuotaShots,
   productivityTasks,
   productivityTimeSpents,
+  productivityWithDaysOff,
   productivityYear
 } = useProductivity({
   personId: computed(() => person.value?.id),
@@ -594,6 +610,7 @@ const {
       !person.value?.is_bot &&
       isCurrentUserAllowed.value
   ),
+  canReadDaysOff,
   sideColumn: useTemplateRef('productivity-side-column'),
   loadTimeSpents: ({ startDate, endDate }) =>
     store.dispatch('loadPersonTimeSpentsByPeriod', {
@@ -751,7 +768,9 @@ const canEditTaskDates = taskType => {
   )
 }
 
-const saveTaskScheduleItem = item => {
+// A bar whose save Zou refuses goes back where the widget found it.
+const saveTaskScheduleItem = async item => {
+  const origin = getBarOrigin(item)
   if (item.estimation) {
     item.endDate = addBusinessDays(
       item.startDate,
@@ -762,17 +781,26 @@ const saveTaskScheduleItem = item => {
   item.man_days = item.estimation || 0
 
   if (item.startDate && item.endDate) {
-    store
-      .dispatch('updateTask', {
-        taskId: item.id,
-        data: {
-          estimation: item.estimation,
-          start_date: item.startDate.format('YYYY-MM-DD'),
-          due_date: item.endDate.format('YYYY-MM-DD')
-        }
-      })
-      .catch(console.error)
+    await saveBar(
+      item,
+      () =>
+        store.dispatch('updateTask', {
+          taskId: item.id,
+          data: {
+            estimation: item.estimation,
+            start_date: item.startDate.format('YYYY-MM-DD'),
+            due_date: item.endDate.format('YYYY-MM-DD')
+          }
+        }),
+      { origin, onPutBack: redrawBar }
+    )
   }
+}
+
+// a bar put back, and the man-days of its row
+const redrawBar = bar => {
+  scheduleWidgetRef.value?.refreshItemPositions(bar.parentElement ?? bar)
+  scheduleWidgetRef.value?.refreshManDays(bar.parentElement)
 }
 
 const loadPerson = async personId => {
@@ -829,12 +857,22 @@ const loadDaysOff = async () => {
 }
 
 const loadTimeSpents = async () => {
-  isTasksLoading.value = true
-  await store.dispatch('loadPersonTimeSpents', {
-    personId: person.value.id,
-    date: selectedDate.value
-  })
-  isTasksLoading.value = false
+  const personId = person.value.id
+  const date = selectedDate.value
+  const key = `${personId}/${date}`
+  if (failedTimeSpentKey.value === key) {
+    failedTimeSpentKey.value = null
+  }
+  try {
+    await store.dispatch('loadPersonTimeSpents', { personId, date })
+  } catch (err) {
+    // a failed read for a day or person left since says nothing of the one
+    // shown
+    if (shownTimeSpentKey.value === key) {
+      failedTimeSpentKey.value = key
+    }
+    logRequestFailure(err)
+  }
 }
 
 const resizeHeaders = () => {
@@ -1146,6 +1184,10 @@ useHead({ title: computed(() => `${person.value?.name || '...'} - Kitsu`) })
 
 // The schedule positions its grid absolutely: it takes the panel height
 .schedule-panel {
+  // the schedule hides the grid scrolling under its total and its month
+  // names with the page background, which the panel replaces here
+  --background: var(--background-panel-raised);
+
   display: flex;
   flex: 1;
   flex-direction: column;

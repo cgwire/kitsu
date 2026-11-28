@@ -5,9 +5,11 @@ import { flushPromises } from '@vue/test-utils'
 import EpisodeList from '@/components/lists/EpisodeList.vue'
 
 import {
+  columnCounts,
   descriptor,
   filledColumns,
   mountEntityList,
+  mountEntityListInPage,
   production,
   stickColumns,
   stickyLeft,
@@ -128,6 +130,31 @@ describe('lists/EpisodeList sticky columns', () => {
     wrapper.unmount()
   })
 
+  test('keeps the sticky metadata columns while the infos are hidden', async () => {
+    const wrapper = await mountEntityList(EpisodeList, {
+      getters: {
+        currentProduction: production,
+        displayedEpisodesLength: 1,
+        episodeFilledColumns: filledColumns,
+        episodeMetadataDescriptors: [descriptor]
+      },
+      props: {
+        displaySettings: { showInfos: false },
+        displayedEpisodes: [{ id: 'episode-1', name: 'E01', data: {} }]
+      }
+    })
+
+    const cells = wrapper.findAll('tbody td.metadata-descriptor')
+    expect(cells).toHaveLength(1)
+    const { header, row } = columnCounts(wrapper)
+    expect(row).toBe(header)
+    expect(cells[0].element.style.left).toBe('200px')
+    expect(stickyLeft(wrapper, 'metadata-header-stub')).toBe('200px')
+    expect(stickyLeft(wrapper, 'validation-header-stub')).toBe('320px')
+
+    wrapper.unmount()
+  })
+
   // The episodes page is no longer loading when the task types arrive.
   test('places the sticky task types once their columns arrive', async () => {
     const wrapper = await mountList({ validationColumns: [] })
@@ -136,6 +163,35 @@ describe('lists/EpisodeList sticky columns', () => {
     await flushPromises()
 
     expect(stickyLeft(wrapper, 'validation-header-stub')).toBe('320px')
+
+    wrapper.unmount()
+  })
+})
+
+describe('lists/EpisodeList task panel', () => {
+  test('unselects the cell of a task the task panel removes', async () => {
+    const wrapper = await mountEntityListInPage(EpisodeList, {
+      getters: {
+        currentProduction: production,
+        displayedEpisodesLength: 2,
+        episodeFilledColumns: filledColumns
+      },
+      props: {
+        displayedEpisodes: ['episode-1', 'episode-2'].map(id => ({ id, name: id, data: {} }))
+      }
+    })
+    const task = {
+      id: 'task-episode-2',
+      entity_id: 'episode-2',
+      task_type_id: taskTypeId
+    }
+
+    wrapper.vm.$refs.list.unselectTask(task)
+
+    expect(wrapper.vm.$store.commit).toHaveBeenCalledWith(
+      'REMOVE_SELECTED_TASK',
+      { task, x: 1, y: 0 }
+    )
 
     wrapper.unmount()
   })

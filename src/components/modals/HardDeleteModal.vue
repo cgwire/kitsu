@@ -23,6 +23,7 @@
           <div class="filler"></div>
           <combobox
             class="flexrow-item"
+            :aria-label="$t('main.entities')"
             :options="selectionOptions"
             :with-margin="false"
             v-model="selectionOnly"
@@ -42,7 +43,7 @@
             @keydown.enter.prevent="confirm"
             @keydown.space.prevent="confirm"
           >
-            {{ $t('main.confirmation') }}
+            {{ $t('main.delete') }}
           </a>
           <button @click="$emit('cancel')" class="button is-link">
             {{ $t('main.cancel') }}

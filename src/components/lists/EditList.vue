@@ -50,6 +50,7 @@
                 </span>
                 <button-simple
                   class="is-small flexrow-item"
+                  :title="$t('productions.metadata.title')"
                   icon="plus"
                   :text="''"
                   @click="onAddMetadataClicked"
@@ -65,21 +66,19 @@
               {{ $t('shots.fields.resolution') }}
             </th>
 
-            <template v-if="displaySettings.showInfos">
-              <metadata-header
-                :ref="`editor-${j}`"
-                :key="descriptor.id"
-                :descriptor="descriptor"
-                :left="
-                  offsets['editor-' + j] ? `${offsets['editor-' + j]}px` : '0'
-                "
-                is-stick
-                @show-metadata-header-menu="
-                  event => showMetadataHeaderMenu(descriptor.id, event)
-                "
-                v-for="(descriptor, j) in stickedVisibleMetadataDescriptors"
-              />
-            </template>
+            <metadata-header
+              :ref="`editor-${j}`"
+              :key="descriptor.id"
+              :descriptor="descriptor"
+              :left="
+                offsets['editor-' + j] ? `${offsets['editor-' + j]}px` : '0'
+              "
+              is-stick
+              @show-metadata-header-menu="
+                event => showMetadataHeaderMenu(descriptor.id, event)
+              "
+              v-for="(descriptor, j) in stickedVisibleMetadataDescriptors"
+            />
             <template v-if="!isLoading">
               <validation-header
                 :ref="`validation-${columnIndexInGrid}`"
@@ -192,6 +191,7 @@
 
               <button-simple
                 class="is-small is-pulled-right mr05"
+                :title="$t('main.column_visibility')"
                 icon="down"
                 @click="toggleColumnSelector"
                 v-if="
@@ -292,28 +292,26 @@
               </td>
 
               <!-- Metadata stick -->
-              <template v-if="displaySettings.showInfos">
-                <td
-                  class="metadata-descriptor datatable-row-header"
-                  @keyup.ctrl="onInputKeyUp"
-                  :title="edit.data ? edit.data[descriptor.field_name] : ''"
-                  :style="{
-                    'z-index': 1000 - i, // Need for combo to be above the next cell
-                    left: offsets['editor-' + j]
-                      ? `${offsets['editor-' + j]}px`
-                      : '0'
-                  }"
-                  :key="edit.id + '-' + descriptor.id"
-                  v-for="(descriptor, j) in stickedVisibleMetadataDescriptors"
-                >
-                  <metadata-input
-                    :entity="edit"
-                    :descriptor="descriptor"
-                    :indexes="{ i, j }"
-                    @metadata-changed="$emit('metadata-changed', $event)"
-                  />
-                </td>
-              </template>
+              <td
+                class="metadata-descriptor datatable-row-header"
+                @keyup.ctrl="onInputKeyUp"
+                :title="getOwnValue(edit.data, descriptor.field_name)"
+                :style="{
+                  'z-index': 1000 - i, // Need for combo to be above the next cell
+                  left: offsets['editor-' + j]
+                    ? `${offsets['editor-' + j]}px`
+                    : '0'
+                }"
+                :key="edit.id + '-' + descriptor.id"
+                v-for="(descriptor, j) in stickedVisibleMetadataDescriptors"
+              >
+                <metadata-input
+                  :entity="edit"
+                  :descriptor="descriptor"
+                  :indexes="{ i, j }"
+                  @metadata-changed="$emit('metadata-changed', $event)"
+                />
+              </td>
 
               <template v-if="!isLoading">
                 <validation-cell
@@ -329,7 +327,6 @@
                   :column-y="j"
                   :entity="edit"
                   :is-assignees="displaySettings.showAssignations"
-                  :is-static="true"
                   :left="
                     offsets['validation-' + j]
                       ? `${offsets['validation-' + j]}px`
@@ -337,7 +334,6 @@
                   "
                   :minimized="hiddenColumns[columnId]"
                   :row-x="i"
-                  :selected="isSelected(i, j)"
                   :sticked="true"
                   :task-href="taskHref(edit.validations.get(columnId))"
                   :task-test="taskMap.get(edit.validations.get(columnId))"
@@ -366,7 +362,7 @@
                 <td
                   class="metadata-descriptor"
                   @keyup.ctrl="onInputKeyUp"
-                  :title="edit.data ? edit.data[descriptor.field_name] : ''"
+                  :title="getOwnValue(edit.data, descriptor.field_name)"
                   :key="edit.id + '-' + descriptor.id"
                   v-for="(
                     descriptor, j
@@ -425,9 +421,6 @@
                     )
                   "
                   :minimized="hiddenColumns[columnId]"
-                  :selected="
-                    isSelected(i, j + stickedDisplayedValidationColumns.length)
-                  "
                   :row-x="i"
                   :column-y="j"
                   :is-assignees="displaySettings.showAssignations"
@@ -499,6 +492,7 @@ import { useStore } from 'vuex'
 import { useEntityList } from '@/composables/entityList'
 import { useFormat } from '@/composables/format'
 import { getMetadataFieldValue } from '@/lib/descriptors'
+import { getOwnValue } from '@/lib/models'
 import { getTaskHref } from '@/lib/path'
 import { range } from '@/lib/time'
 
@@ -575,7 +569,6 @@ const editMetadataDescriptors = computed(
   () => store.getters.editMetadataDescriptors
 )
 const editSearchText = computed(() => store.getters.editSearchText)
-const editSelectionGrid = computed(() => store.getters.editSelectionGrid)
 const episodeMap = computed(() => store.getters.episodeMap)
 const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
 // Production-scoped: effective role on the current production (global
@@ -643,7 +636,8 @@ const {
   stickedColumns,
   stickedDisplayedValidationColumns,
   stickedVisibleMetadataDescriptors,
-  toggleColumnSelector
+  toggleColumnSelector,
+  unselectTask
 } = useEntityList({
   type: 'edit',
   props,
@@ -658,9 +652,6 @@ const {
 
 // Functions
 // --------------------------------------------------------------------------
-
-const isSelected = (lineIndex, columnIndex) =>
-  editSelectionGrid.value.has(`${lineIndex}-${columnIndex}`)
 
 // Shift-click selects every line between the last selected one and this
 // one.
@@ -710,7 +701,7 @@ const editPath = editId => {
 }
 
 // The pages drive the list through a ref.
-defineExpose({ selectTaskFromQuery, setScrollPosition })
+defineExpose({ selectTaskFromQuery, setScrollPosition, unselectTask })
 </script>
 
 <style lang="scss" scoped>

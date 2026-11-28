@@ -10,6 +10,10 @@
         <input
           class="input is-medium password"
           type="text"
+          :autocomplete="isDigitCode ? 'one-time-code' : 'off'"
+          :inputmode="isDigitCode ? 'numeric' : null"
+          autocapitalize="characters"
+          :aria-describedby="informationId"
           :placeholder="placeholderInputText"
           @input="updatePayload"
           @keyup.enter="validate"
@@ -41,16 +45,17 @@
       <p class="control error" v-else-if="errorRequestingFIDOChallenge">
         {{ $t('login.error_requesting_fido') }}
       </p>
-      <p class="control error" v-else-if="errorSendingEmail">
+      <p class="control error" v-if="errorSendingEmail">
         {{ $t('login.error_sending_email') }}
       </p>
       <p v-if="chosenTwoFA === 'email_otp'">
         <a
           role="button"
           tabindex="0"
-          @click="requestSendEmailOTP"
-          @keydown.enter.prevent="requestSendEmailOTP"
-          @keydown.space.prevent="requestSendEmailOTP"
+          :aria-disabled="isLoading"
+          @click="resendEmailOTP"
+          @keydown.enter.prevent="resendEmailOTP"
+          @keydown.space.prevent="resendEmailOTP"
         >
           {{ $t('login.send_email_otp') }}
         </a>
@@ -60,17 +65,19 @@
         <a
           role="button"
           tabindex="0"
-          @click="requestGetFIDOChallenge"
-          @keydown.enter.prevent="requestGetFIDOChallenge"
-          @keydown.space.prevent="requestGetFIDOChallenge"
+          :aria-disabled="isLoading"
+          @click="retryFIDOChallenge"
+          @keydown.enter.prevent="retryFIDOChallenge"
+          @keydown.space.prevent="retryFIDOChallenge"
         >
           {{ $t('login.retry_fido_challenge') }}
         </a>
       </p>
 
-      <p class="control">
+      <p :id="informationId" class="control">
         {{ informationTwoFA }}
       </p>
+      <p class="visuallyhidden" role="status">{{ emailSendingStatus }}</p>
       <div v-if="othersTwoFA.length >= 1">
         <p class="control">
           {{ unableToVerify }}
@@ -80,9 +87,10 @@
             <a
               role="button"
               tabindex="0"
-              @click="changeTwoFA(twoFA)"
-              @keydown.enter.prevent="changeTwoFA(twoFA)"
-              @keydown.space.prevent="changeTwoFA(twoFA)"
+              :aria-disabled="isLoading"
+              @click="chooseTwoFA(twoFA)"
+              @keydown.enter.prevent="chooseTwoFA(twoFA)"
+              @keydown.space.prevent="chooseTwoFA(twoFA)"
             >
               {{ changeTwoFAText(twoFA) }}
             </a>
@@ -94,7 +102,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
@@ -142,14 +150,23 @@ const props = defineProps({
 
 const emit = defineEmits(['changed-two-fa', 'validate'])
 
-const chosenTwoFA = ref('')
+const chosenTwoFA = ref(props.preferredTwoFa)
 const OTPValue = ref('')
 const twoFactorPayload = ref({})
 const errorSendingEmail = ref(false)
 const errorRequestingFIDOChallenge = ref(false)
+const emailSendingStatus = ref('')
+let lastEmailSending = 0
+const informationId = useId()
 
 const textValidateButtonOrVerify = computed(
   () => props.textValidateButton || t('login.verify')
+)
+
+const isNewEmailCodeSent = computed(
+  () =>
+    !errorSendingEmail.value &&
+    (store.getters.emailOTPCodesSent[props.email] ?? 0) > 1
 )
 
 const placeholderInputText = computed(() => {
@@ -163,6 +180,11 @@ const placeholderInputText = computed(() => {
   }
   return ''
 })
+
+// Recovery codes hold letters, and match none of the codes a browser offers.
+const isDigitCode = computed(() =>
+  ['totp', 'email_otp'].includes(chosenTwoFA.value)
+)
 
 const wrongOTPError = computed(() => {
   switch (chosenTwoFA.value) {
@@ -183,7 +205,9 @@ const informationTwoFA = computed(() => {
     case 'totp':
       return t('login.information_totp')
     case 'email_otp':
-      return t('login.information_email_otp')
+      return isNewEmailCodeSent.value
+        ? t('profile.two_factor_authentication.email_otp.new_code_sent')
+        : t('login.information_email_otp')
     case 'recovery_code':
       return t('login.information_recovery_code')
     case 'fido':
@@ -241,22 +265,51 @@ const changeTwoFAText = twoFA => {
   return ''
 }
 
-const changeTwoFA = (twoFA, emitChanged = true) => {
+const changeTwoFA = (twoFA, isOpening = false) => {
   removeErrors()
+  emailSendingStatus.value = ''
   chosenTwoFA.value = twoFA
+  // Validate would send the code typed for the method left, under its name.
+  OTPValue.value = ''
+  twoFactorPayload.value = {}
   if (chosenTwoFA.value === 'email_otp') {
-    requestSendEmailOTP()
+    requestSendEmailOTP({ isOpening })
   } else if (chosenTwoFA.value === 'fido') {
     requestGetFIDOChallenge()
   }
-  if (emitChanged) emit('changed-two-fa', chosenTwoFA.value)
+  if (!isOpening) emit('changed-two-fa', chosenTwoFA.value)
 }
 
-const requestSendEmailOTP = () => {
+// The answer to the code being checked would read as one for the new method.
+const chooseTwoFA = twoFA => {
+  if (!props.isLoading) changeTwoFA(twoFA)
+}
+
+// A status region speaks only when its text changes: emptied first, it reads
+// the help line once a resend or a method switch has sent a code, and the
+// error of a failed sending. The field takes the focus at the opening, before
+// the code is sent: the help line is read again only if that code changed it.
+// A newer sending or a method switch makes a result stale.
+const requestSendEmailOTP = ({ isOpening = false } = {}) => {
   removeErrors()
-  store.dispatch('sendEmailOTP', props.email).catch(() => {
-    errorSendingEmail.value = true
-  })
+  emailSendingStatus.value = ''
+  const sending = ++lastEmailSending
+  const helpBeforeSending = informationTwoFA.value
+  const isStale = () =>
+    sending !== lastEmailSending || chosenTwoFA.value !== 'email_otp'
+  store
+    .dispatch('sendEmailOTP', props.email)
+    .then(() => {
+      const isHelpChanged = informationTwoFA.value !== helpBeforeSending
+      if (!isStale() && (!isOpening || isHelpChanged)) {
+        emailSendingStatus.value = informationTwoFA.value
+      }
+    })
+    .catch(() => {
+      if (isStale()) return
+      errorSendingEmail.value = true
+      emailSendingStatus.value = t('login.error_sending_email')
+    })
 }
 
 const requestGetFIDOChallenge = () => {
@@ -278,8 +331,18 @@ const requestGetFIDOChallenge = () => {
     })
 }
 
+// A new email can void the code being checked, and a new challenge opens a
+// second prompt of the security key while its first response is checked.
+const resendEmailOTP = () => {
+  if (!props.isLoading) requestSendEmailOTP()
+}
+
+const retryFIDOChallenge = () => {
+  if (!props.isLoading) requestGetFIDOChallenge()
+}
+
 onMounted(() => {
-  changeTwoFA(props.preferredTwoFa, false)
+  changeTwoFA(props.preferredTwoFa, true)
 })
 </script>
 
@@ -311,5 +374,10 @@ onMounted(() => {
   .icon {
     padding: 0.25em;
   }
+}
+
+a[aria-disabled='true'] {
+  opacity: 0.5;
+  pointer-events: none;
 }
 </style>

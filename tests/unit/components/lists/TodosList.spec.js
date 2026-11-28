@@ -176,6 +176,37 @@ describe('lists/TodosList', () => {
     })
   })
 
+  // A column named "Constructor" has the field name of a property every
+  // object inherits.
+  test('shows a Constructor column and leaves the Object global alone', async () => {
+    const descriptor = {
+      id: 'descriptor-1',
+      name: 'Constructor',
+      field_name: 'constructor',
+      entity_type: 'Shot',
+      data_type: 'string',
+      departments: ['department-1'],
+      choices: []
+    }
+    const wrapper = await mountLoadedList(undefined, {
+      getters: {
+        openProductions: () => [
+          { id: 'production-1', descriptors: [descriptor] }
+        ],
+        user: () => ({ id: 'user-1', departments: ['department-1'] })
+      }
+    })
+    try {
+      expect(
+        wrapper.findAllComponents({ name: 'MetadataHeader' })
+      ).toHaveLength(1)
+      expect(Object.hasOwn(Object, 'Shot')).toBe(false)
+    } finally {
+      delete Object.Shot
+      wrapper.unmount()
+    }
+  })
+
   test('can show the empty message without the illustration', () => {
     const wrapper = mountList({
       emptyText: 'Nothing waiting',
@@ -272,6 +303,30 @@ describe('lists/TodosList', () => {
         'task-1',
         'task-3'
       ])
+
+      wrapper.unmount()
+    })
+
+    // The x of the task panel only left the store selection: the row stayed
+    // highlighted. My Tasks shows no field in its rows.
+    test('unhighlights a row the task panel removes', async () => {
+      const selection = trackTaskSelection()
+      const wrapper = await mountSelectableList({ selection })
+      const cells = wrapper.findAll('tbody td.duration')
+      await cells[0].trigger('click')
+      await cells[1].trigger('click', { ctrlKey: true })
+      await cells[2].trigger('click', { ctrlKey: true })
+
+      await wrapper.vm.$store.dispatch('removeSelectedTask', {
+        task: tasks[1]
+      })
+      await nextTick()
+
+      expect(
+        wrapper
+          .findAll('tbody tr.datatable-row')
+          .map(row => row.classes('selected'))
+      ).toEqual([true, false, true])
 
       wrapper.unmount()
     })

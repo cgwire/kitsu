@@ -143,7 +143,7 @@ const mountPlayer = ({
   const store = createStore({
     getters: {
       assetMap: () => new Map(),
-      canEditShotTrim: () => () => false,
+      canEditTrim: () => () => false,
       canValidatePreviewFiles: () => () => false,
       getProductionBackgrounds: () => () => [],
       isCurrentUserArtist: () => false,
@@ -188,6 +188,7 @@ const mountPlayer = ({
   })
 }
 
+// Finger 1 lands first, so it is the primary one.
 const pointer = (target, type, { id, x, y }) => {
   const event = new MouseEvent(type, {
     bubbles: true,
@@ -197,7 +198,8 @@ const pointer = (target, type, { id, x, y }) => {
   })
   Object.defineProperties(event, {
     pointerId: { value: id },
-    pointerType: { value: 'touch' }
+    pointerType: { value: 'touch' },
+    isPrimary: { value: id === 1 }
   })
   target.dispatchEvent(event)
 }
@@ -243,6 +245,220 @@ describe('PreviewPlayer.vue', () => {
   })
 
   describe('finger navigation', () => {
+    // panzoom moves the media; the bands around a picture belong to the
+    // viewer.
+    const viewerWith = media => ({
+      name: 'PreviewViewer',
+      template: `
+        <div>
+          <div class="picture-subwrapper">
+            <div>${media}</div>
+          </div>
+        </div>
+      `,
+      computed: {
+        container() {
+          return this.$el
+        },
+        currentMediaElement() {
+          return this.$el.querySelector('img, canvas')
+        }
+      },
+      methods: viewer
+    })
+
+    it('pans a movie with one finger', async () => {
+      wrapper = mountPlayer({
+        props: { previews: [moviePreview] },
+        stubs: { PreviewViewer: viewerWith('<canvas />') }
+      })
+      await nextTick()
+      const movie = wrapper
+        .findComponent({ ref: 'preview-viewer' })
+        .find('canvas').element
+
+      pointer(movie, 'pointerdown', { id: 1, x: 100, y: 100 })
+      pointer(movie, 'pointermove', { id: 1, x: 110, y: 95 })
+
+      expect(viewer.panBy.mock.calls).toEqual([[10, -5]])
+      expect(viewer.panBy.mock.contexts.map(vm => vm.$attrs.name)).toEqual([
+        'main'
+      ])
+    })
+
+    // A finger in the black band above or below a picture was left out of
+    // the pinch, which panned instead.
+    it('pinches a picture from a finger in the band around it', async () => {
+      wrapper = mountPlayer({
+        stubs: { PreviewViewer: viewerWith('<img />') }
+      })
+      await nextTick()
+      const main = wrapper.findComponent({ ref: 'preview-viewer' })
+      const band = main.find('.picture-subwrapper').element
+
+      pointer(main.find('img').element, 'pointerdown', {
+        id: 1,
+        x: 100,
+        y: 100
+      })
+      pointer(band, 'pointerdown', { id: 2, x: 200, y: 100 })
+      pointer(band, 'pointermove', { id: 2, x: 300, y: 100 })
+
+      expect(viewer.zoomAt.mock.calls).toEqual([[200, 100, 2]])
+      expect(viewer.zoomAt.mock.contexts.map(vm => vm.$attrs.name)).toEqual([
+        'main'
+      ])
+    })
+
+    describe('in a comparison', () => {
+      const comparedPreview = { ...preview, id: 'preview-3', revision: 2 }
+      const placeAt = (element, left) => {
+        element.getBoundingClientRect = () => ({
+          left,
+          top: 0,
+          right: left + 400,
+          bottom: 300,
+          width: 400,
+          height: 300
+        })
+      }
+      const openComparison = async () => {
+        wrapper = mountPlayer({
+          props: {
+            entityPreviewFiles: {
+              [task.task_type_id]: [comparedPreview, preview]
+            },
+            taskTypeMap: new Map([
+              [task.task_type_id, { id: task.task_type_id, name: 'Animation' }]
+            ])
+          },
+          stubs: { PreviewViewer: viewerWith('<img />') }
+        })
+        await nextTick()
+        wrapper
+          .findComponent({ name: 'PlayerComparisonBar' })
+          .vm.$emit('compare-clicked')
+        await flushPromises()
+        return wrapper.findAllComponents({ name: 'PreviewViewer' })[1]
+      }
+
+      // A compared model turns its camera with the fingers.
+      it('leaves the fingers on a compared model to its viewer', async () => {
+        const model = { ...preview, id: 'preview-glb', extension: 'glb' }
+        wrapper = mountPlayer({
+          props: {
+            entityPreviewFiles: { [task.task_type_id]: [model, preview] },
+            taskTypeMap: new Map([
+              [task.task_type_id, { id: task.task_type_id, name: 'Animation' }]
+            ])
+          },
+          stubs: {
+            PreviewViewer: {
+              name: 'PreviewViewer',
+              template: `
+                <div>
+                  <img v-if="$attrs.preview?.extension === 'png'" />
+                  <div class="model" v-else />
+                </div>
+              `,
+              computed: {
+                container() {
+                  return this.$el
+                },
+                currentMediaElement() {
+                  return this.$el.querySelector('img')
+                }
+              },
+              methods: viewer
+            }
+          }
+        })
+        await nextTick()
+        wrapper
+          .findComponent({ name: 'PlayerComparisonBar' })
+          .vm.$emit('compare-clicked')
+        await flushPromises()
+        const target = wrapper
+          .findAllComponents({ name: 'PreviewViewer' })[1]
+          .find('.model').element
+        const heard = vi.fn()
+        target.addEventListener('pointerdown', heard)
+
+        pointer(target, 'pointerdown', { id: 1, x: 100, y: 100 })
+        pointer(target, 'pointermove', { id: 1, x: 110, y: 100 })
+
+        expect(heard).toHaveBeenCalled()
+        expect(viewer.panBy).not.toHaveBeenCalled()
+      })
+
+      // A first finger on the compared picture and a second one on the main
+      // picture made panzoom divide by a length it never measured ("zoom
+      // requires valid numbers").
+      it('keeps the fingers on the compared picture from panzoom', async () => {
+        const compared = await openComparison()
+        const image = compared.find('img').element
+        const heard = vi.fn()
+        image.parentElement.addEventListener('touchstart', heard)
+
+        image.dispatchEvent(new Event('touchstart', { bubbles: true }))
+
+        expect(heard).not.toHaveBeenCalled()
+      })
+
+      // The compared picture mirrors the main one, which sits 20 px into its
+      // viewer. Side by side, the compared viewer stands 500 px to the right,
+      // its picture 30 px into it; laid over, it shares the box of the main
+      // viewer, its picture elsewhere in it.
+      const pinchCompared = async ({ viewerAt, imageAt }) => {
+        const compared = await openComparison()
+        const main = wrapper.findComponent({ ref: 'preview-viewer' })
+        const image = compared.find('img').element
+        placeAt(main.element, 0)
+        placeAt(main.find('img').element, 20)
+        placeAt(compared.element, viewerAt)
+        placeAt(image, imageAt)
+
+        pointer(image, 'pointerdown', { id: 1, x: imageAt + 100, y: 100 })
+        pointer(image, 'pointerdown', { id: 2, x: imageAt + 200, y: 100 })
+        pointer(image, 'pointermove', { id: 2, x: imageAt + 300, y: 100 })
+      }
+      const mainZooms = () =>
+        viewer.zoomAt.mock.calls.filter(
+          (_, i) => viewer.zoomAt.mock.contexts[i].$attrs.name === 'main'
+        )
+
+      it('zooms the main picture at the spot pinched beside it', async () => {
+        await pinchCompared({ viewerAt: 500, imageAt: 530 })
+        expect(viewer.zoomAt).toHaveBeenCalledTimes(1)
+        expect(mainZooms()).toEqual([[220, 100, 2]])
+      })
+
+      it('zooms the main picture at the spot pinched over it', async () => {
+        await pinchCompared({ viewerAt: 0, imageAt: 50 })
+        expect(viewer.zoomAt).toHaveBeenCalledTimes(1)
+        expect(mainZooms()).toEqual([[250, 100, 2]])
+      })
+
+      // The band around the compared picture belongs to its viewer.
+      it('zooms the main picture from the band of the compared one', async () => {
+        const compared = await openComparison()
+        const main = wrapper.findComponent({ ref: 'preview-viewer' })
+        const image = compared.find('img').element
+        const band = compared.find('.picture-subwrapper').element
+        placeAt(main.element, 0)
+        placeAt(main.find('img').element, 20)
+        placeAt(compared.element, 500)
+        placeAt(image, 530)
+
+        pointer(band, 'pointerdown', { id: 1, x: 600, y: 100 })
+        pointer(image, 'pointerdown', { id: 2, x: 700, y: 100 })
+        pointer(image, 'pointermove', { id: 2, x: 800, y: 100 })
+
+        expect(viewer.zoomAt).toHaveBeenCalledTimes(1)
+        expect(mainZooms()).toEqual([[190, 100, 2]])
+      })
+    })
+
     // Fingers on the annotations move the media of the main viewer: the
     // comparison viewer only mirrors it.
     it('zooms the main viewer with a pinch on the annotations', async () => {
@@ -535,7 +751,7 @@ describe('PreviewPlayer.vue', () => {
       wrapper = mountPlayer({
         props: { previews: [moviePreview], readOnly: false },
         getterOverrides: {
-          canEditShotTrim: () => () => true,
+          canEditTrim: () => () => true,
           shotMap: () =>
             new Map([[task.entity_id, { id: task.entity_id, data }]])
         }
@@ -576,6 +792,123 @@ describe('PreviewPlayer.vue', () => {
       await mountTrimmable({ handle_out: 300 })
       dragHandle('handle-in-changed', 5)
       expect(savedData()).toEqual({ handle_in: 5, handle_out: 300 })
+    })
+
+    // The entity type of an asset task is its asset type: the task type
+    // tells the asset apart.
+    it('shows and saves the trim of an asset', async () => {
+      const assetTaskType = { id: 'task-type-modeling', for_entity: 'Asset' }
+      wrapper = mountPlayer({
+        props: {
+          previews: [moviePreview],
+          readOnly: false,
+          task: {
+            ...task,
+            entity_type_name: 'Character',
+            task_type_id: assetTaskType.id
+          }
+        },
+        getterOverrides: {
+          assetMap: () =>
+            new Map([[task.entity_id, { id: task.entity_id, data: { handle_out: 200 } }]]),
+          canEditTrim: () => () => true,
+          taskTypeMap: () => new Map([[assetTaskType.id, assetTaskType]])
+        }
+      })
+      await nextTick()
+      const progress = wrapper.findComponent({ name: 'VideoProgress' })
+      expect(progress.attributes('handle-out')).toBe('200')
+
+      dragHandle('handle-in-changed', 5)
+
+      expect(wrapper.vm.$store.dispatch).toHaveBeenCalledWith('editAsset', {
+        id: task.entity_id,
+        data: { handle_in: 5, handle_out: 200 }
+      })
+    })
+
+    it('copies the moved handle on the preview file on screen', async () => {
+      await mountTrimmable({})
+      dragHandle('handle-in-changed', 5)
+      await flushPromises()
+      const [, payload] = wrapper.vm.$store.dispatch.mock.calls.find(
+        ([action]) => action === 'updatePreviewTrim'
+      )
+      expect(payload.preview.id).toBe(moviePreview.id)
+      expect(payload.trim).toEqual({ handle_in: 5 })
+    })
+  })
+
+  // An extra preview of the revision has a timeline of its own: it keeps
+  // its own trim on its preview file, the shot trim stays on the main one.
+  describe('extra preview trim handles', () => {
+    const extraPreview = {
+      ...moviePreview,
+      id: 'preview-extra',
+      position: 2,
+      duration: 4,
+      handle_in: 10,
+      handle_out: 80
+    }
+
+    const mountOnExtra = async ({ extra = extraPreview, canEdit = true } = {}) => {
+      wrapper = mountPlayer({
+        props: { previews: [moviePreview, extra], readOnly: false },
+        getterOverrides: {
+          canEditTrim: () => () => canEdit,
+          shotMap: () =>
+            new Map([
+              [
+                task.entity_id,
+                { id: task.entity_id, data: { handle_in: 3, handle_out: 200 } }
+              ]
+            ])
+        }
+      })
+      await nextTick()
+      wrapper.findComponent({ name: 'BrowsingBar' }).vm.$emit('next-clicked')
+      await nextTick()
+    }
+
+    const progress = () => wrapper.findComponent({ name: 'VideoProgress' })
+    const dispatched = action =>
+      wrapper.vm.$store.dispatch.mock.calls.filter(([a]) => a === action)
+    const dragHandle = (event, frameNumber) =>
+      progress().vm.$emit(event, { frameNumber, save: true })
+
+    it('shows the trim of the extra preview, not the one of the shot', async () => {
+      await mountOnExtra()
+      expect(progress().vm.$attrs['handle-in']).toBe(10)
+      expect(progress().vm.$attrs['handle-out']).toBe(80)
+    })
+
+    it('falls back to the clip bounds when the extra preview has no trim', async () => {
+      await mountOnExtra({ extra: { ...extraPreview, handle_in: null, handle_out: null } })
+      expect(progress().vm.$attrs['handle-in']).toBe(0)
+      expect(progress().vm.$attrs['handle-out']).toBe(100)
+    })
+
+    it('saves a moved handle on the preview file, not on the shot', async () => {
+      await mountOnExtra()
+      dragHandle('handle-in-changed', 20)
+      expect(dispatched('editShot')).toHaveLength(0)
+      const [[, payload]] = dispatched('updatePreviewTrim')
+      expect(payload.preview.id).toBe('preview-extra')
+      expect(payload.trim).toEqual({ handle_in: 20 })
+    })
+
+    it('clears the end trim when its handle goes back to the clip end', async () => {
+      await mountOnExtra()
+      dragHandle('handle-out-changed', 100)
+      const [[, payload]] = dispatched('updatePreviewTrim')
+      expect(payload.trim).toEqual({ handle_out: null })
+    })
+
+    it('keeps the handles frozen for users who cannot edit the trim', async () => {
+      await mountOnExtra({ canEdit: false })
+      dragHandle('handle-in-changed', 20)
+      expect(dispatched('updatePreviewTrim')).toHaveLength(0)
+      expect(progress().vm.$attrs['handle-in']).toBe(10)
     })
   })
 
@@ -715,6 +1048,211 @@ describe('PreviewPlayer.vue', () => {
       )
       await flushPromises()
       expect(canvas.add).not.toHaveBeenCalled()
+    })
+  })
+
+  // Nothing saves the annotations of a viewer who may not annotate the task:
+  // that viewer gets no tool.
+  describe('annotation tools of a read-only viewer', () => {
+    const annotationBar = () =>
+      wrapper.findComponent({ name: 'PlayerAnnotationBar' })
+    const press = (key, options = {}) =>
+      window.dispatchEvent(new KeyboardEvent('keydown', { key, ...options }))
+
+    const mountWithCanvas = async ({ readOnly }) => {
+      const canvas = { ...createFakeCanvas(), setActiveObject: vi.fn() }
+      wrapper = mountPlayer({
+        props: { readOnly },
+        stubs: { AnnotationCanvas: annotationCanvasStub(canvas) }
+      })
+      await nextTick()
+      return canvas
+    }
+
+    const copyStroke = () =>
+      clipboard.copyAnnotations({
+        mainObject: { clone: async () => ({ left: 0, top: 0, set: vi.fn() }) },
+        subObjects: []
+      })
+
+    afterEach(() => {
+      clipboard.copyAnnotations([])
+    })
+
+    it.each([
+      ['d', 'isDrawing'],
+      ['e', 'isEraserModeOn']
+    ])('turns no tool on with %s', async (key, prop) => {
+      await mountWithCanvas({ readOnly: true })
+
+      press(key)
+      await nextTick()
+
+      expect(annotationBar().props(prop)).toBe(false)
+    })
+
+    it.each([
+      ['d', 'isDrawing'],
+      ['e', 'isEraserModeOn']
+    ])('turns a tool on with %s for a viewer who may annotate', async (key, prop) => {
+      await mountWithCanvas({ readOnly: false })
+
+      press(key)
+      await nextTick()
+
+      expect(annotationBar().props(prop)).toBe(true)
+    })
+
+    it('pastes no annotation', async () => {
+      const canvas = await mountWithCanvas({ readOnly: true })
+      copyStroke()
+
+      press('v', { ctrlKey: true })
+      await flushPromises()
+
+      expect(canvas.add).not.toHaveBeenCalled()
+    })
+
+    // A stroke drawn while the viewer could annotate stays in the undo stack:
+    // once the player turned read-only, undoing it changed on screen what
+    // nothing saved.
+    const drawStroke = canvas => {
+      const stroke = {
+        id: 'stroke-new',
+        type: 'path',
+        set(key, value) {
+          this[key] = value
+        },
+        setControlsVisibility: () => {},
+        toJSON() {
+          return { id: this.id, type: this.type }
+        }
+      }
+      canvas._objects.push(stroke)
+      canvas.fire('object:added', { target: stroke })
+      return stroke
+    }
+
+    it('undoes a stroke for a viewer who may annotate', async () => {
+      const canvas = await mountWithCanvas({ readOnly: false })
+      const stroke = drawStroke(canvas)
+
+      press('z', { ctrlKey: true })
+      await nextTick()
+
+      expect(canvas.remove).toHaveBeenCalledWith(stroke)
+    })
+
+    it('undoes nothing once the viewer may no longer annotate', async () => {
+      const canvas = await mountWithCanvas({ readOnly: false })
+      drawStroke(canvas)
+      await wrapper.setProps({ readOnly: true })
+
+      press('z', { ctrlKey: true })
+      await nextTick()
+
+      expect(canvas.remove).not.toHaveBeenCalled()
+    })
+
+    it('redoes a stroke for a viewer who may annotate', async () => {
+      const canvas = await mountWithCanvas({ readOnly: false })
+      const stroke = drawStroke(canvas)
+      press('z', { ctrlKey: true })
+      await nextTick()
+      canvas.add.mockClear()
+
+      press('r', { code: 'KeyR', altKey: true })
+      await nextTick()
+
+      expect(canvas.add).toHaveBeenCalledWith(stroke)
+    })
+
+    it('redoes nothing once the viewer may no longer annotate', async () => {
+      const canvas = await mountWithCanvas({ readOnly: false })
+      drawStroke(canvas)
+      press('z', { ctrlKey: true })
+      await nextTick()
+      await wrapper.setProps({ readOnly: true })
+      canvas.add.mockClear()
+
+      press('r', { code: 'KeyR', altKey: true })
+      await nextTick()
+
+      expect(canvas.add).not.toHaveBeenCalled()
+    })
+
+    it('pastes for a viewer who may annotate', async () => {
+      const canvas = await mountWithCanvas({ readOnly: false })
+      copyStroke()
+
+      press('v', { ctrlKey: true })
+      await flushPromises()
+
+      expect(canvas.add).toHaveBeenCalled()
+    })
+
+    // The task panel keeps its player when it moves to another task.
+    it.each([
+      ['pencil', 'pencil-annotate-clicked', 'isDrawing'],
+      ['eraser', 'erase-clicked', 'isEraserModeOn'],
+      ['text', 'type-clicked', 'isTyping'],
+      ['shape', 'shape-mode-clicked', 'isShapeMode']
+    ])(
+      'turns the %s off once the viewer may no longer annotate',
+      async (_, event, prop) => {
+        await mountWithCanvas({ readOnly: false })
+        annotationBar().vm.$emit(event)
+        await nextTick()
+        expect(annotationBar().props(prop)).toBe(true)
+
+        await wrapper.setProps({ readOnly: true })
+
+        expect(annotationBar().props(prop)).toBe(false)
+      }
+    )
+  })
+
+  // A supervisor out of the department of the task is no artist: the strokes
+  // stayed selectable for them, and Delete or a drag changed on screen what
+  // nothing saves.
+  describe('strokes of a read-only viewer', () => {
+    const mountOnStroke = async ({ readOnly }) => {
+      const canvas = createFakeCanvas()
+      canvas.add.mockImplementation(object => canvas._objects.push(object))
+      wrapper = mountPlayer({
+        props: { previews: [annotatedPreview], readOnly },
+        stubs: { AnnotationCanvas: annotationCanvasStub(canvas) }
+      })
+      await nextTick()
+      return canvas
+    }
+
+    it('cannot be selected', async () => {
+      const canvas = await mountOnStroke({ readOnly: true })
+
+      expect(canvas._objects.map(({ selectable }) => selectable)).toEqual([
+        false
+      ])
+    })
+
+    it('can be selected by a viewer who may annotate', async () => {
+      const canvas = await mountOnStroke({ readOnly: false })
+
+      expect(canvas._objects.map(({ selectable }) => selectable)).toEqual([
+        true
+      ])
+    })
+
+    it('cannot be selected once the viewer may no longer annotate', async () => {
+      const canvas = await mountOnStroke({ readOnly: false })
+      canvas.discardActiveObject.mockClear()
+
+      await wrapper.setProps({ readOnly: true })
+
+      expect(canvas._objects.map(({ selectable }) => selectable)).toEqual([
+        false
+      ])
+      expect(canvas.discardActiveObject).toHaveBeenCalled()
     })
   })
 
@@ -1409,6 +1947,13 @@ describe('PreviewPlayer.vue', () => {
         expect(wrapper.emitted('change-current-preview')).toEqual([
           [previousRevision]
         ])
+      })
+
+      // A click on the version shown closes the list.
+      it('keeps the version shown when it is picked again', async () => {
+        await showSecondFile('mp3')
+        combo().vm.$emit('update:modelValue', 'preview-v2')
+        expect(wrapper.emitted('change-current-preview')).toBeUndefined()
       })
     })
   })

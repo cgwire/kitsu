@@ -160,16 +160,8 @@
           :muted="true"
           :next-handle-in="nextEntityHandleIn"
           :panzoom="true"
-          :handle-in="
-            ['shot', 'edit', 'episode'].includes(playlist.for_entity)
-              ? handleIn
-              : -1
-          "
-          :handle-out="
-            ['shot', 'edit', 'episode'].includes(playlist.for_entity)
-              ? handleOut
-              : -1
-          "
+          :handle-in="isTrimmedPlaylist ? handleIn : -1"
+          :handle-out="isTrimmedPlaylist ? handleOut : -1"
           @metadata-loaded="updateComparisonAnchor"
           @panzoom-ready="onResetZoomClicked"
           v-show="
@@ -296,6 +288,7 @@
           @max-duration-update="onMaxDurationUpdate"
           @metadata-loaded="onMetadataLoaded"
           @panzoom-changed="onPanZoomChanged"
+          @panzoom-ready="isCurrentPreviewMovie && onMainPanZoomReady()"
           @play-failed="onMoviePlayFailed"
           @play-next="onPlayNext"
           @repeat="onVideoRepeated"
@@ -307,7 +300,6 @@
           ref="object-player"
           class="object-player"
           :background-url="backgroundUrl"
-          :full-screen="fullScreen"
           :is-environment-skybox="isEnvironmentSkybox"
           :is-wireframe="isWireframe"
           :preview-url="isCurrentPreviewModel ? currentPreviewDlPath : null"
@@ -355,7 +347,7 @@
         <p
           :style="{ width: '100%' }"
           class="preview-standard-file has-text-centered"
-          v-show="isCurrentPreviewFile && !isLoading"
+          v-show="isCurrentPreviewFile && !isLoading && !loadingError"
         >
           <a
             class="button"
@@ -398,12 +390,14 @@
             :previews="picturePreviews"
             @loaded="onPictureLoaded"
             @panzoom-changed="onPanZoomChanged"
+            @panzoom-ready="isCurrentPreviewPicture && onMainPanZoomReady()"
             high-quality
           />
         </div>
 
-        <div class="loading-wrapper" v-if="isLoading">
-          <spinner />
+        <div class="loading-wrapper" v-if="isLoading || loadingError">
+          <spinner v-if="isLoading" />
+          <p class="error" v-else>{{ loadingError }}</p>
         </div>
 
         <div
@@ -447,7 +441,6 @@
         class="flexrow-item task-info-column"
         :current-frame="taskInfoFrame"
         :current-parent-preview="currentPreview"
-        :fps="fps"
         :extendable="false"
         :in-playlist="true"
         :is-preview="false"
@@ -476,16 +469,8 @@
       :is-full-screen="fullScreen || isEntitiesHidden"
       :movie-dimensions="movieDimensions"
       :nb-frames="entityProgressNbFrames"
-      :handle-in="
-        playlist.for_entity === 'shot' && currentPreviewIndex === 0
-          ? handleIn
-          : -1
-      "
-      :handle-out="
-        playlist.for_entity === 'shot' && currentPreviewIndex === 0
-          ? handleOut
-          : -1
-      "
+      :handle-in="hasTrimHandles && currentPreviewIndex === 0 ? handleIn : -1"
+      :handle-out="hasTrimHandles && currentPreviewIndex === 0 ? handleOut : -1"
       :preview-id="currentPreview ? currentPreview.id : ''"
       :read-only="areHandlesReadOnly"
       @start-scrub="onScrubStart"
@@ -499,11 +484,14 @@
     <div
       id="sound-container"
       :style="{
-        height: isWaveformDisplayed && isCurrentPreviewMovie ? '60px' : '0px',
+        height: isWaveformShown ? '60px' : '0px',
         width: '100%'
       }"
-      v-show="isWaveformDisplayed && isCurrentPreviewMovie"
+      v-show="isWaveformShown"
     >
+      <div class="waveform-loading" v-show="isWaveformLoading">
+        <spinner />
+      </div>
       <div id="waveform"></div>
     </div>
 
@@ -560,7 +548,8 @@
         :max-duration="playbackMaxDuration"
         :nb-frames="nbFrames"
         :phone="isPhone"
-        v-model:current-3-d-animation="objectModel.currentAnimation"
+        :current-3-d-animation="objectModel.currentAnimation"
+        @update:current-3-d-animation="onAnimationSelected"
         v-model:is-hd="isHd"
         v-model:is-muted="isMuted"
         v-model:is-show-annotations-while-playing="
@@ -698,6 +687,7 @@
           class="playlist-button flexrow-item"
           :title="$t('playlists.actions.save_playlist')"
           icon="save"
+          :disabled="isLoading || Boolean(loadingError)"
         />
       </template>
 
@@ -842,6 +832,7 @@
               <template v-else>
                 <button
                   class="job-button mr05"
+                  :title="$t('playlists.actions.play')"
                   v-if="!joinedRoom"
                   @click="playBuild(job)"
                 >
@@ -1010,6 +1001,7 @@ import { usePlayerTransport } from '@/composables/players/transport'
 import { usePreviewRoom } from '@/composables/previewRoom'
 import { isSupervisorInDepartments } from '@/lib/descriptors'
 import { isValidRoomId } from '@/lib/players/events'
+import { pointOnMainMedia } from '@/lib/players/panzoom'
 import { scrubFrame } from '@/lib/players/scrub'
 import { warmPlaylistMovies } from '@/lib/playlist'
 import preferences from '@/lib/preferences'
@@ -1017,6 +1009,7 @@ import {
   buildAnnotationSnapshotFilename,
   buildAnnotationSnapshotTitle,
   drawSnapshotTitle,
+  isModelPreview,
   isMoviePreview,
   isPicturePreview,
   isSoundPreview,
@@ -1099,6 +1092,11 @@ const props = defineProps({
   isLoading: {
     type: Boolean,
     default: false
+  },
+  // shown where the spinner was when the entities could not be loaded
+  loadingError: {
+    type: String,
+    default: ''
   },
   playlist: {
     type: Object,
@@ -1220,6 +1218,7 @@ const isObjectBackground = ref(false)
 const isShowAnnotationsWhilePlaying = ref(false)
 const isTyping = ref(false)
 const isWaveformDisplayed = ref(false)
+const isWaveformLoading = ref(false)
 const isWireframe = ref(false)
 const maxDuration = ref('00:00:00:00')
 const maxDurationRaw = ref(0)
@@ -1268,6 +1267,7 @@ const success = ref({
 
 // Vuex getters
 
+const assetMap = computed(() => store.getters.assetMap)
 const currentProduction = computed(() => store.getters.currentProduction)
 const editMap = computed(() => store.getters.editMap)
 const episodeMap = computed(() => store.getters.episodeMap)
@@ -1326,6 +1326,14 @@ const {
 // Annotations go on movies and pictures only, as in the task panel.
 const isCurrentPreviewAnnotatable = computed(
   () => isCurrentPreviewMovie.value || isCurrentPreviewPicture.value
+)
+// The toggle stays on through the files that are not movies. A build plays
+// them all in one video, which the waveform would resize at each one.
+const isWaveformShown = computed(
+  () =>
+    isWaveformDisplayed.value &&
+    isCurrentPreviewMovie.value &&
+    !isFullMode.value
 )
 
 // Computed — entity & preview state
@@ -1422,7 +1430,7 @@ const canKeepTools = computed(
 // Zou refuses the trim to artists, clients and department supervisors: their
 // handles stay visible but frozen, as in the preview player.
 const areHandlesReadOnly = computed(
-  () => !store.getters.canEditShotTrim(task.value)
+  () => !store.getters.canEditTrim(task.value)
 )
 
 const currentPreview = computed(() => {
@@ -1602,7 +1610,7 @@ const frameNumber = computed(() => {
 
 // Production start frame of the playing shot (data.frame_in, e.g. 1001).
 // Forwarded to the playback bar / progress bar as a display-only offset —
-// currentFrame stays 1-based since annotation seeks round-trip on it.
+// currentFrame stays 1-based.
 // Opt-in through the production option; a missing field means disabled.
 const frameStart = computed(() =>
   currentProduction.value?.is_frame_in_numbering
@@ -1704,6 +1712,15 @@ const panzoomTransform = ref({ x: 0, y: 0, scale: 1 })
 const isAssetPlaylist = computed(() => props.currentEntityType === 'asset')
 const isSequencePlaylist = computed(
   () => props.currentEntityType === 'sequence'
+)
+
+// Playback follows the trim saved on the entities of these playlists. The
+// progress bar shows and moves the handles of the shots and assets only.
+const isTrimmedPlaylist = computed(() =>
+  ['asset', 'edit', 'episode', 'shot'].includes(props.playlist?.for_entity)
+)
+const hasTrimHandles = computed(() =>
+  ['asset', 'shot'].includes(props.playlist?.for_entity)
 )
 
 const isAllowToEdit = computed(() => {
@@ -1844,7 +1861,7 @@ const annotation = useAnnotation({
   onionCanvasComponent: onionAnnotationCanvas,
   canvasWrapper,
   annotations,
-  isCurrentUserArtist,
+  isReadOnly: computed(() => !canAnnotateCurrentPreview.value),
   userId,
   store,
   emit,
@@ -2057,8 +2074,12 @@ const { isAltHeld } = usePreviewShortcuts({
       onEraseClicked()
     }
   },
-  onUndo: () => undoLastAction(),
-  onRedo: () => redoLastAction(),
+  onUndo: () => {
+    if (canAnnotateCurrentPreview.value) undoLastAction()
+  },
+  onRedo: () => {
+    if (canAnnotateCurrentPreview.value) redoLastAction()
+  },
   onPrevPreview: () => onPlayPreviousEntityClicked(),
   onNextPreview: () => onPlayNextEntityClicked(),
   onCopy: () => copyAnnotations(),
@@ -2104,18 +2125,41 @@ const getMainViewer = () => {
   return null
 }
 
+// A compared movie or picture follows the main media: the fingers on either
+// side move the main one. A movie compared with a picture plays in a plain
+// video, with its controls.
+const getComparisonViewer = () => {
+  if (isCurrentPreviewMovie.value && isMovieComparison.value) {
+    return rawPlayerComparison.value
+  }
+  return isPictureComparison.value ? picturePlayerComparison.value : null
+}
+
+const getComparisonMedia = () => {
+  const viewer = getComparisonViewer()
+  return viewer?.getDisplaySurface?.() || viewer?.getPictureElement?.() || null
+}
+
 useTouchNavigation({
   container: videoContainer,
   surfaces: () => [
     mainAnnotationCanvas.value?.overlay,
-    mainMediaElement.value?.parentElement
+    getMainViewer()?.$el,
+    getComparisonViewer()?.$el
   ],
   overlay: () => mainAnnotationCanvas.value?.overlay,
   isAnnotating: isAnnotationToolOn,
   isEnabled: isTouchNavigationEnabled,
   panBy: (dx, dy) => getMainViewer()?.panBy(dx, dy),
-  zoomAt: (clientX, clientY, ratio) =>
-    getMainViewer()?.zoomAt(clientX, clientY, ratio)
+  zoomAt: (clientX, clientY, ratio) => {
+    const { x, y } = pointOnMainMedia(clientX, clientY, {
+      mainArea: getMainViewer()?.$el?.getBoundingClientRect(),
+      comparisonArea: getComparisonViewer()?.$el?.getBoundingClientRect(),
+      main: mainMediaElement.value?.getBoundingClientRect(),
+      compared: getComparisonMedia()?.getBoundingClientRect()
+    })
+    getMainViewer()?.zoomAt(x, y, ratio)
+  }
 })
 
 const { cursor: annotationCursor } = useAnnotationCursor({
@@ -2565,9 +2609,8 @@ const playEntity = (entityIndex, updateFullPlaylist = true, frame = -1) => {
     }
     if (isPlaying.value && entity) {
       if (isSoundPreview(entity.preview_file_extension)) {
-        // The sound viewer gets its new file on the next render. A build holds
-        // the movies only, and plays its own sound.
-        if (!isFullMode.value) nextTick(playSound)
+        // A build holds the movies only, and plays its own sound.
+        if (!isFullMode.value) playSound()
       } else if (
         // Entities without any preview borrow the picture timer so
         // continuous playback holds their slot and then moves on instead
@@ -2576,6 +2619,13 @@ const playEntity = (entityIndex, updateFullPlaylist = true, frame = -1) => {
         !entity.preview_file_id
       ) {
         playPicture()
+      } else if (isModelPreview(entity.preview_file_extension)) {
+        // The viewer gets the model on the next render. One that landed
+        // while hidden fires no load then: nothing else starts its animation.
+        // Back on the same entry, another of its files can still be on screen.
+        nextTick(() => {
+          if (isPlaying.value && isCurrentPreviewModel.value) playModel()
+        })
       }
     }
   }
@@ -2830,12 +2880,15 @@ const onProgressChanged = (frame, updatePlaylistProgress = true) => {
 // Only the moved handle is saved: the other one shows either the clip
 // bound of the revision on screen, or a trim set on another revision.
 const _saveHandles = handles => {
-  const shot = shotMap.value.get(currentEntity.value?.id)
-  if (!shot) return
+  const action = { asset: 'editAsset', shot: 'editShot' }[
+    props.playlist?.for_entity
+  ]
+  const source = getTrimSource(currentEntity.value)
+  if (!action || !source) return
   store
-    .dispatch('editShot', {
-      id: shot.id,
-      data: { ...shot.data, ...handles }
+    .dispatch(action, {
+      id: source.id,
+      data: { ...source.data, ...handles }
     })
     .catch(console.error)
 }
@@ -2985,16 +3038,17 @@ const getCurrentTime = () => {
   if (!isCurrentPreviewMovie.value) return 0
   // 4-decimal rounding only: toPrecision(4) keeps 4 significant digits and
   // quantized times past 100s, landing annotations on neighbouring frames.
-  return roundToFrame(currentTimeRaw.value, fps.value) || 0
+  // Chromium can stand a new list a frame before its start: a stroke drawn
+  // then belongs to the first frame.
+  return Math.max(roundToFrame(currentTimeRaw.value, fps.value) || 0, 0)
 }
 
 const getCurrentFrame = () => {
-  // Persist exactly the frame the user sees (currentFrame is the on-screen
-  // 1-based label), as a number. It was stored as the zero-padded display
-  // string from formatFrame. The annotation seek round-trips on this value
-  // (goPreviousDrawing / goNextDrawing read `Number(frame) - 1`), so it is
-  // the navigation source of truth, not the player time.
-  return parseInt(currentFrame.value)
+  // Persist the 1-based frame of the movie (currentFrame; a production can
+  // start the counter at the shot's frame_in instead), as a number. It was
+  // stored as the zero-padded display string from formatFrame. Before the
+  // start, as for the time, the first frame.
+  return Math.max(parseInt(currentFrame.value), 1)
 }
 
 const setCurrentTimeRaw = time => {
@@ -3096,7 +3150,7 @@ const onFrameUpdate = frame => {
     nbFrames.value > 0
   ) {
     const hasHandles =
-      ['shot', 'edit', 'episode'].includes(props.playlist.for_entity) &&
+      isTrimmedPlaylist.value &&
       currentPreviewIndex.value === 0 &&
       handleOut.value < nbFrames.value
     // With rVFC the trim loop is enforced inside MultiVideoViewer at the
@@ -3190,10 +3244,16 @@ const playPicture = () => {
   }, 100)
 }
 
+// After a move to a sound, the viewer shows up, or gets the new file, on the
+// next render.
 const playSound = () => {
   if (playingPictureTimeout) clearTimeout(playingPictureTimeout)
   isPlaying.value = true
-  if (isCurrentPreviewSound.value) soundPlayer.value?.play()
+  nextTick(() => {
+    if (isPlaying.value && isCurrentPreviewSound.value) {
+      soundPlayer.value?.play()
+    }
+  })
 }
 
 // A sound has no time update to chain the playlist on, like a movie does:
@@ -3368,7 +3428,8 @@ const hideCanvas = () => {
 const loadAnnotation = ann => {
   if (!ann) return
   pause()
-  const time = ann.time || 0
+  // A stroke saved before the start belongs to the first frame.
+  const time = Math.max(ann.time || 0, 0)
   if (rawPlayer.value || picturePlayer.value) {
     if (rawPlayer.value) {
       const frame = time / frameDuration.value
@@ -3553,12 +3614,17 @@ const getAnnotation = time => {
   if (!annotations.value) {
     annotations.value = currentEntity.value?.preview_file_annotations || []
   }
-  time = roundToFrame(time, fps.value)
+  // Nothing comes before the first frame: Chromium can stand a new list a
+  // frame before it, and strokes drawn then were saved on that time.
+  time = roundToFrame(Math.max(time, 0), fps.value)
   if (annotations.value?.find) {
     let ann = annotations.value.find(a => a.time === time)
     if (!ann) {
+      // Compare frames: an older drawing can hold an unrounded time, and a
+      // window in seconds reaches the next frame at 60 fps.
       ann = annotations.value.find(
-        a => a.time > time - 0.02 && a.time < time + 0.02
+        a =>
+          Math.abs(roundToFrame(Math.max(a.time, 0), fps.value) - time) < 0.0001
       )
     }
     if (!ann && isCurrentPreviewPicture.value && annotations.value.length > 0) {
@@ -4000,7 +4066,7 @@ const updateProgressBar = f => {
   if (
     isPlaying.value &&
     currentPreviewIndex.value === 0 &&
-    ['shot', 'edit', 'episode'].includes(props.playlist?.for_entity) &&
+    isTrimmedPlaylist.value &&
     handleOut.value < nbFrames.value
   ) {
     frame = Math.min(frame, handleOut.value - 1)
@@ -4128,7 +4194,15 @@ const onVideoLoaded = () => {
       width: currentPreview.value.width,
       height: currentPreview.value.height
     }
-    if (!isPlaying.value) loadAnnotation(getAnnotation(0))
+    // The movie does not always stand on its first frame: a click on the
+    // playlist bar seeks it, and the decoder that preloads the next movie
+    // sends this event too, even while a note is being typed. A drawing sits
+    // on its frame, whose time is rounded: look the frame up, not the time.
+    if (!isPlaying.value && !isTypingNote()) {
+      loadAnnotation(
+        getAnnotation(rawPlayer.value.getCurrentFrame() * frameDuration.value)
+      )
+    }
   }
 }
 
@@ -4141,11 +4215,21 @@ const onModelLoaded = () => {
       value: a
     }))
     objectModel.value.currentAnimation = animations[0]
-    nextTick(() => playModel())
+    // A model left while it loaded lands in the hidden viewer. Its
+    // animations stay for a return, which fires no load.
+    if (isPlaying.value && isCurrentPreviewModel.value) {
+      nextTick(() => playModel())
+    }
   } else {
     objectModel.value.availableAnimations = []
     objectModel.value.currentAnimation = null
   }
+}
+
+// Another animation picked in the bar plays, even in a paused playlist.
+const onAnimationSelected = animation => {
+  objectModel.value.currentAnimation = animation
+  playModel()
 }
 
 const onPreviewChanged = ({ entity, previewFile, previousPreviewFileId }) => {
@@ -4205,6 +4289,8 @@ const onEntityDropped = info => {
     const toMoveIndex = findEntityIndex(info.after)
     let targetIndex = findEntityIndex(info.before)
     if (toMoveIndex > targetIndex) targetIndex += 1
+    // Dropped next to where it stands: nothing moves.
+    if (toMoveIndex === targetIndex) return
     silentMode = true
     moveSelectedEntity(entityToMove, toMoveIndex, targetIndex)
     nextTick(() => {
@@ -4252,6 +4338,13 @@ const moveSelectedEntity = (entityToMove, toMoveIndex, targetIndex) => {
   if (!currentEntity.value) return
   if (playingEntityIndex.value >= 0) {
     if (toMoveIndex >= 0 && targetIndex >= 0) {
+      // A new list takes the viewers back to the start of its first entry,
+      // and the entry back to its first file: read the time of the entry on
+      // screen first. Another of its files has a time of its own.
+      const keepsFrame =
+        toMoveIndex === playingEntityIndex.value &&
+        currentPreviewIndex.value === 0
+      const time = keepsFrame ? rawPlayer.value?.getCurrentTimeRaw() || 0 : 0
       // Single replacement: the transient empty list unmounted every
       // PlaylistedEntity and remounted the whole strip on each reorder
       // (the keyed v-for just moves nodes on a same-content swap).
@@ -4259,8 +4352,51 @@ const moveSelectedEntity = (entityToMove, toMoveIndex, targetIndex) => {
       tmp.splice(toMoveIndex, 1)
       tmp.splice(targetIndex, 0, entityToMove)
       entityList.value = tmp
+      // The playlist bar draws and plays the entries in the new order.
+      resetPlaylistFrameData()
       nextTick(() => {
         playingEntityIndex.value = targetIndex
+        // A picture counts the frames it held: another entry starts from its
+        // first.
+        if (!keepsFrame) framesSeenOfPicture.value = 1
+        // Playback starts from the start handle: a dropped shot takes its
+        // own, not the one of the shot shown before.
+        resetHandles(entityToMove)
+        rawPlayer.value?.loadEntity(targetIndex, time, true)
+        // The counter and the drawing follow the frame: the decoder of the
+        // movie can stand there already, and then sends none.
+        onFrameUpdate(Math.round(time * fps.value))
+        // The comparison shows movies only.
+        if (
+          isComparing.value &&
+          isMoviePreview(entityToMove.preview_file_extension)
+        ) {
+          rawPlayerComparison.value?.loadEntity(targetIndex, time)
+        }
+        // Paused, the video sends no time to move the playhead of the
+        // playlist bar to the new place of the entry.
+        onRawPlayerTimeUpdate(time)
+        if (isPlaying.value) {
+          if (isSoundPreview(entityToMove.preview_file_extension)) {
+            // The player of a sound comes back paused: the list change took
+            // it away, or loaded other sounds in it on the way. A build holds
+            // the movies only, and plays its own sound.
+            if (!isFullMode.value) playSound()
+          } else if (
+            // A picture plays on a timer, which kept the place it started
+            // from.
+            isPicturePreview(entityToMove.preview_file_extension) ||
+            !entityToMove.preview_file_id
+          ) {
+            playPicture()
+          } else if (isModelPreview(entityToMove.preview_file_extension)) {
+            // As on a click: the viewer gets the model on the next render, and
+            // a model loaded before sends no load to start its animation.
+            nextTick(() => {
+              if (isPlaying.value && isCurrentPreviewModel.value) playModel()
+            })
+          }
+        }
         scrollToEntity(playingEntityIndex.value)
       })
     }
@@ -4288,7 +4424,7 @@ const getMediaHeight = availableHeight => {
       height -= playlistProgressRef.value.$el.offsetHeight
     }
   }
-  if (isWaveformDisplayed.value && isCurrentPreviewMovie.value) height -= 60
+  if (isWaveformShown.value) height -= 60
   return height
 }
 
@@ -4302,12 +4438,14 @@ const getPhoneMediaHeight = () => {
   return Math.round(((videoContainer.value?.offsetWidth || 0) * 9) / 16)
 }
 
-const resetHeight = () => {
+// Resolves once the canvas follows the media.
+const resetHeight = () =>
   nextTick(() => {
     let height
     if (isPhone.value) {
       height = getPhoneMediaHeight()
-    } else if (props.tempMode) {
+    } else if (props.tempMode && !fullScreen.value) {
+      // The modal around the player, which full screen leaves out.
       height = getMediaHeight(window.innerHeight - 90)
     } else {
       height = getMediaHeight(
@@ -4326,13 +4464,12 @@ const resetHeight = () => {
     if (isComparing.value && rawPlayerComparison.value) {
       rawPlayerComparison.value.resetHeight(height)
     }
-    nextTick(() => {
-      if (isTypingNote()) resetCanvasSize()
-      else resetCanvas()
+    return nextTick(() => {
+      const canvasReset = isTypingNote() ? resetCanvasSize() : resetCanvas()
       updateProgressBar()
+      return canvasReset
     })
   })
-}
 
 // Comparison side-effect wrappers (broadcast + player re-load belong here,
 // the pure selection state lives in usePlaylistComparison).
@@ -4571,8 +4708,15 @@ const configureWaveForm = () => {
   }
 }
 
+// The waveform reads the low def movie whatever the quality played: the
+// same sound for a fraction of the bytes. Chrome caches the range reads of
+// the video apart from a whole-file read: on the video's address, each
+// return to the shot downloaded the movie again, so the waveform has its own.
+const getWaveformPath = preview =>
+  `/api/movies/low/preview-files/${preview.id}.mp4?waveform`
+
 const loadWaveForm = () => {
-  if (isWaveformDisplayed.value && isCurrentPreviewMovie.value) {
+  if (isWaveformShown.value) {
     if (rawPlayer.value?.currentPlayer?.src) {
       try {
         if (wavesurfer) {
@@ -4581,17 +4725,31 @@ const loadWaveForm = () => {
           wavesurfer = null
         }
         configureWaveForm()
+        isWaveformLoading.value = Boolean(wavesurfer)
         // The load still pending from a switch less than 100 ms ago would
         // fetch the movie a second time, into this new waveform.
         clearTimeout(waveformLoadTimeout)
         waveformLoadTimeout = setTimeout(() => {
-          // Destroyed meanwhile: the player closed, or moved on to a
-          // preview that is no movie.
-          if (!wavesurfer) return
+          // Destroyed meanwhile: hidden, under a build, or off the movie
+          // (another entry, a file of the revision that is no movie, or a
+          // list emptied).
+          if (!wavesurfer) {
+            isWaveformLoading.value = false
+            return
+          }
           // destroy() aborts the in-flight fetch, rejecting load() with an
           // expected AbortError; real failures already reach the 'error'
           // handler, which load() fires before rejecting.
-          wavesurfer.load(rawPlayer.value.currentPlayer.src).catch(() => {})
+          const loading = wavesurfer
+          loading
+            .load(getWaveformPath(currentPreview.value))
+            .catch(() => {})
+            .finally(() => {
+              // The waveform of the next movie keeps the spinner.
+              if (wavesurfer === loading || !wavesurfer) {
+                isWaveformLoading.value = false
+              }
+            })
         }, 100)
       } catch (err) {
         console.error('Error loading waveform:', err)
@@ -4600,25 +4758,29 @@ const loadWaveForm = () => {
   } else {
     if (wavesurfer) {
       wavesurfer.destroy()
-      // Null it so the playback seek sync cannot touch a destroyed instance.
+      // Null it: the seek sync and a pending load skip a missing waveform.
       wavesurfer = null
     }
   }
+}
+
+// The entity of the playlist list holding the trim of an entry.
+const getTrimSource = entity => {
+  if (!isTrimmedPlaylist.value) return null
+  const entityMapByType = {
+    asset: assetMap.value,
+    edit: editMap.value,
+    episode: episodeMap.value,
+    shot: shotMap.value
+  }
+  return entityMapByType[props.playlist.for_entity]?.get(entity?.id) || null
 }
 
 // Handles straight from the entity's source data — the handleIn /
 // handleOut refs and the global nbFrames may still reflect the previous
 // entity right after a switch.
 const getEntityHandles = entity => {
-  if (!['shot', 'edit', 'episode'].includes(props.playlist?.for_entity)) {
-    return { handleIn: 0, handleOut: 0 }
-  }
-  const entityMapByType = {
-    edit: editMap.value,
-    episode: episodeMap.value,
-    shot: shotMap.value
-  }
-  const source = entityMapByType[props.playlist.for_entity]?.get(entity?.id)
+  const source = getTrimSource(entity)
   return {
     handleIn: source?.data?.handle_in || 0,
     handleOut: source?.data?.handle_out || 0
@@ -4626,7 +4788,7 @@ const getEntityHandles = entity => {
 }
 
 const resetHandles = entity => {
-  if (!['shot', 'edit', 'episode'].includes(props.playlist?.for_entity)) return
+  if (!isTrimmedPlaylist.value) return
   // No entity argument = reset for what is displayed right now. A
   // sub-preview is not the entity's trimmed main preview, so the entity
   // trim handles don't apply to its timeline.
@@ -4739,19 +4901,20 @@ const resetPanZoom = () => {
 }
 
 const setPanZoom = (x, y, scale) => {
-  if (isCurrentPreviewMovie.value) {
-    rawPlayer.value?.setPanZoom(x, y, scale)
-  } else if (isCurrentPreviewPicture.value) {
-    picturePlayer.value?.setPanZoom(x, y, scale)
-  }
+  getMainViewer()?.setPanZoom(x, y, scale)
+  // The viewers apply remote transforms silently, so update the overlays here.
+  panzoomTransform.value = { x, y, scale }
+}
+
+const onMainPanZoomReady = () => {
+  const { x, y, scale } = panzoomTransform.value
+  // A fresh panzoom instance starts at identity, even if a room update arrived.
+  if (x === 0 && y === 0 && scale === 1) return
+  getMainViewer()?.setPanZoom(x, y, scale)
 }
 
 const setComparisonPanZoom = (x, y, scale) => {
-  if (isCurrentPreviewMovie.value) {
-    rawPlayerComparison.value?.setPanZoom(x, y, scale)
-  } else if (isCurrentPreviewPicture.value) {
-    picturePlayerComparison.value?.setPanZoom(x, y, scale)
-  }
+  getComparisonViewer()?.setPanZoom(x, y, scale)
 }
 
 const onPanZoomChanged = ({ x, y, scale }) => {
@@ -5061,15 +5224,6 @@ watch(isTyping, () => {
   if (!isAnnotationsDisplayed.value) isAnnotationsDisplayed.value = true
 })
 
-watch(
-  () => objectModel.value.currentAnimation,
-  () => {
-    if (isCurrentPreviewModel.value && objectModel.value.isAnimation) {
-      playModel()
-    }
-  }
-)
-
 watch(isShowAnnotationsWhilePlaying, () => {
   lastShownWhilePlaying = null
 })
@@ -5129,6 +5283,10 @@ watch(playingEntityIndex, () => {
   currentComparisonPreviewIndex.value = 0
   if (isCurrentPreviewMovie.value) {
     nextTick(() => {
+      // A reorder passes through the first entry of the new list: by now,
+      // the entry on screen can be of another kind, which the reorder or its
+      // viewer starts.
+      if (!isCurrentPreviewMovie.value) return
       loadWaveForm()
       if (isPlaying.value) play()
     })
@@ -5152,7 +5310,11 @@ watch(playingEntityIndex, () => {
         resetHeight()
         resetPictureCanvas()
       } else {
-        resetCanvas()
+        // The reset wipes the drawing of a paused movie, which only a movie
+        // loaded afterwards drew again.
+        resetCanvas().then(() => {
+          if (!isPlaying.value) onMainCanvasResized()
+        })
       }
       resetPanZoom()
       panzoomTransform.value = { x: 0, y: 0, scale: 1 }
@@ -5251,7 +5413,6 @@ watch(
     const currentId = currentEntity.value?.id
     if (currentId) entityIdBeforeRebuild = currentId
     resetPlaylist()
-    warmMovies()
     if (newEntities?.length) {
       const index = newEntities.findIndex(
         entity => entity.id === entityIdBeforeRebuild
@@ -5259,6 +5420,8 @@ watch(
       if (index > 0) playEntity(index)
       entityIdBeforeRebuild = null
     }
+    // The warm-ups start from the entity kept on screen.
+    warmMovies()
   }
 )
 
@@ -5379,13 +5542,35 @@ watch(isComparisonOverlay, () => {
   })
 })
 
+// The media gives the waveform its 60 px, and gets them back on hide.
+// The canvas draws again on a new size only, which a movie held by the
+// width of the player does not get: its paused frame draws again here.
+watch(isWaveformShown, () => {
+  resetHeight().then(() => {
+    if (!isPlaying.value && !isTypingNote()) onMainCanvasResized()
+  })
+})
+
+// On hide, loadWaveForm destroys the waveform: its download stops, and the
+// sound it decoded goes.
 watch(isWaveformDisplayed, () => {
-  if (isWaveformDisplayed.value) {
-    resetHeight()
-    loadWaveForm()
-  }
+  loadWaveForm()
+  warmWaveformMovies()
   nextTick(() => updateRoomStatus())
 })
+
+// A new movie on the entry on screen: another file of its revision, another
+// revision, or a new list starting on it. A switch of entry loads its own
+// waveform, in the playingEntityIndex watcher. The load waits for the
+// render, where the viewer takes the new movie as its source.
+watch(
+  [playingEntityIndex, () => currentPreview.value?.id],
+  ([index], [previousIndex]) => {
+    if (index === previousIndex) {
+      nextTick(() => loadWaveForm())
+    }
+  }
+)
 
 // The pencil the laser turned on goes off with it where the user may not keep
 // the tools, such as a document the laser started over.
@@ -5399,6 +5584,8 @@ watch(isLaserModeOn, () => {
 
 watch(isFullMode, () => {
   isComparing.value = false
+  // The waveform goes with the build, and comes back for the entry on screen.
+  loadWaveForm()
   if (isFullMode.value) {
     nextTick(() => playEntity(0))
   } else {
@@ -5422,7 +5609,13 @@ watch(isMuted, () => {
   if (!isMuted.value) preferences.setPreference('player:volume', volume.value)
 })
 
-watch(isMediaFullScreen, () => resetHeight())
+// The bars of full screen hide and show again: the canvas draws again on a
+// new size only, which a movie held by the width does not get.
+watch(isMediaFullScreen, () => {
+  resetHeight().then(() => {
+    if (!isPlaying.value && !isTypingNote()) onMainCanvasResized()
+  })
+})
 
 // a rotation lays the phone out again: the strip folds in landscape
 watch(isPhoneLandscape, isLandscape => {
@@ -5453,14 +5646,30 @@ watch(isHd, () => warmMovies())
 // clips, from the one on screen, as soon as the list or the quality is
 // known, so playback never starts cold.
 let stopMovieWarmup = null
-const warmMovies = () => {
-  if (stopMovieWarmup) stopMovieWarmup()
+let stopWaveformWarmup = null
+const getClipsFromScreen = () => {
   const index = playingEntityIndex.value
   const list = entityList.value
-  stopMovieWarmup = warmPlaylistMovies(
-    [...list.slice(index), ...list.slice(0, index)],
-    { isHd: isHd.value }
-  )
+  return [...list.slice(index), ...list.slice(0, index)]
+}
+// The waveform reads the low def movies, which an HD playback leaves cold.
+// From the next clip on: the waveform on screen reads its whole movie at
+// once, which a warm-up would only make the server fetch twice.
+const warmWaveformMovies = () => {
+  if (stopWaveformWarmup) stopWaveformWarmup()
+  stopWaveformWarmup = null
+  if (isHd.value && isWaveformDisplayed.value) {
+    stopWaveformWarmup = warmPlaylistMovies(getClipsFromScreen().slice(1), {
+      isHd: false
+    })
+  }
+}
+const warmMovies = () => {
+  if (stopMovieWarmup) stopMovieWarmup()
+  stopMovieWarmup = warmPlaylistMovies(getClipsFromScreen(), {
+    isHd: isHd.value
+  })
+  warmWaveformMovies()
 }
 
 onMounted(() => {
@@ -5531,6 +5740,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   isMounted = false
   if (stopMovieWarmup) stopMovieWarmup()
+  if (stopWaveformWarmup) stopWaveformWarmup()
   endAnnotationSaving()
   cancelProgressiveRender()
   _stopPlaylistProgressUpdateLoop()
@@ -5680,7 +5890,7 @@ const playerProxy = {
   }
 
   &.active {
-    color: var(--background-selectable);
+    color: var(--selectable-accent);
   }
 }
 
@@ -5692,6 +5902,19 @@ const playerProxy = {
   align-items: flex-start;
   height: 240px;
   min-height: 240px;
+}
+
+#sound-container {
+  position: relative;
+}
+
+.waveform-loading {
+  left: 50%;
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
 }
 
 .loading-background {
@@ -5760,10 +5983,17 @@ const playerProxy = {
   // and drop any unsaved comment — issue #1700.
   overscroll-behavior-x: contain;
 
-  // The fingers navigate the media there: the page must not scroll or
-  // zoom under them.
+  // The fingers navigate the media there: the page must not scroll or zoom
+  // under them, and iOS must not select, open its menu, or start a drag
+  // under a held finger.
   &.touch-navigation {
     touch-action: none;
+    -webkit-touch-callout: none;
+    user-select: none;
+
+    :deep(img) {
+      -webkit-user-drag: none;
+    }
   }
 }
 
@@ -6144,7 +6374,7 @@ const playerProxy = {
 }
 
 .playlist-button.button.active {
-  color: var(--background-selectable);
+  color: var(--selectable-accent);
 
   img.active {
     filter: invert(59%) sepia(38%) saturate(660%) hue-rotate(201deg)

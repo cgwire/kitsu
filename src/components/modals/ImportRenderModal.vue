@@ -56,13 +56,12 @@
               <div class="render-select">
                 <combobox
                   :options="columnOptions"
-                  :value="cell"
                   :error="isDuplicated(index)"
                   v-model="columnSelect[index]"
                   @update:model-value="checkForDuplicate"
                 />
               </div>
-              {{ cell || '-' }}
+              {{ getHeaderText(cell, index) }}
             </th>
             <th
               class="optional-header"
@@ -176,6 +175,7 @@
         @click="$emit('reupload')"
       />
       <modal-footer
+        :confirm-label="$t('main.csv.import_data')"
         :is-loading="isLoading"
         :is-disabled="isConfirmDisabled"
         @confirm="$emit('confirm', parsedCsv, updateData)"
@@ -211,6 +211,12 @@ const props = defineProps({
   dataMatchers: { type: Array, default: () => [] },
   database: { type: Object, default: () => ({}) },
   disableUpdate: { type: Boolean, default: false },
+  // The entity type of the imported rows ('Edit', 'Sequence', ...): their
+  // metadata columns are known. Without it, the route tells.
+  entityType: { type: String, default: null },
+  // The headers of the file: a column left unmatched shows its own header
+  // under its menu.
+  fileHeaders: { type: Array, default: () => [] },
   importError: { type: Error, default: null },
   // The row count of a confirmed import, which then shows instead of a
   // second import of the same rows.
@@ -259,6 +265,11 @@ const columnsOptional = computed(() => {
 })
 
 const metadataDescriptors = computed(() => {
+  // The route of the sequences of a TV show holds "episodes" too.
+  if (props.entityType) {
+    const type = props.entityType.toLowerCase()
+    return store.getters[`${type}MetadataDescriptors`] || []
+  }
   const path = route.path
   // The task type route also contains the entity type segment
   // (/productions/:id/:type/task-types/:id), so check task-types first.
@@ -401,6 +412,9 @@ const errorLine = computed(() => {
   )
   return entry?.lineNumber ?? uploadedLineNumber
 })
+
+const getHeaderText = (cell, index) =>
+  (cell === t('main.csv.unknown') && props.fileHeaders[index]) || cell || '-'
 
 const stateColumn = data =>
   columnsAllowed.value.includes(data) ? undefined : 'ignored'

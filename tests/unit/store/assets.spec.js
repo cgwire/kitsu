@@ -15,7 +15,6 @@ vi.mock('@/store/api/client', () => ({
     pget: vi.fn(),
     pgetNdjson: vi.fn(),
     ppost: vi.fn(),
-    ppostImport: vi.fn(),
     pput: vi.fn()
   }
 }))
@@ -713,6 +712,49 @@ describe('Assets store', () => {
 
       expect(lines[0].slice(4)).toEqual(['a', 'z'])
     })
+
+    // A column named "Constructor" has the field name of a property every
+    // object inherits.
+    test.each([
+      ['boolean', false],
+      ['person', ''],
+      ['string', undefined]
+    ])(
+      'exports an empty %s Constructor cell for an asset without a value',
+      (dataType, cell) => {
+        assetsStore.cache.assets = [
+          {
+            id: 'a1',
+            name: 'A1',
+            asset_type_name: 'Char',
+            description: '',
+            data: {},
+            validations: new Map()
+          }
+        ]
+        assetsStore.cache.result = []
+        const rootGetters = baseRootGetters()
+        rootGetters.currentProduction = {
+          id: 'p1',
+          descriptors: [
+            {
+              name: 'Constructor',
+              field_name: 'constructor',
+              data_type: dataType,
+              entity_type: 'Asset'
+            }
+          ]
+        }
+        const state = { assetValidationColumns: [] }
+
+        const lines = assetsStore.actions.getAssetsCsvLines({
+          state,
+          rootGetters
+        })
+
+        expect(lines[0].slice(4)).toEqual([cell])
+      }
+    )
   })
 
   describe('cache.result maintenance', () => {
@@ -1002,6 +1044,27 @@ describe('Assets store, loadAsset live insertion', () => {
   })
 })
 
+describe('Assets store, loadAsset failure', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  // The asset page tells a missing asset from a failed load by the error.
+  test('hands a failed read to its caller', async () => {
+    const failure = Object.assign(new Error('HTTP 404'), { status: 404 })
+    vi.spyOn(assetsApi, 'getAsset').mockRejectedValue(failure)
+    const commit = vi.fn()
+
+    await expect(
+      assetsStore.actions.loadAsset(
+        { commit, state: {}, rootGetters: baseRootGetters() },
+        'a-missing'
+      )
+    ).rejects.toBe(failure)
+    expect(commit).not.toHaveBeenCalled()
+  })
+})
+
 describe('Assets store, ADD_ASSET', () => {
   // The episode column and the scope checks read asset.episode_id. The
   // single-asset payload of a TV show carries it as a string, empty for the
@@ -1163,6 +1226,64 @@ describe('Assets store, ADD_ASSET', () => {
       add(state, buildAsset('a3', 'Rock'))
 
       expect([...state.assetSelectionGrid]).toEqual(['0-1', '2-1'])
+    })
+
+    // The list reads its search with the asset task types, and its ready
+    // for filter with the shot ones.
+    describe('with the task types of its list', () => {
+      const addWithTaskTypes = (state, asset) =>
+        assetsStore.mutations.ADD_ASSET(state, {
+          taskStatusMap: new Map([
+            ['ts-todo', { id: 'ts-todo', name: 'Todo', short_name: 'todo' }]
+          ]),
+          taskTypeMap: new Map([
+            ['tt-anim', { id: 'tt-anim', name: 'Animation', for_entity: 'Shot' }],
+            ['tt-model', { id: 'tt-model', name: 'Modeling', for_entity: 'Asset' }]
+          ]),
+          taskMap: new Map(),
+          persons: [],
+          personMap: new Map(),
+          production: { id: 'p1', name: 'Prod', descriptors: [] },
+          asset
+        })
+
+      test('ignores a status filter on a shot task type, as the list does', () => {
+        const state = loadList([buildAsset('a1', 'Rock')], 'animation=todo')
+
+        addWithTaskTypes(state, buildAsset('a2', 'Tree'))
+
+        expect(names(state.displayedAssets)).toEqual(['Rock', 'Tree'])
+      })
+
+      test('still applies a status filter on an asset task type', () => {
+        const state = loadList([], 'modeling=todo', [])
+
+        addWithTaskTypes(state, buildAsset('a2', 'Tree'))
+
+        expect(state.displayedAssets).toEqual([])
+      })
+
+      test('ignores a ready for filter on an asset task type, as the list does', () => {
+        const state = loadList([], 'readyfor=[Modeling]', [])
+
+        addWithTaskTypes(state, {
+          ...buildAsset('a2', 'Tree'),
+          ready_for: 'tt-other'
+        })
+
+        expect(names(state.displayedAssets)).toEqual(['Tree'])
+      })
+
+      test('still applies a ready for filter on a shot task type', () => {
+        const state = loadList([], 'readyfor=[Animation]', [])
+
+        addWithTaskTypes(state, {
+          ...buildAsset('a2', 'Tree'),
+          ready_for: 'tt-other'
+        })
+
+        expect(state.displayedAssets).toEqual([])
+      })
     })
 
     describe('on a full page', () => {
@@ -1962,7 +2083,8 @@ describe('Assets store, list workflow', () => {
 
   const buildStore = ({
     assetTaskTypeIds = ['tt-model', 'tt-rig'],
-    isTVShow = false
+    isTVShow = false,
+    episode = null
   } = {}) =>
     createStore({
       modules: {
@@ -1984,9 +2106,9 @@ describe('Assets store, list workflow', () => {
       },
       getters: {
         assetTypeMap: () => assetTypeMap,
-        currentEpisode: () => null,
+        currentEpisode: () => episode,
         currentProduction: () => production,
-        episodes: () => [],
+        episodes: () => (episode ? [episode] : []),
         isTVShow: () => isTVShow,
         organisation: () => ({ hours_by_day: 8 }),
         people: () => [],
@@ -2219,6 +2341,33 @@ describe('Assets store, list workflow', () => {
       store.state.assets.assetsLoadingKey = 'p1/all#shared'
       store.commit('MARK_ASSETS_PARTIAL')
       expect(store.getters.assetsLoadingKey).toBe('p1/all#shared')
+    })
+
+    // The list load replaces the whole list, and commits its answer only
+    // under the scope it started with.
+    test('leaves the scope of a list load started during a read by id', async () => {
+      const store = buildStore({ isTVShow: true, episode: { id: 'ep-a' } })
+      client.getModel.mockResolvedValueOnce(
+        buildAsset('a9', 'Lamp', { episode_id: 'ep-b' })
+      )
+      let answerList
+      client.pgetNdjson.mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            answerList = resolve
+          })
+      )
+      client.pget.mockResolvedValueOnce([])
+
+      const reading = store.dispatch('loadAsset', 'a9')
+      const loading = store.dispatch('loadAssets')
+      await reading
+      answerList([buildAsset('a1', 'Rock', { episode_id: 'ep-a' })])
+      await loading
+
+      expect(store.getters.isAssetsLoading).toBe(false)
+      expect(store.getters.assetsLoadingKey).toBe('p1/ep-a')
+      expect(names(store.getters.displayedAssets)).toEqual(['Rock'])
     })
 
     test('adds an asset loaded by id with its tasks', async () => {
@@ -2691,22 +2840,13 @@ describe('Assets store, list workflow', () => {
       ])
     })
 
-    test('unselects a task cell from its asset and task type', () => {
+    test('unselects the task cell of its row and column', () => {
       const store = buildStore()
-      load(store, [
-        buildAsset('a1', 'Rock', { tasks: [buildTask('t1', 'tt-model')] }),
-        buildAsset('a2', 'Tree', { tasks: [buildTask('t2', 'tt-model')] })
-      ])
       store.state.assets.assetSelectionGrid.add('0-0')
       store.state.assets.assetSelectionGrid.add('1-0')
 
-      store.commit('REMOVE_SELECTED_TASK', {
-        task: { column: { id: 'tt-model' }, entity: { id: 'a2' } }
-      })
+      store.commit('REMOVE_SELECTED_TASK', { x: 1, y: 0 })
       expect([...store.getters.assetSelectionGrid]).toEqual(['0-0'])
-
-      store.commit('REMOVE_SELECTED_TASK', { x: 0, y: 0 })
-      expect(store.getters.assetSelectionGrid.size).toBe(0)
     })
   })
 
@@ -2836,12 +2976,12 @@ describe('Assets store, list workflow', () => {
       productionsStore.state.currentProduction = production
       const store = buildStore()
       const formData = { file: 'assets.csv' }
-      client.ppostImport.mockResolvedValueOnce({})
+      client.ppost.mockResolvedValueOnce({})
 
       store.commit('ASSET_CSV_FILE_SELECTED', formData)
       await store.dispatch('uploadAssetFile', true)
 
-      expect(client.ppostImport).toHaveBeenCalledWith(
+      expect(client.ppost).toHaveBeenCalledWith(
         '/api/import/csv/projects/p1/assets?update=true',
         formData
       )
@@ -2852,7 +2992,11 @@ describe('Assets store, list workflow', () => {
       const store = buildStore()
       load(store, [buildAsset('a1', 'Rock', { data: { mood: 'calm' } })])
       const rename = entityType => ({
-        descriptor: { entity_type: entityType, field_name: 'tone' },
+        descriptor: {
+          entity_type: entityType,
+          field_name: 'tone',
+          project_id: 'p1'
+        },
         previousDescriptorFieldName: 'mood'
       })
 
@@ -2861,6 +3005,104 @@ describe('Assets store, list workflow', () => {
 
       store.commit('UPDATE_METADATA_DESCRIPTOR_END', rename('Asset'))
       expect(store.getters.assetMap.get('a1').data).toEqual({ tone: 'calm' })
+    })
+
+    test('drops the data of a deleted asset descriptor of its production', () => {
+      const store = buildStore()
+      load(store, [
+        // Zou lists the assets of a production without its id.
+        buildAsset('a1', 'Rock', {
+          project_id: undefined,
+          data: { mood: 'calm', size: 'big' }
+        }),
+        // A shared asset of another production shows in this list.
+        buildAsset('a2', 'Tree', {
+          project_id: 'p2',
+          shared: true,
+          data: { mood: 'wild' }
+        })
+      ])
+      const drop = (entityType, projectId) =>
+        store.commit('DELETE_METADATA_DESCRIPTOR_END', {
+          id: 'd1',
+          descriptor: {
+            id: 'd1',
+            entity_type: entityType,
+            field_name: 'mood',
+            project_id: projectId
+          }
+        })
+      const dataOf = id => store.getters.assetMap.get(id).data
+
+      drop('Shot', 'p1')
+      expect(dataOf('a1')).toEqual({ mood: 'calm', size: 'big' })
+
+      drop('Asset', 'p1')
+      expect(dataOf('a1')).toEqual({ size: 'big' })
+      expect(dataOf('a2')).toEqual({ mood: 'wild' })
+
+      drop('Asset', 'p2')
+      expect(dataOf('a2')).toEqual({})
+    })
+
+    // Someone else deletes or renames a column while the list loads: Zou may
+    // have built its answer before.
+    test('replays the column changes made during a list load', async () => {
+      const store = buildStore()
+      let answerList
+      vi.spyOn(assetsApi, 'getAssets').mockReturnValue(
+        new Promise(resolve => {
+          answerList = resolve
+        })
+      )
+
+      const loading = store.dispatch('loadAssets', { withShared: false })
+      store.commit('UPDATE_METADATA_DESCRIPTOR_END', {
+        descriptor: { entity_type: 'Asset', field_name: 'tone', project_id: 'p1' },
+        previousDescriptorFieldName: 'mood'
+      })
+      store.commit('DELETE_METADATA_DESCRIPTOR_END', {
+        id: 'd2',
+        descriptor: { id: 'd2', entity_type: 'Asset', field_name: 'notes', project_id: 'p1' }
+      })
+      answerList([
+        // Zou lists the assets of a production without its id.
+        buildAsset('a1', 'Rock', {
+          project_id: undefined,
+          data: { mood: 'calm', notes: 'n', size: 'big' }
+        }),
+        buildAsset('a2', 'Tree', {
+          project_id: 'p2',
+          shared: true,
+          data: { notes: 'wild' }
+        })
+      ])
+      await loading
+
+      expect(store.getters.assetMap.get('a1').data).toEqual({
+        tone: 'calm',
+        size: 'big'
+      })
+      expect(store.getters.assetMap.get('a2').data).toEqual({ notes: 'wild' })
+    })
+
+    // A load started after a change gets what Zou wrote since, such as a
+    // column created again under the old name.
+    test('replays no column change made before a list load', async () => {
+      const store = buildStore()
+      store.commit('DELETE_METADATA_DESCRIPTOR_END', {
+        id: 'd2',
+        descriptor: { id: 'd2', entity_type: 'Asset', field_name: 'notes', project_id: 'p1' }
+      })
+      vi.spyOn(assetsApi, 'getAssets').mockResolvedValue([
+        buildAsset('a1', 'Rock', { data: { notes: 'new column' } })
+      ])
+
+      await store.dispatch('loadAssets', { withShared: false })
+
+      expect(store.getters.assetMap.get('a1').data).toEqual({
+        notes: 'new column'
+      })
     })
 
     test('sorts the task columns by task type priority', () => {

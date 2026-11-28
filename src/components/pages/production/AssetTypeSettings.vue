@@ -29,6 +29,7 @@
                 <div class="flexrow task-types">
                   <span class="workflow-combo">
                     <combobox-task-type-options
+                      :aria-label="$t('asset_types.fields.task_types')"
                       :hidden="getHiddenTaskTypeIds(assetType.id)"
                       :task-types="taskTypes"
                       teleported
@@ -81,7 +82,7 @@
           @import-from-production="onImportFromProduction"
         >
           <template #item-line="{ item }">
-            <span class="pointer">{{ item.name }}</span>
+            {{ item.name }}
           </template>
         </setting-importer>
       </div>

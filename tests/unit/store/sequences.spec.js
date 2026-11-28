@@ -331,6 +331,7 @@ describe('Sequences store, task entity name', () => {
   })
   const buildState = () => ({
     displayedSequences: [],
+    sequenceSelectionGrid: new Set(),
     sequenceValidationColumns: [],
     sequenceFilledColumns: {}
   })
@@ -481,11 +482,33 @@ describe('Sequences store, loadSequence live insertion', () => {
   })
 })
 
+describe('Sequences store, loadSequence failure', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  // The sequence page tells a missing sequence from a failed load by the
+  // error.
+  test('hands a failed read to its caller', async () => {
+    const failure = Object.assign(new Error('HTTP 404'), { status: 404 })
+    vi.spyOn(shotsApi, 'getSequence').mockRejectedValue(failure)
+    const commit = vi.fn()
+
+    await expect(
+      sequencesStore.actions.loadSequence(
+        { commit, state: {}, rootGetters: { episodeMap: new Map() } },
+        's-missing'
+      )
+    ).rejects.toBe(failure)
+    expect(commit).not.toHaveBeenCalled()
+  })
+})
+
 describe('Sequences store, ADD_SEQUENCE', () => {
   // The list load leaves the cached list and the displayed one as the same
   // array: pushing into each in place inserted the sequence twice.
   test('inserts a live sequence once', () => {
-    const state = { displayedSequences: [] }
+    const state = { displayedSequences: [], sequenceSelectionGrid: new Set() }
     sequencesStore.mutations.LOAD_SEQUENCES_END(state, {
       sequences: [
         { id: 'sq-1', name: 'SQ01', parent_id: 'ep-a' },
@@ -513,7 +536,7 @@ describe('Sequences store, ADD_SEQUENCE', () => {
   // zou emits sequence:new before the creation response lands, so the socket
   // handler inserts the sequence first: the response must not append a copy.
   test('does not duplicate a sequence the socket handler already added', () => {
-    const state = { displayedSequences: [] }
+    const state = { displayedSequences: [], sequenceSelectionGrid: new Set() }
     sequencesStore.mutations.LOAD_SEQUENCES_END(state, {
       sequences: [{ id: 'sq-1', name: 'SQ01', parent_id: 'ep-a' }],
       episodeMap: new Map(),
@@ -1332,6 +1355,34 @@ describe('Sequences store, through a store', () => {
     ])
   })
 
+  // The Sequences page reloads its rows on each visit, then applies its sort
+  // again: the rows it renders take that order, and the arrows of the detail
+  // pages walk the cached list in it.
+  test('shows the rows in their sort after a reload', async () => {
+    const { module, store } = await buildStore()
+    const buildSequences = () =>
+      ['SQ01', 'SQ02', 'SQ03'].map((name, index) => ({
+        ...buildSequence(`sq${index + 1}`, name),
+        data: { difficulty: String([1, 3, 2][index]) }
+      }))
+    const rows = computed(() => names(store.getters.displayedSequences))
+    loadSequences(store, buildSequences())
+    await store.dispatch('changeSequenceSort', {
+      type: 'metadata',
+      column: 'difficulty',
+      data_type: 'number',
+      ascending: false
+    })
+    expect(rows.value).toEqual(['SQ02', 'SQ03', 'SQ01'])
+
+    loadSequences(store, buildSequences())
+    expect(rows.value).toEqual(['SQ01', 'SQ02', 'SQ03'])
+    await store.dispatch('setSequenceSearch', '')
+
+    expect(rows.value).toEqual(['SQ02', 'SQ03', 'SQ01'])
+    expect(names(module.cache.sequences)).toEqual(['SQ02', 'SQ03', 'SQ01'])
+  })
+
   test('narrows the sequences of the stats page to a search', async () => {
     const { store } = await buildStore()
     loadSequences(store, [
@@ -1369,11 +1420,6 @@ describe('Sequences store, through a store', () => {
 
   test('tracks the selected task cells', async () => {
     const { store } = await buildStore()
-    loadSequences(store, [
-      buildSequence('sq1', 'SQ01'),
-      buildSequence('sq2', 'SQ02')
-    ])
-    store.state.sequences.sequenceValidationColumns = ['tt-1', 'tt-2']
     const grid = () => [...store.getters.sequenceSelectionGrid].sort()
 
     store.commit('ADD_SELECTED_TASK', { x: 0, y: 1 })
@@ -1384,9 +1430,7 @@ describe('Sequences store, through a store', () => {
     expect(grid()).toEqual(['0-1', '1-0', '1-1'])
 
     store.commit('REMOVE_SELECTED_TASK', { x: 0, y: 1 })
-    store.commit('REMOVE_SELECTED_TASK', {
-      task: { column: { id: 'tt-2' }, entity: { id: 'sq2' } }
-    })
+    store.commit('REMOVE_SELECTED_TASK', { x: 1, y: 1 })
     expect(grid()).toEqual(['1-0'])
 
     store.commit('CLEAR_SELECTED_TASKS')
@@ -1399,7 +1443,11 @@ describe('Sequences store, through a store', () => {
     store.getters.sequenceMap.get('sq1').data = { level: 'hard' }
     const rename = entityType =>
       store.commit('UPDATE_METADATA_DESCRIPTOR_END', {
-        descriptor: { entity_type: entityType, field_name: 'difficulty' },
+        descriptor: {
+          entity_type: entityType,
+          field_name: 'difficulty',
+          project_id: 'p1'
+        },
         previousDescriptorFieldName: 'level'
       })
 
@@ -1411,6 +1459,101 @@ describe('Sequences store, through a store', () => {
     rename('Sequence')
     expect(store.getters.sequenceMap.get('sq1').data).toEqual({
       difficulty: 'hard'
+    })
+  })
+
+  test('drops a deleted descriptor field of its production from the sequence data', async () => {
+    const { store } = await buildStore()
+    loadSequences(store, [buildSequence('sq1', 'SQ01')])
+    store.getters.sequenceMap.get('sq1').data = { level: 'hard', mood: 'calm' }
+    const drop = (entityType, projectId) =>
+      store.commit('DELETE_METADATA_DESCRIPTOR_END', {
+        id: 'd1',
+        descriptor: {
+          id: 'd1',
+          entity_type: entityType,
+          field_name: 'level',
+          project_id: projectId
+        }
+      })
+
+    drop('Shot', 'p1')
+    drop('Sequence', 'p2')
+    expect(store.getters.sequenceMap.get('sq1').data).toEqual({
+      level: 'hard',
+      mood: 'calm'
+    })
+
+    drop('Sequence', 'p1')
+    expect(store.getters.sequenceMap.get('sq1').data).toEqual({ mood: 'calm' })
+  })
+
+  const loadGetters = {
+    currentEpisode: () => null,
+    personMap: () => new Map(),
+    route: () => ({ params: {} }),
+    userFilters: () => ({})
+  }
+
+  // Someone else deletes or renames a column while the list loads: Zou may
+  // have built its answer before. The menu list gives the production of each
+  // sequence, the list with tasks does not.
+  test.each([
+    ['loadSequencesWithTasks', {}],
+    ['loadSequences', { project_id: 'p1' }]
+  ])('replays the column changes made during %s', async (action, fields) => {
+    const { store } = await buildStore(loadGetters)
+    let answerList
+    client.pget.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          answerList = resolve
+        })
+    )
+
+    const loading = store.dispatch(action)
+    store.commit('UPDATE_METADATA_DESCRIPTOR_END', {
+      descriptor: { entity_type: 'Sequence', field_name: 'difficulty', project_id: 'p1' },
+      previousDescriptorFieldName: 'level'
+    })
+    store.commit('DELETE_METADATA_DESCRIPTOR_END', {
+      id: 'd1',
+      descriptor: { id: 'd1', entity_type: 'Sequence', field_name: 'notes', project_id: 'p1' }
+    })
+    answerList([
+      {
+        ...buildSequence('sq1', 'SQ01'),
+        ...fields,
+        data: { level: 'hard', notes: 'n', mood: 'calm' }
+      }
+    ])
+    await loading
+
+    expect(store.getters.sequenceMap.get('sq1').data).toEqual({
+      difficulty: 'hard',
+      mood: 'calm'
+    })
+  })
+
+  // A load started after a change gets what Zou wrote since, such as a
+  // column created again under the old name.
+  test.each([
+    ['loadSequencesWithTasks', {}],
+    ['loadSequences', { project_id: 'p1' }]
+  ])('replays no column change made before %s', async (action, fields) => {
+    const { store } = await buildStore(loadGetters)
+    store.commit('DELETE_METADATA_DESCRIPTOR_END', {
+      id: 'd1',
+      descriptor: { id: 'd1', entity_type: 'Sequence', field_name: 'notes', project_id: 'p1' }
+    })
+    client.pget.mockResolvedValueOnce([
+      { ...buildSequence('sq1', 'SQ01'), ...fields, data: { notes: 'new column' } }
+    ])
+
+    await store.dispatch(action)
+
+    expect(store.getters.sequenceMap.get('sq1').data).toEqual({
+      notes: 'new column'
     })
   })
 
@@ -1449,6 +1592,27 @@ describe('Sequences store, through a store', () => {
     ])
   })
 
+  test('deletes the tasks of the selection once a search lists a live sequence', async () => {
+    const deleteAllTasks = vi.fn()
+    const { store } = await buildStore({}, { deleteAllTasks })
+    loadSequences(store, [buildSequence('sq1', 'SQ01')])
+    store.commit('ADD_SEQUENCE', {
+      sequence: { id: 'sq2', name: 'SQ02', data: {} },
+      episodeMap: new Map()
+    })
+    await store.dispatch('setSequenceSearch', '')
+
+    await store.dispatch('deleteAllSequenceTasks', {
+      projectId: 'p1',
+      taskTypeId: 'tt-1',
+      selectionOnly: true
+    })
+
+    expect(deleteAllTasks.mock.calls.map(([, payload]) => payload)).toEqual([
+      { projectId: 'p1', taskTypeId: 'tt-1', taskIds: ['task-sq1'] }
+    ])
+  })
+
   test('shows the last search result again', async () => {
     const { store } = await buildStore()
     loadSequences(store, [
@@ -1461,5 +1625,478 @@ describe('Sequences store, through a store', () => {
     await store.dispatch('resetSequences')
 
     expect(names(store.getters.displayedSequences)).toEqual(['SQ01'])
+  })
+
+  describe('new and live rows', () => {
+    const sortInfo = {
+      type: 'metadata',
+      column: 'difficulty',
+      data_type: 'number',
+      ascending: true
+    }
+    const buildSequences = () =>
+      ['SQ01', 'SQ02', 'SQ03'].map((name, index) => ({
+        ...buildSequence(`sq${index + 1}`, name),
+        data: { difficulty: String([10, 30, 20][index]) }
+      }))
+    const createSequence = (store, id, name) => {
+      client.ppost.mockResolvedValueOnce({ id, name, project_id: 'p1' })
+      return store.dispatch('newSequence', { name, project_id: 'p1' })
+    }
+    const addSequence = (store, sequence) =>
+      store.commit('ADD_SEQUENCE', {
+        sequence: { data: {}, ...sequence },
+        episodeMap: new Map()
+      })
+
+    test('creates a sequence at its place in a sorted list', async () => {
+      const { module, store } = await buildStore()
+      loadSequences(store, buildSequences())
+      await store.dispatch('changeSequenceSort', sortInfo)
+
+      await createSequence(store, 'sq0', 'SQ00')
+
+      const sorted = ['SQ01', 'SQ03', 'SQ02', 'SQ00']
+      expect(names(store.getters.displayedSequences)).toEqual(sorted)
+      expect(names(module.cache.sequences)).toEqual(sorted)
+    })
+
+    test('keeps the search of the list when a sequence is created', async () => {
+      const { store } = await buildStore()
+      loadSequences(store, buildSequences())
+      await store.dispatch('setSequenceSearch', 'SQ01')
+
+      await createSequence(store, 'sq4', 'SQ04')
+
+      expect(names(store.getters.displayedSequences)).toEqual(['SQ01', 'SQ04'])
+      expect(store.getters.sequenceSearchText).toBe('SQ01')
+    })
+
+    // "Create tasks", "Delete all", and "Select column" read the listed rows.
+    test('counts a new sequence among the listed rows of a search', async () => {
+      const { module, store } = await buildStore()
+      loadSequences(store, buildSequences())
+      await store.dispatch('setSequenceSearch', 'SQ0')
+
+      await createSequence(store, 'sq4', 'SQ04')
+
+      expect(names(module.cache.result)).toEqual([
+        'SQ01',
+        'SQ02',
+        'SQ03',
+        'SQ04'
+      ])
+    })
+
+    test('adds a live sequence at its place in a sorted list', async () => {
+      const { module, store } = await buildStore()
+      loadSequences(store, buildSequences())
+      await store.dispatch('changeSequenceSort', sortInfo)
+
+      addSequence(store, { id: 'sq0', name: 'SQ00', data: { difficulty: '15' } })
+
+      const sorted = ['SQ01', 'SQ00', 'SQ03', 'SQ02']
+      expect(names(store.getters.displayedSequences)).toEqual(sorted)
+      expect(names(module.cache.sequences)).toEqual(sorted)
+      expect(names(module.cache.result)).toEqual(sorted)
+    })
+
+    test('counts a live sequence among the listed rows', async () => {
+      const { module, store } = await buildStore()
+      loadSequences(store, buildSequences())
+
+      addSequence(store, { id: 'sq0', name: 'SQ00' })
+
+      expect(names(module.cache.result)).toEqual([
+        'SQ00',
+        'SQ01',
+        'SQ02',
+        'SQ03'
+      ])
+    })
+
+    // The creation form offers both fields.
+    test('keeps the description and resolution of a new sequence', async () => {
+      const { store } = await buildStore()
+      loadSequences(store, buildSequences())
+      client.ppost.mockResolvedValueOnce({
+        id: 'sq4',
+        name: 'SQ04',
+        project_id: 'p1',
+        description: 'Opening',
+        data: { resolution: '2048x858' }
+      })
+
+      await store.dispatch('newSequence', {
+        name: 'SQ04',
+        project_id: 'p1',
+        description: 'Opening',
+        data: { resolution: '2048x858' }
+      })
+
+      expect(store.getters.sequenceMap.get('sq4').data).toEqual({
+        resolution: '2048x858'
+      })
+      expect(store.getters.isSequenceDescription).toBe(true)
+      expect(store.getters.isSequenceResolution).toBe(true)
+    })
+
+    test('shows the description and resolution of a live sequence', async () => {
+      const { store } = await buildStore()
+      loadSequences(store, buildSequences())
+
+      addSequence(store, {
+        id: 'sq4',
+        name: 'SQ04',
+        description: 'Opening',
+        data: { resolution: '2048x858' }
+      })
+
+      expect(store.getters.isSequenceDescription).toBe(true)
+      expect(store.getters.isSequenceResolution).toBe(true)
+    })
+
+    test.each([
+      ['description', { description: 'Chase' }],
+      ['resolution', { data: { resolution: '2048x858' } }]
+    ])('shows the %s column once another user fills it', async (_, fields) => {
+      const { store } = await buildStore()
+      loadSequences(store, buildSequences())
+
+      store.commit('UPDATE_SEQUENCE', {
+        id: 'sq2',
+        name: 'SQ02',
+        data: {},
+        ...fields
+      })
+
+      expect(store.getters.isSequenceDescription).toBe(
+        Boolean(fields.description)
+      )
+      expect(store.getters.isSequenceResolution).toBe(Boolean(fields.data))
+    })
+
+    // The selected cells are keyed by their row.
+    test('moves down the cells selected below a live sequence', async () => {
+      const { store } = await buildStore()
+      loadSequences(store, buildSequences())
+      store.commit('ADD_SELECTED_TASK', { x: 0, y: 0 })
+      store.commit('ADD_SELECTED_TASK', { x: 2, y: 0 })
+
+      addSequence(store, { id: 'sq0', name: 'SQ01B' })
+
+      expect(names(store.getters.displayedSequences)).toEqual([
+        'SQ01',
+        'SQ01B',
+        'SQ02',
+        'SQ03'
+      ])
+      expect([...store.getters.sequenceSelectionGrid].sort()).toEqual([
+        '0-0',
+        '3-0'
+      ])
+    })
+
+    test('moves up the cells selected below a sequence another user deletes', async () => {
+      const { store } = await buildStore()
+      loadSequences(store, buildSequences())
+      store.commit('ADD_SELECTED_TASK', { x: 0, y: 0 })
+      store.commit('ADD_SELECTED_TASK', { x: 2, y: 0 })
+
+      store.commit('REMOVE_SEQUENCE', { id: 'sq1' })
+
+      expect(names(store.getters.displayedSequences)).toEqual(['SQ02', 'SQ03'])
+      expect([...store.getters.sequenceSelectionGrid]).toEqual(['1-0'])
+    })
+
+    // The sort outlives the Sequences page, and the Breakdown page lists the
+    // sequences without their tasks.
+    test('keeps a plain list in its order under a sort', async () => {
+      const { store } = await buildStore()
+      await store.dispatch('changeSequenceSort', sortInfo)
+      store.commit(LOAD_SEQUENCES_END, {
+        sequences: buildSequences().map(sequence => ({
+          ...sequence,
+          tasks: undefined
+        })),
+        episodeMap: new Map(),
+        production,
+        userFilters: {},
+        loadingKey: 'p1/#partial'
+      })
+
+      addSequence(store, { id: 'sq0', name: 'SQ00', data: { difficulty: '15' } })
+
+      expect(names(store.getters.displayedSequences)).toEqual([
+        'SQ00',
+        'SQ01',
+        'SQ02',
+        'SQ03'
+      ])
+    })
+
+    // The Shots page loads the sequences with their tasks too, and does not
+    // apply the sort of the Sequences page.
+    test.each([
+      ['a new', store => createSequence(store, 'sq0', 'SQ00')],
+      [
+        'a live',
+        store =>
+          addSequence(store, {
+            id: 'sq0',
+            name: 'SQ00',
+            data: { difficulty: '15' }
+          })
+      ]
+    ])('adds %s sequence to a list another page loaded, in its order', async (_, add) => {
+      const { store } = await buildStore()
+      loadSequences(store, buildSequences())
+      await store.dispatch('changeSequenceSort', sortInfo)
+      loadSequences(store, buildSequences())
+
+      await add(store)
+
+      expect(names(store.getters.displayedSequences)).toEqual([
+        'SQ00',
+        'SQ01',
+        'SQ02',
+        'SQ03'
+      ])
+    })
+
+    test.each([
+      ['a production switch', 'CLEAR_SHOTS'],
+      ['a logout', 'RESET_ALL']
+    ])('forgets the sort of the rows after %s', async (_, mutation) => {
+      const { store } = await buildStore()
+      loadSequences(store, buildSequences())
+      await store.dispatch('changeSequenceSort', sortInfo)
+
+      store.commit(mutation)
+      addSequence(store, { id: 'sq5', name: 'SQ05', data: { difficulty: '10' } })
+      addSequence(store, { id: 'sq4', name: 'SQ04', data: { difficulty: '20' } })
+
+      expect(names(store.getters.displayedSequences)).toEqual(['SQ04', 'SQ05'])
+    })
+
+    test('keeps the sequences of several episodes grouped by episode', async () => {
+      const { store } = await buildStore()
+      loadSequences(store, [
+        { ...buildSequence('sq1', 'SQ01'), episode_name: 'E02' },
+        { ...buildSequence('sq2', 'SQ02'), episode_name: 'E01' }
+      ])
+
+      addSequence(store, { id: 'sq0', name: 'SQ00', episode_name: 'E02' })
+
+      expect(names(store.getters.displayedSequences)).toEqual([
+        'SQ02',
+        'SQ00',
+        'SQ01'
+      ])
+    })
+
+    test('keeps a plain list of several episodes by name', async () => {
+      const { store } = await buildStore()
+      store.commit(LOAD_SEQUENCES_END, {
+        sequences: [
+          { ...buildSequence('sq1', 'SQ01'), episode_name: 'E02' },
+          { ...buildSequence('sq2', 'SQ02'), episode_name: 'E01' }
+        ].map(sequence => ({ ...sequence, tasks: undefined })),
+        episodeMap: new Map(),
+        production,
+        userFilters: {},
+        loadingKey: 'p1/#partial'
+      })
+
+      addSequence(store, { id: 'sq0', name: 'SQ00', episode_name: 'E02' })
+
+      expect(names(store.getters.displayedSequences)).toEqual([
+        'SQ00',
+        'SQ01',
+        'SQ02'
+      ])
+    })
+
+    describe('with default tasks', () => {
+      const buildTask = (id, entityId, statusId) => ({
+        id,
+        entity_id: entityId,
+        task_type_id: 'tt-1',
+        task_status_id: statusId,
+        assignees: [],
+        duration: 0,
+        estimation: 0
+      })
+      const statusMap = new Map([
+        ['ts-todo', { short_name: 'todo' }],
+        ['ts-wip', { short_name: 'wip' }]
+      ])
+
+      // The task map of the tasks module, which the sort reads, once
+      // buildStore has reset the modules.
+      const buildStoreWithDefaultTask = async () => {
+        let taskMap
+        const context = await buildStore(
+          {
+            productionSequenceTaskTypeIds: () => ['tt-1'],
+            taskMap: () => taskMap,
+            taskStatusMap: () => statusMap
+          },
+          {
+            createEntityTasks: ({ commit, rootGetters }, { entityId }) => {
+              const task = buildTask(`t-${entityId}`, entityId, 'ts-todo')
+              rootGetters.taskMap.set(task.id, task)
+              commit('NEW_TASK_END', {
+                task,
+                production,
+                taskTypeMap,
+                taskStatusMap: statusMap
+              })
+            }
+          }
+        )
+        const { default: tasksStore } = await import('@/store/modules/tasks')
+        taskMap = tasksStore.state.taskMap
+        return context
+      }
+
+      const loadWithTasks = (store, sequences) =>
+        store.commit('SET_SEQUENCES_WITH_TASKS', {
+          episodeMap: new Map(),
+          userFilters: {},
+          personMap: new Map(),
+          production,
+          sequences,
+          taskMap: store.getters.taskMap,
+          taskTypeMap,
+          taskStatusMap: statusMap
+        })
+
+      // Its tasks come once the sequence has joined the list, and they decide
+      // its place under a task type sort.
+      test('moves a new sequence to its place once it holds its tasks', async () => {
+        const { module, store } = await buildStoreWithDefaultTask()
+        loadWithTasks(store, [
+          { ...buildSequence('sq1', 'SQ01'), tasks: [buildTask('t1', 'sq1', 'ts-wip')] },
+          { ...buildSequence('sq2', 'SQ02'), tasks: [buildTask('t2', 'sq2', 'ts-todo')] },
+          { ...buildSequence('sq3', 'SQ03'), tasks: [buildTask('t3', 'sq3', 'ts-wip')] }
+        ])
+        await store.dispatch('changeSequenceSort', {
+          type: 'status',
+          column: 'tt-1',
+          name: 'Layout'
+        })
+        const rows = computed(() => names(store.getters.displayedSequences))
+        expect(rows.value).toEqual(['SQ02', 'SQ01', 'SQ03'])
+
+        await createSequence(store, 'sq4', 'SQ04')
+
+        expect(rows.value).toEqual(['SQ02', 'SQ04', 'SQ01', 'SQ03'])
+        expect(names(module.cache.sequences)).toEqual(rows.value)
+        expect(names(module.cache.result)).toEqual(rows.value)
+      })
+    })
+
+    test('counts the rows of a search with a new sequence', async () => {
+      const { store } = await buildStore()
+      loadSequences(store, buildSequences())
+      await store.dispatch('setSequenceSearch', 'SQ01')
+
+      await createSequence(store, 'sq4', 'SQ04')
+
+      expect(store.getters.displayedSequencesLength).toBe(2)
+    })
+
+    // An edit puts a copy of the sequence among the displayed rows, and a
+    // deleted task leaves the cached sequence only.
+    test('sends no task deleted after an edit once a live sequence joins the list', async () => {
+      const deleteAllTasks = vi.fn()
+      const { store } = await buildStore({}, { deleteAllTasks })
+      loadSequences(store, [buildSequence('sq1', 'SQ01')])
+      store.commit('EDIT_SEQUENCE_END', { id: 'sq1', name: 'SQ01' })
+      store.commit('DELETE_TASK_END', {
+        id: 'task-sq1',
+        entity_id: 'sq1',
+        task_type_id: 'tt-1'
+      })
+      addSequence(store, { id: 'sq2', name: 'SQ02' })
+
+      await store.dispatch('deleteAllSequenceTasks', {
+        projectId: 'p1',
+        taskTypeId: 'tt-1',
+        selectionOnly: true
+      })
+
+      expect(deleteAllTasks.mock.calls.map(([, payload]) => payload)).toEqual([
+        { projectId: 'p1', taskTypeId: 'tt-1', taskIds: [] }
+      ])
+    })
+  })
+})
+
+describe('Sequences store, CSV', () => {
+  const rootGetters = {
+    currentProduction: { id: 'p1', descriptors: [] },
+    isTVShow: true,
+    organisation: { hours_by_day: 8 },
+    personMap: new Map(),
+    taskMap: new Map()
+  }
+  const state = { sequenceValidationColumns: [] }
+
+  afterEach(() => {
+    sequencesStore.cache.sequences = []
+    sequencesStore.cache.result = []
+    vi.restoreAllMocks()
+  })
+
+  test('exports the episode of each sequence in a TV show', () => {
+    sequencesStore.cache.sequences = [
+      { id: 's1', name: 'SQ01', description: 'Night', episode_name: 'E01' }
+    ]
+    sequencesStore.cache.result = []
+
+    expect(
+      sequencesStore.actions.getSequencesCsvLines({ state, rootGetters })
+    ).toEqual([['E01', 'SQ01', 'Night']])
+  })
+
+  test('exports the searched sequences only', () => {
+    const night = { id: 's2', name: 'SQ02', episode_name: 'E01' }
+    sequencesStore.cache.sequences = [
+      { id: 's1', name: 'SQ01', episode_name: 'E01' },
+      night
+    ]
+    sequencesStore.cache.result = [night]
+
+    expect(
+      sequencesStore.actions.getSequencesCsvLines({ state, rootGetters })
+    ).toEqual([['E01', 'SQ02', '']])
+  })
+
+  test('sends the file picked for the import, then forgets it', async () => {
+    const formData = { file: 'import.csv' }
+    vi.spyOn(shotsApi, 'postSequencesCsv').mockResolvedValue([])
+    const commit = vi.fn()
+    const csvState = {}
+    sequencesStore.mutations.SEQUENCE_CSV_FILE_SELECTED(csvState, formData)
+
+    await sequencesStore.actions.uploadSequenceFile(
+      {
+        commit,
+        state: csvState,
+        rootGetters: { currentProduction: { id: 'p1' } }
+      },
+      true
+    )
+
+    expect(shotsApi.postSequencesCsv).toHaveBeenCalledWith(
+      { id: 'p1' },
+      formData,
+      true
+    )
+    expect(commit).toHaveBeenCalledWith('IMPORT_SEQUENCES_END')
+    sequencesStore.mutations.IMPORT_SEQUENCES_END(csvState)
+    expect(sequencesStore.getters.sequencesCsvFormData(csvState)).toBe(null)
   })
 })

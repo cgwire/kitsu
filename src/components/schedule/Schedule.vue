@@ -4,6 +4,7 @@
       ref="scheduleRef"
       class="schedule unselectable"
       :class="`zoom-level-${zoomLevel}`"
+      @wheel="onScheduleWheel"
     >
       <div
         ref="entityListRef"
@@ -54,13 +55,16 @@
             >
               <span
                 class="expand flexrow-item"
+                :title="
+                  rootElement.expanded ? $t('main.collapse') : $t('main.expand')
+                "
                 :style="{
                   color: isDarkTheme ? '#EEE' : '#999',
                   'margin-top': '4px'
                 }"
                 role="button"
                 tabindex="0"
-                @click="expandRootElement(rootElement)"
+                @click="onRootToggleClick(rootElement)"
                 @keydown.enter.prevent="expandRootElement(rootElement)"
                 @keydown.space.prevent="expandRootElement(rootElement)"
               >
@@ -90,6 +94,7 @@
                     : `4px solid ${rootElement.color}`
                 }"
                 :title="rootElement.name"
+                @click="onRootToggleClick(rootElement)"
               >
                 {{ rootElement.name }}
               </span>
@@ -195,6 +200,8 @@
                       <button
                         class="button is-small is-link plan-entity"
                         type="button"
+                        @mousedown.stop
+                        @touchstart.stop
                         @click="$emit('plan-entity', rootElement, childElement)"
                         v-if="reassignable"
                       >
@@ -265,7 +272,10 @@
                       />
                       {{ durationUnit }}
                     </span>
-                    <span class="man-days-unit flexrow-item" v-else>
+                    <span
+                      class="man-days-unit flexrow-item"
+                      v-else-if="!hideManDays"
+                    >
                       {{ formatDuration(childElement.man_days) }}
                       {{ durationUnit }}
                     </span>
@@ -293,7 +303,7 @@
               class="milestone-flag"
               :class="{
                 compact: group.isCompact,
-                pointer: isCurrentUserProductionManager
+                pointer: canEditMilestones
               }"
               :style="group.style"
               :key="`milestone-flag-${group.date}`"
@@ -348,8 +358,7 @@
 
             <div
               :class="{
-                'with-milestones':
-                  withMilestones && isCurrentUserProductionManager,
+                'with-milestones': withMilestones && canEditMilestones,
                 'date-widget': true
               }"
             >
@@ -380,7 +389,7 @@
                 @click="showEditMilestoneModal(day)"
                 @keydown.enter.prevent="showEditMilestoneModal(day)"
                 @keydown.space.prevent="showEditMilestoneModal(day)"
-                v-if="withMilestones && isCurrentUserProductionManager"
+                v-if="withMilestones && canEditMilestones"
               >
                 <span class="button">
                   <plus-icon :size="12" :stroke-width="3" />
@@ -527,6 +536,7 @@
                       class="timebar-left-hand"
                       @mousedown="moveTimebarLeftSide(rootElement, $event)"
                       @touchstart="moveTimebarLeftSide(rootElement, $event)"
+                      v-if="canMove(rootElement)"
                     ></div>
                     <div
                       class="timebar-center"
@@ -537,6 +547,7 @@
                       class="timebar-right-hand"
                       @mousedown="moveTimebarRightSide(rootElement, $event)"
                       @touchstart="moveTimebarRightSide(rootElement, $event)"
+                      v-if="canMove(rootElement)"
                     ></div>
                   </div>
                 </div>
@@ -597,10 +608,7 @@
                     dropTarget.forbidden
                   "
                 >
-                  <span
-                    class="drop-forbidden-message"
-                    :style="{ left: `${dropTarget.messageLeft + 16}px` }"
-                  >
+                  <span class="drop-forbidden-message">
                     <ban-icon :size="14" />
                     {{ $t(`schedule.drop_forbidden_${dropTarget.forbidden}`) }}
                   </span>
@@ -646,7 +654,7 @@
 
     <milestone-popover
       ref="milestonePopoverRef"
-      :can-edit="isCurrentUserProductionManager"
+      :can-edit="canEditMilestones"
       @edit="editMilestone"
       v-if="withMilestones"
     />
@@ -693,14 +701,13 @@ import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
 import colors from '@/lib/colors'
-import { getMilestoneColor } from '@/lib/milestones'
+import { getMilestoneColor, groupMilestonesByDate } from '@/lib/milestones'
 import { subItemsOf } from '@/lib/productionSchedule'
 import {
   addBusinessDays,
   daysToMinutes,
   durationToMinutes,
   formatDisplayDate,
-  formatFullDate,
   getBusinessDays,
   getDayOffRange,
   minutesToDays,
@@ -771,7 +778,17 @@ const props = defineProps({
     type: Boolean,
     default: true
   },
+  // replaces the milestones of the current production
+  milestones: {
+    type: Array,
+    default: null
+  },
   multiline: {
+    type: Boolean,
+    default: false
+  },
+  // shows the bars without letting them move
+  readonly: {
     type: Boolean,
     default: false
   },
@@ -883,6 +900,11 @@ const loading = reactive({
 
 let initialClientX = null
 let initialClientY = null
+// initialClientY follows the grab of the names: this keeps the press point
+let browseOriginY = null
+// the recent wheel deltas over the schedule, summed per axis with a decay,
+// the time of the last one, and whether Shift was held
+const wheelAxes = { x: 0, y: 0, at: 0, isShifted: false }
 let lastStartDate = null
 let lastEndDate = null
 
@@ -900,7 +922,8 @@ let isShiftDrag = false
 const dragPersonByItem = new Map()
 
 // a native click still fires on mouseup after a genuine drag (mousedown and
-// mouseup landed on the same bar), so an unguarded click handler would
+// mouseup landed on the same bar, or on the same row name, which the grab of
+// the names keeps under the pointer), so an unguarded click handler would
 // re-select/expand the row right after every move. stopBrowsing sets this
 // once it detects the pointer actually moved; the next click consumes it.
 let justDragged = false
@@ -920,7 +943,6 @@ let expandHoverRootId = null
 // overlay (forbidden)
 const dropTarget = reactive({
   forbidden: null,
-  messageLeft: 0,
   rootElementId: null,
   segments: []
 })
@@ -954,15 +976,24 @@ const timesheetsByTaskCache = new WeakMap()
 const currentProduction = computed(() => store.getters.currentProduction)
 const dateFormat = computed(() => store.getters.dateFormat)
 const departmentMap = computed(() => store.getters.departmentMap)
-const isCurrentUserProductionManager = computed(
-  () => store.getters.isCurrentUserProductionManager
-)
 const isDarkTheme = computed(() => store.getters.isDarkTheme)
-const milestonesByDate = computed(() => store.getters.milestonesByDate)
+const canEditMilestones = computed(
+  () => store.getters.isCurrentUserProductionManager && !props.readonly
+)
+const milestonesByDate = computed(() =>
+  props.milestones
+    ? groupMilestonesByDate(props.milestones)
+    : store.getters.milestonesByDate
+)
 const openProductions = computed(() => store.getters.openProductions)
 const organisation = computed(() => store.getters.organisation)
-const taskMap = computed(() => store.getters.taskMap)
 const taskStatuses = computed(() => store.getters.taskStatuses)
+
+// from the press on a bar to its drop: rows a page rebuilds meanwhile no longer
+// hold the objects the move changes, and the bar jumps back to its dates
+const isEditingDates = computed(
+  () => isChangeDates.value || isChangeStartDate.value || isChangeEndDate.value
+)
 
 const isDurationInHours = computed(() => {
   return organisation.value.format_duration_in_hours
@@ -1012,6 +1043,18 @@ const milestoneGroups = computed(() => {
     }
   })
 })
+
+// scrollToDate puts a date this far left of the middle of the schedule
+const DATE_SCROLL_SHIFT = 295
+
+// a press that moves the pointer less than this is still a click
+const CLICK_TOLERANCE = 4
+// a wheel counted in lines (Firefox with a mouse) steps a row per line
+const ROW_HEIGHT = 40
+// share of the earlier wheel deltas kept to weigh the axis of the next one
+const WHEEL_AXIS_DECAY = 0.8
+// a pause this long between two wheel events starts a new swipe
+const WHEEL_SWIPE_PAUSE = 200
 
 const MILESTONE_LABEL_MAX_WIDTH = 180
 const MILESTONE_LABEL_MIN_WIDTH = 30
@@ -1368,6 +1411,7 @@ const onRootEstimationChanged = (event, rootElement) => {
 const onChildEstimationChanged = (event, childElement, rootElement) => {
   const estimation = readEstimation(event, childElement)
   if (estimation === null) return
+  stampOrigin(childElement)
   if (props.isEstimationLinked) {
     childElement.man_days = estimation
     childElement.estimation = estimation
@@ -1687,17 +1731,22 @@ const changeEndDate = event => {
   }
 }
 
-// Origin dates (and estimation) are stamped at drag start so the clip can
-// restore-then-apply on every tick without drift and a cancelled move can
-// restore the exact pre-drag state. Only consumers that opt in through the
-// clipChildren prop get the stamping and the propagation: other schedules
-// (e.g. MainSchedule) do not persist child moves, so clipping there would
-// silently revert on reload.
-const stampDragOrigin = timeElement => {
-  if (!props.clipChildren) return
-  timeElement._dragOrigStartDate = timeElement.startDate.clone()
-  timeElement._dragOrigEndDate = timeElement.endDate.clone()
+// The dates and estimation a bar had as a drag or an estimation change
+// started: a page puts the bar back there when Zou refuses the change.
+const stampOrigin = timeElement => {
+  timeElement._dragOrigStartDate = timeElement.startDate?.clone()
+  timeElement._dragOrigEndDate = timeElement.endDate?.clone()
   timeElement._dragOrigEstimation = timeElement.estimation
+}
+
+// The origin is also what the clip restores-then-applies on every tick,
+// without drift, and what a cancelled move restores. Only consumers that opt
+// in through the clipChildren prop get the stamping of the rows under the bar
+// and the propagation: other schedules do not persist child moves, so
+// clipping there would silently revert on reload.
+const stampDragOrigin = timeElement => {
+  stampOrigin(timeElement)
+  if (!props.clipChildren) return
   timeElement._dragShifted = !isShiftDrag && isChangeDates.value
   stampSubItems(timeElement)
 }
@@ -1707,6 +1756,7 @@ const stampSubItems = item => {
     if (!child.startDate || !child.endDate) return
     child._dragOrigStartDate = child.startDate.clone()
     child._dragOrigEndDate = child.endDate.clone()
+    child._dragOrigEstimation = child.estimation
     stampSubItems(child)
   })
 }
@@ -1782,6 +1832,8 @@ const updateItemEstimation = item => {
 
 const updateSelection = (item, event) => {
   const isCtrlKey = event.ctrlKey || event.metaKey
+  // a plain press on an unselected bar resets the selection anyway
+  if (isCtrlKey || isSelected(item)) syncSelection(item)
 
   if (isSelected(item)) {
     if (isCtrlKey) {
@@ -1840,8 +1892,11 @@ const addToSelection = itemToAdd => {
   selection.value.push(itemToAdd)
 }
 
+// the selection holds reactive proxies, and a page can pass plain objects
 const removeFromSelection = itemToRemove => {
-  selection.value = selection.value.filter(item => item !== itemToRemove)
+  selection.value = selection.value.filter(
+    item => toRaw(item) !== toRaw(itemToRemove)
+  )
 }
 
 const resetSelection = value => {
@@ -1856,12 +1911,46 @@ const selectAlone = item => {
   }
 }
 
+// isSelected matches ids, but a move or a reassignment works on the selected
+// objects: a page can rebuild its rows with new objects (the task type page
+// on each task:update event, so after every save) and give a task one bar
+// object per assignee row.
+const syncSelection = pressedItem => {
+  if (!selection.value.length) return
+  // every bar of the schedule, read raw: through the reactive proxies, this
+  // walk cost several times more on schedules of thousands of bars. Unwrap
+  // each root: a hierarchy filtered from a reactive array holds proxies.
+  const items = props.hierarchy
+    .map(toRaw)
+    .flatMap(rootElement => [
+      rootElement,
+      ...(rootElement.children ?? []).flatMap(rowItems)
+    ])
+    .filter(isSelected)
+  const rowKey = item => `${item.id}/${item.parentElement?.id}`
+  const itemsByRow = new Map(items.map(item => [rowKey(item), item]))
+  const itemsById = new Map(items.map(item => [item.id, item]))
+  const synced = selection.value
+    .map(item =>
+      item.id === pressedItem.id
+        ? pressedItem
+        : (itemsByRow.get(rowKey(item)) ?? itemsById.get(item.id))
+    )
+    .filter(Boolean)
+  const isChanged =
+    synced.length !== selection.value.length ||
+    synced.some((item, index) => toRaw(item) !== toRaw(selection.value[index]))
+  if (isChanged) resetSelection(synced)
+}
+
+const canMove = timeElement => timeElement.editable && !props.readonly
+
 const moveTimebar = (timeElement, event) => {
   event.preventDefault() // avoid scroll of schedule on touch
   if (
     !isChangeStartDate.value &&
     !isChangeEndDate.value &&
-    timeElement.editable
+    canMove(timeElement)
   ) {
     isChangeDates.value = true
     isChangeStartDate.value = false
@@ -1886,7 +1975,7 @@ const moveTimebar = (timeElement, event) => {
 
 const moveTimebarLeftSide = (timeElement, event) => {
   event.preventDefault() // avoid scroll of schedule on touch
-  if (!isChangeDates.value && !isChangeEndDate.value && timeElement.editable) {
+  if (!isChangeDates.value && !isChangeEndDate.value && canMove(timeElement)) {
     isChangeDates.value = false
     isChangeStartDate.value = true
     isChangeEndDate.value = false
@@ -1910,7 +1999,7 @@ const moveTimebarRightSide = (timeElement, event) => {
   if (
     !isChangeDates.value &&
     !isChangeStartDate.value &&
-    timeElement.editable
+    canMove(timeElement)
   ) {
     isChangeDates.value = false
     isChangeStartDate.value = false
@@ -1944,6 +2033,63 @@ const onTimelineScroll = event => {
 const setScrollPosition = top => {
   timelineContentWrapperRef.value.scrollTop = top
   entityListRef.value.scrollTop = top
+}
+
+const wheelPixels = (delta, deltaMode, pageSize) => {
+  if (deltaMode === WheelEvent.DOM_DELTA_LINE) return delta * ROW_HEIGHT
+  if (deltaMode === WheelEvent.DOM_DELTA_PAGE) return delta * pageSize
+  return delta
+}
+
+// The browser scrolls the timeline on its own, and the names and the dates
+// follow it at its scroll event, a frame or more later: a wheel over the
+// schedule moves the three of them here, at once. It keeps a trackpad swipe
+// on one axis, as the browser does, though the wheel events carry a little of
+// the other one: the axis the recent deltas favor, so that a noisy event does
+// not switch it.
+const onScheduleWheel = event => {
+  // Ctrl+wheel zooms the page, as a trackpad pinch does
+  if (event.ctrlKey) return
+  const wrapper = timelineContentWrapperRef.value
+  // Shift turns a vertical wheel sideways, as the browser does
+  const isTurned = event.shiftKey && !event.deltaX
+  const deltaX = wheelPixels(
+    isTurned ? event.deltaY : event.deltaX,
+    event.deltaMode,
+    wrapper.clientWidth
+  )
+  const deltaY = wheelPixels(
+    isTurned ? 0 : event.deltaY,
+    event.deltaMode,
+    wrapper.clientHeight
+  )
+  // a new swipe owes nothing to the previous one, and Shift turns the wheel
+  // on purpose: the axis it gives has no noise to outweigh
+  const isNewSwipe =
+    event.timeStamp - wheelAxes.at > WHEEL_SWIPE_PAUSE ||
+    event.shiftKey !== wheelAxes.isShifted
+  const decay = isNewSwipe ? 0 : WHEEL_AXIS_DECAY
+  wheelAxes.at = event.timeStamp
+  wheelAxes.isShifted = event.shiftKey
+  wheelAxes.x = wheelAxes.x * decay + Math.abs(deltaX)
+  wheelAxes.y = wheelAxes.y * decay + Math.abs(deltaY)
+  const isVertical = wheelAxes.y >= wheelAxes.x
+  const { scrollLeft, scrollTop } = wrapper
+  if (isVertical) {
+    wrapper.scrollTop += deltaY
+  } else {
+    wrapper.scrollLeft += deltaX
+  }
+  const isMoved =
+    wrapper.scrollTop !== scrollTop || wrapper.scrollLeft !== scrollLeft
+  const [delta, otherDelta] = isVertical ? [deltaY, deltaX] : [deltaX, deltaY]
+  // at its end, the timeline leaves a straight wheel to the page, as the
+  // browser does, but the browser would scroll a slanted or turned one along
+  // the other axis
+  if (!isMoved && delta && !otherDelta && !isTurned) return
+  event.preventDefault()
+  entityListRef.value.scrollTop = wrapper.scrollTop
+  timelineHeaderRef.value.scrollLeft = wrapper.scrollLeft
 }
 
 const scrollScheduleLeft = event => {
@@ -1981,14 +2127,32 @@ const scrollToDate = date => {
         : date.isBefore(props.startDate)
           ? props.startDate
           : props.endDate
-      const datePosition = getTimebarLeft({ startDate: target }) - 5
-      const newLeft = datePosition - (scheduleRef.value.offsetWidth / 2 - 300)
+      const newLeft =
+        getTimebarLeft({ startDate: target }) -
+        scheduleRef.value.offsetWidth / 2 +
+        DATE_SCROLL_SHIFT
       timelineContentWrapperRef.value.scrollLeft = newLeft
       if (timelineHeaderRef.value) {
         timelineHeaderRef.value.scrollLeft = newLeft
       }
     }
   }, 10)
+}
+
+// Steps from the date shown, the column where scrollToDate puts a date.
+const scrollByPeriod = (amount, unit) => {
+  if (!scheduleRef.value || !columns.value.length) return
+  const shownLeft =
+    timelineContentWrapperRef.value.scrollLeft +
+    scheduleRef.value.offsetWidth / 2 -
+    DATE_SCROLL_SHIFT
+  const index = Math.round(
+    (shownLeft - getTimebarLeft({ startDate: props.startDate })) /
+      cellWidth.value
+  )
+  const shown =
+    columns.value[Math.min(Math.max(index, 0), columns.value.length - 1)]
+  scrollToDate(shown.clone().add(amount, unit))
 }
 
 const startBrowsing = event => {
@@ -2017,6 +2181,7 @@ const startBrowsingY = event => {
   document.body.style.cursor = 'grabbing'
   isBrowsingY.value = true
   initialClientY = getClientY(event)
+  browseOriginY = initialClientY
   startMoveTracking()
 }
 
@@ -2059,6 +2224,12 @@ const stopBrowsing = event => {
       }
     }
   } else {
+    if (
+      browseOriginY !== null &&
+      Math.abs(getClientY(event) - browseOriginY) > CLICK_TOLERANCE
+    ) {
+      justDragged = true
+    }
     // clear the selection when clicking outside an item
     let target = event.target
     while (target && target !== timelineRef.value) {
@@ -2077,6 +2248,7 @@ const stopBrowsing = event => {
   isBrowsingY.value = false
   initialClientX = null
   initialClientY = null
+  browseOriginY = null
   dragSourcePersonId = null
   dragPersonByItem.clear()
   currentElement.value = null
@@ -2200,7 +2372,7 @@ const timebarStyle = (timeElement, root = false) => {
   const style = {
     left: `${getTimebarLeft(timeElement)}px`,
     width: `${getTimebarWidth(timeElement)}px`,
-    cursor: timeElement.editable
+    cursor: canMove(timeElement)
       ? !root && props.reassignable
         ? 'all-scroll'
         : 'ew-resize'
@@ -2243,7 +2415,7 @@ const timebarChildStyle = (
   return {
     left: !multiline && `${getTimebarLeft(timeElement)}px`,
     width: `${getTimebarWidth(timeElement)}px`,
-    cursor: timeElement.editable
+    cursor: canMove(timeElement)
       ? props.reassignable
         ? 'all-scroll'
         : 'ew-resize'
@@ -2278,7 +2450,7 @@ const timebarSubchildStyle = (
   return {
     left: `${getTimebarLeft(timeElement)}px`,
     width: `${getTimebarWidth(timeElement)}px`,
-    cursor: timeElement.editable
+    cursor: canMove(timeElement)
       ? props.reassignable
         ? 'all-scroll'
         : 'ew-resize'
@@ -2313,6 +2485,11 @@ const consumeDragClick = () => {
 const onRootBarClick = rootElement => {
   if (consumeDragClick()) return
   emit('root-element-selected', rootElement)
+}
+
+const onRootToggleClick = rootElement => {
+  if (consumeDragClick()) return
+  expandRootElement(rootElement)
 }
 
 const onChildBarClick = (rootElement, childElement) => {
@@ -2408,7 +2585,7 @@ const childrenStyle = (
 }
 
 const showEditMilestoneModal = (day, milestone) => {
-  if (isCurrentUserProductionManager.value) {
+  if (canEditMilestones.value) {
     milestonePopoverRef.value?.hide({ immediate: true })
     modals.edit = true
     if (milestone) {
@@ -2604,14 +2781,18 @@ const onTaskDragOver = (event, rootElement) => {
     dropTarget.forbidden &&
     dropTarget.rootElementId === rootElement.id
   ) {
-    // the explanation pill follows the cursor so it cannot be missed
+    // the explanation pill follows the cursor so it cannot be missed,
+    // through a CSS variable: a reactive left would render the whole
+    // timeline on every mouse move
     if (!wrapperRect) {
       wrapperRect = timelineContentWrapperRef.value.getBoundingClientRect()
     }
-    dropTarget.messageLeft =
+    const left =
       timelineContentWrapperRef.value.scrollLeft +
       getClientX(event) -
-      wrapperRect.left
+      wrapperRect.left +
+      16
+    event.currentTarget.style.setProperty('--drop-message-left', `${left}px`)
     // no preventDefault: the browser shows the native no-drop cursor
     return
   }
@@ -2623,14 +2804,31 @@ const onTaskDragOver = (event, rootElement) => {
   if (!ranges.length) {
     return
   }
-  dropTarget.rootElementId = rootElement.id
-  dropTarget.segments = ranges.map(({ item, startDate, endDate }) => ({
+  const segments = ranges.map(({ item, startDate, endDate }) => ({
     id: item.id,
     left: getTimebarLeft({ startDate }),
     width: getTimebarWidth({ startDate, endDate }),
     color: item.type_color || null
   }))
+  // dragover fires on every mouse move: a new array would render the whole
+  // timeline each time, while the ghost only changes with the aimed day
+  if (
+    dropTarget.rootElementId !== rootElement.id ||
+    !isSameSegments(dropTarget.segments, segments)
+  ) {
+    dropTarget.rootElementId = rootElement.id
+    dropTarget.segments = segments
+  }
 }
+
+const isSameSegments = (segments, others) =>
+  segments.length === others.length &&
+  segments.every(
+    (segment, index) =>
+      segment.id === others[index].id &&
+      segment.left === others[index].left &&
+      segment.width === others[index].width
+  )
 
 const clearDropTarget = () => {
   dropTarget.rootElementId = null
@@ -2766,22 +2964,10 @@ watch(
   }
 )
 
-watch(currentElement, () => {
-  if (currentElement.value && currentElement.value.task_type_id) {
-    const task = taskMap.value.get(currentElement.value.id)
-    if (task) {
-      store.commit('UPDATE_TASK', {
-        task,
-        updatedAt: formatFullDate(moment())
-      })
-    }
-  }
-})
-
 watch(
   currentProduction,
   () => {
-    if (props.withMilestones) {
+    if (props.withMilestones && !props.milestones) {
       store.dispatch('loadMilestones', currentProduction.value)
     }
   },
@@ -2844,11 +3030,13 @@ provide('scheduleRowHelpers', {
 defineExpose({
   applyMoveToLoadedRows,
   exportData,
+  isEditingDates,
   refreshAllItemPositions,
   refreshItemPositions,
   refreshManDays,
   resetScheduleSize,
   resetSelection,
+  scrollByPeriod,
   scrollToDate,
   scrollToToday,
   setScrollPosition
@@ -2976,7 +3164,7 @@ defineExpose({
   padding-top: 85px;
 
   &.without-milestones {
-    padding-top: 55px;
+    padding-top: 54px;
   }
 }
 
@@ -3448,7 +3636,8 @@ defineExpose({
     font-size: 0.9em;
     gap: 0.4em;
     padding: 0.25em 0.75em;
-    // follows the drag cursor (left is set inline on dragover)
+    // follows the drag cursor: dragover sets the variable on the row
+    left: var(--drop-message-left, 16px);
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
@@ -3600,6 +3789,7 @@ defineExpose({
 }
 
 .root-element-name {
+  cursor: pointer;
   padding-left: 10px;
   white-space: nowrap;
   color: var(--text-strong);
@@ -3718,7 +3908,7 @@ input[type='number'] {
 }
 
 .droppable {
-  background-color: rgba(var(--background-selectable-rgb), 0.5) !important;
+  background-color: rgba(var(--selectable-accent-rgb), 0.5) !important;
 
   :deep(*) {
     pointer-events: none;

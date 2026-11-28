@@ -30,13 +30,18 @@ import '@/lib/auth'
 import PeopleList from '@/components/lists/PeopleList.vue'
 import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import EditPersonModal from '@/components/modals/EditPersonModal.vue'
+import HardDeleteModal from '@/components/modals/HardDeleteModal.vue'
 import ImportModal from '@/components/modals/ImportModal.vue'
+import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import People from '@/components/pages/People.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 
-import { BrokenFileReader, GoneFileReader } from '../fixtures/file-reader'
-import { buildSearchQueryListStub } from '../fixtures/search-query-list'
+import {
+  BrokenFileReader,
+  GoneFileReader,
+  TextFileReader
+} from '../fixtures/file-reader'
 
 const currentUser = { id: 'person-1', role: 'admin' }
 
@@ -46,14 +51,18 @@ const mountPage = async ({
   getters = {},
   stubs = {}
 } = {}) => {
-  routeHolder.route = reactive({ params: {}, query })
+  routeHolder.route = reactive({ name: 'people', params: {}, query })
   const resolved = () => vi.fn(() => Promise.resolve())
   const actions = {
+    deletePeople: resolved(),
     editPerson: resolved(),
+    getResetPasswordLink: resolved(),
+    invitePerson: resolved(),
     loadGuests: resolved(),
     loadPeople: resolved(),
     newPerson: resolved(),
-    setPeopleSearch: vi.fn()
+    setPeopleSearch: vi.fn(),
+    uploadPersonFile: resolved()
   }
   const store = createStore({
     getters: {
@@ -65,7 +74,6 @@ const mountPage = async ({
       isGuestsLoading: () => false,
       isGuestsLoadingError: () => false,
       isImportPeopleLoading: () => false,
-      isImportPeopleLoadingError: () => false,
       isPeopleLoading: () => false,
       isPeopleLoadingError: () => false,
       mainConfig: () => ({ is_self_hosted: true }),
@@ -76,7 +84,8 @@ const mountPage = async ({
       userLimit: () => 10,
       ...getters
     },
-    actions
+    actions,
+    mutations: { PERSON_CSV_FILE_SELECTED: () => {} }
   })
   const wrapper = shallowMount(People, {
     global: {
@@ -84,11 +93,19 @@ const mountPage = async ({
       mocks: { $t: translate },
       // The page drives its search field through a ref.
       stubs: {
+        PanelLayout: false,
         SearchField: {
           name: 'SearchField',
-          props: { canSave: { type: Boolean, default: false } },
           template: '<div />',
-          methods: { getValue: () => '', setValue: () => {} }
+          data: () => ({ value: '' }),
+          methods: {
+            getValue() {
+              return this.value
+            },
+            setValue(value) {
+              this.value = value
+            }
+          }
         },
         ...stubs
       }
@@ -108,31 +125,103 @@ const mountPage = async ({
 }
 
 describe('People page', () => {
+  describe('panel layout', () => {
+    it('lays its filters and its list out in the two panels', async () => {
+      const { wrapper } = await mountPage()
+      const filters = wrapper.find('.filters-panel')
+      const list = wrapper.find('.list-panel')
+
+      expect(filters.findComponent({ name: 'SearchField' }).exists()).toBe(true)
+      expect(filters.findComponent(ComboboxStyled).exists()).toBe(true)
+      expect(list.findComponent({ name: 'SearchQueryList' }).exists()).toBe(
+        true
+      )
+      expect(list.findComponent(PeopleList).exists()).toBe(true)
+    })
+  })
+
   describe('saved searches', () => {
-    const searchField = wrapper =>
-      wrapper.findComponent({ name: 'SearchField' })
+    const savedSearches = wrapper =>
+      wrapper.findComponent({ name: 'SearchQueryList' })
 
-    it('opens the search filter modal on Save', async () => {
-      const SearchQueryList = buildSearchQueryListStub()
-      const { wrapper } = await mountPage({ stubs: { SearchQueryList } })
+    it('saves the filters of the URL, whatever the tab', async () => {
+      const { wrapper } = await mountPage()
 
-      searchField(wrapper).vm.$emit('save', 'ada')
-
-      expect(SearchQueryList.methods.addSearch).toHaveBeenCalledWith('ada')
-      wrapper.unmount()
+      expect(savedSearches(wrapper).props()).toMatchObject({
+        keptQueryKeys: ['tab'],
+        type: 'people',
+        withRouteQuery: true
+      })
     })
 
-    // The list that opens the modal shows once the people are loaded.
-    it('offers the Save button once the people are loaded', async () => {
-      const loading = await mountPage({
-        getters: { isPeopleLoading: () => true }
+    // Before the filters went to the URL, a search held the text of the
+    // search field, where department=Modeling names a department.
+    it('reads a search saved as text as the text of the field', async () => {
+      const departmentId = '3a2e0f8c-7b1d-4c5e-9f60-1a2b3c4d5e6f'
+      const queries = [
+        { id: '1', name: 'Ada', search_query: 'ada lovelace' },
+        { id: '2', name: 'Modeling', search_query: 'department=Modeling' },
+        { id: '3', name: 'Admins', search_query: 'role=admin&studio=s-1' },
+        { id: '4', name: 'Anim', search_query: `department=${departmentId}` }
+      ]
+      const { wrapper } = await mountPage({
+        getters: { peopleSearchQueries: () => queries }
       })
-      const loaded = await mountPage()
 
-      expect(searchField(loading.wrapper).props('canSave')).toBe(false)
-      expect(searchField(loaded.wrapper).props('canSave')).toBe(true)
-      loading.wrapper.unmount()
-      loaded.wrapper.unmount()
+      expect(
+        savedSearches(wrapper)
+          .props('queries')
+          .map(query => query.search_query)
+      ).toEqual([
+        'search=ada+lovelace',
+        'search=department%3DModeling',
+        'role=admin&studio=s-1',
+        `department=${departmentId}`
+      ])
+    })
+
+    // A saved search, or the back button, sets a query the page did not
+    // write.
+    it('follows the filters of the URL', async () => {
+      const { wrapper } = await mountPage()
+
+      routeHolder.route.query = { role: 'admin' }
+      await flushPromises()
+
+      expect(wrapper.findComponent(ComboboxStyled).props('modelValue')).toBe(
+        'admin'
+      )
+    })
+  })
+
+  describe('filters reset', () => {
+    const resetButton = wrapper =>
+      wrapper
+        .findAllComponents(ButtonSimple)
+        .find(button => button.props('icon') === 'remove')
+
+    it('shows only when a filter is set', async () => {
+      const { wrapper } = await mountPage({ query: { tab: 'guests' } })
+      expect(resetButton(wrapper)).toBeUndefined()
+
+      routeHolder.route.query = { tab: 'guests', search: 'ada' }
+      await flushPromises()
+
+      expect(resetButton(wrapper).exists()).toBe(true)
+    })
+
+    it('clears the filters and keeps the tab', async () => {
+      const { wrapper } = await mountPage({
+        query: { tab: 'guests', role: 'client', studio: 's-1' }
+      })
+
+      await resetButton(wrapper).vm.$emit('click')
+      await flushPromises()
+
+      expect(routeHolder.route.query).toEqual({ tab: 'guests' })
+      expect(wrapper.findComponent(ComboboxStyled).props('modelValue')).toBe(
+        'all'
+      )
     })
   })
 
@@ -204,6 +293,123 @@ describe('People page', () => {
       const modal = wrapper.findComponent(EditPersonModal)
       expect(modal.props('isEmailDomainError')).toBe(true)
       expect(modal.props('isError')).toBe(false)
+    })
+  })
+
+  describe('deletion', () => {
+    afterEach(() => vi.restoreAllMocks())
+
+    // Regression: a deletion failing after Cancel showed its error on the
+    // next opening, for another person.
+    it('opens without the error of a deletion failed after Cancel', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const { wrapper, actions } = await mountPage()
+      let fail
+      actions.deletePeople.mockImplementationOnce(
+        () =>
+          new Promise((resolve, reject) => {
+            fail = reject
+          })
+      )
+      const list = wrapper.findComponent(PeopleList)
+      const modal = () => wrapper.findComponent(HardDeleteModal)
+      await list.vm.$emit('delete-clicked', { id: 'person-2' })
+      await modal().vm.$emit('confirm')
+      await modal().vm.$emit('cancel')
+      const error = new Error('Bad Request')
+      fail(error)
+      await flushPromises()
+      expect(consoleError).toHaveBeenCalledWith(error)
+
+      await list.vm.$emit('delete-clicked', { id: 'person-3' })
+
+      expect(modal().props('isError')).toBe(false)
+    })
+  })
+
+  describe('invitation link', () => {
+    afterEach(() => vi.restoreAllMocks())
+
+    const person = { id: 'person-2', role: 'admin', email: 'ada@studio.com' }
+    // Zou's only 400 on this route: another admin who has a password, or a
+    // protected account.
+    const refusal = {
+      status: 400,
+      body: { message: "An admin can't change another admin's password." }
+    }
+
+    const openPersonModal = async () => {
+      const page = await mountPage()
+      await page.wrapper
+        .findComponent(PeopleList)
+        .vm.$emit('edit-clicked', person)
+      const modal = () => page.wrapper.findComponent(EditPersonModal)
+      const click = async event => {
+        await modal().vm.$emit(event, { ...person })
+        await flushPromises()
+      }
+      return { ...page, modal, click }
+    }
+
+    it('says why Zou refuses the link', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { actions, modal, click } = await openPersonModal()
+      actions.getResetPasswordLink.mockRejectedValueOnce(refusal)
+
+      await click('copy-invite-link')
+
+      expect(modal().props('isInviteLinkRefused')).toBe(true)
+      expect(modal().props('isInviteLinkError')).toBe(false)
+      expect(console.error).toHaveBeenCalledWith(refusal)
+    })
+
+    it('keeps the generic error for any other failure', async () => {
+      const failure = { status: 500, body: '' }
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { actions, modal, click } = await openPersonModal()
+      actions.getResetPasswordLink.mockRejectedValueOnce(failure)
+
+      await click('copy-invite-link')
+
+      expect(modal().props('isInviteLinkError')).toBe(true)
+      expect(modal().props('isInviteLinkRefused')).toBe(false)
+      expect(console.error).toHaveBeenCalledWith(failure)
+    })
+
+    // The refusal points to the invitation: sending it answers the refusal.
+    it('clears the refusal once the invitation is sent', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { actions, modal, click } = await openPersonModal()
+      actions.getResetPasswordLink.mockRejectedValueOnce(refusal)
+      await click('copy-invite-link')
+
+      await click('invite')
+
+      expect(actions.invitePerson).toHaveBeenCalled()
+      expect(modal().props('isInvitationSuccess')).toBe(true)
+      expect(modal().props('isInviteLinkRefused')).toBe(false)
+      expect(console.error).toHaveBeenCalledWith(refusal)
+    })
+
+    // A failed invitation left its error next to the refusal, which then
+    // pointed to the email that had just failed.
+    it('clears the invitation error once the link is asked', async () => {
+      const failure = { status: 500, body: '' }
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { actions, modal, click } = await openPersonModal()
+      actions.invitePerson.mockRejectedValueOnce(failure)
+      await click('invite')
+      expect(modal().props('isInvitationError')).toBe(true)
+      actions.getResetPasswordLink.mockRejectedValueOnce(refusal)
+
+      await click('copy-invite-link')
+
+      expect(modal().props('isInvitationError')).toBe(false)
+      expect(modal().props('isInviteLinkRefused')).toBe(true)
+      expect(console.error).toHaveBeenCalledWith(failure)
+      expect(console.error).toHaveBeenCalledWith(refusal)
     })
   })
 
@@ -296,14 +502,34 @@ describe('People page', () => {
       return formData
     }
 
-    const openImportModal = async options => {
-      const { wrapper } = await mountPage(options)
-      await wrapper
+    const clickImport = wrapper =>
+      wrapper
         .findAllComponents(ButtonSimple)
         .find(button => button.props('icon') === 'import')
         .vm.$emit('click')
-      return { wrapper, importModal: () => wrapper.findComponent(ImportModal) }
+
+    const openImportModal = async options => {
+      const { wrapper, actions } = await mountPage(options)
+      await clickImport(wrapper)
+      return {
+        wrapper,
+        actions,
+        importModal: () => wrapper.findComponent(ImportModal)
+      }
     }
+
+    // The import modal reads the file, then gives way to its preview.
+    const previewFile = async (wrapper, importModal) => {
+      vi.stubGlobal('FileReader', TextFileReader)
+      await importModal().vm.$emit('confirm', buildFormData(), 'file')
+      await flushPromises()
+      return wrapper.findComponent(ImportRenderModal)
+    }
+
+    const entries = [
+      ['First Name', 'Last Name'],
+      ['Ada', 'Lovelace']
+    ]
 
     it('keeps the import modal open on an error when the CSV cannot be read', async () => {
       vi.stubGlobal('FileReader', GoneFileReader)
@@ -317,14 +543,56 @@ describe('People page', () => {
       expect(importModal().props('isError')).toBe(true)
     })
 
-    // The preview shows the error of a failed upload: the import modal says
-    // that the file could not be read.
-    it('opens the import without the error of a failed upload', async () => {
-      const { importModal } = await openImportModal({
-        getters: { isImportPeopleLoadingError: () => true }
-      })
+    it('shows the error of a failed upload in its preview', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const { wrapper, actions, importModal } = await openImportModal()
+      const error = new Error('Bad Request')
+      actions.uploadPersonFile.mockRejectedValueOnce(error)
+      const preview = await previewFile(wrapper, importModal)
 
+      await preview.vm.$emit('confirm', entries, false)
+      await flushPromises()
+
+      expect(preview.props()).toMatchObject({
+        isError: true,
+        importError: error
+      })
+      expect(consoleError).toHaveBeenCalledWith(error)
+    })
+
+    // Regression: the preview of the next file showed the error of the
+    // last failed upload, one failing after Cancel included. The import
+    // modal only says that a file could not be read.
+    it('opens the next preview without the error of an upload failed after Cancel', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const { wrapper, actions, importModal } = await openImportModal()
+      let fail
+      actions.uploadPersonFile.mockImplementationOnce(
+        () =>
+          new Promise((resolve, reject) => {
+            fail = reject
+          })
+      )
+      const preview = await previewFile(wrapper, importModal)
+      await preview.vm.$emit('confirm', entries, false)
+      await preview.vm.$emit('cancel')
+      const error = new Error('Bad Request')
+      fail(error)
+      await flushPromises()
+      expect(consoleError).toHaveBeenCalledWith(error)
+
+      await clickImport(wrapper)
       expect(importModal().props('isError')).toBe(false)
+      const nextPreview = await previewFile(wrapper, importModal)
+
+      expect(nextPreview.props()).toMatchObject({
+        isError: false,
+        importError: null
+      })
     })
 
     it('shows the error of a bug, left to the error handler', async () => {

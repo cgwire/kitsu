@@ -31,6 +31,25 @@ describe('ComboboxStyled', () => {
     expect(wrapper.find('.selected-line').text()).toBe('Version 1')
   })
 
+  // the zoom levels of a schedule
+  it('takes a number as its value', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const numbered = shallowMountWithI18n(ComboboxStyled, {
+      props: {
+        options: [
+          { label: 'Weeks', value: 0 },
+          { label: 'Days', value: 1 }
+        ],
+        modelValue: 1
+      },
+      global: { plugins: [router] }
+    })
+
+    expect(numbered.find('.selected-line').text()).toBe('Days')
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
   it('does not show the dropdown list initially', () => {
     expect(wrapper.find('.select-input').exists()).toBe(false)
   })
@@ -107,6 +126,39 @@ describe('ComboboxStyled', () => {
   it('renders label when provided', async () => {
     await wrapper.setProps({ label: 'Revision' })
     expect(wrapper.find('label').text()).toBe('Revision')
+  })
+
+  it('names the combobox by its label', () => {
+    const labeled = shallowMountWithI18n(ComboboxStyled, {
+      props: { label: 'Version', options, modelValue: 'v1' },
+      global: { plugins: [router] }
+    })
+
+    const labelId = labeled.find('label').attributes('id')
+    expect(labelId).toBeTruthy()
+    expect(
+      labeled.find('[role="combobox"]').attributes('aria-labelledby')
+    ).toBe(labelId)
+    expect(
+      wrapper.find('[role="combobox"]').attributes('aria-labelledby')
+    ).toBeUndefined()
+    labeled.unmount()
+  })
+
+  // The players and the task panel show no label next to the picker.
+  it('names the combobox without a label', () => {
+    const named = shallowMountWithI18n(ComboboxStyled, {
+      props: { ariaLabel: 'Revision', options, modelValue: 'v1' },
+      global: { plugins: [router] }
+    })
+
+    expect(named.find('[role="combobox"]').attributes('aria-label')).toBe(
+      'Revision'
+    )
+    expect(
+      wrapper.find('[role="combobox"]').attributes('aria-label')
+    ).toBeUndefined()
+    named.unmount()
   })
 
   it('applies disabled attribute', async () => {

@@ -7,6 +7,7 @@ import { sortTasks, sortByName } from '@/lib/sorting'
 import { indexSearch, buildTaskIndex } from '@/lib/indexing'
 import { getKeyWords } from '@/lib/filtering'
 import { populateTask } from '@/lib/models'
+import stringHelpers from '@/lib/string'
 
 import {
   coercePublicKeyFromJSON,
@@ -29,6 +30,7 @@ import {
   USER_DISABLE_TOTP_SUCCESS,
   USER_ENABLE_EMAIL_OTP_SUCCESS,
   USER_DISABLE_EMAIL_OTP_SUCCESS,
+  USER_EMAIL_OTP_SENT,
   USER_REGISTER_FIDO_SUCCESS,
   USER_UNREGISTER_FIDO_SUCCESS,
   USER_LOAD_TODOS_START,
@@ -44,8 +46,13 @@ import {
   LOAD_USER_FILTER_GROUPS_END,
   LOAD_USER_FILTER_GROUPS_ERROR,
   UPDATE_USER_FILTER_GROUP,
+  SET_SEARCH_POSITIONS,
   SAVE_TODO_SEARCH_END,
   REMOVE_TODO_SEARCH_END,
+  SAVE_PAGE_SEARCH_END,
+  REMOVE_PAGE_SEARCH_END,
+  SAVE_PAGE_SEARCH_FILTER_GROUP_END,
+  REMOVE_PAGE_SEARCH_FILTER_GROUP_END,
   ADD_SELECTED_TASK,
   REMOVE_SELECTED_TASK,
   CLEAR_SELECTED_TASKS,
@@ -114,6 +121,11 @@ const cache = {
   todosIndex: {}
 }
 
+// The day of the last time spents read: the timesheet steps from a day to the
+// next faster than Zou answers, and the answer for a day left since must not
+// replace the time spents shown.
+let timeSpentsRead = null
+
 // Zou's order (TWO_FACTOR_FALLBACKS), so the page agrees with it until a
 // reload.
 const TWO_FACTOR_FALLBACKS = {
@@ -174,6 +186,9 @@ const initialState = {
   // projectId -> explicit role of the current user on that production,
   // absent entries mean the global role applies (from the user context)
   projectRoles: {},
+  // email -> codes sent by email in the page: each one makes Zou refuse the
+  // codes of the earlier emails
+  emailOTPCodesSent: {},
 
   avatarFormData: null,
   isSaveProfileLoading: false,
@@ -200,6 +215,8 @@ const initialState = {
   userFilterGroups: {},
   todoListScrollPosition: 0,
 
+  // the day of the time spents of the map
+  timeSpentDate: null,
   timeSpentMap: {},
   timeSpentTotal: 0,
 
@@ -210,19 +227,144 @@ const state = {
   ...initialState
 }
 
-// Keyed on the route rather than on currentProduction: the latter is never
-// cleared, so it would leak a project role onto studio-wide pages. Admin is
-// a global-only role, as in zou.
-const routeRole = (state, rootState) => {
+// The role of the user on a production: the role of their team link when one
+// is set, their global role otherwise. Admin is a global-only role, as in Zou:
+// an admin keeps it whatever their link says, and a link holding it, invalid
+// data the API never accepted, counts as the global role.
+const productionRole = (state, productionId) => {
   const role = state.user?.role
-  if (role === 'admin') return role
-  const productionId = rootState?.route?.params?.production_id
-  return (productionId && state.projectRoles?.[productionId]) || role
+  const linkRole = productionId && state.projectRoles?.[productionId]
+  if (role === 'admin' || !linkRole || linkRole === 'admin') return role
+  return linkRole
 }
+
+// Keyed on the route rather than on currentProduction: the latter is never
+// cleared, so it would leak a project role onto studio-wide pages.
+const routeRole = (state, rootState) =>
+  productionRole(state, rootState?.route?.params?.production_id)
+
+// The pages whose saved searches hold their whole URL query: the `type` of
+// their SearchQueryList, which names their getters and their actions, then
+// the list type Zou files their searches under. Most are outside any
+// production; the others file them under the current one.
+const PAGE_SEARCHES = [
+  { type: 'allTasks', listType: 'alltasks' },
+  { type: 'mainSchedule', listType: 'mainschedule' },
+  { type: 'teamSchedule', listType: 'teamschedule' },
+  { type: 'newsFeed', listType: 'newsfeed' },
+  { type: 'productionNewsFeed', listType: 'newsfeed', isInProduction: true },
+  { type: 'timesheets', listType: 'timesheets' },
+  { type: 'notifications', listType: 'notifications' },
+  { type: 'bots', listType: 'bots' },
+  { type: 'myChecks', listType: 'mychecks' },
+  { type: 'eventLogs', listType: 'eventlogs' },
+  { type: 'loginLogs', listType: 'loginlogs' },
+  { type: 'assetLibrary', listType: 'assetlibrary' },
+  { type: 'concepts', listType: 'concepts', isInProduction: true },
+  {
+    type: 'breakdownFilters',
+    listType: 'breakdownfilters',
+    isInProduction: true
+  },
+  { type: 'assetTypeStats', listType: 'assettypestats', isInProduction: true },
+  { type: 'sequenceStats', listType: 'sequencestats', isInProduction: true },
+  { type: 'episodeStats', listType: 'episodestats', isInProduction: true },
+  { type: 'team', listType: 'team', isInProduction: true },
+  { type: 'quotas', listType: 'quotas', isInProduction: true },
+  {
+    type: 'productionSchedule',
+    listType: 'productionschedule',
+    isInProduction: true
+  }
+]
+
+const pageSearchGetters = Object.fromEntries(
+  PAGE_SEARCHES.flatMap(({ type, listType, isInProduction }) => {
+    // Zou files the searches out of any production under "all"
+    const listOf = (filters, rootGetters) =>
+      filters[listType]?.[
+        isInProduction ? rootGetters.currentProduction?.id : 'all'
+      ] || []
+    return [
+      [
+        `${type}SearchQueries`,
+        (state, getters, rootState, rootGetters) =>
+          listOf(state.userFilters, rootGetters)
+      ],
+      [
+        `${type}SearchFilterGroups`,
+        (state, getters, rootState, rootGetters) =>
+          listOf(state.userFilterGroups, rootGetters)
+      ]
+    ]
+  })
+)
+
+const pageSearchActions = Object.fromEntries(
+  PAGE_SEARCHES.flatMap(({ type, listType, isInProduction }) => {
+    const name = stringHelpers.capitalize(type)
+    const productionIdOf = rootGetters =>
+      isInProduction ? rootGetters.currentProduction.id : null
+    return [
+      [
+        `save${name}Search`,
+        async ({ commit, rootGetters }, searchFilter) => {
+          const productionId = productionIdOf(rootGetters)
+          const searchQuery = await peopleApi.createFilter(
+            listType,
+            searchFilter,
+            productionId,
+            null
+          )
+          commit(SAVE_PAGE_SEARCH_END, { listType, productionId, searchQuery })
+          return searchQuery
+        }
+      ],
+      [
+        `remove${name}Search`,
+        async ({ commit }, searchQuery) => {
+          await peopleApi.removeFilter(searchQuery)
+          commit(REMOVE_PAGE_SEARCH_END, { listType, searchQuery })
+        }
+      ],
+      [
+        `save${name}SearchFilterGroup`,
+        async (
+          { commit, rootGetters },
+          { name, color, is_shared, department_id }
+        ) => {
+          const productionId = productionIdOf(rootGetters)
+          const filterGroup = await peopleApi.createFilterGroup(
+            listType,
+            name,
+            color,
+            productionId,
+            is_shared,
+            department_id
+          )
+          commit(SAVE_PAGE_SEARCH_FILTER_GROUP_END, {
+            listType,
+            productionId,
+            filterGroup
+          })
+          return filterGroup
+        }
+      ],
+      [
+        `remove${name}SearchFilterGroup`,
+        async ({ commit }, filterGroup) => {
+          await peopleApi.removeFilterGroup(filterGroup)
+          commit(REMOVE_PAGE_SEARCH_FILTER_GROUP_END, { listType, filterGroup })
+        }
+      ]
+    ]
+  })
+)
 
 const getters = {
   user: state => state.user,
   isAuthenticated: state => state.isAuthenticated,
+  emailOTPCodesSent: state => state.emailOTPCodesSent,
   isCurrentUserManager: (state, getters, rootState) =>
     state.user && ['admin', 'manager'].includes(routeRole(state, rootState)),
   isCurrentUserAdmin: state => state.user && state.user.role === 'admin',
@@ -235,12 +377,8 @@ const getters = {
   isCurrentUserVendor: (state, getters, rootState) =>
     state.user && routeRole(state, rootState) === 'vendor',
 
-  // Role the user effectively holds on given production: the per-project
-  // role when one is set, the global role otherwise.
-  currentUserRoleForProduction: state => productionId => {
-    if (!state.user) return null
-    return (productionId && state.projectRoles[productionId]) || state.user.role
-  },
+  currentUserRoleForProduction: state => productionId =>
+    state.user ? productionRole(state, productionId) : null,
   currentUserEffectiveRole: (state, getters, rootState) =>
     getters.currentUserRoleForProduction(
       rootState.productions.currentProduction?.id
@@ -266,7 +404,7 @@ const getters = {
   // Mirrors zou's metadata access for the trim handles, data keys without a
   // descriptor: admins anywhere, managers and supervisors without department
   // when they belong to the production team.
-  canEditShotTrim: (state, getters, rootState, rootGetters) => task => {
+  canEditTrim: (state, getters, rootState, rootGetters) => task => {
     if (!state.user) return false
     if (state.user.role === 'admin') return true
     const production = rootGetters.productionMap.get(task?.project_id)
@@ -274,6 +412,35 @@ const getters = {
     const role = getters.currentUserRoleForProduction(task?.project_id)
     if (role === 'manager') return true
     return role === 'supervisor' && !(state.user.departments || []).length
+  },
+  // Status changes set the real dates of a task. The expert mode of the
+  // instance lets the studio managers set them too, the only ones zou reads
+  // them from at the import.
+  canEditRealDates: (state, getters, rootState, rootGetters) =>
+    rootGetters.isExpertMode && getters.isCurrentUserAdmin === true,
+  // Mirrors zou: admins, the person, the managers of a production of the
+  // person, and its supervisors sharing a department with the person (a
+  // supervisor without department supervises everybody). Nobody reads the
+  // days off of a bot. Zou also counts the closed productions, not loaded
+  // here.
+  canReadDaysOff: (state, getters, rootState, rootGetters) => personId => {
+    if (!state.user) return false
+    // The person map keeps its identity: the version read makes a computed
+    // over the rule follow the changes of the person.
+    rootState.people.personMapVersion // eslint-disable-line no-unused-expressions
+    const person = rootGetters.personMap.get(personId)
+    if (person?.is_bot) return false
+    if (state.user.role === 'admin' || state.user.id === personId) return true
+    const roles = rootGetters.openProductions
+      .filter(production => production.team?.includes(personId))
+      .map(production => getters.currentUserRoleForProduction(production.id))
+    if (roles.includes('manager')) return true
+    if (!roles.includes('supervisor')) return false
+    const departments = state.user.departments || []
+    return (
+      departments.length === 0 ||
+      departments.some(id => person?.departments?.includes(id))
+    )
   },
   use12HourClock: state => Boolean(state.user?.use_12_hour_clock),
   isSaveProfileLoading: state => state.isSaveProfileLoading,
@@ -288,12 +455,14 @@ const getters = {
   todosSearchText: state => state.todosSearchText,
   todoSelectionGrid: state => state.todoSelectionGrid,
   todoSearchQueries: state => state.todoSearchQueries,
+  ...pageSearchGetters,
   userFilters: state => state.userFilters,
   userFilterGroups: state => state.userFilterGroups,
   isTodosLoading: state => state.isTodosLoading,
   isTodosLoadingError: state => state.isTodosLoadingError,
   todoListScrollPosition: state => state.todoListScrollPosition,
 
+  timeSpentDate: state => state.timeSpentDate,
   timeSpentMap: state => state.timeSpentMap,
   timeSpentTotal: state => state.timeSpentTotal,
 
@@ -304,6 +473,17 @@ const getters = {
     state.plugins.filter(plugin => plugin.frontend_project_enabled)
 }
 
+// Zou stores the new code before it mails it: past the time limit, the code
+// of the earlier email may already be refused, so the request counts too.
+const countEmailOTPSent = (request, commit, email) =>
+  request.then(
+    () => commit(USER_EMAIL_OTP_SENT, email),
+    err => {
+      if (err.isTimeout) commit(USER_EMAIL_OTP_SENT, email)
+      throw err
+    }
+  )
+
 const actions = {
   async saveUserLocale({ commit, state }, locale) {
     await peopleApi.updatePersonLocale(state.user.id, locale)
@@ -312,8 +492,14 @@ const actions = {
 
   saveProfile({ commit, state }, payload) {
     commit(USER_SAVE_PROFILE_LOADING)
+    const credentials = payload.currentPassword
+      ? {
+          current_password: payload.currentPassword,
+          ...coerceTwoFactorPayload(payload.twoFactorPayload)
+        }
+      : undefined
     return peopleApi
-      .updatePerson(payload.form)
+      .updatePerson(payload.form, credentials)
       .then(() => {
         payload.form.id = state.user.id
         commit(USER_SAVE_PROFILE_SUCCESS, payload.form)
@@ -343,11 +529,13 @@ const actions = {
     return peopleApi.preEnableTOTP()
   },
 
-  enableTOTP({ commit }, totp) {
-    return peopleApi.enableTOTP(totp).then(OTPRecoveryCodes => {
-      commit(USER_ENABLE_TOTP_SUCCESS)
-      return OTPRecoveryCodes
-    })
+  enableTOTP({ commit }, { totp, twoFactorPayload }) {
+    return peopleApi
+      .enableTOTP(totp, coerceTwoFactorPayload(twoFactorPayload))
+      .then(OTPRecoveryCodes => {
+        commit(USER_ENABLE_TOTP_SUCCESS)
+        return OTPRecoveryCodes
+      })
   },
 
   disableTOTP({ commit, state }, twoFactorPayload) {
@@ -359,18 +547,21 @@ const actions = {
   },
 
   preEnableEmailOTP({ commit, state }) {
-    return peopleApi.preEnableEmailOTP()
+    const request = peopleApi.preEnableEmailOTP()
+    return countEmailOTPSent(request, commit, state.user.email)
   },
 
-  enableEmailOTP({ commit, state }, otp) {
-    return peopleApi.enableEmailOTP(otp).then(OTPRecoveryCodes => {
-      commit(USER_ENABLE_EMAIL_OTP_SUCCESS)
-      return OTPRecoveryCodes
-    })
+  enableEmailOTP({ commit, state }, { otp, twoFactorPayload }) {
+    return peopleApi
+      .enableEmailOTP(otp, coerceTwoFactorPayload(twoFactorPayload))
+      .then(OTPRecoveryCodes => {
+        commit(USER_ENABLE_EMAIL_OTP_SUCCESS)
+        return OTPRecoveryCodes
+      })
   },
 
   sendEmailOTP({ commit, state }, email) {
-    return peopleApi.sendEmailOTP(email)
+    return countEmailOTPSent(peopleApi.sendEmailOTP(email), commit, email)
   },
 
   disableEmailOTP({ commit, state }, twoFactorPayload) {
@@ -387,11 +578,15 @@ const actions = {
       .then(body => coercePublicKeyFromJSON(body))
   },
 
-  registerFIDO({ commit, state }, { registrationResponse, deviceName }) {
+  registerFIDO(
+    { commit, state },
+    { registrationResponse, deviceName, twoFactorPayload }
+  ) {
     return peopleApi
       .registerFIDO(
         coerceCredentialInfoToJSON(registrationResponse),
-        deviceName
+        deviceName,
+        coerceTwoFactorPayload(twoFactorPayload)
       )
       .then(OTPRecoveryCodes => {
         commit(USER_REGISTER_FIDO_SUCCESS, deviceName)
@@ -423,12 +618,15 @@ const actions = {
 
     if (state.todos.length === 0 || forced) {
       commit(USER_LOAD_TODOS_START)
+      timeSpentsRead = date
       try {
         const tasks = await peopleApi.loadTodos()
         const timeSpents = await peopleApi.loadTimeSpents(date)
         commit(USER_LOAD_TODOS_END, { tasks, userFilters, taskTypeMap })
         commit(REGISTER_USER_TASKS, { tasks })
-        commit(USER_LOAD_TIME_SPENTS_END, timeSpents)
+        if (timeSpentsRead === date) {
+          commit(USER_LOAD_TIME_SPENTS_END, { date, timeSpents })
+        }
         return tasks
       } catch (err) {
         console.error(err)
@@ -447,8 +645,11 @@ const actions = {
   },
 
   async loadUserTimeSpents({ commit }, { date }) {
+    timeSpentsRead = date
     const timeSpents = (await peopleApi.loadTimeSpents(date)) || []
-    commit(USER_LOAD_TIME_SPENTS_END, timeSpents)
+    if (timeSpentsRead === date) {
+      commit(USER_LOAD_TIME_SPENTS_END, { date, timeSpents })
+    }
   },
 
   async loadTasksToCheck({ commit }, params = {}) {
@@ -488,6 +689,34 @@ const actions = {
     commit(UPDATE_USER_FILTER, { ...searchFilter, ...saved })
   },
 
+  // The filters, or the groups, a list orders together, in their new order.
+  async saveSearchPositions({ commit }, { rows, isGroup = false }) {
+    const moved = rows
+      .map(({ id, position: former }, position) => ({ id, former, position }))
+      .filter(({ former, position }) => former !== position)
+    const place = (placed, key) =>
+      commit(SET_SEARCH_POSITIONS, {
+        isGroup,
+        positions: Object.fromEntries(placed.map(row => [row.id, row[key]]))
+      })
+    const update = isGroup
+      ? peopleApi.updateFilterGroup
+      : peopleApi.updateFilter
+    // shown at once
+    place(moved, 'position')
+    const results = await Promise.allSettled(
+      moved.map(({ id, position }) => update({ id, position }))
+    )
+    const refused = moved.filter(
+      (row, index) => results[index].status === 'rejected'
+    )
+    if (refused.length) {
+      // the others are saved: the list shows what Zou holds
+      place(refused, 'former')
+      throw results.find(({ status }) => status === 'rejected').reason
+    }
+  },
+
   async loadUserSearchFilters({ commit }) {
     try {
       const searchFilters = await peopleApi.getUserSearchFilters()
@@ -513,6 +742,8 @@ const actions = {
       commit(REMOVE_TODO_SEARCH_END, { searchQuery })
     })
   },
+
+  ...pageSearchActions,
 
   setTodoListScrollPosition({ commit, rootGetters }, scrollPosition) {
     commit(SET_TODO_LIST_SCROLL_POSITION, scrollPosition)
@@ -670,6 +901,15 @@ const mutations = {
     preferNextTwoFactor(state.user, 'email_otp')
   },
 
+  // A new object: RESET_ALL puts back the one of initialState, which has to
+  // stay empty.
+  [USER_EMAIL_OTP_SENT](state, email) {
+    state.emailOTPCodesSent = {
+      ...state.emailOTPCodesSent,
+      [email]: (state.emailOTPCodesSent[email] ?? 0) + 1
+    }
+  },
+
   [USER_REGISTER_FIDO_SUCCESS](state, deviceName) {
     state.user.fido_enabled = true
     if (!state.user.preferred_two_factor_authentication) {
@@ -692,11 +932,11 @@ const mutations = {
     }
   },
 
+  // The time spents of the day held stay, with their total, until a read
+  // replaces them.
   [USER_LOAD_TODOS_START](state) {
     state.isTodosLoadingError = false
     state.isTodosLoading = true
-    state.timeSpents = {}
-    state.timeSpentTotal = 0
   },
 
   [USER_LOAD_TODOS_END](state, { tasks, userFilters, taskTypeMap }) {
@@ -821,6 +1061,35 @@ const mutations = {
     removeFromFilters(state.userFilters, 'todos', searchQuery)
   },
 
+  [SAVE_PAGE_SEARCH_END](state, { listType, productionId, searchQuery }) {
+    addToFilters(
+      state.userFilters,
+      listType,
+      productionId || 'all',
+      searchQuery
+    )
+  },
+
+  [REMOVE_PAGE_SEARCH_END](state, { listType, searchQuery }) {
+    removeFromFilters(state.userFilters, listType, searchQuery)
+  },
+
+  [SAVE_PAGE_SEARCH_FILTER_GROUP_END](
+    state,
+    { listType, productionId, filterGroup }
+  ) {
+    addToFilters(
+      state.userFilterGroups,
+      listType,
+      productionId || 'all',
+      filterGroup
+    )
+  },
+
+  [REMOVE_PAGE_SEARCH_FILTER_GROUP_END](state, { listType, filterGroup }) {
+    removeFromFilters(state.userFilterGroups, listType, filterGroup)
+  },
+
   [ADD_SELECTED_TASK](state, validationInfo) {
     const key = `${validationInfo.x}-${validationInfo.y}`
     if (validationInfo.done) {
@@ -868,6 +1137,17 @@ const mutations = {
     })
   },
 
+  [SET_SEARCH_POSITIONS](state, { positions, isGroup }) {
+    const lists = isGroup ? state.userFilterGroups : state.userFilters
+    Object.values(lists)
+      .flatMap(projectLists => Object.values(projectLists))
+      .flat()
+      .filter(row => row.id in positions)
+      .forEach(row => {
+        row.position = positions[row.id]
+      })
+  },
+
   [LOAD_USER_FILTER_GROUPS_ERROR](state) {},
   [LOAD_USER_FILTER_GROUPS_END](state, userFilterGroups) {
     state.userFilterGroups = reuseRows(state.userFilterGroups, userFilterGroups)
@@ -897,8 +1177,13 @@ const mutations = {
     })
   },
 
+  // A save answered once the timesheet shows another day belongs to the day
+  // left.
   [SET_TIME_SPENT](state, timeSpent) {
-    if (state.user.id === timeSpent.person_id) {
+    if (
+      state.user.id === timeSpent.person_id &&
+      timeSpent.date === state.timeSpentDate
+    ) {
       state.timeSpentMap[timeSpent.task_id] = timeSpent
     }
     state.timeSpentTotal =
@@ -908,11 +1193,13 @@ const mutations = {
       ) / 60
   },
 
-  [USER_LOAD_TIME_SPENTS_END](state, timeSpents) {
+  [USER_LOAD_TIME_SPENTS_END](state, { date, timeSpents }) {
     const timeSpentMap = {}
     timeSpents.forEach(timeSpent => {
       timeSpentMap[timeSpent.task_id] = timeSpent
     })
+    // set once the list is read: the day names the time spents held
+    state.timeSpentDate = date
     state.timeSpentMap = timeSpentMap
 
     state.timeSpentTotal =

@@ -1,13 +1,17 @@
 vi.mock('@/store', () => ({ default: {} }))
 
 import { flushPromises } from '@vue/test-utils'
+import { nextTick, reactive } from 'vue'
 
 import ShotList from '@/components/lists/ShotList.vue'
 
 import {
+  columnCounts,
+  countUpdates,
   descriptor,
   filledColumns,
   mountEntityList,
+  mountEntityListInPage,
   production,
   setHeaderWidth,
   stickColumns,
@@ -53,13 +57,16 @@ describe('lists/ShotList sticky columns', () => {
     localStorage.clear()
   })
 
-  test('hides the sticky metadata columns along with the other infos', async () => {
+  test('keeps the sticky metadata columns while the infos are hidden', async () => {
     const wrapper = await mountList({ showInfos: false })
 
-    expect(wrapper.find('tbody th.name').exists()).toBe(true)
-    expect(wrapper.find('thead metadata-header-stub').exists()).toBe(false)
-    expect(wrapper.findAll('tbody td.metadata-descriptor')).toHaveLength(0)
-    expect(stickyLeft(wrapper, 'validation-header-stub')).toBe('200px')
+    const cells = wrapper.findAll('tbody td.metadata-descriptor')
+    expect(cells).toHaveLength(1)
+    const { header, row } = columnCounts(wrapper)
+    expect(row).toBe(header)
+    expect(cells[0].element.style.left).toBe('200px')
+    expect(stickyLeft(wrapper, 'metadata-header-stub')).toBe('200px')
+    expect(stickyLeft(wrapper, 'validation-header-stub')).toBe('320px')
 
     wrapper.unmount()
   })
@@ -209,6 +216,72 @@ describe('lists/ShotList in and out timecodes', () => {
       ['00:00:42:06', '00:00:48:00'],
       ['00:00:42:06', '00:00:48:00']
     ])
+
+    wrapper.unmount()
+  })
+})
+
+describe('lists/ShotList selection', () => {
+  const shot = id => ({
+    id,
+    name: id,
+    data: {},
+    validations: new Map([[taskTypeId, `task-${id}`]])
+  })
+
+  // The list read the grid for every cell: one click rendered all the rows.
+  test('updates only the cell whose selection changes', async () => {
+    const updates = countUpdates()
+    const shotSelectionGrid = reactive(new Set())
+    const wrapper = await mountEntityList(ShotList, {
+      getters: {
+        currentProduction: production,
+        displayedShotsCount: 3,
+        shotFilledColumns: filledColumns,
+        shotSelectionGrid
+      },
+      mixins: [updates.mixin],
+      props: {
+        displayedShots: [[shot('shot-1'), shot('shot-2')], [shot('shot-3')]]
+      },
+      stubs: { ValidationCell: false }
+    })
+
+    updates.reset()
+
+    shotSelectionGrid.add('2-0')
+    await nextTick()
+
+    expect(updates.counts).toEqual({ ValidationCell: 1 })
+    expect(
+      wrapper.findAll('td.validation').map(cell => cell.classes('selected'))
+    ).toEqual([false, false, true])
+
+    wrapper.unmount()
+  })
+
+  test('unselects the cell of a task the task panel removes', async () => {
+    const wrapper = await mountEntityListInPage(ShotList, {
+      getters: {
+        currentProduction: production,
+        shotFilledColumns: filledColumns
+      },
+      props: {
+        displayedShots: [[shot('shot-1'), shot('shot-2')], [shot('shot-3')]]
+      }
+    })
+    const task = {
+      id: 'task-shot-3',
+      entity_id: 'shot-3',
+      task_type_id: taskTypeId
+    }
+
+    wrapper.vm.$refs.list.unselectTask(task)
+
+    expect(wrapper.vm.$store.commit).toHaveBeenCalledWith(
+      'REMOVE_SELECTED_TASK',
+      { task, x: 2, y: 0 }
+    )
 
     wrapper.unmount()
   })

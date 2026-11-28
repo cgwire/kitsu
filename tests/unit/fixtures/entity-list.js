@@ -68,6 +68,13 @@ export const stubResizeObserver = () => {
 export const stickyLeft = (wrapper, stub) =>
   wrapper.find(`thead ${stub}`).attributes('left')
 
+// A row with more or fewer cells than the header shifts the next cells under
+// the wrong header.
+export const columnCounts = wrapper => ({
+  header: wrapper.find('thead tr').element.children.length,
+  row: wrapper.find('tbody tr.datatable-row').element.children.length
+})
+
 // Sticks the metadata descriptor and the task type for the production.
 export const stickColumns = type => {
   localStorage.setItem(
@@ -109,11 +116,28 @@ const buildStore = getters => ({
   dispatch: vi.fn()
 })
 
+// Counts the updates of the real components, by name: a stub has no __name.
+// The lists update once on their own right after the mount (sticky offsets):
+// reset before the interaction to count.
+export const countUpdates = () => {
+  const counts = {}
+  return {
+    counts,
+    reset: () => Object.keys(counts).forEach(name => delete counts[name]),
+    mixin: {
+      updated() {
+        const name = this.$options.__name
+        if (name) counts[name] = (counts[name] || 0) + 1
+      }
+    }
+  }
+}
+
 // The store is both mocked for the Options API lists and provided for the
 // script setup ones: useStore() injects it under the 'store' key.
 export const mountEntityList = async (
   component,
-  { getters, props, query, stubs }
+  { getters, mixins, props, query, stubs }
 ) => {
   const store = buildStore(getters)
   const router = createRouter({
@@ -133,6 +157,7 @@ export const mountEntityList = async (
   const wrapper = shallowMount(component, {
     global: {
       // No task in the rows: task links never resolve a route.
+      mixins,
       mocks: { $router: {}, $store: store },
       plugins: [resizableColumn, router, i18n],
       provide: { store },
@@ -149,3 +174,12 @@ export const mountEntityList = async (
   await flushPromises()
   return wrapper
 }
+
+// A page calls its list through a template ref, which reaches only what the
+// list exposes, where wrapper.vm reads its other setup bindings too: the list
+// mounts under a parent holding that ref.
+export const mountEntityListInPage = (list, options) =>
+  mountEntityList(
+    { components: { list }, template: '<list ref="list" />' },
+    { ...options, stubs: { [list.__name]: false, ...options.stubs } }
+  )

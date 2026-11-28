@@ -56,6 +56,7 @@
                 <template #actions>
                   <button-simple
                     class="is-small flexrow-item"
+                    :title="$t('productions.metadata.title')"
                     icon="plus"
                     :text="''"
                     @click="onAddMetadataClicked"
@@ -68,21 +69,19 @@
               </sortable-field-header>
             </th>
 
-            <template v-if="displaySettings.showInfos">
-              <metadata-header
-                :ref="`editor-${j}`"
-                :key="descriptor.id"
-                :descriptor="descriptor"
-                :left="
-                  offsets['editor-' + j] ? `${offsets['editor-' + j]}px` : '0'
-                "
-                is-stick
-                @show-metadata-header-menu="
-                  event => showMetadataHeaderMenu(descriptor.id, event)
-                "
-                v-for="(descriptor, j) in stickedVisibleMetadataDescriptors"
-              />
-            </template>
+            <metadata-header
+              :ref="`editor-${j}`"
+              :key="descriptor.id"
+              :descriptor="descriptor"
+              :left="
+                offsets['editor-' + j] ? `${offsets['editor-' + j]}px` : '0'
+              "
+              is-stick
+              @show-metadata-header-menu="
+                event => showMetadataHeaderMenu(descriptor.id, event)
+              "
+              v-for="(descriptor, j) in stickedVisibleMetadataDescriptors"
+            />
             <template v-if="!isLoading">
               <validation-header
                 :ref="`validation-${columnIndexInGrid}`"
@@ -219,6 +218,7 @@
 
               <button-simple
                 class="is-small is-pulled-right mr05"
+                :title="$t('main.column_visibility')"
                 icon="down"
                 @click="toggleColumnSelector"
                 v-if="
@@ -269,30 +269,26 @@
               </th>
 
               <!-- Metadata stick -->
-              <template v-if="displaySettings.showInfos">
-                <td
-                  class="metadata-descriptor datatable-row-header"
-                  @keyup.ctrl="onInputKeyUp"
-                  :title="
-                    episode.data ? episode.data[descriptor.field_name] : ''
-                  "
-                  :style="{
-                    'z-index': 1000 - i, // Need for combo to be above the next cell
-                    left: offsets['editor-' + j]
-                      ? `${offsets['editor-' + j]}px`
-                      : '0'
-                  }"
-                  :key="episode.id + '-' + descriptor.id"
-                  v-for="(descriptor, j) in stickedVisibleMetadataDescriptors"
-                >
-                  <metadata-input
-                    :entity="episode"
-                    :descriptor="descriptor"
-                    :indexes="{ i, j }"
-                    @metadata-changed="$emit('metadata-changed', $event)"
-                  />
-                </td>
-              </template>
+              <td
+                class="metadata-descriptor datatable-row-header"
+                @keyup.ctrl="onInputKeyUp"
+                :title="getOwnValue(episode.data, descriptor.field_name)"
+                :style="{
+                  'z-index': 1000 - i, // Need for combo to be above the next cell
+                  left: offsets['editor-' + j]
+                    ? `${offsets['editor-' + j]}px`
+                    : '0'
+                }"
+                :key="episode.id + '-' + descriptor.id"
+                v-for="(descriptor, j) in stickedVisibleMetadataDescriptors"
+              >
+                <metadata-input
+                  :entity="episode"
+                  :descriptor="descriptor"
+                  :indexes="{ i, j }"
+                  @metadata-changed="$emit('metadata-changed', $event)"
+                />
+              </td>
 
               <template v-if="!isLoading">
                 <validation-cell
@@ -308,7 +304,6 @@
                   :contact-sheet="displaySettings.contactSheetMode"
                   :entity="episode"
                   :is-assignees="displaySettings.showAssignations"
-                  :is-static="true"
                   :left="
                     offsets['validation-' + j]
                       ? `${offsets['validation-' + j]}px`
@@ -316,7 +311,6 @@
                   "
                   :minimized="hiddenColumns[columnId]"
                   :row-x="i"
-                  :selected="isSelected(i, j)"
                   :sticked="true"
                   :task-href="taskHref(episode.validations?.get(columnId))"
                   :task-test="taskMap.get(episode.validations?.get(columnId))"
@@ -345,9 +339,7 @@
                 <td
                   class="metadata-descriptor"
                   @keyup.ctrl="onInputKeyUp"
-                  :title="
-                    episode.data ? episode.data[descriptor.field_name] : ''
-                  "
+                  :title="getOwnValue(episode.data, descriptor.field_name)"
                   :key="episode.id + '-' + descriptor.id"
                   v-for="(
                     descriptor, j
@@ -466,9 +458,6 @@
                     )
                   "
                   :minimized="hiddenColumns[columnId]"
-                  :selected="
-                    isSelected(i, j + stickedDisplayedValidationColumns.length)
-                  "
                   :row-x="i"
                   :column-y="j"
                   :is-assignees="displaySettings.showAssignations"
@@ -542,6 +531,7 @@ import { useStore } from 'vuex'
 import { useEntityList } from '@/composables/entityList'
 import { useFormat } from '@/composables/format'
 import { getMetadataFieldValue } from '@/lib/descriptors'
+import { getOwnValue } from '@/lib/models'
 import { getTaskHref } from '@/lib/path'
 
 /* eslint-disable no-unused-vars */
@@ -617,7 +607,6 @@ const episodeMetadataDescriptors = computed(
   () => store.getters.episodeMetadataDescriptors
 )
 const episodeSearchText = computed(() => store.getters.episodeSearchText)
-const episodeSelectionGrid = computed(() => store.getters.episodeSelectionGrid)
 const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
 // Production-scoped: effective role on the current production (global
 // admins/managers still pass, but a per-project override wins).
@@ -685,7 +674,8 @@ const {
   stickedColumns,
   stickedDisplayedValidationColumns,
   stickedVisibleMetadataDescriptors,
-  toggleColumnSelector
+  toggleColumnSelector,
+  unselectTask
 } = useEntityList({
   type: 'episode',
   props,
@@ -699,9 +689,6 @@ const {
 
 // Functions
 // --------------------------------------------------------------------------
-
-const isSelected = (lineIndex, columnIndex) =>
-  episodeSelectionGrid.value.has(`${lineIndex}-${columnIndex}`)
 
 const taskHref = taskId =>
   getTaskHref(
@@ -723,7 +710,7 @@ const onEpisodeStatusChanged = (episode, status) => {
 }
 
 // The pages drive the list through a ref.
-defineExpose({ selectTaskFromQuery, setScrollPosition })
+defineExpose({ selectTaskFromQuery, setScrollPosition, unselectTask })
 </script>
 
 <style lang="scss" scoped>

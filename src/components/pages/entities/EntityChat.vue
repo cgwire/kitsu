@@ -54,6 +54,7 @@
             ref="messageBox"
             :disabled="loading.send"
             @keydown.enter.prevent="sendMessage"
+            @paste="wrapPastedPath"
             v-focus
             v-model="currentMessage"
           >
@@ -62,12 +63,14 @@
             <emoji-button @select="onSelectEmoji" />
             <button-simple
               class="attach-button"
+              :title="$t('comments.add_attachment')"
               icon="attach"
               @click="modals.addAttachment = true"
             />
             <div class="filler"></div>
             <button-simple
               class="send-button"
+              :title="$t('chats.send')"
               icon="send"
               :is-loading="loading.send"
               @click="sendMessage"
@@ -82,6 +85,7 @@
           >
             {{ attachment.get('file').name }}
             <span
+              :title="$t('main.remove')"
               role="button"
               tabindex="0"
               @click="removeAttachment(attachment)"
@@ -134,6 +138,7 @@ import {
 } from 'vue'
 import { useStore } from 'vuex'
 
+import { wrapPastedPath } from '@/lib/paste'
 import { sortPeople } from '@/lib/sorting'
 import stringHelpers from '@/lib/string'
 

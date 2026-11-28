@@ -108,7 +108,11 @@ describe('Episodes store', () => {
     // first: the response is still the list, and the live episode may be
     // missing from it.
     test('merges an episode created while the list was in flight', () => {
-      const state = { episodes: [], displayedEpisodes: [] }
+      const state = {
+        episodes: [],
+        displayedEpisodes: [],
+        episodeSelectionGrid: new Set()
+      }
       episodesStore.mutations.ADD_EPISODE(state, {
         id: 'episode-3',
         name: 'E03',
@@ -142,6 +146,10 @@ describe('Episodes store', () => {
   })
 
   describe('loadEpisode', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
     // The fetch of an episode created live may outlive a production switch:
     // the list of the production displayed now must not adopt it.
     test('drops an episode of the production left behind', async () => {
@@ -178,7 +186,44 @@ describe('Episodes store', () => {
         expect.objectContaining({ id: 'episode-9' })
       )
     })
+
+    // A live update of an episode deleted, or out of reach, by then.
+    test('hands a failed read to its caller', async () => {
+      const failure = Object.assign(new Error('HTTP 404'), { status: 404 })
+      vi.spyOn(shotsApi, 'getEpisode').mockRejectedValue(failure)
+      const commit = vi.fn()
+
+      await expect(
+        episodesStore.actions.loadEpisode(
+          {
+            commit,
+            state: {},
+            rootGetters: { currentProduction: { id: 'production-1' } }
+          },
+          'episode-9'
+        )
+      ).rejects.toBe(failure)
+      expect(commit).not.toHaveBeenCalled()
+    })
   })
+
+  const loadListedEpisodes = (state, episodeSearch = '') => {
+    episodesStore.mutations.LOAD_EPISODES_END(state, {
+      episodes: [
+        { id: 'episode-1', name: 'E01', status: 'running' },
+        { id: 'episode-3', name: 'E03', status: 'running' }
+      ],
+      routeEpisodeId: 'episode-1'
+    })
+    episodesStore.mutations.SET_EPISODE_SEARCH(state, {
+      episodeSearch,
+      production: { id: 'production-1' },
+      persons: [],
+      taskMap: new Map(),
+      taskStatusMap: new Map(),
+      taskTypeMap: new Map()
+    })
+  }
 
   describe('ADD_EPISODE', () => {
     // The Episodes page loads its rows with tasks into cache.episodes while
@@ -226,9 +271,91 @@ describe('Episodes store', () => {
         'episode-2'
       ])
     })
+
+    // "Create tasks" on the listed rows and "Select column" read the search
+    // result.
+    test('lists a live episode in the search result', () => {
+      const state = { episodes: [], displayedEpisodes: [], episodeSorting: [] }
+      loadListedEpisodes(state)
+
+      episodesStore.mutations.ADD_EPISODE(state, {
+        id: 'episode-2',
+        name: 'E02',
+        status: 'running'
+      })
+
+      expect(episodesStore.cache.result.map(({ id }) => id)).toEqual([
+        'episode-1',
+        'episode-2',
+        'episode-3'
+      ])
+    })
+
+    // A production switch clears the store before the rows of the list.
+    test('lists only the episodes the store holds', () => {
+      const state = { episodes: [], displayedEpisodes: [], episodeSorting: [] }
+      loadListedEpisodes(state)
+      episodesStore.mutations.CLEAR_EPISODES(state)
+
+      episodesStore.mutations.ADD_EPISODE(state, {
+        id: 'episode-2',
+        name: 'E02',
+        status: 'running'
+      })
+
+      expect(episodesStore.cache.result.map(episode => episode?.id)).toEqual([
+        'episode-2'
+      ])
+    })
+
+    // The selected cells are keyed by their row.
+    test('moves down the selected cells below a live episode', () => {
+      const state = { episodes: [], displayedEpisodes: [], episodeSorting: [] }
+      loadListedEpisodes(state)
+      state.episodeSelectionGrid = new Set(['0-0', '1-0'])
+
+      episodesStore.mutations.ADD_EPISODE(state, {
+        id: 'episode-2',
+        name: 'E02',
+        status: 'running'
+      })
+
+      expect([...state.episodeSelectionGrid]).toEqual(['0-0', '2-0'])
+    })
   })
 
   describe('NEW_EPISODE_END', () => {
+    // The new row stays listed whatever the search: "Create tasks" on the
+    // listed rows must reach it.
+    test('lists a new episode in the search result', () => {
+      const state = { episodes: [], displayedEpisodes: [], episodeSorting: [] }
+      loadListedEpisodes(state, 'E03')
+
+      episodesStore.mutations.NEW_EPISODE_END(state, {
+        id: 'episode-2',
+        name: 'E02',
+        project_id: 'production-1'
+      })
+
+      expect(episodesStore.cache.result.map(({ id }) => id)).toEqual([
+        'episode-2',
+        'episode-3'
+      ])
+    })
+
+    test('keeps the metadata typed in the creation form', () => {
+      const state = { episodes: [], displayedEpisodes: [], episodeSorting: [] }
+
+      episodesStore.mutations.NEW_EPISODE_END(state, {
+        id: 'episode-new',
+        name: 'E04',
+        project_id: 'production-1',
+        data: { prod_order: '4' }
+      })
+
+      expect(state.displayedEpisodes[0].data).toEqual({ prod_order: '4' })
+    })
+
     // The displayed list is a search result: taking it for the whole
     // dataset dropped every episode the search filtered out, and the topbar
     // validates the route episode against that list.
@@ -298,7 +425,11 @@ describe('Episodes store', () => {
     // socket handler inserts the episode first: the response must not
     // append a copy.
     test('does not duplicate an episode the socket handler already added', () => {
-      const state = { episodes: [], displayedEpisodes: [] }
+      const state = {
+        episodes: [],
+        displayedEpisodes: [],
+        episodeSelectionGrid: new Set()
+      }
       episodesStore.mutations.LOAD_EPISODES_END(state, {
         episodes: [{ id: 'episode-1', name: 'E01', status: 'running' }],
         routeEpisodeId: 'episode-1'
@@ -353,7 +484,7 @@ describe('Episodes store', () => {
     // The topbar validates route episodes against the episodes getter: a
     // deleted episode must leave that list too, not only the map.
     test('drops the episode from the episodes list', () => {
-      const state = { episodes: [] }
+      const state = { episodes: [], episodeSelectionGrid: new Set() }
       episodesStore.mutations.LOAD_EPISODES_END(state, {
         episodes: [
           { id: 'episode-1', name: 'E01', status: 'running' },
@@ -368,7 +499,11 @@ describe('Episodes store', () => {
     // The list footer and the keyboard navigation read the counter, and the
     // search result must stay the search result.
     test('counts the episodes left after a deletion', () => {
-      const state = { episodes: [], displayedEpisodes: [] }
+      const state = {
+        episodes: [],
+        displayedEpisodes: [],
+        episodeSelectionGrid: new Set()
+      }
       episodesStore.mutations.LOAD_EPISODES_END(state, {
         episodes: [
           { id: 'episode-1', name: 'E01', status: 'running' },
@@ -383,7 +518,11 @@ describe('Episodes store', () => {
     // A live-added episode carries no totals: summing it made both totals
     // NaN, and the footer, guarded on a positive total, disappeared.
     test('sums the totals over the episodes carrying one', () => {
-      const state = { episodes: [], displayedEpisodes: [] }
+      const state = {
+        episodes: [],
+        displayedEpisodes: [],
+        episodeSelectionGrid: new Set()
+      }
       episodesStore.mutations.LOAD_EPISODES_END(state, {
         episodes: [
           {
@@ -414,7 +553,11 @@ describe('Episodes store', () => {
     })
 
     test('keeps the search result to the episodes it held', () => {
-      const state = { episodes: [], displayedEpisodes: [] }
+      const state = {
+        episodes: [],
+        displayedEpisodes: [],
+        episodeSelectionGrid: new Set()
+      }
       episodesStore.mutations.LOAD_EPISODES_END(state, {
         episodes: [
           { id: 'episode-1', name: 'E01', status: 'running' },
@@ -431,7 +574,11 @@ describe('Episodes store', () => {
     })
 
     test('keeps an episode added live', () => {
-      const state = { episodes: [], displayedEpisodes: [] }
+      const state = {
+        episodes: [],
+        displayedEpisodes: [],
+        episodeSelectionGrid: new Set()
+      }
       episodesStore.mutations.LOAD_EPISODES_END(state, {
         episodes: [
           { id: 'episode-1', name: 'E01', status: 'running' },
@@ -721,11 +868,11 @@ describe('Episodes store, retake stats', () => {
   // Both stats count the same tasks: a retake load that is skipped or fails
   // must not empty the table.
   test('keeps the columns of the status stats', () => {
-    const state = { episodeValidationColumns: ['layout', 'anim'] }
+    const state = { episodeStatColumns: ['layout', 'anim'] }
     episodesStore.mutations.SET_EPISODE_RETAKE_STATS(state, {
       episodeRetakeStats: {}
     })
-    expect(state.episodeValidationColumns).toEqual(['layout', 'anim'])
+    expect(state.episodeStatColumns).toEqual(['layout', 'anim'])
     expect(state.episodeRetakeStats).toEqual({})
   })
 })
@@ -736,13 +883,14 @@ describe('Episodes store, through a store', () => {
   const buildStore = async (getters = {}, actions = {}) => {
     vi.resetModules()
     const { default: module } = await import('@/store/modules/episodes')
+    const { default: tasksStore } = await import('@/store/modules/tasks')
     const store = createStore({
       modules: { episodes: module },
       getters: {
         currentProduction: () => production,
         people: () => [],
         productionEpisodeTaskTypeIds: () => [],
-        taskMap: () => new Map(),
+        taskMap: () => tasksStore.state.taskMap,
         taskStatus: () => [],
         taskStatusMap: () => new Map(),
         taskTypeMap: () => new Map(),
@@ -757,6 +905,28 @@ describe('Episodes store, through a store', () => {
     store.commit('LOAD_EPISODES_END', { episodes, routeEpisodeId: null })
 
   const names = list => list.map(({ name }) => name)
+
+  const buildEpisodes = () => [
+    { id: 'ep1', name: 'E01', data: { prod_order: '2' }, tasks: [] },
+    { id: 'ep2', name: 'E02', data: { prod_order: '3' }, tasks: [] },
+    { id: 'ep3', name: 'E03', data: { prod_order: '1' }, tasks: [] }
+  ]
+
+  const loadWithTasks = (store, episodes) =>
+    store.commit('SET_EPISODES_WITH_TASKS', {
+      production,
+      episodes,
+      userFilters: {},
+      taskMap: store.getters.taskMap,
+      taskTypeMap: new Map(),
+      personMap: new Map(),
+      taskStatusMap: store.getters.taskStatusMap
+    })
+
+  const selectorLabels = store =>
+    store.getters.episodeOptionGroups.flatMap(({ episodeList }) =>
+      episodeList.map(({ label }) => label)
+    )
 
   beforeEach(() => {
     Object.values(client).forEach(fn => fn.mockReset())
@@ -780,6 +950,55 @@ describe('Episodes store, through a store', () => {
 
     expect(store.getters.isEpisodeResolution).toBe(true)
   })
+
+  // The creation form offers both fields, and another user may fill them.
+  test.each([
+    ['description', 'a new', { description: 'Pilot' }],
+    ['resolution', 'a new', { data: { resolution: '1920x1080' } }],
+    ['description', 'a live', { description: 'Pilot' }],
+    ['resolution', 'a live', { data: { resolution: '1920x1080' } }]
+  ])('shows the %s column once %s episode has one', async (_, kind, fields) => {
+    const { store } = await buildStore()
+    loadEpisodes(store, [{ id: 'ep1', name: 'E01', data: {} }])
+    const episode = { id: 'ep2', name: 'E02', data: {}, ...fields }
+
+    if (kind === 'a new') {
+      client.ppost.mockResolvedValueOnce({ ...episode, project_id: 'p1' })
+      await store.dispatch('newEpisode', { ...episode, project_id: 'p1' })
+    } else {
+      store.commit('ADD_EPISODE', episode)
+    }
+
+    expect(store.getters.isEpisodeDescription).toBe(Boolean(fields.description))
+    expect(store.getters.isEpisodeResolution).toBe(Boolean(fields.data))
+  })
+
+  test.each([
+    ['description', { description: 'Pilot' }],
+    ['resolution', { data: { resolution: '1920x1080' } }]
+  ])('shows the %s column once another user fills it', async (_, fields) => {
+    const { store } = await buildStore()
+    loadEpisodes(store, [{ id: 'ep1', name: 'E01', data: {} }])
+
+    store.commit('UPDATE_EPISODE', { id: 'ep1', name: 'E01', data: {}, ...fields })
+
+    expect(store.getters.isEpisodeDescription).toBe(Boolean(fields.description))
+    expect(store.getters.isEpisodeResolution).toBe(Boolean(fields.data))
+  })
+
+  // The selected cells are keyed by their row.
+  test('moves up the cells selected below an episode another user deletes', async () => {
+    const { store } = await buildStore()
+    loadEpisodes(store, buildEpisodes())
+    store.commit('ADD_SELECTED_TASK', { x: 0, y: 0 })
+    store.commit('ADD_SELECTED_TASK', { x: 2, y: 0 })
+
+    store.commit('REMOVE_EPISODE', { id: 'ep1' })
+
+    expect(names(store.getters.displayedEpisodes)).toEqual(['E02', 'E03'])
+    expect([...store.getters.episodeSelectionGrid]).toEqual(['1-0'])
+  })
+
   test('locks an edited episode until a while after its save', async () => {
     const { store } = await buildStore()
     loadEpisodes(store, [{ id: 'ep1', name: 'E01', data: { fps: '24' } }])
@@ -1032,6 +1251,332 @@ describe('Episodes store, through a store', () => {
     ])
   })
 
+  // The Episodes page loads its list when the store holds only the plain one.
+  test('tells whether the list was loaded with its tasks', async () => {
+    const { store } = await buildStore()
+    const isLoadedWithTasks = computed(
+      () => store.getters.isEpisodeListLoadedWithTasks
+    )
+    loadEpisodes(store, buildEpisodes())
+    expect(isLoadedWithTasks.value).toBe(false)
+
+    loadWithTasks(store, buildEpisodes())
+    expect(isLoadedWithTasks.value).toBe(true)
+
+    store.commit('CLEAR_EPISODES')
+    expect(isLoadedWithTasks.value).toBe(false)
+  })
+
+  describe('list sorted by the Episodes page', () => {
+    const sortInfo = {
+      type: 'metadata',
+      column: 'prod_order',
+      data_type: 'number',
+      ascending: true
+    }
+
+    // After a plain list load, the page and the topbar selector start from
+    // the same episodes: a sort of the page must stay on the page.
+    test('keeps the topbar selector by name', async () => {
+      const { store } = await buildStore()
+      loadEpisodes(store, buildEpisodes())
+      const labels = computed(() => selectorLabels(store))
+      expect(labels.value).toEqual(['E01', 'E02', 'E03'])
+
+      await store.dispatch('changeEpisodeSort', sortInfo)
+
+      expect(names(store.getters.displayedEpisodes)).toEqual([
+        'E03',
+        'E01',
+        'E02'
+      ])
+      expect(labels.value).toEqual(['E01', 'E02', 'E03'])
+    })
+
+    // The sort outlives the list: the next production gets it through the
+    // search the page applies on its arrival.
+    test('keeps the selector by name when a search reapplies the sort', async () => {
+      const { store } = await buildStore()
+      loadEpisodes(store, buildEpisodes())
+      await store.dispatch('changeEpisodeSort', sortInfo)
+      store.commit('CLEAR_EPISODES')
+      loadEpisodes(store, buildEpisodes())
+
+      await store.dispatch('setEpisodeSearch', '')
+
+      expect(selectorLabels(store)).toEqual(['E01', 'E02', 'E03'])
+    })
+
+    // The arrows of the episode and task pages walk the cached list.
+    test.each([
+      ['a plain list', loadEpisodes],
+      ['a list with tasks', loadWithTasks]
+    ])('keeps %s cached in the order of its rows', async (_, load) => {
+      const { module, store } = await buildStore()
+      load(store, buildEpisodes())
+
+      await store.dispatch('changeEpisodeSort', sortInfo)
+
+      expect(names(module.cache.episodes)).toEqual(['E03', 'E01', 'E02'])
+    })
+
+    describe.each([
+      [
+        'a new episode',
+        store =>
+          store.commit('NEW_EPISODE_END', {
+            id: 'ep0',
+            name: 'E00',
+            project_id: 'p1',
+            status: 'running',
+            data: { prod_order: '2' }
+          }),
+        ['E03', 'E00', 'E01', 'E02']
+      ],
+      [
+        'an episode from another session',
+        store =>
+          store.commit('ADD_EPISODE', {
+            id: 'ep0',
+            name: 'E00',
+            status: 'running',
+            data: { prod_order: '2' }
+          }),
+        ['E03', 'E00', 'E01', 'E02']
+      ]
+    ])('with %s', (_, addEpisode, sortedNames) => {
+      const addToSortedList = async () => {
+        const context = await buildStore()
+        const { store } = context
+        loadEpisodes(store, buildEpisodes())
+        loadWithTasks(store, buildEpisodes())
+        await store.dispatch('changeEpisodeSort', sortInfo)
+        addEpisode(store)
+        return context
+      }
+
+      test('keeps the rows and the cached list sorted', async () => {
+        const { module, store } = await addToSortedList()
+
+        expect(names(store.getters.displayedEpisodes)).toEqual(sortedNames)
+        expect(names(module.cache.episodes)).toEqual(sortedNames)
+      })
+
+      test('keeps the topbar selector by name', async () => {
+        const { store } = await addToSortedList()
+
+        expect(selectorLabels(store)).toEqual(['E00', 'E01', 'E02', 'E03'])
+      })
+    })
+
+    describe('with default tasks', () => {
+      const buildTask = (id, entityId, statusId) => ({
+        id,
+        entity_id: entityId,
+        task_type_id: 'tt-1',
+        task_status_id: statusId,
+        assignees: [],
+        duration: 0,
+        estimation: 0
+      })
+      const taskStatusMap = new Map([
+        ['ts-todo', { short_name: 'todo' }],
+        ['ts-wip', { short_name: 'wip' }]
+      ])
+
+      const buildStoreWithDefaultTask = () =>
+        buildStore(
+          {
+            productionEpisodeTaskTypeIds: () => ['tt-1'],
+            taskStatusMap: () => taskStatusMap
+          },
+          {
+            createEntityTasks: ({ commit, rootGetters }, { entityId }) => {
+              const task = buildTask(`t-${entityId}`, entityId, 'ts-todo')
+              rootGetters.taskMap.set(task.id, task)
+              commit('NEW_TASK_END', {
+                task,
+                production,
+                taskTypeMap: new Map(),
+                taskStatusMap
+              })
+            }
+          }
+        )
+
+      const sortByTaskType = store =>
+        store.dispatch('changeEpisodeSort', {
+          type: 'status',
+          column: 'tt-1',
+          name: 'Layout'
+        })
+
+      const createEpisode = (store, id, name) => {
+        client.ppost.mockResolvedValueOnce({ id, name, project_id: 'p1' })
+        return store.dispatch('newEpisode', { name, project_id: 'p1' })
+      }
+
+      // Its tasks come once the episode has joined the list, and they decide
+      // its place under a task type sort.
+      test('moves a new episode to its place once it holds its tasks', async () => {
+        const { module, store } = await buildStoreWithDefaultTask()
+        loadWithTasks(store, [
+          { ...buildEpisodes()[0], tasks: [buildTask('t1', 'ep1', 'ts-wip')] },
+          { ...buildEpisodes()[1], tasks: [buildTask('t2', 'ep2', 'ts-todo')] },
+          { ...buildEpisodes()[2], tasks: [buildTask('t3', 'ep3', 'ts-wip')] }
+        ])
+        await sortByTaskType(store)
+        const rows = computed(() => names(store.getters.displayedEpisodes))
+        expect(rows.value).toEqual(['E02', 'E01', 'E03'])
+
+        await createEpisode(store, 'ep4', 'E04')
+
+        expect(rows.value).toEqual(['E02', 'E04', 'E01', 'E03'])
+        expect(names(module.cache.episodes)).toEqual(rows.value)
+        expect(names(module.cache.result)).toEqual(rows.value)
+      })
+
+      test('moves a new episode to its place after a live row', async () => {
+        const { store } = await buildStoreWithDefaultTask()
+        loadWithTasks(store, [
+          { ...buildEpisodes()[0], tasks: [buildTask('t1', 'ep1', 'ts-wip')] },
+          { ...buildEpisodes()[1], tasks: [buildTask('t2', 'ep2', 'ts-todo')] }
+        ])
+        await sortByTaskType(store)
+        store.commit('ADD_EPISODE', { id: 'ep9', name: 'E09', data: {} })
+
+        await createEpisode(store, 'ep4', 'E04')
+
+        expect(names(store.getters.displayedEpisodes)).toEqual([
+          'E09',
+          'E02',
+          'E04',
+          'E01'
+        ])
+      })
+
+      // The sort outlives its production, Episode Stats applies it through its
+      // search at each visit, and the rows of a plain list hold no tasks.
+      test('keeps a plain list by name', async () => {
+        const { module, store } = await buildStoreWithDefaultTask()
+        loadWithTasks(store, buildEpisodes())
+        await sortByTaskType(store)
+        store.commit('CLEAR_EPISODES')
+        loadEpisodes(store, buildEpisodes())
+        await store.dispatch('setEpisodeSearch', '')
+
+        await createEpisode(store, 'ep4', 'E02B')
+        await createEpisode(store, 'ep5', 'E02C')
+
+        const expected = ['E01', 'E02', 'E02B', 'E02C', 'E03']
+        expect(names(store.getters.displayedEpisodes)).toEqual(expected)
+        expect(names(module.cache.episodes)).toEqual(expected)
+      })
+
+      test('keeps a new episode its search does not find', async () => {
+        const { store } = await buildStoreWithDefaultTask()
+        loadWithTasks(store, buildEpisodes())
+        await store.dispatch('setEpisodeSearch', 'E01')
+
+        await createEpisode(store, 'ep4', 'E04')
+
+        expect(names(store.getters.displayedEpisodes)).toEqual(['E01', 'E04'])
+      })
+    })
+
+    test('sorts a live episode when the plain list landed last', async () => {
+      const { module, store } = await buildStore()
+      loadWithTasks(store, buildEpisodes())
+      loadEpisodes(store, buildEpisodes())
+      await store.dispatch('changeEpisodeSort', sortInfo)
+
+      store.commit('ADD_EPISODE', {
+        id: 'ep0',
+        name: 'E00',
+        data: { prod_order: '2' }
+      })
+
+      const sorted = ['E03', 'E00', 'E01', 'E02']
+      expect(names(store.getters.displayedEpisodes)).toEqual(sorted)
+      expect(names(module.cache.episodes)).toEqual(sorted)
+    })
+
+    // The sort outlives its production, and the Shots page adds episodes to
+    // a plain list.
+    test('keeps a plain list by name under a sort', async () => {
+      const { store } = await buildStore()
+      await store.dispatch('changeEpisodeSort', sortInfo)
+      loadEpisodes(store, buildEpisodes())
+
+      store.commit('ADD_EPISODE', { id: 'ep4', name: 'E04', data: {} })
+
+      expect(names(store.getters.displayedEpisodes)).toEqual([
+        'E01',
+        'E02',
+        'E03',
+        'E04'
+      ])
+    })
+
+    test('shows a sort reapplied to a list loaded with tasks', async () => {
+      const { store } = await buildStore()
+      await store.dispatch('changeEpisodeSort', sortInfo)
+      loadWithTasks(store, buildEpisodes())
+      const rows = computed(() => names(store.getters.displayedEpisodes))
+      expect(rows.value).toEqual(['E01', 'E02', 'E03'])
+
+      await store.dispatch('setEpisodeSearch', '')
+
+      expect(rows.value).toEqual(['E03', 'E01', 'E02'])
+    })
+  })
+
+  // The topbar keeps its own copies of the episodes, without their tasks: the
+  // search must keep finding the rows of the page.
+  test.each([
+    [
+      'an edit',
+      store =>
+        store.commit('EDIT_EPISODE_END', { id: 'ep1', name: 'E01', data: {} })
+    ],
+    [
+      'an update from another session',
+      store => store.commit('UPDATE_EPISODE', { id: 'ep1', description: 'New' })
+    ]
+  ])('finds the rows with their tasks after %s', async (_, update) => {
+    const { store } = await buildStore()
+    loadEpisodes(store, buildEpisodes())
+    loadWithTasks(store, buildEpisodes())
+
+    update(store)
+    await store.dispatch('setEpisodeSearch', 'E02')
+
+    const rows = store.getters.displayedEpisodes
+    expect(names(rows)).toEqual(['E02'])
+    expect(rows[0].validations).toBeInstanceOf(Map)
+  })
+
+  test.each([
+    [
+      'an edit',
+      store =>
+        store.commit('EDIT_EPISODE_END', { id: 'ep3', name: 'E00', data: {} })
+    ],
+    [
+      'an update from another session',
+      store => store.commit('UPDATE_EPISODE', { id: 'ep3', name: 'E00' })
+    ]
+  ])('keeps the topbar selector by name after %s', async (_, rename) => {
+    const { store } = await buildStore()
+    loadEpisodes(store, buildEpisodes())
+    const labels = computed(() => selectorLabels(store))
+    expect(labels.value).toEqual(['E01', 'E02', 'E03'])
+
+    rename(store)
+
+    expect(labels.value).toEqual(['E00', 'E01', 'E02'])
+  })
+
   test('loads the episode stats and their task type columns', async () => {
     const taskTypeMap = new Map([
       ['tt-anim', { id: 'tt-anim', name: 'Animation', priority: 2 }],
@@ -1054,10 +1599,30 @@ describe('Episodes store, through a store', () => {
       '/api/data/projects/p1/episodes/stats'
     )
     expect(store.getters.episodeStats).toEqual(episodeStats)
-    expect(store.getters.episodeValidationColumns).toEqual([
-      'tt-layout',
-      'tt-anim'
-    ])
+    expect(store.getters.episodeStatColumns).toEqual(['tt-layout', 'tt-anim'])
+  })
+
+  // The stats count the tasks of the shots: their columns are not the ones
+  // of the Episodes page, which takes its own for a list already loaded.
+  test('leaves the columns of the list to the list', async () => {
+    const { store } = await buildStore()
+    store.state.episodes.episodeValidationColumns = ['tt-storyboard']
+    client.pget.mockResolvedValueOnce({
+      all: { all: { name: 'All' }, 'tt-anim': { done: 1 } }
+    })
+
+    await store.dispatch('loadEpisodeStats', 'p1')
+
+    expect(store.getters.episodeValidationColumns).toEqual(['tt-storyboard'])
+  })
+
+  test('forgets the columns of the list with the list', async () => {
+    const { store } = await buildStore()
+    store.state.episodes.episodeValidationColumns = ['tt-storyboard']
+
+    await store.dispatch('clearEpisodes')
+
+    expect(store.getters.episodeValidationColumns).toEqual([])
   })
 
   test('reloads the stats of a TV show', async () => {
@@ -1073,11 +1638,6 @@ describe('Episodes store, through a store', () => {
 
   test('tracks the selected task cells', async () => {
     const { store } = await buildStore()
-    loadEpisodes(store, [
-      { id: 'ep1', name: 'E01' },
-      { id: 'ep2', name: 'E02' }
-    ])
-    store.state.episodes.episodeValidationColumns = ['tt-1', 'tt-2']
     const grid = () => [...store.getters.episodeSelectionGrid].sort()
 
     store.commit('ADD_SELECTED_TASK', { x: 0, y: 1 })
@@ -1088,9 +1648,7 @@ describe('Episodes store, through a store', () => {
     expect(grid()).toEqual(['0-1', '1-0', '1-1'])
 
     store.commit('REMOVE_SELECTED_TASK', { x: 0, y: 1 })
-    store.commit('REMOVE_SELECTED_TASK', {
-      task: { column: { id: 'tt-2' }, entity: { id: 'ep2' } }
-    })
+    store.commit('REMOVE_SELECTED_TASK', { x: 1, y: 1 })
     expect(grid()).toEqual(['1-0'])
 
     store.commit('CLEAR_SELECTED_TASKS')
@@ -1133,10 +1691,16 @@ describe('Episodes store, through a store', () => {
 
   test('renames a descriptor field in the episode data', async () => {
     const { store } = await buildStore()
-    loadEpisodes(store, [{ id: 'ep1', name: 'E01', data: { level: 'hard' } }])
+    loadEpisodes(store, [
+      { id: 'ep1', name: 'E01', project_id: 'p1', data: { level: 'hard' } }
+    ])
     const rename = entityType =>
       store.commit('UPDATE_METADATA_DESCRIPTOR_END', {
-        descriptor: { entity_type: entityType, field_name: 'difficulty' },
+        descriptor: {
+          entity_type: entityType,
+          field_name: 'difficulty',
+          project_id: 'p1'
+        },
         previousDescriptorFieldName: 'level'
       })
 
@@ -1146,6 +1710,107 @@ describe('Episodes store, through a store', () => {
     rename('Episode')
     expect(store.getters.episodeMap.get('ep1').data).toEqual({
       difficulty: 'hard'
+    })
+  })
+
+  test('drops a deleted descriptor field of its production from the episode data', async () => {
+    const { store } = await buildStore()
+    loadEpisodes(store, [
+      {
+        id: 'ep1',
+        name: 'E01',
+        project_id: 'p1',
+        data: { level: 'hard', mood: 'calm' }
+      }
+    ])
+    const drop = (entityType, projectId) =>
+      store.commit('DELETE_METADATA_DESCRIPTOR_END', {
+        id: 'd1',
+        descriptor: {
+          id: 'd1',
+          entity_type: entityType,
+          field_name: 'level',
+          project_id: projectId
+        }
+      })
+
+    drop('Shot', 'p1')
+    drop('Episode', 'p2')
+    expect(store.getters.episodeMap.get('ep1').data).toEqual({
+      level: 'hard',
+      mood: 'calm'
+    })
+
+    drop('Episode', 'p1')
+    expect(store.getters.episodeMap.get('ep1').data).toEqual({ mood: 'calm' })
+  })
+
+  const loadGetters = {
+    personMap: () => new Map(),
+    route: () => ({ params: {} }),
+    userFilters: () => ({})
+  }
+  // The menu list gives the production of each episode, the list with tasks
+  // does not.
+  const loads = [
+    ['loadEpisodesWithTasks', () => client.pget, {}],
+    ['loadEpisodes', () => shotsApi.getEpisodes, { project_id: 'p1' }]
+  ]
+
+  // Someone else deletes or renames a column while the list loads: Zou may
+  // have built its answer before.
+  test.each(loads)('replays the column changes made during %s', async (action, api, fields) => {
+    const { store } = await buildStore(loadGetters)
+    let answerList
+    api().mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          answerList = resolve
+        })
+    )
+
+    const loading = store.dispatch(action)
+    store.commit('UPDATE_METADATA_DESCRIPTOR_END', {
+      descriptor: { entity_type: 'Episode', field_name: 'difficulty', project_id: 'p1' },
+      previousDescriptorFieldName: 'level'
+    })
+    store.commit('DELETE_METADATA_DESCRIPTOR_END', {
+      id: 'd1',
+      descriptor: { id: 'd1', entity_type: 'Episode', field_name: 'notes', project_id: 'p1' }
+    })
+    answerList([
+      {
+        id: 'ep1',
+        name: 'E01',
+        tasks: [],
+        ...fields,
+        data: { level: 'hard', notes: 'n', mood: 'calm' }
+      }
+    ])
+    await loading
+
+    expect(store.getters.episodeMap.get('ep1').data).toEqual({
+      difficulty: 'hard',
+      mood: 'calm'
+    })
+  })
+
+  // A load started after a change gets what Zou wrote since, such as a
+  // column created again under the old name.
+  test.each(loads)('replays no column change made before %s', async (action, api, fields) => {
+    const { store } = await buildStore(loadGetters)
+    store.commit('DELETE_METADATA_DESCRIPTOR_END', {
+      id: 'd1',
+      descriptor: { id: 'd1', entity_type: 'Episode', field_name: 'notes', project_id: 'p1' }
+    })
+    api().mockResolvedValueOnce([
+      { id: 'ep1', name: 'E01', tasks: [], ...fields, data: { notes: 'new column' } }
+    ])
+
+    await store.dispatch(action)
+
+    expect(store.getters.episodeMap.get('ep1').data).toEqual({
+      notes: 'new column'
     })
   })
 
@@ -1208,6 +1873,59 @@ describe('Episodes store, through a store', () => {
     ])
   })
 
+  // An episode received live comes without its tasks.
+  test('deletes the tasks of the selection once a search lists a live episode', async () => {
+    const deleteAllTasks = vi.fn()
+    const { store } = await buildStore({}, { deleteAllTasks })
+    loadEpisodes(store, [
+      { id: 'ep1', name: 'E01', validations: new Map([['tt-1', 't1']]) }
+    ])
+    store.commit('ADD_EPISODE', { id: 'ep2', name: 'E02' })
+    await store.dispatch('setEpisodeSearch', '')
+
+    await store.dispatch('deleteAllEpisodeTasks', {
+      projectId: 'p1',
+      taskTypeId: 'tt-1',
+      selectionOnly: true
+    })
+
+    expect(deleteAllTasks.mock.calls.map(([, payload]) => payload)).toEqual([
+      { projectId: 'p1', taskTypeId: 'tt-1', taskIds: ['t1'] }
+    ])
+  })
+
+  // An edit puts a copy of the episode among the displayed rows, and a
+  // deleted task leaves the cached episode only.
+  test('sends no task deleted after an edit once a new episode joins the list', async () => {
+    const deleteAllTasks = vi.fn()
+    const { store } = await buildStore({}, { deleteAllTasks })
+    loadEpisodes(store, [
+      {
+        id: 'ep1',
+        name: 'E01',
+        tasks: ['t1'],
+        validations: new Map([['tt-1', 't1']])
+      }
+    ])
+    store.commit('EDIT_EPISODE_END', { id: 'ep1', name: 'E01' })
+    store.commit('DELETE_TASK_END', {
+      id: 't1',
+      entity_id: 'ep1',
+      task_type_id: 'tt-1'
+    })
+    store.commit('ADD_EPISODE', { id: 'ep2', name: 'E02' })
+
+    await store.dispatch('deleteAllEpisodeTasks', {
+      projectId: 'p1',
+      taskTypeId: 'tt-1',
+      selectionOnly: true
+    })
+
+    expect(deleteAllTasks.mock.calls.map(([, payload]) => payload)).toEqual([
+      { projectId: 'p1', taskTypeId: 'tt-1', taskIds: [] }
+    ])
+  })
+
   test('loads the episodes of another production', async () => {
     const { store } = await buildStore()
     const other = { id: 'p2' }
@@ -1218,5 +1936,64 @@ describe('Episodes store, through a store', () => {
     ])
     expect(shotsApi.getEpisodes).toHaveBeenCalledWith(other)
     expect(store.getters.episodes).toEqual([])
+  })
+})
+
+describe('Episodes store, CSV', () => {
+  const rootGetters = {
+    currentProduction: { id: 'p1', descriptors: [] },
+    isTVShow: true,
+    organisation: { hours_by_day: 8 },
+    personMap: new Map(),
+    taskMap: new Map()
+  }
+  const state = { episodeValidationColumns: [] }
+
+  afterEach(() => {
+    episodesStore.cache.episodes = []
+    episodesStore.cache.result = []
+    vi.restoreAllMocks()
+  })
+
+  // An episode hangs under no episode: no Episode column, even in a TV
+  // show. The page writes the status in the language of the user.
+  test('exports the values the page gives after the description', () => {
+    episodesStore.cache.episodes = [
+      { id: 'e1', name: 'E01', description: 'Pilot', status: 'complete' }
+    ]
+    episodesStore.cache.result = []
+
+    expect(
+      episodesStore.actions.getEpisodesCsvLines(
+        { state, rootGetters },
+        { extraValues: [episode => episode.status.toUpperCase()] }
+      )
+    ).toEqual([['E01', 'Pilot', 'COMPLETE']])
+  })
+
+  test('sends the file picked for the import, then forgets it', async () => {
+    const formData = { file: 'import.csv' }
+    vi.spyOn(shotsApi, 'postEpisodesCsv').mockResolvedValue([])
+    const commit = vi.fn()
+    const csvState = {}
+    episodesStore.mutations.EPISODE_CSV_FILE_SELECTED(csvState, formData)
+
+    await episodesStore.actions.uploadEpisodeFile(
+      {
+        commit,
+        state: csvState,
+        rootGetters: { currentProduction: { id: 'p1' } }
+      },
+      false
+    )
+
+    expect(shotsApi.postEpisodesCsv).toHaveBeenCalledWith(
+      { id: 'p1' },
+      formData,
+      false
+    )
+    expect(commit).toHaveBeenCalledWith('IMPORT_EPISODES_END')
+    episodesStore.mutations.IMPORT_EPISODES_END(csvState)
+    expect(episodesStore.getters.episodesCsvFormData(csvState)).toBe(null)
   })
 })

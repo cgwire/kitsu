@@ -29,7 +29,9 @@
             locale-key-prefix="entities.build_filter."
             :options="operatorOptions"
             :with-margin="false"
-            @update:model-value="onOperatorChanged(assetTypeFilters)"
+            @update:model-value="
+              operator => onOperatorChanged(assetTypeFilters, operator)
+            "
             v-model="assetTypeFilters.operator"
           />
           <div class="flexrow-item flexrow value-column">
@@ -43,6 +45,7 @@
             />
             <button-simple
               class="mt05"
+              :title="$t('entities.build_filter.add_value')"
               icon="plus"
               @click="assetTypeFilters.values.push('-')"
               v-if="isMultiple(assetTypeFilters.operator)"
@@ -63,6 +66,9 @@
             class="flexrow-item"
             :task-type-list="taskTypeListWithAll"
             :with-margin="false"
+            @update:model-value="
+              taskTypeId => onTaskTypeChanged(taskTypeFilter, taskTypeId)
+            "
             v-model="taskTypeFilter.id"
           />
           <combobox
@@ -72,7 +78,9 @@
               taskTypeFilter.id ? taskTypeOperatorOptions : operatorOptions
             "
             :with-margin="false"
-            @update:model-value="onOperatorChanged(taskTypeFilter)"
+            @update:model-value="
+              operator => onOperatorChanged(taskTypeFilter, operator)
+            "
             v-model="taskTypeFilter.operator"
           />
           <div
@@ -89,6 +97,7 @@
             />
             <button-simple
               class="mt05"
+              :title="$t('entities.build_filter.add_value')"
               icon="plus"
               @click="addInTaskTypeFilter(taskTypeFilter)"
               v-if="isMultiple(taskTypeFilter.operator)"
@@ -96,12 +105,14 @@
           </div>
           <button-simple
             class="mt05"
+            :title="$t('main.remove')"
             icon="minus"
             @click="removeTaskTypeFilter(taskTypeFilter)"
           />
         </div>
         <div class="add-button">
           <button-simple
+            :title="$t('entities.build_filter.add_status_filter')"
             :disabled="!taskTypeList.length"
             icon="plus"
             @click="addTaskTypeFilter"
@@ -151,7 +162,9 @@
               locale-key-prefix="entities.build_filter."
               :options="operatorOptions"
               :with-margin="false"
-              @update:model-value="onOperatorChanged(descriptorFilter)"
+              @update:model-value="
+                operator => onOperatorChanged(descriptorFilter, operator)
+              "
               v-model="descriptorFilter.operator"
               v-else
             />
@@ -197,6 +210,7 @@
               </template>
               <button-simple
                 class="mt05"
+                :title="$t('entities.build_filter.add_value')"
                 icon="plus"
                 @click="addInDescriptorFilter(descriptorFilter)"
                 v-if="isMultiple(descriptorFilter.operator)"
@@ -204,12 +218,17 @@
             </div>
             <button-simple
               class="mt05"
+              :title="$t('main.remove')"
               icon="minus"
               @click="removeDescriptorFilter(descriptorFilter)"
             />
           </div>
           <div class="add-button">
-            <button-simple icon="plus" @click="addDescriptorFilter" />
+            <button-simple
+              :title="$t('entities.build_filter.add_descriptor_filter')"
+              icon="plus"
+              @click="addDescriptorFilter"
+            />
           </div>
         </div>
 
@@ -284,6 +303,7 @@
           />
           <combobox-styled
             class="flexrow-item"
+            :aria-label="$t('task_types.fields.priority')"
             :options="priorityOptions"
             locale-key-prefix="tasks."
             v-model="priority.value"
@@ -324,6 +344,7 @@
         </div>
 
         <modal-footer
+          :confirm-label="$t('entities.build_filter.apply')"
           :error-text="$t('entities.thumbnails.error')"
           @confirm="applyFilter"
           @cancel="$emit('cancel')"
@@ -770,6 +791,14 @@ const removeTaskTypeFilter = taskTypeFilter => {
   )
 }
 
+// All task types offer no Without a task or With a task operator.
+const onTaskTypeChanged = (taskTypeFilter, taskTypeId) => {
+  if (!taskTypeId && isTaskPresence(taskTypeFilter.operator)) {
+    onOperatorChanged(taskTypeFilter, '=')
+    taskTypeFilter.operator = '='
+  }
+}
+
 const addInDescriptorFilter = descriptorFilter => {
   const descriptor = getDescriptor(descriptorFilter.id)
   const value = descriptor.choices.length ? descriptor.choices[0] : ''
@@ -792,6 +821,7 @@ const onDescriptorChanged = (descriptorFilter, filter) => {
     }
   } else if (descriptor.data_type === 'boolean') {
     descriptorFilter.values = ['-true']
+    descriptorFilter.operator = '='
   } else {
     descriptorFilter.values = ['']
   }
@@ -831,10 +861,11 @@ const removeDescriptorFilter = descriptorFilter => {
   )
 }
 
-const onOperatorChanged = filter => {
+// Runs before v-model writes the new operator into the filter.
+const onOperatorChanged = (filter, operator) => {
   if (!filter.values.length) {
     filter.values = [taskStatuses.value[0].id]
-  } else if (!isMultiple(filter.operator)) {
+  } else if (!isMultiple(operator)) {
     filter.values = [filter.values[0]]
   }
 }
@@ -842,11 +873,17 @@ const onOperatorChanged = filter => {
 // Helpers to set filters from search query
 
 const setFiltersFromAssetTypeQuery = filter => {
-  assetTypeFilters.operator = getFilterOperator(
-    filter.excluding,
-    filter.assetTypes.length > 1
-  )
-  assetTypeFilters.values = filter.assetTypes.map(assetType => assetType.id)
+  // The search keeps a type name that matches no asset type, as after a rename.
+  if (filter.assetTypes.length === 0) {
+    assetTypeFilters.operator = '='
+    assetTypeFilters.values = ['-']
+  } else {
+    assetTypeFilters.operator = getFilterOperator(
+      filter.excluding,
+      filter.assetTypes.length > 1
+    )
+    assetTypeFilters.values = filter.assetTypes.map(assetType => assetType.id)
+  }
 }
 
 const getFilterOperator = (excluding, isMany) => {

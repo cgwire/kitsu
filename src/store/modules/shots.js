@@ -11,7 +11,14 @@ import tasksStore from '@/store/modules/tasks'
 import taskStatusStore from '@/store/modules/taskstatus'
 import taskTypesStore from '@/store/modules/tasktypes'
 
-import { getExportDescriptors } from '@/lib/descriptors'
+import {
+  createColumnChangeLog,
+  getExportDescriptors,
+  logColumnChange,
+  removeMetadataField,
+  renameMetadataField,
+  replayColumnChanges
+} from '@/lib/descriptors'
 import { isEpisodeInLoadedScope } from '@/lib/episodes'
 import { PAGE_SIZE } from '@/lib/pagination'
 import { getTaskTypePriorityOfProd } from '@/lib/productions'
@@ -31,6 +38,7 @@ import {
 } from '@/lib/selection'
 import {
   getFilledColumns,
+  getOwnValue,
   groupEntitiesByParents,
   removeModelFromList,
   setCanceled,
@@ -74,6 +82,7 @@ import {
   REMOVE_SELECTED_TASK,
   ADD_SELECTED_TASK,
   ADD_SELECTED_TASKS,
+  DELETE_METADATA_DESCRIPTOR_END,
   DELETE_TASK_END,
   CLEAR_SELECTED_TASKS,
   SET_PREVIEW,
@@ -95,6 +104,9 @@ const cache = {
   shots: [],
   // Shots deleted while a list load runs: its response may still hold them.
   removedShotIds: new Set(),
+  // Columns deleted or renamed: a list load replays on its response the
+  // ones logged while it ran.
+  columnChanges: createColumnChangeLog(),
   shotsLoadingPromise: null,
   shotsLoadingKey: null,
   shotMap: new Map(),
@@ -139,6 +151,12 @@ const undoShotEdit = ({ commit, rootGetters }, trackedEdit) => {
     })
   }
 }
+
+// The list and a shot added live read the search with the same task types.
+const getShotTaskTypes = taskTypeMap =>
+  Array.from(taskTypeMap.values()).filter(
+    taskType => taskType.for_entity === 'Shot'
+  )
 
 const helpers = {
   getCurrentProduction() {
@@ -227,9 +245,7 @@ const helpers = {
       taskMap
     }
   ) {
-    const taskTypes = Array.from(taskTypeMap.values()).filter(
-      taskType => taskType.for_entity === 'Shot'
-    )
+    const taskTypes = getShotTaskTypes(taskTypeMap)
     const taskStatuses = Array.from(taskStatusMap.values())
 
     const query = shotSearch
@@ -436,6 +452,7 @@ const actions = {
 
     commit(LOAD_SHOTS_START, { loadingKey })
     cache.shotsLoadingKey = loadingKey
+    const columnChangesSeen = cache.columnChanges.count
     const loadingPromise = dispatch('loadSequencesWithTasks')
       .then(() => {
         return shotsApi.getShots(production, isAllEpisodes ? null : episode)
@@ -461,6 +478,7 @@ const actions = {
           commit(LOAD_SHOTS_END, {
             production,
             shots,
+            columnChangesSeen,
             userFilters,
             userFilterGroups,
             taskTypeMap,
@@ -544,7 +562,6 @@ const actions = {
           if (!isInLoadedScope) commit(MARK_SHOTS_PARTIAL)
         }
       })
-      .catch(err => console.error(err))
   },
 
   newShot({ commit, dispatch, rootGetters }, shot) {
@@ -767,15 +784,14 @@ const actions = {
         shot.description
       ])
       sortedDescriptors.forEach(descriptor => {
+        const value = getOwnValue(shot.data, descriptor.field_name)
         if (descriptor.data_type === 'boolean') {
-          shotLine.push(
-            shot.data[descriptor.field_name]?.toLowerCase() === 'true'
-          )
+          shotLine.push(value?.toLowerCase() === 'true')
         } else if (descriptor.data_type === 'person') {
-          const person = personMap.get(shot.data[descriptor.field_name])
+          const person = personMap.get(value)
           shotLine.push(person ? person.full_name : '')
         } else {
-          shotLine.push(shot.data[descriptor.field_name])
+          shotLine.push(value)
         }
       })
       if (state.isShotTime) {
@@ -967,6 +983,7 @@ const mutations = {
     {
       production,
       shots,
+      columnChangesSeen,
       userFilters,
       userFilterGroups,
       taskMap,
@@ -979,6 +996,13 @@ const mutations = {
     // Deleted during the load, after the response was built.
     shots = shots.filter(({ id }) => !cache.removedShotIds.has(id))
     cache.removedShotIds.clear()
+    // A column deleted or renamed during the load: the response may predate it.
+    replayColumnChanges(
+      shots,
+      cache.columnChanges,
+      columnChangesSeen,
+      production.id
+    )
     const validationColumns = {}
     let isFps = false
     let isFrames = false
@@ -989,6 +1013,9 @@ const mutations = {
     let isEstimation = false
     let isMaxRetakes = false
     let isResolution = false
+    // A shot read by id during the load joined the map without marking the
+    // scope: the list replaces the whole map.
+    cache.shotMap.clear()
     shots.forEach(shot => {
       const taskIds = []
       const validations = new Map()
@@ -1080,8 +1107,14 @@ const mutations = {
     state.shotsLoadingKey = null
   },
 
+  // A load in flight replaces the list, and drops its answer once its scope
+  // changed: it stays unmarked.
   [MARK_SHOTS_PARTIAL](state) {
-    if (state.shotsLoadingKey && !state.shotsLoadingKey.includes('#')) {
+    if (
+      state.shotsLoadingKey &&
+      !state.shotsLoadingKey.includes('#') &&
+      !state.isShotsLoading
+    ) {
       state.shotsLoadingKey = `${state.shotsLoadingKey}#partial`
     }
   },
@@ -1288,23 +1321,14 @@ const mutations = {
   },
 
   [REMOVE_SELECTED_TASK](state, validationInfo) {
-    if (
-      validationInfo.x === undefined &&
-      validationInfo.task?.column &&
-      cache.shotMap.get(validationInfo.task.entity.id)
-    ) {
-      const entity = validationInfo.task.entity
-      const taskType = validationInfo.task.column
-      const list = state.displayedShots.flat()
-      validationInfo.x = list.findIndex(e => e.id === entity.id)
-      validationInfo.y = state.shotValidationColumns.indexOf(taskType.id)
-    }
     state.shotSelectionGrid.delete(`${validationInfo.x}-${validationInfo.y}`)
   },
 
   [ADD_SELECTED_TASK](state, validationInfo) {
     state.shotSelectionGrid.add(`${validationInfo.x}-${validationInfo.y}`)
-    state.selectedShots = new Map() // unselect all previously selected lines
+    // Unselect the lines. An empty selection keeps its Map: the lists read
+    // it in every row, and a new one renders them all at each cell click.
+    if (state.selectedShots.size > 0) state.selectedShots = new Map()
   },
 
   [CLEAR_SELECTED_TASKS](state) {
@@ -1374,7 +1398,7 @@ const mutations = {
     selection.forEach(validationInfo => {
       state.shotSelectionGrid.add(`${validationInfo.x}-${validationInfo.y}`)
     })
-    state.selectedShots = new Map()
+    if (state.selectedShots.size > 0) state.selectedShots = new Map()
   },
 
   [ADD_SHOT](
@@ -1420,21 +1444,14 @@ const mutations = {
     updateEntryInIndex(cache.shotIndex, shot, getShotIndexWords(shot))
 
     // Test the new shot only against existing filters
-    const taskTypes = Array.from(taskTypeMap.values())
     const taskStatuses = Array.from(taskStatusMap.values())
-    const addedShotIndex = buildShotIndex(
-      [shot],
-      taskTypes,
-      taskStatuses,
-      production?.descriptors || [],
-      persons
-    )
+    const addedShotIndex = buildShotIndex([shot])
     const query = state.shotSearchText
     const keywords = getKeyWords(query) || []
     const filters = getFilters({
       entryIndex: addedShotIndex,
       assetTypes: [],
-      taskTypes,
+      taskTypes: getShotTaskTypes(taskTypeMap),
       taskStatuses,
       descriptors: production?.descriptors || [],
       persons,
@@ -1575,12 +1592,19 @@ const mutations = {
       previousDescriptorFieldName &&
       previousDescriptorFieldName !== descriptor.field_name
     ) {
-      cache.shots.forEach(shot => {
-        const data = { ...shot.data }
-        data[descriptor.field_name] = data[previousDescriptorFieldName]
-        delete data[previousDescriptorFieldName]
-        shot.data = data
-      })
+      renameMetadataField(cache.shots, descriptor, previousDescriptorFieldName)
+      logColumnChange(
+        cache.columnChanges,
+        descriptor,
+        previousDescriptorFieldName
+      )
+    }
+  },
+
+  [DELETE_METADATA_DESCRIPTOR_END](state, { descriptor }) {
+    if (descriptor?.entity_type === 'Shot') {
+      removeMetadataField(cache.shots, descriptor)
+      logColumnChange(cache.columnChanges, descriptor)
     }
   },
 
@@ -1628,7 +1652,7 @@ const mutations = {
   },
 
   [CLEAR_SELECTED_SHOTS](state) {
-    state.selectedShots = new Map()
+    if (state.selectedShots.size > 0) state.selectedShots = new Map()
   }
 }
 

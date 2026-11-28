@@ -35,7 +35,7 @@ import { useStore } from 'vuex'
 import auth from '@/lib/auth'
 import crisp from '@/lib/crisp'
 import { isNewShotInLoadedScope } from '@/lib/episodes'
-import errors from '@/lib/errors'
+import errors, { isMissingEntity } from '@/lib/errors'
 import i18n from '@/lib/i18n'
 import lang, { localeCode, pageLocaleCode } from '@/lib/lang'
 import { getProductionRole } from '@/lib/people'
@@ -71,6 +71,18 @@ const editMap = editStore.cache.editMap
 const episodeMap = episodeStore.cache.episodeMap
 const sequenceMap = sequenceStore.cache.sequenceMap
 const shotMap = shotsStore.cache.shotMap
+
+// Set by a socket drop or a failed connection. The first connection needs
+// no catch-up of the columns: it follows the load of the context.
+let isSocketDropped = false
+// The socket may come back before the API: a catch-up of the columns that
+// fails is made again, a little later each time, while the production stays
+// on screen.
+const COLUMN_CATCH_UP_RETRY_DELAYS = [2000, 4000, 8000, 16000, 32000]
+let columnCatchUpRetry = null
+// Each connection after a drop starts a series of tries, which stops the
+// previous one, a read of it still running included.
+let columnCatchUpSeries = 0
 
 // Computed
 // --------------------------------------------------------------------------
@@ -136,6 +148,38 @@ const onAssignation = (eventData, assign = true) => {
   } else {
     store.commit('UNASSIGN_TASKS', taskIds)
   }
+}
+
+// Zou sends the column events of every production: the store reads the
+// column of the production on screen, the columns of another production once
+// it is on screen.
+const onMetadataDescriptorChange = eventData => {
+  store
+    .dispatch('refreshMetadataDescriptor', {
+      productionId: eventData.project_id,
+      descriptorId: eventData.metadata_descriptor_id
+    })
+    .catch(errors.logRequestFailure)
+}
+
+// Logs the failure of the last try only, or at once that of a production
+// deleted or out of reach, which answers the same each time. Anything but a
+// failed request is a bug, left to Sentry.
+const retryColumnCatchUp = (productionId, attempt, series) => err => {
+  if (!errors.isRequestFailure(err)) throw err
+  if (series !== columnCatchUpSeries) return
+  const delay = COLUMN_CATCH_UP_RETRY_DELAYS[attempt]
+  if (delay === undefined || isMissingEntity(err)) {
+    errors.logRequestFailure(err)
+    return
+  }
+  columnCatchUpRetry = setTimeout(() => {
+    if (currentProduction.value?.id === productionId) {
+      store
+        .dispatch('loadStaleMetadataDescriptors', productionId)
+        .catch(retryColumnCatchUp(productionId, attempt + 1, series))
+    }
+  }, delay)
 }
 
 // As Zou's check_comment_access: an admin, a supervisor or a manager of the
@@ -248,6 +292,82 @@ const setupAuthChannel = () => {
   }
 }
 
+const reloadProduction = productionId => {
+  if (productionMap.value.get(productionId)) {
+    store
+      .dispatch('loadProduction', productionId)
+      .then(() => {
+        // Zou also announces a team role change as a project update,
+        // possibly one changing the role of the user.
+        store
+          .dispatch('reloadTeamRoles', productionId)
+          .catch(errors.logRequestFailure)
+      })
+      .catch(err => {
+        // Deleted, or no longer shared with the user.
+        if ([403, 404].includes(err?.status)) {
+          store.commit('REMOVE_PRODUCTION', { id: productionId })
+        } else {
+          errors.logRequestFailure(err)
+        }
+      })
+  } else {
+    store
+      .dispatch('loadProductionIfOpen', productionId)
+      .catch(errors.logRequestFailure)
+  }
+}
+
+// Zou sends one project:update per change, to every user: a batch of changes
+// would make each of them reload the production once per change. The first
+// update reloads at once, those of the delay that follows share one reload.
+const PRODUCTION_RELOAD_DELAY = 2000
+const updatedProductions = new Map()
+
+const onProductionUpdate = productionId => {
+  if (updatedProductions.has(productionId)) {
+    updatedProductions.set(productionId, true)
+    return
+  }
+  updatedProductions.set(productionId, false)
+  reloadProduction(productionId)
+  setTimeout(() => {
+    const isUpdatedAgain = updatedProductions.get(productionId)
+    updatedProductions.delete(productionId)
+    if (isUpdatedAgain) onProductionUpdate(productionId)
+  }, PRODUCTION_RELOAD_DELAY)
+}
+
+// Zou sends one task:update per task, and a batch of changes sends them for
+// a while. The first update reloads its task at once, the tasks updated in
+// the delay that follows share one reload. A task out of the map, a todo
+// under a production page, needs its names: it reloads in full.
+const TASK_RELOAD_DELAY = 1000
+const updatedTaskIds = new Set()
+let taskReloadTimer = null
+
+const reloadUpdatedTasks = () => {
+  taskReloadTimer = null
+  if (updatedTaskIds.size === 0) return
+  const taskIds = [...updatedTaskIds]
+  updatedTaskIds.clear()
+  const listedIds = taskIds.filter(taskId => taskMap.value.has(taskId))
+  if (listedIds.length > 0) {
+    store.dispatch('reloadTasks', listedIds).catch(errors.logRequestFailure)
+  }
+  taskIds
+    .filter(taskId => !taskMap.value.has(taskId))
+    .forEach(taskId => {
+      store.dispatch('loadTask', { taskId }).catch(errors.logRequestFailure)
+    })
+  taskReloadTimer = setTimeout(reloadUpdatedTasks, TASK_RELOAD_DELAY)
+}
+
+const onTaskUpdate = taskId => {
+  updatedTaskIds.add(taskId)
+  if (!taskReloadTimer) reloadUpdatedTasks()
+}
+
 // Socket events
 // --------------------------------------------------------------------------
 
@@ -262,32 +382,7 @@ const socketEvents = {
     }
   },
 
-  'project:update': eventData => {
-    const productionId = eventData.project_id
-    if (productionMap.value.get(productionId)) {
-      store
-        .dispatch('loadProduction', productionId)
-        .then(() => {
-          // Zou also announces a team role change as a project update,
-          // possibly one changing the role of the user.
-          store
-            .dispatch('reloadTeamRoles', productionId)
-            .catch(errors.logRequestFailure)
-        })
-        .catch(err => {
-          // Deleted, or no longer shared with the user.
-          if ([403, 404].includes(err?.status)) {
-            store.commit('REMOVE_PRODUCTION', { id: productionId })
-          } else {
-            errors.logRequestFailure(err)
-          }
-        })
-    } else {
-      store
-        .dispatch('loadProductionIfOpen', productionId)
-        .catch(errors.logRequestFailure)
-    }
-  },
+  'project:update': eventData => onProductionUpdate(eventData.project_id),
 
   'project:delete': eventData => {
     if (productionMap.value.get(eventData.project_id)) {
@@ -300,20 +395,24 @@ const socketEvents = {
       !sequenceMap.get(eventData.sequence_id) &&
       currentProduction.value?.id === eventData.project_id
     ) {
-      store.dispatch('loadSequence', {
-        sequenceId: eventData.sequence_id,
-        onlyInScope: true
-      })
+      store
+        .dispatch('loadSequence', {
+          sequenceId: eventData.sequence_id,
+          onlyInScope: true
+        })
+        .catch(errors.logRequestFailure)
     }
   },
 
   'sequence:update': eventData => {
     const sequence = sequenceMap.get(eventData.sequence_id)
     if (sequence && !sequence.lock) {
-      store.dispatch('loadSequence', {
-        sequenceId: eventData.sequence_id,
-        onlyInScope: true
-      })
+      store
+        .dispatch('loadSequence', {
+          sequenceId: eventData.sequence_id,
+          onlyInScope: true
+        })
+        .catch(errors.logRequestFailure)
     }
   },
 
@@ -328,20 +427,24 @@ const socketEvents = {
       !editMap.get(eventData.edit_id) &&
       currentProduction.value?.id === eventData.project_id
     ) {
-      store.dispatch('loadEdit', {
-        editId: eventData.edit_id,
-        onlyInScope: true
-      })
+      store
+        .dispatch('loadEdit', {
+          editId: eventData.edit_id,
+          onlyInScope: true
+        })
+        .catch(errors.logRequestFailure)
     }
   },
 
   'edit:update': eventData => {
     const edit = editMap.get(eventData.edit_id)
     if (edit && !edit.lock) {
-      store.dispatch('loadEdit', {
-        editId: eventData.edit_id,
-        onlyInScope: true
-      })
+      store
+        .dispatch('loadEdit', {
+          editId: eventData.edit_id,
+          onlyInScope: true
+        })
+        .catch(errors.logRequestFailure)
     }
   },
 
@@ -358,14 +461,18 @@ const socketEvents = {
       !episodeMap.get(eventData.episode_id) &&
       currentProduction.value?.id === eventData.project_id
     ) {
-      store.dispatch('loadEpisode', eventData.episode_id)
+      store
+        .dispatch('loadEpisode', eventData.episode_id)
+        .catch(errors.logRequestFailure)
     }
   },
 
   'episode:update': eventData => {
     const episode = episodeMap.get(eventData.episode_id)
     if (episode && !episode.lock) {
-      store.dispatch('loadEpisode', eventData.episode_id)
+      store
+        .dispatch('loadEpisode', eventData.episode_id)
+        .catch(errors.logRequestFailure)
     }
   },
 
@@ -382,10 +489,12 @@ const socketEvents = {
       isNewShotInLoadedScope(shotsLoadingKey.value, eventData.episode_id)
     ) {
       setTimeout(() => {
-        store.dispatch('loadShot', {
-          shotId: eventData.shot_id,
-          onlyInScope: true
-        })
+        store
+          .dispatch('loadShot', {
+            shotId: eventData.shot_id,
+            onlyInScope: true
+          })
+          .catch(errors.logRequestFailure)
       }, 1000)
     }
   },
@@ -400,10 +509,12 @@ const socketEvents = {
       !shot.lock &&
       currentProduction.value?.id === eventData.project_id
     ) {
-      store.dispatch('loadShot', {
-        shotId: eventData.shot_id,
-        onlyInScope: true
-      })
+      store
+        .dispatch('loadShot', {
+          shotId: eventData.shot_id,
+          onlyInScope: true
+        })
+        .catch(errors.logRequestFailure)
     }
   },
 
@@ -421,10 +532,12 @@ const socketEvents = {
       currentProduction.value?.id === eventData.project_id
     ) {
       setTimeout(() => {
-        store.dispatch('loadAsset', {
-          assetId: eventData.asset_id,
-          onlyInScope: true
-        })
+        store
+          .dispatch('loadAsset', {
+            assetId: eventData.asset_id,
+            onlyInScope: true
+          })
+          .catch(errors.logRequestFailure)
       }, 1000)
     }
   },
@@ -432,10 +545,12 @@ const socketEvents = {
   'asset:update': eventData => {
     const asset = assetMap.get(eventData.asset_id)
     if (asset && !asset.lock) {
-      store.dispatch('loadAsset', {
-        assetId: eventData.asset_id,
-        onlyInScope: true
-      })
+      store
+        .dispatch('loadAsset', {
+          assetId: eventData.asset_id,
+          onlyInScope: true
+        })
+        .catch(errors.logRequestFailure)
     }
   },
 
@@ -476,6 +591,30 @@ const socketEvents = {
     store
       .dispatch('refreshProcessingPreviewFiles')
       .catch(errors.logRequestFailure)
+    if (isSocketDropped) {
+      isSocketDropped = false
+      clearTimeout(columnCatchUpRetry)
+      columnCatchUpSeries += 1
+      store
+        .dispatch('resyncMetadataDescriptors')
+        .catch(
+          retryColumnCatchUp(
+            currentProduction.value?.id,
+            0,
+            columnCatchUpSeries
+          )
+        )
+    }
+  },
+
+  disconnect: () => {
+    isSocketDropped = true
+  },
+
+  // The context loads before the socket connects, which may take several
+  // attempts.
+  connect_error: () => {
+    isSocketDropped = true
   },
 
   'task:delete': eventData => {
@@ -591,6 +730,8 @@ const socketEvents = {
   'task:unassign': eventData => onAssignation(eventData, false),
 
   'comment:new': eventData => {
+    // The answer of Zou brings the comment this tab posted.
+    if (store.getters.isOwnCommentEvent(eventData)) return
     const commentId = eventData.comment_id
     const task = getHeldTask(eventData.task_id)
     if (!isSavingCommentPreview.value && task) {
@@ -649,13 +790,7 @@ const socketEvents = {
   },
 
   'task:update': eventData => {
-    if (getHeldTask(eventData.task_id)) {
-      nextTick(() => {
-        store
-          .dispatch('loadTask', { taskId: eventData.task_id })
-          .catch(errors.logRequestFailure)
-      })
-    }
+    if (getHeldTask(eventData.task_id)) onTaskUpdate(eventData.task_id)
   },
 
   'task:update-casting-stats': eventData => {
@@ -688,25 +823,14 @@ const socketEvents = {
     }
   },
 
-  'metadata-descriptor:new': eventData => {
-    if (currentProduction.value?.id === eventData.project_id) {
-      store
-        .dispatch('refreshMetadataDescriptor', eventData.metadata_descriptor_id)
-        .catch(errors.logRequestFailure)
-    }
-  },
+  'metadata-descriptor:new': onMetadataDescriptorChange,
 
-  'metadata-descriptor:update': eventData => {
-    if (currentProduction.value?.id === eventData.project_id) {
-      store
-        .dispatch('refreshMetadataDescriptor', eventData.metadata_descriptor_id)
-        .catch(errors.logRequestFailure)
-    }
-  },
+  'metadata-descriptor:update': onMetadataDescriptorChange,
 
   'metadata-descriptor:delete': eventData => {
-    store.commit('DELETE_METADATA_DESCRIPTOR_END', {
-      id: eventData.metadata_descriptor_id
+    store.dispatch('dropMetadataDescriptor', {
+      productionId: eventData.project_id,
+      descriptorId: eventData.metadata_descriptor_id
     })
   },
 
@@ -746,6 +870,18 @@ watch(
     document.documentElement.lang = pageLocaleCode.value
   },
   { immediate: true }
+)
+
+// A production whose columns changed while off screen reads them again.
+watch(
+  () => currentProduction.value?.id,
+  productionId => {
+    if (productionId) {
+      store
+        .dispatch('loadStaleMetadataDescriptors', productionId)
+        .catch(errors.logRequestFailure)
+    }
+  }
 )
 
 // The production stays when a guard or the Profile page applies English.
@@ -1004,7 +1140,7 @@ body {
   display: none !important;
 }
 
-.visuallyhidden {
+@mixin visually-hidden {
   border: 0 !important;
   clip: rect(1px, 1px, 1px, 1px) !important;
   -webkit-clip-path: inset(50%) !important;
@@ -1016,6 +1152,18 @@ body {
   position: absolute !important;
   width: 1px !important;
   white-space: nowrap !important;
+}
+
+.visuallyhidden {
+  @include visually-hidden;
+}
+
+// Hidden on touch screens like is-hidden-touch, but still read by screen
+// readers: the text of a responsive button stays its name there.
+@media screen and (max-width: 999px) {
+  .visuallyhidden-touch {
+    @include visually-hidden;
+  }
 }
 
 .page {
@@ -1187,6 +1335,11 @@ abbr {
   &:hover {
     border-bottom-color: $dark-grey;
   }
+}
+
+// Bulma paints inline code in its red, which reads as an error.
+code {
+  color: inherit;
 }
 
 .info {
@@ -2865,14 +3018,18 @@ th.validation-cell {
   background-color: #ccc;
 }
 .dark {
+  // The element itself too: a list opened in <body> carries .dark.
+  &::-webkit-scrollbar-thumb,
   ::-webkit-scrollbar-thumb {
     background-color: #46494f;
   }
 
+  &::-webkit-scrollbar-thumb:hover,
   ::-webkit-scrollbar-thumb:hover {
     background-color: #4d5560;
   }
 
+  &::-webkit-scrollbar-thumb:active,
   ::-webkit-scrollbar-thumb:active {
     background-color: #5e6169;
   }
@@ -2890,6 +3047,40 @@ th.validation-cell {
     }
   }
 }
+
+// vue-at caps the suggestion list of the comment fields at 180 px and clips
+// the spans of its entries: a long name ends in an ellipsis, and the thin
+// chip of a task type gets a line height that fits its letters.
+.atwho-view {
+  .flexrow,
+  .tag {
+    min-width: 0;
+  }
+
+  .atwho-li .tag.thin {
+    line-height: 1.2em;
+  }
+}
+
+// vue-at styles the suggestion list of the comment fields for a light page
+// only, its scroll bar included.
+.dark .atwho-view {
+  background: var(--background-alt);
+  color: var(--text);
+
+  .atwho-cur {
+    background: var(--background-selected);
+  }
+
+  &::-webkit-scrollbar-track {
+    background-color: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb-alt);
+  }
+}
+
 // Opt-in card layout for data tables on mobile. Cells carrying a data-label
 // become a "label / value" line, .card-head cells stack on top as plain
 // blocks, every other cell is hidden. Landscape phones, wider than 768px,

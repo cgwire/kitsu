@@ -134,10 +134,9 @@
     <table-info :is-loading="isLoading" :is-error="isError" variant="kanban" />
     <add-preview-modal
       :active="modals.addPreview"
-      :confirm-label="$t('main.confirmation')"
+      :confirm-label="$t('tasks.publish_files')"
       :is-loading="loading.addPreview"
       :is-error="errors.addPreview"
-      :form-data="addPreviewFormData"
       :title="
         modals.task
           ? `${modals.task.entity_name} / ${taskTypeMap.get(modals.task.task_type_id)?.name || ''}`
@@ -199,7 +198,6 @@ const props = defineProps({
 
 // State
 // --------------------------------------------------------------------------
-const addPreviewFormData = ref(null)
 const draggedTask = ref(null)
 const dropColumnId = ref(null)
 const initialClientX = ref(null)
@@ -766,7 +764,7 @@ onBeforeUnmount(() => {
   // flash the ring on every hover.
   &:focus-visible .ui-droppable {
     box-shadow:
-      0 0 0 3px var(--background-selectable),
+      0 0 0 3px var(--selectable-accent),
       0 4px 12px rgba(0, 0, 0, 0.05);
   }
 

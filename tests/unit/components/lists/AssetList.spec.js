@@ -13,8 +13,10 @@ import AssetListNumbers from '@/components/widgets/AssetListNumbers.vue'
 import TableHeaderMenu from '@/components/widgets/TableHeaderMenu.vue'
 
 import {
+  columnCounts,
   descriptor,
   mountEntityList,
+  mountEntityListInPage,
   production,
   setHeaderWidth,
   stickColumns,
@@ -203,12 +205,20 @@ describe('lists/AssetList task selection', () => {
   let listedAssets = []
 
   // The store result holds every listed asset, the hidden ones included.
-  const mountList = async (displayedAssets, query = {}, displaySettings = {}) => {
+  const mountList = async (
+    displayedAssets,
+    query = {},
+    displaySettings = {},
+    mount = mountEntityList
+  ) => {
     listedAssets = displayedAssets.flat()
     listedAssets.forEach(asset => assetStore.cache.assetMap.set(asset.id, asset))
     assetStore.cache.result = listedAssets
-    const selectionState = { assetSelectionGrid: reactive(new Set()) }
-    const wrapper = await mountEntityList(AssetList, {
+    const selectionState = {
+      assetSelectionGrid: reactive(new Set()),
+      selectedAssets: new Map()
+    }
+    const wrapper = await mount(AssetList, {
       getters: {
         assetSelectionGrid: selectionState.assetSelectionGrid,
         currentEpisode: { id: 'episode-2' },
@@ -221,7 +231,12 @@ describe('lists/AssetList task selection', () => {
           listedAssets.flatMap(asset =>
             Array.from(asset.validations, ([taskTypeId, taskId]) => [
               taskId,
-              { id: taskId, entity_id: asset.id, task_type_id: taskTypeId }
+              {
+                id: taskId,
+                entity_id: asset.id,
+                task_type_id: taskTypeId,
+                assignees: []
+              }
             ])
           )
         ),
@@ -240,7 +255,9 @@ describe('lists/AssetList task selection', () => {
         displayedAssets,
         validationColumns: [layout.id, color.id]
       },
-      query
+      query,
+      // The cell reads its selection from the grid by itself.
+      stubs: { ValidationCell: false }
     })
     // The real mutations fill the grid the cells read their state from.
     wrapper.vm.$store.commit.mockImplementation((type, payload) =>
@@ -264,7 +281,7 @@ describe('lists/AssetList task selection', () => {
   const selectedCells = wrapper =>
     wrapper
       .findAllComponents(ValidationCell)
-      .filter(cell => cell.props('selected'))
+      .filter(cell => cell.classes('selected'))
       .map(cell => `${cell.props('entity').name} ${cell.props('column').name}`)
 
   // The tasks the action panel changes.
@@ -410,6 +427,30 @@ describe('lists/AssetList task selection', () => {
 
     wrapper.unmount()
   })
+
+  // The store counted the hidden cast assets in the rows: the x of the task
+  // panel left the cell highlighted and unselected the one of a row below.
+  test('unselects the cell of a task the task panel removes below hidden cast assets', async () => {
+    const wrapper = await mountList(
+      [[...castBackgrounds, ...ownBackgrounds]],
+      {},
+      {},
+      mountEntityListInPage
+    )
+    await selectColumn(wrapper, layout)
+    const task = wrapper.vm.$store.getters.taskMap.get('task-E02_BG_21-layout')
+
+    wrapper.vm.$refs.list.unselectTask(task)
+    await flushPromises()
+
+    expect(selectedCells(wrapper)).toEqual(
+      ['E02_BG_20', 'E02_BG_22', 'E02_BG_23', 'E02_BG_24'].map(
+        name => `${name} Layout`
+      )
+    )
+
+    wrapper.unmount()
+  })
 })
 
 describe('lists/AssetList sticky columns', () => {
@@ -449,25 +490,28 @@ describe('lists/AssetList sticky columns', () => {
     localStorage.clear()
   })
 
-  test('hides the sticky metadata columns along with the other infos', async () => {
+  test('keeps the sticky metadata columns while the infos are hidden', async () => {
     const wrapper = await mountList({ showInfos: false })
 
-    expect(wrapper.find('tbody th.name').exists()).toBe(true)
-    expect(wrapper.find('thead metadata-header-stub').exists()).toBe(false)
-    expect(wrapper.findAll('tbody td.metadata-descriptor')).toHaveLength(0)
-    expect(stickyLeft(wrapper, 'validation-header-stub')).toBe('200px')
+    const cells = wrapper.findAll('tbody td.metadata-descriptor')
+    expect(cells).toHaveLength(1)
+    const { header, row } = columnCounts(wrapper)
+    expect(row).toBe(header)
+    expect(cells[0].element.style.left).toBe('200px')
+    expect(stickyLeft(wrapper, 'metadata-header-stub')).toBe('200px')
+    expect(stickyLeft(wrapper, 'validation-header-stub')).toBe('320px')
 
     wrapper.unmount()
   })
 
-  test('moves the sticky task types next to the names once the infos hide', async () => {
+  test('keeps the sticky columns in place once the infos hide', async () => {
     const wrapper = await mountList({ showInfos: true })
-    expect(stickyLeft(wrapper, 'validation-header-stub')).toBe('320px')
 
     await wrapper.setProps({ displaySettings: { showInfos: false } })
     await flushPromises()
 
-    expect(stickyLeft(wrapper, 'validation-header-stub')).toBe('200px')
+    expect(stickyLeft(wrapper, 'metadata-header-stub')).toBe('200px')
+    expect(stickyLeft(wrapper, 'validation-header-stub')).toBe('320px')
 
     wrapper.unmount()
   })

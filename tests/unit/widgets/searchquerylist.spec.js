@@ -44,15 +44,18 @@ const sharedGroup = { ...group, id: 'group-2', name: 'Team', is_shared: true }
 const mountList = async ({
   type = 'shot',
   actions = {},
+  attachTo,
   entityType,
   groups = [group],
   isAdmin = false,
   isClient = false,
+  keptQueryKeys,
   productionId,
   queries = [search],
   role = 'manager',
   throughRef = false,
-  url = '/'
+  url = '/',
+  withRouteQuery = false
 } = {}) => {
   const router = createRouter({
     history: createMemoryHistory(),
@@ -78,7 +81,9 @@ const mountList = async ({
     groups,
     isGroupEnabled: true,
     entityType,
-    productionId
+    keptQueryKeys,
+    productionId,
+    withRouteQuery
   }
   const stubs = { RouterLink: RouterLinkStub }
   if (throughRef) {
@@ -93,6 +98,7 @@ const mountList = async ({
     })
   }
   return shallowMount(SearchQueryList, {
+    attachTo,
     props,
     global: { plugins: [store, router, i18n], stubs }
   })
@@ -189,6 +195,7 @@ describe('SearchQueryList, removals', () => {
 
 // The lists whose removal action does not follow remove<Type>Search.
 describe.each([
+  ['allTasks', 'removeAllTasksSearch'],
   ['asset', 'removeAssetSearch'],
   ['person', 'removePersonTasksSearch'],
   ['sequenceStat', 'removeSequenceSearch'],
@@ -209,6 +216,7 @@ describe.each([
 
 // The lists whose action does not follow save<Type>Search are listed too.
 describe.each([
+  ['allTasks', 'saveAllTasksSearch'],
   ['asset', 'saveAssetSearch'],
   ['breakdown', 'saveBreakdownSearch'],
   ['edit', 'saveEditSearch'],
@@ -356,7 +364,8 @@ describe('SearchQueryList, additions', () => {
         .findComponent(EditSearchFilterGroupModal)
         .props('groups')
         .map(({ id }) => id)
-    ).toEqual(['group-1', 'group-2'])
+    // the shared one first, as the list shows them
+    ).toEqual(['group-2', 'group-1'])
   })
 
   test('saves a search with the entity type of its list', async () => {
@@ -461,6 +470,151 @@ describe('SearchQueryList, links', () => {
   })
 })
 
+// A page whose filters all live in its URL query saves that query whole.
+describe('SearchQueryList, searches of the page query', () => {
+  const pageSearch = { ...search, search_query: 'task_type_id=type-1' }
+  const url = '/?project_id=production-1&view=burndown'
+  const addButton = wrapper => wrapper.find('.tag.add')
+  const modal = wrapper => wrapper.findComponent(EditSearchFilterModal)
+  const mountPageList = async (options = {}) => {
+    const wrapper = await mountList({
+      queries: [pageSearch],
+      url,
+      withRouteQuery: true,
+      ...options
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  test('offers no such saving to a list of text searches', async () => {
+    const wrapper = await mountList({ url })
+
+    expect(addButton(wrapper).exists()).toBe(false)
+  })
+
+  test('names the query of the page in the modal', async () => {
+    const wrapper = await mountPageList()
+
+    await addButton(wrapper).trigger('click')
+
+    expect(modal(wrapper).props('isQueryEditable')).toBe(false)
+    expect(modal(wrapper).props('searchQueryToEdit')).toEqual({
+      name: '',
+      search_query: 'project_id=production-1&view=burndown'
+    })
+  })
+
+  test('saves nothing while the page has no filter', async () => {
+    const wrapper = await mountPageList({ url: '/' })
+
+    expect(addButton(wrapper).attributes('aria-disabled')).toBe('true')
+    await addButton(wrapper).trigger('click')
+    expect(modal(wrapper).exists()).toBe(false)
+  })
+
+  test('keeps the query of a saved search out of its modal', async () => {
+    const wrapper = await mountPageList()
+
+    await wrapper
+      .find('.tag:not(.folder):not(.group) button.edit')
+      .trigger('click')
+
+    expect(modal(wrapper).props('isQueryEditable')).toBe(false)
+  })
+
+  // The filters the search leaves unset must not stay from the page.
+  test('links a search to its query in place of the one of the page', async () => {
+    const wrapper = await mountPageList()
+    const link = wrapper.findAllComponents(RouterLinkStub).at(-1)
+
+    expect(link.props('to').query).toEqual({ task_type_id: 'type-1' })
+  })
+
+  test('runs its query', async () => {
+    const wrapper = await mountPageList()
+
+    await wrapper.find('.tag:not(.folder):not(.group)').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.vm.$router.currentRoute.value.query).toEqual({
+      task_type_id: 'type-1'
+    })
+  })
+  test('marks the search the page runs, whatever the order', async () => {
+    const both = {
+      ...pageSearch,
+      id: 'search-2',
+      search_query: 'task_type_id=type-1&project_id=production-1'
+    }
+    const wrapper = await mountPageList({
+      queries: [pageSearch, both],
+      url: '/?project_id=production-1&task_type_id=type-1'
+    })
+    const tags = () => wrapper.findAll('.tag:not(.folder):not(.group)')
+
+    expect(tags().map(tag => tag.classes('active'))).toEqual([false, true])
+
+    await wrapper.vm.$router.push('/?task_type_id=type-1')
+    await flushPromises()
+
+    expect(tags().map(tag => tag.classes('active'))).toEqual([true, false])
+  })
+
+  // Concepts keeps its folder and its selection in its query, next to its
+  // filters: a search neither holds nor changes them.
+  describe('with query keys it leaves alone', () => {
+    const keptQueryKeys = ['folder', 'concept-id']
+    const tag = wrapper => wrapper.find('.tag:not(.folder):not(.group)')
+
+    test('saves the query without them', async () => {
+      const wrapper = await mountPageList({
+        keptQueryKeys,
+        url: '/?folder=folder-1&project_id=production-1&concept-id=concept-1'
+      })
+
+      await addButton(wrapper).trigger('click')
+
+      expect(modal(wrapper).props('searchQueryToEdit').search_query).toBe(
+        'project_id=production-1'
+      )
+    })
+
+    test('saves nothing while the page holds only them', async () => {
+      const wrapper = await mountPageList({
+        keptQueryKeys,
+        url: '/?folder=folder-1'
+      })
+
+      expect(addButton(wrapper).attributes('aria-disabled')).toBe('true')
+    })
+
+    test('runs its query and keeps them', async () => {
+      const wrapper = await mountPageList({
+        keptQueryKeys,
+        url: '/?folder=folder-1&view=burndown'
+      })
+
+      await tag(wrapper).trigger('click')
+      await flushPromises()
+
+      expect(wrapper.vm.$router.currentRoute.value.query).toEqual({
+        folder: 'folder-1',
+        task_type_id: 'type-1'
+      })
+    })
+
+    test('marks the search the page runs, whatever they hold', async () => {
+      const wrapper = await mountPageList({
+        keptQueryKeys,
+        url: '/?folder=folder-1&task_type_id=type-1'
+      })
+
+      expect(tag(wrapper).classes('active')).toBe(true)
+    })
+  })
+})
+
 // The list cuts a long name.
 describe('SearchQueryList, tooltips', () => {
   const tag = wrapper => wrapper.find('.tag:not(.folder):not(.group)')
@@ -483,6 +637,150 @@ describe('SearchQueryList, tooltips', () => {
     expect(wrapper.find('.tag.group .filter-label').attributes('title')).toBe(
       'Mine'
     )
+  })
+})
+
+describe('SearchQueryList, group buttons', () => {
+  // A group holds the edit and delete buttons of the edit mode, and the
+  // filters it lists when open: their names would join its own.
+  test('names a group after itself alone', async () => {
+    const held = { ...search, search_filter_group_id: group.id }
+    const wrapper = await mountList({ queries: [held] })
+    await wrapper.find('.tag.folder[title="main.edit_mode_on"]').trigger('click')
+    await wrapper.find('.tag.group').trigger('click')
+    const tag = wrapper.find('.tag.group')
+
+    expect(tag.classes()).toContain('is-editing')
+    expect(tag.find('.group-header button.edit').exists()).toBe(true)
+    expect(tag.find('.group-list .filter-label').text()).toBe('wip')
+    expect(tag.attributes('aria-label')).toBe('Mine')
+  })
+
+  test('tells whether a group is open', async () => {
+    const wrapper = await mountList({ groups: [group, sharedGroup] })
+    const tags = () => wrapper.findAll('.tag.group')
+    const expanded = () => tags().map(tag => tag.attributes('aria-expanded'))
+    expect(expanded()).toEqual(['false', 'false'])
+
+    await tags()[0].trigger('click')
+    expect(tags()[0].find('.group-list').exists()).toBe(true)
+    expect(expanded()).toEqual(['true', 'false'])
+
+    await tags()[1].trigger('click')
+    expect(expanded()).toEqual(['false', 'true'])
+
+    await tags()[1].trigger('keydown', { key: 'Enter' })
+    expect(expanded()).toEqual(['false', 'false'])
+  })
+
+  test.each([
+    ['Enter', 'Enter'],
+    ['Space', ' ']
+  ])('opens a group with %s pressed on it', async (_, key) => {
+    const wrapper = await mountList()
+    const event = new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true
+    })
+
+    wrapper.find('.tag.group').element.dispatchEvent(event)
+    await nextTick()
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(wrapper.find('.tag.group').attributes('aria-expanded')).toBe('true')
+  })
+
+  // The group answers only the keys pressed on itself, and leaves the others
+  // to the filters and buttons it holds. In a browser, the click that Enter
+  // fires on a filter then closes the group, as a mouse click does: jsdom
+  // fires none, so the group stays open here.
+  test.each([
+    ['Enter on a filter', '.group-list .filter-name', 'Enter'],
+    ['Enter on the edit button of a filter', '.group-list button.edit', 'Enter'],
+    ['Enter on its edit button', '.group-header button.edit', 'Enter'],
+    ['Space on its edit button', '.group-header button.edit', ' ']
+  ])('leaves %s to the browser', async (_, selector, key) => {
+    const held = { ...search, search_filter_group_id: group.id }
+    const wrapper = await mountList({ queries: [held] })
+    await wrapper.find('.tag.folder[title="main.edit_mode_on"]').trigger('click')
+    await wrapper.find('.tag.group').trigger('click')
+    const event = new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true
+    })
+
+    wrapper.find(`.tag.group ${selector}`).element.dispatchEvent(event)
+    await nextTick()
+
+    expect(event.defaultPrevented).toBe(false)
+    expect(wrapper.find('.tag.group').attributes('aria-expanded')).toBe('true')
+  })
+
+  // Applying a filter closes its group: the focus, which the filter held,
+  // goes back to the group instead of falling to the page.
+  test('gives the focus back to a group closed by one of its filters', async () => {
+    const held = { ...search, search_filter_group_id: group.id }
+    const wrapper = await mountList({
+      attachTo: document.body,
+      queries: [held]
+    })
+    onTestFinished(() => wrapper.unmount())
+    await wrapper.find('.tag.group').trigger('click')
+    // The stub renders its link without href: a tabindex makes it focusable,
+    // as the real link is.
+    const link = wrapper.find('.tag.group .filter-name')
+    link.element.tabIndex = 0
+    link.element.focus()
+    expect(document.activeElement).toBe(link.element)
+
+    await link.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.tag.group .group-list').exists()).toBe(false)
+    expect(document.activeElement).toBe(wrapper.find('.tag.group').element)
+  })
+
+  test('leaves the focus on a button of its header when it closes', async () => {
+    const held = { ...search, search_filter_group_id: group.id }
+    const wrapper = await mountList({
+      attachTo: document.body,
+      queries: [held]
+    })
+    onTestFinished(() => wrapper.unmount())
+    await wrapper.find('.tag.folder[title="main.edit_mode_on"]').trigger('click')
+    await wrapper.find('.tag.group').trigger('click')
+    const edit = wrapper.find('.tag.group .group-header button.edit')
+    edit.element.focus()
+
+    await wrapper.find('.tag.group').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.tag.group .group-list').exists()).toBe(false)
+    expect(document.activeElement).toBe(edit.element)
+  })
+
+  // A held key repeats its keydown: only the first one toggles the group.
+  test('toggles a group once for a held key', async () => {
+    const wrapper = await mountList()
+    const press = repeat => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        repeat,
+        bubbles: true,
+        cancelable: true
+      })
+      wrapper.find('.tag.group').element.dispatchEvent(event)
+      return event
+    }
+
+    press(false)
+    const repeated = press(true)
+    await nextTick()
+
+    expect(repeated.defaultPrevented).toBe(true)
+    expect(wrapper.find('.tag.group').attributes('aria-expanded')).toBe('true')
   })
 })
 
@@ -694,6 +992,31 @@ describe('SearchQueryList, edits', () => {
       name: 'renamed',
       project_id: 'production-2'
     })
+  })
+
+  test('leaves the forms of its modals as they came', async () => {
+    const updateSearchFilter = vi.fn(() => Promise.resolve())
+    const updateSearchFilterGroup = vi.fn(() => Promise.resolve())
+    const wrapper = await mountList({
+      actions: { updateSearchFilter, updateSearchFilterGroup },
+      productionId: 'production-2'
+    })
+    const groupForm = { id: group.id, name: 'renamed' }
+    const searchForm = { id: search.id, name: 'renamed' }
+
+    await wrapper.find('.tag.group button.edit').trigger('click')
+    wrapper
+      .findComponent(EditSearchFilterGroupModal)
+      .vm.$emit('confirm', groupForm)
+    await wrapper
+      .find('.tag:not(.folder):not(.group) button.edit')
+      .trigger('click')
+    wrapper.findComponent(EditSearchFilterModal).vm.$emit('confirm', searchForm)
+    await flushPromises()
+
+    expect(updateSearchFilter.mock.calls[0][1].project_id).toBe('production-2')
+    expect(groupForm).toEqual({ id: group.id, name: 'renamed' })
+    expect(searchForm).toEqual({ id: search.id, name: 'renamed' })
   })
 
   test('opens a search without the error of a failed save', async () => {
@@ -1024,5 +1347,345 @@ describe('SearchQueryList, a request ending after its modal closed', () => {
 
     expect(modal().props('groupToEdit')).toBe(shown)
     expect(shown.name).toBe('Other')
+  })
+})
+
+describe('SearchQueryList, order', () => {
+  // Zou lists a row it never placed with an empty position.
+  const named = (row, id, extra = {}) => ({
+    position: null,
+    ...row,
+    id,
+    name: id,
+    ...extra
+  })
+  const searchTags = wrapper =>
+    wrapper.findAll('.search-queries > .tag:not(.folder):not(.group)')
+  const groupTags = wrapper => wrapper.findAll('.tag.group')
+  const labels = tags => tags.map(tag => tag.find('.filter-label').text())
+  const edit = wrapper =>
+    wrapper.find('.tag.folder[title="main.edit_mode_on"]').trigger('click')
+  // jsdom lays nothing out: every tag starts at 0 and has no width
+  const before = { clientX: -1, clientY: -1 }
+  const after = { clientX: 1, clientY: 1 }
+  const drag = async (tag, target, side) => {
+    await tag.trigger('dragstart', { dataTransfer: { setData: () => {} } })
+    await target.trigger('dragover', side)
+    await target.trigger('drop')
+  }
+  const mountOrdered = async (options = {}) => {
+    const saveSearchPositions = vi.fn(() => Promise.resolve())
+    const wrapper = await mountList({
+      actions: { saveSearchPositions },
+      queries: ['a', 'b', 'c'].map(id => named(search, id)),
+      ...options
+    })
+    await edit(wrapper)
+    const saved = () =>
+      saveSearchPositions.mock.calls.map(([, { rows, isGroup }]) => ({
+        rows: rows.map(row => row.id),
+        isGroup
+      }))
+    return { saved, wrapper }
+  }
+
+  test('lists the placed rows first, then the others by name', async () => {
+    const wrapper = await mountList({
+      queries: [
+        named(search, 'a'),
+        named(search, 'b', { position: 1 }),
+        named(search, 'c', { position: 0 }),
+        named(sharedSearch, 'shared')
+      ],
+      groups: [
+        named(group, 'mine'),
+        named(group, 'placed', { position: 0 }),
+        named(sharedGroup, 'team')
+      ]
+    })
+
+    // the shared rows lead, as the groups lead the searches
+    expect(labels(searchTags(wrapper))).toEqual(['shared', 'c', 'b', 'a'])
+    expect(labels(groupTags(wrapper))).toEqual(['team', 'placed', 'mine'])
+  })
+
+  test('lets the rows move in the edit mode only', async () => {
+    const wrapper = await mountList({
+      queries: ['a', 'b'].map(id => named(search, id))
+    })
+    const draggable = () =>
+      searchTags(wrapper).map(tag => tag.attributes('draggable'))
+
+    expect(draggable()).toEqual(['false', 'false'])
+    await edit(wrapper)
+
+    expect(draggable()).toEqual(['true', 'true'])
+  })
+
+  // Zou takes a position only from who can change the row, and a move
+  // changes the position of its neighbours.
+  test('keeps in place the rows listed with one of someone else', async () => {
+    const { saved, wrapper } = await mountOrdered({
+      queries: [
+        named(sharedSearch, 'a'),
+        named(sharedSearch, 'b', { person_id: 'other' })
+      ]
+    })
+    const [a, b] = searchTags(wrapper)
+
+    expect(a.attributes('draggable')).toBe('false')
+    await drag(a, b, after)
+    await a.trigger('keydown', { key: 'ArrowRight', shiftKey: true })
+
+    expect(saved()).toEqual([])
+  })
+
+  test.each([
+    ['before', before, ['c', 'a', 'b']],
+    ['after', after, ['a', 'c', 'b']]
+  ])('saves the order of a search dropped %s another', async (_, side, ids) => {
+    const { saved, wrapper } = await mountOrdered()
+    const [a, , c] = searchTags(wrapper)
+
+    await drag(c, a, side)
+
+    expect(saved()).toEqual([{ rows: ids, isGroup: false }])
+  })
+
+  // The dragged tag is the placeholder of the move: it takes the place the
+  // drop would give it.
+  test('shows a dragged search in its new place before the drop', async () => {
+    const { saved, wrapper } = await mountOrdered()
+    const [a, , c] = searchTags(wrapper)
+
+    await c.trigger('dragstart', { dataTransfer: { setData: () => {} } })
+    await a.trigger('dragover', before)
+
+    expect(labels(searchTags(wrapper))).toEqual(['c', 'a', 'b'])
+    expect(searchTags(wrapper).map(tag => tag.classes('dragged'))).toEqual([
+      true,
+      false,
+      false
+    ])
+    expect(saved()).toEqual([])
+
+    // released between two tags: the list takes the drop
+    await wrapper.find('.search-queries').trigger('drop')
+
+    expect(saved()).toEqual([{ rows: ['c', 'a', 'b'], isGroup: false }])
+    expect(searchTags(wrapper).some(tag => tag.classes('dragged'))).toBe(false)
+  })
+
+  test('puts a dragged search back when the drag is given up', async () => {
+    const { saved, wrapper } = await mountOrdered()
+    const [a, , c] = searchTags(wrapper)
+
+    await c.trigger('dragstart', { dataTransfer: { setData: () => {} } })
+    await a.trigger('dragover', before)
+    await c.trigger('dragend')
+
+    expect(labels(searchTags(wrapper))).toEqual(['a', 'b', 'c'])
+    expect(saved()).toEqual([])
+  })
+
+  test('saves nothing for a search dropped where it was', async () => {
+    const { saved, wrapper } = await mountOrdered()
+    const [a, b] = searchTags(wrapper)
+
+    await drag(a, b, before)
+
+    expect(saved()).toEqual([])
+  })
+
+  test('moves a search with Shift and an arrow', async () => {
+    const { saved, wrapper } = await mountOrdered()
+    const [a, b] = searchTags(wrapper)
+
+    await a.trigger('keydown', { key: 'ArrowRight', shiftKey: true })
+    await b.trigger('keydown', { key: 'ArrowLeft', shiftKey: true })
+    // nowhere to go
+    await a.trigger('keydown', { key: 'ArrowLeft', shiftKey: true })
+    // the arrow alone moves nothing
+    await a.trigger('keydown', { key: 'ArrowRight' })
+
+    expect(saved()).toEqual([
+      { rows: ['b', 'a', 'c'], isGroup: false },
+      { rows: ['b', 'a', 'c'], isGroup: false }
+    ])
+  })
+
+  test('keeps a shared search among the shared ones', async () => {
+    const { saved, wrapper } = await mountOrdered({
+      queries: [
+        named(sharedSearch, 'shared-1'),
+        named(sharedSearch, 'shared-2'),
+        named(search, 'mine')
+      ]
+    })
+    const [shared, , mine] = searchTags(wrapper)
+
+    await drag(mine, shared, before)
+    expect(saved()).toEqual([])
+    await shared.trigger('keydown', { key: 'ArrowRight', shiftKey: true })
+
+    expect(saved()).toEqual([{ rows: ['shared-2', 'shared-1'], isGroup: false }])
+  })
+
+  test('saves the order of the groups', async () => {
+    const { saved, wrapper } = await mountOrdered({
+      groups: ['g1', 'g2'].map(id => named(group, id))
+    })
+    const [g1, g2] = groupTags(wrapper)
+
+    await drag(g2, g1, before)
+
+    expect(saved()).toEqual([{ rows: ['g2', 'g1'], isGroup: true }])
+  })
+
+  test('orders the searches of a group among themselves', async () => {
+    const held = { search_filter_group_id: group.id }
+    const { saved, wrapper } = await mountOrdered({
+      queries: [
+        named(search, 'h1', held),
+        named(search, 'h2', held),
+        named(search, 'out')
+      ]
+    })
+    await groupTags(wrapper)[0].trigger('click')
+    const [h1, h2] = wrapper.findAll('.group-list .tag')
+
+    await drag(h2, h1, before)
+
+    // the group that holds them stays where it is
+    expect(saved()).toEqual([{ rows: ['h2', 'h1'], isGroup: false }])
+  })
+
+  // Its PUT drops a position it does not know, and before its 1.0.27 takes
+  // a search out of its group.
+  test('keeps in place the rows of a Zou that lists no position', async () => {
+    const { saved, wrapper } = await mountOrdered({
+      queries: ['a', 'b'].map(id => ({ ...search, id, name: id }))
+    })
+    const [a, b] = searchTags(wrapper)
+
+    expect(a.attributes('draggable')).toBe('false')
+    await drag(a, b, after)
+    await a.trigger('keydown', { key: 'ArrowRight', shiftKey: true })
+
+    expect(saved()).toEqual([])
+  })
+
+  test('saves one order at a time', async () => {
+    let endSave
+    const saveSearchPositions = vi.fn(
+      () =>
+        new Promise(resolve => {
+          endSave = resolve
+        })
+    )
+    const { wrapper } = await mountOrdered({ actions: { saveSearchPositions } })
+    const [a, , c] = searchTags(wrapper)
+    const move = (tag, key, options) =>
+      tag.trigger('keydown', { key, shiftKey: true, ...options })
+
+    await move(a, 'ArrowRight')
+    await move(c, 'ArrowLeft')
+    await drag(c, a, before)
+    expect(saveSearchPositions).toHaveBeenCalledTimes(1)
+
+    endSave()
+    await flushPromises()
+    // a held key repeats its keydown
+    await move(c, 'ArrowLeft', { repeat: true })
+    expect(saveSearchPositions).toHaveBeenCalledTimes(1)
+    await move(c, 'ArrowLeft')
+
+    expect(saveSearchPositions).toHaveBeenCalledTimes(2)
+  })
+
+  // In a tag that moves, the link would be dragged in its place.
+  test('lets the link of a search drag out of the edit mode', async () => {
+    const wrapper = await mountList({
+      queries: ['a', 'b'].map(id => named(search, id))
+    })
+    const links = () =>
+      searchTags(wrapper).map(tag => tag.find('a').attributes('draggable'))
+
+    expect(links()).toEqual([undefined, undefined])
+    await edit(wrapper)
+
+    expect(links()).toEqual(['false', 'false'])
+  })
+
+  test('starts a drag that drops no text in a field', async () => {
+    const { wrapper } = await mountOrdered()
+    const setData = vi.fn()
+
+    await searchTags(wrapper)[0].trigger('dragstart', {
+      dataTransfer: { setData }
+    })
+
+    expect(setData.mock.calls).toEqual([['application/x-kitsu-search', 'a']])
+  })
+
+  test('tells how to move a row, and where a move put it', async () => {
+    const wrapper = await mountList({
+      actions: { saveSearchPositions: () => Promise.resolve() },
+      queries: ['a', 'b'].map(id => named(search, id))
+    })
+    const tag = () => searchTags(wrapper)[0]
+    const status = wrapper.find('[aria-live="polite"]')
+
+    expect(tag().attributes('title')).toBe('a')
+    expect(tag().attributes('aria-keyshortcuts')).toBeUndefined()
+    await edit(wrapper)
+
+    expect(tag().attributes('title')).toBe('main.search_query_move_hint')
+    expect(tag().attributes('aria-keyshortcuts')).toBe(
+      'Shift+ArrowLeft Shift+ArrowRight'
+    )
+    expect(status.text()).toBe('')
+    await tag().trigger('keydown', { key: 'ArrowRight', shiftKey: true })
+
+    expect(status.text()).toBe('main.search_query_moved')
+  })
+
+  // Its rank counted among the rows it leaves.
+  test.each([
+    ['joins a group', { search_filter_group_id: group.id }, null],
+    ['gets shared', { is_shared: true }, null],
+    ['keeps its place', { name: 'renamed' }, undefined]
+  ])('saves the rank of a search that %s', async (_, change, position) => {
+    const updateSearchFilter = vi.fn()
+    const wrapper = await mountList({
+      actions: { updateSearchFilter },
+      queries: [named(search, 'a', { position: 2 })]
+    })
+
+    await wrapper
+      .find('.tag:not(.folder):not(.group) button.edit')
+      .trigger('click')
+    wrapper
+      .findComponent(EditSearchFilterModal)
+      .vm.$emit('confirm', { id: 'a', ...change })
+    await flushPromises()
+
+    expect(updateSearchFilter.mock.calls[0][1].position).toBe(position)
+  })
+
+  test('gives up the rank of a group that gets shared', async () => {
+    const updateSearchFilterGroup = vi.fn()
+    const wrapper = await mountList({
+      actions: { updateSearchFilterGroup },
+      groups: [named(group, 'g1', { position: 2 })]
+    })
+
+    await wrapper.find('.tag.group button.edit').trigger('click')
+    wrapper
+      .findComponent(EditSearchFilterGroupModal)
+      .vm.$emit('confirm', { id: 'g1', is_shared: true })
+    await flushPromises()
+
+    expect(updateSearchFilterGroup.mock.calls[0][1].position).toBeNull()
   })
 })

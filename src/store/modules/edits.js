@@ -7,7 +7,15 @@ import tasksStore from '@/store/modules/tasks'
 import taskTypesStore from '@/store/modules/tasktypes'
 import taskStatusStore from '@/store/modules/taskstatus'
 
-import { getExportDescriptors } from '@/lib/descriptors'
+import { getEntityCsvLines } from '@/lib/csv'
+import {
+  createColumnChangeLog,
+  getExportDescriptors,
+  logColumnChange,
+  removeMetadataField,
+  renameMetadataField,
+  replayColumnChanges
+} from '@/lib/descriptors'
 import { isEpisodeInLoadedScope } from '@/lib/episodes'
 import { PAGE_SIZE } from '@/lib/pagination'
 import { getTaskTypePriorityOfProd } from '@/lib/productions'
@@ -25,7 +33,6 @@ import {
   setCanceled,
   trackEdit
 } from '@/lib/models'
-import { minutesToDays } from '@/lib/time'
 import { buildEditIndex, indexSearch } from '@/lib/indexing'
 import { applyFilters, getFilters, getKeyWords } from '@/lib/filtering'
 
@@ -33,6 +40,7 @@ import {
   LOAD_EDITS_START,
   LOAD_EDITS_ERROR,
   LOAD_EDITS_END,
+  MARK_EDITS_PARTIAL,
   SORT_VALIDATION_COLUMNS,
   EDIT_CSV_FILE_SELECTED,
   IMPORT_EDITS_END,
@@ -53,6 +61,7 @@ import {
   REMOVE_SELECTED_TASK,
   ADD_SELECTED_TASK,
   ADD_SELECTED_TASKS,
+  DELETE_METADATA_DESCRIPTOR_END,
   DELETE_TASK_END,
   CLEAR_SELECTED_TASKS,
   SET_PREVIEW,
@@ -72,6 +81,9 @@ import {
 const cache = {
   // Edits deleted while a list load runs: its response may still hold them.
   removedEditIds: new Set(),
+  // Columns deleted or renamed: a list load replays on its response the
+  // ones logged while it ran.
+  columnChanges: createColumnChangeLog(),
   edits: [],
   editIndex: [],
   editsLoadingPromise: null,
@@ -300,6 +312,7 @@ const actions = {
     }
 
     commit(LOAD_EDITS_START, { loadingKey })
+    const columnChangesSeen = cache.columnChanges.count
     const loadingPromise = editsApi
       .getEdits(production, episode)
       .then(edits => {
@@ -313,6 +326,7 @@ const actions = {
         commit(LOAD_EDITS_END, {
           production,
           edits,
+          columnChangesSeen,
           userFilters,
           personMap,
           taskMap,
@@ -335,7 +349,8 @@ const actions = {
 
   // Reloads an edit after a remote change, unless it is locked by a recent
   // local update. A socket event passes { editId, onlyInScope: true } so an
-  // edit created in another episode stays out of the loaded dataset.
+  // edit created in another episode stays out of the loaded dataset. A load
+  // by id (detail page) always adds.
   loadEdit({ commit, state, rootGetters }, payload) {
     const { editId, onlyInScope = false } =
       typeof payload === 'string' ? { editId: payload } : payload
@@ -364,14 +379,12 @@ const actions = {
         // Displayed when its refresh started and gone since: deleted, or
         // dropped by a list load whose own response decides.
         if (displayedEdit) return
-        if (
-          !onlyInScope ||
-          isEpisodeInLoadedScope(
-            state.editsLoadingKey,
-            edit.parent_id,
-            edit.project_id
-          )
-        ) {
+        const isInLoadedScope = isEpisodeInLoadedScope(
+          state.editsLoadingKey,
+          edit.parent_id,
+          edit.project_id
+        )
+        if (!onlyInScope || isInLoadedScope) {
           commit(ADD_EDIT, {
             edit,
             taskTypeMap,
@@ -379,9 +392,11 @@ const actions = {
             personMap,
             production
           })
+          // A detail page loads its edit whatever the list holds: holding more
+          // than its recorded scope, the list must be refetched by its pages.
+          if (!isInLoadedScope) commit(MARK_EDITS_PARTIAL)
         }
       })
-      .catch(err => console.error(err))
   },
 
   newEdit({ commit, dispatch, rootGetters }, edit) {
@@ -507,59 +522,18 @@ const actions = {
   },
 
   getEditsCsvLines({ state, rootGetters }) {
-    const production = rootGetters.currentProduction
-    const isTVShow = rootGetters.isTVShow
-    const organisation = rootGetters.organisation
-    const personMap = rootGetters.personMap
-    let edits = cache.edits
-    if (cache.result && cache.result.length > 0) {
-      edits = cache.result
-    }
-    const sortedDescriptors = getExportDescriptors(production, 'Edit')
-    const lines = edits.map(edit => {
-      let editLine = []
-      if (isTVShow) {
-        editLine.push(edit.episode_name)
-      }
-      editLine = editLine.concat([edit.name, edit.description || ''])
-      sortedDescriptors.forEach(descriptor => {
-        if (descriptor.data_type === 'boolean') {
-          editLine.push(
-            edit.data[descriptor.field_name]?.toLowerCase() === 'true'
-          )
-        } else if (descriptor.data_type === 'person') {
-          const person = personMap.get(edit.data[descriptor.field_name])
-          editLine.push(person ? person.full_name : '')
-        } else {
-          editLine.push(edit.data[descriptor.field_name])
-        }
-      })
-      if (state.isEditTime) {
-        editLine.push(minutesToDays(organisation, edit.timeSpent).toFixed(2))
-      }
-      if (state.isEditEstimation) {
-        editLine.push(minutesToDays(organisation, edit.estimation).toFixed(2))
-      }
-      state.editValidationColumns.forEach(validationColumn => {
-        const task = rootGetters.taskMap.get(
-          edit.validations.get(validationColumn)
-        )
-        if (task) {
-          editLine.push(task.task_status_short_name)
-          editLine.push(
-            task.assignees
-              .map(id => personMap.get(id)?.full_name)
-              .filter(Boolean)
-              .join(',')
-          )
-        } else {
-          editLine.push('') // Status
-          editLine.push('') // Assignations
-        }
-      })
-      return editLine
+    // The rows of the search, or every row when it matches nothing.
+    const edits = cache.result?.length > 0 ? cache.result : cache.edits
+    return getEntityCsvLines(edits, {
+      descriptors: getExportDescriptors(rootGetters.currentProduction, 'Edit'),
+      hasEpisode: rootGetters.isTVShow,
+      isEstimation: state.isEditEstimation,
+      isTime: state.isEditTime,
+      organisation: rootGetters.organisation,
+      personMap: rootGetters.personMap,
+      taskMap: rootGetters.taskMap,
+      validationColumns: state.editValidationColumns
     })
-    return lines
   },
 
   loadEditHistory({ commit, state }, editId) {
@@ -653,6 +627,18 @@ const mutations = {
     state.selectedEdits = new Map()
   },
 
+  // A load in flight replaces the list, and drops its answer once its scope
+  // changed: it stays unmarked.
+  [MARK_EDITS_PARTIAL](state) {
+    if (
+      state.editsLoadingKey &&
+      !state.editsLoadingKey.includes('#') &&
+      !state.isEditsLoading
+    ) {
+      state.editsLoadingKey = `${state.editsLoadingKey}#partial`
+    }
+  },
+
   [LOAD_EDITS_ERROR](state) {
     state.isEditsLoading = false
     state.isEditsLoadingError = true
@@ -670,11 +656,26 @@ const mutations = {
 
   [LOAD_EDITS_END](
     state,
-    { production, edits, userFilters, taskMap, taskTypeMap, personMap }
+    {
+      production,
+      edits,
+      columnChangesSeen,
+      userFilters,
+      taskMap,
+      taskTypeMap,
+      personMap
+    }
   ) {
     // Deleted during the load, after the response was built.
     edits = edits.filter(({ id }) => !cache.removedEditIds.has(id))
     cache.removedEditIds.clear()
+    // A column deleted or renamed during the load: the response may predate it.
+    replayColumnChanges(
+      edits,
+      cache.columnChanges,
+      columnChangesSeen,
+      production.id
+    )
     const validationColumns = {}
     let isDescription = false
     let isTime = false
@@ -904,23 +905,14 @@ const mutations = {
   },
 
   [REMOVE_SELECTED_TASK](state, validationInfo) {
-    if (
-      validationInfo.x === undefined &&
-      validationInfo.task?.column &&
-      cache.editMap.get(validationInfo.task.entity.id)
-    ) {
-      const entity = validationInfo.task.entity
-      const taskType = validationInfo.task.column
-      const list = state.displayedEdits.flat()
-      validationInfo.x = list.findIndex(e => e.id === entity.id)
-      validationInfo.y = state.editValidationColumns.indexOf(taskType.id)
-    }
     state.editSelectionGrid.delete(`${validationInfo.x}-${validationInfo.y}`)
   },
 
   [ADD_SELECTED_TASK](state, validationInfo) {
     state.editSelectionGrid.add(`${validationInfo.x}-${validationInfo.y}`)
-    state.selectedEdits = new Map() // unselect all previously selected lines
+    // Unselect the lines. An empty selection keeps its Map: the lists read
+    // it in every row, and a new one renders them all at each cell click.
+    if (state.selectedEdits.size > 0) state.selectedEdits = new Map()
   },
 
   [CLEAR_SELECTED_TASKS](state) {
@@ -990,7 +982,7 @@ const mutations = {
     selection.forEach(validationInfo => {
       state.editSelectionGrid.add(`${validationInfo.x}-${validationInfo.y}`)
     })
-    state.selectedEdits = new Map()
+    if (state.selectedEdits.size > 0) state.selectedEdits = new Map()
   },
 
   [ADD_EDIT](state, { taskTypeMap, taskMap, personMap, production, edit }) {
@@ -1099,12 +1091,19 @@ const mutations = {
       previousDescriptorFieldName &&
       previousDescriptorFieldName !== descriptor.field_name
     ) {
-      cache.edits.forEach(edit => {
-        const data = { ...edit.data }
-        data[descriptor.field_name] = data[previousDescriptorFieldName]
-        delete data[previousDescriptorFieldName]
-        edit.data = data
-      })
+      renameMetadataField(cache.edits, descriptor, previousDescriptorFieldName)
+      logColumnChange(
+        cache.columnChanges,
+        descriptor,
+        previousDescriptorFieldName
+      )
+    }
+  },
+
+  [DELETE_METADATA_DESCRIPTOR_END](state, { descriptor }) {
+    if (descriptor?.entity_type === 'Edit') {
+      removeMetadataField(cache.edits, descriptor)
+      logColumnChange(cache.columnChanges, descriptor)
     }
   },
 
@@ -1152,7 +1151,7 @@ const mutations = {
   },
 
   [CLEAR_SELECTED_EDITS](state) {
-    state.selectedEdits = new Map()
+    if (state.selectedEdits.size > 0) state.selectedEdits = new Map()
   }
 }
 
