@@ -2879,6 +2879,26 @@ describe('PreviewPlayer.vue', () => {
       expect(viewer.pause).not.toHaveBeenCalled()
     })
 
+    // A held drawing belongs to an earlier frame: it cannot be selected on
+    // the frame shown, and at full opacity it looked like one that can.
+    it('dims the held drawings unless the movie plays', async () => {
+      wrapper = mountPlayer({
+        props: { previews: [heldPreview] },
+        stubs: { AnnotationCanvas: annotationCanvasStub(createFakeCanvas()) }
+      })
+      await nextTick()
+      const held = wrapper
+        .findAllComponents({ name: 'AnnotationCanvas' })
+        .find(canvas => canvas.attributes('canvas-id').endsWith('-held'))
+      expect(held.classes()).toContain('is-ghost')
+
+      wrapper
+        .findComponent({ name: 'PlayerPlaybackBar' })
+        .vm.$emit('play-pause-clicked')
+      await nextTick()
+      expect(held.classes()).not.toContain('is-ghost')
+    })
+
     it('stretches the markers over the held frames', async () => {
       wrapper = mountPlayer({
         props: { previews: [heldPreview] },

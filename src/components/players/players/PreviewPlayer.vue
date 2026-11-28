@@ -34,6 +34,7 @@
             />
             <annotation-canvas
               ref="held-annotation-canvas"
+              :class="{ 'is-ghost': !isPlaying }"
               :canvas-id="`${canvasId}-held`"
               :media-element="mainMediaElement"
               :panzoom-transform="panzoomTransform"
@@ -3097,6 +3098,13 @@ defineExpose({
 
 .spinner {
   margin: auto;
+}
+
+// A held drawing belongs to an earlier frame and cannot be selected on the
+// frame shown: dimmed, it does not pass for a drawing of that frame. The
+// playback shows it plain, as the hold is there to leave time to read it.
+.is-ghost {
+  opacity: 0.5;
 }
 
 .annotation-movie {
