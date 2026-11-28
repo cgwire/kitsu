@@ -139,6 +139,37 @@ describe('lib/players/annotationMarkers', () => {
     })
   })
 
+  // At 24 fps the frame duration is rounded to 0.0417: frame n is at
+  // n * 0.0417 in the player, which n / 24 leaves behind past frame 600.
+  describe('buildMoveEdits on a rounded frame duration', () => {
+    const FRAME_24 = 0.0417
+    const at24 = (frame, objects) => ({
+      time: Number((frame * FRAME_24).toFixed(4)),
+      drawing: { objects }
+    })
+
+    it('lands on the target frame late in the movie', () => {
+      const edits = buildMoveEdits({
+        annotation: at24(10, [mine('a')]),
+        toFrame: 700,
+        fps: 24,
+        userId: 'me'
+      })
+      expect(getAnnotationFrame(edits.additions[0], FRAME_24)).toBe(700)
+    })
+
+    it('moves to the next frame late in the movie', () => {
+      const edits = buildMoveEdits({
+        annotation: at24(700, [mine('a')]),
+        toFrame: 701,
+        fps: 24,
+        userId: 'me'
+      })
+      expect(getAnnotationFrame(edits.additions[0], FRAME_24)).toBe(701)
+      expect(edits.deletions[0].frame).toBe(700)
+    })
+  })
+
   describe('buildMoveEdits with ids (undo / redo)', () => {
     it('moves the given objects whoever drew them', () => {
       const annotation = annotationAt(30, [mine('a'), theirs('b'), mine('c')])

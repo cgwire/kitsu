@@ -69,7 +69,12 @@ export const getOwnObjectHolds = (annotation, userId) =>
     getOwnObjects(annotation, userId).map(obj => [obj.id, getHoldFrames(obj)])
   )
 
-const getFrame = (annotation, fps) => Math.round((annotation.time || 0) * fps)
+// The player grid: frame n is at n times the frame duration, rounded to 4
+// decimals (0.0417 at 24 fps). n / fps leaves that grid late in a movie.
+const getFrameDuration = fps => roundToFrame(1 / fps, fps)
+
+const getFrame = (annotation, fps) =>
+  getAnnotationFrame(annotation, getFrameDuration(fps))
 
 // The given objects (undo / redo replays a move on the objects it moved),
 // else the user's own.
@@ -87,7 +92,7 @@ export const buildMoveEdits = ({ annotation, toFrame, fps, userId, ids }) => {
   return {
     additions: [
       {
-        time: roundToFrame(toFrame / fps, fps),
+        time: roundToFrame(toFrame * getFrameDuration(fps), fps),
         frame: toFrame,
         drawing: { objects: objects.map(obj => ({ ...obj })) }
       }
