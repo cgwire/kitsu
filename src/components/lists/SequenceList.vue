@@ -208,7 +208,8 @@
                 @click="toggleColumnSelector"
                 v-if="
                   (sequenceMetadataDescriptors.length > 0 ||
-                    isMetadataAddAllowed) &&
+                    isMetadataAddAllowed ||
+                    hasHideableColumn) &&
                   displaySettings.showInfos
                 "
               />
@@ -582,6 +583,13 @@ const isSequenceDescription = computed(
 const isSequenceEstimation = computed(() => store.getters.isSequenceEstimation)
 const isSequenceResolution = computed(() => store.getters.isSequenceResolution)
 const isSequenceTime = computed(() => store.getters.isSequenceTime)
+// The menu hides these columns in every production: one hidden here keeps
+// its toggle, metadata column or not.
+const hasHideableColumn = computed(
+  () =>
+    !isCurrentUserClient.value &&
+    (isSequenceTime.value || isSequenceEstimation.value)
+)
 const isTVShow = computed(() => store.getters.isTVShow)
 const sequenceFilledColumns = computed(
   () => store.getters.sequenceFilledColumns

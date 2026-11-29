@@ -224,7 +224,8 @@
                 @click="toggleColumnSelector"
                 v-if="
                   (episodeMetadataDescriptors.length > 0 ||
-                    isMetadataAddAllowed) &&
+                    isMetadataAddAllowed ||
+                    hasHideableColumn) &&
                   displaySettings.showInfos
                 "
               />
@@ -619,6 +620,13 @@ const isEpisodeDescription = computed(() => store.getters.isEpisodeDescription)
 const isEpisodeEstimation = computed(() => store.getters.isEpisodeEstimation)
 const isEpisodeResolution = computed(() => store.getters.isEpisodeResolution)
 const isEpisodeTime = computed(() => store.getters.isEpisodeTime)
+// The menu hides these columns in every production: one hidden here keeps
+// its toggle, metadata column or not.
+const hasHideableColumn = computed(
+  () =>
+    !isCurrentUserClient.value &&
+    (isEpisodeTime.value || isEpisodeEstimation.value)
+)
 const isTVShow = computed(() => store.getters.isTVShow)
 const taskMap = computed(() => store.getters.taskMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)

@@ -21,17 +21,23 @@ const lists = [
   {
     name: 'EditList',
     component: EditList,
-    getters: { editMetadataDescriptors: [descriptor] }
+    getters: { editMetadataDescriptors: [descriptor] },
+    columnGetters: { time: 'isEditTime', estimation: 'isEditEstimation' }
   },
   {
     name: 'EpisodeList',
     component: EpisodeList,
-    getters: { episodeMetadataDescriptors: [descriptor] }
+    getters: { episodeMetadataDescriptors: [descriptor] },
+    columnGetters: { time: 'isEpisodeTime', estimation: 'isEpisodeEstimation' }
   },
   {
     name: 'SequenceList',
     component: SequenceList,
-    getters: { sequenceMetadataDescriptors: [descriptor] }
+    getters: { sequenceMetadataDescriptors: [descriptor] },
+    columnGetters: {
+      time: 'isSequenceTime',
+      estimation: 'isSequenceEstimation'
+    }
   },
   // The shot list reads its first group of shots.
   { name: 'ShotList', component: ShotList, props: { displayedShots: [[]] } }
@@ -101,7 +107,8 @@ describe.each(lists)('$name, visible columns menu', list => {
 })
 
 // Before their first metadata column, the toggle of these lists shows to the
-// people who may add one: the menu then offers it.
+// people who may add one, the menu then offers it, and to anyone while the
+// list has a column the menu hides.
 describe.each(lists.filter(list => list.getters))(
   '$name, visible columns toggle without a metadata column',
   list => {
@@ -130,6 +137,35 @@ describe.each(lists.filter(list => list.getters))(
       const toggle = await findToggle({
         getters: { isCurrentUserProductionManager: true },
         props: { isLoading: true }
+      })
+
+      expect(toggle).toBeUndefined()
+    })
+
+    // The columns the menu hides stay hidden in every production: an artist
+    // who hid one keeps the toggle that shows it again.
+    test.each([
+      ['time spent', 'time'],
+      ['estimation', 'estimation']
+    ])(
+      'shows to an artist while the list has the %s column',
+      async (_, column) => {
+        const toggle = await findToggle({
+          getters: { [list.columnGetters[column]]: true }
+        })
+
+        expect(toggle).toBeDefined()
+      }
+    )
+
+    // A client never sees the time spent nor the estimation columns.
+    test('hides from a client while the list has those columns only', async () => {
+      const toggle = await findToggle({
+        getters: {
+          isCurrentUserClient: true,
+          [list.columnGetters.time]: true,
+          [list.columnGetters.estimation]: true
+        }
       })
 
       expect(toggle).toBeUndefined()

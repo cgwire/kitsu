@@ -197,7 +197,8 @@
                 @click="toggleColumnSelector"
                 v-if="
                   (editMetadataDescriptors.length > 0 ||
-                    isMetadataAddAllowed) &&
+                    isMetadataAddAllowed ||
+                    hasHideableColumn) &&
                   displaySettings.showInfos
                 "
               />
@@ -581,6 +582,12 @@ const isCurrentUserManager = computed(
 const isEditDescription = computed(() => store.getters.isEditDescription)
 const isEditEstimation = computed(() => store.getters.isEditEstimation)
 const isEditTime = computed(() => store.getters.isEditTime)
+// The menu hides these columns in every production: one hidden here keeps
+// its toggle, metadata column or not.
+const hasHideableColumn = computed(
+  () =>
+    !isCurrentUserClient.value && (isEditTime.value || isEditEstimation.value)
+)
 const isTVShow = computed(() => store.getters.isTVShow)
 const selectedEdits = computed(() => store.getters.selectedEdits)
 const taskMap = computed(() => store.getters.taskMap)
