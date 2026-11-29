@@ -315,6 +315,8 @@ export const applyPencilColor = (canvas, color) => {
  *   - getTool(): 'rectangle' | 'circle' | 'arrow' | 'whiteboard' | null
  *   - getColor(): current stroke color
  *   - getWidth(): current stroke width (px)
+ *   - onShapeStart(): optional, fired before the shape goes on the canvas:
+ *     on the press, and again if a redraw took it off before the release.
  *   - onShapeAdded(shape): callback fired when the user releases mouse,
  *     with the finalised fabric object so the consumer can register it
  *     in its additions list.
@@ -427,6 +429,16 @@ export const attachShapeDrawing = (
 
   let drawingTool = null
 
+  // A redraw during the drag clears the canvas, shape included: put it back,
+  // or its release makes it pending without showing it. Announced as on the
+  // press, so that the caller keeps ignoring it until the release.
+  const keepOnCanvas = () => {
+    if (!canvas.contains(drawing)) {
+      onShapeStart?.()
+      canvas.add(drawing)
+    }
+  }
+
   const onMouseDown = e => {
     const tool = getTool?.()
     if (!tool || tool === 'pen') return
@@ -449,6 +461,7 @@ export const attachShapeDrawing = (
     const pointer = canvas.getScenePoint(e.e)
     updateShape(drawing, tool, startX, startY, pointer.x, pointer.y)
     drawing.setCoords()
+    keepOnCanvas()
     canvas.requestRenderAll()
   }
 
@@ -457,6 +470,7 @@ export const attachShapeDrawing = (
     const finalFill = FINAL_FILLS[drawingTool] ?? 'transparent'
     drawing.set({ fill: finalFill, erasable: !hasOpaqueFill(finalFill) })
     drawing.setCoords()
+    keepOnCanvas()
     canvas.requestRenderAll()
     onShapeAdded?.(drawing)
     drawing = null
