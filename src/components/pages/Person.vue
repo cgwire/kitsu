@@ -227,8 +227,8 @@
             <schedule
               ref="schedule-widget"
               :days-off="daysOff"
-              :start-date="tasksStartDate.clone().add(-3, 'months')"
-              :end-date="tasksEndDate.clone().add(3, 'months')"
+              :start-date="scheduleRange.start.clone()"
+              :end-date="scheduleRange.end.clone()"
               :hierarchy="scheduleItems"
               :zoom-level="zoomLevel"
               :is-loading="isTasksLoading"
@@ -376,6 +376,7 @@ const zoomLevel = ref(1)
 // same one, or a page left, says nothing of the person shown.
 let personLoad = 0
 let isPageLeft = false
+const shownLoad = ref(0)
 
 const searchFieldRef = useTemplateRef('person-tasks-search-field')
 const searchQueryListRef = useTemplateRef('person-search-query-list')
@@ -510,6 +511,37 @@ const tasksEndDate = computed(() =>
     ? getLastEndDate(scheduleTasks.value)
     : moment().add(15, 'days')
 )
+
+// The schedule shows three months around the tasks. Until the tasks load
+// again or the filters or the search change, that range only grows. Days
+// added at the end leave the bars in place, so the end follows the tasks; a
+// new start shifts the timeline under them, and a dropped bar would seem to
+// go back, so the start waits for a task to leave the range.
+const scheduleRange = computed(previous => {
+  const key = [
+    shownLoad.value,
+    productionId.value,
+    taskTypeId.value,
+    currentFilter.value,
+    store.getters.personTasksSearchText
+  ].join('/')
+  const isEmpty = scheduleTasks.value.length === 0
+  const range = {
+    key,
+    isEmpty,
+    start: tasksStartDate.value.clone().add(-3, 'months'),
+    end: tasksEndDate.value.clone().add(3, 'months')
+  }
+  if (isEmpty || previous?.key !== key || previous.isEmpty) return range
+  const isStartIn = tasksStartDate.value.isSameOrAfter(previous.start)
+  const isEndKept = range.end.isSameOrBefore(previous.end)
+  if (isStartIn && isEndKept) return previous
+  return {
+    ...range,
+    start: isStartIn ? previous.start : range.start,
+    end: isEndKept ? previous.end : range.end
+  }
+})
 
 // read raw: a drag changes the dates of the rows, and the range would
 // slide the timeline under the mouse
@@ -829,6 +861,7 @@ const reportLoadFailure = error =>
 const loadPerson = async personId => {
   const load = ++personLoad
   const isLoadLeft = () => isPageLeft || load !== personLoad
+  shownLoad.value = load
   person.value = personMap.value.get(personId)
 
   if (!person.value) {

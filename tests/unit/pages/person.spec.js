@@ -3,7 +3,15 @@ import { flushPromises, shallowMount } from '@vue/test-utils'
 import { nextTick, reactive, ref } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { createStore } from 'vuex'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi
+} from 'vitest'
 
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 // the parameters of a message show in its text
@@ -24,6 +32,7 @@ import Person from '@/components/pages/Person.vue'
 import PeopleTimesheetInfo from '@/components/sides/PeopleTimesheetInfo.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxNumber from '@/components/widgets/ComboboxNumber.vue'
+import ComboboxProduction from '@/components/widgets/ComboboxProduction.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
@@ -642,6 +651,248 @@ describe('Person page', () => {
             bar.find('.timebar-center').exists() &&
             bar.attributes('title').includes(name)
         )
+
+    // The first bar dropped later would move the start of the timeline, and
+    // the bar would seem to go back: the range only grows while the person
+    // and the filters stay.
+    it('keeps the start of the schedule when the first bar moves later', async () => {
+      const tasks = reactive([
+        { ...plannedTask },
+        {
+          ...plannedTask,
+          id: 'task-2',
+          full_entity_name: 'SH02',
+          start_date: '2026-08-10',
+          due_date: '2026-08-12'
+        }
+      ])
+      const wrapper = await mountSchedule({ tasks })
+      const startDate = () =>
+        wrapper
+          .findComponent({ name: 'Schedule' })
+          .props('startDate')
+          .format('YYYY-MM-DD')
+      expect(startDate()).toBe('2026-05-03')
+
+      tasks[0].start_date = '2026-08-20'
+      tasks[0].due_date = '2026-08-22'
+      await flushPromises()
+
+      expect(startDate()).toBe('2026-05-03')
+
+      await wrapper
+        .findComponent(ComboboxTaskType)
+        .vm.$emit('update:modelValue', 'type-1')
+      await flushPromises()
+
+      expect(startDate()).toBe('2026-05-10')
+      wrapper.unmount()
+    })
+
+    const twoPlannedTasks = () =>
+      reactive([
+        { ...plannedTask },
+        {
+          ...plannedTask,
+          id: 'task-2',
+          full_entity_name: 'SH02',
+          start_date: '2026-08-10',
+          due_date: '2026-08-12'
+        }
+      ])
+    const scheduleStart = wrapper =>
+      wrapper
+        .findComponent({ name: 'Schedule' })
+        .props('startDate')
+        .format('YYYY-MM-DD')
+    const scheduleEnd = wrapper =>
+      wrapper
+        .findComponent({ name: 'Schedule' })
+        .props('endDate')
+        .format('YYYY-MM-DD')
+
+    it('keeps the start of the schedule when the first bar moves earlier within it', async () => {
+      const tasks = twoPlannedTasks()
+      const wrapper = await mountSchedule({ tasks })
+
+      tasks[0].start_date = '2026-07-20'
+      tasks[0].due_date = '2026-07-22'
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-05-03')
+      wrapper.unmount()
+    })
+
+    it('computes the start of the schedule again for another search', async () => {
+      const tasks = twoPlannedTasks()
+      const search = reactive({ text: '' })
+      const wrapper = await mountPage({
+        actions: { updateTask: vi.fn(() => Promise.resolve()) },
+        getters: {
+          currentProduction: () => null,
+          dateFormat: () => 'YYYY-MM-DD',
+          departmentMap: () => new Map(),
+          displayedPersonDoneTasks: () => [],
+          isCurrentUserManager: () => true,
+          isDarkTheme: () => false,
+          milestonesByDate: () => ({}),
+          personTasksSearchText: () => search.text,
+          productionMap: () =>
+            new Map([
+              ['production-1', { id: 'production-1', name: 'Production' }]
+            ]),
+          taskTypeMap: () =>
+            new Map([['type-1', { ...modeling, color: '#4a90e2' }]])
+        },
+        query: { section: 'schedule' },
+        stubs: { Schedule: false, ScheduleEntityRow: false },
+        tasks
+      })
+      tasks[0].start_date = '2026-08-20'
+      tasks[0].due_date = '2026-08-22'
+      await flushPromises()
+      expect(scheduleStart(wrapper)).toBe('2026-05-03')
+
+      search.text = 'SH'
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-05-10')
+      wrapper.unmount()
+    })
+
+    // A reload, after a task assignment for instance, starts it over.
+    it('computes the start of the schedule again after a reload', async () => {
+      const tasks = twoPlannedTasks()
+      const wrapper = await mountSchedule({ tasks })
+      const socket =
+        wrapper.vm.$.appContext.config.globalProperties.$socket
+      const onAssign = socket.on.mock.calls.find(
+        ([event]) => event === 'task:assign'
+      )[1]
+      tasks[0].start_date = '2026-08-20'
+      tasks[0].due_date = '2026-08-22'
+      await flushPromises()
+      expect(scheduleStart(wrapper)).toBe('2026-05-03')
+
+      onAssign({ person_id: person.id })
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-05-10')
+      wrapper.unmount()
+    })
+
+    it('grows the range of the schedule when a bar leaves it', async () => {
+      const tasks = twoPlannedTasks()
+      const wrapper = await mountSchedule({ tasks })
+
+      tasks[0].start_date = '2026-12-01'
+      tasks[0].due_date = '2026-12-03'
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-05-03')
+      expect(scheduleEnd(wrapper)).toBe('2027-03-03')
+      wrapper.unmount()
+    })
+
+    it('keeps the start of the schedule when a bar leaves its end', async () => {
+      const tasks = twoPlannedTasks()
+      const wrapper = await mountSchedule({ tasks })
+
+      tasks[0].start_date = '2026-06-01'
+      tasks[0].due_date = '2026-06-03'
+      await flushPromises()
+      tasks[1].due_date = '2026-12-01'
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-05-03')
+      expect(scheduleEnd(wrapper)).toBe('2027-03-01')
+      wrapper.unmount()
+    })
+
+    // The end never shrinks: a shorter range would clip the scroll of a
+    // timeline shown at its end.
+    it('grows the start of the schedule when a bar leaves it', async () => {
+      const tasks = twoPlannedTasks()
+      const wrapper = await mountSchedule({ tasks })
+
+      tasks[1].start_date = '2026-08-06'
+      tasks[1].due_date = '2026-08-08'
+      await flushPromises()
+      tasks[0].start_date = '2026-04-01'
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-01-01')
+      expect(scheduleEnd(wrapper)).toBe('2026-11-12')
+      wrapper.unmount()
+    })
+
+    // The widget keeps a dragged bar within the range: the end has to follow
+    // the drops for the next drag to go further.
+    it('grows the end of the schedule with a bar dropped later within it', async () => {
+      const tasks = twoPlannedTasks()
+      const wrapper = await mountSchedule({ tasks })
+
+      tasks[1].start_date = '2026-10-20'
+      tasks[1].due_date = '2026-10-22'
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-05-03')
+      expect(scheduleEnd(wrapper)).toBe('2027-01-22')
+      wrapper.unmount()
+    })
+
+    it('computes the start of the schedule again for another production', async () => {
+      const tasks = twoPlannedTasks()
+      const wrapper = await mountSchedule({ tasks })
+      tasks[0].start_date = '2026-08-20'
+      tasks[0].due_date = '2026-08-22'
+      await flushPromises()
+      expect(scheduleStart(wrapper)).toBe('2026-05-03')
+
+      await wrapper
+        .findComponent(ComboboxProduction)
+        .vm.$emit('update:modelValue', 'production-1')
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-05-10')
+      wrapper.unmount()
+    })
+
+    it('computes the start of the schedule again for another due date filter', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      onTestFinished(() => vi.useRealTimers())
+      vi.setSystemTime(new Date(2026, 7, 11))
+      const wrapper = await mountSchedule({ tasks: twoPlannedTasks() })
+      expect(scheduleStart(wrapper)).toBe('2026-05-03')
+
+      await combo(wrapper, 'tasks.fields.due_date').vm.$emit(
+        'update:modelValue',
+        'due_this_week'
+      )
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-05-10')
+      wrapper.unmount()
+    })
+
+    // Before, the schedule showed the months around today.
+    it('computes the range of the schedule again once a task has dates', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      onTestFinished(() => vi.useRealTimers())
+      vi.setSystemTime(new Date(2026, 11, 15))
+      const tasks = reactive([
+        { ...plannedTask, start_date: null, due_date: null }
+      ])
+      const wrapper = await mountSchedule({ tasks })
+
+      tasks[0].start_date = '2026-08-03'
+      tasks[0].due_date = '2026-08-05'
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-05-03')
+      expect(scheduleEnd(wrapper)).toBe('2026-11-05')
+      wrapper.unmount()
+    })
 
     // zoom level 1 is 20px a day: a 60px drag is 3 days
     it('moves the dragged bar along with the mouse', async () => {
