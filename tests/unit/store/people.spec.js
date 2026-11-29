@@ -777,6 +777,55 @@ describe('People store loadPersonTasks action', () => {
     })
   })
 
+  // A failed read reaches the page: an empty list read like an absence of
+  // tasks or of time spent.
+  test('keeps the tasks and returns the error of the time spents', async () => {
+    const failure = new Error('500')
+    peopleApi.getPersonTasks.mockResolvedValueOnce([{ id: 'task-1' }])
+    peopleApi.getTimeSpents.mockRejectedValueOnce(failure)
+    const commit = vi.fn()
+
+    const result = await store.actions.loadPersonTasks(
+      { commit, rootGetters },
+      { personId: 'person-1', date: '2026-11-02', withTimeSpents: true }
+    )
+
+    expect(result).toEqual({ timeSpentsError: failure })
+    expect(commit).toHaveBeenCalledWith('LOAD_PERSON_TASKS_END', {
+      personId: 'person-1',
+      tasks: [{ id: 'task-1' }],
+      userFilters: {},
+      taskTypeMap: new Map()
+    })
+    expect(commit).not.toHaveBeenCalledWith(
+      'PERSON_LOAD_TIME_SPENTS_END',
+      expect.anything()
+    )
+  })
+
+  test('keeps the time spents and rejects when the tasks fail', async () => {
+    const timeSpent = { id: 'time-1', task_id: 'task-1', duration: 60 }
+    peopleApi.getPersonTasks.mockRejectedValueOnce(new Error('500'))
+    peopleApi.getTimeSpents.mockResolvedValueOnce([timeSpent])
+    const commit = vi.fn()
+
+    await expect(
+      store.actions.loadPersonTasks(
+        { commit, rootGetters },
+        { personId: 'person-1', date: '2026-11-02', withTimeSpents: true }
+      )
+    ).rejects.toThrow('500')
+
+    expect(commit).toHaveBeenCalledWith('PERSON_LOAD_TIME_SPENTS_END', {
+      personId: 'person-1',
+      date: '2026-11-02',
+      timeSpents: [timeSpent]
+    })
+    expect(
+      commit.mock.calls.filter(([type]) => type === 'LOAD_PERSON_TASKS_END')
+    ).toHaveLength(1)
+  })
+
   test('leaves the time spents out when not asked', async () => {
     const commit = vi.fn()
 
@@ -1038,6 +1087,16 @@ describe('People store tasks of a person left since', () => {
     ).toEqual([['LOAD_PERSON_DONE_TASKS_END', []]])
   })
 
+  test('rejects when the done tasks fail', async () => {
+    peopleApi.getPersonDoneTasks.mockRejectedValueOnce(new Error('500'))
+    const commit = vi.fn()
+
+    await expect(
+      store.actions.loadPersonDoneTasks({ commit }, 'person-1')
+    ).rejects.toThrow('500')
+
+    expect(commit).not.toHaveBeenCalled()
+  })
 })
 
 describe('People store setTimeSpent action', () => {

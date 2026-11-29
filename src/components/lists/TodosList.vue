@@ -274,7 +274,7 @@
     <div
       class="has-text-centered empty-list"
       :class="{ 'empty-state': !withIllustration }"
-      v-if="tasks.length === 0 && !isLoading"
+      v-if="tasks.length === 0 && !isLoading && !isError"
     >
       <p v-if="withIllustration">
         <img src="../../assets/illustrations/empty_todo.png" alt="" />

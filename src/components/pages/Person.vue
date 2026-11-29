@@ -144,7 +144,7 @@
           <div class="todos-panel board-panel" v-else-if="isActiveTab('board')">
             <kanban-board
               :is-loading="isTasksLoading"
-              :is-error="isTasksLoadingError"
+              :is-error="isAllTasksLoadingError"
               :production="selectedProduction"
               :statuses="boardStatuses"
               :tasks="sortedAllTasks"
@@ -154,6 +154,7 @@
 
           <div class="calendar-panel" v-else-if="isActiveTab('calendar')">
             <user-calendar
+              :is-error="isAllTasksLoadingError"
               :is-loading="isTasksLoading"
               :days-off="daysOff"
               :tasks="sortedAllTasks"
@@ -196,7 +197,7 @@
             :tasks="loggablePersonTasks"
             :done-tasks="loggableDoneTasks"
             :is-loading="isTasksLoading || isTimeSpentsLoading"
-            :is-error="isTasksLoadingError || isTimeSpentsLoadingError"
+            :is-error="isAllTasksLoadingError || isTimeSpentsLoadingError"
             :days-off="daysOff"
             v-model:day-off-error="dayOffError"
             :time-spent-map="personTimeSpentMap"
@@ -213,6 +214,11 @@
             class="todos-panel schedule-panel"
             v-else-if="isActiveTab('schedule')"
           >
+            <error-text
+              class="has-text-centered"
+              :text="$t('main.loading_error')"
+              v-if="isAllTasksLoadingError"
+            />
             <error-text
               class="has-text-centered"
               :text="scheduleSaveErrorText"
@@ -235,7 +241,7 @@
             <div v-else-if="isTasksLoading">
               <spinner />
             </div>
-            <div class="has-text-centered" v-else>
+            <div class="has-text-centered" v-else-if="!isAllTasksLoadingError">
               {{ $t('main.empty_schedule') }}
             </div>
           </div>
@@ -485,6 +491,10 @@ const sortedAllTasks = computed(() =>
   )
 )
 
+const isAllTasksLoadingError = computed(
+  () => isTasksLoadingError.value || isDoneTasksLoadingError.value
+)
+
 const loggablePersonTasks = computed(() => sortedTasks.value.filter(isLoggable))
 
 const loggableDoneTasks = computed(() =>
@@ -682,7 +692,9 @@ const onPhoneChange = event => {
   updateActiveTab()
 }
 
-// the stored filters are shared by every person page
+// The stored filters are shared by every person page. When the done tasks
+// fail, the to-do tasks alone decide: a type kept for the done tasks would
+// empty the to-do list.
 const dropUnknownTaskType = () => {
   const areTasksLoaded =
     person.value &&
@@ -808,6 +820,11 @@ const redrawBar = bar => {
   scheduleWidgetRef.value?.refreshManDays(bar.parentElement)
 }
 
+// A failed request is logged; a bug stays unhandled for Sentry, without
+// stopping the load of the page.
+const reportLoadFailure = error =>
+  Promise.reject(error).catch(logRequestFailure)
+
 // Ends on false for a load left since.
 const loadPerson = async personId => {
   const load = ++personLoad
@@ -824,14 +841,26 @@ const loadPerson = async personId => {
   isTasksLoading.value = true
   isDoneTasksLoading.value = true
   isTasksLoadingError.value = false
+  isDoneTasksLoadingError.value = false
 
+  const date = selectedDate.value
+  const key = `${personId}/${date}`
+  if (failedTimeSpentKey.value === key) {
+    failedTimeSpentKey.value = null
+  }
   try {
-    await store.dispatch('loadPersonTasks', {
+    const { timeSpentsError } = await store.dispatch('loadPersonTasks', {
       personId,
-      date: selectedDate.value,
+      date,
       withTimeSpents: canSeeTimelog.value
     })
+    if (timeSpentsError) {
+      reportLoadFailure(timeSpentsError)
+    }
     if (isLoadLeft()) return false
+    if (timeSpentsError && shownTimeSpentKey.value === key) {
+      failedTimeSpentKey.value = key
+    }
     setTimeout(() => {
       nextTick(() => {
         taskListRef.value?.setScrollPosition(
@@ -842,19 +871,29 @@ const loadPerson = async personId => {
     }, 0)
 
     isTasksLoading.value = false
-    try {
-      await store.dispatch('loadPersonDoneTasks', personId)
-      if (isLoadLeft()) return false
-      isDoneTasksLoading.value = false
-    } catch (error) {
-      if (isLoadLeft()) return false
+  } catch (error) {
+    const isLeft = isLoadLeft()
+    if (!isLeft) {
+      isTasksLoading.value = false
+      isTasksLoadingError.value = true
+    }
+    reportLoadFailure(error)
+    if (isLeft) return false
+  }
+
+  // The done tasks have their own list: they load when the tasks fail too.
+  try {
+    await store.dispatch('loadPersonDoneTasks', personId)
+    if (isLoadLeft()) return false
+    isDoneTasksLoading.value = false
+  } catch (error) {
+    const isLeft = isLoadLeft()
+    if (!isLeft) {
       isDoneTasksLoadingError.value = true
       isDoneTasksLoading.value = false
     }
-  } catch (error) {
-    if (isLoadLeft()) return false
-    isTasksLoading.value = false
-    isTasksLoadingError.value = true
+    reportLoadFailure(error)
+    if (isLeft) return false
   }
 
   loadDaysOff()

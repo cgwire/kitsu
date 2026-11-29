@@ -142,6 +142,22 @@ describe('UserCalendar', () => {
     wrapper.unmount()
   })
 
+  it('shows the error of a failed load under its toolbar', async () => {
+    const wrapper = await mountCalendar(todoStatus, {
+      props: { isError: true }
+    })
+    expect(wrapper.find('.calendar-toolbar + .error').text()).toBe(
+      'main.loading_error'
+    )
+    wrapper.unmount()
+  })
+
+  it('shows no error by default', async () => {
+    const wrapper = await mountCalendar(todoStatus)
+    expect(wrapper.find('.error').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   describe('toolbar', () => {
     const title = wrapper => wrapper.find('.calendar-title').text()
     const button = (wrapper, name) =>

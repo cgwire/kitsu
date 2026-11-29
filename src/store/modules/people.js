@@ -512,36 +512,40 @@ const actions = {
     const tasksToken = {}
     tasksRead = tasksToken
     doneTasksRead = tasksToken
-    const [tasks, timeSpents] = await Promise.all([
-      peopleApi.getPersonTasks(personId).catch(() => []),
-      withTimeSpents
-        ? peopleApi.getTimeSpents(personId, date).catch(() => [])
-        : []
+    const [tasks, timeSpents] = await Promise.allSettled([
+      peopleApi.getPersonTasks(personId),
+      withTimeSpents ? peopleApi.getTimeSpents(personId, date) : []
     ])
-    if (timeSpentsRead === read) {
-      commit(PERSON_LOAD_TIME_SPENTS_END, { personId, date, timeSpents })
+    // A failed read reaches the page, which says so: an empty list would
+    // read as a person with no task or no time spent.
+    if (timeSpentsRead === read && timeSpents.status === 'fulfilled') {
+      commit(PERSON_LOAD_TIME_SPENTS_END, {
+        personId,
+        date,
+        timeSpents: timeSpents.value || []
+      })
     }
+    if (tasks.status === 'rejected') throw tasks.reason
     if (tasksRead === tasksToken) {
       commit(LOAD_PERSON_TASKS_END, {
         personId,
-        tasks,
+        tasks: tasks.value,
         userFilters,
         taskTypeMap
       })
+    }
+    return {
+      timeSpentsError:
+        timeSpents.status === 'rejected' ? timeSpents.reason : null
     }
   },
 
   async loadPersonDoneTasks({ commit }, personId) {
     const doneTasksToken = {}
     doneTasksRead = doneTasksToken
-    const doneTasks = await peopleApi
-      .getPersonDoneTasks(personId)
-      .catch(err => {
-        console.error('Error loading done tasks:', err)
-        return []
-      })
+    const doneTasks = (await peopleApi.getPersonDoneTasks(personId)) || []
     if (doneTasksRead === doneTasksToken) {
-      commit(LOAD_PERSON_DONE_TASKS_END, doneTasks || [])
+      commit(LOAD_PERSON_DONE_TASKS_END, doneTasks)
     }
     return doneTasks
   },
