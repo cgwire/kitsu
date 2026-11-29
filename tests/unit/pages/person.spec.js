@@ -2341,6 +2341,32 @@ describe('Person page', () => {
       wrapper.unmount()
     })
 
+    // The page listens to the assignments from its mount, before it knows
+    // its person, which may not exist.
+    it('ignores a task assignment before it knows its person', async () => {
+      const loadPersonTasks = vi.fn()
+      const wrapper = await mountPage({
+        actions: { loadPersonTasks },
+        getters: { personMap: () => new Map() },
+        onRouter: router =>
+          router.addRoute({
+            path: '/not-found',
+            name: 'not-found',
+            component: { template: '<div />' }
+          })
+      })
+      await flushPromises()
+      const socket =
+        wrapper.vm.$.appContext.config.globalProperties.$socket
+      const onAssign = socket.on.mock.calls.find(
+        ([event]) => event === 'task:assign'
+      )[1]
+
+      expect(() => onAssign({ person_id: person.id })).not.toThrow()
+      expect(loadPersonTasks).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
     // The stored task type is shared by every person page: the tasks of a
     // person left since, or none during a switch, say nothing of it.
     it('keeps the stored task type through a load left since', async () => {

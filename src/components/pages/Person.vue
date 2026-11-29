@@ -1094,8 +1094,9 @@ const onUnsetDayOff = async dayOff => {
   await loadDaysOff()
 }
 
+// Listened to from the mount, before the page knows its person.
 const onAssignation = eventData => {
-  if (person.value.id === eventData.person_id) {
+  if (person.value?.id === eventData.person_id) {
     loadPerson(person.value.id).then(isShown => {
       if (isShown) dropUnknownTaskType()
     })
