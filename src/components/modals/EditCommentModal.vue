@@ -19,6 +19,7 @@
             :production-id="taskProductionId"
             :task-status-list="taskStatuses"
             v-model="form.task_status_id"
+            v-if="!commentToEdit?.is_draft"
           />
 
           <div class="field">

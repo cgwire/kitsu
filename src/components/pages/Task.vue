@@ -408,6 +408,7 @@
                   @edit-comment="onEditComment"
                   @delete-comment="onDeleteComment"
                   @toggle-for-client="onToggleForClient"
+                  @toggle-draft="onToggleDraft"
                   @checklist-updated="saveComment"
                   @time-code-clicked="timeCodeClicked"
                   v-for="(comment, index) in taskComments"
@@ -1402,7 +1403,8 @@ const postComment = (
   taskStatusId,
   revision = undefined,
   link = undefined,
-  forClient = false
+  forClient = false,
+  isDraft = false
 ) => {
   const taskId = task.value.id
   const params = {
@@ -1414,7 +1416,8 @@ const postComment = (
     forms: previewForms.value,
     links: link ? [link] : null,
     revision,
-    forClient
+    forClient,
+    isDraft
   }
   const action =
     previewForms.value.length > 0 ? 'commentTaskWithPreview' : 'commentTask'
@@ -1562,6 +1565,8 @@ const onPinComment = comment => runCommentAction('pinComment', comment)
 
 const onToggleForClient = comment =>
   runCommentAction('toggleCommentForClient', comment)
+
+const onToggleDraft = comment => runCommentAction('toggleCommentDraft', comment)
 
 // A save can fail after its window closed: each opening starts clean.
 const onEditComment = comment => {

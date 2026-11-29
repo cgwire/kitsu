@@ -180,6 +180,10 @@
       "save": "Kommentar speichern",
       "title": "Kommentare",
       "toggle_for_client": "Sichtbarkeit für Kunden",
+      "draft_off": "Text für das Team sichtbar. Klicken, um den Text unveröffentlicht zu halten",
+      "draft_on": "Text unveröffentlicht, nur für das Management sichtbar. Klicken, um den Text für das Team sichtbar zu machen",
+      "unpublished_badge": "Unveröffentlicht",
+      "publish_comment": "Veröffentlichen",
       "player": {
         "audio_unavailable": "Audio nicht verfügbar",
         "image_unavailable": "Bild nicht verfügbar",

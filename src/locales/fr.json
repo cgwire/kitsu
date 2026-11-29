@@ -180,6 +180,10 @@
       "save": "Enregistrer le commentaire",
       "title": "Commentaires",
       "toggle_for_client": "Visibilité client",
+      "draft_off": "Texte visible par l'équipe. Cliquez pour garder le texte non publié",
+      "draft_on": "Texte non publié, visible par la direction seulement. Cliquez pour rendre le texte visible à l'équipe",
+      "unpublished_badge": "Non publié",
+      "publish_comment": "Publier",
       "player": {
         "play": "Lecture",
         "pause": "Pause",

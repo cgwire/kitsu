@@ -180,6 +180,10 @@
       "save": "Opmerking opslaan",
       "title": "Opmerkingen",
       "toggle_for_client": "Zichtbaarheid voor klant",
+      "draft_off": "Tekst zichtbaar voor het team. Klik om de tekst ongepubliceerd te houden",
+      "draft_on": "Tekst ongepubliceerd, alleen zichtbaar voor het management. Klik om de tekst zichtbaar te maken voor het team",
+      "unpublished_badge": "Ongepubliceerd",
+      "publish_comment": "Publiceren",
       "player": {
         "audio_unavailable": "Audio niet beschikbaar",
         "image_unavailable": "Afbeelding niet beschikbaar",
