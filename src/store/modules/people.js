@@ -144,6 +144,10 @@ const timeSpentWrites = new Map()
 // day to the next faster than Zou answers, and the answer for a day left since
 // must not replace the time spents shown.
 let timeSpentsRead = null
+// The tasks and done tasks read last, one token per read: the answer of a
+// read left since, for another person or the same one, is dropped.
+let tasksRead = null
+let doneTasksRead = null
 
 const initialState = {
   organisation: {
@@ -505,6 +509,9 @@ const actions = {
 
     const read = `${personId}/${date}`
     timeSpentsRead = read
+    const tasksToken = {}
+    tasksRead = tasksToken
+    doneTasksRead = tasksToken
     const [tasks, timeSpents] = await Promise.all([
       peopleApi.getPersonTasks(personId).catch(() => []),
       withTimeSpents
@@ -514,22 +521,28 @@ const actions = {
     if (timeSpentsRead === read) {
       commit(PERSON_LOAD_TIME_SPENTS_END, { personId, date, timeSpents })
     }
-    commit(LOAD_PERSON_TASKS_END, {
-      personId,
-      tasks,
-      userFilters,
-      taskTypeMap
-    })
+    if (tasksRead === tasksToken) {
+      commit(LOAD_PERSON_TASKS_END, {
+        personId,
+        tasks,
+        userFilters,
+        taskTypeMap
+      })
+    }
   },
 
   async loadPersonDoneTasks({ commit }, personId) {
+    const doneTasksToken = {}
+    doneTasksRead = doneTasksToken
     const doneTasks = await peopleApi
       .getPersonDoneTasks(personId)
       .catch(err => {
         console.error('Error loading done tasks:', err)
         return []
       })
-    commit(LOAD_PERSON_DONE_TASKS_END, doneTasks || [])
+    if (doneTasksRead === doneTasksToken) {
+      commit(LOAD_PERSON_DONE_TASKS_END, doneTasks || [])
+    }
     return doneTasks
   },
 

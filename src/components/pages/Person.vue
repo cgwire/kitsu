@@ -366,6 +366,11 @@ const productionId = ref(undefined)
 const selectedDate = ref(moment().format('YYYY-MM-DD'))
 const zoomLevel = ref(1)
 
+// The end of a load left since, for another person, an earlier load of the
+// same one, or a page left, says nothing of the person shown.
+let personLoad = 0
+let isPageLeft = false
+
 const searchFieldRef = useTemplateRef('person-tasks-search-field')
 const searchQueryListRef = useTemplateRef('person-search-query-list')
 const taskListRef = useTemplateRef('task-list')
@@ -803,15 +808,18 @@ const redrawBar = bar => {
   scheduleWidgetRef.value?.refreshManDays(bar.parentElement)
 }
 
+// Ends on false for a load left since.
 const loadPerson = async personId => {
+  const load = ++personLoad
+  const isLoadLeft = () => isPageLeft || load !== personLoad
   person.value = personMap.value.get(personId)
 
   if (!person.value) {
     router.push({ name: 'not-found' })
-    return
+    return false
   }
 
-  if (person.value.is_bot || !isCurrentUserAllowed.value) return
+  if (person.value.is_bot || !isCurrentUserAllowed.value) return true
 
   isTasksLoading.value = true
   isDoneTasksLoading.value = true
@@ -819,10 +827,11 @@ const loadPerson = async personId => {
 
   try {
     await store.dispatch('loadPersonTasks', {
-      personId: person.value.id,
+      personId,
       date: selectedDate.value,
       withTimeSpents: canSeeTimelog.value
     })
+    if (isLoadLeft()) return false
     setTimeout(() => {
       nextTick(() => {
         taskListRef.value?.setScrollPosition(
@@ -834,18 +843,22 @@ const loadPerson = async personId => {
 
     isTasksLoading.value = false
     try {
-      await store.dispatch('loadPersonDoneTasks', person.value.id)
+      await store.dispatch('loadPersonDoneTasks', personId)
+      if (isLoadLeft()) return false
       isDoneTasksLoading.value = false
     } catch (error) {
+      if (isLoadLeft()) return false
       isDoneTasksLoadingError.value = true
       isDoneTasksLoading.value = false
     }
   } catch (error) {
+    if (isLoadLeft()) return false
     isTasksLoading.value = false
     isTasksLoadingError.value = true
   }
 
   loadDaysOff()
+  return true
 }
 
 const loadDaysOff = async () => {
@@ -1044,7 +1057,9 @@ const onUnsetDayOff = async dayOff => {
 
 const onAssignation = eventData => {
   if (person.value.id === eventData.person_id) {
-    loadPerson(person.value.id)
+    loadPerson(person.value.id).then(isShown => {
+      if (isShown) dropUnknownTaskType()
+    })
   }
 }
 
@@ -1055,7 +1070,9 @@ watch(
   personId => {
     updateActiveTab()
     if (person.value && person.value.id !== personId) {
-      loadPerson(personId).then(dropUnknownTaskType)
+      loadPerson(personId).then(isShown => {
+        if (isShown) dropUnknownTaskType()
+      })
     }
   }
 )
@@ -1101,7 +1118,8 @@ onMounted(async () => {
 
   // a later navigation built on the old query would drop the restored tab
   await updateActiveTab()
-  await loadPerson(route.params.person_id)
+  const isShown = await loadPerson(route.params.person_id)
+  if (isPageLeft) return
   // the stored production only applies when the person works on it
   if (
     !productionId.value &&
@@ -1111,7 +1129,11 @@ onMounted(async () => {
   ) {
     productionId.value = storedFilters.productionId
   }
-  dropUnknownTaskType()
+  // A later load that answered first checked the task type before the
+  // stored production came back: check it again.
+  if (isShown || !(isTasksLoading.value || isDoneTasksLoading.value)) {
+    dropUnknownTaskType()
+  }
   setSearchFromUrl()
   onSearchChange()
 
@@ -1121,6 +1143,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  isPageLeft = true
   phoneQuery?.removeEventListener?.('change', onPhoneChange)
   socket.off('task:assign', onAssignation)
   socket.off('task:unassign', onAssignation)

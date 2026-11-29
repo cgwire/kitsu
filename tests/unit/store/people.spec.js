@@ -17,6 +17,7 @@ vi.mock('@/store/api/people', () => ({
     getDayTable: vi.fn(),
     getMonthTable: vi.fn(),
     getPersonQuotaShots: vi.fn(),
+    getPersonDoneTasks: vi.fn(),
     getPersonTasks: vi.fn(),
     getTimeSpents: vi.fn(),
     getWeekTable: vi.fn(),
@@ -793,16 +794,17 @@ describe('People store loadPersonTasks action', () => {
   })
 })
 
+const deferred = () => {
+  const handlers = {}
+  const promise = new Promise(resolve => {
+    handlers.resolve = resolve
+  })
+  return { promise, ...handlers }
+}
+
 // The timesheet steps from a day to the next faster than Zou answers
 describe('People store time spents of a day left since', () => {
   const rootGetters = { taskTypeMap: new Map(), userFilters: {} }
-  const deferred = () => {
-    const handlers = {}
-    const promise = new Promise(resolve => {
-      handlers.resolve = resolve
-    })
-    return { promise, ...handlers }
-  }
   const firstTime = { task_id: 'task-1', duration: 60 }
   const secondTime = { task_id: 'task-2', duration: 120 }
   const timeSpentCommits = commit =>
@@ -916,6 +918,126 @@ describe('People store time spents of a day left since', () => {
       ]
     ])
   })
+})
+
+// The person page switches to another person faster than Zou answers
+describe('People store tasks of a person left since', () => {
+  const rootGetters = { taskTypeMap: new Map(), userFilters: {} }
+
+  beforeEach(() => {
+    peopleApi.getPersonTasks.mockReset()
+    peopleApi.getPersonDoneTasks.mockReset()
+  })
+
+  test('keeps the tasks of the person asked last', async () => {
+    const firstPerson = deferred()
+    peopleApi.getPersonTasks
+      .mockReturnValueOnce(firstPerson.promise)
+      .mockResolvedValueOnce([{ id: 'task-2' }])
+    const commit = vi.fn()
+
+    const firstLoad = store.actions.loadPersonTasks(
+      { commit, rootGetters },
+      { personId: 'person-1', date: '2026-11-02', withTimeSpents: false }
+    )
+    await store.actions.loadPersonTasks(
+      { commit, rootGetters },
+      { personId: 'person-2', date: '2026-11-02', withTimeSpents: false }
+    )
+    firstPerson.resolve([{ id: 'task-1' }])
+    await firstLoad
+
+    expect(
+      commit.mock.calls
+        .filter(([type]) => type === 'LOAD_PERSON_TASKS_END')
+        .map(([, { personId, tasks }]) => [personId, tasks])
+    ).toEqual([
+      ['person-1', []],
+      ['person-2', []],
+      ['person-2', [{ id: 'task-2' }]]
+    ])
+  })
+
+  test('keeps the done tasks of the person asked last', async () => {
+    const firstPerson = deferred()
+    peopleApi.getPersonDoneTasks
+      .mockReturnValueOnce(firstPerson.promise)
+      .mockResolvedValueOnce([{ id: 'done-2' }])
+    const commit = vi.fn()
+
+    const firstLoad = store.actions.loadPersonDoneTasks({ commit }, 'person-1')
+    await store.actions.loadPersonDoneTasks({ commit }, 'person-2')
+    firstPerson.resolve([{ id: 'done-1' }])
+    await firstLoad
+
+    expect(commit.mock.calls).toEqual([
+      ['LOAD_PERSON_DONE_TASKS_END', [{ id: 'done-2' }]]
+    ])
+  })
+
+  // A reload of the person shown, after a task assignment for instance
+  test('keeps the tasks of the later read of the same person', async () => {
+    const firstRead = deferred()
+    peopleApi.getPersonTasks
+      .mockReturnValueOnce(firstRead.promise)
+      .mockResolvedValueOnce([{ id: 'task-new' }])
+    const commit = vi.fn()
+    const load = () =>
+      store.actions.loadPersonTasks(
+        { commit, rootGetters },
+        { personId: 'person-1', date: '2026-11-02', withTimeSpents: false }
+      )
+
+    const firstLoad = load()
+    await load()
+    firstRead.resolve([{ id: 'task-old' }])
+    await firstLoad
+
+    expect(
+      commit.mock.calls
+        .filter(([type]) => type === 'LOAD_PERSON_TASKS_END')
+        .at(-1)[1].tasks
+    ).toEqual([{ id: 'task-new' }])
+  })
+
+  test('keeps the done tasks of the later read of the same person', async () => {
+    const firstRead = deferred()
+    peopleApi.getPersonDoneTasks
+      .mockReturnValueOnce(firstRead.promise)
+      .mockResolvedValueOnce([{ id: 'done-new' }])
+    const commit = vi.fn()
+
+    const firstLoad = store.actions.loadPersonDoneTasks({ commit }, 'person-1')
+    await store.actions.loadPersonDoneTasks({ commit }, 'person-1')
+    firstRead.resolve([{ id: 'done-old' }])
+    await firstLoad
+
+    expect(commit.mock.calls).toEqual([
+      ['LOAD_PERSON_DONE_TASKS_END', [{ id: 'done-new' }]]
+    ])
+  })
+
+  test('keeps the done tasks of the person whose tasks load next', async () => {
+    const firstPerson = deferred()
+    peopleApi.getPersonDoneTasks.mockReturnValueOnce(firstPerson.promise)
+    peopleApi.getPersonTasks.mockResolvedValue([])
+    const commit = vi.fn()
+
+    const firstLoad = store.actions.loadPersonDoneTasks({ commit }, 'person-1')
+    await store.actions.loadPersonTasks(
+      { commit, rootGetters },
+      { personId: 'person-2', date: '2026-11-02', withTimeSpents: false }
+    )
+    firstPerson.resolve([{ id: 'done-1' }])
+    await firstLoad
+
+    expect(
+      commit.mock.calls.filter(
+        ([type]) => type === 'LOAD_PERSON_DONE_TASKS_END'
+      )
+    ).toEqual([['LOAD_PERSON_DONE_TASKS_END', []]])
+  })
+
 })
 
 describe('People store setTimeSpent action', () => {

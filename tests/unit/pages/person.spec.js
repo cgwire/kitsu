@@ -1512,6 +1512,385 @@ describe('Person page', () => {
     })
   })
 
+  // The end of a read left since leaves the person shown alone.
+  describe('task reads', () => {
+    const requestFailure = () => {
+      const failure = new Error('500')
+      markRequestFailure(failure)
+      return failure
+    }
+    const otherPerson = { id: 'person-2', name: 'John Roe', is_bot: false }
+    const twoPeople = {
+      personMap: () =>
+        new Map([person, otherPerson].map(people => [people.id, people]))
+    }
+    const taskList = wrapper => wrapper.findComponent(TodosListStub)
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('keeps loading the person shown when the load of the one left ends', async () => {
+      const loads = {}
+      const loadPersonTasks = vi.fn(
+        (_, { personId }) =>
+          new Promise(resolve => {
+            loads[personId] = resolve
+          })
+      )
+      const wrapper = await mountPage({
+        actions: { loadPersonTasks },
+        getters: twoPeople
+      })
+
+      await wrapper.vm.$router.push({ path: `/people/${otherPerson.id}` })
+      await flushPromises()
+      loads[person.id]({ timeSpentsError: null })
+      await flushPromises()
+
+      expect(taskList(wrapper).attributes('is-loading')).toBe('true')
+
+      loads[otherPerson.id]({ timeSpentsError: null })
+      await flushPromises()
+
+      expect(taskList(wrapper).attributes('is-loading')).toBe('false')
+      wrapper.unmount()
+    })
+
+    it('keeps loading the done tasks of the person shown when those of the one left answer', async () => {
+      const doneLoads = {}
+      const loadPersonDoneTasks = vi.fn(
+        (_, personId) =>
+          new Promise(resolve => {
+            doneLoads[personId] = resolve
+          })
+      )
+      const wrapper = await mountPage({
+        actions: { loadPersonDoneTasks },
+        getters: twoPeople,
+        query: { section: 'done' }
+      })
+
+      await wrapper.vm.$router.push({
+        path: `/people/${otherPerson.id}`,
+        query: { section: 'done' }
+      })
+      await flushPromises()
+      doneLoads[person.id]([])
+      await flushPromises()
+
+      expect(taskList(wrapper).attributes('is-loading')).toBe('true')
+
+      doneLoads[otherPerson.id]([])
+      await flushPromises()
+
+      expect(taskList(wrapper).attributes('is-loading')).toBe('false')
+      wrapper.unmount()
+    })
+
+    it('ignores the failure of the load of a person left since', async () => {
+      const loads = {}
+      const loadPersonTasks = vi.fn(
+        (_, { personId }) =>
+          new Promise((resolve, reject) => {
+            loads[personId] = { resolve, reject }
+          })
+      )
+      const wrapper = await mountPage({
+        actions: { loadPersonTasks },
+        getters: twoPeople
+      })
+
+      await wrapper.vm.$router.push({ path: `/people/${otherPerson.id}` })
+      await flushPromises()
+      loads[otherPerson.id].resolve()
+      await flushPromises()
+      loads[person.id].reject(new Error('500'))
+      await flushPromises()
+
+      expect(taskList(wrapper).attributes('is-error')).toBe('false')
+      wrapper.unmount()
+    })
+
+    // Back on a person before the first load of that person answers
+    it('leaves out the end of an earlier load of the person shown', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const loads = []
+      const loadPersonTasks = vi.fn(
+        () =>
+          new Promise((resolve, reject) => {
+            loads.push({ resolve, reject })
+          })
+      )
+      const wrapper = await mountPage({
+        actions: { loadPersonTasks },
+        getters: twoPeople
+      })
+
+      await wrapper.vm.$router.push({ path: `/people/${otherPerson.id}` })
+      await flushPromises()
+      await wrapper.vm.$router.push({ path: `/people/${person.id}` })
+      await flushPromises()
+      loads[2].resolve({ timeSpentsError: null })
+      await flushPromises()
+      loads[0].reject(requestFailure())
+      await flushPromises()
+
+      expect(taskList(wrapper).attributes('is-error')).toBe('false')
+      expect(taskList(wrapper).attributes('is-loading')).toBe('false')
+      wrapper.unmount()
+    })
+
+    it('leaves the load of a person left for a bot', async () => {
+      const bot = { id: 'bot-1', name: 'Bot', is_bot: true }
+      let answer = null
+      const loadAggregatedPersonDaysOff = vi.fn(() => [])
+      const wrapper = await mountPage({
+        actions: {
+          loadAggregatedPersonDaysOff,
+          loadPersonTasks: vi.fn(
+            () =>
+              new Promise(resolve => {
+                answer = resolve
+              })
+          )
+        },
+        getters: {
+          personMap: () => new Map([person, bot].map(one => [one.id, one]))
+        }
+      })
+
+      await wrapper.vm.$router.push({ path: `/people/${bot.id}` })
+      await flushPromises()
+      answer({ timeSpentsError: null })
+      await flushPromises()
+
+      expect(loadAggregatedPersonDaysOff).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
+    // A task assigned during the first load starts a load of its own, the
+    // one that checks the stored task type.
+    it('checks the stored task type after a reload during the first load', async () => {
+      localStorage.setItem(
+        'person:filters',
+        JSON.stringify({ taskTypeId: 'type-2' })
+      )
+      const answers = []
+      const wrapper = await mountPage({
+        actions: {
+          loadPersonTasks: vi.fn(
+            () =>
+              new Promise(resolve => {
+                answers.push(resolve)
+              })
+          )
+        },
+        getters: { taskTypeMap: () => taskTypeMap },
+        tasks: [{ id: 'task-1', task_type_id: 'type-1' }]
+      })
+      const socket =
+        wrapper.vm.$.appContext.config.globalProperties.$socket
+      const onAssign = socket.on.mock.calls.find(
+        ([event]) => event === 'task:assign'
+      )[1]
+
+      onAssign({ person_id: person.id })
+      await flushPromises()
+      answers[1]({ timeSpentsError: null })
+      answers[0]({ timeSpentsError: null })
+      await flushPromises()
+
+      expect(wrapper.findComponent(ComboboxTaskType).props('modelValue')).toBe(
+        ''
+      )
+      wrapper.unmount()
+    })
+
+    it('leaves the load of a page left since', async () => {
+      let answer = null
+      const loadPersonDoneTasks = vi.fn()
+      const wrapper = await mountPage({
+        actions: {
+          loadPersonDoneTasks,
+          loadPersonTasks: vi.fn(
+            () =>
+              new Promise(resolve => {
+                answer = resolve
+              })
+          )
+        }
+      })
+
+      wrapper.unmount()
+      answer({ timeSpentsError: null })
+      await flushPromises()
+
+      expect(loadPersonDoneTasks).not.toHaveBeenCalled()
+    })
+
+    it('makes no navigation for a page left during its first load', async () => {
+      let answer = null
+      let router = null
+      const wrapper = await mountPage({
+        actions: {
+          loadPersonTasks: vi.fn(
+            () =>
+              new Promise(resolve => {
+                answer = resolve
+              })
+          )
+        },
+        onRouter: created => {
+          router = created
+        }
+      })
+
+      wrapper.unmount()
+      const push = vi.spyOn(router, 'push')
+      const replace = vi.spyOn(router, 'replace')
+      answer({ timeSpentsError: null })
+      await flushPromises()
+
+      expect(push).not.toHaveBeenCalled()
+      expect(replace).not.toHaveBeenCalled()
+    })
+
+    // The page checks the task type against the tasks of the stored
+    // production, restored once the first load ends.
+    it('checks the stored task type in the stored production when a later load answers first', async () => {
+      const productions = ['prod-1', 'prod-2'].map(id => ({
+        id,
+        name: id,
+        team: [person.id, otherPerson.id]
+      }))
+      localStorage.setItem(
+        'person:filters',
+        JSON.stringify({ taskTypeId: 'type-2', productionId: 'prod-2' })
+      )
+      const loads = {}
+      const wrapper = await mountPage({
+        actions: {
+          loadPersonTasks: vi.fn(
+            (_, { personId }) =>
+              new Promise(resolve => {
+                loads[personId] = resolve
+              })
+          )
+        },
+        getters: {
+          ...twoPeople,
+          openProductions: () => productions,
+          productionMap: () =>
+            new Map(productions.map(production => [production.id, production])),
+          taskTypeMap: () => taskTypeMap
+        },
+        tasks: [{ id: 'task-2', task_type_id: 'type-2', project_id: 'prod-1' }]
+      })
+
+      await wrapper.vm.$router.push({ path: `/people/${otherPerson.id}` })
+      await flushPromises()
+      loads[otherPerson.id]({ timeSpentsError: null })
+      await flushPromises()
+      loads[person.id]({ timeSpentsError: null })
+      await flushPromises()
+
+      expect(wrapper.findComponent(ComboboxTaskType).props('modelValue')).toBe(
+        ''
+      )
+      wrapper.unmount()
+    })
+
+    it('waits for the done tasks before checking the stored task type', async () => {
+      localStorage.setItem(
+        'person:filters',
+        JSON.stringify({ taskTypeId: 'type-2' })
+      )
+      const shown = reactive({ doneTasks: [] })
+      const taskLoads = []
+      const doneTaskLoads = []
+      const wrapper = await mountPage({
+        actions: {
+          loadPersonDoneTasks: vi.fn(
+            () =>
+              new Promise(resolve => {
+                doneTaskLoads.push(resolve)
+              })
+          ),
+          loadPersonTasks: vi.fn(
+            () =>
+              new Promise(resolve => {
+                taskLoads.push(resolve)
+              })
+          )
+        },
+        getters: {
+          displayedPersonDoneTasks: () => shown.doneTasks,
+          taskTypeMap: () => taskTypeMap
+        },
+        tasks: [{ id: 'task-1', task_type_id: 'type-1' }]
+      })
+      const socket =
+        wrapper.vm.$.appContext.config.globalProperties.$socket
+      const onAssign = socket.on.mock.calls.find(
+        ([event]) => event === 'task:assign'
+      )[1]
+
+      onAssign({ person_id: person.id })
+      await flushPromises()
+      taskLoads[1]({ timeSpentsError: null })
+      await flushPromises()
+      taskLoads[0]({ timeSpentsError: null })
+      await flushPromises()
+      shown.doneTasks = [{ id: 'done-2', task_type_id: 'type-2' }]
+      doneTaskLoads[0]()
+      await flushPromises()
+
+      expect(wrapper.findComponent(ComboboxTaskType).props('modelValue')).toBe(
+        'type-2'
+      )
+      wrapper.unmount()
+    })
+
+    // The stored task type is shared by every person page: the tasks of a
+    // person left since, or none during a switch, say nothing of it.
+    it('keeps the stored task type through a load left since', async () => {
+      localStorage.setItem(
+        'person:filters',
+        JSON.stringify({ taskTypeId: 'type-2' })
+      )
+      const shown = reactive({ tasks: [] })
+      const loads = {}
+      const loadPersonTasks = vi.fn(
+        (_, { personId }) =>
+          new Promise(resolve => {
+            loads[personId] = resolve
+          })
+      )
+      const wrapper = await mountPage({
+        actions: { loadPersonTasks },
+        getters: {
+          ...twoPeople,
+          displayedPersonTasks: () => shown.tasks,
+          taskTypeMap: () => taskTypeMap
+        }
+      })
+
+      await wrapper.vm.$router.push({ path: `/people/${otherPerson.id}` })
+      await flushPromises()
+      loads[person.id]({ timeSpentsError: null })
+      await flushPromises()
+      shown.tasks = [{ id: 'task-2', task_type_id: 'type-2' }]
+      loads[otherPerson.id]({ timeSpentsError: null })
+      await flushPromises()
+
+      expect(wrapper.findComponent(ComboboxTaskType).props('modelValue')).toBe(
+        'type-2'
+      )
+      wrapper.unmount()
+    })
+  })
+
   describe('timelog tab', () => {
     const viewers = [
       ['the person', {}],
