@@ -1357,7 +1357,12 @@ onBeforeUnmount(() => {
     margin-right: 0;
   }
 
+  // Bulma's .nav-item is a flex box that never shrinks: the ellipsis needs
+  // a block that does.
   .page-title {
+    align-self: center;
+    display: block;
+    flex-shrink: 1;
     font-size: 1.1em;
     min-width: 0;
     overflow: hidden;
