@@ -473,6 +473,71 @@ describe('players/SharedPlaylistPlayer', () => {
       expect(shownIds(wrapper)).toEqual([])
       wrapper.unmount()
     })
+
+    // The overlay answers once the guest is on the PDF of the revision.
+    it('go to their file when the save ends on a file without drawing', async () => {
+      const wrapper = mountPlayer({
+        entities: [
+          {
+            ...entity,
+            preview_file_annotations: [],
+            preview_file_previews: [
+              { id: 'preview-1b', extension: 'pdf', annotations: [] }
+            ]
+          }
+        ]
+      })
+      const bar = wrapper.findComponent(SharedPlaylistButtonBar)
+      await nextTick()
+      const saving = overlay(wrapper)
+
+      bar.vm.$emit('next-preview')
+      await nextTick()
+      saving.vm.$emit('saved', saved, 'preview-1')
+
+      bar.vm.$emit('next-preview')
+      await nextTick()
+      expect(overlay(wrapper).props('previewFileId')).toBe('preview-1')
+      expect(shownIds(wrapper)).toEqual(['stroke-1'])
+      wrapper.unmount()
+    })
+  })
+
+  describe('drawing overlay on a file the guest cannot draw on', () => {
+    const withoutPreview = { id: 'shot-2', name: 'SH020', parent_name: 'SQ01' }
+
+    it.each([
+      ['a sound', sound('sound-1', 'mp3')],
+      ['a shot without preview', withoutPreview]
+    ])('stays, hidden, with the strokes left unsaved, on %s', async (_, other) => {
+      const wrapper = mountPlayer({
+        attached: true,
+        entities: [picture, other],
+        stubs: {
+          SharedAnnotationOverlay: {
+            name: 'SharedAnnotationOverlay',
+            template: '<div />',
+            data: () => ({ unsaved: [] })
+          }
+        }
+      })
+      await nextTick()
+      const overlay = () =>
+        wrapper.findComponent({ name: 'SharedAnnotationOverlay' })
+      overlay().vm.unsaved.push('stroke-1')
+      const strip = wrapper.findAllComponents({ name: 'PlaylistedEntity' })
+
+      strip[1].vm.$emit('play-click', 1)
+      await nextTick()
+      expect(overlay().exists()).toBe(true)
+      expect(overlay().isVisible()).toBe(false)
+
+      strip[0].vm.$emit('play-click', 0)
+      await nextTick()
+      expect(overlay().isVisible()).toBe(true)
+      expect(overlay().vm.unsaved).toEqual(['stroke-1'])
+      wrapper.unmount()
+    })
   })
 
   // Like a picture, it keeps its slot on the strip, 4 s here, then the
