@@ -181,6 +181,10 @@
       "save": "Guardar el comentario",
       "title": "Comentarios",
       "toggle_for_client": "Visibilidad para el cliente",
+      "draft_off": "Texto visible para el equipo. Haga clic para mantener el texto sin publicar",
+      "draft_on": "Texto sin publicar, visible solo para la dirección. Haga clic para hacer el texto visible al equipo",
+      "unpublished_badge": "Sin publicar",
+      "publish_comment": "Publicar",
       "player": {
         "audio_unavailable": "Audio no disponible",
         "image_unavailable": "Imagen no disponible",

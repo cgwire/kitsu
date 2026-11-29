@@ -56,6 +56,8 @@
               :is-pinned="comment.pinned"
               :is-editable="isEditable"
               :can-toggle-for-client="canToggleForClient"
+              :can-toggle-draft="canToggleDraft"
+              :is-draft="comment.is_draft"
               :can-move="canMoveComment"
               @pin-clicked="
                 () => {
@@ -84,6 +86,12 @@
               @toggle-for-client-clicked="
                 () => {
                   emit('toggle-for-client', comment)
+                  toggleCommentMenu()
+                }
+              "
+              @toggle-draft-clicked="
+                () => {
+                  emit('toggle-draft', comment)
                   toggleCommentMenu()
                 }
               "
@@ -116,6 +124,9 @@
               v-if="comment.for_client && !isCurrentUserClient"
             >
               {{ $t('comments.for_client_badge') }}
+            </p>
+            <p class="unpublished-tag" v-if="comment.is_draft">
+              {{ $t('comments.unpublished_badge') }}
             </p>
             <p
               v-html="
@@ -649,6 +660,7 @@ const emit = defineEmits([
   'move-comment',
   'pin-comment',
   'time-code-clicked',
+  'toggle-draft',
   'toggle-for-client'
 ])
 
@@ -797,6 +809,7 @@ const isConcept = computed(() => {
 })
 
 const canToggleForClient = computed(() => isCurrentUserManager.value)
+const canToggleDraft = computed(() => isCurrentUserManager.value)
 
 // The person page sits behind the login, and stays out of the clients' reach.
 const isAvatarLink = computed(
@@ -1345,6 +1358,23 @@ article.comment {
 
 .dark .content .for-client-tag {
   background: color.adjust($green, $lightness: 20%, $saturation: -40%);
+  color: $white;
+}
+
+.content .unpublished-tag {
+  border-radius: 4px;
+  background: color.adjust($orange, $lightness: 65%);
+  color: color.adjust($orange, $lightness: -15%, $saturation: -10%);
+  font-size: 0.8em;
+  margin-top: 0.4em;
+  margin-bottom: 0;
+  padding: 0.5em 0.2em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.dark .content .unpublished-tag {
+  background: color.adjust($orange, $lightness: 20%, $saturation: -40%);
   color: $white;
 }
 

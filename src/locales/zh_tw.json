@@ -181,6 +181,10 @@
       "save": "儲存評論",
       "title": "評論",
       "toggle_for_client": "客戶可見性",
+      "draft_off": "文本對團隊可見。點擊以保持文本不發佈",
+      "draft_on": "文本未發佈，僅管理層可見。點擊以使文本對團隊可見",
+      "unpublished_badge": "未發佈",
+      "publish_comment": "發佈",
       "player": {
         "audio_unavailable": "音訊無法使用",
         "image_unavailable": "圖片無法使用",

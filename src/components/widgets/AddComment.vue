@@ -309,6 +309,19 @@
             <eye-icon class="icon" v-if="forClient" />
             <eye-off-icon class="icon" v-else />
           </button>
+          <button
+            type="button"
+            class="button draft-toggle"
+            :class="{ active: isDraft }"
+            :title="
+              isDraft ? $t('comments.draft_on') : $t('comments.draft_off')
+            "
+            @click="isDraft = !isDraft"
+            v-if="isCurrentUserManager && mode === 'status'"
+          >
+            <lock-icon class="icon" v-if="isDraft" />
+            <lock-open-icon class="icon" v-else />
+          </button>
           <div class="filler"></div>
           <combobox-status
             class="status-selector"
@@ -317,7 +330,7 @@
             :task-status-list="taskStatus"
             :production-id="task.project_id"
             v-model="task_status_id"
-            v-if="!isStatusLocked"
+            v-if="!isStatusLocked && !isDraft"
           />
           <button-simple
             class="post-button"
@@ -423,7 +436,7 @@
 </template>
 
 <script setup>
-import { EyeIcon, EyeOffIcon } from '@lucide/vue'
+import { EyeIcon, EyeOffIcon, LockIcon, LockOpenIcon } from '@lucide/vue'
 import {
   computed,
   inject,
@@ -595,6 +608,7 @@ const isCurrentUserManager = computed(() =>
     : store.getters.isCurrentUserManager
 )
 const forClient = ref(false)
+const isDraft = ref(false)
 const productionMap = computed(() => store.getters.productionMap)
 const taskStatusMap = computed(() => store.getters.taskStatusMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
@@ -764,11 +778,13 @@ const runAddComment = (
   if (!isValidForm.value) {
     return
   }
-  if (props.isStatusLocked) {
+  if (props.isStatusLocked || isDraft.value) {
     // The selector is hidden in this mode, so nothing could have moved the
     // status. Re-read it from the task anyway: the API rejects a comment
-    // that carries any other one.
+    // that carries any other one. The emit below sends the parameter, which
+    // the click captured before this reassignment: force both.
     task_status_id.value = props.task.task_status_id
+    taskStatusId = props.task.task_status_id
   }
   // A status id that no longer resolves usually means a stale cache, so tell
   // the user to reload rather than posting a comment with no status.
@@ -832,7 +848,8 @@ const runAddComment = (
     taskStatusId,
     revisionVal,
     linkVal,
-    forClient.value
+    forClient.value,
+    isDraft.value
   )
 }
 
@@ -858,6 +875,7 @@ const reset = () => {
   checklistItems.value = []
   nextRevision.value = undefined
   forClient.value = false
+  isDraft.value = false
 }
 
 const focus = () => {
@@ -1098,6 +1116,9 @@ watch(
 
 watch(mode, () => {
   if (mode.value === 'publish') {
+    // A draft cannot carry previews: the toggle hides in this mode, so its
+    // state must not live on invisibly.
+    isDraft.value = false
     checklistItems.value = []
     attachments.value = []
     if (text.value && text.value.length > 0) {

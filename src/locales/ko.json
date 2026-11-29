@@ -181,6 +181,10 @@
       "save": "댓글 저장",
       "title": "댓글",
       "toggle_for_client": "클라이언트 표시 여부",
+      "draft_off": "텍스트가 팀에 표시됩니다. 클릭하면 텍스트를 게시하지 않은 상태로 유지합니다",
+      "draft_on": "텍스트가 게시되지 않았으며 관리자만 볼 수 있습니다. 클릭하면 팀에 표시됩니다",
+      "unpublished_badge": "게시되지 않음",
+      "publish_comment": "게시",
       "player": {
         "play": "재생",
         "pause": "멈춤",
