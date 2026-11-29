@@ -176,6 +176,9 @@ export const addSerialization = object => {
     result.scale = this.scale
     result.createdBy = this.createdBy
     result.createdAt = this.createdAt
+    // Frames the object stays visible after its own (timeline hold).
+    if (this.holdFrames) result.holdFrames = this.holdFrames
+    else delete result.holdFrames
     // Persist the eraser mask centrally: addSerialization is applied to plain
     // objects too, whose toJSON() never reaches the patched
     // fabric.Object.prototype.toObject, so the mask would be dropped (or a
@@ -609,6 +612,10 @@ export const findAnnotationAtTime = (
  * other entries' drawings invisible. Merging at load time makes them all
  * visible again; objects are deduplicated by id and entries from distinct
  * frames are left untouched. The input entries are not mutated.
+ *
+ * Zou finds an entry by the exact time it stored: the merged entry lists the
+ * stored times that are off the grid in `legacyTimes`, for the edits that
+ * must reach them.
  */
 export const mergeAnnotationsByFrame = (annotations, fps) => {
   if (!Array.isArray(annotations)) return []
@@ -618,18 +625,28 @@ export const mergeAnnotationsByFrame = (annotations, fps) => {
   annotations.forEach(annotation => {
     const frameTime = roundToFrame(annotation.time || 0, fps)
     const objects = annotation.drawing?.objects || []
-    const existing = byFrameTime.get(frameTime)
-    if (!existing) {
-      const entry = {
+    const legacyTimes = [
+      ...(annotation.legacyTimes || []),
+      ...(annotation.time && annotation.time !== frameTime
+        ? [annotation.time]
+        : [])
+    ]
+    let entry = byFrameTime.get(frameTime)
+    if (!entry) {
+      entry = {
         ...annotation,
         time: frameTime,
         drawing: { ...annotation.drawing, objects: [...objects] }
       }
+      delete entry.legacyTimes
       byFrameTime.set(frameTime, entry)
       result.push(entry)
     } else {
-      const seenIds = new Set(existing.drawing.objects.map(o => o.id))
-      existing.drawing.objects.push(...objects.filter(o => !seenIds.has(o.id)))
+      const seenIds = new Set(entry.drawing.objects.map(o => o.id))
+      entry.drawing.objects.push(...objects.filter(o => !seenIds.has(o.id)))
+    }
+    if (legacyTimes.length > 0) {
+      entry.legacyTimes = [...(entry.legacyTimes || []), ...legacyTimes]
     }
   })
   return result

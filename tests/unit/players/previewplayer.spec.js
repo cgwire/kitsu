@@ -2821,4 +2821,92 @@ describe('PreviewPlayer.vue', () => {
       expect(() => wrapper.vm.focus()).not.toThrow()
     })
   })
+
+  describe('timeline markers', () => {
+    const heldPreview = {
+      ...moviePreview,
+      annotations: [
+        {
+          time: 0,
+          drawing: {
+            objects: [
+              { ...annotatedPreview.annotations[0].drawing.objects[0] },
+              { id: 'stroke-2', type: 'path', createdBy: 'user-1' }
+            ]
+          }
+        }
+      ]
+    }
+
+    // Loading the drawing of the frame pauses the movie under a player
+    // that still shows it playing.
+    it('plays on when a hold changes during the playback', async () => {
+      wrapper = mountPlayer({
+        props: { previews: [heldPreview], readOnly: false },
+        stubs: { AnnotationCanvas: annotationCanvasStub(createFakeCanvas()) }
+      })
+      await nextTick()
+      wrapper
+        .findComponent({ name: 'PlayerPlaybackBar' })
+        .vm.$emit('play-pause-clicked')
+      await nextTick()
+      viewer.pause.mockClear()
+
+      const progress = wrapper.findComponent({ name: 'VideoProgress' })
+      const [annotation] = progress.vm.$attrs.annotations
+      progress.vm.$emit('annotation-hold-changed', {
+        annotation,
+        holdFrames: 3
+      })
+      await nextTick()
+
+      expect(wrapper.emitted('annotation-changed')[0][0].updates).toEqual([
+        {
+          time: 0,
+          frame: 0,
+          drawing: {
+            objects: [
+              {
+                id: 'stroke-2',
+                type: 'path',
+                createdBy: 'user-1',
+                holdFrames: 3
+              }
+            ]
+          }
+        }
+      ])
+      expect(viewer.pause).not.toHaveBeenCalled()
+    })
+
+    // A held drawing belongs to an earlier frame: it cannot be selected on
+    // the frame shown, and at full opacity it looked like one that can.
+    it('dims the held drawings unless the movie plays', async () => {
+      wrapper = mountPlayer({
+        props: { previews: [heldPreview] },
+        stubs: { AnnotationCanvas: annotationCanvasStub(createFakeCanvas()) }
+      })
+      await nextTick()
+      const held = wrapper
+        .findAllComponents({ name: 'AnnotationCanvas' })
+        .find(canvas => canvas.attributes('canvas-id').endsWith('-held'))
+      expect(held.classes()).toContain('is-ghost')
+
+      wrapper
+        .findComponent({ name: 'PlayerPlaybackBar' })
+        .vm.$emit('play-pause-clicked')
+      await nextTick()
+      expect(held.classes()).not.toContain('is-ghost')
+    })
+
+    it('stretches the markers over the held frames', async () => {
+      wrapper = mountPlayer({
+        props: { previews: [heldPreview] },
+        stubs: { AnnotationCanvas: annotationCanvasStub(createFakeCanvas()) }
+      })
+      await nextTick()
+      const progress = wrapper.findComponent({ name: 'VideoProgress' })
+      expect(progress.vm.$attrs).toHaveProperty('show-holds')
+    })
+  })
 })
