@@ -1,6 +1,6 @@
 import { useHead } from '@unhead/vue'
 import { flushPromises, shallowMount } from '@vue/test-utils'
-import { ref, shallowRef } from 'vue'
+import { reactive, ref, shallowRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createStore } from 'vuex'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -4331,6 +4331,167 @@ describe('Task.vue publishing', () => {
       expect(commentBox(wrapper).vm.$attrs).toMatchObject({
         'is-error': false,
         'unreadable-picture-name': 'sh010.png'
+      })
+    })
+
+    // The real mutations hold the comments, and the comment shows at once,
+    // as the comment actions of the store do.
+    describe('while its card shows', () => {
+      const { mutations } = tasksStore
+
+      const buildComment = (id, createdAt) => ({
+        id,
+        created_at: createdAt,
+        person: { id: 'user-1', first_name: 'Ann', last_name: 'Lee' },
+        person_id: 'user-1',
+        previews: [],
+        task_status: {}
+      })
+      const firstComment = () =>
+        buildComment('comment-1', '2026-01-01T10:00:00')
+      const OTHER_TASK = buildTask({ id: 'task-2', entity_name: 'SH02' })
+
+      const mountOnStore = async () => {
+        const state = reactive({
+          taskComments: {},
+          taskEntityPreviews: {},
+          taskMap: new Map(),
+          taskPreviews: {}
+        })
+        mutations.LOAD_TASK_COMMENTS_END(state, {
+          taskId: TASK_ID,
+          comments: [firstComment()]
+        })
+        mutations.LOAD_TASK_COMMENTS_END(state, {
+          taskId: OTHER_TASK.id,
+          comments: [buildComment('comment-9', '2026-01-01T09:00:00')]
+        })
+        const answers = []
+        const page = await mountCommentingPage({
+          actions: {
+            commentTask: ({ taskId }) => {
+              const pending = {
+                ...buildComment(
+                  `pending-${answers.length + 1}`,
+                  `2026-01-0${answers.length + 2}T10:00:00`
+                ),
+                isPending: true
+              }
+              mutations.NEW_TASK_COMMENT_END(state, {
+                comment: pending,
+                taskId
+              })
+              return new Promise((resolve, reject) => {
+                // A refusal takes the card back before the page hears of it.
+                answers.push(err => {
+                  mutations.REMOVE_PENDING_COMMENT(state, {
+                    taskId,
+                    commentId: pending.id
+                  })
+                  reject(err)
+                })
+              })
+            }
+          },
+          getterOverrides: {
+            getTaskComments: () => id => state.taskComments[id] ?? [],
+            getTaskPreviews: () => id => state.taskPreviews[id] ?? [],
+            taskMap: () =>
+              new Map([
+                [TASK_ID, buildTask()],
+                [OTHER_TASK.id, OTHER_TASK]
+              ])
+          }
+        })
+        return { ...page, state, answers }
+      }
+
+      const post = async wrapper => {
+        commentBox(wrapper).vm.$emit('add-comment', 'Done', [], [], 'status-1')
+        await flushPromises()
+      }
+
+      const shownComments = wrapper =>
+        wrapper
+          .findAllComponents(Comment)
+          .map(component => component.props('comment').id)
+
+      const shownComment = (wrapper, id) =>
+        wrapper
+          .findAllComponents(Comment)
+          .map(component => component.props('comment'))
+          .find(comment => comment.id === id)
+
+      // The task panel of the player in full screen reads the comments again
+      // when it opens: the store then holds them in a new list.
+      it('drops it once the comments were read again', async () => {
+        const { wrapper, state, answers } = await mountOnStore()
+        await post(wrapper)
+        const shownBefore = shownComment(wrapper, 'comment-1')
+        mutations.LOAD_TASK_COMMENTS_END(state, {
+          taskId: TASK_ID,
+          comments: [firstComment()]
+        })
+        expect(shownComments(wrapper)).toEqual(['pending-1', 'comment-1'])
+        const err = refusal(400, '')
+
+        answers[0](err)
+        await flushPromises()
+
+        expect(consoleError).toHaveBeenCalledWith(err)
+        expect(shownComments(wrapper)).toEqual(['comment-1'])
+        // Its comments share their revisions with the player.
+        expect(shownComment(wrapper, 'comment-1')).toBe(shownBefore)
+      })
+
+      it('keeps the cards the store still lists', async () => {
+        const { wrapper, state, answers } = await mountOnStore()
+        await post(wrapper)
+        await post(wrapper)
+        mutations.LOAD_TASK_COMMENTS_END(state, {
+          taskId: TASK_ID,
+          comments: [firstComment()]
+        })
+        const err = refusal(400, '')
+
+        answers[0](err)
+        await flushPromises()
+
+        expect(consoleError).toHaveBeenCalledWith(err)
+        expect(shownComments(wrapper)).toEqual(['pending-2', 'comment-1'])
+      })
+
+      it('shows the card of the next comment', async () => {
+        const { wrapper, answers } = await mountOnStore()
+        await post(wrapper)
+        const err = refusal(400, '')
+        answers[0](err)
+        await flushPromises()
+        expect(consoleError).toHaveBeenCalledWith(err)
+        expect(shownComments(wrapper)).toEqual(['comment-1'])
+
+        await post(wrapper)
+
+        expect(shownComments(wrapper)).toEqual(['pending-2', 'comment-1'])
+      })
+
+      it('leaves alone the comments of the task shown since', async () => {
+        const { wrapper, router, answers } = await mountOnStore()
+        await post(wrapper)
+        await router.push({
+          name: 'task',
+          params: { ...TASK_ROUTE_PARAMS, task_id: OTHER_TASK.id }
+        })
+        await flushPromises()
+        const err = refusal(400, '')
+        answers[0](err)
+        await flushPromises()
+        expect(consoleError).toHaveBeenCalledWith(err)
+        expect(shownComments(wrapper)).toEqual(['comment-9'])
+
+        await post(wrapper)
+
+        expect(shownComments(wrapper)).toEqual(['pending-2', 'comment-9'])
       })
     })
   })

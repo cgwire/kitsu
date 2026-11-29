@@ -1448,6 +1448,7 @@ const postComment = (
     .catch(err => {
       console.error(err)
       loading.value.addComment = false
+      dropRefusedComment(taskId)
       const isRetakeError = err.body?.message?.includes('retake') ?? false
       errors.value.addCommentUnreadablePicture = isUnreadablePicture(err)
         ? err.uploadFileName
@@ -1456,6 +1457,20 @@ const postComment = (
         !isRetakeError && !errors.value.addCommentUnreadablePicture
       errors.value.addCommentMaxRetakes = isRetakeError
     })
+}
+
+// A refusal takes the comment shown meanwhile out of the list of the store.
+// The page holds an older list once the task panel of the player in full
+// screen read the comments again: it keeps that list, whose comments share
+// their revisions with the player.
+const dropRefusedComment = taskId => {
+  const listed = getTaskComments.value(taskId)
+  if (task.value?.id === taskId && taskComments.value !== listed) {
+    taskComments.value = taskComments.value.filter(
+      comment =>
+        !comment.isPending || listed.some(({ id }) => id === comment.id)
+    )
+  }
 }
 
 const resetComments = () => {
