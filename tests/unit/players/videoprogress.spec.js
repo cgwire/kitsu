@@ -121,6 +121,40 @@ describe('players/VideoProgress', () => {
     })
   })
 
+  // Only a movie has a tile sprite: Zou answers 404 for any other file.
+  describe('tile sprite', () => {
+    let originalImage
+    let requested
+
+    beforeEach(() => {
+      originalImage = globalThis.Image
+      requested = []
+      globalThis.Image = class {
+        set src(url) {
+          requested.push(url)
+        }
+      }
+    })
+
+    afterEach(() => {
+      globalThis.Image = originalImage
+    })
+
+    it('is not loaded for the file of an empty bar', () => {
+      mountProgress({ empty: true, previewId: 'picture-1' })
+
+      expect(requested).toEqual([])
+    })
+
+    it('is loaded once the bar shows a movie of the same file', async () => {
+      const wrapper = mountProgress({ empty: true, previewId: 'movie-1' })
+
+      await wrapper.setProps({ empty: false })
+
+      expect(requested).toEqual(['/api/movies/tiles/preview-files/movie-1.png'])
+    })
+  })
+
   describe('scrubbing', () => {
     it('keeps the drag while the button leaves the window', async () => {
       // Chrome fires mouseleave on the document when a held pointer exits
