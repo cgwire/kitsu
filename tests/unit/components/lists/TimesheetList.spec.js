@@ -309,8 +309,10 @@ describe('lists/TimesheetList', () => {
       { date: '2026-08-05', duration: 60 }
     ]
 
-    const mountWeekList = (props = {}) => {
-      const loadPersonTimeSpentsByPeriod = vi.fn(() => timeSpents)
+    const mountWeekList = (
+      props = {},
+      loadPersonTimeSpentsByPeriod = vi.fn(() => timeSpents)
+    ) => {
       const store = createListStore({ loadPersonTimeSpentsByPeriod })
       const wrapper = shallowMount(TimesheetList, {
         global: {
@@ -366,6 +368,26 @@ describe('lists/TimesheetList', () => {
 
       await wrapper.setProps({ timeSpentTotal: 4 })
       expect(weekTotal(wrapper)).toBe('timesheets.week_total:9')
+    })
+
+    // The person page keeps the same timesheet from a person to the next.
+    it('keeps the week of the person shown when the read of the one left answers last', async () => {
+      const reads = {}
+      const loadPersonTimeSpentsByPeriod = vi.fn(
+        (_, { personId }) =>
+          new Promise(resolve => {
+            reads[personId] = resolve
+          })
+      )
+      const { wrapper } = mountWeekList({}, loadPersonTimeSpentsByPeriod)
+
+      await wrapper.setProps({ personId: 'person-2' })
+      reads['person-2']([{ date: '2026-08-04', duration: 60 }])
+      await flushPromises()
+      reads['person-1'](timeSpents)
+      await flushPromises()
+
+      expect(weekTotal(wrapper)).toBe('timesheets.week_total:3')
     })
   })
 

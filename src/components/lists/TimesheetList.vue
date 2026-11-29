@@ -448,14 +448,21 @@ const shiftSelectedDate = days => {
 const loadWeekTimeSpents = async () => {
   otherDaysDuration.value = null
   if (props.personId) {
+    const personId = props.personId
     const day = moment(selectedDate.value).format('YYYY-MM-DD')
     const timeSpents = await store.dispatch('loadPersonTimeSpentsByPeriod', {
-      personId: props.personId,
+      personId,
       startDate: moment(day).startOf('isoWeek').format('YYYY-MM-DD'),
       endDate: moment(day).endOf('isoWeek').format('YYYY-MM-DD')
     })
-    // A quicker answer for a later day may have landed first.
-    if (day !== moment(selectedDate.value).format('YYYY-MM-DD')) return
+    // A quicker answer for a later day, or for the next person of the
+    // person page, may have landed first.
+    if (
+      day !== moment(selectedDate.value).format('YYYY-MM-DD') ||
+      personId !== props.personId
+    ) {
+      return
+    }
     otherDaysDuration.value = (timeSpents || [])
       .filter(timeSpent => timeSpent.date.slice(0, 10) !== day)
       .reduce((total, timeSpent) => total + timeSpent.duration, 0)
