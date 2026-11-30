@@ -33,4 +33,10 @@ describe('Icon', () => {
 
     expect(wrapper.find('svg').exists()).toBe(false)
   })
+
+  it.each([null, ''])('renders nothing for a plugin icon set to %j', name => {
+    const wrapper = mount(Icon, { props: { name } })
+
+    expect(wrapper.find('svg').exists()).toBe(false)
+  })
 })

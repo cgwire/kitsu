@@ -17,7 +17,7 @@ import { computed } from 'vue'
 const props = defineProps({
   name: {
     type: String,
-    required: true
+    default: ''
   },
   size: Number,
   color: String,
@@ -27,7 +27,8 @@ const props = defineProps({
 // Computed
 // --------------------------------------------------------------------------
 
-const icon = computed(() => icons[toPascalCase(props.name)])
+// Zou stores the icon of a plugin in a nullable column.
+const icon = computed(() => icons[toPascalCase(props.name ?? '')])
 
 // Functions
 // --------------------------------------------------------------------------
