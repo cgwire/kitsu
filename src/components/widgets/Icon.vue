@@ -4,6 +4,13 @@
     :size="size"
     :color="color"
     :stroke-width="strokeWidth"
+    v-if="icon"
+  />
+  <span
+    class="missing-icon"
+    :style="{ width: `${size}px`, height: `${size}px` }"
+    aria-hidden="true"
+    v-else
   />
 </template>
 
@@ -19,7 +26,11 @@ const props = defineProps({
     type: String,
     default: ''
   },
-  size: Number,
+  // The size Lucide draws an icon at when it gets none.
+  size: {
+    type: Number,
+    default: 24
+  },
   color: String,
   strokeWidth: Number
 })
@@ -38,3 +49,11 @@ const icon = computed(() => icons[toPascalCase(props.name ?? '')])
 const toPascalCase = name =>
   name.replace(/(^|-)([a-z0-9])/g, (_, __, letter) => letter.toUpperCase())
 </script>
+
+<style lang="scss" scoped>
+// Holds the place of an icon Lucide lacks, so the plugin names stay aligned.
+.missing-icon {
+  display: inline-block;
+  flex-shrink: 0;
+}
+</style>

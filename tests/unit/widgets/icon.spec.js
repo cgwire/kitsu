@@ -28,15 +28,26 @@ describe('Icon', () => {
     expect(wrapper.find('svg').classes()).toContain(iconClass)
   })
 
-  it('renders nothing for an unknown icon', () => {
+  it.each([null, '', 'not-an-icon', 'github'])(
+    'keeps the place of a missing icon for %j',
+    name => {
+      const wrapper = mount(Icon, {
+        props: { name, size: 20 },
+        attrs: { class: 'nav-icon' }
+      })
+
+      expect(wrapper.find('svg').exists()).toBe(false)
+      const box = wrapper.find('span.nav-icon')
+      expect(box.attributes('style')).toBe('width: 20px; height: 20px;')
+      expect(box.attributes('aria-hidden')).toBe('true')
+    }
+  )
+
+  it('keeps the place of a missing icon at the default size', () => {
     const wrapper = mount(Icon, { props: { name: 'not-an-icon' } })
 
-    expect(wrapper.find('svg').exists()).toBe(false)
-  })
-
-  it.each([null, ''])('renders nothing for a plugin icon set to %j', name => {
-    const wrapper = mount(Icon, { props: { name } })
-
-    expect(wrapper.find('svg').exists()).toBe(false)
+    expect(wrapper.find('span').attributes('style')).toBe(
+      'width: 24px; height: 24px;'
+    )
   })
 })
