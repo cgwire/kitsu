@@ -417,7 +417,7 @@
       "too_many_failed_login_attemps": "Zu viele fehlgeschlagene Anmeldeversuche, bitte warten Sie eine Minute.",
       "verify": "Verifizieren",
       "wrong_totp": "TOTP-Verifizierung fehlgeschlagen.",
-      "wrong_email_otp": "OTP-Verifizierung per E-Mail fehlgeschlagen.",
+      "wrong_email_otp": "OTP-Verifizierung per E-Mail fehlgeschlagen. Nur der Code aus der neuesten E-Mail ist gültig, bis 5 Minuten nach dem Versand.",
       "wrong_recovery_code": "Verifizierung des Wiederherstellungscodes fehlgeschlagen.",
       "information_totp": "Öffnen Sie die App für die Zwei-Faktor-Authentifizierung (TOTP) auf Ihrem Mobilgerät, um Ihren Authentifizierungscode anzuzeigen.",
       "information_email_otp": "Schauen Sie in Ihren E-Mails nach Ihrem Authentifizierungscode.",

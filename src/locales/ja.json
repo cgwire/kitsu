@@ -417,7 +417,7 @@
       "too_many_failed_login_attemps": "ログイン失敗が多すぎます。1分後にお試しください。",
       "verify": "検証",
       "wrong_totp": "TOTP の検証に失敗しました。",
-      "wrong_email_otp": "メールの OTP の検証に失敗しました。",
+      "wrong_email_otp": "メールの OTP の検証に失敗しました。最新のメールのコードのみ、送信から5分間有効です。",
       "wrong_recovery_code": "リカバリーコードの検証に失敗しました。",
       "information_totp": "モバイル端末の TOTP アプリを開き、認証コードを確認してください。",
       "information_email_otp": "メールに送信された認証コードを確認してください。",

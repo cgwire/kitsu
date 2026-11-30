@@ -417,7 +417,7 @@
       "too_many_failed_login_attemps": "Troppi tentativi di accesso non riusciti, attendi un minuto.",
       "verify": "Verifica",
       "wrong_totp": "La verifica TOTP non è riuscita.",
-      "wrong_email_otp": "La verifica OTP via email non è riuscita.",
+      "wrong_email_otp": "La verifica OTP via email non è riuscita. È valido solo il codice dell'email più recente, per 5 minuti dal suo invio.",
       "wrong_recovery_code": "La verifica del codice di recupero non è riuscita.",
       "information_totp": "Apri l'app di autenticazione a due fattori (TOTP) sul tuo dispositivo mobile per visualizzare il codice di autenticazione.",
       "information_email_otp": "Controlla le tue email per visualizzare il codice di autenticazione.",

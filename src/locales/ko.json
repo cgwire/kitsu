@@ -417,7 +417,7 @@
       "too_many_failed_login_attemps": "로그인 실패 횟수가 너무 많습니다. 1분 후에 다시 시도해 주세요.",
       "verify": "확인하기",
       "wrong_totp": "TOTP 확인이 실패했습니다.",
-      "wrong_email_otp": "이메일을 통한 OTP 확인이 실패했습니다.",
+      "wrong_email_otp": "이메일을 통한 OTP 확인이 실패했습니다. 가장 최근 이메일의 코드만 발송 후 5분 동안 유효합니다.",
       "wrong_recovery_code": "복구 코드 확인이 실패했습니다.",
       "information_totp": "인증 코드를 보려면 모바일 기기에서 2단계 인증(TOTP) 앱을 여세요.",
       "information_email_otp": "인증 코드를 보려면 이메일을 확인하세요.",

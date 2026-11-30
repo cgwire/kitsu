@@ -417,7 +417,7 @@
       "too_many_failed_login_attemps": "Demasiados intentos fallidos de inicio de sesión. Espere un minuto.",
       "verify": "Verificar",
       "wrong_totp": "Se ha producido un error al hacer la verificación TOTP.",
-      "wrong_email_otp": "Se ha producido un error al hacer la verificación OTP por correo electrónico.",
+      "wrong_email_otp": "Se ha producido un error al hacer la verificación OTP por correo electrónico. Solo es válido el código del correo electrónico más reciente, durante 5 minutos desde su envío.",
       "wrong_recovery_code": "Se ha producido un error al hacer la verificación del código de recuperación.",
       "information_totp": "Abra la aplicación de autenticación de dos factores (TOTP) en el dispositivo móvil para ver el código de autenticación.",
       "information_email_otp": "Revise sus correos electrónicos para ver el código de autenticación.",

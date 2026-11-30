@@ -445,7 +445,7 @@
       "unable_to_verify_recovery_code": "Nincs helyreállítási kódod?",
       "unable_to_verify_totp": "Nem tudsz TOTP-vel hitelesíteni?",
       "verify": "Hitelesítés",
-      "wrong_email_otp": "Az OTP e-mailben való hitelesítése sikertelen.",
+      "wrong_email_otp": "Az OTP e-mailben való hitelesítése sikertelen. Csak a legfrissebb e-mailben lévő kód érvényes, a kiküldésétől számított 5 percig.",
       "wrong_fido_challenge": "A FIDO kihívás hitelesítése sikertelen.",
       "wrong_recovery_code": "A helyreállítási kód hitelesítése sikertelen.",
       "wrong_totp": "A TOTP hitelesítése sikertelen."

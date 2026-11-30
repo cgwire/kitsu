@@ -833,7 +833,7 @@ export default {
     unable_to_verify_fido: 'Don\'t have your FIDO device?',
     verify: 'Verify',
     wrong_totp: 'TOTP verification failed.',
-    wrong_email_otp: 'OTP via email verification failed.',
+    wrong_email_otp: 'OTP via email verification failed. Only the code from the most recent email works, for 5 minutes after it was sent.',
     wrong_recovery_code: 'Recovery code verification failed.',
     wrong_fido_challenge: 'FIDO challenge verification failed.',
     fields: {

@@ -795,7 +795,7 @@
       "unable_to_verify_fido": "Nie masz urządzenia FIDO?",
       "verify": "Zweryfikuj",
       "wrong_totp": "Weryfikacja TOTP nie powiodła się.",
-      "wrong_email_otp": "Weryfikacja kodu OTP wysłanego e-mailem nie powiodła się.",
+      "wrong_email_otp": "Weryfikacja kodu OTP wysłanego e-mailem nie powiodła się. Ważny jest tylko kod z najnowszej wiadomości e-mail, przez 5 minut od jej wysłania.",
       "wrong_recovery_code": "Weryfikacja kodu odzyskiwania nie powiodła się.",
       "wrong_fido_challenge": "Weryfikacja wyzwania FIDO nie powiodła się.",
       "fields": {

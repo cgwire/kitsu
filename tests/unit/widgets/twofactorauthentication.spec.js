@@ -294,6 +294,21 @@ describe('widgets/TwoFactorAuthentication', () => {
       ])
     })
 
+    // A typo, the code of an earlier email, even one sent before the page was
+    // loaded, and a code older than 5 minutes got the same bare error.
+    it('says which code works when Zou refuses one', async () => {
+      const wrapper = mountWithI18n(TwoFactorAuthentication, {
+        props: { ...emailProps, email: 'ada@example.com', isWrongOtp: true },
+        global: { plugins: [createUserStore()] }
+      })
+      await flushPromises()
+
+      expect(errors(wrapper)).toEqual([
+        'OTP via email verification failed. Only the code from the most recent email works, for 5 minutes after it was sent.'
+      ])
+      wrapper.unmount()
+    })
+
     // The notice said a new code was sent, next to the error of its sending.
     it('hides the notice while the sending fails', async () => {
       const wrapper = mountWidget(emailProps)

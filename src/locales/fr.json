@@ -417,7 +417,7 @@
       "too_many_failed_login_attemps": "Trop d'échecs de connexion, attendez une minute pour réessayer.",
       "verify": "Vérifier",
       "wrong_totp": "La vérification TOTP a échoué.",
-      "wrong_email_otp": "La vérification OTP par e-mail a échoué.",
+      "wrong_email_otp": "La vérification OTP par e-mail a échoué. Seul le code de l'e-mail le plus récent est valable, pendant 5 minutes après son envoi.",
       "wrong_recovery_code": "La vérification du code de récupération a échoué.",
       "information_totp": "Ouvrez l'application d'authentification à deux facteurs (TOTP) sur votre mobile pour obtenir le code d'authentification.",
       "information_email_otp": "Vérifiez vos e-mails pour votre code d'authentification.",

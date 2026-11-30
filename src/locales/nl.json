@@ -417,7 +417,7 @@
       "too_many_failed_login_attemps": "Te veel mislukte inlogpogingen, wacht een minuut.",
       "verify": "Verifiëren",
       "wrong_totp": "TOTP-verificatie mislukt.",
-      "wrong_email_otp": "Verificatie van OTP via e-mail mislukt.",
+      "wrong_email_otp": "Verificatie van OTP via e-mail mislukt. Alleen de code uit de meest recente e-mail is geldig, tot 5 minuten na verzending.",
       "wrong_recovery_code": "Verificatie van de herstelcode is mislukt.",
       "information_totp": "Open de tweefactorauthenticatie-app (TOTP) op je mobiele apparaat om je authenticatiecode te bekijken.",
       "information_email_otp": "Controleer je e-mails om je verificatiecode te bekijken.",
