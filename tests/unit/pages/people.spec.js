@@ -296,6 +296,73 @@ describe('People page', () => {
     })
   })
 
+  describe('user limit', () => {
+    const activePeople = [{ id: 'person-1' }, { id: 'person-2' }]
+    const openNewPersonModal = async wrapper => {
+      await wrapper
+        .findAllComponents(ButtonSimple)
+        .find(button => button.props('text') === 'people.new_person')
+        .vm.$emit('click')
+      return wrapper.findComponent(EditPersonModal)
+    }
+
+    // An instance moved to a smaller plan can hold more active accounts
+    // than its limit.
+    it.each([
+      ['no seat is left', 2, true],
+      ['the instance is past its limit', 1, true],
+      ['a seat is left', 3, false]
+    ])('tells the form when %s', async (_, userLimit, isReached) => {
+      const { wrapper } = await mountPage({
+        getters: {
+          activePeopleWithoutBot: () => activePeople,
+          mainConfig: () => ({ is_self_hosted: false }),
+          userLimit: () => userLimit
+        }
+      })
+
+      const modal = await openNewPersonModal(wrapper)
+
+      expect(modal.props('isUserLimitReached')).toBe(isReached)
+    })
+
+    // Accounts are set active again from the Inactive tab, where the list
+    // shows no seat count.
+    it('tells the form on the Inactive tab too', async () => {
+      const { wrapper } = await mountPage({
+        query: { tab: 'unactive' },
+        getters: {
+          activePeopleWithoutBot: () => activePeople,
+          mainConfig: () => ({ is_self_hosted: false }),
+          userLimit: () => 2
+        }
+      })
+
+      await wrapper
+        .findComponent(PeopleList)
+        .vm.$emit('edit-clicked', { id: 'person-3', active: false })
+
+      const modal = wrapper.findComponent(EditPersonModal)
+      expect(modal.props('isUserLimitReached')).toBe(true)
+    })
+
+    // The page counts no seat on a self-hosted instance: Zou's refusal
+    // after the save stays the only message there.
+    it('tells nothing on a self-hosted instance', async () => {
+      const { wrapper } = await mountPage({
+        getters: {
+          activePeopleWithoutBot: () => activePeople,
+          mainConfig: () => ({ is_self_hosted: true }),
+          userLimit: () => 2
+        }
+      })
+
+      const modal = await openNewPersonModal(wrapper)
+
+      expect(modal.props('isUserLimitReached')).toBe(false)
+    })
+  })
+
   describe('deletion', () => {
     afterEach(() => vi.restoreAllMocks())
 

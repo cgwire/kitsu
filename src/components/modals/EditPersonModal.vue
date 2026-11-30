@@ -1,6 +1,9 @@
 <template>
   <base-modal :active="active" :title="modalTitle" @cancel="$emit('cancel')">
     <form @submit.prevent="emitForm('confirm')">
+      <div class="warning-text mb2" v-if="isUserLimitWarning">
+        {{ $t('people.user_limit_error') }}
+      </div>
       <text-field
         ref="nameField"
         :errored="form.first_name && !isValidName"
@@ -255,6 +258,7 @@ const props = defineProps({
   isInviteLinkRefused: { type: Boolean, default: false },
   isLoading: { type: Boolean, default: false },
   isUserLimitError: { type: Boolean, default: false },
+  isUserLimitReached: { type: Boolean, default: false },
   personToEdit: { type: Object, default: () => ({}) }
 })
 
@@ -339,6 +343,20 @@ const isEditing = computed(() => Boolean(props.personToEdit?.id))
 
 const isFormActive = computed(
   () => form.value.active === 'true' || form.value.active === true
+)
+
+// Zou refuses an active account past the seat limit, on creation and on
+// reactivation. After a refused save, the error next to the buttons says it.
+// Hidden during a save: Create and invite counts the new account before the
+// form closes, so its last seat would read as a refusal.
+const isUserLimitWarning = computed(
+  () =>
+    props.isUserLimitReached &&
+    !props.isUserLimitError &&
+    !props.isLoading &&
+    !props.isCreateInviteLoading &&
+    isFormActive.value &&
+    !(isEditing.value && props.personToEdit.active)
 )
 
 // An inactive account cannot log in, and an LDAP account logs in with the

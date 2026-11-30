@@ -141,6 +141,7 @@
       :is-invite-link-refused="errors.inviteLinkRefused"
       :is-loading="loading.edit"
       :is-user-limit-error="errors.userLimit"
+      :is-user-limit-reached="seatsRemaining === 0"
       :person-to-edit="personToEdit"
       @cancel="modals.edit = false"
       @confirm="confirmEditPeople"

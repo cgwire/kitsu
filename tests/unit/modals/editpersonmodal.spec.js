@@ -36,6 +36,11 @@ const emailField = wrapper =>
     .findAllComponents(TextField)
     .find(field => field.props('type') === 'email')
 
+const activeField = wrapper =>
+  wrapper
+    .findAllComponents(Combobox)
+    .find(combobox => combobox.props('label') === 'people.fields.active')
+
 describe('EditPersonModal', () => {
   // Opening schedules the focus of the name field, a stub without focus()
   // here: the timer must not fire once the test is over.
@@ -89,10 +94,6 @@ describe('EditPersonModal', () => {
       wrapper
         .findAllComponents(ButtonSimple)
         .filter(button => ['send', 'link'].includes(button.props('icon')))
-    const activeField = wrapper =>
-      wrapper
-        .findAllComponents(Combobox)
-        .find(combobox => combobox.props('label') === 'people.fields.active')
 
     it('offers them for an active account', () => {
       const wrapper = mountModal({ ...person, active: true })
@@ -128,6 +129,77 @@ describe('EditPersonModal', () => {
       await activeField(wrapper).vm.$emit('update:modelValue', 'false')
 
       expect(createAndInvite()).toHaveLength(0)
+    })
+  })
+
+  // Zou refuses an active account past the seat limit, on creation and on
+  // reactivation: the form says so before the save.
+  describe('user limit', () => {
+    const limitMessages = wrapper =>
+      wrapper
+        .findAll('div')
+        .filter(div => div.text() === 'people.user_limit_error')
+    const firstFormLine = wrapper => wrapper.find('form > :first-child').text()
+
+    it('warns at the top of the form when no seat is left', () => {
+      const wrapper = mountModal({ role: 'user' }, { isUserLimitReached: true })
+
+      expect(limitMessages(wrapper)).toHaveLength(1)
+      expect(firstFormLine(wrapper)).toBe('people.user_limit_error')
+    })
+
+    it('does not warn while seats are left', () => {
+      const wrapper = mountModal({ role: 'user' })
+      expect(limitMessages(wrapper)).toHaveLength(0)
+    })
+
+    it('does not warn for a new account set inactive', async () => {
+      const wrapper = mountModal({ role: 'user' }, { isUserLimitReached: true })
+
+      await activeField(wrapper).vm.$emit('update:modelValue', 'false')
+
+      expect(limitMessages(wrapper)).toHaveLength(0)
+    })
+
+    it('warns at the top of the form when an inactive account is set active', async () => {
+      const person = { id: 'p1', first_name: 'Ada', active: false }
+      const wrapper = mountModal(person, { isUserLimitReached: true })
+      expect(limitMessages(wrapper)).toHaveLength(0)
+
+      await activeField(wrapper).vm.$emit('update:modelValue', 'true')
+
+      expect(limitMessages(wrapper)).toHaveLength(1)
+      expect(firstFormLine(wrapper)).toBe('people.user_limit_error')
+    })
+
+    it('does not warn for an account already active', () => {
+      const person = { id: 'p1', first_name: 'Ada', active: true }
+      const wrapper = mountModal(person, { isUserLimitReached: true })
+      expect(limitMessages(wrapper)).toHaveLength(0)
+    })
+
+    // Create and invite adds the new account to the seat count before the
+    // form closes: the last seat it takes must not read as a refusal.
+    it.each(['isLoading', 'isCreateInviteLoading'])(
+      'does not warn while the form is saving (%s)',
+      prop => {
+        const wrapper = mountModal(
+          { role: 'user' },
+          { isUserLimitReached: true, [prop]: true }
+        )
+        expect(limitMessages(wrapper)).toHaveLength(0)
+      }
+    )
+
+    // After a refused save, the message moves next to the buttons.
+    it('shows the message once after a refused save', () => {
+      const wrapper = mountModal(
+        { role: 'user' },
+        { isUserLimitReached: true, isUserLimitError: true }
+      )
+
+      expect(limitMessages(wrapper)).toHaveLength(1)
+      expect(firstFormLine(wrapper)).not.toBe('people.user_limit_error')
     })
   })
 
