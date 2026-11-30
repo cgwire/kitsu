@@ -1268,7 +1268,7 @@
       "archived_guests": "Zarchiwizowani goście",
       "archive_guest_confirm": "Zarchiwizować tego gościa? Jego komentarze zostaną zachowane, ale nie będzie już widoczny na liście aktywnych gości.",
       "archive_guest_error": "Nie udało się zarchiwizować tego gościa. Spróbuj ponownie.",
-      "email_domain_error": "Ta domena e-mail jest niedozwolona.",
+      "email_domain_error": "Ta domena e-mail nie istnieje lub nie może odbierać wiadomości e-mail.",
       "email_exist_error": "Ten adres e-mail jest już używany przez innego użytkownika.",
       "user_limit_error": "Osiągnięto limit użytkowników. Skontaktuj się z naszym zespołem, aby rozszerzyć plan.",
       "change_password_for": "Zmień hasło użytkownika:",

@@ -248,6 +248,7 @@ const props = defineProps({
   isBot: { type: Boolean, default: false },
   isCreateInviteLoading: { type: Boolean, default: false },
   isEmailDomainError: { type: Boolean, default: false },
+  isEmailFormatError: { type: Boolean, default: false },
   isError: { type: Boolean, default: false },
   isInvitationError: { type: Boolean, default: false },
   isInvitationSuccess: { type: Boolean, default: false },
@@ -409,13 +410,18 @@ const isValidEmail = computed(() => {
     /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,})|([a-zA-Z\-0-9]+))$/
   if (!emailRegex.test(form.value.email)) return false
   if (form.value.is_bot) return true
-  return isUniqEmail.value && !props.isEmailDomainError
+  return (
+    isUniqEmail.value && !props.isEmailDomainError && !props.isEmailFormatError
+  )
 })
 
 const isValidForm = computed(() => isValidName.value && isValidEmail.value)
 
 const emailErrorText = computed(() => {
   if (props.isEmailDomainError) return t('people.email_domain_error')
+  if (props.isEmailFormatError) {
+    return t('playlists.share_modal.invite_invalid_email')
+  }
   if (!isUniqEmail.value) return t('people.email_exist_error')
   return ''
 })

@@ -927,7 +927,7 @@
         "mid": "Mittel",
         "senior": "Senior"
       },
-      "email_domain_error": "Diese E-Mail-Domäne ist nicht zulässig.",
+      "email_domain_error": "Diese E-Mail-Domäne existiert nicht oder kann keine E-Mails empfangen.",
       "archive_guest_confirm": "Diesen Gast archivieren? Seine Kommentare bleiben erhalten, aber er erscheint nicht mehr in der Liste der aktiven Gäste.",
       "archive_guest_error": "Dieser Gast konnte nicht archiviert werden. Bitte versuchen Sie es erneut.",
       "archived_guests": "Archivierte Gäste",

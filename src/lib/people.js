@@ -25,3 +25,28 @@ export const roleOptions = [
   'user',
   'vendor'
 ].map(name => ({ label: name, value: name }))
+
+// Words of the refusals of email_validator, which Zou passes on in English.
+// A domain refusal names the part after the @-sign too: it is matched first.
+const EMAIL_DOMAIN_HINTS = [
+  'domain name',
+  'should have a period',
+  'reserved name',
+  'top-level domain'
+]
+const EMAIL_FORMAT_HINTS = [
+  '@-sign',
+  'email address',
+  'display name',
+  'close quote'
+]
+
+// What Zou blames in a refused email: 'domain', 'format', or 'server' for a
+// DNS fault of the server, whose message names the domain name too. Null
+// for another refusal.
+export const getEmailRefusal = message => {
+  if (message.includes('error while checking')) return 'server'
+  if (EMAIL_DOMAIN_HINTS.some(hint => message.includes(hint))) return 'domain'
+  if (EMAIL_FORMAT_HINTS.some(hint => message.includes(hint))) return 'format'
+  return null
+}

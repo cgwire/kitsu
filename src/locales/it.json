@@ -927,7 +927,7 @@
         "mid": "Mid",
         "senior": "Senior"
       },
-      "email_domain_error": "Questo dominio email non è consentito.",
+      "email_domain_error": "Questo dominio email non esiste o non può ricevere email.",
       "archive_guest_confirm": "Vuoi archiviare questo ospite? I suoi commenti restano al loro posto, ma non apparirà più nella lista degli ospiti attivi.",
       "archive_guest_error": "Impossibile archiviare questo ospite. Riprova.",
       "archived_guests": "Ospiti archiviati",

@@ -238,6 +238,7 @@ import { useStore } from 'vuex'
 
 import { getCountryOptions } from '@/lib/countries'
 import lang, { languages, localeCode } from '@/lib/lang'
+import { getEmailRefusal } from '@/lib/people'
 import { DATE_DISPLAY_FORMATS } from '@/lib/time'
 
 import ChangeAvatarModal from '@/components/modals/ChangeAvatarModal.vue'
@@ -251,21 +252,6 @@ import TwoFactorAuthenticationSetup from '@/components/widgets/TwoFactorAuthenti
 
 const { t } = useI18n()
 const store = useStore()
-
-// Words of the refusals of email_validator, which Zou passes on. A domain
-// refusal names the part after the @-sign too: it is matched first.
-const EMAIL_DOMAIN_HINTS = [
-  'domain name',
-  'should have a period',
-  'reserved name',
-  'top-level domain'
-]
-const EMAIL_FORMAT_HINTS = [
-  '@-sign',
-  'email address',
-  'display name',
-  'close quote'
-]
 
 // State
 
@@ -397,17 +383,17 @@ const getEmailErrorKey = body => {
   if (body?.data?.too_many_failed_login_attemps) {
     return 'login.too_many_failed_login_attemps'
   }
-  // A DNS fault of the server, not a refusal of the address.
-  if (message.includes('error while checking')) {
+  const refusal = getEmailRefusal(message)
+  if (refusal === 'server') {
     return 'profile.save.error'
   }
-  if (EMAIL_DOMAIN_HINTS.some(hint => message.includes(hint))) {
+  if (refusal === 'domain') {
     return 'people.email_domain_error'
   }
   if (message.includes('already in use')) {
     return 'people.email_exist_error'
   }
-  if (EMAIL_FORMAT_HINTS.some(hint => message.includes(hint))) {
+  if (refusal === 'format') {
     return 'playlists.share_modal.invite_invalid_email'
   }
   return 'profile.save.error_email'

@@ -927,7 +927,7 @@
         "mid": "미들",
         "senior": "시니어"
       },
-      "email_domain_error": "이 이메일 도메인은 허용되지 않습니다.",
+      "email_domain_error": "이 이메일 도메인은 존재하지 않거나 이메일을 받을 수 없습니다.",
       "archive_guest_confirm": "이 게스트를 보관하시겠습니까? 댓글은 그대로 유지되지만, 활성 게스트 목록에는 더 이상 표시되지 않습니다.",
       "archive_guest_error": "이 게스트를 보관할 수 없습니다. 다시 시도해 주세요.",
       "archived_guests": "보관된 게스트",

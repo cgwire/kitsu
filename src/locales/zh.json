@@ -927,7 +927,7 @@
         "mid": "中级",
         "senior": "高级"
       },
-      "email_domain_error": "不允许使用此电子邮件域。",
+      "email_domain_error": "此电子邮件域不存在或无法接收邮件。",
       "archive_guest_confirm": "归档此访客？他们的评论将保留，但不再出现在活跃访客列表中。",
       "archive_guest_error": "无法归档此访客。请重试。",
       "archived_guests": "已归档的访客",

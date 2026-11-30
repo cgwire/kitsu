@@ -927,7 +927,7 @@
         "mid": "Medio",
         "senior": "Senior"
       },
-      "email_domain_error": "Este dominio de correo electrónico no está permitido.",
+      "email_domain_error": "Este dominio de correo electrónico no existe o no puede recibir correos.",
       "archive_guest_confirm": "¿Archivar este invitado? Sus comentarios se mantienen, pero ya no aparecerá en la lista de invitados activos.",
       "archive_guest_error": "No se ha podido archivar este invitado. Por favor, inténtelo de nuevo.",
       "archived_guests": "Invitados archivados",

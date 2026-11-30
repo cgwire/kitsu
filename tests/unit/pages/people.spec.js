@@ -293,7 +293,75 @@ describe('People page', () => {
       const modal = wrapper.findComponent(EditPersonModal)
       expect(modal.props('isEmailDomainError')).toBe(true)
       expect(modal.props('isError')).toBe(false)
+      expect(console.error).toHaveBeenCalled()
     })
+
+    // The form lets through addresses Zou refuses for their format, and a
+    // DNS fault of the server names the domain without blaming it.
+    it.each([
+      [
+        'a bracketed IP address',
+        'A bracketed IP address after the @-sign is not allowed here.',
+        { isEmailFormatError: true, isEmailDomainError: false, isError: false }
+      ],
+      [
+        'a DNS fault of the server',
+        'There was an error while checking if the domain name in the email ' +
+          'address is deliverable: The DNS query name is too long.',
+        { isEmailFormatError: false, isEmailDomainError: false, isError: true }
+      ]
+    ])('tells %s apart from a bad domain', async (_, message, expected) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { wrapper, actions, submitEdit } = await mountPage()
+      actions.editPerson.mockRejectedValueOnce({ body: { message } })
+
+      await submitEdit({ id: 'person-2', role: 'user' }, { role: 'user' })
+
+      const modal = wrapper.findComponent(EditPersonModal)
+      Object.entries(expected).forEach(([prop, value]) => {
+        expect(modal.props(prop)).toBe(value)
+      })
+      expect(console.error).toHaveBeenCalled()
+    })
+
+    it('clears the format refusal once the email is typed again', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { wrapper, actions, submitEdit } = await mountPage()
+      actions.editPerson.mockRejectedValueOnce({
+        body: { message: 'An email address must have an @-sign.' }
+      })
+      await submitEdit({ id: 'person-2', role: 'user' }, { role: 'user' })
+      const modal = wrapper.findComponent(EditPersonModal)
+
+      expect(console.error).toHaveBeenCalled()
+
+      await modal.vm.$emit('reset-error', 'email')
+
+      expect(modal.props('isEmailFormatError')).toBe(false)
+    })
+
+    it.each([
+      ['domain', 'The domain name gmial.com does not exist.'],
+      ['format', 'An email address must have an @-sign.']
+    ])(
+      'clears a %s refusal when the form opens on another person',
+      async (_, message) => {
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        const { wrapper, actions, submitEdit } = await mountPage()
+        actions.editPerson.mockRejectedValueOnce({ body: { message } })
+        await submitEdit({ id: 'person-2', role: 'user' }, { role: 'user' })
+        expect(console.error).toHaveBeenCalled()
+
+        await wrapper.findComponent(EditPersonModal).vm.$emit('cancel')
+        await wrapper
+          .findComponent(PeopleList)
+          .vm.$emit('edit-clicked', { id: 'person-3', role: 'user' })
+
+        const modal = wrapper.findComponent(EditPersonModal)
+        expect(modal.props('isEmailDomainError')).toBe(false)
+        expect(modal.props('isEmailFormatError')).toBe(false)
+      }
+    )
   })
 
   describe('user limit', () => {

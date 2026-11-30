@@ -132,6 +132,7 @@
       :is-create-invite-loading="loading.createAndInvite"
       :is-error="errors.edit"
       :is-email-domain-error="errors.invalidEmailDomain"
+      :is-email-format-error="errors.invalidEmailFormat"
       :is-invite-loading="loading.invite"
       :is-invitation-success="success.invite"
       :is-invitation-error="errors.invite"
@@ -203,6 +204,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import csv from '@/lib/csv'
+import { getEmailRefusal } from '@/lib/people'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import PeopleList from '@/components/lists/PeopleList.vue'
@@ -282,6 +284,7 @@ const errors = reactive({
   inviteLink: false,
   inviteLinkRefused: false,
   invalidEmailDomain: false,
+  invalidEmailFormat: false,
   userLimit: false
 })
 const loading = reactive({
@@ -639,6 +642,7 @@ const savePerson = async (loadingKey, action, form) => {
   loading[loadingKey] = true
   errors.edit = false
   errors.invalidEmailDomain = false
+  errors.invalidEmailFormat = false
   errors.userLimit = false
   try {
     await store.dispatch(action, form)
@@ -647,13 +651,11 @@ const savePerson = async (loadingKey, action, form) => {
   } catch (err) {
     console.error(err)
     const message = err.body?.message ?? ''
-    // A dotless domain, refused where deliverability is checked, gets a
-    // message about the part after the @-sign.
-    if (
-      message.includes('domain name') ||
-      message.includes('after the @-sign')
-    ) {
+    const emailRefusal = getEmailRefusal(message)
+    if (emailRefusal === 'domain') {
       errors.invalidEmailDomain = true
+    } else if (emailRefusal === 'format') {
+      errors.invalidEmailFormat = true
     } else if (message.includes('limit reached')) {
       errors.userLimit = true
     } else {
@@ -729,6 +731,7 @@ const confirmCopyInviteLink = async form => {
 const resetError = error => {
   if (error === 'email') {
     errors.invalidEmailDomain = false
+    errors.invalidEmailFormat = false
   }
 }
 
@@ -822,6 +825,7 @@ watch(
         inviteLink: false,
         inviteLinkRefused: false,
         invalidEmailDomain: false,
+        invalidEmailFormat: false,
         userLimit: false
       })
       Object.assign(success, { invite: false, inviteLinkCopied: false })

@@ -927,7 +927,7 @@
         "mid": "中級",
         "senior": "資深"
       },
-      "email_domain_error": "不允許使用此電子郵件網域。",
+      "email_domain_error": "此電子郵件網域不存在或無法接收郵件。",
       "archive_guest_confirm": "要將此來賓封存嗎？他們的評論仍會保留，但不再顯示於活躍來賓清單中。",
       "archive_guest_error": "無法將此來賓封存。請再試一次。",
       "archived_guests": "已封存的來賓",

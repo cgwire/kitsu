@@ -927,7 +927,7 @@
         "mid": "Intermédiaire",
         "senior": "Senior"
       },
-      "email_domain_error": "Ce domaine de messagerie n'est pas autorisé.",
+      "email_domain_error": "Ce domaine de messagerie n'existe pas ou ne peut pas recevoir d'e-mails.",
       "archive_guest_confirm": "Archiver cet invité ? Ses commentaires sont conservés, mais il n'apparaîtra plus dans la liste des invités actifs.",
       "archive_guest_error": "Impossible d'archiver cet invité. Veuillez réessayer.",
       "archived_guests": "Invités archivés",

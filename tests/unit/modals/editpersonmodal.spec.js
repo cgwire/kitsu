@@ -60,6 +60,18 @@ describe('EditPersonModal', () => {
       expect(emailField(wrapper).props('errored')).toBe(true)
     })
 
+    it('shows the format refusal of Zou under the field', () => {
+      const wrapper = mountModal(
+        { id: 'p1', first_name: 'Jane', email: 'jdoe@[192.168.0.1]' },
+        { isEmailFormatError: true }
+      )
+
+      expect(emailField(wrapper).props('errored')).toBe(true)
+      expect(emailField(wrapper).props('errorText')).toBe(
+        'playlists.share_modal.invite_invalid_email'
+      )
+    })
+
     // Zou asks for the current password to change one's own email: the
     // profile page does that.
     it('locks the email of the person logged in', () => {
