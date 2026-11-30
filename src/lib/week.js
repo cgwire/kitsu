@@ -9,6 +9,8 @@
  * (Intl.Locale weekInfo) needs Chrome 99 and Safari 17.
  */
 
+import moment from 'moment-timezone'
+
 export const SUNDAY_REGIONS = [
   'AG',
   'AS',
@@ -113,4 +115,23 @@ export const getFirstDayOfWeek = person => {
   if (isWeekday(picked)) return picked
   const region = country || (locale ? getLocaleRegion(locale) : undefined)
   return getRegionFirstDay(region)
+}
+
+// Midnight of the first day of the week holding the date. moment's own
+// startOf('week') follows the week of the language instead.
+export const getStartOfWeek = (date, firstDay) => {
+  const start = moment(date).startOf('day')
+  return start.subtract((start.day() - firstDay + 7) % 7, 'days')
+}
+
+// Whether a due date falls in the week starting on `start`. Zou sends a due
+// date as a day at midnight UTC: compare the day, since the instant falls on
+// the evening before west of UTC.
+export const isDayInWeek = (date, start) => {
+  const day = date?.slice(0, 10)
+  return (
+    Boolean(day) &&
+    day >= start.format('YYYY-MM-DD') &&
+    day < start.clone().add(1, 'week').format('YYYY-MM-DD')
+  )
 }

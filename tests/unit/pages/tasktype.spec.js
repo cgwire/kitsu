@@ -102,6 +102,7 @@ const mountPage = async ({
       isInAssetTypeWorkflow: () => () => true,
       currentEpisode: () => null,
       currentProduction: () => ({ id: 'production-1', name: 'Production' }),
+      firstDayOfWeek: () => 1,
       currentTaskType: () => ({
         id: 'task-type-1',
         name: 'Modeling',
@@ -705,6 +706,50 @@ describe('TaskType page', () => {
         wrapper.findComponent(ComboboxMultiple).props('modelValue')
       ).toEqual(['props'])
       expect(listedTaskIds()).toEqual(['task-11', 'task-12'])
+    })
+
+    // Sunday 29 November 2026
+    describe('due date', () => {
+      const dueOn = days => () =>
+        new Map(
+          statusTasks.map((task, index) => [
+            task.id,
+            { ...task, due_date: days[index] && `${days[index]}T00:00:00` }
+          ])
+        )
+
+      beforeEach(() => {
+        vi.useFakeTimers({
+          toFake: ['setTimeout', 'clearTimeout', 'Date'],
+          now: new Date(2026, 10, 29, 12)
+        })
+      })
+
+      afterEach(() => vi.useRealTimers())
+
+      it.each([
+        ['dueweek', 1, ['task-10', 'task-11']],
+        ['dueweek', 0, ['task-11', 'task-12']],
+        ['duepreviousweek', 0, ['task-10']],
+        ['duenextweek', 1, ['task-12']]
+      ])(
+        'keeps the tasks %s, the week starting on day %i',
+        async (filter, day, ids) => {
+          await mountTasks(`?duedate=${filter}`, {
+            firstDayOfWeek: () => day,
+            taskMap: dueOn(['2026-11-23', '2026-11-29', '2026-11-30'])
+          })
+          expect(listedTaskIds()).toEqual(ids)
+        }
+      )
+
+      it('leaves out the same week of another year', async () => {
+        await mountTasks('?duedate=dueweek', {
+          firstDayOfWeek: () => 1,
+          taskMap: dueOn(['2025-11-25', '2026-11-24', null])
+        })
+        expect(listedTaskIds()).toEqual(['task-11'])
+      })
     })
 
     const mountSelectable = query => {

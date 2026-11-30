@@ -472,6 +472,7 @@ import {
   minutesToDays,
   parseDate
 } from '@/lib/time'
+import { getStartOfWeek, isDayInWeek } from '@/lib/week'
 import taskStatusStore from '@/store/modules/taskstatus.js'
 import taskTypeStore from '@/store/modules/tasktypes.js'
 
@@ -506,11 +507,16 @@ const dueIn = (offset, unit, period) => tasks => {
   return tasks.filter(t => parseDate(t.due_date)[period]() === target)
 }
 
+const dueInWeek = offset => (tasks, firstDay) => {
+  const start = getStartOfWeek(moment(), firstDay).add(offset, 'weeks')
+  return tasks.filter(t => isDayInWeek(t.due_date, start))
+}
+
 const filters = {
   all: tasks => tasks,
-  dueweek: dueIn(0, 'days', 'isoWeek'),
-  duepreviousweek: dueIn(-7, 'days', 'isoWeek'),
-  duenextweek: dueIn(7, 'days', 'isoWeek'),
+  dueweek: dueInWeek(0),
+  duepreviousweek: dueInWeek(-1),
+  duenextweek: dueInWeek(1),
   duemonth: dueIn(0, 'months', 'month'),
   duepreviousmonth: dueIn(-1, 'months', 'month'),
   duenextmonth: dueIn(1, 'months', 'month'),
@@ -1285,7 +1291,10 @@ const onSearchChange = query => {
   store.dispatch('clearSelectedTasks')
 
   if (filters[dueDateFilter.value]) {
-    tasks.value = filters[dueDateFilter.value](tasks.value)
+    tasks.value = filters[dueDateFilter.value](
+      tasks.value,
+      store.getters.firstDayOfWeek
+    )
   }
   if (filters[estimationFilter.value]) {
     tasks.value = filters[estimationFilter.value](
