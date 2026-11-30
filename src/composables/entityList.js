@@ -609,12 +609,16 @@ export const useEntityList = ({
     return selectionGrid.value.has(`${x}-${y + columnOffset}`)
   })
 
-  // The last click stays on its entity, whichever row a new one moved it to.
+  // The start of the Alt+arrows and of the Shift+click ranges, a click or a
+  // link, stays on its entity, whichever row a new one moved it to, and
+  // leaves with it: a search can take it out of the list. A cell with no
+  // entity has no row to follow, and keeps its own.
   const getLastSelection = () => {
     if (!lastSelection) return null
+    if (!lastSelection.entityId) return lastSelection
     const rows = entities.value.flat()
     const x = rows.findIndex(({ id }) => id === lastSelection.entityId)
-    return x > -1 ? { ...lastSelection, x } : lastSelection
+    return x > -1 ? { ...lastSelection, x } : null
   }
 
   // Column of a task type in the selection grid, -1 when it is not
@@ -822,6 +826,19 @@ export const useEntityList = ({
         y
       })
     }
+    // The Alt+arrows go on from the cell of the link, once the list shows its
+    // row: getLastSelection finds it.
+    lastSelection = y > -1 ? { x, y, entityId: entity.id } : null
+  }
+
+  // The first cell a click selects, row by row: a grayed one never answers.
+  const findFirstSelectableCell = () => {
+    for (let i = 0; getValidationCell(i, 0); i++) {
+      for (let j = 0; getValidationCell(i, j); j++) {
+        if (getValidationCell(i, j).selectable) return [i, j]
+      }
+    }
+    return null
   }
 
   const select = (i, j) => {
@@ -852,7 +869,16 @@ export const useEntityList = ({
       stopEvent(event)
       return
     }
-    const { x: i, y: j } = getLastSelection() || { x: 0, y: 0 }
+    // With no cell to go on from, every arrow selects the first one a click
+    // selects.
+    const lastCell = getLastSelection()
+    if (!lastCell) {
+      const firstCell = findFirstSelectableCell()
+      if (firstCell) scrollToValidationCell(select(...firstCell))
+      stopEvent(event)
+      return
+    }
+    const { x: i, y: j } = lastCell
     const moves = {
       37: [i, j - 1],
       38: [i - 1, j],
