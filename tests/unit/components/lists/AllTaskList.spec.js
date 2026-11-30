@@ -24,7 +24,7 @@ import { trackTaskSelection } from '../../fixtures/task-selection'
 describe('lists/AllTaskList', () => {
   const tasks = ['task-1', 'task-2'].map(id => ({ id, assignees: [] }))
 
-  const mountList = selection =>
+  const mountList = (selection, listTasks = tasks) =>
     shallowMount(AllTaskList, {
       global: {
         plugins: [
@@ -42,7 +42,7 @@ describe('lists/AllTaskList', () => {
           })
         ]
       },
-      props: { tasks }
+      props: { tasks: listTasks }
     })
 
   const pressAltDown = async () => {
@@ -75,6 +75,50 @@ describe('lists/AllTaskList', () => {
 
     wrapper.unmount()
   })
+
+  // Alt+Down came back to the only row and unselected it.
+  test('keeps the only row selected on Alt+Down', async () => {
+    const selection = trackTaskSelection()
+    const wrapper = mountList(selection, [tasks[0]])
+    onTestFinished(() => wrapper.unmount())
+    await wrapper.find('tbody tr.task-line').trigger('click')
+
+    await pressAltDown()
+
+    expect(selection.selectedIds()).toEqual(['task-1'])
+    expect(wrapper.find('tbody tr.task-line').classes()).toContain('selected')
+  })
+
+  // With no row selected, Alt+Down and Alt+Right went to the second row.
+  // Up and Left guard the wrap to the last row.
+  test.each([
+    ['Down', 40, 'task-1'],
+    ['Right', 39, 'task-1'],
+    ['Up', 38, 'task-3'],
+    ['Left', 37, 'task-3']
+  ])(
+    'goes to the first or last row on Alt+%s with no row selected',
+    async (key, keyCode, taskId) => {
+      const selection = trackTaskSelection()
+      const wrapper = mountList(
+        selection,
+        ['task-1', 'task-2', 'task-3'].map(id => ({ id, assignees: [] }))
+      )
+      onTestFinished(() => wrapper.unmount())
+
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { altKey: true, keyCode })
+      )
+      await nextTick()
+
+      expect(selection.selectedIds()).toEqual([taskId])
+      expect(
+        wrapper
+          .findAll('tbody tr.task-line')
+          .map(row => row.classes('selected'))
+      ).toEqual(['task-1', 'task-2', 'task-3'].map(id => id === taskId))
+    }
+  )
 
   const mountOnFirstTask = async () => {
     const selection = trackTaskSelection()

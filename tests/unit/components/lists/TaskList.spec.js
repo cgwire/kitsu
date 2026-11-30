@@ -302,6 +302,35 @@ describe('lists/TaskList', () => {
     wrapper.unmount()
   })
 
+  // With no row selected, Alt+Down and Alt+Right went to the second row.
+  // Up and Left guard the wrap to the last row.
+  test.each([
+    ['Down', 40, 'task-1'],
+    ['Right', 39, 'task-1'],
+    ['Up', 38, 'task-3'],
+    ['Left', 37, 'task-3']
+  ])(
+    'goes to the first or last row on Alt+%s with no row selected',
+    async (key, keyCode, taskId) => {
+      const tasks = ['task-1', 'task-2', 'task-3'].map(id => ({ ...task, id }))
+      const selection = trackTaskSelection()
+      const wrapper = mountList(undefined, { selection, props: { tasks } })
+      onTestFinished(() => wrapper.unmount())
+
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { altKey: true, keyCode })
+      )
+      await nextTick()
+
+      expect(selection.selectedIds()).toEqual([taskId])
+      expect(
+        wrapper
+          .findAll('tbody tr.task-line')
+          .map(row => row.classes('selected'))
+      ).toEqual(tasks.map(({ id }) => id === taskId))
+    }
+  )
+
   // In the page, the keys of a field of the list reach the window.
   const mountOnFirstTask = async () => {
     const tasks = ['task-1', 'task-2'].map(id => ({ ...task, id }))

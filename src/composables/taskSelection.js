@@ -118,7 +118,9 @@ export const useTaskListSelection = ({ tasks, body, emit, onSelect }) => {
   const onKeyDown = event => {
     const list = tasks()
     if (list.length > 0 && event.altKey) {
-      let index = lastSelection.value || 0
+      // With no row to go on from, Down and Right reach the first row, Up
+      // and Left the last.
+      let index = lastSelection.value ?? -1
       if ([37, 38].includes(event.keyCode)) {
         index = index - 1 < 0 ? list.length - 1 : index - 1
       } else if ([39, 40].includes(event.keyCode)) {
