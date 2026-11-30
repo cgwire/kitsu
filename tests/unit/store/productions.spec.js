@@ -1829,9 +1829,10 @@ describe('Productions store', () => {
       expect(state.productionMap.get(2)).toEqual({ id: 2, project_status_name: 'Status 2' })
     })
 
-    // The all-productions listing carries no relations and the Project
-    // descriptors only: an entry loaded in full keeps its object and its
-    // other descriptors, and takes the listed fields.
+    // An entry loaded in full keeps its object and takes the listed fields.
+    // It also keeps its other descriptors: before Zou 1.1.3, the
+    // all-productions listing carried no relations and the Project
+    // descriptors only.
     test('LOAD_PRODUCTIONS_END keeps a production loaded in full', () => {
       const projectDescriptor = {
         id: 'descriptor-project',
@@ -2662,10 +2663,10 @@ describe('Productions store, closed production', () => {
     expect(state.openProductions).toEqual([])
   })
 
-  // Listed by the productions page without its relations and with the
-  // Project descriptors only, a closed production is reloaded in full before
-  // it becomes the current one. An edit must reach that copy, and must not
-  // narrow it down to the listed one.
+  // Listed by the productions page of a Zou older than 1.1.3, without its
+  // relations and with the Project descriptors only, a closed production is
+  // reloaded in full before it becomes the current one. An edit must reach
+  // that copy, and must not narrow it down to the listed one.
   test('keeps the current production whole and up to date after an edit', () => {
     const projectDescriptor = {
       id: 'descriptor-project',

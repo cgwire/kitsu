@@ -722,8 +722,8 @@ const getAccessErrorReason = err =>
   ({ 400: 'missing', 403: 'forbidden', 404: 'missing' })[err?.status] ||
   'failed'
 
-// The all-productions listing leaves the relations out (task types, team,
-// asset types): a missing task_types marks such a production.
+// Before Zou 1.1.3, the all-productions listing left the relations out (task
+// types, team, asset types): a missing task_types marks such a production.
 const isFullProduction = production => Array.isArray(production?.task_types)
 
 // Productions a load is pending for: a navigation meanwhile must not start
@@ -763,8 +763,9 @@ const setProductionFromRoute = () => {
   const routeProductionId = route.params.production_id
   // A production outside the open ones, a closed one reached by a link or
   // a reload, is missing from the map, or held there without its relations
-  // by the all-productions listing: the store would stand the first open
-  // production in for it, or the page would read relations it lacks.
+  // by the all-productions listing of a Zou older than 1.1.3: the store
+  // would stand the first open production in for it, or the page would
+  // read relations it lacks.
   if (
     routeProductionId &&
     !isFullProduction(productionMap.value.get(routeProductionId))
