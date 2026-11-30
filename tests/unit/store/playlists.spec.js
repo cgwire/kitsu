@@ -2,10 +2,6 @@
 
 import { vi } from 'vitest'
 
-// Importing the playlists module transitively pulls in the root store
-// (lib/models → timezone → @/store); stub it so no Vuex store is built.
-vi.mock('@/store', () => ({ default: {} }))
-
 import { getPlaylistListKey } from '@/lib/playlist'
 import store from '@/store/modules/playlists'
 import playlistsApi from '@/store/api/playlists'

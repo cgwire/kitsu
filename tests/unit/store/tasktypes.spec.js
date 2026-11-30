@@ -3,8 +3,8 @@
 import process from 'node:process'
 import { createStore } from 'vuex'
 
-// The episodes module pulls in the root store (lib/models, timezone): stub
-// it so no Vuex store is built.
+// The episodes module pulls in the root store: stub it so no Vuex store is
+// built.
 vi.mock('@/store', () => ({ default: {} }))
 
 import shotsApi from '@/store/api/shots'

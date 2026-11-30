@@ -2,10 +2,6 @@
 
 import { vi } from 'vitest'
 
-// The store modules transitively import the root store: stub it so no Vuex
-// store is built.
-vi.mock('@/store', () => ({ default: {} }))
-
 import scheduleStore from '@/store/modules/schedule'
 import scheduleApi from '@/store/api/schedule'
 import { SET_SCHEDULE_VERSION } from '@/store/mutation-types'

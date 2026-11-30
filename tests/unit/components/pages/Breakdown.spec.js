@@ -3,9 +3,6 @@ import { vi } from 'vitest'
 import { nextTick, reactive } from 'vue'
 import { createStore } from 'vuex'
 
-// Importing the page transitively pulls in the root store
-// (lib/models → timezone → @/store); stub it so no Vuex store is built.
-vi.mock('@/store', () => ({ default: {} }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 // Keys with their parameters, as the $t of the templates below.
 vi.mock('vue-i18n', () => ({

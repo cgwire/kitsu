@@ -2,8 +2,8 @@ import { flushPromises, RouterLinkStub, shallowMount } from '@vue/test-utils'
 import { nextTick, reactive } from 'vue'
 import { createStore } from 'vuex'
 
-// Importing the pages transitively pulls in the root store
-// (lib/models → timezone → @/store); stub it so no Vuex store is built.
+// Importing the pages transitively pulls in the root store: stub it so no Vuex
+// store is built.
 vi.mock('@/store', () => ({ default: {} }))
 vi.mock('@unhead/vue', async importOriginal => ({
   ...(await importOriginal()),

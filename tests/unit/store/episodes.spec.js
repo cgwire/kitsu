@@ -4,8 +4,8 @@ import { vi } from 'vitest'
 import { computed, reactive } from 'vue'
 import { createStore } from 'vuex'
 
-// Importing the episodes module transitively pulls in the root store
-// (lib/models → timezone → @/store); stub it so no Vuex store is built.
+// Importing the episodes module transitively pulls in the root store: stub it
+// so no Vuex store is built.
 vi.mock('@/store', () => ({ default: {} }))
 vi.mock('@/store/api/shots', async importOriginal => {
   const { default: shotsApi } = await importOriginal()

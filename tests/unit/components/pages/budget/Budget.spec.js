@@ -1,6 +1,5 @@
 import { enableAutoUnmount } from '@vue/test-utils'
 
-vi.mock('@/store', () => ({ default: {} }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
 import Budget from '@/components/pages/budget/Budget.vue'

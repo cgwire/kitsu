@@ -2,8 +2,8 @@
 
 import { vi } from 'vitest'
 
-// Importing the tasks module transitively pulls in the root store
-// (lib/models → timezone → @/store); stub it so no Vuex store is built.
+// Importing the tasks module transitively pulls in the root store: stub it so
+// no Vuex store is built.
 vi.mock('@/store', () => ({ default: {} }))
 vi.mock('@sentry/vue', () => ({ captureException: vi.fn() }))
 vi.mock('@/store/api/tasks', () => ({

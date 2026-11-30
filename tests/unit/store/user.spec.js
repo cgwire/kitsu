@@ -4,7 +4,6 @@ import { vi } from 'vitest'
 import { computed } from 'vue'
 import { createStore } from 'vuex'
 
-vi.mock('@/store', () => ({ default: {} }))
 vi.mock('@/lib/auth', () => ({ default: { logIn: vi.fn(), logOut: vi.fn() } }))
 vi.mock('@/store/api/people', () => ({
   default: {

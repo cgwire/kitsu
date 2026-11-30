@@ -3,7 +3,7 @@
 import { computed, effectScope } from 'vue'
 import { createStore } from 'vuex'
 
-// The shots store reaches the libraries that read the app store.
+// The shots store reaches lib/auth, which reads the app store.
 vi.mock('@/store', () => ({ default: {} }))
 
 import store from '@/store/modules/productions'

@@ -3,8 +3,8 @@ import { nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createStore } from 'vuex'
 
-// Importing the sequences module transitively pulls in the root store
-// (lib/models → timezone → @/store); stub it so no Vuex store is built.
+// Importing the sequences module transitively pulls in the root store: stub
+// it so no Vuex store is built.
 vi.mock('@/store', () => ({ default: {} }))
 
 import sequencesStore from '@/store/modules/sequences'
