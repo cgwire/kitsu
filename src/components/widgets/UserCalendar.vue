@@ -221,7 +221,7 @@ const calendarOptions = ref({
   plugins: [dayGridPlugin, listPlugin, multiMonthPlugin],
   headerToolbar: false,
   initialView: isPhone ? 'listWeek' : 'dayGridMonth',
-  firstDay: 1,
+  firstDay: store.getters.firstDayOfWeek,
   locales: allLocales,
   locale: localeCode.value,
   // day numbers and week-view day headers open the timesheet of that day
@@ -502,6 +502,14 @@ watch(localeCode, code => {
   calendarRef.value?.getApi().setOption('locale', code)
   title.value = calendarRef.value?.getApi().view.title || ''
 })
+
+watch(
+  () => store.getters.firstDayOfWeek,
+  day => {
+    calendarOptions.value.firstDay = day
+    calendarRef.value?.getApi().setOption('firstDay', day)
+  }
+)
 
 // Lifecycle
 // --------------------------------------------------------------------------

@@ -8,6 +8,7 @@ import { indexSearch, buildTaskIndex } from '@/lib/indexing'
 import { getKeyWords } from '@/lib/filtering'
 import { populateTask } from '@/lib/models'
 import stringHelpers from '@/lib/string'
+import { getFirstDayOfWeek } from '@/lib/week'
 
 import {
   coercePublicKeyFromJSON,
@@ -456,6 +457,7 @@ const getters = {
   isSaveProfileLoadingError: state => state.isSaveProfileLoadingError,
   changePassword: state => state.changePassword,
   dateFormat: state => state.user?.display_date_format || 'YYYY-MM-DD',
+  firstDayOfWeek: state => getFirstDayOfWeek(state.user),
 
   todoMap: state => state.todoMap,
   displayedTodos: state => state.displayedTodos,
