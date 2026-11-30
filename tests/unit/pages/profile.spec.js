@@ -297,6 +297,199 @@ describe('pages/Profile', () => {
       )
     })
 
+    // Zou names the cause in English only, in the message of its 400.
+    test.each([
+      [
+        'a domain that takes no email',
+        { message: 'The domain name example.com does not accept email.' },
+        'people.email_domain_error'
+      ],
+      [
+        'a domain that does not exist',
+        { message: 'The domain name gmial.com does not exist.' },
+        'people.email_domain_error'
+      ],
+      [
+        'a reserved name',
+        {
+          message:
+            'The part after the @-sign is a special-use or reserved name ' +
+            'that cannot be used with email.'
+        },
+        'people.email_domain_error'
+      ],
+      [
+        'an unknown top-level domain',
+        {
+          message:
+            'The part after the @-sign is not valid. It is not within a ' +
+            'valid top-level domain.'
+        },
+        'people.email_domain_error'
+      ],
+      [
+        'a domain without a dot',
+        {
+          message:
+            'The part after the @-sign is not valid. It should have a period.'
+        },
+        'people.email_domain_error'
+      ],
+      [
+        'an address without an @-sign',
+        { message: 'An email address must have an @-sign.' },
+        'playlists.share_modal.invite_invalid_email'
+      ],
+      [
+        'two periods in a row',
+        { message: 'An email address cannot have two periods in a row.' },
+        'playlists.share_modal.invite_invalid_email'
+      ],
+      [
+        'a second @-sign',
+        {
+          message:
+            "The part after the @-sign contains invalid characters: '@'."
+        },
+        'playlists.share_modal.invite_invalid_email'
+      ],
+      [
+        'a pasted display name',
+        {
+          message:
+            "The display name contains invalid characters when not quoted: ','."
+        },
+        'playlists.share_modal.invite_invalid_email'
+      ],
+      [
+        'a character after a quote',
+        { message: "Extra character(s) found after close quote: 'b'" },
+        'playlists.share_modal.invite_invalid_email'
+      ],
+      [
+        'a DNS fault of the server',
+        {
+          message:
+            'There was an error while checking if the domain name in the ' +
+            'email address is deliverable: The DNS query name is too long ' +
+            'after DNAME substitution.'
+        },
+        'profile.save.error'
+      ],
+      [
+        'an address in use',
+        { message: 'Email already in use.' },
+        'people.email_exist_error'
+      ],
+      [
+        'too many failed attempts',
+        {
+          message: 'Too many failed login attempts.',
+          data: { too_many_failed_login_attemps: true }
+        },
+        'login.too_many_failed_login_attemps'
+      ],
+      [
+        'a wrong password',
+        { message: 'Current password is wrong.' },
+        'profile.save.error_email'
+      ],
+      [
+        'a missing password',
+        { message: 'Validation error.' },
+        'profile.save.error_email'
+      ]
+    ])('tells the email is refused for %s', async (_, body, key) => {
+      const refused = vi.fn(() => Promise.reject({ body }))
+      const { wrapper } = mountPage({}, refused)
+      await type(wrapper, EMAIL, 'new@example.com')
+
+      await save(wrapper, INFO_CARD)
+      await flushPromises()
+
+      expect(wrapper.findAllComponents(Card)[INFO_CARD].props('error')).toBe(
+        i18n.global.t(key)
+      )
+    })
+
+    test('clears a refusal once the email is saved', async () => {
+      const answers = [
+        () => Promise.reject({ body: { message: 'Email already in use.' } }),
+        () => Promise.resolve()
+      ]
+      const saveProfile = vi.fn(() => answers.shift()())
+      const { wrapper } = mountPage({}, saveProfile)
+      await type(wrapper, EMAIL, 'new@example.com')
+      await save(wrapper, INFO_CARD)
+      await flushPromises()
+
+      await type(wrapper, EMAIL, 'other@example.com')
+      await save(wrapper, INFO_CARD)
+      await flushPromises()
+
+      expect(wrapper.findAllComponents(Card)[INFO_CARD].props('error')).toBe(
+        ''
+      )
+    })
+
+    test('clears a refusal when the 2FA prompt opens again', async () => {
+      const refused = vi.fn(() =>
+        Promise.reject({ body: { message: 'Email already in use.' } })
+      )
+      const { wrapper } = mountPage({ totp_enabled: true }, refused)
+      await type(wrapper, EMAIL, 'new@example.com')
+      await save(wrapper, INFO_CARD)
+      wrapper
+        .findComponent(TwoFactorAuthentication)
+        .vm.$emit('validate', { totp: '123456' })
+      await flushPromises()
+
+      await type(wrapper, EMAIL, 'other@example.com')
+      await save(wrapper, INFO_CARD)
+
+      expect(refused).toHaveBeenCalledTimes(1)
+      expect(wrapper.findAllComponents(Card)[INFO_CARD].props('error')).toBe(
+        ''
+      )
+    })
+
+    test('tells why the last save of the card failed', async () => {
+      const refusals = [{ message: 'Email already in use.' }, {}]
+      const refused = vi.fn(() => Promise.reject({ body: refusals.shift() }))
+      const { wrapper } = mountPage({}, refused)
+      await type(wrapper, EMAIL, 'new@example.com')
+      await save(wrapper, INFO_CARD)
+      await flushPromises()
+      await type(wrapper, EMAIL, 'ada@example.com')
+      await save(wrapper, INFO_CARD)
+      await flushPromises()
+
+      await type(wrapper, EMAIL, 'other@example.com')
+
+      expect(wrapper.findAllComponents(Card)[INFO_CARD].props('error')).toBe(
+        i18n.global.t('profile.save.error')
+      )
+    })
+
+    test('keeps the email refusal when the other card fails', async () => {
+      const refusals = [
+        { message: 'The domain name example.com does not accept email.' },
+        {}
+      ]
+      const refused = vi.fn(() => Promise.reject({ body: refusals.shift() }))
+      const { wrapper } = mountPage({}, refused)
+      await type(wrapper, EMAIL, 'new@example.com')
+      await save(wrapper, INFO_CARD)
+      await flushPromises()
+
+      await save(wrapper, NOTIFICATIONS_CARD)
+      await flushPromises()
+
+      expect(wrapper.findAllComponents(Card)[INFO_CARD].props('error')).toBe(
+        i18n.global.t('people.email_domain_error')
+      )
+    })
+
     // The store updates the user in place, as the user module does: the
     // form follows a user loaded again, not its own save.
     test('keeps an unsaved email when the other card is saved', async () => {
