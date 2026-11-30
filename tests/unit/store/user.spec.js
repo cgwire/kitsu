@@ -9,8 +9,10 @@ vi.mock('@/store/api/people', () => ({
   default: {
     createFilter: vi.fn(),
     createFilterGroup: vi.fn(),
+    disableTwoFactorAuthenticationPerson: vi.fn(),
     enableEmailOTP: vi.fn(),
     enableTOTP: vi.fn(),
+    getAuthenticatedUser: vi.fn(),
     loadDone: vi.fn(),
     loadTasksToCheck: vi.fn(),
     loadTimeSpents: vi.fn(),
@@ -633,6 +635,158 @@ describe('User store', () => {
         store.mutations.USER_UNREGISTER_FIDO_SUCCESS(state, 'Yubikey')
         expect(state.user.preferred_two_factor_authentication).toBeNull()
         expect(state.user.fido_enabled).toBe(false)
+      })
+    })
+
+    const createAppStore = (user = {}) =>
+      createStore({
+        modules: {
+          people: {
+            state: { displayedPeople: [], personMapVersion: 0 },
+            mutations: peopleStore.mutations,
+            actions: peopleStore.actions
+          },
+          user: {
+            state: {
+              user: {
+                id: 'person-1',
+                role: 'admin',
+                totp_enabled: true,
+                email_otp_enabled: true,
+                fido_enabled: true,
+                fido_devices: ['Yubikey'],
+                preferred_two_factor_authentication: 'fido',
+                ...user
+              }
+            },
+            getters: store.getters,
+            mutations: store.mutations,
+            actions: store.actions
+          }
+        }
+      })
+
+    // An admin can disable their own 2FA on the People page: their profile
+    // kept showing it on until a reload.
+    describe('2FA disabled on the People page', () => {
+      test('turns it off on the profile of an admin who disabled their own', async () => {
+        const appStore = createAppStore()
+        const user = computed(() => ({ ...appStore.getters.user }))
+
+        await appStore.dispatch('disableTwoFactorAuthenticationPerson', {
+          id: 'person-1'
+        })
+
+        expect(user.value).toMatchObject({
+          totp_enabled: false,
+          email_otp_enabled: false,
+          fido_enabled: false,
+          fido_devices: [],
+          preferred_two_factor_authentication: null
+        })
+      })
+
+      test('leaves the profile alone for another person', async () => {
+        const appStore = createAppStore()
+
+        await appStore.dispatch('disableTwoFactorAuthenticationPerson', {
+          id: 'person-2'
+        })
+
+        expect(appStore.getters.user).toMatchObject({
+          totp_enabled: true,
+          fido_devices: ['Yubikey'],
+          preferred_two_factor_authentication: 'fido'
+        })
+      })
+    })
+
+    // Zou tells the other sessions of the person with person:update.
+    describe('2FA disabled from another session', () => {
+      const answer = user => ({ authenticated: true, user })
+      const artistWithout2FA = {
+        id: 'person-1',
+        first_name: 'Ada',
+        last_name: 'Artist',
+        role: 'user',
+        totp_enabled: false,
+        email_otp_enabled: false,
+        fido_enabled: false,
+        fido_devices: [],
+        preferred_two_factor_authentication: null
+      }
+
+      test('turns it off on the profile of an artist', async () => {
+        peopleApi.getAuthenticatedUser.mockResolvedValueOnce(
+          answer(artistWithout2FA)
+        )
+        const appStore = createAppStore({ role: 'user' })
+        const user = computed(() => ({ ...appStore.getters.user }))
+
+        await appStore.dispatch('reloadUser')
+
+        expect(user.value).toMatchObject({
+          totp_enabled: false,
+          email_otp_enabled: false,
+          fido_enabled: false,
+          fido_devices: [],
+          preferred_two_factor_authentication: null
+        })
+      })
+
+      // A client with no open production is not in the people list.
+      test('leaves the people list alone', async () => {
+        peopleApi.getAuthenticatedUser.mockResolvedValueOnce(
+          answer(artistWithout2FA)
+        )
+        const appStore = createAppStore({ role: 'user' })
+
+        await appStore.dispatch('reloadUser')
+
+        expect(appStore.state.people.displayedPeople).toEqual([])
+      })
+
+      // The Profile form takes the user again when the object changes, and
+      // would lose what is typed in it.
+      test('updates the user in place', async () => {
+        peopleApi.getAuthenticatedUser.mockResolvedValueOnce(
+          answer(artistWithout2FA)
+        )
+        const appStore = createAppStore({ role: 'user' })
+        const user = appStore.state.user.user
+
+        await appStore.dispatch('reloadUser')
+
+        expect(appStore.state.user.user).toBe(user)
+      })
+
+      test('ignores an answer after a logout', async () => {
+        peopleApi.getAuthenticatedUser.mockResolvedValueOnce(
+          answer(artistWithout2FA)
+        )
+        const appStore = createAppStore({ role: 'user' })
+
+        const reading = appStore.dispatch('reloadUser')
+        appStore.commit('USER_LOGOUT')
+        await reading
+
+        expect(appStore.state.user.user).toBeNull()
+      })
+
+      // Another account logged in the tab while the answer was on its way.
+      test('ignores an answer about another account', async () => {
+        peopleApi.getAuthenticatedUser.mockResolvedValueOnce(
+          answer({ ...artistWithout2FA, id: 'person-2' })
+        )
+        const appStore = createAppStore({ role: 'user' })
+
+        await appStore.dispatch('reloadUser')
+
+        expect(appStore.getters.user).toMatchObject({
+          id: 'person-1',
+          totp_enabled: true,
+          fido_devices: ['Yubikey']
+        })
       })
     })
 

@@ -172,6 +172,10 @@ export default {
     return client.ppost('/api/auth/change-password', data)
   },
 
+  getAuthenticatedUser() {
+    return client.pget('/api/auth/authenticated')
+  },
+
   preEnableTOTP() {
     return client.pput('/api/auth/totp', {})
   },

@@ -19,6 +19,7 @@ import {
   USER_LOGIN,
   USER_LOGOUT,
   USER_LOGIN_FAIL,
+  USER_RELOAD_END,
   USER_SAVE_PROFILE_LOADING,
   USER_SAVE_PROFILE_ERROR,
   USER_SAVE_PROFILE_SUCCESS,
@@ -61,6 +62,7 @@ import {
   CHANGE_AVATAR_FILE,
   CLEAR_AVATAR,
   EDIT_PEOPLE_END,
+  DISABLE_TWO_FACTOR_AUTHENTICATION_END,
   LOAD_TASK_END,
   NEW_TASK_COMMENT_END,
   SET_TASK_LAST_COMMENT,
@@ -485,6 +487,11 @@ const countEmailOTPSent = (request, commit, email) =>
   )
 
 const actions = {
+  async reloadUser({ commit }) {
+    const { user } = await peopleApi.getAuthenticatedUser()
+    commit(USER_RELOAD_END, user)
+  },
+
   async saveUserLocale({ commit, state }, locale) {
     await peopleApi.updatePersonLocale(state.user.id, locale)
     commit(USER_SAVE_PROFILE_SUCCESS, { id: state.user.id, locale })
@@ -797,6 +804,17 @@ const mutations = {
     state.projectRoles = {}
   },
 
+  // The user alone: EDIT_PEOPLE_END would add a client with no open
+  // production to the people list.
+  [USER_RELOAD_END](state, user) {
+    if (state.user && user && state.user.id === user.id) {
+      Object.assign(
+        state.user,
+        peopleStore.helpers.addAdditionalInformation(user)
+      )
+    }
+  },
+
   [SET_USER_PROJECT_ROLES](state, projectRoles) {
     state.projectRoles = projectRoles || {}
   },
@@ -929,6 +947,19 @@ const mutations = {
     if (state.user.fido_devices.length === 0) {
       state.user.fido_enabled = false
       preferNextTwoFactor(state.user, 'fido')
+    }
+  },
+
+  // An admin disabling their own 2FA on the People page.
+  [DISABLE_TWO_FACTOR_AUTHENTICATION_END](state, personId) {
+    if (state.user && state.user.id === personId) {
+      Object.assign(state.user, {
+        totp_enabled: false,
+        email_otp_enabled: false,
+        fido_enabled: false,
+        fido_devices: [],
+        preferred_two_factor_authentication: null
+      })
     }
   },
 
