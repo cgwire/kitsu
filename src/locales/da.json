@@ -1362,6 +1362,8 @@
     "profile": {
       "change_avatar": "Skift avatar",
       "date_format": "Datoformat",
+      "first_day_of_week": "Første ugedag",
+      "first_day_of_week_automatic": "Automatisk ({day})",
       "info_title": "Information",
       "language": "Sprog",
       "notifications_enabled": "E-mail-notifikationer aktiveret",

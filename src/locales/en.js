@@ -1852,6 +1852,8 @@ export default {
     change_avatar: 'Change avatar',
     clear_avatar: 'Remove avatar',
     date_format: 'Date format',
+    first_day_of_week: 'First day of the week',
+    first_day_of_week_automatic: 'Automatic ({day})',
     info_title: 'Information',
     language: 'Language',
     notifications_title: 'Notifications',

@@ -1362,6 +1362,8 @@
     "profile": {
       "change_avatar": "更換頭像",
       "date_format": "日期格式",
+      "first_day_of_week": "每週第一天",
+      "first_day_of_week_automatic": "自動（{day}）",
       "info_title": "資訊",
       "language": "語言",
       "notifications_enabled": "電子郵件通知已啟用",

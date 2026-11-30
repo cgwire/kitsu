@@ -123,6 +123,7 @@ export default {
       country: person.country,
       use_12_hour_clock: toBool(person.use_12_hour_clock),
       display_date_format: person.display_date_format,
+      first_day_of_week: person.first_day_of_week,
       ...credentials
     }
     return client.pput(`/api/data/persons/${person.id}`, data)

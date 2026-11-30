@@ -1362,6 +1362,8 @@
     "profile": {
       "change_avatar": "Avatar wijzigen",
       "date_format": "Datumnotatie",
+      "first_day_of_week": "Eerste dag van de week",
+      "first_day_of_week_automatic": "Automatisch ({day})",
       "info_title": "Informatie",
       "language": "Taal",
       "notifications_enabled": "E-mailmeldingen ingeschakeld",

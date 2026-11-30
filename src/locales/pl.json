@@ -1774,6 +1774,8 @@
       "change_avatar": "Zmień awatar",
       "clear_avatar": "Usuń awatar",
       "date_format": "Format daty",
+      "first_day_of_week": "Pierwszy dzień tygodnia",
+      "first_day_of_week_automatic": "Automatycznie ({day})",
       "info_title": "Informacje",
       "language": "Język",
       "notifications_title": "Powiadomienia",

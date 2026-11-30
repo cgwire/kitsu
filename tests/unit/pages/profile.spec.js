@@ -1,8 +1,9 @@
-import { flushPromises } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { createStore } from 'vuex'
 
 import i18n, { loadLocaleMessages } from '@/lib/i18n'
 import lang from '@/lib/lang'
+import { localeLoaders } from '@/locales'
 
 import Profile from '@/components/pages/Profile.vue'
 import Card from '@/components/widgets/Card.vue'
@@ -13,15 +14,23 @@ import { mountWithI18n, shallowMountWithI18n } from '../fixtures/i18n'
 
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
+// A page left mounted renders again on each locale change of a later test.
+enableAutoUnmount(afterEach)
+
 const INFO_CARD = 0
 const NOTIFICATIONS_CARD = 1
 const PASSWORD_CARD = 2
 
-const mountProfile = (saveProfile = vi.fn()) => {
+const mountProfile = (saveProfile = vi.fn(), userFields = {}) => {
   const store = createStore({
     getters: {
       changePassword: () => ({ isValid: true }),
-      user: () => ({ id: 'user-1', full_name: 'Ada Test', locale: 'en_US' })
+      user: () => ({
+        id: 'user-1',
+        full_name: 'Ada Test',
+        locale: 'en_US',
+        ...userFields
+      })
     },
     actions: { saveProfile }
   })
@@ -64,7 +73,6 @@ describe('pages/Profile', () => {
     beforeEach(() => lang.setLocale('en_US'))
 
     afterEach(async () => {
-      wrapper?.unmount()
       wrapper = null
       await lang.setLocale('en_US')
       localStorage.removeItem('locale')
@@ -599,6 +607,7 @@ describe('pages/Profile', () => {
         'country',
         'display_date_format',
         'email',
+        'first_day_of_week',
         'first_name',
         'last_name',
         'locale',
@@ -939,6 +948,117 @@ describe('pages/Profile', () => {
         notifications_enabled: false,
         display_date_format: 'YYYY-MM-DD'
       })
+    })
+  })
+
+  describe('first day of the week', () => {
+    let wrapper = null
+
+    beforeAll(() => loadLocaleMessages('fr'))
+
+    afterEach(async () => {
+      vi.restoreAllMocks()
+      wrapper = null
+      await lang.setLocale('en_US')
+      localStorage.removeItem('locale')
+    })
+
+    const findList = optionLabel =>
+      wrapper
+        .findAll('select')
+        .find(select => select.find(`option[value="${optionLabel}"]`).exists())
+    const dayLabels = () =>
+      findList('Saturday')
+        .findAll('option')
+        .map(option => option.text())
+
+    test('offers the day of the language first, then the days to pick', () => {
+      wrapper = mountProfile()
+
+      expect(dayLabels()).toEqual([
+        'Automatic (Sunday)',
+        'Monday',
+        'Sunday',
+        'Saturday'
+      ])
+      expect(findList('Saturday').element.value).toBe('Automatic (Sunday)')
+    })
+
+    test('names the days in the language tried in the list', async () => {
+      wrapper = mountProfile()
+
+      await tryFrench(wrapper)
+
+      expect(
+        findList('Samedi')
+          .findAll('option')
+          .map(option => option.text())
+      ).toEqual(['Automatique (lundi)', 'Lundi', 'Dimanche', 'Samedi'])
+    })
+
+    test('names the days in the language shown when a tried one fails to load', async () => {
+      vi.spyOn(localeLoaders, 'it').mockRejectedValue(new Error('offline'))
+      // The page leaves the failure to the global handler: catch it here.
+      const applyLocale = lang.applyLocale
+      const tries = []
+      vi.spyOn(lang, 'applyLocale').mockImplementation(locale => {
+        const promise = applyLocale(locale)
+        tries.push(promise.catch(error => error))
+        return promise
+      })
+      wrapper = mountProfile()
+      const dayList = findList('Saturday')
+
+      await tryLanguage(wrapper, 'Italian (Italiano)')
+
+      const [error] = await Promise.all(tries)
+      expect(error.message).toBe('offline')
+      expect(dayList.findAll('option').map(option => option.text())).toEqual([
+        'Automatic (Monday)',
+        'Monday',
+        'Sunday',
+        'Saturday'
+      ])
+    })
+
+    test('names the day of the country picked in the form', async () => {
+      wrapper = mountProfile()
+
+      await findList('France').setValue('France')
+
+      expect(dayLabels()[0]).toBe('Automatic (Monday)')
+    })
+
+    test('saves the day picked', async () => {
+      const saveProfile = vi.fn()
+      wrapper = mountProfile(saveProfile)
+
+      await findList('Saturday').setValue('Saturday')
+      await saveCard(wrapper, INFO_CARD)
+
+      expect(saveProfile.mock.calls[0][1].form.first_day_of_week).toBe(6)
+    })
+
+    // Sunday is day 0, which must not read as automatic.
+    test('keeps a Sunday saved before', async () => {
+      const saveProfile = vi.fn()
+      wrapper = mountProfile(saveProfile, { first_day_of_week: 0 })
+      expect(findList('Saturday').element.value).toBe('Sunday')
+
+      await saveCard(wrapper, INFO_CARD)
+
+      expect(saveProfile.mock.calls[0][1].form.first_day_of_week).toBe(0)
+    })
+
+    test('saves the automatic day as no day', async () => {
+      const saveProfile = vi.fn()
+      wrapper = mountProfile(saveProfile, { first_day_of_week: 6 })
+      expect(findList('Saturday').element.value).toBe('Saturday')
+
+      await findList('Saturday').setValue('Automatic (Sunday)')
+      await saveCard(wrapper, INFO_CARD)
+
+      expect(saveProfile.mock.calls[0][1].form.first_day_of_week).toBeNull()
     })
   })
 })

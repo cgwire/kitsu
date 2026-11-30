@@ -1362,6 +1362,8 @@
     "profile": {
       "change_avatar": "Изменить аватар",
       "date_format": "Формат даты",
+      "first_day_of_week": "Первый день недели",
+      "first_day_of_week_automatic": "Автоматически ({day})",
       "info_title": "Информация",
       "language": "Язык",
       "notifications_enabled": "Уведомления по почте включены",
