@@ -73,11 +73,23 @@ const isKitsuFrame = ({ filename }) =>
   filename?.startsWith(`${location.origin}/assets/`) &&
   !filename.startsWith(`${location.origin}/assets/sentry-`)
 
+// Firefox can reject a fetch with an empty stack, which the SDK does not
+// refill, so the failed request of a widget like Crisp comes without a
+// frame. The SDK ends the message with the host of an absolute URL, and
+// Kitsu fetches relative paths only.
+const FETCH_FAILURE_RGX =
+  /^(?:Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.) \((.+)\)$/
+
+const isForeignFetchFailure = ({ value }) => {
+  const host = value?.match(FETCH_FAILURE_RGX)?.[1]
+  return Boolean(host) && host !== location.host
+}
+
 const isForeignError = event => {
-  const frames = (event.exception?.values || []).flatMap(
-    value => value.stacktrace?.frames || []
-  )
-  return frames.length > 0 && !frames.some(isKitsuFrame)
+  const values = event.exception?.values || []
+  const frames = values.flatMap(value => value.stacktrace?.frames || [])
+  if (frames.length > 0) return !frames.some(isKitsuFrame)
+  return values.length > 0 && values.every(isForeignFetchFailure)
 }
 
 const ID_RGX = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
