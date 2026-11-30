@@ -180,10 +180,10 @@ export default defineConfig({
       // Floors set just under the measured baseline (2026-11): raise them
       // as coverage grows, never lower them.
       thresholds: {
-        statements: 77,
-        branches: 73,
-        functions: 70,
-        lines: 78
+        statements: 84,
+        branches: 80,
+        functions: 79,
+        lines: 85
       }
     }
   }
