@@ -36,6 +36,7 @@
           'is-loading': isLoading,
           'disable-button': isDisableButton
         }"
+        :disabled="!hasCode"
         :text="textValidateButtonOrVerify"
         @click="validate"
       />
@@ -185,6 +186,10 @@ const isDigitCode = computed(() =>
   ['totp', 'email_otp'].includes(chosenTwoFA.value)
 )
 
+const hasCode = computed(() =>
+  Object.values(twoFactorPayload.value).some(Boolean)
+)
+
 const wrongOTPError = computed(() => {
   switch (chosenTwoFA.value) {
     case 'totp':
@@ -241,8 +246,9 @@ const updatePayload = () => {
 // Enter in the code field lands here too: the release of the key that showed
 // the field, before any code, and a second Enter while the code is checked.
 const validate = () => {
-  const hasCode = Object.values(twoFactorPayload.value).some(Boolean)
-  if (hasCode && !props.isLoading) emit('validate', twoFactorPayload.value)
+  if (hasCode.value && !props.isLoading) {
+    emit('validate', twoFactorPayload.value)
+  }
 }
 
 const removeErrors = () => {

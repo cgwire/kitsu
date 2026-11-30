@@ -54,9 +54,22 @@ describe('widgets/TwoFactorAuthentication', () => {
     const wrapper = mountWidget()
 
     await wrapper.find('input').trigger('keyup', { key: 'Enter' })
-    await wrapper.find('button').trigger('click')
 
     expect(wrapper.emitted('validate')).toBeUndefined()
+  })
+
+  // A click on it with an empty field did nothing, without a word.
+  it('keeps its button disabled while the field is empty', async () => {
+    const wrapper = mountWidget()
+    const button = wrapper.find('button')
+
+    expect(button.element.disabled).toBe(true)
+
+    await wrapper.find('input').setValue('123456')
+    expect(button.element.disabled).toBe(false)
+
+    await wrapper.find('input').setValue('')
+    expect(button.element.disabled).toBe(true)
   })
 
   it('validates the typed code', async () => {
