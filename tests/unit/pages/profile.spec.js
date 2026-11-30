@@ -363,4 +363,389 @@ describe('pages/Profile', () => {
       expect(username.element.hidden).toBe(true)
     })
   })
+
+  // A save puts what it sent back in the user: a copy of the whole user
+  // brought back a 2FA method turned off since the page opened.
+  describe('saved fields', () => {
+    test('sends the fields of the profile only', async () => {
+      const saveProfile = vi.fn()
+      const store = createStore({
+        getters: {
+          changePassword: () => ({ isValid: true }),
+          user: () => ({
+            id: 'person-1',
+            first_name: 'Ada',
+            email: 'ada@example.com',
+            phone: '0601020304',
+            role: 'admin',
+            departments: ['department-1'],
+            daily_salary: 300,
+            totp_enabled: true,
+            fido_devices: ['Yubikey'],
+            preferred_two_factor_authentication: 'totp'
+          })
+        },
+        actions: { saveProfile }
+      })
+      const wrapper = shallowMountWithI18n(Profile, {
+        global: { plugins: [store], renderStubDefaultSlot: true }
+      })
+
+      wrapper.findAllComponents(Card)[INFO_CARD].vm.$emit('save')
+      await flushPromises()
+
+      const { form } = saveProfile.mock.calls[0][1]
+      // The user has no time zone: the form keeps its default.
+      expect(form).toMatchObject({
+        first_name: 'Ada',
+        email: 'ada@example.com',
+        phone: '0601020304',
+        timezone: 'Europe/Paris'
+      })
+      expect(Object.keys(form).sort()).toEqual([
+        'country',
+        'display_date_format',
+        'email',
+        'first_name',
+        'last_name',
+        'locale',
+        'notifications_discord_enabled',
+        'notifications_discord_userid',
+        'notifications_enabled',
+        'notifications_mattermost_enabled',
+        'notifications_mattermost_userid',
+        'notifications_slack_enabled',
+        'notifications_slack_userid',
+        'phone',
+        'timezone',
+        'use_12_hour_clock'
+      ])
+    })
+  })
+
+  // The user can change in another session: a reload merges it in place.
+  describe('changes made elsewhere', () => {
+    const CURRENT_PASSWORD = 'people.fields.old_password'
+    const FIRST_NAME = 'people.fields.first_name'
+    const PHONE = 'people.fields.phone'
+    const SLACK_USER = 'profile.notifications_slack_user'
+
+    const mountWithUser = (saveProfile = vi.fn(), user = {}) => {
+      const store = createStore({
+        state: {
+          user: {
+            id: 'person-1',
+            first_name: 'Ada',
+            email: 'ada@example.com',
+            phone: '0601020304',
+            preferred_two_factor_authentication: null,
+            ...user
+          }
+        },
+        getters: {
+          changePassword: () => ({ isValid: true }),
+          user: state => state.user
+        },
+        mutations: {
+          RELOAD_USER: (state, changes) => Object.assign(state.user, changes)
+        },
+        actions: { saveProfile }
+      })
+      const wrapper = shallowMountWithI18n(Profile, {
+        global: { plugins: [store], renderStubDefaultSlot: true }
+      })
+      return { store, wrapper, saveProfile }
+    }
+
+    const fields = (wrapper, label) =>
+      wrapper
+        .findAllComponents(TextField)
+        .filter(field => field.props('label') === i18n.global.t(label))
+
+    const saveInfo = async wrapper => {
+      wrapper.findAllComponents(Card)[INFO_CARD].vm.$emit('save')
+      await flushPromises()
+    }
+
+    // The old email read as one typed: the page asked for the password,
+    // and a save sent the old email back.
+    test('takes an email changed elsewhere', async () => {
+      const { store, wrapper, saveProfile } = mountWithUser()
+
+      store.commit('RELOAD_USER', { email: 'new@example.com' })
+      await flushPromises()
+
+      // The password card has a current password field of its own.
+      expect(fields(wrapper, CURRENT_PASSWORD)).toHaveLength(1)
+      await saveInfo(wrapper)
+      expect(saveProfile.mock.calls[0][1]).toMatchObject({
+        form: { email: 'new@example.com' },
+        currentPassword: undefined
+      })
+    })
+
+    test('keeps a field being edited', async () => {
+      const { store, wrapper, saveProfile } = mountWithUser()
+      await fields(wrapper, PHONE)[0].vm.$emit('update:modelValue', '0700')
+
+      store.commit('RELOAD_USER', { first_name: 'Adele', phone: '0611' })
+      await flushPromises()
+
+      await saveInfo(wrapper)
+      expect(saveProfile.mock.calls[0][1].form).toMatchObject({
+        first_name: 'Adele',
+        phone: '0700'
+      })
+    })
+
+    // The save puts the saved value back in the user once it is over: a field
+    // put back to its old value meanwhile is being edited too.
+    test('keeps a field put back during a save', async () => {
+      let finishSave = null
+      const saveProfile = vi.fn().mockImplementationOnce(
+        ({ commit }, { form }) =>
+          new Promise(resolve => {
+            finishSave = () => {
+              commit('RELOAD_USER', { first_name: form.first_name })
+              resolve()
+            }
+          })
+      )
+      const { wrapper } = mountWithUser(saveProfile)
+      const typeFirstName = value =>
+        fields(wrapper, FIRST_NAME)[0].vm.$emit('update:modelValue', value)
+
+      await typeFirstName('Ava')
+      wrapper.findAllComponents(Card)[INFO_CARD].vm.$emit('save')
+      await flushPromises()
+      await typeFirstName('Ada')
+      finishSave()
+      await flushPromises()
+
+      await saveInfo(wrapper)
+      expect(saveProfile.mock.calls[1][1].form.first_name).toBe('Ada')
+    })
+
+    // Zou can send a boolean or the date format as null.
+    test('takes a value set elsewhere over an empty one', async () => {
+      const { store, wrapper, saveProfile } = mountWithUser(vi.fn(), {
+        notifications_enabled: null,
+        display_date_format: null
+      })
+
+      store.commit('RELOAD_USER', {
+        notifications_enabled: true,
+        display_date_format: 'DD/MM/YYYY'
+      })
+      await flushPromises()
+
+      await saveInfo(wrapper)
+      expect(saveProfile.mock.calls[0][1].form).toMatchObject({
+        notifications_enabled: true,
+        display_date_format: 'DD/MM/YYYY'
+      })
+    })
+
+    // A refused save puts nothing back in the user: the changes made
+    // elsewhere during it were left out of the form.
+    test('takes a change made elsewhere during a failed save', async () => {
+      let failSave = null
+      const saveProfile = vi.fn().mockImplementationOnce(
+        () =>
+          new Promise((resolve, reject) => {
+            failSave = reject
+          })
+      )
+      const { store, wrapper } = mountWithUser(saveProfile)
+      await fields(wrapper, FIRST_NAME)[0].vm.$emit('update:modelValue', 'Ava')
+
+      wrapper.findAllComponents(Card)[INFO_CARD].vm.$emit('save')
+      await flushPromises()
+      store.commit('RELOAD_USER', { email: 'new@example.com', phone: '0611' })
+      await flushPromises()
+      failSave(new Error('Request has been terminated'))
+      await flushPromises()
+
+      // The password card has a current password field of its own.
+      expect(fields(wrapper, CURRENT_PASSWORD)).toHaveLength(1)
+      await saveInfo(wrapper)
+      expect(saveProfile.mock.calls[1][1].form).toMatchObject({
+        first_name: 'Ava',
+        email: 'new@example.com',
+        phone: '0611'
+      })
+    })
+
+    // A cleared field holds '' where the user has null.
+    test('takes a value set elsewhere over a field typed then cleared', async () => {
+      const { store, wrapper, saveProfile } = mountWithUser(vi.fn(), {
+        phone: null
+      })
+      await fields(wrapper, PHONE)[0].vm.$emit('update:modelValue', '0')
+      await fields(wrapper, PHONE)[0].vm.$emit('update:modelValue', '')
+
+      store.commit('RELOAD_USER', { phone: '0611' })
+      await flushPromises()
+
+      await saveInfo(wrapper)
+      expect(saveProfile.mock.calls[0][1].form.phone).toBe('0611')
+    })
+
+    test('takes a change made elsewhere during a failed save over a field typed then cleared', async () => {
+      let failSave = null
+      const saveProfile = vi.fn().mockImplementationOnce(
+        () =>
+          new Promise((resolve, reject) => {
+            failSave = reject
+          })
+      )
+      const { store, wrapper } = mountWithUser(saveProfile, { phone: null })
+      await fields(wrapper, PHONE)[0].vm.$emit('update:modelValue', '0')
+      await fields(wrapper, PHONE)[0].vm.$emit('update:modelValue', '')
+
+      wrapper.findAllComponents(Card)[INFO_CARD].vm.$emit('save')
+      await flushPromises()
+      store.commit('RELOAD_USER', { phone: '0611' })
+      await flushPromises()
+      failSave(new Error('Request has been terminated'))
+      await flushPromises()
+
+      await saveInfo(wrapper)
+      expect(saveProfile.mock.calls[1][1].form.phone).toBe('0611')
+    })
+
+    // Zou can send a boolean or the date format as null. This user also lacks
+    // the Discord id field: the form keeps its own value.
+    test('takes a toggle and a date format changed elsewhere during a failed save', async () => {
+      let failSave = null
+      const saveProfile = vi.fn().mockImplementationOnce(
+        () =>
+          new Promise((resolve, reject) => {
+            failSave = reject
+          })
+      )
+      const { store, wrapper } = mountWithUser(saveProfile, {
+        notifications_enabled: null,
+        display_date_format: null
+      })
+
+      wrapper.findAllComponents(Card)[INFO_CARD].vm.$emit('save')
+      await flushPromises()
+      store.commit('RELOAD_USER', {
+        notifications_enabled: true,
+        display_date_format: 'DD/MM/YYYY'
+      })
+      await flushPromises()
+      failSave(new Error('Request has been terminated'))
+      await flushPromises()
+
+      await saveInfo(wrapper)
+      expect(saveProfile.mock.calls[1][1].form).toMatchObject({
+        notifications_enabled: true,
+        display_date_format: 'DD/MM/YYYY',
+        notifications_discord_userid: ''
+      })
+    })
+
+    test('takes a toggle and a date format emptied elsewhere during a failed save of the notifications', async () => {
+      let failSave = null
+      const saveProfile = vi.fn().mockImplementationOnce(
+        () =>
+          new Promise((resolve, reject) => {
+            failSave = reject
+          })
+      )
+      const { store, wrapper } = mountWithUser(saveProfile, {
+        notifications_enabled: true,
+        display_date_format: 'DD/MM/YYYY'
+      })
+      const saveNotifications = async () => {
+        wrapper.findAllComponents(Card)[NOTIFICATIONS_CARD].vm.$emit('save')
+        await flushPromises()
+      }
+
+      await saveNotifications()
+      store.commit('RELOAD_USER', {
+        notifications_enabled: null,
+        display_date_format: null
+      })
+      await flushPromises()
+      failSave(new Error('Request has been terminated'))
+      await flushPromises()
+
+      await saveNotifications()
+      expect(saveProfile.mock.calls[1][1].form).toMatchObject({
+        notifications_enabled: false,
+        display_date_format: 'YYYY-MM-DD'
+      })
+    })
+
+    test('keeps the value of a field the user does not have', async () => {
+      const { store, wrapper, saveProfile } = mountWithUser()
+
+      store.commit('RELOAD_USER', { first_name: 'Adele' })
+      await flushPromises()
+
+      await saveInfo(wrapper)
+      expect(saveProfile.mock.calls[0][1].form).toMatchObject({
+        first_name: 'Adele',
+        notifications_discord_userid: ''
+      })
+    })
+
+    test('keeps a notification field put back during a save', async () => {
+      let finishSave = null
+      const saveProfile = vi.fn().mockImplementationOnce(
+        ({ commit }, { form }) =>
+          new Promise(resolve => {
+            finishSave = () => {
+              commit('RELOAD_USER', {
+                notifications_slack_userid: form.notifications_slack_userid
+              })
+              resolve()
+            }
+          })
+      )
+      const { wrapper } = mountWithUser(saveProfile, {
+        notifications_slack_enabled: true,
+        notifications_slack_userid: 'U0'
+      })
+      const typeSlackUser = value =>
+        fields(wrapper, SLACK_USER)[0].vm.$emit('update:modelValue', value)
+      const saveNotifications = async () => {
+        wrapper.findAllComponents(Card)[NOTIFICATIONS_CARD].vm.$emit('save')
+        await flushPromises()
+      }
+
+      await typeSlackUser('U1')
+      await saveNotifications()
+      await typeSlackUser('U0')
+      finishSave()
+      await flushPromises()
+
+      await saveNotifications()
+      expect(saveProfile.mock.calls[1][1].form.notifications_slack_userid).toBe(
+        'U0'
+      )
+    })
+
+    test('takes an empty value set elsewhere as the form shows it', async () => {
+      const { store, wrapper, saveProfile } = mountWithUser(vi.fn(), {
+        notifications_enabled: true,
+        display_date_format: 'DD/MM/YYYY'
+      })
+
+      store.commit('RELOAD_USER', {
+        notifications_enabled: null,
+        display_date_format: null
+      })
+      await flushPromises()
+
+      await saveInfo(wrapper)
+      expect(saveProfile.mock.calls[0][1].form).toMatchObject({
+        notifications_enabled: false,
+        display_date_format: 'YYYY-MM-DD'
+      })
+    })
+  })
 })

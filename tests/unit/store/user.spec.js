@@ -1541,6 +1541,21 @@ describe('User store', () => {
 
         expect(peopleApi.updatePerson).toHaveBeenCalledWith(form, undefined)
       })
+
+      // The form of the Profile page holds the fields it shows, not the id.
+      test('sends the profile to the person of the user', async () => {
+        let sentId = null
+        peopleApi.updatePerson.mockImplementation(person => {
+          sentId = person.id
+          return Promise.resolve({})
+        })
+
+        await store.actions.saveProfile(context(), {
+          form: { phone: '0102030405' }
+        })
+
+        expect(sentId).toBe('person-1')
+      })
     })
 
     describe('loadUserTimeSpents', () => {
