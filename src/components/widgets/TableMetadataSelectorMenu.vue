@@ -119,8 +119,8 @@ import {
   watch
 } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useStore } from 'vuex'
 import draggable from 'vuedraggable'
+import { useStore } from 'vuex'
 
 import { useDraggableRebuild } from '@/composables/draggableRebuild'
 import { undoRedoCommand } from '@/lib/keyboard'

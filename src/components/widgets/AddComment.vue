@@ -454,9 +454,9 @@ import {
   ref,
   watch
 } from 'vue'
+import AtTa from 'vue-at/dist/vue-at-textarea'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
-import AtTa from 'vue-at/dist/vue-at-textarea'
 
 import drafts from '@/lib/drafts'
 import { remove } from '@/lib/models'

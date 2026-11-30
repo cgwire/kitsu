@@ -124,10 +124,11 @@
 </template>
 
 <script setup>
-import { localeCode } from '@/lib/lang'
 import { ChevronDownIcon, ChevronRightIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useStore } from 'vuex'
+
+import { localeCode } from '@/lib/lang'
 
 const store = useStore()
 

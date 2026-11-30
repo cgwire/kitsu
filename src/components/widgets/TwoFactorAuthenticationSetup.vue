@@ -546,10 +546,10 @@ import {
   TrashIcon,
   XCircleIcon
 } from '@lucide/vue'
+import QrcodeVue from 'qrcode.vue'
 import { computed, onMounted, onUnmounted, reactive, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
-import QrcodeVue from 'qrcode.vue'
 
 import { downloadBlob } from '@/lib/download'
 

@@ -582,6 +582,7 @@ import {
   PaperclipIcon,
   ThumbsUpIcon
 } from '@lucide/vue'
+import moment from 'moment'
 import {
   computed,
   nextTick,
@@ -591,10 +592,9 @@ import {
   ref,
   watch
 } from 'vue'
+import AtTa from 'vue-at/dist/vue-at-textarea'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
-import AtTa from 'vue-at/dist/vue-at-textarea'
-import moment from 'moment'
 
 import { isClientThread } from '@/lib/comments'
 import files from '@/lib/files'

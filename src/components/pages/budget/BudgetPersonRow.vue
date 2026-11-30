@@ -135,11 +135,12 @@
 </template>
 
 <script setup>
-import { getMonthCost } from '@/lib/budget'
-import { localeCode } from '@/lib/lang'
 import { XIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useStore } from 'vuex'
+
+import { getMonthCost } from '@/lib/budget'
+import { localeCode } from '@/lib/lang'
 
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import PeopleName from '@/components/widgets/PeopleName.vue'
