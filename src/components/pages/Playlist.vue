@@ -214,7 +214,6 @@
           @remove-entity="removeEntity"
           @order-change="onOrderChange"
           @annotation-changed="onAnnotationChanged"
-          @for-client-changed="onForClientChanged"
           @annotations-refreshed="onAnnotationsRefreshed"
           @new-entity-dropped="onNewEntityDropped"
         />
@@ -633,7 +632,9 @@ const modals = reactive({
   isEditDisplayed: false
 })
 
+let closedPanelPlaylistId = null
 let entitiesAddedWhilePanelOpen = false
+let heldUpdatePlaylistId = null
 let isReloadPending = false
 let isServedScopeStale = false
 let isSilent = false
@@ -1445,15 +1446,6 @@ const onSearchChange = (searchQuery, isNewSearch = true) => {
 
 // Playlist list
 
-const onForClientChanged = forClient => {
-  store.dispatch('editPlaylist', {
-    data: {
-      id: currentPlaylist.value.id,
-      for_client: forClient
-    }
-  })
-}
-
 const runAddPlaylist = async form => {
   // Cancel and any form opened next replace this object, while leaving the
   // page replaces nothing: an answer that arrives after any of them leaves
@@ -1546,13 +1538,19 @@ const onEntityDragStart = (event, entity) => {
 // Changes
 
 const toggleAddEntities = () => {
+  const playlistId = currentPlaylist.value.id
   if (isAddingEntity.value) {
-    // Only rebuild the playlist when entities were actually added:
-    // closing an untouched panel otherwise reloads the whole player.
-    if (entitiesAddedWhilePanelOpen) resetPlaylist()
+    // Only rebuild the playlist when entities were actually added, or when a
+    // change of it waited for the panel to close: closing an untouched panel
+    // otherwise reloads the whole player.
+    if (entitiesAddedWhilePanelOpen || heldUpdatePlaylistId === playlistId) {
+      resetPlaylist()
+    }
     entitiesAddedWhilePanelOpen = false
   }
+  heldUpdatePlaylistId = null
   isAddingEntity.value = !isAddingEntity.value
+  closedPanelPlaylistId = isAddingEntity.value ? null : playlistId
 }
 
 const rebuildAfter = (action, payload) =>
@@ -1715,44 +1713,104 @@ const onBuildJobEvent = update => eventData => {
   }
 }
 
+// A playlist missing from the list joins it if it matches the scope the list
+// was loaded for: the one of isPlaylistListStale, plus the task type filter.
+const refreshUnlistedPlaylist = eventData =>
+  store.dispatch('refreshPlaylist', {
+    id: eventData.playlist_id,
+    forClient: eventData.for_client,
+    scope: {
+      productionId: currentProduction.value.id,
+      episodeId: isTVShow.value ? currentEpisode.value?.id : undefined,
+      forEntity: allForEntity.value,
+      taskTypeId: taskTypeId.value
+    }
+  })
+
 const SOCKET_EVENTS = {
   'playlist:new': eventData => {
     if (
       isCurrentProjectEvent(eventData) &&
       !playlistMap.value.get(eventData.playlist_id)
     ) {
-      store.dispatch('refreshPlaylist', {
-        id: eventData.playlist_id,
-        // The scope the list was loaded for, as in isPlaylistListStale.
-        scope: {
-          productionId: currentProduction.value.id,
-          episodeId: isTVShow.value ? currentEpisode.value?.id : undefined,
-          forEntity: allForEntity.value,
-          taskTypeId: taskTypeId.value
-        }
-      })
+      refreshUnlistedPlaylist(eventData)
     }
   },
 
   'playlist:update': async eventData => {
+    const isShown = eventData.playlist_id === currentPlaylist.value.id
+    // A client lists only the playlists shared with clients: one missing from
+    // the list joins it at its next change, as a new playlist does, whether
+    // shared since the list loaded or past the pages loaded. The store skips
+    // one the event names internal without a fetch, and drops the answer of
+    // an earlier fetch of it.
+    if (
+      isCurrentProjectEvent(eventData) &&
+      !playlistMap.value.get(eventData.playlist_id) &&
+      !isShown &&
+      typeof eventData.for_client === 'boolean' &&
+      isCurrentUserClient.value
+    ) {
+      const playlist = await refreshUnlistedPlaylist(eventData)
+      // A link can name it, refused while it was internal: the page then
+      // shows none, and a click on its new list entry repeats the address.
+      // It opens with the latest refresh that lists it, unless the address
+      // opened it since.
+      if (
+        playlist &&
+        eventData.playlist_id === route.params.playlist_id &&
+        eventData.playlist_id !== currentPlaylist.value.id &&
+        playlistMap.value.get(eventData.playlist_id)
+      ) {
+        setCurrentPlaylist()
+      }
+      return
+    }
     if (
       isCurrentProjectEvent(eventData) &&
       // The playlist shown can be past the pages of the list loaded.
-      (playlistMap.value.get(eventData.playlist_id) ||
-        eventData.playlist_id === currentPlaylist.value.id) &&
-      !isSilent &&
-      !isAddingEntity.value
+      (playlistMap.value.get(eventData.playlist_id) || isShown) &&
+      !isSilent
     ) {
-      const playlist = await store.dispatch('refreshPlaylist', {
-        id: eventData.playlist_id
-      })
-      if (eventData.playlist_id !== currentPlaylist.value.id) return
-      if (!playlist) {
-        // Left once unreadable (made internal for a client, or deleted); a
-        // failed refresh keeps it on screen.
-        if (playlist === false) goFirstPlaylist()
+      const refresh = () =>
+        store.dispatch('refreshPlaylist', {
+          id: eventData.playlist_id,
+          forClient: eventData.for_client
+        })
+      // The addition panel keeps the playlist shown as its user edits it,
+      // and reloads it once it closes: only its entry in the list, if listed,
+      // follows at once. Only the users who can add entities see the panel,
+      // while an empty playlist opens it for everyone.
+      if (
+        isShown &&
+        isAddingEntity.value &&
+        (isCurrentUserManager.value || isCurrentUserSupervisor.value)
+      ) {
+        heldUpdatePlaylistId = eventData.playlist_id
+        if (playlistMap.value.get(eventData.playlist_id)) {
+          refresh()
+        }
         return
       }
+      const playlist = await refresh()
+      const isStillShown = eventData.playlist_id === currentPlaylist.value.id
+      if (!playlist) {
+        // Left once unreadable (made internal for a client, or deleted), as on
+        // playlist:delete: once shown or while it loads, if the address still
+        // names it. A click changes the address at once, and the playlist
+        // shown only once the clicked one loads. A failed refresh, or one a
+        // later refresh overtook, keeps it on screen.
+        if (
+          playlist === false &&
+          eventData.playlist_id === route.params.playlist_id &&
+          (isStillShown || loading.playlist)
+        ) {
+          goFirstPlaylist()
+        }
+        return
+      }
+      // A playlist clicked shows as its load answers.
+      if (!isStillShown) return
       currentPlaylist.value = playlist
       nextTick(() => {
         rebuildCurrentEntities()
@@ -1816,10 +1874,13 @@ watch(
 
 // Another playlist closes the form editing the playlist shown, which would
 // save its values on the other one. A creation form does not depend on it.
+// The addition panel closed on the playlist left opens again on the next
+// visit of an empty one.
 watch(
   () => route.params.playlist_id,
   () => {
     if (modals.isEditDisplayed && playlistToEdit.value.id) hideEditModal()
+    closedPanelPlaylistId = null
   }
 )
 
@@ -1836,10 +1897,16 @@ watch(searchFieldRef, field => {
   if (additionSearchText.value) onSearchChange(additionSearchText.value, false)
 })
 
+// An empty playlist opens the addition panel, unless its user closed it on
+// that playlist since its address opened: its live changes and the reloads
+// that answer keep the panel closed. A playlist not loaded yet, or whose
+// load failed, opens it.
 watch(currentPlaylist, () => {
   if (currentPlaylist.value.shots) {
     isSilentMore = false
-    isAddingEntity.value = Object.keys(currentPlaylist.value.shots).length === 0
+    const isClosedHere = currentPlaylist.value.id === closedPanelPlaylistId
+    isAddingEntity.value =
+      Object.keys(currentPlaylist.value.shots).length === 0 && !isClosedHere
   } else {
     isAddingEntity.value = true
   }

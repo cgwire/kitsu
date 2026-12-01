@@ -2603,6 +2603,604 @@ describe('Playlist page, unreadable playlist', () => {
     const player = wrapper.findComponent(PlaylistPlayer)
     expect(player.props('playlist').name).toBe('Renamed')
   })
+
+  // A click changes the address at once, and the playlist shown only once
+  // the clicked one loads: a refresh can answer between.
+  describe('during the load of a playlist clicked', () => {
+    const first = { id: 'pl-1', name: 'A', project_id: 'p1', shots }
+    const second = { id: 'pl-2', name: 'B', project_id: 'p1', shots }
+    const listed = new Map([
+      [first.id, first],
+      [second.id, second]
+    ])
+    // Shows the first playlist, clicks the second, whose load waits, then
+    // refreshes the playlist given.
+    const refreshDuringClick = async (playlistId, refreshed) => {
+      const { wrapper, actions, socket } = await openPlaylist(first, {
+        state: { playlists: [first, second] },
+        getters: { playlistMap: () => listed },
+        actions: {
+          loadPlaylist: vi.fn((context, { id }) =>
+            Promise.resolve({ ...listed.get(id) })
+          ),
+          refreshPlaylist: vi.fn(() => Promise.resolve(refreshed))
+        }
+      })
+      await flushPromises()
+      routeHolder.router.push.mockClear()
+      const releaseLoad = gateNextCall(actions.loadPlaylist)
+      const onPlaylistUpdate = socket.on.mock.calls.find(
+        ([name]) => name === 'playlist:update'
+      )[1]
+      Object.assign(routeHolder.route, {
+        params: { playlist_id: second.id },
+        fullPath: `/${second.id}`
+      })
+      await flushPromises()
+      await onPlaylistUpdate({ project_id: 'p1', playlist_id: playlistId })
+      await flushPromises()
+      const shownPlaylist = () =>
+        wrapper.findComponent(PlaylistPlayer).props('playlist')
+      return { releaseLoad, shownPlaylist }
+    }
+
+    it('stays on the playlist clicked when the one left turns unreadable', async () => {
+      const { releaseLoad, shownPlaylist } = await refreshDuringClick(
+        first.id,
+        false
+      )
+      releaseLoad({ ...second })
+      await flushPromises()
+
+      expect(routeHolder.router.push).not.toHaveBeenCalled()
+      expect(shownPlaylist().id).toBe(second.id)
+    })
+
+    it('leaves the playlist clicked when it turns unreadable', async () => {
+      await refreshDuringClick(second.id, false)
+
+      expect(routeHolder.router.push).toHaveBeenCalled()
+    })
+
+    it('leaves the playlist clicked to its load', async () => {
+      const { shownPlaylist } = await refreshDuringClick(second.id, {
+        ...second,
+        name: 'Renamed'
+      })
+
+      expect(shownPlaylist().id).toBe(first.id)
+    })
+  })
+})
+
+describe('Playlist page, client flag of the playlist events', () => {
+  // Zou names the client flag of the playlist in its events: the store
+  // skips the reload that Zou would refuse to a client.
+  it.each([
+    ['playlist:new', 'pl-new'],
+    ['playlist:update', 'pl-1']
+  ])('passes the flag of %s to the refresh', async (name, playlistId) => {
+    const refreshPlaylist = vi.fn(() => Promise.resolve(null))
+    const { socket } = await openPlaylist(
+      { shots: [{ id: 's1' }] },
+      { actions: { refreshPlaylist } }
+    )
+    await flushPromises()
+    const onPlaylistEvent = socket.on.mock.calls.find(
+      ([event]) => event === name
+    )[1]
+
+    await onPlaylistEvent({
+      project_id: 'p1',
+      playlist_id: playlistId,
+      for_client: false
+    })
+    await flushPromises()
+
+    expect(refreshPlaylist).toHaveBeenCalledTimes(1)
+    expect(lastPayload(refreshPlaylist)).toMatchObject({
+      id: playlistId,
+      forClient: false
+    })
+  })
+})
+
+describe('Playlist page, live changes beside the addition panel', () => {
+  // An empty playlist opens the addition panel, shown only to the users who
+  // can add entities. The panel keeps the playlist shown as its user edits
+  // it: a change of that playlist waits for the panel to close.
+  const shown = { id: 'pl-1', name: 'Playlist', project_id: 'p1', shots: [] }
+  const other = { id: 'pl-2', name: 'Other', project_id: 'p1', shots: [] }
+  const openEmptyPlaylist = async (getters = {}, actions = {}) => {
+    const refreshPlaylist = vi.fn((context, { id }) =>
+      Promise.resolve({ ...(id === shown.id ? shown : other), name: 'Renamed' })
+    )
+    const page = await openPlaylist(shown, {
+      getters: {
+        playlistMap: () =>
+          new Map([
+            [shown.id, shown],
+            [other.id, other]
+          ]),
+        ...getters
+      },
+      actions: {
+        loadPlaylist: vi.fn((context, { id }) =>
+          Promise.resolve({ ...(id === other.id ? other : shown) })
+        ),
+        refreshPlaylist,
+        ...actions
+      },
+      stubs: {
+        PlaylistPlayer: {
+          name: 'PlaylistPlayer',
+          props: PlaylistPlayer.props,
+          template: '<div />',
+          methods: { scrollToRight: () => {} }
+        }
+      }
+    })
+    await flushPromises()
+    const player = () => page.wrapper.findComponent({ name: 'PlaylistPlayer' })
+    const onPlaylistUpdate = page.socket.on.mock.calls.find(
+      ([name]) => name === 'playlist:update'
+    )[1]
+    const update = async playlistId => {
+      await onPlaylistUpdate({ project_id: 'p1', playlist_id: playlistId })
+      await flushPromises()
+    }
+    const hasPanel = () => page.wrapper.find('.addition-header').exists()
+    const closePanel = async () => {
+      await page.wrapper.find('.addition-header .close-button').trigger('click')
+      await flushPromises()
+    }
+    const openPanel = async () => {
+      player().vm.$emit('show-add-entities')
+      await flushPromises()
+    }
+    const openAt = async playlistId => {
+      Object.assign(routeHolder.route, {
+        params: { playlist_id: playlistId },
+        fullPath: `/${playlistId}`
+      })
+      await flushPromises()
+    }
+    const shownName = () => player().props('playlist').name
+    return {
+      ...page,
+      refreshPlaylist,
+      update,
+      hasPanel,
+      closePanel,
+      openPanel,
+      openAt,
+      shownName
+    }
+  }
+  const viewers = [
+    [
+      'a client',
+      {
+        isCurrentUserClient: () => true,
+        isCurrentUserProductionManager: () => false
+      }
+    ],
+    ['an artist', { isCurrentUserProductionManager: () => false }]
+  ]
+  const editors = [
+    ['a manager', {}],
+    [
+      'a supervisor',
+      {
+        isCurrentUserProductionManager: () => false,
+        isCurrentUserProductionSupervisor: () => true
+      }
+    ]
+  ]
+
+  it.each(viewers)(
+    'shows %s a change of the empty playlist shown',
+    async (role, getters) => {
+      const { refreshPlaylist, update, shownName } =
+        await openEmptyPlaylist(getters)
+
+      await update(shown.id)
+
+      expect(refreshPlaylist).toHaveBeenCalledTimes(1)
+      expect(shownName()).toBe('Renamed')
+    }
+  )
+
+  it.each(editors)(
+    'refreshes another playlist of the list for %s while the panel is open',
+    async (role, getters) => {
+      const { wrapper, refreshPlaylist, update, shownName } =
+        await openEmptyPlaylist(getters)
+      expect(wrapper.find('.addition-header').exists()).toBe(true)
+
+      await update(other.id)
+
+      expect(refreshPlaylist).toHaveBeenCalledTimes(1)
+      expect(lastPayload(refreshPlaylist)).toMatchObject({ id: other.id })
+      expect(shownName()).toBe('Playlist')
+    }
+  )
+
+  it.each(editors)(
+    'reloads the playlist shown for %s once the panel closes on a change it held',
+    async (role, getters) => {
+      const page = await openEmptyPlaylist(getters)
+      const { actions, refreshPlaylist, update, hasPanel, closePanel } = page
+      const loads = actions.loadPlaylist.mock.calls.length
+
+      // Its entry in the list follows at once, the player once it closes.
+      await update(shown.id)
+      expect(refreshPlaylist).toHaveBeenCalledTimes(1)
+      expect(lastPayload(refreshPlaylist)).toEqual({ id: shown.id })
+      expect(page.shownName()).toBe('Playlist')
+      expect(hasPanel()).toBe(true)
+      await closePanel()
+      expect(actions.loadPlaylist).toHaveBeenCalledTimes(loads + 1)
+      // Still empty, the playlist reloaded keeps the panel closed.
+      expect(hasPanel()).toBe(false)
+
+      await page.openPanel()
+      await closePanel()
+      expect(actions.loadPlaylist).toHaveBeenCalledTimes(loads + 1)
+    }
+  )
+
+  it('fetches nothing for the list while it holds a change of a playlist past it', async () => {
+    const { actions, refreshPlaylist, update, hasPanel, closePanel } =
+      await openEmptyPlaylist({ playlistMap: () => new Map([[other.id, other]]) })
+    expect(hasPanel()).toBe(true)
+    const loads = actions.loadPlaylist.mock.calls.length
+
+    await update(shown.id)
+    expect(refreshPlaylist).not.toHaveBeenCalled()
+    await closePanel()
+
+    expect(actions.loadPlaylist).toHaveBeenCalledTimes(loads + 1)
+  })
+
+  it('closes an untouched panel without a reload', async () => {
+    const { actions, update, closePanel } = await openEmptyPlaylist()
+    const loads = actions.loadPlaylist.mock.calls.length
+
+    await update(other.id)
+    await closePanel()
+
+    expect(actions.loadPlaylist).toHaveBeenCalledTimes(loads)
+  })
+
+  it('keeps the panel its user closed on a live change of the empty playlist', async () => {
+    const { refreshPlaylist, update, hasPanel, closePanel, shownName } =
+      await openEmptyPlaylist()
+
+    await closePanel()
+    await update(shown.id)
+
+    expect(refreshPlaylist).toHaveBeenCalledTimes(1)
+    expect(shownName()).toBe('Renamed')
+    expect(hasPanel()).toBe(false)
+  })
+
+  it('opens the panel again on the empty playlist once another one showed', async () => {
+    const { hasPanel, closePanel, openAt } = await openEmptyPlaylist()
+
+    await closePanel()
+    await openAt(other.id)
+    expect(hasPanel()).toBe(true)
+    await openAt(shown.id)
+
+    expect(hasPanel()).toBe(true)
+  })
+
+  it('opens the panel again on the empty playlist after the page without a playlist', async () => {
+    const { hasPanel, closePanel, openAt } = await openEmptyPlaylist()
+
+    await closePanel()
+    await openAt(undefined)
+    await openAt(shown.id)
+
+    expect(hasPanel()).toBe(true)
+  })
+
+  // A bulk addition loads the playlist again, here still empty: the panel
+  // its user opened again stays open.
+  it('keeps the panel opened again on a reload of the empty playlist', async () => {
+    const { wrapper, actions, hasPanel, closePanel, openPanel } =
+      await openEmptyPlaylist(
+        {},
+        { getPendingShots: vi.fn(() => Promise.resolve([{ id: 's9' }])) }
+      )
+    const loads = actions.loadPlaylist.mock.calls.length
+
+    await closePanel()
+    await openPanel()
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === 'playlists.build_weekly')
+      .trigger('click')
+    await flushPromises()
+
+    expect(actions.loadPlaylist).toHaveBeenCalledTimes(loads + 1)
+    expect(hasPanel()).toBe(true)
+  })
+})
+
+describe('Playlist page, playlist shared with clients after the list loaded', () => {
+  // A client lists only the playlists shared with clients: one shared since
+  // the list loaded joins it, as a new playlist does.
+  const client = {
+    isCurrentUserClient: () => true,
+    isCurrentUserProductionManager: () => false
+  }
+  // The playlist pl-1 is shown, listed unless the getters say otherwise.
+  const openList = async getters => {
+    const refreshPlaylist = vi.fn(() => Promise.resolve(null))
+    const { actions, socket } = await openPlaylist(
+      { shots: [{ id: 's1' }] },
+      { getters, actions: { refreshPlaylist } }
+    )
+    await flushPromises()
+    const send = async (name, forClient, playlistId = 'pl-shared') => {
+      const onPlaylistEvent = socket.on.mock.calls.find(
+        ([event]) => event === name
+      )[1]
+      await onPlaylistEvent({
+        project_id: 'p1',
+        playlist_id: playlistId,
+        for_client: forClient
+      })
+      await flushPromises()
+    }
+    return { actions, refreshPlaylist, send }
+  }
+
+  it('lists for a client a playlist shared with clients later', async () => {
+    const { refreshPlaylist, send } = await openList(client)
+
+    await send('playlist:update', true)
+    expect(refreshPlaylist).toHaveBeenCalledTimes(1)
+    const onUpdate = lastPayload(refreshPlaylist)
+    await send('playlist:new', true)
+
+    expect(onUpdate.scope).toMatchObject({ productionId: 'p1' })
+    expect(onUpdate).toEqual(lastPayload(refreshPlaylist))
+  })
+
+  it.each([
+    ['a client, an event of a Zou without the flag', client, undefined],
+    ['a team member', {}, true]
+  ])('leaves an unlisted playlist alone for %s', async (label, getters, forClient) => {
+    const { refreshPlaylist, send } = await openList(getters)
+
+    await send('playlist:update', forClient)
+
+    expect(refreshPlaylist).not.toHaveBeenCalled()
+  })
+
+  // The store of the app: the second event must reach it, which skips the
+  // playlist without a fetch and drops the answer of the first one.
+  it('keeps out a playlist made internal again before its fetch answers', async () => {
+    const shown = { id: 'pl-1', name: 'A', project_id: 'p1', shots: [] }
+    let answer
+    const getPlaylist = vi.spyOn(playlistsApi, 'getPlaylist').mockImplementation(
+      () =>
+        new Promise(resolve => {
+          answer = resolve
+        })
+    )
+    const { socket, store } = await openPlaylist(shown, {
+      state: { playlists: [shown], playlistMap: new Map([['pl-1', shown]]) },
+      getters: {
+        ...client,
+        currentUserRoleForProduction: () => () => 'client',
+        playlistMap: state => state.playlistMap
+      },
+      actions: { refreshPlaylist: playlistStore.actions.refreshPlaylist },
+      mutations: {
+        DELETE_PLAYLIST_END: playlistStore.mutations.DELETE_PLAYLIST_END,
+        EDIT_PLAYLIST_END: playlistStore.mutations.EDIT_PLAYLIST_END
+      }
+    })
+    await flushPromises()
+    const onPlaylistUpdate = socket.on.mock.calls.find(
+      ([name]) => name === 'playlist:update'
+    )[1]
+    const event = { project_id: 'p1', playlist_id: 'pl-shared' }
+
+    onPlaylistUpdate({ ...event, for_client: true })
+    await onPlaylistUpdate({ ...event, for_client: false })
+    answer({ id: 'pl-shared', name: 'Shared', project_id: 'p1' })
+    await flushPromises()
+
+    expect(getPlaylist).toHaveBeenCalledTimes(1)
+    expect(store.state.playlists.map(({ id }) => id)).toEqual(['pl-1'])
+  })
+
+  it.each([
+    [
+      'a listed playlist',
+      new Map([['pl-shared', { id: 'pl-shared', project_id: 'p1' }]]),
+      'pl-shared'
+    ],
+    ['the playlist shown past the list', new Map(), 'pl-1']
+  ])(
+    'refreshes for a client %s as before',
+    async (label, playlistMap, playlistId) => {
+      const { refreshPlaylist, send } = await openList({
+        ...client,
+        playlistMap: () => playlistMap
+      })
+
+      await send('playlist:update', true, playlistId)
+
+      expect(refreshPlaylist).toHaveBeenCalledTimes(1)
+      expect(lastPayload(refreshPlaylist)).toEqual({
+        id: playlistId,
+        forClient: true
+      })
+    }
+  )
+
+  // A link can name a playlist still internal: Zou refuses it and the page
+  // shows none. Its address stays, which a click on its list entry repeats.
+  describe('at the address of a playlist refused while internal', () => {
+    const shared = {
+      id: 'pl-link',
+      name: 'Link',
+      project_id: 'p1',
+      shots: [{ id: 's1' }]
+    }
+    const other = { id: 'pl-1', name: 'A', project_id: 'p1', shots: [] }
+    const openRefusedLink = async refresh => {
+      const listed = new Map([[other.id, other]])
+      const loadPlaylist = vi.fn(() => Promise.resolve({ ...shared }))
+      loadPlaylist.mockResolvedValueOnce({})
+      const { wrapper, socket } = await mountPage({
+        params: { playlist_id: shared.id },
+        state: { playlists: [other] },
+        getters: { ...client, playlistMap: () => listed },
+        actions: { loadPlaylist, refreshPlaylist: () => refresh(listed) }
+      })
+      await flushPromises()
+      // With no playlist shown, the page lists the recent ones instead.
+      const shownId = () => {
+        const player = wrapper.findComponent(PlaylistPlayer)
+        return player.exists() ? player.props('playlist').id : undefined
+      }
+      expect(shownId()).toBeUndefined()
+      const onPlaylistUpdate = socket.on.mock.calls.find(
+        ([name]) => name === 'playlist:update'
+      )[1]
+      const update = forClient =>
+        onPlaylistUpdate({
+          project_id: 'p1',
+          playlist_id: shared.id,
+          for_client: forClient
+        })
+      const send = async forClient => {
+        await update(forClient)
+        await flushPromises()
+      }
+      return { loadPlaylist, shownId, send, update }
+    }
+    // Each refresh answers when the test says so; an answer lists the
+    // playlist it gives.
+    const deferRefreshes = answers => listed =>
+      new Promise(resolve => {
+        answers.push(playlist => {
+          if (playlist) listed.set(shared.id, shared)
+          resolve(playlist)
+        })
+      })
+
+    it('opens it for a client once shared', async () => {
+      const { shownId, send } = await openRefusedLink(listed => {
+        listed.set(shared.id, shared)
+        return Promise.resolve(shared)
+      })
+
+      await send(true)
+
+      expect(shownId()).toBe(shared.id)
+    })
+
+    it('asks no more for it while it stays internal', async () => {
+      const { loadPlaylist, shownId, send } = await openRefusedLink(() =>
+        Promise.resolve(false)
+      )
+      const loads = loadPlaylist.mock.calls.length
+
+      await send(false)
+
+      expect(loadPlaylist).toHaveBeenCalledTimes(loads)
+      expect(shownId()).toBeUndefined()
+    })
+
+    // Out of the scope of the list, of another episode for instance.
+    it('asks no more for it once shared out of the list', async () => {
+      const { loadPlaylist, shownId, send } = await openRefusedLink(() =>
+        Promise.resolve(shared)
+      )
+      const loads = loadPlaylist.mock.calls.length
+
+      await send(true)
+
+      expect(loadPlaylist).toHaveBeenCalledTimes(loads)
+      expect(shownId()).toBeUndefined()
+    })
+
+    // The store answers only the latest refresh of a playlist: the one it
+    // overtook resolves to null.
+    it('opens it once for two events close together', async () => {
+      const answers = []
+      const { loadPlaylist, shownId, update } = await openRefusedLink(
+        deferRefreshes(answers)
+      )
+      let finishLoad
+      loadPlaylist.mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            finishLoad = resolve
+          })
+      )
+      const loads = loadPlaylist.mock.calls.length
+
+      // The latest refresh answers first and opens the playlist: the one it
+      // overtook answers while the playlist loads.
+      const first = update(true)
+      const second = update(true)
+      answers[1](shared)
+      await second
+      await flushPromises()
+      answers[0](null)
+      await first
+      finishLoad({ ...shared })
+      await flushPromises()
+
+      expect(shownId()).toBe(shared.id)
+      expect(loadPlaylist).toHaveBeenCalledTimes(loads + 1)
+    })
+
+    it('loads it no more once the address opened it meanwhile', async () => {
+      const answers = []
+      const { loadPlaylist, shownId, update } = await openRefusedLink(
+        deferRefreshes(answers)
+      )
+      const loads = loadPlaylist.mock.calls.length
+
+      const event = update(true)
+      routeHolder.route.fullPath = `/${shared.id}?again`
+      await flushPromises()
+      expect(shownId()).toBe(shared.id)
+      answers[0](shared)
+      await event
+      await flushPromises()
+
+      expect(loadPlaylist).toHaveBeenCalledTimes(loads + 1)
+    })
+  })
+
+  it('keeps the playlist shown when another one joins the list of a client', async () => {
+    const listed = new Map()
+    const { actions, refreshPlaylist, send } = await openList({
+      ...client,
+      playlistMap: () => listed
+    })
+    refreshPlaylist.mockImplementation((context, { id }) => {
+      listed.set(id, { id, project_id: 'p1' })
+      return Promise.resolve(listed.get(id))
+    })
+    const loads = actions.loadPlaylist.mock.calls.length
+
+    await send('playlist:update', true)
+
+    expect(listed.has('pl-shared')).toBe(true)
+    expect(actions.loadPlaylist).toHaveBeenCalledTimes(loads)
+  })
 })
 
 describe('Playlist page, playlist past the list loaded', () => {

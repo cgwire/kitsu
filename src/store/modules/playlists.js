@@ -5,7 +5,7 @@ import {
 } from '@/lib/playlist'
 import playlistsApi from '@/store/api/playlists'
 import { sortByDate } from '@/lib/sorting'
-import { removeModelFromList, updateModelFromList } from '@/lib/models'
+import { removeModelFromList } from '@/lib/models'
 
 import {
   ADD_PLAYLISTS,
@@ -29,8 +29,6 @@ import {
   LOAD_PRODUCTIONS_END,
   EDIT_TASK_STATUS_END,
   EDIT_TASK_TYPE_END,
-  ADD_NEW_JOB,
-  MARK_JOB_AS_DONE,
   REMOVE_BUILD_JOB,
   SET_CURRENT_PRODUCTION,
   SET_PLAYLIST_ENTRY_MAP,
@@ -50,6 +48,11 @@ const annotationRequests = new Map()
 // previous one, then sends the order of that moment, unless a later move
 // queued a save of its own meanwhile.
 const orderSaves = new Map()
+
+// The latest live refresh of each playlist, keyed by playlist id. Two events
+// close together can be answered in the reverse order.
+const latestRefreshes = new Map()
+let refreshCount = 0
 
 const helpers = {
   getEntityPreviewFile(entity, previewFileList, taskTypeId) {
@@ -164,25 +167,46 @@ const actions = {
       })
   },
 
-  // A live event refetches a playlist. A new one joins the list only when it
-  // matches the scope the list was loaded for, an updated one is refreshed
-  // only while listed: the list may have been replaced during the fetch.
-  // Events reach every member of the production, so a client is refused the
-  // internal playlists (403), and a deleted one is gone (404): it resolves to
-  // false and leaves the list. A failed fetch resolves to null.
-  async refreshPlaylist({ commit, state, rootGetters }, { id, scope = null }) {
+  // A live event refetches a playlist. Given the scope the list was loaded
+  // for (a new playlist, or one a client sees shared since), it joins the
+  // list only if it matches that scope; without a scope, it is refreshed only
+  // while listed: the list may have been replaced during the fetch.
+  // Events reach every user of the event stream, while a client reads only
+  // the playlists shared with clients: one that the event names internal is
+  // not refetched. Older Zou versions leave the flag out of the event, and
+  // refuse the refetch instead (403). A deleted playlist is gone (404). An
+  // unreadable playlist resolves to false and leaves the list. A failed
+  // fetch resolves to null, as one that a later refresh of the same playlist
+  // overtook: only the latest counts.
+  async refreshPlaylist(
+    { commit, state, rootGetters },
+    { id, scope = null, forClient }
+  ) {
+    const refresh = ++refreshCount
+    latestRefreshes.set(id, refresh)
+    const isOvertaken = () => latestRefreshes.get(id) !== refresh
     const currentProduction = rootGetters.currentProduction
+    if (
+      forClient === false &&
+      rootGetters.currentUserRoleForProduction(currentProduction.id) ===
+        'client'
+    ) {
+      if (state.playlistMap.get(id)) commit(DELETE_PLAYLIST_END, { id })
+      return false
+    }
     let playlist
     try {
       playlist = await playlistsApi.getPlaylist(currentProduction, { id })
     } catch (err) {
       const isUnreadable = [403, 404].includes(err?.status)
       if (!isUnreadable) console.error(err)
+      if (isOvertaken()) return null
       if (isUnreadable && state.playlistMap.get(id)) {
         commit(DELETE_PLAYLIST_END, { id })
       }
       return isUnreadable ? false : null
     }
+    if (isOvertaken()) return null
     const isListed = scope
       ? isPlaylistInScope(playlist, scope)
       : Boolean(state.playlistMap.get(playlist.id))
@@ -334,14 +358,6 @@ const actions = {
 
   removeBuildJobFromList({ commit }, job) {
     commit(REMOVE_BUILD_JOB, job)
-  },
-
-  addNewBuildJob({ commit }, job) {
-    commit(ADD_NEW_JOB, job)
-  },
-
-  markBuildJobAsDone({ commit }, job) {
-    commit(MARK_JOB_AS_DONE, job)
   },
 
   runPlaylistBuild({ commit }, { playlist, full }) {
@@ -707,26 +723,6 @@ const mutations = {
       state.playlistEntryMap.set(`${entityId}-${previewFileId}`, entityToChange)
       entityToChange.preview_file_id = previewFileId
     }
-  },
-
-  [ADD_NEW_JOB](state, job) {
-    const playlist = state.playlistMap.get(job.playlist_id)
-    playlist.build_jobs = [
-      {
-        id: job.build_job_id,
-        created_at: job.created_at,
-        status: 'running',
-        playlist_id: playlist.id
-      }
-    ].concat(playlist.build_jobs)
-  },
-
-  [MARK_JOB_AS_DONE](state, job) {
-    const playlist = state.playlistMap.get(job.playlist_id)
-    updateModelFromList(playlist.build_jobs, {
-      id: job.build_job_id,
-      status: 'succeeded'
-    })
   },
 
   [REMOVE_BUILD_JOB](state, job) {
