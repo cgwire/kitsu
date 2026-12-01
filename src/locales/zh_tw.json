@@ -418,7 +418,7 @@
       "too_many_failed_login_attemps": "太多登入嘗試失敗，請稍候一分鐘。",
       "verify": "驗證",
       "wrong_totp": "TOTP 驗證失敗。",
-      "wrong_email_otp": "電子郵件 OTP 驗證失敗。",
+      "wrong_email_otp": "電子郵件 OTP 驗證失敗。只有最新一封電子郵件中的驗證碼有效，有效期限為寄送後 5 分鐘。",
       "wrong_recovery_code": "復原碼驗證失敗。",
       "information_totp": "開啟行動裝置上的雙因素驗證器 (TOTP) 應用程式，以檢視您的驗證碼。",
       "information_email_otp": "檢查您的電子郵件，查看您的驗證碼。",
@@ -928,7 +928,7 @@
         "mid": "中級",
         "senior": "資深"
       },
-      "email_domain_error": "不允許使用此電子郵件網域。",
+      "email_domain_error": "此電子郵件網域不存在或無法接收郵件。",
       "archive_guest_confirm": "要將此來賓封存嗎？他們的評論仍會保留，但不再顯示於活躍來賓清單中。",
       "archive_guest_error": "無法將此來賓封存。請再試一次。",
       "archived_guests": "已封存的來賓",

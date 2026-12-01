@@ -54,9 +54,22 @@ describe('widgets/TwoFactorAuthentication', () => {
     const wrapper = mountWidget()
 
     await wrapper.find('input').trigger('keyup', { key: 'Enter' })
-    await wrapper.find('button').trigger('click')
 
     expect(wrapper.emitted('validate')).toBeUndefined()
+  })
+
+  // A click on it with an empty field did nothing, without a word.
+  it('keeps its button disabled while the field is empty', async () => {
+    const wrapper = mountWidget()
+    const button = wrapper.find('button')
+
+    expect(button.element.disabled).toBe(true)
+
+    await wrapper.find('input').setValue('123456')
+    expect(button.element.disabled).toBe(false)
+
+    await wrapper.find('input').setValue('')
+    expect(button.element.disabled).toBe(true)
   })
 
   it('validates the typed code', async () => {
@@ -279,6 +292,21 @@ describe('widgets/TwoFactorAuthentication', () => {
         'login.wrong_email_otp',
         'login.error_sending_email'
       ])
+    })
+
+    // A typo, the code of an earlier email, even one sent before the page was
+    // loaded, and a code older than 5 minutes got the same bare error.
+    it('says which code works when Zou refuses one', async () => {
+      const wrapper = mountWithI18n(TwoFactorAuthentication, {
+        props: { ...emailProps, email: 'ada@example.com', isWrongOtp: true },
+        global: { plugins: [createUserStore()] }
+      })
+      await flushPromises()
+
+      expect(errors(wrapper)).toEqual([
+        'OTP via email verification failed. Only the code from the most recent email works, for 5 minutes after it was sent.'
+      ])
+      wrapper.unmount()
     })
 
     // The notice said a new code was sent, next to the error of its sending.

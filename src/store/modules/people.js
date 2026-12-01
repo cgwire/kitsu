@@ -30,6 +30,7 @@ import {
   UPLOAD_AVATAR_END,
   CLEAR_AVATAR,
   USER_SAVE_PROFILE_SUCCESS,
+  LOAD_PERSON_END,
   LOAD_PERSON_TASKS_END,
   LOAD_PERSON_DONE_TASKS_END,
   EDIT_PEOPLE_END,
@@ -383,7 +384,7 @@ const actions = {
 
   async loadPerson({ commit }, personId) {
     const person = await peopleApi.getPerson(personId)
-    commit(EDIT_PEOPLE_END, person)
+    commit(LOAD_PERSON_END, person)
   },
 
   async newPerson({ commit }, data) {
@@ -898,6 +899,12 @@ const mutations = {
       cache.personMap.set(person.id, person)
       state.personMapVersion++
     }
+  },
+
+  // The user module leaves it out: it reads the user on its own route, and
+  // a person read older than a change of the user would undo it.
+  [LOAD_PERSON_END](state, person) {
+    mutations[EDIT_PEOPLE_END](state, person)
   },
 
   // Written through the state for Vue to see it: the rows of the People page

@@ -334,6 +334,13 @@ describe('store/api endpoints', () => {
     })
   })
 
+  describe('people getAuthenticatedUser', () => {
+    test('reads the user on the authenticated route', () => {
+      peopleApi.getAuthenticatedUser()
+      expect(client.pget).toHaveBeenCalledWith('/api/auth/authenticated')
+    })
+  })
+
   describe('people setTimeSpent', () => {
     const path =
       '/api/actions/tasks/task-1/time-spents/2026-10-06/persons/person-1'

@@ -835,11 +835,16 @@ describe('App', () => {
     // again after a drop, not on the first connection.
     describe('socket drop', () => {
       const refreshProcessingPreviewFiles = () => Promise.resolve()
+      const reloadUser = () => Promise.resolve()
 
       it('reads the columns again once the socket comes back', async () => {
         const resyncMetadataDescriptors = vi.fn()
         const { socket } = await mountApp({
-          actions: { refreshProcessingPreviewFiles, resyncMetadataDescriptors }
+          actions: {
+            refreshProcessingPreviewFiles,
+            reloadUser,
+            resyncMetadataDescriptors
+          }
         })
 
         emitSocketEvent(socket, 'connect')
@@ -853,12 +858,60 @@ describe('App', () => {
         expect(resyncMetadataDescriptors).toHaveBeenCalledTimes(1)
       })
 
+      // A 2FA disabled by an admin while the socket was down, among the rest.
+      it('reads the user again once the socket comes back', async () => {
+        const readUser = vi.fn()
+        const { socket } = await mountApp({
+          actions: {
+            refreshProcessingPreviewFiles,
+            reloadUser: readUser,
+            resyncMetadataDescriptors: vi.fn()
+          }
+        })
+
+        emitSocketEvent(socket, 'connect')
+        await flushPromises()
+        expect(readUser).not.toHaveBeenCalled()
+
+        emitSocketEvent(socket, 'disconnect', 'transport close')
+        emitSocketEvent(socket, 'connect')
+        await flushPromises()
+        expect(readUser).toHaveBeenCalledTimes(1)
+      })
+
+      it('logs a failed read of the user once the socket comes back', async () => {
+        const consoleError = vi
+          .spyOn(console, 'error')
+          .mockImplementation(() => {})
+        const error = new Error('Request has been terminated')
+        errors.markRequestFailure(error)
+
+        const rejections = await recordUnhandledRejections(async () => {
+          const { socket } = await mountApp({
+            actions: {
+              refreshProcessingPreviewFiles,
+              reloadUser: () => Promise.reject(error),
+              resyncMetadataDescriptors: vi.fn()
+            }
+          })
+          emitSocketEvent(socket, 'disconnect', 'transport close')
+          emitSocketEvent(socket, 'connect')
+        })
+
+        expect(rejections).toEqual([])
+        expect(consoleError).toHaveBeenCalledWith(error)
+      })
+
       // The context loads before the socket connects, which may take several
       // attempts.
       it('reads the columns again after a failed first connection', async () => {
         const resyncMetadataDescriptors = vi.fn()
         const { socket } = await mountApp({
-          actions: { refreshProcessingPreviewFiles, resyncMetadataDescriptors }
+          actions: {
+            refreshProcessingPreviewFiles,
+            reloadUser,
+            resyncMetadataDescriptors
+          }
         })
 
         emitSocketEvent(socket, 'connect_error', new Error('xhr poll error'))
@@ -890,6 +943,7 @@ describe('App', () => {
             actions: {
               loadStaleMetadataDescriptors,
               refreshProcessingPreviewFiles,
+              reloadUser,
               resyncMetadataDescriptors: () => Promise.reject(failure)
             },
             getters: { currentProduction: () => production.value }
@@ -988,6 +1042,7 @@ describe('App', () => {
             actions: {
               loadStaleMetadataDescriptors,
               refreshProcessingPreviewFiles,
+              reloadUser,
               resyncMetadataDescriptors: vi
                 .fn()
                 .mockRejectedValueOnce(error)
@@ -1041,6 +1096,33 @@ describe('App', () => {
           expect(loadStaleMetadataDescriptors).not.toHaveBeenCalled()
         })
       })
+    })
+
+    // The people list still reloads the person.
+    it('reloads the user on its own route after an update of the user', async () => {
+      const loadPerson = vi.fn()
+      const reloadUser = vi.fn()
+      const { socket } = await mountApp({
+        actions: { loadPerson, reloadUser },
+        getters: {
+          personMap: () =>
+            new Map([
+              ['person-2', { id: 'person-2' }],
+              ['user-1', { id: 'user-1' }]
+            ]),
+          user: () => ({ id: 'user-1' })
+        }
+      })
+
+      emitSocketEvent(socket, 'person:update', { person_id: 'person-2' })
+      expect(reloadUser).not.toHaveBeenCalled()
+
+      emitSocketEvent(socket, 'person:update', { person_id: 'user-1' })
+      expect(reloadUser).toHaveBeenCalledTimes(1)
+      expect(loadPerson.mock.calls.map(([, id]) => id)).toEqual([
+        'person-2',
+        'user-1'
+      ])
     })
 
     // The record may be deleted, or the network down, by the time it
@@ -1116,6 +1198,13 @@ describe('App', () => {
           getters: { personMap: mapWith('person-1') }
         },
         {
+          event: 'person:update',
+          eventData: { person_id: 'user-1' },
+          action: 'reloadUser',
+          payload: undefined,
+          getters: { personMap: emptyMap, user: () => ({ id: 'user-1' }) }
+        },
+        {
           event: 'metadata-descriptor:new',
           eventData: {
             project_id: 'prod-1',
@@ -1145,7 +1234,7 @@ describe('App', () => {
       ]
 
       it.each(reloads)(
-        'logs a failed reload after $event',
+        'logs a failed reload after $event ($action)',
         async ({ event, eventData, action, payload, getters }) => {
           const rejections = []
           const onRejection = reason => rejections.push(reason)
@@ -1172,7 +1261,7 @@ describe('App', () => {
       )
 
       it.each(reloads)(
-        'leaves a bug in the reload after $event to Sentry',
+        'leaves a bug in the reload after $event ($action) to Sentry',
         async ({ event, eventData, action, getters }) => {
           const consoleError = vi
             .spyOn(console, 'error')

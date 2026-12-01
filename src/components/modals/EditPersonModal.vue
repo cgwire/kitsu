@@ -1,6 +1,9 @@
 <template>
   <base-modal :active="active" :title="modalTitle" @cancel="$emit('cancel')">
     <form @submit.prevent="emitForm('confirm')">
+      <div class="warning-text mb2" v-if="isUserLimitWarning">
+        {{ $t('people.user_limit_error') }}
+      </div>
       <text-field
         ref="nameField"
         :errored="form.first_name && !isValidName"
@@ -245,6 +248,8 @@ const props = defineProps({
   isBot: { type: Boolean, default: false },
   isCreateInviteLoading: { type: Boolean, default: false },
   isEmailDomainError: { type: Boolean, default: false },
+  isEmailFormatError: { type: Boolean, default: false },
+  isEmailInUseError: { type: Boolean, default: false },
   isError: { type: Boolean, default: false },
   isInvitationError: { type: Boolean, default: false },
   isInvitationSuccess: { type: Boolean, default: false },
@@ -255,6 +260,7 @@ const props = defineProps({
   isInviteLinkRefused: { type: Boolean, default: false },
   isLoading: { type: Boolean, default: false },
   isUserLimitError: { type: Boolean, default: false },
+  isUserLimitReached: { type: Boolean, default: false },
   personToEdit: { type: Object, default: () => ({}) }
 })
 
@@ -341,6 +347,20 @@ const isFormActive = computed(
   () => form.value.active === 'true' || form.value.active === true
 )
 
+// Zou refuses an active account past the seat limit, on creation and on
+// reactivation. After a refused save, the error next to the buttons says it.
+// Hidden during a save: Create and invite counts the new account before the
+// form closes, so its last seat would read as a refusal.
+const isUserLimitWarning = computed(
+  () =>
+    props.isUserLimitReached &&
+    !props.isUserLimitError &&
+    !props.isLoading &&
+    !props.isCreateInviteLoading &&
+    isFormActive.value &&
+    !(isEditing.value && props.personToEdit.active)
+)
+
 // An inactive account cannot log in, and an LDAP account logs in with the
 // password of its directory: an invitation would lead them nowhere. The
 // invitation buttons do not save the form, hence the stored account.
@@ -391,14 +411,24 @@ const isValidEmail = computed(() => {
     /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,})|([a-zA-Z\-0-9]+))$/
   if (!emailRegex.test(form.value.email)) return false
   if (form.value.is_bot) return true
-  return isUniqEmail.value && !props.isEmailDomainError
+  return (
+    isUniqEmail.value &&
+    !props.isEmailDomainError &&
+    !props.isEmailFormatError &&
+    !props.isEmailInUseError
+  )
 })
 
 const isValidForm = computed(() => isValidName.value && isValidEmail.value)
 
 const emailErrorText = computed(() => {
   if (props.isEmailDomainError) return t('people.email_domain_error')
-  if (!isUniqEmail.value) return t('people.email_exist_error')
+  if (props.isEmailFormatError) {
+    return t('playlists.share_modal.invite_invalid_email')
+  }
+  if (props.isEmailInUseError || !isUniqEmail.value) {
+    return t('people.email_exist_error')
+  }
   return ''
 })
 

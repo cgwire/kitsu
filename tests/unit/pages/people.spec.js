@@ -293,6 +293,161 @@ describe('People page', () => {
       const modal = wrapper.findComponent(EditPersonModal)
       expect(modal.props('isEmailDomainError')).toBe(true)
       expect(modal.props('isError')).toBe(false)
+      expect(console.error).toHaveBeenCalled()
+    })
+
+    // The form lets through addresses Zou refuses for their format, and a
+    // DNS fault of the server names the domain without blaming it.
+    it.each([
+      [
+        'a bracketed IP address',
+        'A bracketed IP address after the @-sign is not allowed here.',
+        { isEmailFormatError: true, isEmailDomainError: false, isError: false }
+      ],
+      [
+        'a DNS fault of the server',
+        'There was an error while checking if the domain name in the email ' +
+          'address is deliverable: The DNS query name is too long.',
+        { isEmailFormatError: false, isEmailDomainError: false, isError: true }
+      ]
+    ])('tells %s apart from a bad domain', async (_, message, expected) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { wrapper, actions, submitEdit } = await mountPage()
+      actions.editPerson.mockRejectedValueOnce({ body: { message } })
+
+      await submitEdit({ id: 'person-2', role: 'user' }, { role: 'user' })
+
+      const modal = wrapper.findComponent(EditPersonModal)
+      Object.entries(expected).forEach(([prop, value]) => {
+        expect(modal.props(prop)).toBe(value)
+      })
+      expect(console.error).toHaveBeenCalled()
+    })
+
+    // The form checks the addresses of the people it knows, not those of
+    // the guests.
+    it('shows an address already in use under the email field', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { wrapper, actions, submitEdit } = await mountPage()
+      actions.newPerson.mockRejectedValueOnce({
+        body: { message: 'Email already in use.' }
+      })
+
+      await submitEdit({ role: 'user' }, { role: 'user' })
+
+      const modal = wrapper.findComponent(EditPersonModal)
+      expect(modal.props('isEmailInUseError')).toBe(true)
+      expect(modal.props('isError')).toBe(false)
+      expect(console.error).toHaveBeenCalled()
+    })
+
+    it.each([
+      ['isEmailFormatError', 'An email address must have an @-sign.'],
+      ['isEmailInUseError', 'Email already in use.']
+    ])('clears %s when the form reports a new email', async (prop, message) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { wrapper, actions, submitEdit } = await mountPage()
+      actions.editPerson.mockRejectedValueOnce({ body: { message } })
+      await submitEdit({ id: 'person-2', role: 'user' }, { role: 'user' })
+      const modal = wrapper.findComponent(EditPersonModal)
+      expect(modal.props(prop)).toBe(true)
+      expect(console.error).toHaveBeenCalled()
+
+      await modal.vm.$emit('reset-error', 'email')
+
+      expect(modal.props(prop)).toBe(false)
+    })
+
+    it.each([
+      ['domain', 'The domain name gmial.com does not exist.'],
+      ['format', 'An email address must have an @-sign.'],
+      ['in-use', 'Email already in use.']
+    ])(
+      'clears the %s refusal when the form opens on another person',
+      async (_, message) => {
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        const { wrapper, actions, submitEdit } = await mountPage()
+        actions.editPerson.mockRejectedValueOnce({ body: { message } })
+        await submitEdit({ id: 'person-2', role: 'user' }, { role: 'user' })
+        expect(console.error).toHaveBeenCalled()
+
+        await wrapper.findComponent(EditPersonModal).vm.$emit('cancel')
+        await wrapper
+          .findComponent(PeopleList)
+          .vm.$emit('edit-clicked', { id: 'person-3', role: 'user' })
+
+        const modal = wrapper.findComponent(EditPersonModal)
+        expect(modal.props('isEmailDomainError')).toBe(false)
+        expect(modal.props('isEmailFormatError')).toBe(false)
+        expect(modal.props('isEmailInUseError')).toBe(false)
+      }
+    )
+  })
+
+  describe('user limit', () => {
+    const activePeople = [{ id: 'person-1' }, { id: 'person-2' }]
+    const openNewPersonModal = async wrapper => {
+      await wrapper
+        .findAllComponents(ButtonSimple)
+        .find(button => button.props('text') === 'people.new_person')
+        .vm.$emit('click')
+      return wrapper.findComponent(EditPersonModal)
+    }
+
+    // An instance moved to a smaller plan can hold more active accounts
+    // than its limit.
+    it.each([
+      ['no seat is left', 2, true],
+      ['the instance is past its limit', 1, true],
+      ['a seat is left', 3, false]
+    ])('tells the form when %s', async (_, userLimit, isReached) => {
+      const { wrapper } = await mountPage({
+        getters: {
+          activePeopleWithoutBot: () => activePeople,
+          mainConfig: () => ({ is_self_hosted: false }),
+          userLimit: () => userLimit
+        }
+      })
+
+      const modal = await openNewPersonModal(wrapper)
+
+      expect(modal.props('isUserLimitReached')).toBe(isReached)
+    })
+
+    // Accounts are set active again from the Inactive tab, where the list
+    // shows no seat count.
+    it('tells the form on the Inactive tab too', async () => {
+      const { wrapper } = await mountPage({
+        query: { tab: 'unactive' },
+        getters: {
+          activePeopleWithoutBot: () => activePeople,
+          mainConfig: () => ({ is_self_hosted: false }),
+          userLimit: () => 2
+        }
+      })
+
+      await wrapper
+        .findComponent(PeopleList)
+        .vm.$emit('edit-clicked', { id: 'person-3', active: false })
+
+      const modal = wrapper.findComponent(EditPersonModal)
+      expect(modal.props('isUserLimitReached')).toBe(true)
+    })
+
+    // The page counts no seat on a self-hosted instance: Zou's refusal
+    // after the save stays the only message there.
+    it('tells nothing on a self-hosted instance', async () => {
+      const { wrapper } = await mountPage({
+        getters: {
+          activePeopleWithoutBot: () => activePeople,
+          mainConfig: () => ({ is_self_hosted: true }),
+          userLimit: () => 2
+        }
+      })
+
+      const modal = await openNewPersonModal(wrapper)
+
+      expect(modal.props('isUserLimitReached')).toBe(false)
     })
   })
 

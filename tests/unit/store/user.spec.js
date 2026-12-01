@@ -9,8 +9,11 @@ vi.mock('@/store/api/people', () => ({
   default: {
     createFilter: vi.fn(),
     createFilterGroup: vi.fn(),
+    disableTwoFactorAuthenticationPerson: vi.fn(),
     enableEmailOTP: vi.fn(),
     enableTOTP: vi.fn(),
+    getAuthenticatedUser: vi.fn(),
+    getPerson: vi.fn(),
     loadDone: vi.fn(),
     loadTasksToCheck: vi.fn(),
     loadTimeSpents: vi.fn(),
@@ -634,6 +637,334 @@ describe('User store', () => {
         expect(state.user.preferred_two_factor_authentication).toBeNull()
         expect(state.user.fido_enabled).toBe(false)
       })
+    })
+
+    const createAppStore = (user = {}) =>
+      createStore({
+        modules: {
+          people: {
+            state: { displayedPeople: [], personMapVersion: 0 },
+            mutations: peopleStore.mutations,
+            actions: peopleStore.actions
+          },
+          user: {
+            state: {
+              user: {
+                id: 'person-1',
+                role: 'admin',
+                totp_enabled: true,
+                email_otp_enabled: true,
+                fido_enabled: true,
+                fido_devices: ['Yubikey'],
+                preferred_two_factor_authentication: 'fido',
+                ...user
+              }
+            },
+            getters: store.getters,
+            mutations: store.mutations,
+            actions: store.actions
+          }
+        }
+      })
+
+    // An admin can disable their own 2FA on the People page: their profile
+    // kept showing it on until a reload.
+    describe('2FA disabled on the People page', () => {
+      test('turns it off on the profile of an admin who disabled their own', async () => {
+        const appStore = createAppStore()
+        const user = computed(() => ({ ...appStore.getters.user }))
+
+        await appStore.dispatch('disableTwoFactorAuthenticationPerson', {
+          id: 'person-1'
+        })
+
+        expect(user.value).toMatchObject({
+          totp_enabled: false,
+          email_otp_enabled: false,
+          fido_enabled: false,
+          fido_devices: [],
+          preferred_two_factor_authentication: null
+        })
+      })
+
+      test('leaves the profile alone for another person', async () => {
+        const appStore = createAppStore()
+
+        await appStore.dispatch('disableTwoFactorAuthenticationPerson', {
+          id: 'person-2'
+        })
+
+        expect(appStore.getters.user).toMatchObject({
+          totp_enabled: true,
+          fido_devices: ['Yubikey'],
+          preferred_two_factor_authentication: 'fido'
+        })
+      })
+    })
+
+    // Zou tells the other sessions of the person with person:update.
+    describe('2FA disabled from another session', () => {
+      const answer = user => ({ authenticated: true, user })
+      const artistWithout2FA = {
+        id: 'person-1',
+        first_name: 'Ada',
+        last_name: 'Artist',
+        role: 'user',
+        totp_enabled: false,
+        email_otp_enabled: false,
+        fido_enabled: false,
+        fido_devices: [],
+        preferred_two_factor_authentication: null
+      }
+
+      test('turns it off on the profile of an artist', async () => {
+        peopleApi.getAuthenticatedUser.mockResolvedValueOnce(
+          answer(artistWithout2FA)
+        )
+        const appStore = createAppStore({ role: 'user' })
+        const user = computed(() => ({ ...appStore.getters.user }))
+
+        await appStore.dispatch('reloadUser')
+
+        expect(user.value).toMatchObject({
+          totp_enabled: false,
+          email_otp_enabled: false,
+          fido_enabled: false,
+          fido_devices: [],
+          preferred_two_factor_authentication: null
+        })
+      })
+
+      // A client with no open production is not in the people list.
+      test('leaves the people list alone', async () => {
+        peopleApi.getAuthenticatedUser.mockResolvedValueOnce(
+          answer(artistWithout2FA)
+        )
+        const appStore = createAppStore({ role: 'user' })
+
+        await appStore.dispatch('reloadUser')
+
+        expect(appStore.state.people.displayedPeople).toEqual([])
+      })
+
+      // The Profile form takes the user again when the object changes, and
+      // would lose what is typed in it.
+      test('updates the user in place', async () => {
+        peopleApi.getAuthenticatedUser.mockResolvedValueOnce(
+          answer(artistWithout2FA)
+        )
+        const appStore = createAppStore({ role: 'user' })
+        const user = appStore.state.user.user
+
+        await appStore.dispatch('reloadUser')
+
+        expect(appStore.state.user.user).toBe(user)
+      })
+
+      test('ignores an answer after a logout', async () => {
+        peopleApi.getAuthenticatedUser.mockResolvedValueOnce(
+          answer(artistWithout2FA)
+        )
+        const appStore = createAppStore({ role: 'user' })
+
+        const reading = appStore.dispatch('reloadUser')
+        appStore.commit('USER_LOGOUT')
+        await reading
+
+        expect(appStore.state.user.user).toBeNull()
+      })
+
+      // Another account logged in the tab while the answer was on its way.
+      test('ignores an answer about another account', async () => {
+        peopleApi.getAuthenticatedUser.mockResolvedValueOnce(
+          answer({ ...artistWithout2FA, id: 'person-2' })
+        )
+        const appStore = createAppStore({ role: 'user' })
+
+        await appStore.dispatch('reloadUser')
+
+        expect(appStore.getters.user).toMatchObject({
+          id: 'person-1',
+          totp_enabled: true,
+          fido_devices: ['Yubikey']
+        })
+      })
+    })
+
+    // A read can leave before a change made in this tab and answer after it,
+    // with the values from before the change.
+    describe('Reads of the user older than a change', () => {
+      const answer = user => ({ authenticated: true, user })
+      const later = () => {
+        let resolve
+        const promise = new Promise(_resolve => {
+          resolve = _resolve
+        })
+        return { promise, resolve }
+      }
+      const oldUser = {
+        id: 'person-1',
+        first_name: 'Ada',
+        last_name: 'Old',
+        phone: '111',
+        totp_enabled: true,
+        email_otp_enabled: true,
+        fido_enabled: true,
+        fido_devices: ['Yubikey'],
+        preferred_two_factor_authentication: 'fido'
+      }
+
+      // A read a test leaves unused would answer the next test.
+      afterEach(() => {
+        peopleApi.getAuthenticatedUser.mockReset()
+        peopleApi.getPerson.mockReset()
+        peopleApi.updatePerson.mockReset()
+      })
+
+      test('keeps a profile save from a read that left before it', async () => {
+        const read = later()
+        peopleApi.getAuthenticatedUser
+          .mockReturnValueOnce(read.promise)
+          .mockResolvedValueOnce(
+            answer({ ...oldUser, first_name: 'Grace', phone: '222' })
+          )
+        peopleApi.updatePerson.mockResolvedValueOnce({})
+        const appStore = createAppStore({ phone: '111' })
+
+        const reading = appStore.dispatch('reloadUser')
+        await appStore.dispatch('saveProfile', { form: { phone: '222' } })
+        read.resolve(answer(oldUser))
+        await reading
+
+        expect(appStore.getters.user).toMatchObject({
+          first_name: 'Grace',
+          phone: '222'
+        })
+        expect(peopleApi.getAuthenticatedUser).toHaveBeenCalledTimes(2)
+      })
+
+      test('keeps the answer of a newer read', async () => {
+        const read = later()
+        peopleApi.getAuthenticatedUser
+          .mockReturnValueOnce(read.promise)
+          .mockResolvedValueOnce(answer({ ...oldUser, totp_enabled: false }))
+        const appStore = createAppStore()
+
+        const olderReading = appStore.dispatch('reloadUser')
+        await appStore.dispatch('reloadUser')
+        read.resolve(answer(oldUser))
+        await olderReading
+
+        expect(appStore.getters.user.totp_enabled).toBe(false)
+        expect(peopleApi.getAuthenticatedUser).toHaveBeenCalledTimes(2)
+      })
+
+      test('takes an older answer when the newer read fails', async () => {
+        const read = later()
+        peopleApi.getAuthenticatedUser
+          .mockReturnValueOnce(read.promise)
+          .mockRejectedValueOnce(new Error('Network Error'))
+        const appStore = createAppStore()
+
+        const olderReading = appStore.dispatch('reloadUser')
+        await expect(appStore.dispatch('reloadUser')).rejects.toThrow(
+          'Network Error'
+        )
+        read.resolve(answer({ ...oldUser, totp_enabled: false }))
+        await olderReading
+
+        expect(appStore.getters.user.totp_enabled).toBe(false)
+      })
+
+      test.each([
+        ['a profile save', ['USER_SAVE_PROFILE_SUCCESS', { phone: '222' }]],
+        [
+          'an edit on the People page',
+          ['EDIT_PEOPLE_END', { ...oldUser, last_name: 'New' }]
+        ],
+        ['TOTP turned on', ['USER_ENABLE_TOTP_SUCCESS']],
+        ['TOTP turned off', ['USER_DISABLE_TOTP_SUCCESS']],
+        ['OTP via email turned on', ['USER_ENABLE_EMAIL_OTP_SUCCESS']],
+        ['OTP via email turned off', ['USER_DISABLE_EMAIL_OTP_SUCCESS']],
+        ['a security key added', ['USER_REGISTER_FIDO_SUCCESS', 'Key 2']],
+        ['a security key removed', ['USER_UNREGISTER_FIDO_SUCCESS', 'Yubikey']],
+        [
+          'its 2FA disabled on the People page',
+          ['DISABLE_TWO_FACTOR_AUTHENTICATION_END', 'person-1']
+        ],
+        ['a new avatar', ['UPLOAD_AVATAR_END', 'person-1']],
+        ['its avatar removed', ['CLEAR_AVATAR', 'person-1']]
+      ])('reads the user again after %s', async (_, change) => {
+        const read = later()
+        peopleApi.getAuthenticatedUser
+          .mockReturnValueOnce(read.promise)
+          .mockResolvedValueOnce(answer({ ...oldUser, first_name: 'Grace' }))
+        const appStore = createAppStore()
+
+        const reading = appStore.dispatch('reloadUser')
+        appStore.commit(...change)
+        read.resolve(answer(oldUser))
+        await reading
+
+        expect(peopleApi.getAuthenticatedUser).toHaveBeenCalledTimes(2)
+        expect(appStore.getters.user.first_name).toBe('Grace')
+      })
+
+      test.each([
+        [
+          'an edit of another person',
+          ['EDIT_PEOPLE_END', { id: 'person-2', first_name: 'Bob' }]
+        ],
+        [
+          'the 2FA of another person disabled',
+          ['DISABLE_TWO_FACTOR_AUTHENTICATION_END', 'person-2']
+        ],
+        ['the avatar of another person set', ['UPLOAD_AVATAR_END', 'person-2']],
+        ['the avatar of another person removed', ['CLEAR_AVATAR', 'person-2']]
+      ])('takes a read across %s', async (_, change) => {
+        const read = later()
+        peopleApi.getAuthenticatedUser.mockReturnValueOnce(read.promise)
+        const appStore = createAppStore()
+
+        const reading = appStore.dispatch('reloadUser')
+        appStore.commit(...change)
+        read.resolve(answer({ ...oldUser, first_name: 'Grace' }))
+        await reading
+
+        expect(peopleApi.getAuthenticatedUser).toHaveBeenCalledTimes(1)
+        expect(appStore.getters.user.first_name).toBe('Grace')
+      })
+
+      // person:update reads the user on its own route too.
+      test('leaves the user out of a person read', async () => {
+        peopleApi.getPerson.mockResolvedValueOnce(oldUser)
+        const appStore = createAppStore({ last_name: 'New' })
+
+        await appStore.dispatch('loadPerson', 'person-1')
+
+        expect(appStore.getters.user.last_name).toBe('New')
+        expect(
+          appStore.state.people.displayedPeople.find(
+            ({ id }) => id === 'person-1'
+          )
+        ).toMatchObject({ last_name: 'Old' })
+      })
+    })
+
+    // An admin sets the avatars of the bots on the Bots page.
+    test('UPLOAD_AVATAR_END leaves the user alone for another person', () => {
+      const state = {
+        user: { id: 'person-1', has_avatar: false, avatarPath: '' }
+      }
+
+      store.mutations.UPLOAD_AVATAR_END(state, 'bot-1')
+      expect(state.user).toMatchObject({ has_avatar: false, avatarPath: '' })
+
+      store.mutations.UPLOAD_AVATAR_END(state, 'person-1')
+      expect(state.user.has_avatar).toBe(true)
+      expect(state.user.avatarPath).toMatch(
+        /^\/api\/pictures\/thumbnails\/persons\/person-1\.png\?t=\d+$/
+      )
     })
 
     test('USER_LOGOUT clears project roles', () => {
@@ -1386,6 +1717,21 @@ describe('User store', () => {
         await store.actions.saveProfile(context(), { form })
 
         expect(peopleApi.updatePerson).toHaveBeenCalledWith(form, undefined)
+      })
+
+      // The form of the Profile page holds the fields it shows, not the id.
+      test('sends the profile to the person of the user', async () => {
+        let sentId = null
+        peopleApi.updatePerson.mockImplementation(person => {
+          sentId = person.id
+          return Promise.resolve({})
+        })
+
+        await store.actions.saveProfile(context(), {
+          form: { phone: '0102030405' }
+        })
+
+        expect(sentId).toBe('person-1')
       })
     })
 

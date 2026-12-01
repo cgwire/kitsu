@@ -446,7 +446,7 @@
       "unable_to_verify_recovery_code": "Nincs helyreállítási kódod?",
       "unable_to_verify_totp": "Nem tudsz TOTP-vel hitelesíteni?",
       "verify": "Hitelesítés",
-      "wrong_email_otp": "Az OTP e-mailben való hitelesítése sikertelen.",
+      "wrong_email_otp": "Az OTP e-mailben való hitelesítése sikertelen. Csak a legfrissebb e-mailben lévő kód érvényes, a kiküldésétől számított 5 percig.",
       "wrong_fido_challenge": "A FIDO kihívás hitelesítése sikertelen.",
       "wrong_recovery_code": "A helyreállítási kód hitelesítése sikertelen.",
       "wrong_totp": "A TOTP hitelesítése sikertelen."
@@ -916,7 +916,7 @@
       "disable_2FA_refused": "Ennek a felhasználónak a kétfaktoros hitelesítése védett. Csak a felhasználó maga kapcsolhatja ki.",
       "self_role_downgrade_confirm": "Lefokozod a saját szerepedet erről: {currentRole}, erre: {newRole}? Azonnal elveszíted az adminisztrátori jogaidat: nem tudsz többé produkciót létrehozni és felhasználókat kezelni, és csak egy másik {currentRole} tudja visszaállítani a szerepedet.",
       "edit_avatar_error": "Hiba történt a felhasználó avatárjának frissítésekor.",
-      "email_domain_error": "Ez az e-mail tartomány nem engedélyezett.",
+      "email_domain_error": "Ez az e-mail-tartomány nem létezik, vagy nem fogad e-maileket.",
       "email_exist_error": "Ezt az e-mail címet már használja egy másik felhasználó.",
       "guests": "vendég | vendég",
       "import_from_department": "Teljes osztály importálása",

@@ -834,7 +834,7 @@ export default {
     unable_to_verify_fido: 'Don\'t have your FIDO device?',
     verify: 'Verify',
     wrong_totp: 'TOTP verification failed.',
-    wrong_email_otp: 'OTP via email verification failed.',
+    wrong_email_otp: 'OTP via email verification failed. Only the code from the most recent email works, for 5 minutes after it was sent.',
     wrong_recovery_code: 'Recovery code verification failed.',
     wrong_fido_challenge: 'FIDO challenge verification failed.',
     fields: {
@@ -1319,7 +1319,7 @@ export default {
     archived_guests: 'Archived guests',
     archive_guest_confirm: 'Archive this guest? Their comments stay in place, but they no longer appear in the active guests list.',
     archive_guest_error: 'Could not archive this guest. Please try again.',
-    email_domain_error: 'This email domain is not allowed.',
+    email_domain_error: 'This email domain does not exist or cannot receive email.',
     email_exist_error: 'This email is already in use by another user.',
     user_limit_error: 'You have reached your user limit. Please contact our team to upgrade your plan.',
     change_password_for: 'Change password for',

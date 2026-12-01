@@ -418,7 +418,7 @@
       "too_many_failed_login_attemps": "Muitas tentativas de login com falha, aguarde um minuto.",
       "verify": "Verificar",
       "wrong_totp": "A verificação TOTP falhou.",
-      "wrong_email_otp": "Falha na verificação da OTP via e-mail.",
+      "wrong_email_otp": "Falha na verificação da OTP via e-mail. Apenas o código do e-mail mais recente é válido, durante 5 minutos após o envio.",
       "wrong_recovery_code": "Falha na verificação do código de recuperação.",
       "information_totp": "Abra o aplicativo autenticador de dois fatores (TOTP) em seu dispositivo móvel para visualizar o código de autenticação.",
       "information_email_otp": "Verifique seus e-mails para ver seu código de autenticação.",
@@ -928,7 +928,7 @@
         "mid": "Pleno",
         "senior": "Sênior"
       },
-      "email_domain_error": "Esse domínio de e-mail não é permitido.",
+      "email_domain_error": "Esse domínio de e-mail não existe ou não pode receber e-mails.",
       "archive_guest_confirm": "Arquivar este convidado? Os comentários dele permanecem no lugar, mas ele não aparece mais na lista de convidados ativos.",
       "archive_guest_error": "Não foi possível arquivar este convidado. Tente novamente.",
       "archived_guests": "Convidados arquivados",

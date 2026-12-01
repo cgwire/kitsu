@@ -238,6 +238,7 @@ import { useStore } from 'vuex'
 
 import { getCountryOptions } from '@/lib/countries'
 import lang, { languages, localeCode } from '@/lib/lang'
+import { getEmailRefusal } from '@/lib/people'
 import { DATE_DISPLAY_FORMATS } from '@/lib/time'
 
 import ChangeAvatarModal from '@/components/modals/ChangeAvatarModal.vue'
@@ -293,6 +294,8 @@ const errors = reactive({ info: false, notifications: false })
 const currentPassword = ref('')
 const emailNeedTwoFA = ref(false)
 const isWrongOTP = ref(false)
+// Picked when the save fails: it tells why the request sent was refused.
+const infoErrorKey = ref('profile.save.error')
 
 // Computed
 
@@ -308,12 +311,7 @@ const twoFAsEnabled = computed(() => {
   return enabled.length ? [...enabled, 'recovery_code'] : []
 })
 
-const infoError = computed(() => {
-  if (!errors.info) return ''
-  return isEmailChanged.value
-    ? t('profile.save.error_email')
-    : t('profile.save.error')
-})
+const infoError = computed(() => (errors.info ? t(infoErrorKey.value) : ''))
 
 const timezoneOptions = computed(() =>
   moment.tz
@@ -331,8 +329,39 @@ const dateFormatOptions = DATE_DISPLAY_FORMATS.map(format => ({
 
 // Functions
 
+// The form holds a null toggle as false and a missing date format as the
+// default one: a user value compares with a field once put the same way.
+const formValue = (key, value) => {
+  if (typeof form.value[key] === 'boolean') return Boolean(value)
+  if (key === 'display_date_format') return value || 'YYYY-MM-DD'
+  return value
+}
+
+// A text field typed then cleared holds '' where the user has null.
+const isSameValue = (a, b) => (a ?? '') === (b ?? '')
+
+const userFormValues = () =>
+  Object.fromEntries(
+    Object.keys(form.value)
+      .filter(key => user.value && key in user.value)
+      .map(key => [key, formValue(key, user.value[key])])
+  )
+
+// After a failed save, a field still equal to the user's value at the start
+// of the save takes the value the user has now, changed elsewhere during the
+// request.
+const followUser = before => {
+  Object.entries(userFormValues()).forEach(([key, value]) => {
+    if (isSameValue(form.value[key], before[key])) form.value[key] = value
+  })
+}
+
+// Its own fields only: a save sends the form and puts it back in the user,
+// and a copy of the user taken earlier would bring back an older 2FA or role.
 const syncFormFromUser = () => {
-  Object.assign(form.value, user.value)
+  Object.keys(form.value).forEach(key => {
+    if (key in user.value) form.value[key] = user.value[key]
+  })
   form.value.use_12_hour_clock = Boolean(user.value.use_12_hour_clock)
   form.value.display_date_format =
     user.value.display_date_format || 'YYYY-MM-DD'
@@ -348,17 +377,42 @@ const syncFormFromUser = () => {
   )
 }
 
+// Zou names the cause of a refused email in English only, in its message.
+const getEmailErrorKey = body => {
+  const message = body?.message ?? ''
+  if (body?.data?.too_many_failed_login_attemps) {
+    return 'login.too_many_failed_login_attemps'
+  }
+  const refusal = getEmailRefusal(message)
+  if (refusal === 'server') {
+    return 'profile.save.error'
+  }
+  if (refusal === 'domain') {
+    return 'people.email_domain_error'
+  }
+  if (refusal === 'taken') {
+    return 'people.email_exist_error'
+  }
+  if (refusal === 'format') {
+    return 'playlists.share_modal.invite_invalid_email'
+  }
+  return 'profile.save.error_email'
+}
+
 const saveSection = async (section, twoFactorPayload) => {
   // The email is saved with its own card only: the form is shared, and the
   // other card has no password to send with it.
   const changesEmail = section === 'info' && isEmailChanged.value
   if (changesEmail && twoFAsEnabled.value.length && !twoFactorPayload) {
+    // A new try: the refusal of the last one no longer applies.
+    errors.info = false
     emailNeedTwoFA.value = true
     return
   }
   loading[section] = true
   errors[section] = false
   isWrongOTP.value = false
+  const before = userFormValues()
   // The form stays open during the request: only what was sent counts.
   const sent = changesEmail
     ? { ...form.value }
@@ -377,10 +431,16 @@ const saveSection = async (section, twoFactorPayload) => {
       emailNeedTwoFA.value = false
     }
   } catch (err) {
+    followUser(before)
     // The password was right when zou gets to the code: only the code is
     // asked again.
     isWrongOTP.value = Boolean(err.body?.data?.wrong_OTP)
     errors[section] = !isWrongOTP.value
+    if (section === 'info') {
+      infoErrorKey.value = changesEmail
+        ? getEmailErrorKey(err.body)
+        : 'profile.save.error'
+    }
   }
   loading[section] = false
 }
@@ -442,6 +502,27 @@ const removeAvatar = () => {
 
 // Filled before the first render: an empty form reads as an edited email.
 watch(user, syncFormFromUser, { immediate: true })
+
+// A reload of the user changes it in place: a field follows into the form
+// unless it is being edited, else a reloaded email reads as one typed.
+// During a save the form waits: a success puts what was sent in the user,
+// and a failure takes the changes made meanwhile (followUser).
+watch(
+  () => Object.keys(form.value).map(key => user.value?.[key]),
+  (values, previous) => {
+    if (loading.info || loading.notifications) return
+    Object.keys(form.value).forEach((key, index) => {
+      const isEdited = !isSameValue(
+        form.value[key],
+        formValue(key, previous[index])
+      )
+      // A field the user lacks would read as unedited and take undefined.
+      if (user.value && key in user.value && !isEdited) {
+        form.value[key] = formValue(key, values[index])
+      }
+    })
+  }
+)
 
 // The saved email needs no 2FA code, once Zou answered the one in flight.
 watch(

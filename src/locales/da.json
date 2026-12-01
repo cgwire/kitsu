@@ -418,7 +418,7 @@
       "too_many_failed_login_attemps": "For mange mislykkede loginforsøg, vent venligst et minut.",
       "verify": "Bekræft",
       "wrong_totp": "TOTP-verifikation mislykkedes.",
-      "wrong_email_otp": "Verifikation af OTP via e-mail mislykkedes.",
+      "wrong_email_otp": "Verifikation af OTP via e-mail mislykkedes. Kun koden fra den seneste e-mail virker, i op til 5 minutter efter afsendelsen.",
       "wrong_recovery_code": "Verifikation af gendannelseskode mislykkedes.",
       "information_totp": "Åbn tofaktorgodkendelsesappen (TOTP) på din mobile enhed for at se din godkendelseskode.",
       "information_email_otp": "Tjek dine e-mails for at se din godkendelseskode.",
@@ -928,7 +928,7 @@
         "mid": "Mellem",
         "senior": "Senior"
       },
-      "email_domain_error": "Dette e-mail-domæne er ikke tilladt.",
+      "email_domain_error": "Dette e-maildomæne findes ikke eller kan ikke modtage e-mails.",
       "archive_guest_confirm": "Arkivér denne gæst? Deres kommentarer forbliver på plads, men de vises ikke længere på listen over aktive gæster.",
       "archive_guest_error": "Denne gæst kunne ikke arkiveres. Prøv venligst igen.",
       "archived_guests": "Arkiverede gæster",

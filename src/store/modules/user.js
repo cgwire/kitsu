@@ -19,6 +19,7 @@ import {
   USER_LOGIN,
   USER_LOGOUT,
   USER_LOGIN_FAIL,
+  USER_RELOAD_END,
   USER_SAVE_PROFILE_LOADING,
   USER_SAVE_PROFILE_ERROR,
   USER_SAVE_PROFILE_SUCCESS,
@@ -61,6 +62,7 @@ import {
   CHANGE_AVATAR_FILE,
   CLEAR_AVATAR,
   EDIT_PEOPLE_END,
+  DISABLE_TWO_FACTOR_AUTHENTICATION_END,
   LOAD_TASK_END,
   NEW_TASK_COMMENT_END,
   SET_TASK_LAST_COMMENT,
@@ -125,6 +127,13 @@ const cache = {
 // next faster than Zou answers, and the answer for a day left since must not
 // replace the time spents shown.
 let timeSpentsRead = null
+
+// A read of the user can answer after a newer one, or after a change made in
+// this tab, with older values: put back, they would turn a 2FA method on
+// again, and the Profile form would send them to Zou.
+let userReads = 0
+let appliedUserRead = 0
+let userChanges = 0
 
 // Zou's order (TWO_FACTOR_FALLBACKS), so the page agrees with it until a
 // reload.
@@ -485,6 +494,17 @@ const countEmailOTPSent = (request, commit, email) =>
   )
 
 const actions = {
+  async reloadUser({ commit, dispatch }) {
+    const read = ++userReads
+    const changes = userChanges
+    const { user } = await peopleApi.getAuthenticatedUser()
+    // Only a newer answer already taken wins: a newer read can still fail.
+    if (read < appliedUserRead) return
+    if (changes !== userChanges) return dispatch('reloadUser')
+    appliedUserRead = read
+    commit(USER_RELOAD_END, user)
+  },
+
   async saveUserLocale({ commit, state }, locale) {
     await peopleApi.updatePersonLocale(state.user.id, locale)
     commit(USER_SAVE_PROFILE_SUCCESS, { id: state.user.id, locale })
@@ -492,6 +512,7 @@ const actions = {
 
   saveProfile({ commit, state }, payload) {
     commit(USER_SAVE_PROFILE_LOADING)
+    payload.form.id = state.user.id
     const credentials = payload.currentPassword
       ? {
           current_password: payload.currentPassword,
@@ -501,7 +522,6 @@ const actions = {
     return peopleApi
       .updatePerson(payload.form, credentials)
       .then(() => {
-        payload.form.id = state.user.id
         commit(USER_SAVE_PROFILE_SUCCESS, payload.form)
       })
       .catch(err => {
@@ -797,6 +817,17 @@ const mutations = {
     state.projectRoles = {}
   },
 
+  // The user alone: EDIT_PEOPLE_END would add a client with no open
+  // production to the people list.
+  [USER_RELOAD_END](state, user) {
+    if (state.user && user && state.user.id === user.id) {
+      Object.assign(
+        state.user,
+        peopleStore.helpers.addAdditionalInformation(user)
+      )
+    }
+  },
+
   [SET_USER_PROJECT_ROLES](state, projectRoles) {
     state.projectRoles = projectRoles || {}
   },
@@ -825,6 +856,7 @@ const mutations = {
   },
 
   [USER_SAVE_PROFILE_SUCCESS](state, form) {
+    userChanges += 1
     Object.assign(state.user, form)
     Object.assign(
       state.user,
@@ -836,6 +868,7 @@ const mutations = {
 
   [EDIT_PEOPLE_END](state, form) {
     if (state.user && form && state.user.id === form.id) {
+      userChanges += 1
       Object.assign(state.user, form)
       Object.assign(
         state.user,
@@ -878,6 +911,7 @@ const mutations = {
   },
 
   [USER_ENABLE_TOTP_SUCCESS](state) {
+    userChanges += 1
     state.user.totp_enabled = true
     if (!state.user.preferred_two_factor_authentication) {
       state.user.preferred_two_factor_authentication = 'totp'
@@ -885,11 +919,13 @@ const mutations = {
   },
 
   [USER_DISABLE_TOTP_SUCCESS](state) {
+    userChanges += 1
     state.user.totp_enabled = false
     preferNextTwoFactor(state.user, 'totp')
   },
 
   [USER_ENABLE_EMAIL_OTP_SUCCESS](state) {
+    userChanges += 1
     state.user.email_otp_enabled = true
     if (!state.user.preferred_two_factor_authentication) {
       state.user.preferred_two_factor_authentication = 'email_otp'
@@ -897,6 +933,7 @@ const mutations = {
   },
 
   [USER_DISABLE_EMAIL_OTP_SUCCESS](state) {
+    userChanges += 1
     state.user.email_otp_enabled = false
     preferNextTwoFactor(state.user, 'email_otp')
   },
@@ -911,6 +948,7 @@ const mutations = {
   },
 
   [USER_REGISTER_FIDO_SUCCESS](state, deviceName) {
+    userChanges += 1
     state.user.fido_enabled = true
     if (!state.user.preferred_two_factor_authentication) {
       state.user.preferred_two_factor_authentication = 'fido'
@@ -922,6 +960,7 @@ const mutations = {
   },
 
   [USER_UNREGISTER_FIDO_SUCCESS](state, deviceName) {
+    userChanges += 1
     const index = state.user.fido_devices.indexOf(deviceName)
     if (index > -1) {
       state.user.fido_devices.splice(index, 1)
@@ -929,6 +968,20 @@ const mutations = {
     if (state.user.fido_devices.length === 0) {
       state.user.fido_enabled = false
       preferNextTwoFactor(state.user, 'fido')
+    }
+  },
+
+  // An admin disabling their own 2FA on the People page.
+  [DISABLE_TWO_FACTOR_AUTHENTICATION_END](state, personId) {
+    if (state.user && state.user.id === personId) {
+      userChanges += 1
+      Object.assign(state.user, {
+        totp_enabled: false,
+        email_otp_enabled: false,
+        fido_enabled: false,
+        fido_devices: [],
+        preferred_two_factor_authentication: null
+      })
     }
   },
 
@@ -982,8 +1035,9 @@ const mutations = {
     state.avatarFormData = formData
   },
 
-  [UPLOAD_AVATAR_END](state) {
-    if (state.user) {
+  [UPLOAD_AVATAR_END](state, personId) {
+    if (state.user && state.user.id === personId) {
+      userChanges += 1
       const timestamp = Date.now()
       state.user.avatarPath = `/api/pictures/thumbnails/persons/${state.user.id}.png?t=${timestamp}`
       state.user.has_avatar = true
@@ -1317,6 +1371,7 @@ const mutations = {
 
   [CLEAR_AVATAR](state, userId) {
     if (state.user.id === userId) {
+      userChanges += 1
       state.user.has_avatar = false
     }
   },
