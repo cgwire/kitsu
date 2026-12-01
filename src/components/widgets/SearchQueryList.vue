@@ -620,8 +620,15 @@ const addPageSearch = () => {
   }
 }
 
+// A click on the search the page runs leaves it: on a phone nothing else
+// does. It comes after the push of the link inside the tag, to the same
+// query, and replaces it.
 const navigateToSearchQuery = searchQuery => {
-  router.push(queryPaths.value[searchQuery.id] || { name: 'open-productions' })
+  router.push(
+    isActiveSearch(searchQuery)
+      ? { ...route, query: pickQueryKeys(true) }
+      : queryPaths.value[searchQuery.id] || { name: 'open-productions' }
+  )
 }
 
 const confirmEditFilterGroup = filterGroup =>

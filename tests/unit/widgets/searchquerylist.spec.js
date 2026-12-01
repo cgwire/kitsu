@@ -548,6 +548,17 @@ describe('SearchQueryList, searches of the page query', () => {
       task_type_id: 'type-1'
     })
   })
+
+  // Nothing else on a phone leaves a search: its reset button is hidden.
+  test('leaves the query of the search the page runs', async () => {
+    const wrapper = await mountPageList({ url: '/?task_type_id=type-1' })
+
+    await wrapper.find('.tag.active').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.vm.$router.currentRoute.value.query).toEqual({})
+  })
+
   test('marks the search the page runs, whatever the order', async () => {
     const both = {
       ...pageSearch,
@@ -608,6 +619,20 @@ describe('SearchQueryList, searches of the page query', () => {
       expect(wrapper.vm.$router.currentRoute.value.query).toEqual({
         folder: 'folder-1',
         task_type_id: 'type-1'
+      })
+    })
+
+    test('leaves its query and keeps them', async () => {
+      const wrapper = await mountPageList({
+        keptQueryKeys,
+        url: '/?folder=folder-1&task_type_id=type-1'
+      })
+
+      await tag(wrapper).trigger('click')
+      await flushPromises()
+
+      expect(wrapper.vm.$router.currentRoute.value.query).toEqual({
+        folder: 'folder-1'
       })
     })
 
