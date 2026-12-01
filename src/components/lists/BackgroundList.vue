@@ -1,7 +1,7 @@
 <template>
   <div class="data-list">
     <div class="datatable-wrapper">
-      <table class="datatable">
+      <table class="datatable datatable--cards">
         <thead class="datatable-head">
           <tr>
             <th scope="col" class="name">
@@ -15,7 +15,7 @@
         </thead>
         <tbody class="datatable-body">
           <tr class="datatable-row" v-for="entry in entries" :key="entry.id">
-            <td class="name">
+            <td class="name card-head">
               <span class="flexrow">
                 <a
                   :href="entry.url"
@@ -32,7 +32,11 @@
                 {{ entry.name }}
               </span>
             </td>
-            <boolean-cell class="is-default" :value="entry.is_default" />
+            <boolean-cell
+              class="is-default"
+              :data-label="$t('backgrounds.fields.is_default')"
+              :value="entry.is_default"
+            />
             <row-actions-cell
               :hide-delete="entry.is_default === true"
               @edit-clicked="$emit('edit-clicked', entry)"
@@ -108,76 +112,9 @@ defineEmits(['delete-clicked', 'edit-clicked'])
 
 @media screen and (max-width: 768px) {
   .datatable-wrapper {
+    background: transparent;
+    border: 0;
     overflow-x: visible;
-    border: 0;
-    background: transparent;
-  }
-
-  table.datatable {
-    display: block;
-    background: transparent;
-  }
-
-  .datatable-head {
-    display: none;
-  }
-
-  .datatable-body {
-    display: block;
-  }
-
-  .data-list .datatable .datatable-row,
-  .data-list .datatable .datatable-row:nth-child(even),
-  .data-list .datatable .datatable-row:hover,
-  .data-list .datatable .datatable-row:last-child {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5em;
-    padding: 0.5em;
-    margin-bottom: 0.5em;
-    background-color: var(--background) !important;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-  }
-
-  .data-list .datatable .datatable-row td,
-  .data-list .datatable .datatable-row :deep(td),
-  .data-list .datatable .datatable-row:last-child td,
-  .data-list .datatable .datatable-row:last-child:nth-child(even) td,
-  .data-list .datatable .datatable-row:last-child:hover td {
-    display: block;
-    width: auto;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    background-color: transparent !important;
-  }
-
-  .name {
-    flex: 1;
-    min-width: 0;
-    width: auto;
-    font-weight: 600;
-
-    :deep(.flexrow) {
-      align-items: center;
-      gap: 0.75em;
-    }
-
-    .entity-thumbnail {
-      flex-shrink: 0;
-
-      img {
-        width: 80px;
-        height: 53px;
-        min-width: 80px;
-      }
-    }
-  }
-
-  .is-default {
-    display: none;
   }
 }
 </style>

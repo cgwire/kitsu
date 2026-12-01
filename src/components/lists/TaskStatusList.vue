@@ -1,7 +1,7 @@
 <template>
   <div class="data-list">
     <div class="datatable-wrapper">
-      <table class="datatable">
+      <table class="datatable datatable--cards">
         <thead class="datatable-head">
           <tr>
             <th scope="col" class="grab"></th>
@@ -56,7 +56,7 @@
                 :entry="status"
                 :data-label="$t('task_status.fields.short_name')"
               />
-              <td class="name" :data-label="$t('task_status.fields.name')">
+              <td class="name card-head">
                 {{ status.name }}
                 <span :title="status.description" v-if="status.description">
                   <help-circle-icon class="icon is-small" />
@@ -240,85 +240,16 @@ onBeforeUnmount(() => {
 }
 
 @media screen and (max-width: 768px) {
-  // Drag-and-drop is disabled on mobile, so reset the grab cursor.
-  .task-status,
-  .task-status[draggable='true'] {
-    cursor: default;
-  }
-
-  .datatable-row td.grab,
-  th.grab {
-    display: none;
-  }
-
-  // Stack each row as a card, mirroring the AssetTypeList mobile layout.
-  :deep(.datatable-wrapper) {
+  .datatable-wrapper {
     background: transparent;
     border: 0;
     overflow-x: visible;
   }
 
-  .datatable,
-  .datatable-body {
-    display: block;
-    width: 100%;
-  }
-
-  .datatable-head {
-    display: none;
-  }
-
-  // App.vue makes the last row transparent with !important and paints its
-  // cells: the cards override both, as in TaskTypeList.
-  .datatable-row,
-  .datatable-row:last-child {
-    background: var(--background) !important;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    display: block;
-    margin-bottom: 0.75em;
-    padding: 0.85em 1em;
-  }
-
-  .dark .datatable-row,
-  .dark .datatable-row:last-child {
-    background: var(--background-alt) !important;
-  }
-
-  .datatable-row td {
-    background-color: transparent !important;
-    border: 0;
-    display: block;
-    height: auto;
-    max-width: none;
-    min-width: 0;
-    padding: 0.4em 0;
-    text-align: left;
-    width: auto;
-  }
-
-  .datatable-row td[data-label]::before {
-    color: var(--text-alt);
-    content: attr(data-label);
-    display: block;
-    font-size: 0.75em;
-    letter-spacing: 0.06em;
-    margin-bottom: 0.2em;
-    text-transform: uppercase;
-  }
-
-  .datatable-row .name {
-    font-size: 1.05em;
-    font-weight: 600;
-    padding-top: 0;
-
-    &::before {
-      display: none;
-    }
-  }
-
-  .datatable-row .actions {
-    display: none;
+  // Drag-and-drop is disabled on mobile, so reset the grab cursor.
+  .task-status,
+  .task-status[draggable='true'] {
+    cursor: default;
   }
 }
 </style>

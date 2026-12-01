@@ -1,7 +1,7 @@
 <template>
   <div class="data-list">
     <div class="datatable-wrapper">
-      <table class="datatable">
+      <table class="datatable datatable--cards">
         <thead class="datatable-head" v-if="entries.length > 0">
           <tr>
             <th scope="col" class="grab"></th>
@@ -42,21 +42,25 @@
               </td>
               <td
                 class="department"
-                :data-label="$t('task_types.fields.department')"
+                :data-label="
+                  isEmpty(taskType.department_id)
+                    ? null
+                    : $t('task_types.fields.department')
+                "
               >
                 <department-name
                   :department="getDepartment(taskType.department_id)"
                   v-if="!isEmpty(taskType.department_id)"
                 />
               </td>
-              <task-type-cell
-                class="name"
-                :task-type="taskType"
-                :data-label="$t('task_types.fields.name')"
-              />
+              <task-type-cell class="name card-head" :task-type="taskType" />
               <td
                 class="short_name"
-                :data-label="$t('task_types.fields.short_name')"
+                :data-label="
+                  taskType.short_name
+                    ? $t('task_types.fields.short_name')
+                    : null
+                "
               >
                 {{ taskType.short_name }}
               </td>
@@ -65,7 +69,13 @@
                 :value="taskType.allow_timelog"
                 :data-label="$t('task_types.fields.allow_timelog')"
               />
-              <td :data-label="$t('task_types.fields.description')">
+              <td
+                :data-label="
+                  taskType.description
+                    ? $t('task_types.fields.description')
+                    : null
+                "
+              >
                 {{ taskType.description }}
               </td>
               <row-actions-cell
@@ -243,85 +253,16 @@ onBeforeUnmount(() => {
 }
 
 @media screen and (max-width: 768px) {
-  // Drag-and-drop is disabled on mobile, so reset the grab cursor.
-  .tasktype-item,
-  .tasktype-item[draggable='true'] {
-    cursor: default;
-  }
-
-  .datatable-row td.grab,
-  th.grab {
-    display: none;
-  }
-
-  // Stack each row as a card, mirroring the AssetTypeList mobile layout.
-  :deep(.datatable-wrapper) {
+  .datatable-wrapper {
     background: transparent;
     border: 0;
     overflow-x: visible;
   }
 
-  .datatable,
-  .datatable-body {
-    display: block;
-    width: 100%;
-  }
-
-  .datatable-head {
-    display: none;
-  }
-
-  // Override App.vue's global `:last-child { background: transparent !important }`
-  // rule, which would otherwise leave the last card with only its border drawn.
-  .datatable-row,
-  .datatable-row:last-child {
-    background: var(--background) !important;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    display: block;
-    margin-bottom: 0.75em;
-    padding: 0.85em 1em;
-  }
-
-  .dark .datatable-row,
-  .dark .datatable-row:last-child {
-    background: var(--background-alt) !important;
-  }
-
-  .datatable-row td {
-    background-color: transparent !important;
-    border: 0;
-    display: block;
-    height: auto;
-    max-width: none;
-    min-width: 0;
-    padding: 0.4em 0;
-    text-align: left;
-    width: auto;
-  }
-
-  .datatable-row td[data-label]::before {
-    color: var(--text-alt);
-    content: attr(data-label);
-    display: block;
-    font-size: 0.75em;
-    letter-spacing: 0.06em;
-    margin-bottom: 0.2em;
-    text-transform: uppercase;
-  }
-
-  .datatable-row .name {
-    font-size: 1.05em;
-    font-weight: 600;
-    padding-top: 0;
-
-    &::before {
-      display: none;
-    }
-  }
-
-  .datatable-row .actions {
-    display: none;
+  // Drag-and-drop is disabled on mobile, so reset the grab cursor.
+  .tasktype-item,
+  .tasktype-item[draggable='true'] {
+    cursor: default;
   }
 }
 </style>
