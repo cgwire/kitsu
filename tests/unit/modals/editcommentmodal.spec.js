@@ -136,6 +136,23 @@ describe('modals/EditCommentModal', () => {
     expect(confirmForm(wrapper).text).toBe('`S:\\8_anim\\_lib`')
   })
 
+  // Ctrl+Enter in the text lands on the confirmation, past the confirm
+  // button that waits for the save.
+  it('does not confirm Ctrl+Enter while a save runs', async () => {
+    wrapper.unmount()
+    wrapper = mountModal({ AtTextarea: false })
+    await openOn(wrapper, buildComment('comment-1', []))
+    const textarea = wrapper.find('textarea')
+
+    await wrapper.setProps({ isLoading: true })
+    await textarea.trigger('keyup', { keyCode: 13, ctrlKey: true })
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+
+    await wrapper.setProps({ isLoading: false })
+    await textarea.trigger('keyup', { keyCode: 13, ctrlKey: true })
+    expect(wrapper.emitted('confirm')).toHaveLength(1)
+  })
+
   // Deleted in another session, or moved to another task, since the window
   // opened: the page flags it.
   describe('comment that left the task', () => {

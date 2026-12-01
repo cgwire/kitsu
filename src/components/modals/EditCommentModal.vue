@@ -303,8 +303,9 @@ const isValidForm = computed(() =>
 const canSave = computed(() => isValidForm.value && !props.isDeleted)
 
 const runConfirmation = event => {
-  // Enter in a field lands here too, past the grayed confirm button.
-  if (!canSave.value) return
+  // Enter in a field lands here too, past the grayed or loading confirm
+  // button.
+  if (!canSave.value || props.isLoading) return
   if (!event || event.keyCode === 13 || !event.keyCode) {
     emit('confirm', {
       id: props.commentToEdit.id,
