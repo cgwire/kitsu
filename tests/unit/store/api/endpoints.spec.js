@@ -61,6 +61,38 @@ describe('store/api endpoints', () => {
         { position: 0 }
       )
     })
+
+    const removals = [
+      ['search', 'removeFilter', 'filters'],
+      ['group', 'removeFilterGroup', 'filter-groups']
+    ]
+
+    test.each(removals)(
+      'takes a %s deleted from another tab for removed',
+      async (row, method, route) => {
+        const notFound = Object.assign(new Error('Not Found'), { status: 404 })
+        client.pdel.mockRejectedValueOnce(notFound)
+        await expect(peopleApi[method]({ id: 'row-1' })).resolves.toBe(
+          undefined
+        )
+        expect(client.pdel).toHaveBeenCalledWith(`/api/data/user/${route}/row-1`)
+      }
+    )
+
+    test.each(removals)(
+      'keeps the other failures of a %s removal',
+      async (row, method) => {
+        const forbidden = Object.assign(new Error('Forbidden'), { status: 403 })
+        const noResponse = new Error('Request has been terminated')
+        client.pdel
+          .mockRejectedValueOnce(forbidden)
+          .mockRejectedValueOnce(noResponse)
+        await expect(peopleApi[method]({ id: 'row-1' })).rejects.toBe(forbidden)
+        await expect(peopleApi[method]({ id: 'row-1' })).rejects.toBe(
+          noResponse
+        )
+      }
+    )
   })
 
   describe('person quotas', () => {
