@@ -945,12 +945,6 @@ const {
   t
 })
 
-// Apply the initial task type from props, matching the previous
-// inline ref initializer.
-if (props.entityPreviewFiles) {
-  taskTypeId.value = Object.keys(props.entityPreviewFiles)[0] ?? ''
-}
-
 const currentProduction = computed(() =>
   productionMap.value.get(props.task?.project_id)
 )
@@ -2829,8 +2823,16 @@ watch(
     if (previewToCompareId.value) {
       previewToCompare.value = resolvePreviewToCompare(previewToCompareId.value)
       // A colleague may have deleted the revision compared, or the last one
-      // of its task type.
+      // of its task type. The store also empties the list while the one of
+      // another shot or asset loads.
       if (!previewToCompare.value) setDefaultComparisonPreview()
+      if (!previewToCompareId.value) setDefaultComparisonTaskType()
+    } else if (isComparing.value) {
+      // On with nothing to compare: the list was empty when the comparison
+      // stayed on or Alt+O turned it on, or its task type holds only the
+      // revision shown. Any new list, a refresh included, picks a revision,
+      // of the same task type when it has another one.
+      if (taskTypeId.value) setDefaultComparisonPreview()
       if (!previewToCompareId.value) setDefaultComparisonTaskType()
     }
   }

@@ -56,18 +56,25 @@ vi.mock('@/store/api/tasks', () => ({
     )
   }
 }))
+vi.mock('@/store/api/playlists', () => ({
+  default: { getEntityPreviewFiles: vi.fn() }
+}))
 
 import * as Sentry from '@sentry/vue'
 import { computed, effectScope } from 'vue'
 import { createStore } from 'vuex'
 
 import errors from '@/lib/errors'
+import playlistsApi from '@/store/api/playlists'
 import tasksApi from '@/store/api/tasks'
 import tasksStore from '@/store/modules/tasks'
 import peopleStore from '@/store/modules/people'
+import previewsStore from '@/store/modules/previews'
 import sequencesStore from '@/store/modules/sequences'
 import taskStatusStore from '@/store/modules/taskstatus'
 import userStore from '@/store/modules/user'
+
+import { recordUnhandledRejections } from '../fixtures/unhandled-rejections'
 
 describe('Tasks store', () => {
   describe('Comment author resolution', () => {
@@ -1123,7 +1130,7 @@ describe('Tasks store, preview file statuses', () => {
     const dispatch = vi.fn(() => Promise.resolve())
 
     await tasksStore.actions.loadTaskComments(
-      { commit, dispatch },
+      { commit, dispatch, state: { taskCommentsTaskId: 'task-1' } },
       { taskId: 'task-1', entityId: 'entity-1' }
     )
 
@@ -1132,6 +1139,315 @@ describe('Tasks store, preview file statuses', () => {
     expect(registers[0][2]).toBeGreaterThan(
       commitOrders(commit, 'LOAD_TASK_COMMENTS_END')[0]
     )
+  })
+})
+
+// Only the comparison of the player reads the preview files of the entity,
+// which carry the annotations of every revision and can take long to come.
+describe('Tasks store, comments of a task', () => {
+  let vuexStore
+
+  const comment = id => ({ id, previews: [] })
+  const listOf = entityId => ({
+    'task-type-1': [{ id: `preview-of-${entityId}`, task_id: 'task-1' }]
+  })
+  const deferred = () => {
+    let settle
+    const promise = new Promise(resolve => {
+      settle = resolve
+    })
+    return { promise, resolve: settle }
+  }
+  const load = (taskId, entityId) =>
+    vuexStore.dispatch('loadTaskComments', { taskId, entityId })
+  const settles = promise =>
+    Promise.race([
+      promise.then(() => true),
+      new Promise(resolve => setTimeout(() => resolve(false)))
+    ])
+  const flush = () => new Promise(resolve => setTimeout(resolve))
+  const comparedList = () => vuexStore.state.tasks.taskEntityPreviews
+  const commentsOf = taskId => vuexStore.getters.getTaskComments(taskId)
+
+  beforeEach(() => {
+    tasksApi.getTaskComments.mockReset()
+    playlistsApi.getEntityPreviewFiles.mockReset()
+    vuexStore = createStore({
+      modules: {
+        previews: { ...previewsStore, state: { ...previewsStore.state } },
+        tasks: {
+          ...tasksStore,
+          state: {
+            ...tasksStore.state,
+            taskComments: {},
+            taskPreviews: {},
+            taskEntityPreviews: {}
+          }
+        }
+      }
+    })
+  })
+
+  afterEach(() => {
+    tasksApi.getTaskComments.mockReset()
+    playlistsApi.getEntityPreviewFiles.mockReset()
+    vi.restoreAllMocks()
+  })
+
+  test('shows the comments while the revisions to compare load', async () => {
+    const list = deferred()
+    tasksApi.getTaskComments.mockResolvedValueOnce([comment('comment-1')])
+    playlistsApi.getEntityPreviewFiles.mockReturnValueOnce(list.promise)
+
+    expect(await settles(load('task-1', 'shot-1'))).toBe(true)
+    expect(commentsOf('task-1')).toHaveLength(1)
+
+    list.resolve(listOf('shot-1'))
+    await flush()
+    expect(comparedList()).toEqual(listOf('shot-1'))
+  })
+
+  test('keeps the comments when the revisions to compare fail to load', async () => {
+    const failure = new Error('Response timeout of 60000ms exceeded')
+    errors.markRequestFailure(failure)
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    tasksApi.getTaskComments.mockResolvedValueOnce([comment('comment-1')])
+    playlistsApi.getEntityPreviewFiles.mockRejectedValueOnce(failure)
+
+    const rejections = await recordUnhandledRejections(() =>
+      load('task-1', 'shot-1')
+    )
+
+    expect(rejections).toEqual([])
+    expect(consoleError).toHaveBeenCalledWith(failure)
+    expect(commentsOf('task-1')).toHaveLength(1)
+  })
+
+  test('leaves a bug in the load of the revisions to compare to Sentry', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const bug = new TypeError('Cannot convert undefined or null to object')
+    tasksApi.getTaskComments.mockResolvedValueOnce([comment('comment-1')])
+    playlistsApi.getEntityPreviewFiles.mockRejectedValueOnce(bug)
+
+    const rejections = await recordUnhandledRejections(() =>
+      load('task-1', 'shot-1')
+    )
+
+    expect(rejections).toEqual([bug])
+    expect(consoleError).not.toHaveBeenCalledWith(bug)
+  })
+
+  test('never offers the revisions of the entity shown before', async () => {
+    tasksApi.getTaskComments
+      .mockResolvedValueOnce([comment('comment-1')])
+      .mockResolvedValueOnce([comment('comment-2')])
+    playlistsApi.getEntityPreviewFiles
+      .mockResolvedValueOnce(listOf('shot-1'))
+      .mockReturnValueOnce(new Promise(() => {}))
+    await load('task-1', 'shot-1')
+    await flush()
+    expect(comparedList()).toEqual(listOf('shot-1'))
+
+    await load('task-2', 'shot-2')
+
+    expect(comparedList()).toEqual({})
+  })
+
+  describe('of an entity left before they come', () => {
+    let answers
+
+    beforeEach(async () => {
+      answers = { 'shot-1': deferred(), 'shot-2': deferred() }
+      tasksApi.getTaskComments
+        .mockResolvedValueOnce([comment('comment-1')])
+        .mockResolvedValueOnce([comment('comment-2')])
+      playlistsApi.getEntityPreviewFiles.mockImplementation(
+        ({ id }) => answers[id].promise
+      )
+      await load('task-1', 'shot-1')
+      await load('task-2', 'shot-2')
+    })
+
+    test('drops the revisions that come first', async () => {
+      answers['shot-1'].resolve(listOf('shot-1'))
+      await flush()
+      expect(comparedList()).toEqual({})
+
+      answers['shot-2'].resolve(listOf('shot-2'))
+      await flush()
+      expect(comparedList()).toEqual(listOf('shot-2'))
+    })
+
+    test('drops the revisions that come last', async () => {
+      answers['shot-2'].resolve(listOf('shot-2'))
+      await flush()
+      answers['shot-1'].resolve(listOf('shot-1'))
+      await flush()
+
+      expect(comparedList()).toEqual(listOf('shot-2'))
+    })
+  })
+
+  describe('of a task left before its comments come', () => {
+    let comments
+    let loads
+
+    beforeEach(() => {
+      comments = { 'task-1': deferred(), 'task-2': deferred() }
+      tasksApi.getTaskComments.mockImplementation(
+        taskId => comments[taskId].promise
+      )
+      playlistsApi.getEntityPreviewFiles.mockImplementation(({ id }) =>
+        Promise.resolve(listOf(id))
+      )
+      loads = [load('task-1', 'shot-1'), load('task-2', 'shot-2')]
+    })
+
+    test.each([
+      ['after', ['task-2', 'task-1']],
+      ['before', ['task-1', 'task-2']]
+    ])(
+      'loads no revisions to compare when its comments come %s those of the next task',
+      async (_, answerOrder) => {
+        comments[answerOrder[0]].resolve([comment(`comment-${answerOrder[0]}`)])
+        await flush()
+        comments[answerOrder[1]].resolve([comment(`comment-${answerOrder[1]}`)])
+        await Promise.all(loads)
+        await flush()
+
+        expect(comparedList()).toEqual(listOf('shot-2'))
+        expect(playlistsApi.getEntityPreviewFiles).not.toHaveBeenCalledWith({
+          id: 'shot-1'
+        })
+      }
+    )
+  })
+
+  // The panel still shows the previews of the task before them.
+  test('loads no revisions to compare for a task left for another of the same entity', async () => {
+    const comments = { 'task-1': deferred(), 'task-2': deferred() }
+    tasksApi.getTaskComments
+      .mockResolvedValueOnce([comment('comment-0')])
+      .mockImplementationOnce(() => comments['task-1'].promise)
+      .mockImplementationOnce(() => comments['task-2'].promise)
+    playlistsApi.getEntityPreviewFiles.mockImplementation(({ id }) =>
+      Promise.resolve(listOf(id))
+    )
+    await load('task-0', 'shot-0')
+    await flush()
+    const loads = [load('task-1', 'shot-1'), load('task-2', 'shot-1')]
+
+    comments['task-1'].resolve([comment('comment-1')])
+    await flush()
+    expect(comparedList()).toEqual(listOf('shot-0'))
+
+    comments['task-2'].resolve([comment('comment-2')])
+    await Promise.all(loads)
+    await flush()
+    expect(comparedList()).toEqual(listOf('shot-1'))
+  })
+
+  // The comments beside a playlist show no player.
+  test('leaves the revisions to compare to the panel with a player', async () => {
+    const panelComments = deferred()
+    tasksApi.getTaskComments
+      .mockImplementationOnce(() => panelComments.promise)
+      .mockResolvedValueOnce([comment('comment-9')])
+    playlistsApi.getEntityPreviewFiles.mockImplementation(({ id }) =>
+      Promise.resolve(listOf(id))
+    )
+    const panelLoad = load('task-1', 'shot-1')
+    await vuexStore.dispatch('loadTaskComments', {
+      taskId: 'task-9',
+      entityId: 'shot-9',
+      withEntityPreviews: false
+    })
+    expect(commentsOf('task-9')).toHaveLength(1)
+
+    panelComments.resolve([comment('comment-1')])
+    await panelLoad
+    await flush()
+
+    expect(playlistsApi.getEntityPreviewFiles).toHaveBeenCalledTimes(1)
+    expect(comparedList()).toEqual(listOf('shot-1'))
+  })
+
+  // They are the comments of the panel around the player.
+  test('reloads no revisions to compare for the comments of a player in full screen', async () => {
+    tasksApi.getTaskComments
+      .mockResolvedValueOnce([comment('comment-1')])
+      .mockResolvedValueOnce([comment('comment-1')])
+    playlistsApi.getEntityPreviewFiles.mockResolvedValue(listOf('shot-1'))
+    await load('task-1', 'shot-1')
+    await flush()
+
+    await vuexStore.dispatch('loadTaskComments', {
+      taskId: 'task-1',
+      entityId: 'shot-1',
+      withEntityPreviews: false
+    })
+    await flush()
+
+    expect(playlistsApi.getEntityPreviewFiles).toHaveBeenCalledTimes(1)
+    expect(comparedList()).toEqual(listOf('shot-1'))
+  })
+
+  // The panel loads the list of its new entity once its comments come.
+  test('reloads no revisions to compare of an entity other than the one listed', async () => {
+    tasksApi.getTaskComments.mockResolvedValueOnce([comment('comment-1')])
+    playlistsApi.getEntityPreviewFiles.mockResolvedValue(listOf('shot-1'))
+    await load('task-1', 'shot-1')
+    await flush()
+
+    await vuexStore.dispatch('refreshTaskEntityPreviewFiles', {
+      entityId: 'shot-2',
+      taskId: 'task-1'
+    })
+
+    expect(playlistsApi.getEntityPreviewFiles).toHaveBeenCalledTimes(1)
+    expect(comparedList()).toEqual(listOf('shot-1'))
+  })
+
+  // A comment deleted on another task of the entity reloads them.
+  test('keeps the revisions of the entity shown while they reload', async () => {
+    const reload = deferred()
+    const reloaded = { 'task-type-1': [{ id: 'preview-new', task_id: 'task-1' }] }
+    tasksApi.getTaskComments.mockResolvedValueOnce([comment('comment-1')])
+    playlistsApi.getEntityPreviewFiles
+      .mockResolvedValueOnce(listOf('shot-1'))
+      .mockReturnValueOnce(reload.promise)
+    await load('task-1', 'shot-1')
+    await flush()
+
+    const reloading = vuexStore.dispatch('refreshTaskEntityPreviewFiles', {
+      entityId: 'shot-1',
+      taskId: 'task-1'
+    })
+    expect(comparedList()).toEqual(listOf('shot-1'))
+    reload.resolve(reloaded)
+    await reloading
+
+    expect(comparedList()).toEqual(reloaded)
+  })
+
+  // A player may still show the previews of a task of another entity.
+  test('gives the revisions to compare of their own entity only', async () => {
+    tasksApi.getTaskComments.mockResolvedValueOnce([comment('comment-1')])
+    playlistsApi.getEntityPreviewFiles.mockResolvedValueOnce(listOf('shot-1'))
+    const offeredFor = entityId =>
+      computed(() => vuexStore.getters.getTaskEntityPreviews(entityId))
+    const ofShot1 = offeredFor('shot-1')
+    const ofShot2 = offeredFor('shot-2')
+    expect(ofShot1.value).toEqual({})
+    const noneOfShot2 = ofShot2.value
+
+    await load('task-1', 'shot-1')
+    await flush()
+
+    expect(ofShot1.value).toEqual(listOf('shot-1'))
+    expect(ofShot2.value).toEqual({})
+    // A player of shot-2 gets no new object to react to.
+    expect(ofShot2.value).toBe(noneOfShot2)
   })
 })
 
@@ -2864,7 +3180,10 @@ describe('Tasks store, revisions compared after a deletion elsewhere', () => {
   const refresh = taskId => {
     const dispatch = vi.fn(() => Promise.resolve())
     tasksStore.actions.refreshTaskEntityPreviewFiles(
-      { dispatch, state: { taskEntityPreviews } },
+      {
+        dispatch,
+        state: { taskEntityPreviews, taskEntityPreviewsEntityId: 'entity-1' }
+      },
       { entityId: 'entity-1', taskId }
     )
     return dispatch

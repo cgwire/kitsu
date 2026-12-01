@@ -1,11 +1,16 @@
 <template>
   <div class="flexrow flexrow-item" v-if="!isConcept">
+    <!-- A comparison on with nothing to compare still needs its way out. -->
     <button-simple
       :active="isComparing"
       icon="compare"
       :title="$t('playlists.actions.split_screen')"
       @click="$emit('compare-clicked')"
-      v-if="showToggle && taskTypeOptions.length > 0 && isComparisonEnabled"
+      v-if="
+        showToggle &&
+        (taskTypeOptions.length > 0 || isComparing) &&
+        isComparisonEnabled
+      "
     />
 
     <combobox

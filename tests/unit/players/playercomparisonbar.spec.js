@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 
 import PlayerComparisonBar from '@/components/players/bars/PlayerComparisonBar.vue'
+import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 
 const mountBar = (props = {}) =>
   mount(PlayerComparisonBar, {
@@ -16,6 +17,29 @@ const mountBar = (props = {}) =>
   })
 
 describe('players/PlayerComparisonBar', () => {
+  describe('compare toggle', () => {
+    const hasToggle = wrapper =>
+      wrapper
+        .findAllComponents(ButtonSimple)
+        .some(button => button.props('icon') === 'compare')
+
+    it('shows with something to compare', () => {
+      const wrapper = mountBar({ isComparing: false })
+      expect(hasToggle(wrapper)).toBe(true)
+    })
+
+    it('is hidden with nothing to compare', () => {
+      const wrapper = mountBar({ isComparing: false, taskTypeOptions: [] })
+      expect(hasToggle(wrapper)).toBe(false)
+    })
+
+    // The revisions of another shot or asset may still load, or fail to.
+    it('stays while comparing with nothing to compare', () => {
+      const wrapper = mountBar({ isComparing: true, taskTypeOptions: [] })
+      expect(hasToggle(wrapper)).toBe(true)
+    })
+  })
+
   // Opt-in pickers: a consumer that does not bind them gets the task type
   // alone.
   describe('revision and mode pickers', () => {

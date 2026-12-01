@@ -35,7 +35,9 @@ import {
   CLEAR_ASSETS,
   LOAD_TASK_END,
   LOAD_TASK_STATUSES_END,
+  LOAD_TASK_COMMENTS_START,
   LOAD_TASK_COMMENTS_END,
+  LOAD_TASK_ENTITY_PREVIEW_FILES_START,
   LOAD_TASK_ENTITY_PREVIEW_FILES_END,
   LOAD_TASK_SUBSCRIBE_END,
   NEW_TASK_COMMENT_END,
@@ -207,6 +209,8 @@ const initialState = {
   taskComments: {},
   taskPreviews: {},
   taskEntityPreviews: {},
+  taskEntityPreviewsEntityId: null,
+  taskCommentsTaskId: null,
   selectedTasks: new Map(),
   selectedValidations: new Map(),
 
@@ -290,11 +294,20 @@ const helpers = {
   }
 }
 
+// One object for every entity the list is not of: the list of another entity
+// changing gives a player no new object to react to.
+const NO_ENTITY_PREVIEWS = Object.freeze({})
+
 const getters = {
   taskMap: state => state.taskMap,
   taskComments: state => state.taskComments,
   getTaskComments: state => id => state.taskComments[id] ?? [],
   getTaskPreviews: state => id => state.taskPreviews[id] ?? [],
+  // A player may still show the previews of a task of another entity.
+  getTaskEntityPreviews: state => entityId =>
+    state.taskEntityPreviewsEntityId === entityId
+      ? state.taskEntityPreviews
+      : NO_ENTITY_PREVIEWS,
 
   // The trash leaves the entry of a revision it emptied.
   isTaskRevisionTaken: state => (taskId, revision) =>
@@ -331,7 +344,6 @@ const getters = {
   isBigThumbnails: state => state.isBigThumbnails,
   isShowAssignations: state => state.isShowAssignations,
   isShowInfos: state => state.isShowInfos,
-  taskEntityPreviews: state => state.taskEntityPreviews,
   isSavingCommentPreview: state => state.isSavingCommentPreview,
   uploadProgress: state => state.uploadProgress
 }
@@ -409,32 +421,57 @@ const actions = {
     })
   },
 
-  loadTaskComments({ commit, dispatch }, { taskId, entityId }) {
+  // A panel without a player has no revisions to compare: it neither loads
+  // them nor takes the list from the panel that has one.
+  loadTaskComments(
+    { commit, dispatch, state },
+    { taskId, entityId, withEntityPreviews = true }
+  ) {
+    if (withEntityPreviews) {
+      commit(LOAD_TASK_COMMENTS_START, { taskId })
+    }
     return tasksApi.getTaskComments(taskId).then(comments => {
       commit(LOAD_TASK_COMMENTS_END, { comments, taskId })
       dispatch(
         'registerPreviewFileStatuses',
         comments.flatMap(comment => comment.previews || [])
       )
-      return dispatch('loadTaskEntityPreviewFiles', entityId)
+      // Only the comparison of the player reads them, and their annotations
+      // can take long to arrive: the comments do not wait for them. Those of
+      // a task left meanwhile load none.
+      if (withEntityPreviews && state.taskCommentsTaskId === taskId) {
+        dispatch('loadTaskEntityPreviewFiles', entityId).catch(
+          errors.logRequestFailure
+        )
+      }
     })
   },
 
-  loadTaskEntityPreviewFiles({ commit }, entityId) {
+  // The player compares the revisions shown with these: those of another
+  // entity must not stay offered while the new ones load, nor come after them.
+  loadTaskEntityPreviewFiles({ commit, state }, entityId) {
+    if (state.taskEntityPreviewsEntityId !== entityId) {
+      commit(LOAD_TASK_ENTITY_PREVIEW_FILES_START, { entityId })
+    }
     const entity = { id: entityId }
     return playlistsApi.getEntityPreviewFiles(entity).then(previewFiles => {
-      commit(LOAD_TASK_ENTITY_PREVIEW_FILES_END, previewFiles)
+      if (state.taskEntityPreviewsEntityId === entityId) {
+        commit(LOAD_TASK_ENTITY_PREVIEW_FILES_END, previewFiles)
+      }
       return previewFiles
     })
   },
 
   // The comparison of the player lists the revisions of every task of the
   // entity: a comment deleted on another task may have taken one of them, and
-  // its event names no file.
+  // its event names no file. The list of another entity waits for the
+  // comments of the new task.
   refreshTaskEntityPreviewFiles({ dispatch, state }, { entityId, taskId }) {
-    const isListed = Object.values(state.taskEntityPreviews).some(previews =>
-      previews.some(preview => preview.task_id === taskId)
-    )
+    const isListed =
+      state.taskEntityPreviewsEntityId === entityId &&
+      Object.values(state.taskEntityPreviews).some(previews =>
+        previews.some(preview => preview.task_id === taskId)
+      )
     return isListed
       ? dispatch('loadTaskEntityPreviewFiles', entityId)
       : Promise.resolve()
@@ -1494,8 +1531,17 @@ const mutations = {
     }
   },
 
+  [LOAD_TASK_ENTITY_PREVIEW_FILES_START](state, { entityId }) {
+    state.taskEntityPreviewsEntityId = entityId
+    state.taskEntityPreviews = {}
+  },
+
   [LOAD_TASK_ENTITY_PREVIEW_FILES_END](state, previewFiles) {
     state.taskEntityPreviews = previewFiles
+  },
+
+  [LOAD_TASK_COMMENTS_START](state, { taskId }) {
+    state.taskCommentsTaskId = taskId
   },
 
   [LOAD_TASK_COMMENTS_END](state, { taskId, comments }) {

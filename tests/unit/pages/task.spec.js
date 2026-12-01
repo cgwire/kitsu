@@ -1,6 +1,6 @@
 import { useHead } from '@unhead/vue'
 import { flushPromises, shallowMount } from '@vue/test-utils'
-import { ref } from 'vue'
+import { ref, shallowRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createStore } from 'vuex'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -153,6 +153,7 @@ const mountPage = async ({
       episodeMap: () => new Map(),
       getTaskComment: () => () => null,
       getTaskComments: () => () => comments,
+      getTaskEntityPreviews: () => () => ({}),
       getTaskPreviews: () => () => previews,
       isCurrentUserArtist: () => false,
       isCurrentUserClient: () => false,
@@ -164,7 +165,6 @@ const mountPage = async ({
       productionMap: () => new Map([['production-1', { fps: 30 }]]),
       sequenceMap: () => new Map(),
       shotMap: () => new Map(),
-      taskEntityPreviews: () => [],
       taskMap: () =>
         new Map(task && !pendingTaskLoad ? [[task.id, task]] : []),
       taskMetadataDescriptors: () => [],
@@ -830,6 +830,28 @@ describe('Task.vue task that fails to load', () => {
     expect(reloadButton(wrapper)).toBeUndefined()
     expect(consoleError.mock.calls).toEqual([[failure]])
   })
+
+  // Its player compares the revisions of the shot shown.
+  it.each([
+    ['the page holds', true],
+    ['the page reads', false]
+  ])(
+    'loads the revisions to compare with the comments of a task %s',
+    async (_, isHeld) => {
+      if (isHeld) taskMap.set(TASK_ID, buildTask())
+      const loadTaskComments = vi.fn(() => Promise.resolve())
+      await mountWithActions({
+        loadTask: () => readTask(buildTask()),
+        loadTaskComments
+      })
+
+      expect(loadTaskComments).toHaveBeenCalledTimes(1)
+      expect(loadTaskComments).toHaveBeenCalledWith({
+        taskId: TASK_ID,
+        entityId: 'entity-1'
+      })
+    }
+  )
 
   // The page shows the previews of a task through its comments.
   it('reads the comments again after they fail to load', async () => {
@@ -2125,6 +2147,121 @@ describe('Task.vue task that fails to load', () => {
     await flushPromises()
 
     expect(loadTaskComments).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Task.vue revisions to compare', () => {
+  const previewOf = taskId => ({
+    id: `preview-${taskId}`,
+    revision: 1,
+    extension: 'png',
+    task_id: taskId
+  })
+  const listOf = entityId => ({
+    [taskType.id]: [{ id: `revision-of-${entityId}` }]
+  })
+  const tasks = new Map([
+    [TASK_ID, buildTask()],
+    ['task-2', buildTask({ id: 'task-2', entity_id: 'entity-2' })]
+  ])
+  let listed
+  let loads
+  let page
+
+  const player = () => page.wrapper.findComponent(PreviewPlayer)
+  const goTo = taskId =>
+    page.router.push({
+      name: 'task',
+      params: { ...TASK_ROUTE_PARAMS, task_id: taskId }
+    })
+  // The loads of the comments in the order the page sent them.
+  const settle = index => {
+    loads[index]()
+    return flushPromises()
+  }
+  const emitCommentDelete = (commentId, taskId) => {
+    const [, onCommentDelete] = page.socket.on.mock.calls.find(
+      ([event]) => event === 'comment:delete'
+    )
+    onCommentDelete({ comment_id: commentId, task_id: taskId })
+    return flushPromises()
+  }
+  // task-2 has one comment more than task-1: a new comment shows.
+  const comments = {
+    [TASK_ID]: [{ id: 'comment-0' }],
+    'task-2': [{ id: 'comment-0' }, { id: 'comment-1' }]
+  }
+
+  // The page shows task-1, of entity-1, with the revisions of entity-1.
+  beforeEach(async () => {
+    // The store holds the revisions of one shot at a time.
+    listed = shallowRef({ entityId: 'entity-1', list: listOf('entity-1') })
+    loads = []
+    page = await mountPage({
+      actions: {
+        loadTaskComments: () => new Promise(resolve => loads.push(resolve))
+      },
+      getterOverrides: {
+        getTaskComments: () => taskId => comments[taskId] ?? [],
+        getTaskEntityPreviews: () => entityId =>
+          listed.value.entityId === entityId ? listed.value.list : {},
+        getTaskPreviews: () => taskId => [previewOf(taskId)],
+        taskMap: () => tasks
+      }
+    })
+    await settle(0)
+    expect(player().props('entityPreviewFiles')).toEqual(listOf('entity-1'))
+  })
+
+  // Back on a task before its comments came: the answer of its first load
+  // can bring the revisions of its shot while the page still shows the
+  // previews of the task before.
+  it('compares the previews shown with the revisions of their shot only', async () => {
+    await goTo('task-2')
+    await goTo(TASK_ID)
+    await goTo('task-2')
+    await flushPromises()
+    listed.value = { entityId: 'entity-2', list: listOf('entity-2') }
+    await settle(1)
+
+    expect(player().props('lastPreviewFiles')).toEqual([previewOf(TASK_ID)])
+    expect(player().props('entityPreviewFiles')).toEqual({})
+
+    await settle(3)
+    expect(player().props('lastPreviewFiles')).toEqual([previewOf('task-2')])
+    expect(player().props('entityPreviewFiles')).toEqual(listOf('entity-2'))
+  })
+
+  // The store still holds the revisions of entity-1 until the comments of
+  // task-2 come.
+  it.each([
+    ['a new comment', () => emitCommentNew(page.socket, 'task-2')],
+    ['a comment deletion', () => emitCommentDelete('comment-0', TASK_ID)]
+  ])(
+    'offers no revisions of the shot left with the previews shown after %s',
+    async (_, emit) => {
+      await goTo('task-2')
+      await flushPromises()
+
+      await emit()
+
+      expect(player().props('lastPreviewFiles')).toEqual([previewOf('task-2')])
+      expect(player().props('entityPreviewFiles')).toEqual({})
+    }
+  )
+
+  // The previews of task-1 stay until the comments of task-2 come, with the
+  // revisions of their shot.
+  it('refreshes the revisions of the shot shown while another task loads', async () => {
+    await goTo('task-2')
+    await flushPromises()
+
+    await emitCommentDelete('comment-elsewhere', 'task-3')
+
+    expect(page.store.dispatch).toHaveBeenCalledWith(
+      'refreshTaskEntityPreviewFiles',
+      { entityId: 'entity-1', taskId: 'task-3' }
+    )
   })
 })
 

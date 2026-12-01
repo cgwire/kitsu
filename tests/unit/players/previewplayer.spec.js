@@ -2252,6 +2252,84 @@ describe('PreviewPlayer.vue', () => {
       expect(comparedPreview().id).toBe('preview-r1')
     })
 
+    // The store empties the list while the one of another shot or asset
+    // loads, and keeps a task type whose last revision went.
+    it.each([
+      ['empties', {}],
+      ['keeps no revision', { [task.task_type_id]: [] }]
+    ])('compares with the next list once the list %s', async (_, emptied) => {
+      wrapper = mountPlayer({
+        props: {
+          previews: [revision(2)],
+          entityPreviewFiles: {
+            [task.task_type_id]: [revision(3), revision(2)]
+          },
+          taskTypeMap: new Map([
+            [task.task_type_id, { id: task.task_type_id, name: 'Animation' }]
+          ])
+        },
+        stubs
+      })
+      await nextTick()
+      comparisonBar().vm.$emit('compare-clicked')
+      await flushPromises()
+      expect(comparedPreview()?.id).toBe('preview-r3')
+
+      await wrapper.setProps({ entityPreviewFiles: emptied })
+      await flushPromises()
+      expect(comparisonBar().props('isComparing')).toBe(true)
+      expect(comparedPreview() ?? null).toBeNull()
+
+      await wrapper.setProps({
+        entityPreviewFiles: {
+          [task.task_type_id]: [{ ...revision(1), id: 'preview-next' }]
+        }
+      })
+      await flushPromises()
+      expect(comparisonBar().props('isComparing')).toBe(true)
+      expect(comparedPreview()?.id).toBe('preview-next')
+    })
+
+    // The revision shown is an Animation one, the one compared a Layout one.
+    it('keeps the task type compared once the list of another shot comes', async () => {
+      const layout = id => ({
+        ...moviePreview,
+        id,
+        task_id: 'task-layout',
+        revision: 3
+      })
+      wrapper = mountPlayer({
+        props: {
+          previews: [revision(1)],
+          entityPreviewFiles: {
+            'task-type-layout': [layout('layout-before')],
+            [task.task_type_id]: [revision(1)]
+          },
+          taskTypeMap: new Map([
+            ['task-type-layout', { id: 'task-type-layout', name: 'Layout' }],
+            [task.task_type_id, { id: task.task_type_id, name: 'Animation' }]
+          ])
+        },
+        stubs
+      })
+      await nextTick()
+      comparisonBar().vm.$emit('compare-clicked')
+      await flushPromises()
+      expect(comparedPreview()?.id).toBe('layout-before')
+
+      await wrapper.setProps({ entityPreviewFiles: {} })
+      await flushPromises()
+      await wrapper.setProps({
+        entityPreviewFiles: {
+          [task.task_type_id]: [revision(2), revision(1)],
+          'task-type-layout': [layout('layout-next')]
+        }
+      })
+      await flushPromises()
+
+      expect(comparedPreview()?.id).toBe('layout-next')
+    })
+
     // The store keeps the emptied list of a task type, a reload leaves it out.
     it.each([
       ['emptied', { 'task-type-2': [] }],
@@ -2292,6 +2370,212 @@ describe('PreviewPlayer.vue', () => {
         expect(comparedPreview()?.id).toBe('preview-r1')
       }
     )
+  })
+
+  // The revision a comparison picks by itself, on Alt+O or once a new
+  // list comes.
+  describe('default revision to compare', () => {
+    const revision = number => ({
+      ...moviePreview,
+      id: `preview-r${number}`,
+      revision: number
+    })
+    const stubs = {
+      PreviewViewer: {
+        name: 'PreviewViewer',
+        template: '<div />',
+        props: { preview: Object },
+        methods: viewer
+      }
+    }
+    const comparisonBar = () =>
+      wrapper.findComponent({ name: 'PlayerComparisonBar' })
+    const comparedPreview = () =>
+      wrapper.findAllComponents({ name: 'PreviewViewer' })[1]?.props('preview')
+
+    describe('with no other revision of the task type shown', () => {
+      const layout = id => ({
+        ...moviePreview,
+        id,
+        task_id: 'task-layout',
+        revision: 3
+      })
+      const taskTypeMap = new Map([
+        [task.task_type_id, { id: task.task_type_id, name: 'Animation' }],
+        ['task-type-layout', { id: 'task-type-layout', name: 'Layout' }]
+      ])
+      // The Animation revisions hold the one shown only.
+      const nextList = {
+        [task.task_type_id]: [revision(1)],
+        'task-type-layout': [layout('layout-next')]
+      }
+
+      it('compares another task type once the list of another shot comes', async () => {
+        wrapper = mountPlayer({
+          props: {
+            previews: [revision(1)],
+            entityPreviewFiles: {
+              [task.task_type_id]: [revision(2), revision(1)]
+            },
+            taskTypeMap
+          },
+          stubs
+        })
+        await nextTick()
+        comparisonBar().vm.$emit('compare-clicked')
+        await flushPromises()
+        expect(comparedPreview()?.id).toBe('preview-r2')
+
+        await wrapper.setProps({ entityPreviewFiles: {} })
+        await flushPromises()
+        await wrapper.setProps({ entityPreviewFiles: nextList })
+        await flushPromises()
+
+        expect(comparedPreview()?.id).toBe('layout-next')
+      })
+
+      it('compares another task type on Alt+O', async () => {
+        wrapper = mountPlayer({
+          props: {
+            previews: [revision(1)],
+            entityPreviewFiles: nextList,
+            taskTypeMap
+          },
+          stubs
+        })
+        await nextTick()
+        window.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'o', code: 'KeyO', altKey: true })
+        )
+        await flushPromises()
+
+        expect(comparedPreview()?.id).toBe('layout-next')
+      })
+
+      it('compares another task type once the list comes after Alt+O', async () => {
+        wrapper = mountPlayer({
+          props: {
+            previews: [revision(1)],
+            entityPreviewFiles: {},
+            taskTypeMap
+          },
+          stubs
+        })
+        await nextTick()
+        window.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'o', code: 'KeyO', altKey: true })
+        )
+        await flushPromises()
+        await wrapper.setProps({ entityPreviewFiles: nextList })
+        await flushPromises()
+
+        expect(comparedPreview()?.id).toBe('layout-next')
+      })
+    })
+
+    // The list holds the first file of each revision only.
+    describe('from the second file of the revision shown', () => {
+      const layout = id => ({
+        ...moviePreview,
+        id,
+        task_id: 'task-layout',
+        revision: 1
+      })
+      const taskTypeMap = new Map([
+        ['task-type-layout', { id: 'task-type-layout', name: 'Layout' }],
+        [task.task_type_id, { id: task.task_type_id, name: 'Animation' }]
+      ])
+      const compareFromSecondFile = async (shown, entityPreviewFiles) => {
+        wrapper = mountPlayer({
+          props: {
+            previews: [shown, { ...shown, id: `${shown.id}-2`, position: 2 }],
+            entityPreviewFiles,
+            taskTypeMap
+          },
+          stubs
+        })
+        await nextTick()
+        wrapper.findComponent({ name: 'BrowsingBar' }).vm.$emit('next-clicked')
+        await nextTick()
+        window.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'o', code: 'KeyO', altKey: true })
+        )
+        await flushPromises()
+      }
+
+      it('compares another revision of its task type on Alt+O', async () => {
+        await compareFromSecondFile(revision(2), {
+          'task-type-layout': [layout('layout-1')],
+          [task.task_type_id]: [revision(2), revision(1)]
+        })
+
+        expect(comparedPreview()?.id).toBe('preview-r1')
+      })
+
+      it('compares another task type on Alt+O when its own has no other revision', async () => {
+        await compareFromSecondFile(revision(1), {
+          [task.task_type_id]: [revision(1)],
+          'task-type-layout': [layout('layout-1')]
+        })
+
+        expect(comparedPreview()?.id).toBe('layout-1')
+      })
+    })
+
+    // Alt+O turns the comparison on even while the list is empty.
+    it('compares once the list comes after Alt+O', async () => {
+      wrapper = mountPlayer({
+        props: {
+          previews: [revision(2)],
+          entityPreviewFiles: {},
+          taskTypeMap: new Map([
+            [task.task_type_id, { id: task.task_type_id, name: 'Animation' }]
+          ])
+        },
+        stubs
+      })
+      await nextTick()
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'o', code: 'KeyO', altKey: true })
+      )
+      await flushPromises()
+
+      await wrapper.setProps({
+        entityPreviewFiles: {
+          [task.task_type_id]: [revision(3), revision(2)]
+        }
+      })
+      await flushPromises()
+
+      expect(comparisonBar().props('isComparing')).toBe(true)
+      expect(comparedPreview()?.id).toBe('preview-r3')
+    })
+
+    // The hidden comparison viewer would load the movie of the revision.
+    it('gives a closed comparison no revision when the list changes', async () => {
+      wrapper = mountPlayer({
+        props: {
+          previews: [revision(2)],
+          entityPreviewFiles: {
+            [task.task_type_id]: [revision(2)]
+          },
+          taskTypeMap: new Map([
+            [task.task_type_id, { id: task.task_type_id, name: 'Animation' }]
+          ])
+        },
+        stubs
+      })
+      await nextTick()
+
+      await wrapper.setProps({
+        entityPreviewFiles: {
+          [task.task_type_id]: [revision(3), revision(2)]
+        }
+      })
+      await flushPromises()
+
+      expect(comparedPreview()).toBeNull()
+    })
   })
 
   // The comment box waits for the snapshots, and each of them waits 500 ms
