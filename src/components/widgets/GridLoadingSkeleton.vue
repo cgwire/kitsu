@@ -50,6 +50,8 @@ const peakOpacity = i => {
   display: flex;
   align-items: center;
   gap: 8px;
+  // the blocks keep their size: a narrow list cuts the row short
+  overflow: hidden;
   padding: 12px 16px;
   border-bottom: 1px solid rgba(var(--border-rgb), 0.4);
   opacity: 0;

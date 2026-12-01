@@ -218,9 +218,9 @@
       <p class="empty" v-if="!isLoading && !isError && !people.length">
         {{ $t('timesheets.empty') }}
       </p>
-    </div>
 
-    <table-info :is-loading="isLoading" :is-error="isError" variant="grid" />
+      <table-info :is-loading="isLoading" :is-error="isError" variant="grid" />
+    </div>
 
     <p class="has-text-centered footer-info" v-if="!isLoading && people.length">
       {{ people.length }} {{ $t('people.persons', { count: people.length }) }},

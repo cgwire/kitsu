@@ -93,6 +93,21 @@ describe('lists/PeopleTimesheetList', () => {
 
   // the totals open the grid, next to the names, so that they stay in view
   // while the periods scroll
+  // The sheet takes the height of its panel: a skeleton next to it showed
+  // under an empty frame.
+  test('loads on its sheet', () => {
+    const wrapper = mountList({
+      detailLevel: 'month',
+      year: 2025,
+      month: 1,
+      isLoading: true
+    })
+
+    expect(wrapper.find('.datatable-wrapper table-info-stub').exists()).toBe(
+      true
+    )
+  })
+
   test('the totals lead the rows and the columns', () => {
     const wrapper = mountList({ detailLevel: 'month', year: 2025, month: 1 })
 
