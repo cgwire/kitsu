@@ -1385,25 +1385,28 @@ const confirmEditTaskComment = ({
   newAttachmentFiles,
   ...comment
 }) => {
+  // The window of another comment, or another task, can open while the files
+  // of this one upload.
   const task = props.task
+  const editedComment = commentToEdit.value
   loading.editComment = true
   errors.editComment = false
   func
     .runPromiseMapAsSeries(attachmentFilesToDelete || [], attachment =>
       store.dispatch('deleteAttachment', {
         attachment,
-        comment: commentToEdit.value
+        comment: editedComment
       })
     )
     .then(() =>
       store.dispatch('addAttachmentToComment', {
-        comment: commentToEdit.value,
+        comment: editedComment,
         files: newAttachmentFiles || []
       })
     )
     .then(() =>
       store.dispatch('editTaskComment', {
-        taskId: props.task.id,
+        taskId: task.id,
         comment
       })
     )

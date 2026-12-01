@@ -2312,16 +2312,16 @@ describe('TaskInfo.vue', () => {
 
     const modal = wrapper => wrapper.findComponent(EditCommentModal)
 
-    // Zou answers the given action when the test says so.
+    // Zou answers the first call of the given action when the test says
+    // so, and the others at once.
     const holdAction = (store, action) => {
       const held = {}
-      store.dispatch.mockImplementation(type =>
-        type === action
-          ? new Promise((resolve, reject) => {
-              Object.assign(held, { resolve, reject })
-            })
-          : Promise.resolve()
-      )
+      store.dispatch.mockImplementation(type => {
+        if (type !== action || held.resolve) return Promise.resolve()
+        return new Promise((resolve, reject) => {
+          Object.assign(held, { resolve, reject })
+        })
+      })
       return held
     }
 
@@ -2383,6 +2383,61 @@ describe('TaskInfo.vue', () => {
       expect(deletionModal().props()).toMatchObject({
         active: true,
         isError: false
+      })
+    })
+
+    it('adds the files of a save to its comment when another one opens meanwhile', async () => {
+      const { wrapper, store } = await mountPanel({ comments })
+      const deletion = holdAction(store, 'deleteAttachment')
+      const attachments = [{ id: 'attachment-1' }, { id: 'attachment-2' }]
+      const file = new File(['frame'], 'ref.png')
+      await openEdit(wrapper, comments[0])
+      modal(wrapper).vm.$emit('confirm', {
+        id: 'comment-1',
+        text: 'v2',
+        attachmentFilesToDelete: attachments,
+        newAttachmentFiles: [file]
+      })
+      await flushPromises()
+      modal(wrapper).vm.$emit('cancel')
+      await openEdit(wrapper, comments[1])
+
+      deletion.resolve()
+      await flushPromises()
+
+      attachments.forEach(attachment => {
+        expect(store.dispatch).toHaveBeenCalledWith('deleteAttachment', {
+          attachment,
+          comment: comments[0]
+        })
+      })
+      expect(store.dispatch).toHaveBeenCalledWith('addAttachmentToComment', {
+        comment: comments[0],
+        files: [file]
+      })
+    })
+
+    it('saves on its task when the panel shows another one meanwhile', async () => {
+      const { wrapper, store } = await mountPanel({ comments })
+      const deletion = holdAction(store, 'deleteAttachment')
+      await openEdit(wrapper, comments[0])
+      modal(wrapper).vm.$emit('confirm', {
+        id: 'comment-1',
+        text: 'v2',
+        attachmentFilesToDelete: [{ id: 'attachment-1' }],
+        newAttachmentFiles: []
+      })
+      await flushPromises()
+      modal(wrapper).vm.$emit('cancel')
+      await wrapper.setProps({ task: buildTask({ id: 'task-2' }) })
+      await flushPromises()
+
+      deletion.resolve()
+      await flushPromises()
+
+      expect(store.dispatch).toHaveBeenCalledWith('editTaskComment', {
+        taskId: TASK_ID,
+        comment: { id: 'comment-1', text: 'v2' }
       })
     })
   })
