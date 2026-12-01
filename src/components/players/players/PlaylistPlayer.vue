@@ -506,13 +506,20 @@
         <template v-if="!isPhone">
           <span
             class="flexrow-item time-indicator"
+            :class="{ 'narrow-hidden': isPositionNarrowHidden }"
             :title="$t('playlists.actions.entity_index')"
           >
             {{ entityList.length > 0 ? playingEntityIndex + 1 : 0 }}
           </span>
-          <span class="flexrow-item time-indicator"> / </span>
+          <span
+            class="flexrow-item time-indicator"
+            :class="{ 'narrow-hidden': isPositionNarrowHidden }"
+          >
+            /
+          </span>
           <span
             class="flexrow-item time-indicator mr1"
+            :class="{ 'narrow-hidden': isPositionNarrowHidden }"
             :title="$t('playlists.actions.entities_number')"
           >
             {{ entityList.length }}
@@ -1332,6 +1339,11 @@ const {
   isSound: isCurrentPreviewSound,
   isTransparentPicture: isCurrentPreviewTransparentPicture
 } = useMediaKind(extension)
+// A crowded bar hides the position of the entity only next to a time: a
+// picture, a 3D model or another file keeps it.
+const isPositionNarrowHidden = computed(
+  () => isCurrentPreviewMovie.value || isCurrentPreviewSound.value
+)
 // Annotations go on movies and pictures only, as in the task panel.
 const isCurrentPreviewAnnotatable = computed(
   () => isCurrentPreviewMovie.value || isCurrentPreviewPicture.value
@@ -1979,8 +1991,13 @@ const {
   }
 })
 
-// Leaving full screen can drop only the duration, which a narrow bar hides.
-useBarRoom(buttonBar, barFiller, [fullScreen])
+// Parts a crowded bar hides change without resizing it: the duration comes
+// and goes with full screen, the position changes digits.
+useBarRoom(buttonBar, barFiller, [
+  fullScreen,
+  playingEntityIndex,
+  () => entityList.value.length
+])
 
 // Full screen with the entity strip and the comments folded: the bars
 // auto-hide, and once gone they leave the flow so the media fills the
@@ -6008,6 +6025,12 @@ const playerProxy = {
   color: $light-grey;
   padding-left: 0.8em;
   margin-right: 0;
+}
+
+// The footer lacks room (see useBarRoom): the playlist progress shows the
+// entity played.
+.playlist-footer.lacks-room .narrow-hidden {
+  display: none;
 }
 
 .video-container {

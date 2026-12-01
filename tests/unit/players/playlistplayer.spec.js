@@ -3325,6 +3325,84 @@ describe('PlaylistPlayer.vue', () => {
 
       expect(footer.classList).not.toContain('lacks-room')
     })
+
+    // The parts of the position, each with whether a crowded footer hides it.
+    const positionParts = async extension => {
+      wrapper = mountPlayer({
+        entities: [{ ...entity, preview_file_extension: extension }],
+        props: { tempMode: true }
+      })
+      await flushPromises()
+      return wrapper
+        .findAll('.comparison-buttons .time-indicator')
+        .map(part => [part.text(), part.classes('narrow-hidden')])
+    }
+
+    // Next to a time, the arrows are enough.
+    it.each([
+      ['a movie', 'mp4'],
+      ['a sound', 'mp3']
+    ])(
+      'lets a crowded footer hide the position next to the time of %s (%s)',
+      async (_, extension) => {
+        expect(await positionParts(extension)).toEqual([
+          ['1', true],
+          ['/', true],
+          ['1', true]
+        ])
+      }
+    )
+
+    it.each([
+      ['a picture', 'png'],
+      ['a 3D model', 'glb'],
+      ['a file no viewer plays', 'blend']
+    ])(
+      'keeps the position of %s (%s), which has no time',
+      async (_, extension) => {
+        expect(await positionParts(extension)).toEqual([
+          ['1', false],
+          ['/', false],
+          ['1', false]
+        ])
+      }
+    )
+
+    // A hidden position that loses a digit, 10 / 12 to 9 / 12, may fit
+    // again: neither the footer nor its filler resizes.
+    it('checks the room again when the position changes', async () => {
+      const shots = ['shot-1', 'shot-2', 'shot-3'].map(id => ({ ...entity, id }))
+      wrapper = mountPlayer({
+        entities: shots.slice(0, 2),
+        props: { tempMode: true }
+      })
+      await flushPromises()
+      const footer = wrapper.get('.playlist-footer').element
+      const content = { width: 1548 }
+      setContentWidth(footer, content)
+      const isCrowded = () => footer.classList.contains('lacks-room')
+      resize([])
+      expect(isCrowded()).toBe(true)
+
+      content.width = 1440
+      wrapper
+        .findAllComponents({ name: 'ButtonSimple' })
+        .find(
+          button => button.attributes('title') === 'playlists.actions.next_shot'
+        )
+        .vm.$emit('click')
+      await flushPromises()
+      expect(wrapper.vm.playingEntityIndex).toBe(1)
+      expect(isCrowded()).toBe(false)
+
+      content.width = 1548
+      resize([])
+      expect(isCrowded()).toBe(true)
+      content.width = 1440
+      await wrapper.setProps({ entities: shots })
+      await flushPromises()
+      expect(isCrowded()).toBe(false)
+    })
   })
 
   // The browser history opens another playlist under an open modal.
