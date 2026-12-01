@@ -791,7 +791,11 @@ const saveOrder = (zone, rows, row) => {
       rows,
       isGroup: zone.startsWith('groups')
     })
-    .catch(console.error)
+    .catch(err => {
+      console.error(err)
+      // A row deleted from another tab leaves the list.
+      if (isNotFound(err)) return loadSavedIds()
+    })
     .finally(() => {
       isSavingOrder.value = false
     })

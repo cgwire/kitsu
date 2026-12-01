@@ -7,6 +7,7 @@ import { sortTasks } from '@/lib/sorting'
 import { indexSearch, buildTaskIndex } from '@/lib/indexing'
 import { getKeyWords } from '@/lib/filtering'
 import { addSavedRow, getSavedList } from '@/lib/searchfilters'
+import { isNotFound } from '@/lib/errors'
 import { populateTask } from '@/lib/models'
 import stringHelpers from '@/lib/string'
 import { getFirstDayOfWeek } from '@/lib/week'
@@ -743,7 +744,11 @@ const actions = {
     if (refused.length) {
       // the others are saved: the list shows what Zou holds
       place(refused, 'former')
-      throw results.find(({ status }) => status === 'rejected').reason
+      const reasons = results
+        .filter(({ status }) => status === 'rejected')
+        .map(({ reason }) => reason)
+      // A 404 makes the list load again, to drop a row deleted elsewhere.
+      throw reasons.find(isNotFound) || reasons[0]
     }
   },
 

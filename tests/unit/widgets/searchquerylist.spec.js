@@ -1923,6 +1923,75 @@ describe('SearchQueryList, order', () => {
     expect(saveSearchPositions).toHaveBeenCalledTimes(2)
   })
 
+  // Zou sends no event for the saved searches: a move can meet one deleted
+  // from another tab.
+  describe('on a refused move', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    test.each([
+      [404, 1],
+      [403, 0]
+    ])('loads the list again after a %i only', async (status, loads) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const refusal = Object.assign(new Error('Refused'), { status })
+      const loadUserSearchFilters = vi.fn(() => ({
+        searchFilters: {},
+        searchFilterGroups: {}
+      }))
+      const { wrapper } = await mountOrdered({
+        actions: {
+          loadUserSearchFilters,
+          saveSearchPositions: () => Promise.reject(refusal)
+        }
+      })
+
+      await searchTags(wrapper)[0].trigger('keydown', {
+        key: 'ArrowRight',
+        shiftKey: true
+      })
+      await flushPromises()
+
+      expect(loadUserSearchFilters).toHaveBeenCalledTimes(loads)
+      expect(console.error).toHaveBeenCalledWith(refusal)
+    })
+
+    test('ignores a move until the list loaded again', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const refusal = Object.assign(new Error('Not Found'), { status: 404 })
+      const saveSearchPositions = vi.fn(() => Promise.reject(refusal))
+      let endLoad
+      const { wrapper } = await mountOrdered({
+        actions: {
+          loadUserSearchFilters: () =>
+            new Promise(resolve => {
+              endLoad = () =>
+                resolve({ searchFilters: {}, searchFilterGroups: {} })
+            }),
+          saveSearchPositions
+        }
+      })
+      const move = async () => {
+        await searchTags(wrapper)[0].trigger('keydown', {
+          key: 'ArrowRight',
+          shiftKey: true
+        })
+        await flushPromises()
+      }
+
+      await move()
+      await move()
+      expect(saveSearchPositions).toHaveBeenCalledTimes(1)
+      endLoad()
+      await flushPromises()
+      await move()
+
+      expect(saveSearchPositions).toHaveBeenCalledTimes(2)
+      expect(console.error).toHaveBeenCalledWith(refusal)
+    })
+  })
+
   // In a tag that moves, the link would be dragged in its place.
   test('lets the link of a search drag out of the edit mode', async () => {
     const wrapper = await mountList({
