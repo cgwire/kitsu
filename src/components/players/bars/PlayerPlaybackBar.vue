@@ -33,9 +33,16 @@
       >
         {{ currentTime }}
       </span>
-      <span class="flexrow-item time-indicator" v-if="fullScreen"> / </span>
       <span
         class="flexrow-item time-indicator"
+        :class="{ 'narrow-hidden': isMovie }"
+        v-if="fullScreen"
+      >
+        /
+      </span>
+      <span
+        class="flexrow-item time-indicator"
+        :class="{ 'narrow-hidden': isMovie }"
         :title="$t('playlists.actions.max_duration')"
         v-if="fullScreen"
       >
@@ -241,11 +248,16 @@ const frameIndicator = computed(() => {
   margin-right: 0;
 }
 
-// Hide the timecode of a movie when PreviewPlayer is narrow: the frame
-// counter next to it carries enough position info on its own.
+// Hide the timecode of a movie when PreviewPlayer is narrow, or when the bar
+// of PlaylistPlayer lacks room (see useBarRoom): the frame counter next to it
+// carries enough position info on its own.
 @container preview-player (max-width: 600px) {
   .narrow-hidden {
     display: none;
   }
+}
+
+.lacks-room .narrow-hidden {
+  display: none;
 }
 </style>

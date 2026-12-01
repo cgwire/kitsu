@@ -1,6 +1,6 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import process from 'node:process'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, defineAsyncComponent, h, markRaw, reactive, ref } from 'vue'
 import { createStore } from 'vuex'
 
@@ -3246,6 +3246,84 @@ describe('PlaylistPlayer.vue', () => {
       await wrapper.setProps({ isLoading: true })
 
       expect(isMenuOpen()).toBe(false)
+    })
+  })
+
+  // Full screen with the comparison open overflows a 1440 px screen.
+  describe('room in the footer', () => {
+    let observed = []
+    let resize = null
+
+    beforeEach(() => {
+      observed = []
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback) {
+            resize = callback
+          }
+
+          observe(target) {
+            observed.push(target)
+          }
+
+          disconnect() {}
+        }
+      )
+      vi.stubGlobal('requestAnimationFrame', callback => callback())
+    })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      delete document.fullscreen
+      resetFullScreen()
+    })
+
+    // jsdom lays nothing out.
+    const setContentWidth = (footer, content) => {
+      Object.defineProperty(footer, 'clientWidth', { value: 1440 })
+      Object.defineProperty(footer, 'scrollWidth', {
+        get: () => content.width
+      })
+    }
+
+    it('marks the footer as lacking room while its content overflows', async () => {
+      wrapper = mountPlayer()
+      await flushPromises()
+      const footer = wrapper.get('.playlist-footer').element
+      expect(observed).toEqual([
+        footer,
+        wrapper.get('.playlist-footer > .filler').element
+      ])
+
+      setContentWidth(footer, { width: 1548 })
+      resize([])
+
+      expect(footer.classList).toContain('lacks-room')
+    })
+
+    // Full screen adds or removes the duration, hidden in a crowded footer,
+    // and for an artist nothing else: the footer and its filler keep their
+    // size.
+    it('checks the room again when the full screen changes', async () => {
+      wrapper = mountPlayer()
+      await flushPromises()
+      const footer = wrapper.get('.playlist-footer').element
+      const content = { width: 1548 }
+      setContentWidth(footer, content)
+      resize([])
+      expect(footer.classList).toContain('lacks-room')
+
+      content.width = 1440
+      Object.defineProperty(document, 'fullscreen', {
+        configurable: true,
+        value: true
+      })
+      setFullScreenElement(wrapper.element)
+      wrapper.element.dispatchEvent(new Event('fullscreenchange'))
+      await flushPromises()
+
+      expect(footer.classList).not.toContain('lacks-room')
     })
   })
 
