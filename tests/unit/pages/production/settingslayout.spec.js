@@ -25,7 +25,10 @@ const mountLayout = async () => {
   await router.isReady()
   return mount(SettingsLayout, {
     props: { menuGroups, activeTab: 'video' },
-    slots: { default: '<div class="tab">Video content</div>' },
+    slots: {
+      default: '<div class="tab">Video content</div>',
+      'menu-top': '<a class="back">Back</a>'
+    },
     global: { plugins: [router] }
   })
 }
@@ -60,6 +63,15 @@ describe('SettingsLayout', () => {
     expect(
       wrapper.findAll('.settings-menu li a').map(link => link.attributes('href'))
     ).toEqual(['#/settings?tab=parameters', '#/settings?tab=video', '#/settings?tab=board'])
+  })
+
+  // On a phone the tabs scroll in a panel of their own: what the page puts
+  // above them stays out of it.
+  it('keeps the top slot of the menu out of the panel of its tabs', async () => {
+    const wrapper = await mountLayout()
+    expect(wrapper.find('.settings-menu > .back').exists()).toBe(true)
+    expect(wrapper.findAll('.menu-groups > .menu-group')).toHaveLength(2)
+    expect(wrapper.find('.menu-groups .back').exists()).toBe(false)
   })
 
   it('renders the tabs of the slot in the content', async () => {
