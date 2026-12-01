@@ -13,6 +13,7 @@ vi.mock('@/store/api/people', () => ({
     enableEmailOTP: vi.fn(),
     enableTOTP: vi.fn(),
     getAuthenticatedUser: vi.fn(),
+    getPerson: vi.fn(),
     loadDone: vi.fn(),
     loadTasksToCheck: vi.fn(),
     loadTimeSpents: vi.fn(),
@@ -787,6 +788,165 @@ describe('User store', () => {
           totp_enabled: true,
           fido_devices: ['Yubikey']
         })
+      })
+    })
+
+    // A read can leave before a change made in this tab and answer after it,
+    // with the values from before the change.
+    describe('Reads of the user older than a change', () => {
+      const answer = user => ({ authenticated: true, user })
+      const later = () => {
+        let resolve
+        const promise = new Promise(_resolve => {
+          resolve = _resolve
+        })
+        return { promise, resolve }
+      }
+      const oldUser = {
+        id: 'person-1',
+        first_name: 'Ada',
+        last_name: 'Old',
+        phone: '111',
+        totp_enabled: true,
+        email_otp_enabled: true,
+        fido_enabled: true,
+        fido_devices: ['Yubikey'],
+        preferred_two_factor_authentication: 'fido'
+      }
+
+      // A read a test leaves unused would answer the next test.
+      afterEach(() => {
+        peopleApi.getAuthenticatedUser.mockReset()
+        peopleApi.getPerson.mockReset()
+        peopleApi.updatePerson.mockReset()
+      })
+
+      test('keeps a profile save from a read that left before it', async () => {
+        const read = later()
+        peopleApi.getAuthenticatedUser
+          .mockReturnValueOnce(read.promise)
+          .mockResolvedValueOnce(
+            answer({ ...oldUser, first_name: 'Grace', phone: '222' })
+          )
+        peopleApi.updatePerson.mockResolvedValueOnce({})
+        const appStore = createAppStore({ phone: '111' })
+
+        const reading = appStore.dispatch('reloadUser')
+        await appStore.dispatch('saveProfile', { form: { phone: '222' } })
+        read.resolve(answer(oldUser))
+        await reading
+
+        expect(appStore.getters.user).toMatchObject({
+          first_name: 'Grace',
+          phone: '222'
+        })
+        expect(peopleApi.getAuthenticatedUser).toHaveBeenCalledTimes(2)
+      })
+
+      test('keeps the answer of a newer read', async () => {
+        const read = later()
+        peopleApi.getAuthenticatedUser
+          .mockReturnValueOnce(read.promise)
+          .mockResolvedValueOnce(answer({ ...oldUser, totp_enabled: false }))
+        const appStore = createAppStore()
+
+        const olderReading = appStore.dispatch('reloadUser')
+        await appStore.dispatch('reloadUser')
+        read.resolve(answer(oldUser))
+        await olderReading
+
+        expect(appStore.getters.user.totp_enabled).toBe(false)
+        expect(peopleApi.getAuthenticatedUser).toHaveBeenCalledTimes(2)
+      })
+
+      test('takes an older answer when the newer read fails', async () => {
+        const read = later()
+        peopleApi.getAuthenticatedUser
+          .mockReturnValueOnce(read.promise)
+          .mockRejectedValueOnce(new Error('Network Error'))
+        const appStore = createAppStore()
+
+        const olderReading = appStore.dispatch('reloadUser')
+        await expect(appStore.dispatch('reloadUser')).rejects.toThrow(
+          'Network Error'
+        )
+        read.resolve(answer({ ...oldUser, totp_enabled: false }))
+        await olderReading
+
+        expect(appStore.getters.user.totp_enabled).toBe(false)
+      })
+
+      test.each([
+        ['a profile save', ['USER_SAVE_PROFILE_SUCCESS', { phone: '222' }]],
+        [
+          'an edit on the People page',
+          ['EDIT_PEOPLE_END', { ...oldUser, last_name: 'New' }]
+        ],
+        ['TOTP turned on', ['USER_ENABLE_TOTP_SUCCESS']],
+        ['TOTP turned off', ['USER_DISABLE_TOTP_SUCCESS']],
+        ['OTP via email turned on', ['USER_ENABLE_EMAIL_OTP_SUCCESS']],
+        ['OTP via email turned off', ['USER_DISABLE_EMAIL_OTP_SUCCESS']],
+        ['a security key added', ['USER_REGISTER_FIDO_SUCCESS', 'Key 2']],
+        ['a security key removed', ['USER_UNREGISTER_FIDO_SUCCESS', 'Yubikey']],
+        [
+          'its 2FA disabled on the People page',
+          ['DISABLE_TWO_FACTOR_AUTHENTICATION_END', 'person-1']
+        ],
+        ['a new avatar', ['UPLOAD_AVATAR_END', 'person-1']],
+        ['its avatar removed', ['CLEAR_AVATAR', 'person-1']]
+      ])('reads the user again after %s', async (_, change) => {
+        const read = later()
+        peopleApi.getAuthenticatedUser
+          .mockReturnValueOnce(read.promise)
+          .mockResolvedValueOnce(answer({ ...oldUser, first_name: 'Grace' }))
+        const appStore = createAppStore()
+
+        const reading = appStore.dispatch('reloadUser')
+        appStore.commit(...change)
+        read.resolve(answer(oldUser))
+        await reading
+
+        expect(peopleApi.getAuthenticatedUser).toHaveBeenCalledTimes(2)
+        expect(appStore.getters.user.first_name).toBe('Grace')
+      })
+
+      test.each([
+        [
+          'an edit of another person',
+          ['EDIT_PEOPLE_END', { id: 'person-2', first_name: 'Bob' }]
+        ],
+        [
+          'the 2FA of another person disabled',
+          ['DISABLE_TWO_FACTOR_AUTHENTICATION_END', 'person-2']
+        ],
+        ['the avatar of another person removed', ['CLEAR_AVATAR', 'person-2']]
+      ])('takes a read across %s', async (_, change) => {
+        const read = later()
+        peopleApi.getAuthenticatedUser.mockReturnValueOnce(read.promise)
+        const appStore = createAppStore()
+
+        const reading = appStore.dispatch('reloadUser')
+        appStore.commit(...change)
+        read.resolve(answer({ ...oldUser, first_name: 'Grace' }))
+        await reading
+
+        expect(peopleApi.getAuthenticatedUser).toHaveBeenCalledTimes(1)
+        expect(appStore.getters.user.first_name).toBe('Grace')
+      })
+
+      // person:update reads the user on its own route too.
+      test('leaves the user out of a person read', async () => {
+        peopleApi.getPerson.mockResolvedValueOnce(oldUser)
+        const appStore = createAppStore({ last_name: 'New' })
+
+        await appStore.dispatch('loadPerson', 'person-1')
+
+        expect(appStore.getters.user.last_name).toBe('New')
+        expect(
+          appStore.state.people.displayedPeople.find(
+            ({ id }) => id === 'person-1'
+          )
+        ).toMatchObject({ last_name: 'Old' })
       })
     })
 
