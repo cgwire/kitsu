@@ -31,11 +31,7 @@
           @keydown.space.prevent="selectBar('assignation')"
           v-if="availableBars.has('assignation')"
         >
-          <kitsu-icon
-            name="user-check"
-            :active="selectedBar === 'assignation'"
-            :title="$t('menu.assign_tasks')"
-          />
+          <user-check-icon />
         </div>
 
         <div
@@ -51,11 +47,7 @@
           @keydown.enter.prevent="selectBar('priorities')"
           @keydown.space.prevent="selectBar('priorities')"
         >
-          <kitsu-icon
-            name="priority"
-            :active="selectedBar === 'priorities'"
-            :title="$t('menu.change_priority')"
-          />
+          <alert-circle-icon />
         </div>
 
         <div
@@ -175,7 +167,7 @@
           @keydown.space.prevent="selectBar('delete-assets')"
           v-if="availableBars.has('delete-assets')"
         >
-          <kitsu-icon name="trash" :title="$t('menu.delete_assets')" />
+          <trash-icon />
         </div>
 
         <div
@@ -191,7 +183,7 @@
           @keydown.space.prevent="selectBar('delete-shots')"
           v-if="availableBars.has('delete-shots')"
         >
-          <kitsu-icon name="trash" :title="$t('menu.delete_shots')" />
+          <trash-icon />
         </div>
 
         <div
@@ -207,7 +199,7 @@
           @keydown.space.prevent="selectBar('delete-edits')"
           v-if="availableBars.has('delete-edits')"
         >
-          <kitsu-icon name="trash" :title="$t('menu.delete_edits')" />
+          <trash-icon />
         </div>
 
         <div
@@ -223,7 +215,7 @@
           @keydown.space.prevent="selectBar('delete-concepts')"
           v-if="availableBars.has('delete-concepts')"
         >
-          <kitsu-icon name="trash" :title="$t('menu.delete_concepts')" />
+          <trash-icon />
         </div>
 
         <div class="more-actions" v-if="moreActions.length">
@@ -292,7 +284,7 @@
             !isCurrentUserClient
           "
         >
-          <kitsu-icon name="export" :title="$t('main.csv.export_file')" />
+          <file-down-icon />
         </div>
 
         <div
@@ -901,7 +893,7 @@
           <button-simple
             class="flexrow-item"
             :title="$t('entities.build_filter.title')"
-            icon="filter"
+            icon="funnel"
             @click="modals.buildFilter = true"
           />
         </div>
@@ -972,14 +964,17 @@
 <script setup>
 /* eslint-disable no-unused-vars */
 import {
+  AlertCircleIcon,
   CheckSquareIcon,
   EllipsisIcon,
   EyeIcon,
+  FileDownIcon,
   FolderInputIcon,
   LinkIcon,
   MessageSquareQuoteIcon,
   PlayCircleIcon,
   TrashIcon,
+  UserCheckIcon,
   XIcon
 } from '@lucide/vue'
 import {

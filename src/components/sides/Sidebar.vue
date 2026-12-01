@@ -33,7 +33,11 @@
 
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'todos' }">
-                <kitsu-icon class="nav-icon" name="my-tasks" />
+                <clipboard-check-icon
+                  class="nav-icon"
+                  :size="20"
+                  :stroke-width="1.5"
+                />
                 {{ $t('tasks.my_tasks') }}
               </router-link>
             </p>
@@ -42,13 +46,21 @@
               v-if="isCurrentUserSupervisor || isCurrentUserManager"
             >
               <router-link :to="{ name: 'checks' }">
-                <kitsu-icon class="nav-icon" name="my-checks" />
+                <check-circle-icon
+                  class="nav-icon"
+                  :size="20"
+                  :stroke-width="1.5"
+                />
                 {{ $t('tasks.my_checks') }}
               </router-link>
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'entity-chats' }">
-                <kitsu-icon class="nav-icon" name="message" />
+                <message-square-icon
+                  class="nav-icon"
+                  :size="20"
+                  :stroke-width="1.5"
+                />
                 {{ $t('chats.title') }}
               </router-link>
             </p>
@@ -65,28 +77,40 @@
 
             <p @click="toggleSidebar()" v-if="isCurrentUserAdmin">
               <router-link :to="{ name: 'productions' }">
-                <kitsu-icon class="nav-icon" name="productions" />
+                <square-play-icon
+                  class="nav-icon"
+                  :size="20"
+                  :stroke-width="1.5"
+                />
                 {{ $t('productions.title') }}
               </router-link>
             </p>
 
             <p @click="toggleSidebar()" v-if="isCurrentUserAdmin">
               <router-link :to="{ name: 'people' }">
-                <kitsu-icon class="nav-icon" name="team" />
+                <users-icon class="nav-icon" :size="20" :stroke-width="1.5" />
                 {{ $t('people.title') }}
               </router-link>
             </p>
 
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'timesheets' }">
-                <kitsu-icon class="nav-icon" name="timesheets" />
+                <file-clock-icon
+                  class="nav-icon"
+                  :size="20"
+                  :stroke-width="1.5"
+                />
                 {{ $t('timesheets.title') }}
               </router-link>
             </p>
 
             <p @click="toggleSidebar()" v-if="isCurrentUserAdmin">
               <router-link :to="{ name: 'main-schedule' }">
-                <kitsu-icon class="nav-icon" name="schedule" />
+                <calendar-icon
+                  class="nav-icon"
+                  :size="20"
+                  :stroke-width="1.5"
+                />
                 {{ $t('schedule.title_main') }}
               </router-link>
             </p>
@@ -105,7 +129,11 @@
               v-if="isCurrentUserSupervisor || isCurrentUserManager"
             >
               <router-link :to="{ name: 'all-tasks' }">
-                <kitsu-icon class="nav-icon" name="check" />
+                <check-square-icon
+                  class="nav-icon"
+                  :size="20"
+                  :stroke-width="1.5"
+                />
                 {{ $t('tasks.all_tasks') }}
               </router-link>
             </p>
@@ -123,7 +151,7 @@
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'asset-library' }">
-                <kitsu-icon class="nav-icon" name="assets" />
+                <boxes-icon class="nav-icon" :size="20" :stroke-width="1.5" />
                 {{ $t('library.asset_library') }}
               </router-link>
             </p>
@@ -151,13 +179,17 @@
             <h2>{{ $t('main.admin') }}</h2>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'departments' }">
-                <kitsu-icon class="nav-icon" name="departments" />
+                <network-icon class="nav-icon" :size="20" :stroke-width="1.5" />
                 {{ $t('departments.title') }}
               </router-link>
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'studios' }">
-                <building-icon class="nav-icon" />
+                <building-icon
+                  class="nav-icon"
+                  :size="20"
+                  :stroke-width="1.5"
+                />
                 {{ $t('studios.title') }}
               </router-link>
             </p>
@@ -175,31 +207,39 @@
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'asset-types' }">
-                <kitsu-icon class="nav-icon" name="asset-types" />
+                <boxes-icon class="nav-icon" :size="20" :stroke-width="1.5" />
                 {{ $t('asset_types.title') }}
               </router-link>
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'salary-scale' }">
-                <rows-4-icon class="nav-icon" />
+                <rows-4-icon class="nav-icon" :size="20" :stroke-width="1.5" />
                 {{ $t('budget.salary_scale_title') }}
               </router-link>
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'software-licenses' }">
-                <egg-icon class="nav-icon" />
+                <egg-icon class="nav-icon" :size="20" :stroke-width="1.5" />
                 {{ $t('software_licenses.title') }}
               </router-link>
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'hardware-items' }">
-                <computer-icon class="nav-icon" />
+                <computer-icon
+                  class="nav-icon"
+                  :size="20"
+                  :stroke-width="1.5"
+                />
                 {{ $t('hardware_items.title') }}
               </router-link>
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'custom-actions' }">
-                <kitsu-icon class="nav-icon" name="custom" />
+                <sliders-vertical-icon
+                  class="nav-icon"
+                  :size="20"
+                  :stroke-width="1.5"
+                />
                 {{ $t('custom_actions.title') }}
               </router-link>
             </p>
@@ -211,31 +251,39 @@
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'project-templates' }">
-                <layers-icon class="nav-icon" />
+                <layers-icon class="nav-icon" :size="20" :stroke-width="1.5" />
                 {{ $t('project_templates.title') }}
               </router-link>
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'backgrounds' }">
-                <globe-icon class="nav-icon" />
+                <globe-icon class="nav-icon" :size="20" :stroke-width="1.5" />
                 {{ $t('backgrounds.title') }}
               </router-link>
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'bots' }">
-                <bot-icon class="nav-icon" />
+                <bot-icon class="nav-icon" :size="20" :stroke-width="1.5" />
                 {{ $t('bots.title') }}
               </router-link>
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'settings' }">
-                <kitsu-icon class="nav-icon" name="settings" />
+                <settings-icon
+                  class="nav-icon"
+                  :size="20"
+                  :stroke-width="1.5"
+                />
                 {{ $t('settings.title') }}
               </router-link>
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'logs' }">
-                <kitsu-icon class="nav-icon" name="logs" />
+                <file-code-icon
+                  class="nav-icon"
+                  :size="20"
+                  :stroke-width="1.5"
+                />
                 {{ $t('logs.title') }}
               </router-link>
             </p>
@@ -255,12 +303,25 @@
 /* eslint-disable no-unused-vars */
 import {
   BotIcon,
+  BoxesIcon,
   BuildingIcon,
+  CalendarIcon,
+  CheckCircleIcon,
+  CheckSquareIcon,
+  ClipboardCheckIcon,
   ComputerIcon,
   EggIcon,
+  FileClockIcon,
+  FileCodeIcon,
   GlobeIcon,
   LayersIcon,
-  Rows4Icon
+  MessageSquareIcon,
+  NetworkIcon,
+  Rows4Icon,
+  SettingsIcon,
+  SlidersVerticalIcon,
+  SquarePlayIcon,
+  UsersIcon
 } from '@lucide/vue'
 import { computed, defineAsyncComponent } from 'vue'
 import { useStore } from 'vuex'

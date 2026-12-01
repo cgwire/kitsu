@@ -9,21 +9,16 @@
     :title="$t(buttonIsOn ? 'tasks.hide_infos' : 'tasks.show_infos')"
     @click="toggleInfos"
   >
-    <kitsu-icon
-      class="icon is-small"
-      name="infos"
-      :title="$t(buttonIsOn ? 'tasks.hide_infos' : 'tasks.show_infos')"
-    />
+    <info-icon class="icon is-small" :stroke-width="1.5" />
   </button>
 </template>
 
 <script setup>
+import { InfoIcon } from '@lucide/vue'
 import { computed, onMounted, watch } from 'vue'
 import { useStore } from 'vuex'
 
 import preferences from '@/lib/preferences'
-
-import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
 
 const store = useStore()
 

@@ -254,7 +254,7 @@
               <button-simple
                 class="flexrow-item"
                 :title="$t('entities.build_filter.title')"
-                icon="filter"
+                icon="funnel"
                 @click="modals.isBuildFilterDisplayed = true"
               />
               <button

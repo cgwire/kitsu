@@ -1,3 +1,9 @@
+import {
+  AlertCircleIcon,
+  FileDownIcon,
+  TrashIcon,
+  UserCheckIcon
+} from '@lucide/vue'
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createStore } from 'vuex'
@@ -506,6 +512,29 @@ describe('ActionPanel, opened on a task selection', () => {
       ).toEqual(['tasks.change_task_status'])
     }
   )
+
+  test('draws the assignment, priority and export entries with Lucide', async () => {
+    const { wrapper } = await mountOnShots()
+
+    expect(
+      wrapper
+        .find('.menu-item[title="menu.assign_tasks"]')
+        .findComponent(UserCheckIcon)
+        .exists()
+    ).toBe(true)
+    expect(
+      wrapper
+        .find('.menu-item[title="menu.change_priority"]')
+        .findComponent(AlertCircleIcon)
+        .exists()
+    ).toBe(true)
+    expect(
+      wrapper
+        .find('.menu-item[title="main.csv.export_file"]')
+        .findComponent(FileDownIcon)
+        .exists()
+    ).toBe(true)
+  })
 
   test('offers no task creation without empty cells', async () => {
     const { wrapper } = await mountPanel([], {
@@ -1442,6 +1471,19 @@ describe('ActionPanel, entity deletion', () => {
     }
   )
 
+  test.each(deletions)(
+    'draws the Lucide trash on the deletion of %s',
+    async (page, title) => {
+      const { wrapper } = await mountPanel([], {
+        path: `/productions/production-1/${page}`,
+        lines: [{ id: 'line-1', canceled: false }]
+      })
+
+      expect(
+        wrapper.find(`.menu > [title="${title}"]`).findComponent(TrashIcon).exists()
+      ).toBe(true)
+    }
+  )
   test.each(deletions)(
     'offers no deletion of %s on empty cells only',
     async (page, title) => {

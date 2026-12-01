@@ -85,6 +85,13 @@ describe('players/PlayerComparisonBar', () => {
       expect(index.text().replace(/\s+/g, ' ')).toBe('2 / 3')
     })
 
+    // Split on two lines, the position would not overflow the bar of the
+    // playlist player, which would then keep its time shown.
+    it('keeps the position on one line', () => {
+      const wrapper = mountBar({ comparisonPreviewLength: 3 })
+      expect(wrapper.get('.comparison-index').classes()).toContain('nowrap')
+    })
+
     it('emits previous/next comparison events on arrow clicks', async () => {
       const wrapper = mountBar({ comparisonPreviewLength: 3 })
       const buttons = wrapper.findAll('.comparison-list button')

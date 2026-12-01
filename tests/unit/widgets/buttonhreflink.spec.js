@@ -27,8 +27,25 @@ describe('ButtonHrefLink', () => {
     })
     const text = wrapper.find('span')
 
-    expect(wrapper.find('img.icon').exists()).toBe(true)
+    expect(wrapper.find('.icon').exists()).toBe(true)
     expect(text.text()).toBe('Export')
     expect(text.classes()).toEqual(['visuallyhidden-touch'])
+  })
+
+  it('draws the Lucide file-down for an export', () => {
+    const wrapper = mount(ButtonHrefLink, {
+      props: { path: '/api/export/csv/persons.csv', icon: 'export' }
+    })
+
+    expect(wrapper.find('svg.lucide-file-down').exists()).toBe(true)
+    expect(wrapper.find('img').exists()).toBe(false)
+  })
+
+  it('draws the Kitsu icon of an export of lines', () => {
+    const wrapper = mount(ButtonHrefLink, {
+      props: { path: '/api/export/csv/lines.csv', icon: 'export-lines' }
+    })
+
+    expect(wrapper.find('img.icon').exists()).toBe(true)
   })
 })

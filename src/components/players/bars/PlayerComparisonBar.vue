@@ -60,7 +60,7 @@
         @click="$emit('previous-comparison-clicked')"
       />
       <span
-        class="flexrow-item comparison-index"
+        class="flexrow-item comparison-index nowrap"
         :title="$t('playlists.actions.files_position')"
       >
         {{ comparisonPreviewIndex + 1 }} /

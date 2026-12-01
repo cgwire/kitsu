@@ -495,6 +495,8 @@
       <div id="waveform"></div>
     </div>
 
+    <!-- useBarRoom adds lacks-room to this element by hand: a :class on it
+         would drop that class at its next change. -->
     <div
       ref="button-bar"
       class="playlist-footer flexrow"
@@ -504,13 +506,20 @@
         <template v-if="!isPhone">
           <span
             class="flexrow-item time-indicator"
+            :class="{ 'narrow-hidden': isPositionNarrowHidden }"
             :title="$t('playlists.actions.entity_index')"
           >
             {{ entityList.length > 0 ? playingEntityIndex + 1 : 0 }}
           </span>
-          <span class="flexrow-item time-indicator"> / </span>
+          <span
+            class="flexrow-item time-indicator"
+            :class="{ 'narrow-hidden': isPositionNarrowHidden }"
+          >
+            /
+          </span>
           <span
             class="flexrow-item time-indicator mr1"
+            :class="{ 'narrow-hidden': isPositionNarrowHidden }"
             :title="$t('playlists.actions.entities_number')"
           >
             {{ entityList.length }}
@@ -671,7 +680,7 @@
         </player-comparison-bar>
       </div>
 
-      <span class="filler"></span>
+      <span ref="bar-filler" class="filler"></span>
 
       <template
         v-if="
@@ -996,6 +1005,7 @@ import { usePhoneLayout } from '@/composables/phoneLayout'
 import { useAnnotation } from '@/composables/players/annotation'
 import { useAnnotationBroadcast } from '@/composables/players/annotationBroadcast'
 import { useAnnotationCursor } from '@/composables/players/annotationCursor'
+import { useBarRoom } from '@/composables/players/barRoom'
 import { useMediaKind } from '@/composables/players/mediaKind'
 import { useOnionSkin } from '@/composables/players/onionSkin'
 import { usePlaylistComparison } from '@/composables/players/playlistComparison'
@@ -1136,6 +1146,7 @@ const emit = defineEmits([
 const container = useTemplateRef('container')
 const header = useTemplateRef('header')
 const buttonBar = useTemplateRef('button-bar')
+const barFiller = useTemplateRef('bar-filler')
 const videoContainer = useTemplateRef('video-container')
 const mainAnnotationCanvas = useTemplateRef('main-annotation-canvas')
 const onionAnnotationCanvas = useTemplateRef('onion-annotation-canvas')
@@ -1328,6 +1339,11 @@ const {
   isSound: isCurrentPreviewSound,
   isTransparentPicture: isCurrentPreviewTransparentPicture
 } = useMediaKind(extension)
+// A crowded bar hides the position of the entity only next to a time: a
+// picture, a 3D model or another file keeps it.
+const isPositionNarrowHidden = computed(
+  () => isCurrentPreviewMovie.value || isCurrentPreviewSound.value
+)
 // Annotations go on movies and pictures only, as in the task panel.
 const isCurrentPreviewAnnotatable = computed(
   () => isCurrentPreviewMovie.value || isCurrentPreviewPicture.value
@@ -1974,6 +1990,14 @@ const {
     }, 300)
   }
 })
+
+// Parts a crowded bar hides change without resizing it: the duration comes
+// and goes with full screen, the position changes digits.
+useBarRoom(buttonBar, barFiller, [
+  fullScreen,
+  playingEntityIndex,
+  () => entityList.value.length
+])
 
 // Full screen with the entity strip and the comments folded: the bars
 // auto-hide, and once gone they leave the flow so the media fills the
@@ -6001,6 +6025,12 @@ const playerProxy = {
   color: $light-grey;
   padding-left: 0.8em;
   margin-right: 0;
+}
+
+// The footer lacks room (see useBarRoom): the playlist progress shows the
+// entity played.
+.playlist-footer.lacks-room .narrow-hidden {
+  display: none;
 }
 
 .video-container {

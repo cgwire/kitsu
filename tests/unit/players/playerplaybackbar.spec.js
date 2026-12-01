@@ -129,6 +129,18 @@ describe('players/PlayerPlaybackBar', () => {
       )
     })
 
+    it('hides the duration of a movie with its time', () => {
+      const hidden = wrapper =>
+        wrapper.findAll('.narrow-hidden').map(part => part.text())
+      const movie = mountBar({
+        currentTime: '00:00:01:12',
+        fullScreen: true,
+        maxDuration: '00:00:03:00'
+      })
+      expect(hidden(movie)).toEqual(['00:00:01:12', '/', '00:00:03:00'])
+      expect(hidden(mountSound({ fullScreen: true }))).toEqual([])
+    })
+
     it('shows no time in the compact bar of a full playlist', () => {
       expect(mountSound({ compact: true }).find('.current-time').exists()).toBe(
         false
