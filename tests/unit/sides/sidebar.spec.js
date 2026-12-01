@@ -104,4 +104,20 @@ describe('Sidebar', () => {
       'automations'
     ])
   })
+
+  // The Lucide icons take the size and the stroke of the Kitsu ones.
+  test('draws every Lucide icon at 20 px with a 1.5 stroke', () => {
+    const wrapper = mountSidebar({ role: 'admin', isManagerHere: true })
+
+    const lucideIcons = wrapper
+      .findAll('.nav-icon')
+      .filter(icon => icon.element.tagName !== 'KITSU-ICON-STUB')
+    expect(lucideIcons).toHaveLength(21)
+    lucideIcons.forEach(icon => {
+      expect(icon.attributes()).toMatchObject({
+        size: '20',
+        'stroke-width': '1.5'
+      })
+    })
+  })
 })

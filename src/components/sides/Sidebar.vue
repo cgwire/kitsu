@@ -185,7 +185,11 @@
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'studios' }">
-                <building-icon class="nav-icon" />
+                <building-icon
+                  class="nav-icon"
+                  :size="20"
+                  :stroke-width="1.5"
+                />
                 {{ $t('studios.title') }}
               </router-link>
             </p>
@@ -209,19 +213,23 @@
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'salary-scale' }">
-                <rows-4-icon class="nav-icon" />
+                <rows-4-icon class="nav-icon" :size="20" :stroke-width="1.5" />
                 {{ $t('budget.salary_scale_title') }}
               </router-link>
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'software-licenses' }">
-                <egg-icon class="nav-icon" />
+                <egg-icon class="nav-icon" :size="20" :stroke-width="1.5" />
                 {{ $t('software_licenses.title') }}
               </router-link>
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'hardware-items' }">
-                <computer-icon class="nav-icon" />
+                <computer-icon
+                  class="nav-icon"
+                  :size="20"
+                  :stroke-width="1.5"
+                />
                 {{ $t('hardware_items.title') }}
               </router-link>
             </p>
@@ -243,19 +251,19 @@
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'project-templates' }">
-                <layers-icon class="nav-icon" />
+                <layers-icon class="nav-icon" :size="20" :stroke-width="1.5" />
                 {{ $t('project_templates.title') }}
               </router-link>
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'backgrounds' }">
-                <globe-icon class="nav-icon" />
+                <globe-icon class="nav-icon" :size="20" :stroke-width="1.5" />
                 {{ $t('backgrounds.title') }}
               </router-link>
             </p>
             <p @click="toggleSidebar()">
               <router-link :to="{ name: 'bots' }">
-                <bot-icon class="nav-icon" />
+                <bot-icon class="nav-icon" :size="20" :stroke-width="1.5" />
                 {{ $t('bots.title') }}
               </router-link>
             </p>
