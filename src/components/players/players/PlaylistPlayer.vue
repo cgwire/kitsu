@@ -843,7 +843,11 @@
                 </a>
               </template>
               <span class="filler"></span>
-              <button class="job-button" @click="onRemoveBuildJob(job)">
+              <button
+                class="job-button"
+                @click="onRemoveBuildJob(job)"
+                v-if="isCurrentUserManager"
+              >
                 x
               </button>
             </div>

@@ -1,6 +1,10 @@
 // @vitest-environment node
 
 import store from '@/store/modules/taskstatus'
+import {
+  EDIT_TASK_STATUS_END,
+  LOAD_TASK_STATUSES_END
+} from '@/store/mutation-types'
 
 const statuses = [
   { id: 's1', name: 'Todo', is_client_allowed: false, is_artist_allowed: true },
@@ -62,6 +66,42 @@ describe('taskstatus store', () => {
         clientGetters({ id: 'p3' })
       )
       expect(result.map(s => s.id)).toEqual(['s2'])
+    })
+  })
+
+  describe('mutations', () => {
+    const loadDefaults = () => {
+      const state = {}
+      store.mutations[LOAD_TASK_STATUSES_END](state, [
+        { id: 't1', name: 'Todo', is_default: true, for_concept: false },
+        { id: 'c1', name: 'Neutral', is_default: true, for_concept: true },
+        { id: 't2', name: 'Ready', is_default: false, for_concept: false }
+      ])
+      return state
+    }
+    const defaults = state =>
+      state.taskStatuses.filter(s => s.is_default).map(s => s.id)
+
+    test('a new task default keeps the concept default', () => {
+      const state = loadDefaults()
+      store.mutations[EDIT_TASK_STATUS_END](state, {
+        id: 't2',
+        name: 'Ready',
+        is_default: true,
+        for_concept: false
+      })
+      expect(defaults(state).sort()).toEqual(['c1', 't2'])
+    })
+
+    test('a new concept default keeps the task default', () => {
+      const state = loadDefaults()
+      store.mutations[EDIT_TASK_STATUS_END](state, {
+        id: 'c2',
+        name: 'Approved',
+        is_default: true,
+        for_concept: true
+      })
+      expect(defaults(state).sort()).toEqual(['c2', 't1'])
     })
   })
 })
