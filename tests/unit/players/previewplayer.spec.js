@@ -2116,7 +2116,11 @@ describe('PreviewPlayer.vue', () => {
     it('drops the realign of a closed player', async () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
       const canvas = createFakeCanvas()
-      const comparedPreview = { ...annotatedPreview, id: 'preview-3' }
+      const comparedPreview = {
+        ...annotatedPreview,
+        id: 'preview-3',
+        revision: 2
+      }
       wrapper = mountPlayer({
         props: {
           entityPreviewFiles: {
@@ -2521,6 +2525,47 @@ describe('PreviewPlayer.vue', () => {
         expect(comparedPreview()?.id).toBe('layout-1')
       })
     })
+
+    // The revision shown is the last Animation one, and Layout comes first.
+    it.each([
+      ['the compare button', () => comparisonBar().vm.$emit('compare-clicked')],
+      [
+        'Alt+O',
+        () =>
+          window.dispatchEvent(
+            new KeyboardEvent('keydown', {
+              key: 'o',
+              code: 'KeyO',
+              altKey: true
+            })
+          )
+      ]
+    ])(
+      'compares another revision of the task type shown on %s',
+      async (_, turnOn) => {
+        wrapper = mountPlayer({
+          props: {
+            previews: [revision(3)],
+            entityPreviewFiles: {
+              'task-type-layout': [
+                { ...moviePreview, id: 'layout-1', task_id: 'task-layout' }
+              ],
+              [task.task_type_id]: [revision(3), revision(2)]
+            },
+            taskTypeMap: new Map([
+              ['task-type-layout', { id: 'task-type-layout', name: 'Layout' }],
+              [task.task_type_id, { id: task.task_type_id, name: 'Animation' }]
+            ])
+          },
+          stubs
+        })
+        await nextTick()
+        turnOn()
+        await flushPromises()
+
+        expect(comparedPreview()?.id).toBe('preview-r2')
+      }
+    )
 
     // Alt+O turns the comparison on even while the list is empty.
     it('compares once the list comes after Alt+O', async () => {

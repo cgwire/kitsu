@@ -49,9 +49,9 @@
             <entity-thumbnail
               class="entity-thumbnail"
               :entity="currentEntity"
-              :empty-width="100"
-              :empty-height="60"
-              :width="100"
+              :empty-width="80"
+              :empty-height="48"
+              :width="80"
               with-link
             />
           </span>
@@ -92,8 +92,8 @@
                 <people-avatar
                   class="flexrow-item"
                   :person="person"
-                  :size="30"
-                  :font-size="16"
+                  :size="28"
+                  :font-size="14"
                 />
               </span>
             </template>
@@ -2291,15 +2291,19 @@ useHead({
 // which carries a top margin the buttons lack. Its chevron keeps a margin on
 // its right: the revision gets as much room on its left.
 .preview-header :deep(.combo) {
+  align-items: center;
+  box-sizing: border-box;
+  display: flex;
+  height: 32px;
   margin-top: 0;
-  padding-left: 14px;
+  padding: 0 0 0 14px;
 }
 
 .preview-header .button {
   // Bulma's near-black button text outweighs the text of the combobox
   color: var(--text);
-  height: 40px;
-  padding: 0 14px;
+  height: 32px;
+  padding: 0 12px;
 }
 
 .set-main-preview {
@@ -2336,7 +2340,7 @@ useHead({
   background: var(--background-panel);
   border-radius: 12px;
   margin: 0;
-  padding: 14px;
+  padding: 10px 14px;
 }
 
 // .comments-column outweighs the colors the comment box gives itself
@@ -2399,7 +2403,6 @@ useHead({
 
 .entity-thumbnail {
   margin-right: 0.3em;
-  margin-top: 5px;
 }
 
 .pull-right {

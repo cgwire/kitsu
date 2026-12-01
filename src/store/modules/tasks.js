@@ -210,7 +210,7 @@ const initialState = {
   taskPreviews: {},
   taskEntityPreviews: {},
   taskEntityPreviewsEntityId: null,
-  taskCommentsTaskId: null,
+  entityPreviewsTaskId: null,
   selectedTasks: new Map(),
   selectedValidations: new Map(),
 
@@ -439,7 +439,7 @@ const actions = {
       // Only the comparison of the player reads them, and their annotations
       // can take long to arrive: the comments do not wait for them. Those of
       // a task left meanwhile load none.
-      if (withEntityPreviews && state.taskCommentsTaskId === taskId) {
+      if (withEntityPreviews && state.entityPreviewsTaskId === taskId) {
         dispatch('loadTaskEntityPreviewFiles', entityId).catch(
           errors.logRequestFailure
         )
@@ -1541,7 +1541,7 @@ const mutations = {
   },
 
   [LOAD_TASK_COMMENTS_START](state, { taskId }) {
-    state.taskCommentsTaskId = taskId
+    state.entityPreviewsTaskId = taskId
   },
 
   [LOAD_TASK_COMMENTS_END](state, { taskId, comments }) {

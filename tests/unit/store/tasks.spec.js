@@ -1130,7 +1130,7 @@ describe('Tasks store, preview file statuses', () => {
     const dispatch = vi.fn(() => Promise.resolve())
 
     await tasksStore.actions.loadTaskComments(
-      { commit, dispatch, state: { taskCommentsTaskId: 'task-1' } },
+      { commit, dispatch, state: { entityPreviewsTaskId: 'task-1' } },
       { taskId: 'task-1', entityId: 'entity-1' }
     )
 
