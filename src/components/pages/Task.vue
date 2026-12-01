@@ -2290,13 +2290,20 @@ useHead({
 // The controls of the bar are as tall as the combobox of the revisions,
 // which carries a top margin the buttons lack. Its chevron keeps a margin on
 // its right: the revision gets as much room on its left.
-.preview-header :deep(.combo) {
+// .preview-combo, not .preview-header: the hookup playlist modal, mounted in
+// the header, has combos of its own.
+.preview-combo :deep(.combo) {
   align-items: center;
   box-sizing: border-box;
   display: flex;
   height: 32px;
   margin-top: 0;
-  padding: 0 0 0 14px;
+  padding: 0 0.5em 0 14px;
+}
+
+// ComboboxStyled opens its list under a combo of its own height
+.preview-combo :deep(.select-input) {
+  top: 30px;
 }
 
 .preview-header .button {
