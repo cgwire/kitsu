@@ -1345,9 +1345,9 @@ const onCancelMoveComment = () => {
   modals.moveComment = false
 }
 
-// Zou answers 404 for a comment deleted since the comments loaded, when the
-// event of the deletion did not reach the panel, and for a file of the comment
-// removed meanwhile: only a new load tells them apart.
+// Zou answers 404 for a comment deleted since the comments loaded, whether or
+// not the event of the deletion reached the panel, and for a file of the
+// comment removed meanwhile: only a new load tells them apart.
 const isDeletedElsewhere = async (err, task, commentId) => {
   if (!isNotFound(err)) return false
   try {
@@ -1485,10 +1485,11 @@ const confirmDeleteTaskComment = () => {
   loading.deleteComment = true
   errors.deleteComment = false
   const commentId = commentToEdit.value.id
+  const task = props.task
 
   store
     .dispatch('deleteTaskComment', {
-      taskId: props.task.id,
+      taskId: task.id,
       commentId
     })
     .then(() => {
@@ -1496,10 +1497,22 @@ const confirmDeleteTaskComment = () => {
       loading.deleteComment = false
       modals.deleteComment = false
     })
-    .catch(err => {
+    .catch(async err => {
       console.error(err)
-      loading.deleteComment = false
-      errors.deleteComment = true
+      let isDeleted = false
+      try {
+        isDeleted = await isDeletedElsewhere(err, task, commentId)
+      } finally {
+        loading.deleteComment = false
+        // The window may show another comment by now.
+        if (commentToEdit.value?.id === commentId) {
+          if (isDeleted) {
+            modals.deleteComment = false
+          } else {
+            errors.deleteComment = true
+          }
+        }
+      }
     })
     .finally(() => {
       animOn.value = false

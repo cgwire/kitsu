@@ -1489,9 +1489,9 @@ const resetComments = () => {
   if (task.value) taskComments.value = getTaskComments.value(task.value.id)
 }
 
-// Zou answers 404 for a comment deleted since the comments loaded, when the
-// event of the deletion did not reach the page, and for a file of the comment
-// removed meanwhile: only a new load tells them apart.
+// Zou answers 404 for a comment deleted since the comments loaded, whether or
+// not the event of the deletion reached the page, and for a file of the
+// comment removed meanwhile: only a new load tells them apart.
 const isDeletedElsewhere = async (err, { taskId, entityId }, commentId) => {
   if (!isNotFound(err)) return false
   try {
@@ -1591,22 +1591,37 @@ const confirmDeleteTaskComment = () => {
   loading.value.deleteComment = true
   errors.value.deleteComment = false
   const commentId = commentToEdit.value.id
+  const taskId = task.value.id
+  const entityId = task.value.entity_id
 
   store
-    .dispatch('deleteTaskComment', {
-      taskId: task.value.id,
-      commentId
-    })
+    .dispatch('deleteTaskComment', { taskId, commentId })
     .then(() => {
       loading.value.deleteComment = false
       // The files picked for a new comment stay.
       reset({ keepPreviewFiles: true })
       modals.value.deleteComment = false
     })
-    .catch(err => {
+    .catch(async err => {
       console.error(err)
-      loading.value.deleteComment = false
-      errors.value.deleteComment = true
+      let isDeleted = false
+      try {
+        isDeleted = await isDeletedElsewhere(
+          err,
+          { taskId, entityId },
+          commentId
+        )
+      } finally {
+        loading.value.deleteComment = false
+        // The window may show another comment by now.
+        if (commentToEdit.value?.id === commentId) {
+          if (isDeleted) {
+            modals.value.deleteComment = false
+          } else {
+            errors.value.deleteComment = true
+          }
+        }
+      }
     })
 }
 

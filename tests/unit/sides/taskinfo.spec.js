@@ -2,7 +2,7 @@ import { flushPromises, shallowMount } from '@vue/test-utils'
 import { nextTick, shallowRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createStore } from 'vuex'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('vue-i18n', async importOriginal => ({
   ...(await importOriginal()),
@@ -2438,6 +2438,248 @@ describe('TaskInfo.vue', () => {
       expect(store.dispatch).toHaveBeenCalledWith('editTaskComment', {
         taskId: TASK_ID,
         comment: { id: 'comment-1', text: 'v2' }
+      })
+    })
+  })
+
+  // Another session deletes the comment while its deletion window is open.
+  describe('deletion of a comment deleted meanwhile', () => {
+    const comments = [{ id: 'comment-1' }, { id: 'comment-2' }]
+    // The comments a load of the task lists.
+    let listed = comments
+
+    const requestFailure = status => {
+      const failure = Object.assign(new Error(`HTTP ${status}`), { status })
+      markRequestFailure(failure)
+      return failure
+    }
+
+    const openDeletion = async (wrapper, comment) => {
+      wrapper
+        .findAllComponents(Comment)
+        .find(component => component.props('comment').id === comment.id)
+        .vm.$emit('delete-comment', comment)
+      await flushPromises()
+    }
+
+    const mountDeleting = async () => {
+      listed = comments
+      const panel = await mountPanel({
+        comments,
+        getterOverrides: { getTaskComments: () => () => listed }
+      })
+      await openDeletion(panel.wrapper, comments[0])
+      return panel
+    }
+
+    const modal = wrapper =>
+      wrapper
+        .findAllComponents(DeleteModal)
+        .find(component => component.props('text') === 'tasks.delete_comment')
+
+    // Zou answers the deletion with this failure; a load of the comments
+    // then lists those given, or fails with the given error. The calls of
+    // the mount, which loads the comments too, are left out.
+    const answerDeletion = (
+      store,
+      failure,
+      { reloaded = comments, reload } = {}
+    ) => {
+      store.dispatch.mockClear()
+      store.dispatch.mockImplementation(type => {
+        if (type === 'deleteTaskComment') return Promise.reject(failure)
+        if (type === 'loadTaskComments') {
+          if (reload) return Promise.reject(reload)
+          listed = reloaded
+        }
+        return Promise.resolve()
+      })
+    }
+
+    const confirm = async wrapper => {
+      modal(wrapper).vm.$emit('confirm')
+      await flushPromises()
+    }
+
+    // Zou answers the deletion when the test says so; a load of the
+    // comments then lists those given.
+    const holdDeletion = (store, reloaded) => {
+      const held = {}
+      store.dispatch.mockImplementation(type => {
+        if (type === 'deleteTaskComment') {
+          return new Promise((resolve, reject) => {
+            held.fail = reject
+          })
+        }
+        if (type === 'loadTaskComments') listed = reloaded
+        return Promise.resolve()
+      })
+      return held
+    }
+
+    // The deletion ends once its window is closed, and the deletion window
+    // of the other comment open.
+    const confirmThenOpenOther = async (wrapper, store, reloaded) => {
+      const held = holdDeletion(store, reloaded)
+      await confirm(wrapper)
+      modal(wrapper).vm.$emit('cancel')
+      await openDeletion(wrapper, comments[1])
+      return held
+    }
+
+    const shownComments = wrapper =>
+      wrapper
+        .findAllComponents(Comment)
+        .map(component => component.props('comment').id)
+
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+    })
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('closes its window when Zou no longer has the comment', async () => {
+      const { wrapper, store } = await mountDeleting()
+      const failure = requestFailure(404)
+      answerDeletion(store, failure, { reloaded: [comments[1]] })
+
+      await confirm(wrapper)
+
+      expect(store.dispatch).toHaveBeenCalledWith('loadTaskComments', {
+        taskId: TASK_ID,
+        entityId: ENTITY_ID,
+        withEntityPreviews: false
+      })
+      expect(store.dispatch).toHaveBeenCalledWith(
+        'refreshTaskEntityPreviewFiles',
+        { entityId: ENTITY_ID, taskId: TASK_ID }
+      )
+      expect(modal(wrapper).props()).toMatchObject({
+        active: false,
+        isError: false,
+        isLoading: false
+      })
+      expect(shownComments(wrapper)).toEqual(['comment-2'])
+      expect(console.error).toHaveBeenCalledWith(failure)
+    })
+
+    it('keeps its error on a 404 when the comment is still there', async () => {
+      const { wrapper, store } = await mountDeleting()
+      answerDeletion(store, requestFailure(404))
+
+      await confirm(wrapper)
+
+      expect(modal(wrapper).props()).toMatchObject({
+        active: true,
+        isError: true,
+        isLoading: false
+      })
+    })
+
+    it('keeps its error on another refusal, with no reload', async () => {
+      const { wrapper, store } = await mountDeleting()
+      answerDeletion(store, requestFailure(500))
+
+      await confirm(wrapper)
+
+      expect(dispatchedTypes(store)).not.toContain('loadTaskComments')
+      expect(modal(wrapper).props()).toMatchObject({
+        active: true,
+        isError: true,
+        isLoading: false
+      })
+    })
+
+    // Zou removes the comments of a deleted task with no event for them.
+    it('closes its window when the task is gone', async () => {
+      const { wrapper, store } = await mountDeleting()
+      const reloadFailure = requestFailure(404)
+      answerDeletion(store, requestFailure(404), { reload: reloadFailure })
+
+      await confirm(wrapper)
+
+      expect(console.error).toHaveBeenCalledWith(reloadFailure)
+      expect(modal(wrapper).props()).toMatchObject({
+        active: false,
+        isError: false,
+        isLoading: false
+      })
+    })
+
+    it('keeps its error when the comments do not load', async () => {
+      const { wrapper, store } = await mountDeleting()
+      const reloadFailure = requestFailure(0)
+      answerDeletion(store, requestFailure(404), { reload: reloadFailure })
+
+      await confirm(wrapper)
+
+      expect(console.error).toHaveBeenCalledWith(reloadFailure)
+      expect(modal(wrapper).props()).toMatchObject({
+        active: true,
+        isError: true,
+        isLoading: false
+      })
+    })
+
+    it('leaves the window of another comment open when the comment is gone', async () => {
+      const { wrapper, store } = await mountDeleting()
+      const held = await confirmThenOpenOther(wrapper, store, [comments[1]])
+
+      held.fail(requestFailure(404))
+      await flushPromises()
+
+      expect(modal(wrapper).props()).toMatchObject({
+        active: true,
+        isError: false,
+        isLoading: false
+      })
+    })
+
+    it('keeps its error out of the window of another comment', async () => {
+      const { wrapper, store } = await mountDeleting()
+      const held = await confirmThenOpenOther(wrapper, store, comments)
+
+      held.fail(requestFailure(500))
+      await flushPromises()
+
+      expect(modal(wrapper).props()).toMatchObject({
+        active: true,
+        isError: false,
+        isLoading: false
+      })
+    })
+
+    it('judges the comment on its task when the panel shows another one by the answer', async () => {
+      const { wrapper, store } = await mountPanel({
+        comments,
+        getterOverrides: {
+          getTaskComments: () => taskId => (taskId === TASK_ID ? comments : [])
+        }
+      })
+      await openDeletion(wrapper, comments[0])
+      const held = holdDeletion(store, comments)
+      await confirm(wrapper)
+      await wrapper.setProps({ task: buildTask({ id: 'task-2' }) })
+      await flushPromises()
+      store.dispatch.mockClear()
+
+      held.fail(requestFailure(404))
+      await flushPromises()
+
+      expect(store.dispatch).toHaveBeenCalledWith('loadTaskComments', {
+        taskId: TASK_ID,
+        entityId: ENTITY_ID,
+        withEntityPreviews: false
+      })
+      expect(dispatchedTypes(store)).not.toContain(
+        'refreshTaskEntityPreviewFiles'
+      )
+      expect(modal(wrapper).props()).toMatchObject({
+        active: true,
+        isError: true,
+        isLoading: false
       })
     })
   })
