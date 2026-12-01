@@ -15,7 +15,7 @@
         v-model="taskStatusId"
       />
       <combobox-task-type
-        class="flexrow-item selector nowrap"
+        class="flexrow-item selector nowrap filter-task-type"
         :label="$t('news.task_type')"
         :task-type-list="taskTypeList"
         v-model="taskTypeId"
@@ -192,10 +192,23 @@ const resetFilters = () => {
 // Mobile: keep only task-status + task-type filters, drop the advanced
 // filter toggle and the episode/person fields to fit the narrow width.
 @media screen and (max-width: 768px) {
-  :deep(.filters-toggle),
+  // the two fields left each have an "all" choice: no reset button either
+  :deep(.filters-buttons),
   .filter-episode,
   .filter-person {
     display: none;
+  }
+
+  // 200px wide by default: it passed the edge of the panel under 384px
+  .filter-task-type {
+    flex: 0 1 200px;
+    margin-right: 0;
+    min-width: 0;
+
+    :deep(.task-type-combo) {
+      min-width: 0;
+      width: auto;
+    }
   }
 }
 </style>
