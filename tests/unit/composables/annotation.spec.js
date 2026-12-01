@@ -984,6 +984,34 @@ describe('composables/annotation', () => {
     })
   })
 
+  // A reload of the canvas, after a remote annotation update for instance,
+  // clears the shape being dragged.
+  it('records once a shape whose drag spans a canvas reload, and shows it', async () => {
+    const { canvas, destroy } = createFabricCanvas()
+    const { api, postAnnotationAddition, wrapper } = mountAnnotation({
+      canvas
+    })
+    await nextTick()
+    api.isShapeMode.value = true
+    await nextTick()
+    const target = canvas.upperCanvasEl
+
+    target.dispatchEvent(pointer('pointerdown', 50, 50))
+    target.dispatchEvent(pointer('pointermove', 70, 70))
+    api.clearCanvas()
+    target.dispatchEvent(pointer('pointermove', 90, 90))
+    target.dispatchEvent(pointer('pointerup', 90, 90))
+
+    const ids = api.additions.value.flatMap(entry =>
+      entry.drawing.objects.map(({ id }) => id)
+    )
+    expect(ids).toHaveLength(1)
+    expect(postAnnotationAddition).toHaveBeenCalledTimes(1)
+    expect(canvas.getObjects().map(({ id }) => id)).toEqual(ids)
+    wrapper.unmount()
+    destroy()
+  })
+
   describe('addObjectToCanvas — eraser selectivity', () => {
     // fabric.IText internally calls getContext('2d') to measure text.
     // jsdom returns null for canvas 2D contexts, so we install a minimal stub.

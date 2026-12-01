@@ -438,11 +438,12 @@ const onWindowResize = () => {
   }
 }
 
+// Only a movie has a tile sprite, and the bar of any other file is empty.
 watch(
-  () => props.previewId,
+  [() => props.previewId, () => props.empty],
   () => {
     tileGeometry.value = undefined
-    if (!props.previewId) return
+    if (!props.previewId || props.empty) return
     const previewId = props.previewId
     const base = props.urlPrefix || '/api'
     getTileGeometry(`${base}/movies/tiles/preview-files/${previewId}.png`).then(

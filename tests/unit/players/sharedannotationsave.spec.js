@@ -276,6 +276,52 @@ describe('players/SharedAnnotationOverlay saves', () => {
     expect(objectIds(requests[1].body.additions)).toEqual([second])
   })
 
+  // A redraw, such as the one of a save answer, clears the canvas under the
+  // shape being dragged.
+  it('shows a shape whose drag spans a redraw', async () => {
+    mountOverlay()
+    await wrapper.find('button[title="Rectangle"]').trigger('click')
+    const canvas = wrapper.find('.upper-canvas').element
+    const objects = () => wrapper.vm.annotation.getCanvas().getObjects()
+    send(canvas, 'down', FIRST[0])
+    send(canvas, 'move', FIRST[1])
+
+    await wrapper.setProps({
+      annotations: [
+        { time: 0, width: 400, height: 300, drawing: { objects: [] } }
+      ]
+    })
+    await flushPromises()
+    send(canvas, 'move', FIRST[2])
+    expect(objects()).toHaveLength(1)
+
+    send(canvas, 'up', FIRST[2])
+    await nextTick()
+    const [shape] = pendingIds()
+    expect(objects().map(({ id }) => id)).toEqual([shape])
+  })
+
+  it('shows a shape released right after a redraw', async () => {
+    mountOverlay()
+    await wrapper.find('button[title="Circle"]').trigger('click')
+    const canvas = wrapper.find('.upper-canvas').element
+    send(canvas, 'down', SECOND[0])
+    send(canvas, 'move', SECOND[1])
+
+    await wrapper.setProps({
+      annotations: [
+        { time: 0, width: 400, height: 300, drawing: { objects: [] } }
+      ]
+    })
+    await flushPromises()
+    send(canvas, 'up', SECOND[1])
+    await nextTick()
+
+    const [shape] = pendingIds()
+    const onCanvas = wrapper.vm.annotation.getCanvas().getObjects()
+    expect(onCanvas.map(({ id }) => id)).toEqual([shape])
+  })
+
   it('keeps every stroke pending when the save fails', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     const error = new Error('Network down')

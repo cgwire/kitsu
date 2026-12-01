@@ -120,6 +120,8 @@
             </a>
           </div>
 
+          <!-- Hidden, not unmounted, on the other files: it holds the unsaved
+          strokes of each file and the answer of a save still running. -->
           <shared-annotation-overlay
             ref="annotationOverlay"
             :annotations="currentAnnotations"
@@ -134,7 +136,8 @@
             :preview-file-id="currentPreview?.id || ''"
             :token="token"
             @saved="onAnnotationsSaved"
-            v-if="(isMovie || isPicture) && !loading && currentPreview"
+            v-show="isMovie || isPicture"
+            v-if="!loading"
           />
 
           <div class="loading-background" v-if="loading">
