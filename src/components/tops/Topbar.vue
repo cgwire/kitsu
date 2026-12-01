@@ -74,7 +74,7 @@
           </div>
         </div>
         <div
-          class="nav-item"
+          class="nav-item production-back"
           v-else-if="lastProduction && $route.path !== '/open-productions'"
         >
           <router-link
@@ -1352,8 +1352,36 @@ onBeforeUnmount(() => {
     padding-right: 0.25rem;
   }
 
-  .studio-logo-wrapper {
-    margin-right: 0;
+  // The logo and the avatar stand 14px from the edges, like the panels of
+  // the page under them and like the items of the bar from one another.
+  // (.nav outweighs the margins of the logo, set further down)
+  .nav .studio-logo-wrapper {
+    margin-left: 14px;
+  }
+
+  .nav-right .nav-item:last-child {
+    padding-right: 14px;
+  }
+
+  // the badge of the bell hangs over its right side, 3px from the avatar
+  .nav-right .notification-bell {
+    margin-right: 0.75rem;
+  }
+
+  // A chevron is a thin stroke in the middle of its icon: the blank around
+  // it counts in the gaps, which these bring back near 14px.
+  .topbar-menu .flexrow-item {
+    margin-right: 3px;
+  }
+
+  // (the paddings keep the link wide enough for a finger)
+  .production-back {
+    margin: 0 -8px 0 -14px;
+    padding: 0 8px 0 5px;
+  }
+
+  .production-back + .page-title {
+    padding-left: 5px;
   }
 
   // Bulma's .nav-item is a flex box that never shrinks: the ellipsis needs
