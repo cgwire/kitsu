@@ -2294,6 +2294,99 @@ describe('TaskInfo.vue', () => {
     })
   })
 
+  // A save or a deletion may end once its window is closed, and the window
+  // of another comment open.
+  describe('comment windows', () => {
+    const comments = [
+      { id: 'comment-1', text: 'v1' },
+      { id: 'comment-2', text: 'v1' }
+    ]
+
+    const openEdit = async (wrapper, comment) => {
+      wrapper
+        .findAllComponents(Comment)
+        .find(component => component.props('comment').id === comment.id)
+        .vm.$emit('edit-comment', comment)
+      await flushPromises()
+    }
+
+    const modal = wrapper => wrapper.findComponent(EditCommentModal)
+
+    // Zou answers the given action when the test says so.
+    const holdAction = (store, action) => {
+      const held = {}
+      store.dispatch.mockImplementation(type =>
+        type === action
+          ? new Promise((resolve, reject) => {
+              Object.assign(held, { resolve, reject })
+            })
+          : Promise.resolve()
+      )
+      return held
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('opens without the error of a save that failed after it closed', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const { wrapper, store } = await mountPanel({ comments })
+      const save = holdAction(store, 'editTaskComment')
+      await openEdit(wrapper, comments[0])
+      modal(wrapper).vm.$emit('confirm', { id: 'comment-1', text: 'v2' })
+      await flushPromises()
+      modal(wrapper).vm.$emit('cancel')
+      const failure = Object.assign(new Error('HTTP 500'), { status: 500 })
+      save.reject(failure)
+      await flushPromises()
+
+      await openEdit(wrapper, comments[1])
+
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      expect(modal(wrapper).props()).toMatchObject({
+        active: true,
+        isError: false
+      })
+    })
+
+    it('opens the deletion window without the error of a deletion that failed after it closed', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const { wrapper, store } = await mountPanel({ comments })
+      const deletion = holdAction(store, 'deleteTaskComment')
+      const deletionModal = () =>
+        wrapper
+          .findAllComponents(DeleteModal)
+          .find(component => component.props('text') === 'tasks.delete_comment')
+      const openDeletion = async comment => {
+        wrapper
+          .findAllComponents(Comment)
+          .find(component => component.props('comment').id === comment.id)
+          .vm.$emit('delete-comment', comment)
+        await flushPromises()
+      }
+      await openDeletion(comments[0])
+      deletionModal().vm.$emit('confirm')
+      await flushPromises()
+      deletionModal().vm.$emit('cancel')
+      const failure = Object.assign(new Error('HTTP 500'), { status: 500 })
+      deletion.reject(failure)
+      await flushPromises()
+
+      await openDeletion(comments[1])
+
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      expect(deletionModal().props()).toMatchObject({
+        active: true,
+        isError: false
+      })
+    })
+  })
+
   describe('public interface', () => {
     it('lets a parent focus the comment box', async () => {
       const focus = vi.fn()

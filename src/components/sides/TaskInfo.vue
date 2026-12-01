@@ -1312,14 +1312,18 @@ const onToggleForClient = comment => {
   runCommentAction('toggleCommentForClient', comment)
 }
 
+// A save or a deletion can fail after its window closed: each opening starts
+// clean.
 const onEditComment = comment => {
   commentToEdit.value = comment
+  errors.editComment = false
   deletedCommentId.value = null
   modals.editComment = true
 }
 
 const onDeleteComment = comment => {
   commentToEdit.value = comment
+  errors.deleteComment = false
   modals.deleteComment = true
 }
 
