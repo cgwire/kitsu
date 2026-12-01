@@ -229,6 +229,28 @@ describe('Todos page', () => {
     wrapper.unmount()
   })
 
+  it('closes the task panel with the cross of the side panels', async () => {
+    const clearSelectedTasks = vi.fn()
+    const wrapper = await mountPage([wipTask], {
+      actions: { clearSelectedTasks },
+      getters: {
+        nbSelectedTasks: () => 1,
+        selectedTasks: () => new Map([[wipTask.id, wipTask]])
+      }
+    })
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    clearSelectedTasks.mockClear()
+
+    await wrapper
+      .find('.side-column')
+      .findComponent({ name: 'SidePanelClose' })
+      .trigger('click')
+
+    expect(clearSelectedTasks).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
   it('shows the selected task in the panel', async () => {
     const wrapper = await mountPage([wipTask], {
       getters: {

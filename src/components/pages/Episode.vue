@@ -329,6 +329,7 @@
     </template>
 
     <template #side>
+      <side-panel-close @click="closeTask" />
       <task-info :task="currentTask" entity-type="Episode" with-actions>
         <entity-news class="news-column" :entity="currentEpisode" />
       </task-info>
@@ -411,6 +412,7 @@ import ErrorText from '@/components/widgets/ErrorText.vue'
 import MetadataValue from '@/components/widgets/MetadataValue.vue'
 import PageSubtitle from '@/components/widgets/PageSubtitle.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 

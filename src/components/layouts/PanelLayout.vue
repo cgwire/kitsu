@@ -279,8 +279,18 @@ defineProps({
     display: none;
   }
 
-  .side-focused .side-column {
+  // The side panel is a sheet that takes the screen under the topbar, flush
+  // with its edges, the cross that closes it floating in its corner. (as
+  // many classes as the rule that makes the column a frame)
+  .panel-layout.side-focused .side-column {
+    background: var(--background-panel);
     display: block;
+    padding: 0;
+    position: relative;
+  }
+
+  .side-focused .side-column :deep(.side.task-info) {
+    border-radius: 0;
   }
 }
 </style>

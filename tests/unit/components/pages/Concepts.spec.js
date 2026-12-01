@@ -232,6 +232,14 @@ describe('Concepts page', () => {
 
       await wrapper.find('.drawer-backdrop').trigger('click')
       expect(dispatch).toHaveBeenCalledWith('clearSelectedConcepts')
+
+      // a phone drawer hides its backdrop: the cross of the side panels
+      dispatch.mockClear()
+      await wrapper
+        .find('.side-column')
+        .findComponent({ name: 'SidePanelClose' })
+        .trigger('click')
+      expect(dispatch).toHaveBeenCalledWith('clearSelectedConcepts')
     })
 
     test('marks the selected cards in the list', async () => {

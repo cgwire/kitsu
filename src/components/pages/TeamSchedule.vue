@@ -131,6 +131,7 @@
       </div>
     </template>
     <template #side>
+      <side-panel-close @click="toggleTaskSidePanel" />
       <task-info>
         <a
           class="close-button"
@@ -328,6 +329,7 @@ import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import ProductionName from '@/components/widgets/ProductionName.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
@@ -1412,6 +1414,13 @@ useHead({
       top: 8px;
       right: 0.5em;
     }
+  }
+}
+
+// the cross of the side panels stands in for it on a phone
+@media screen and (max-width: 768px) {
+  .close-button {
+    display: none;
   }
 }
 </style>

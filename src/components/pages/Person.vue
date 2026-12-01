@@ -250,6 +250,7 @@
     </div>
 
     <div class="column side-column" v-if="nbSelectedTasks === 1">
+      <side-panel-close @click="store.dispatch('clearSelectedTasks')" />
       <task-info :task="selectedTasks.values().next().value" />
     </div>
 
@@ -341,6 +342,7 @@ import ProductivityChart from '@/components/widgets/ProductivityChart.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import UserCalendar from '@/components/widgets/UserCalendar.vue'
 

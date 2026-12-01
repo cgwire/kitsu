@@ -110,12 +110,7 @@
       />
     </template>
     <template #side>
-      <button-simple
-        class="back-to-list"
-        icon="left"
-        :text="$t('main.back')"
-        @click="store.dispatch('clearSelectedTasks')"
-      />
+      <side-panel-close @click="store.dispatch('clearSelectedTasks')" />
       <task-info :task="selectedTasks.values().next().value">
         <status-stats :stats="statusStatsList" v-if="!isLoading" />
       </task-info>
@@ -158,6 +153,7 @@ import DateField from '@/components/widgets/DateField.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import StatusStats from '@/components/widgets/StatusStats.vue'
 import TasksStatsLine from '@/components/widgets/TasksStatsLine.vue'
 
@@ -476,12 +472,6 @@ useHead({ title: computed(() => `${t('tasks.all_tasks')} - Kitsu`) })
   padding-top: 6px;
 }
 
-// small screens only: the back button brings the list back in place of the
-// task panel
-.back-to-list {
-  display: none;
-}
-
 // measured on the live rows: the status and task-type labels carry a 5px
 // padding-top the other labels lack, which the old 7px padding hack on the
 // production combobox compensated approximately
@@ -544,11 +534,6 @@ useHead({ title: computed(() => `${t('tasks.all_tasks')} - Kitsu`) })
   .burndown-chart,
   .burndown-stats {
     display: none;
-  }
-
-  .back-to-list {
-    display: flex;
-    margin-bottom: 0.5em;
   }
 }
 </style>

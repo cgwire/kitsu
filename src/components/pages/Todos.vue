@@ -215,6 +215,7 @@
     </div>
 
     <div class="column side-column" v-if="nbSelectedTasks > 0">
+      <side-panel-close @click="store.dispatch('clearSelectedTasks')" />
       <task-info :task="selectedTasks.values().next().value" with-actions />
     </div>
 
@@ -291,6 +292,7 @@ import ProductivityChart from '@/components/widgets/ProductivityChart.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import UserCalendar from '@/components/widgets/UserCalendar.vue'
 
 // The task panel weighs more than the rest of the page: it loads once the

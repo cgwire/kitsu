@@ -20,6 +20,7 @@ import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import StatusStats from '@/components/widgets/StatusStats.vue'
 
 const todoStatus = {
@@ -56,6 +57,7 @@ const ada = { id: 'person-1', active: true, first_name: 'Ada' }
 const gone = { id: 'person-2', active: false, first_name: 'Gone' }
 
 const mountPage = async ({
+  clearSelectedTasks = vi.fn(),
   loadOpenTasks = vi.fn(() => openTasks),
   loadOpenTasksBurndown = vi.fn(() => ({})),
   url = '/'
@@ -82,7 +84,7 @@ const mountPage = async ({
         ])
     },
     actions: {
-      clearSelectedTasks: vi.fn(),
+      clearSelectedTasks,
       loadOpenTasks,
       loadOpenTasksBurndown
     }
@@ -119,6 +121,21 @@ const mountPage = async ({
 }
 
 describe('AllTasks page', () => {
+  // On a phone the task panel takes the screen: its cross gives the list back.
+  it('closes the task panel with the cross of the side panels', async () => {
+    const clearSelectedTasks = vi.fn()
+    const wrapper = await mountPage({ clearSelectedTasks })
+    clearSelectedTasks.mockClear()
+
+    await wrapper
+      .find('.side-column')
+      .findComponent(SidePanelClose)
+      .trigger('click')
+
+    expect(clearSelectedTasks).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
   // Out of the box the default status is near white, unreadable on the light
   // side panel.
   it('draws the bar of the default status in grey', async () => {

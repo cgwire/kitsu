@@ -286,6 +286,20 @@ describe('pages/ProductionNewsFeed', () => {
       expect(store.getters.newsList).toHaveLength(2)
     })
 
+    it('closes the task drawer with the cross of the side panels', async () => {
+      const { wrapper } = await mountPage(feedPath)
+      wrapper.findAllComponents(NewsRow)[0].vm.$emit('select', newsList[0])
+      await flushPromises()
+      expect(wrapper.find('.drawer-backdrop').classes()).toContain('is-open')
+
+      await wrapper
+        .find('.side-column')
+        .findComponent({ name: 'SidePanelClose' })
+        .trigger('click')
+
+      expect(wrapper.find('.drawer-backdrop').classes()).not.toContain('is-open')
+    })
+
     it('keeps the task drawer open when the news shown is deleted', async () => {
       const { socket, wrapper } = await mountPage(feedPath)
       wrapper.findAllComponents(NewsRow)[0].vm.$emit('select', newsList[0])

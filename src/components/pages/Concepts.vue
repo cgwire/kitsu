@@ -260,6 +260,7 @@
     ></div>
 
     <template #side>
+      <side-panel-close @click="clearSelection" />
       <task-info entity-type="Concept" :task="currentTask" with-actions>
         <template #selection>
           <ul class="selected-concepts">
@@ -325,6 +326,7 @@ import ConceptFolderTile from '@/components/widgets/ConceptFolderTile.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 
 const { t } = useI18n()
@@ -1281,7 +1283,7 @@ useHead({
   // Under 1000px the side panel slides in from the right over the page,
   // like the Asset page drawers. The backdrop catches outside taps.
   .concepts.panel-layout :deep(.side-column) {
-    background: var(--background);
+    background: var(--background-page);
     bottom: 0;
     display: flex;
     flex-direction: column;

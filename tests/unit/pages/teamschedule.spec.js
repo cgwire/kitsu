@@ -1140,6 +1140,21 @@ const toggleOf = wrapper =>
   })
 
   describe('unassigned tasks', () => {
+    it('closes their panel with the cross of the side panels', async () => {
+      const { wrapper } = await mountPage({ renderStubDefaultSlot: true })
+      wrapper.vm.toggleTaskSidePanel()
+      await flushPromises()
+      expect(wrapper.find('.side-column').exists()).toBe(true)
+
+      await wrapper
+        .find('.side-column')
+        .findComponent({ name: 'SidePanelClose' })
+        .trigger('click')
+
+      expect(wrapper.find('.side-column').exists()).toBe(false)
+      wrapper.unmount()
+    })
+
     it('rounds the person days of an estimation', async () => {
       const loadOpenTasks = vi.fn(() => ({
         data: [{ id: 'task-1', estimation: 160 }],

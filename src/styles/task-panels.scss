@@ -220,6 +220,33 @@
       }
     }
 
+    // The task panel is a sheet that takes the screen under the topbar, its
+    // cross floating in its corner, like the side panel of the other pages.
+    // It stays under the menus of the topbar.
+    .side-column:not(.productivity-side-column) {
+      background: var(--background-panel);
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      left: 0;
+      margin-top: 0;
+      max-width: none;
+      // TaskInfo writes the width of its resizable panel inline
+      min-width: 0 !important;
+      padding: 0;
+      position: fixed;
+      right: 0;
+      top: 60px;
+      width: auto;
+      z-index: 200;
+
+      :deep(.side-wrapper) {
+        flex: 1;
+        height: auto;
+        min-height: 0;
+      }
+    }
+
     // like the task lists: a flexible height would clip the page bottom
     // padding under the panel
     .user-timesheet {

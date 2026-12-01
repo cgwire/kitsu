@@ -168,6 +168,27 @@ describe('Person page', () => {
     localStorage.removeItem('person:section')
   })
 
+  it('closes the task panel with the cross of the side panels', async () => {
+    const clearSelectedTasks = vi.fn()
+    const task = { id: 'task-1' }
+    const wrapper = await mountPage({
+      actions: { clearSelectedTasks },
+      getters: {
+        nbSelectedTasks: () => 1,
+        selectedTasks: () => new Map([[task.id, task]])
+      }
+    })
+    clearSelectedTasks.mockClear()
+
+    await wrapper
+      .find('.side-column')
+      .findComponent({ name: 'SidePanelClose' })
+      .trigger('click')
+
+    expect(clearSelectedTasks).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
   describe('saved searches', () => {
     it('opens the search filter modal on Save', async () => {
       const SearchQueryList = buildSearchQueryListStub()

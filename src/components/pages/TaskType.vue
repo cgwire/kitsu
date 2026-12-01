@@ -349,12 +349,7 @@
     </template>
 
     <template #side>
-      <button-simple
-        class="back-to-list"
-        icon="left"
-        :text="$t('main.back')"
-        @click="store.dispatch('clearSelectedTasks')"
-      />
+      <side-panel-close @click="store.dispatch('clearSelectedTasks')" />
       <task-info :task="selectedTasks.values().next().value" with-actions />
     </template>
 
@@ -498,6 +493,7 @@ import ErrorText from '@/components/widgets/ErrorText.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import TaskListNumbers from '@/components/widgets/TaskListNumbers.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 
@@ -2693,12 +2689,6 @@ useHead({ title: computed(() => `${title.value} - Kitsu`) })
   overflow: hidden;
 }
 
-// small screens only: the back button brings the list back in place of the
-// task panel
-.back-to-list {
-  display: none;
-}
-
 @media screen and (max-width: 768px) {
   // read-only
   .edit-action {
@@ -2713,11 +2703,6 @@ useHead({ title: computed(() => `${title.value} - Kitsu`) })
 
   .search-field {
     max-width: none;
-  }
-
-  .back-to-list {
-    display: flex;
-    margin-bottom: 0.5em;
   }
 }
 </style>

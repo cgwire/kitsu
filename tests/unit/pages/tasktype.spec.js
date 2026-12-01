@@ -37,6 +37,7 @@ import ComboboxStatusMultiple from '@/components/widgets/ComboboxStatusMultiple.
 import DateField from '@/components/widgets/DateField.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 
 import { BrokenFileReader, GoneFileReader } from '../fixtures/file-reader'
 import { buildRefusal } from '../fixtures/refusal'
@@ -882,7 +883,7 @@ describe('TaskType page', () => {
       expect(side.findComponent({ name: 'TaskInfo' }).exists()).toBe(true)
       // on a phone the task shows in place of the list, with a way back
       expect(layout.props('sideFocused')).toBe(true)
-      await side.findComponent('.back-to-list').trigger('click')
+      await side.findComponent(SidePanelClose).trigger('click')
       await flushPromises()
       expect(wrapper.find('.side-column').exists()).toBe(false)
     })
