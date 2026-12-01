@@ -2172,6 +2172,23 @@ describe('Task.vue revisions to compare', () => {
     [TASK_ID, buildTask()],
     ['task-2', buildTask({ id: 'task-2', entity_id: 'entity-2' })]
   ])
+  // The page asks the player of the revision shown on a file change and on
+  // an annotation update.
+  const stubs = {
+    PreviewPlayer: {
+      props: ['entityPreviewFiles', 'lastPreviewFiles'],
+      template: '<div />',
+      data: () => ({ currentPreview: previewOf(TASK_ID) }),
+      methods: {
+        displayFirst: () => {},
+        displayLast: () => {},
+        isValidPreviewModification: () => true,
+        loadAnnotation: () => {},
+        reloadAnnotations: () => {}
+      }
+    }
+  }
+  let actions
   let listed
   let loads
   let page
@@ -2194,10 +2211,43 @@ describe('Task.vue revisions to compare', () => {
     onCommentDelete({ comment_id: commentId, task_id: taskId })
     return flushPromises()
   }
+  const reorderFiles = () => {
+    player().vm.$emit('previews-order-changed')
+    return flushPromises()
+  }
+  const emitAnnotationUpdate = () => {
+    const [, onAnnotationUpdate] = page.socket.on.mock.calls.find(
+      ([event]) => event === 'preview-file:annotation-update'
+    )
+    onAnnotationUpdate({
+      preview_file_id: previewOf(TASK_ID).id,
+      updated_at: '2026-12-01T10:00:00'
+    })
+    return flushPromises()
+  }
+  const addFile = () => {
+    player().vm.$emit('add-extra-preview')
+    page.wrapper
+      .findComponent({ ref: 'add-extra-preview-modal' })
+      .vm.$emit('confirm', [])
+    return flushPromises()
+  }
+  const removeFile = async () => {
+    player().vm.$emit('remove-extra-preview', { id: 'file-2' })
+    await flushPromises()
+    page.wrapper
+      .findAllComponents(DeleteModal)
+      .find(modal => modal.props('active'))
+      .vm.$emit('confirm')
+    return flushPromises()
+  }
   // task-2 has one comment more than task-1: a new comment shows.
   const comments = {
-    [TASK_ID]: [{ id: 'comment-0' }],
-    'task-2': [{ id: 'comment-0' }, { id: 'comment-1' }]
+    [TASK_ID]: [{ id: 'comment-0', previews: [] }],
+    'task-2': [
+      { id: 'comment-0', previews: [] },
+      { id: 'comment-1', previews: [] }
+    ]
   }
 
   // The page shows task-1, of entity-1, with the revisions of entity-1.
@@ -2205,17 +2255,19 @@ describe('Task.vue revisions to compare', () => {
     // The store holds the revisions of one shot at a time.
     listed = shallowRef({ entityId: 'entity-1', list: listOf('entity-1') })
     loads = []
+    actions = {
+      loadTaskComments: () => new Promise(resolve => loads.push(resolve))
+    }
     page = await mountPage({
-      actions: {
-        loadTaskComments: () => new Promise(resolve => loads.push(resolve))
-      },
+      actions,
       getterOverrides: {
         getTaskComments: () => taskId => comments[taskId] ?? [],
         getTaskEntityPreviews: () => entityId =>
           listed.value.entityId === entityId ? listed.value.list : {},
         getTaskPreviews: () => taskId => [previewOf(taskId)],
         taskMap: () => tasks
-      }
+      },
+      stubs
     })
     await settle(0)
     expect(player().props('entityPreviewFiles')).toEqual(listOf('entity-1'))
@@ -2244,7 +2296,9 @@ describe('Task.vue revisions to compare', () => {
   // task-2 come.
   it.each([
     ['a new comment', () => emitCommentNew(page.socket, 'task-2')],
-    ['a comment deletion', () => emitCommentDelete('comment-0', TASK_ID)]
+    ['a comment deletion', () => emitCommentDelete('comment-0', TASK_ID)],
+    ['a new order of the files', reorderFiles],
+    ['an annotation update', emitAnnotationUpdate]
   ])(
     'offers no revisions of the shot left with the previews shown after %s',
     async (_, emit) => {
@@ -2254,6 +2308,34 @@ describe('Task.vue revisions to compare', () => {
       await emit()
 
       expect(player().props('lastPreviewFiles')).toEqual([previewOf('task-2')])
+      expect(player().props('entityPreviewFiles')).toEqual({})
+    }
+  )
+
+  // The page goes to task-2, of entity-2, then back to task-1 before the
+  // file sent on task-1 is saved, and before the comments of task-1 come
+  // again.
+  it.each([
+    ['addition', 'addCommentExtraPreview', addFile],
+    ['removal', 'deleteTaskPreview', removeFile]
+  ])(
+    'offers no revisions of the shot left once the %s of a file sent before a back and forth ends',
+    async (_, action, sendFile) => {
+      let save
+      actions[action] = () => new Promise(resolve => (save = resolve))
+      await sendFile()
+      await goTo('task-2')
+      await flushPromises()
+      listed.value = { entityId: 'entity-2', list: listOf('entity-2') }
+      await settle(1)
+      await goTo(TASK_ID)
+      await flushPromises()
+      expect(player().props('entityPreviewFiles')).toEqual(listOf('entity-2'))
+
+      save()
+      await flushPromises()
+
+      expect(player().props('lastPreviewFiles')).toEqual([previewOf(TASK_ID)])
       expect(player().props('entityPreviewFiles')).toEqual({})
     }
   )
