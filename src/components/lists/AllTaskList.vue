@@ -260,8 +260,15 @@ const onKeyDown = event => {
   }
   const { length } = props.tasks
   const current = props.tasks.findIndex(({ id }) => id === selectedTaskId.value)
-  const index = (Math.max(current, 0) + delta + length) % length
-  selectTask(props.tasks[index])
+  // With no row to go on from, Down and Right reach the first row, Up and
+  // Left the last.
+  const from = current < 0 && delta < 0 ? 0 : current
+  const index = (from + delta + length) % length
+  // A click on the selected row unselects it, an Alt+arrow keeps it, even in
+  // a list of one task.
+  if (props.tasks[index].id !== selectedTaskId.value) {
+    selectTask(props.tasks[index])
+  }
   pauseEvent(event)
 }
 

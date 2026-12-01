@@ -1,9 +1,6 @@
 import { shallowMount } from '@vue/test-utils'
-import { vi } from 'vitest'
 import { markRaw } from 'vue'
 import { createStore } from 'vuex'
-
-vi.mock('@/store', () => ({ default: {} }))
 
 import { ASSET_DRAG_TYPE } from '@/lib/casting'
 

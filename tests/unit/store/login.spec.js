@@ -2,7 +2,6 @@
 
 import { vi } from 'vitest'
 
-vi.mock('@/store', () => ({ default: {} }))
 vi.mock('@/lib/auth', () => ({
   default: {
     checkResetToken: vi.fn(),

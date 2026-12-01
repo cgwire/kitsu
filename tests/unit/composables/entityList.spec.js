@@ -1190,6 +1190,32 @@ describe('entity list keyboard selection', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
   })
 
+  // With no cell selected, Alt+Down went to the second row and Alt+Right to
+  // the second column, and Alt+Up and Alt+Left selected nothing.
+  test.each([
+    ['Left', 37],
+    ['Up', 38],
+    ['Right', 39],
+    ['Down', 40]
+  ])(
+    'selects the first cell on Alt+%s with no cell selected',
+    async (key, keyCode) => {
+      const wrapper = await mountHost({}, { cells: grid })
+      const clicked = []
+      ;['0-0', '0-1', '1-0', '1-1'].forEach(cell => {
+        wrapper.vm.$refs[`validation-${cell}`][0].$el.addEventListener(
+          'click',
+          () => clicked.push(cell)
+        )
+      })
+
+      const event = pressKey('keydown', { altKey: true }, keyCode)
+
+      expect(clicked).toEqual(['0-0'])
+      expect(event.defaultPrevented).toBe(true)
+    }
+  )
+
   // Confirming in a modal sent the change to the cell Alt and an arrow reached.
   test('keeps the selection behind a modal', async () => {
     const wrapper = await mountHost({}, { cells: grid })

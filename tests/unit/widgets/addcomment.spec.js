@@ -9,8 +9,8 @@ import AddComment from '@/components/widgets/AddComment.vue'
 
 import { shallowMountWithI18n } from '../fixtures/i18n'
 
-// The tasks module pulls in the root store (lib/models, timezone, @/store),
-// which this spec does not need built.
+// The tasks module pulls in the root store, which this spec does not need
+// built.
 vi.mock('@/store', () => ({ default: {} }))
 
 const router = createRouter({

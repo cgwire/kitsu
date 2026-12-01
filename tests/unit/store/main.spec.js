@@ -1,8 +1,6 @@
 // @vitest-environment node
 
-import { describe, expect, it, vi } from 'vitest'
-
-vi.mock('@/store', () => ({ default: {} }))
+import { describe, expect, it } from 'vitest'
 
 import mainStore from '@/store/modules/main'
 

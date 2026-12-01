@@ -1,6 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
 
-vi.mock('@/store', () => ({ default: {} }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
 import { useHead } from '@unhead/vue'

@@ -2,7 +2,6 @@ import { flushPromises, shallowMount } from '@vue/test-utils'
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }))
 
-vi.mock('@/store', () => ({ default: {} }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 

@@ -1,8 +1,6 @@
 import { shallowMount } from '@vue/test-utils'
 import { createStore } from 'vuex'
 
-vi.mock('@/store', () => ({ default: {} }))
-
 import EpisodeStatsList from '@/components/lists/EpisodeStatsList.vue'
 import ProductionAssetTypeList from '@/components/lists/ProductionAssetTypeList.vue'
 import SequenceStatsList from '@/components/lists/SequenceStatsList.vue'

@@ -2,9 +2,6 @@
 
 import { vi } from 'vitest'
 
-// Some lib imports transitively pull the root store; stub it so no Vuex
-// store is built.
-vi.mock('@/store', () => ({ default: {} }))
 // The browser download is where an export leaves the app.
 vi.mock('@/lib/download', () => ({ downloadBlob: vi.fn() }))
 

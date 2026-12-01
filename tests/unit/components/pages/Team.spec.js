@@ -1,6 +1,5 @@
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 
-vi.mock('@/store', () => ({ default: {} }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
 import Team from '@/components/pages/Team.vue'

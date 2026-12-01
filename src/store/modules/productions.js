@@ -1556,10 +1556,13 @@ const mutations = {
     state.isProductionsLoadingError = false
     state.productions = sortProductions(productions)
 
-    // The all-productions listing carries no relations and the Project
-    // descriptors only: an entry loaded in full, an open production or a
-    // closed one reloaded for a link, keeps its object and its other
-    // descriptors, and takes the listed fields. The Project columns come
+    // An entry loaded in full, an open production or a closed one reloaded
+    // for a link, keeps its object, the one the current production points
+    // to, and takes the listed fields. It also keeps its descriptors of the
+    // other entity types, for an older Zou: before 1.1.3, the all-productions
+    // listing carried no relations and the Project descriptors only (none for
+    // a user who is not an admin). It now carries the descriptors of every
+    // entity type, and the known ones still win. The Project columns come
     // with the data, where Zou moves the values of a renamed one.
     state.productions.forEach(production => {
       const known = state.productionMap.get(production.id)
@@ -1627,9 +1630,11 @@ const mutations = {
     )
     setProductionStatusName(state, production)
 
-    // The response of an edit carries no relations, and the all-productions
-    // copy lists the Project descriptors only: the whole record is the
-    // response over the fullest copy in the store, the map entry first.
+    // The response of an edit carries neither the relations nor the extra
+    // data (descriptors, task type links), and before Zou 1.1.3 the
+    // all-productions copy listed the Project descriptors only: the whole
+    // record is the response over the fullest copy in the store, the map
+    // entry first.
     // Every copy then takes it, and the map keeps its object, the one the
     // current production points to.
     Object.assign(production, {

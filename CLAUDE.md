@@ -14,7 +14,7 @@ Kitsu is a production tracking web application for animation studios, built by C
 | Default branch | `main` |
 | Dev server | `npm run dev` |
 | Tests | `npm run test:unit` (vitest) |
-| Lint | `npm run lint` (src) and `npm run lint:test` (tests): ESLint, with Prettier as a rule. Staged `.js`/`.vue` files are linted on commit (husky + lint-staged) |
+| Lint | `npm run lint` (src): ESLint, with Prettier as a rule (except on `src/locales/`). `npm run lint:test` (tests): ESLint only, since `.prettierignore` lists `tests/*`. Staged `.js`/`.vue` files are linted on commit (husky + lint-staged) |
 | Build | `npm run build` |
 | Commit style | `[scope] Short description` (e.g. `[widgets] Convert Combobox to composition API`). Comment, lint and dead-code cleanups take `[qa]`, whatever the area |
 | PR format | C4 contract: `**Problem**` / `**Solution**` bold two-paragraph body (see below) |

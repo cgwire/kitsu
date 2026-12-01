@@ -1,4 +1,3 @@
-vi.mock('@/store', () => ({ default: {} }))
 vi.mock('vue-router', () => ({
   useRoute: () => ({ path: '/productions/p1/shots', params: {} })
 }))

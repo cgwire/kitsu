@@ -925,9 +925,9 @@ describe('Topbar.vue', () => {
       wrapper.unmount()
     })
 
-    // The all-productions listing (productions page, timesheets, logs) puts
-    // the closed productions in the map without their relations: installed
-    // as is, the page crashed on its missing task types.
+    // Before Zou 1.1.3, the all-productions listing (productions page,
+    // timesheets, logs) put the closed productions in the map without their
+    // relations: installed as is, the page crashed on its missing task types.
     describe('production listed without its relations', () => {
       const closedProduction = { id: 'production-closed' }
       const closedPath = '/productions/production-closed/episodes/all/edits'

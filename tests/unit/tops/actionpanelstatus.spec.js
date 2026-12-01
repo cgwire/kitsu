@@ -2,9 +2,8 @@ import { flushPromises } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createStore } from 'vuex'
 
-// Importing the panel transitively pulls in the root store
-// (assets module → lib/models → timezone → @/store); stub it so no Vuex
-// store is built.
+// Importing the panel transitively pulls in the root store: stub it so no
+// Vuex store is built.
 vi.mock('@/store', () => ({ default: {} }))
 
 import errors from '@/lib/errors'

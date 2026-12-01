@@ -2,9 +2,6 @@ import { shallowMount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import { createStore } from 'vuex'
 
-// lib/lang pulls in the root store: stub it so no Vuex store is built.
-vi.mock('@/store', () => ({ default: {} }))
-
 import EditPersonModal from '@/components/modals/EditPersonModal.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import Combobox from '@/components/widgets/Combobox.vue'

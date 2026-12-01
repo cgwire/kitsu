@@ -332,6 +332,208 @@ describe('lists/AssetList task selection', () => {
     wrapper.unmount()
   })
 
+  const pressAltArrow = async keyCode => {
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { altKey: true, keyCode })
+    )
+    await flushPromises()
+  }
+
+  // The cells an Alt+arrow or a click added to the selection, in order.
+  const addedCells = wrapper =>
+    wrapper.vm.$store.commit.mock.calls
+      .filter(([type]) => type === 'ADD_SELECTED_TASK')
+      .map(([, { entity, column }]) => `${entity.name} ${column.name}`)
+
+  // An Alt+arrow went on from the first cell, not from the one of the link.
+  // The link to the first row guards the cell it leaves selected.
+  test.each([
+    ['E02_BG_20', 'E02_BG_21'],
+    ['E02_BG_22', 'E02_BG_23']
+  ])(
+    'goes on from the cell of the task in the url on Alt+Down: %s',
+    async (linked, below) => {
+      const wrapper = await mountList([ownBackgrounds], {
+        task_id: `task-${linked}-layout`
+      })
+      onTestFinished(() => wrapper.unmount())
+      wrapper.vm.selectTaskFromQuery()
+      await flushPromises()
+
+      await pressAltArrow(40)
+
+      // The harness leaves the highlight of the link: the selection the cells
+      // read is cleared by the tasks store, which it does not run.
+      expect(addedCells(wrapper)).toEqual([
+        `${linked} Layout`,
+        `${below} Layout`
+      ])
+    }
+  )
+
+  // A link to a hidden cast asset is no start: the Alt+arrows start from the
+  // first cell, and a Shift+click selects no range, as on main.
+  test('starts from the first cell after a link to a hidden asset', async () => {
+    const wrapper = await mountList([[...castBackgrounds, ...ownBackgrounds]], {
+      task_id: 'task-E01_BG_01-layout'
+    })
+    onTestFinished(() => wrapper.unmount())
+    wrapper.vm.selectTaskFromQuery()
+    await flushPromises()
+
+    await pressAltArrow(38)
+
+    expect(addedCells(wrapper)).toEqual([
+      'E01_BG_01 Layout',
+      'E02_BG_20 Layout'
+    ])
+  })
+
+  test('starts no Shift+click range from a link to a hidden asset', async () => {
+    const wrapper = await mountList([[...castBackgrounds, ...ownBackgrounds]], {
+      task_id: 'task-E01_BG_01-layout'
+    })
+    onTestFinished(() => wrapper.unmount())
+    wrapper.vm.selectTaskFromQuery()
+    await flushPromises()
+
+    const cell = wrapper
+      .findAllComponents(ValidationCell)
+      .find(
+        cell =>
+          cell.props('entity').name === 'E02_BG_23' &&
+          cell.props('column').name === 'Color'
+      )
+    await cell.trigger('click', { shiftKey: true })
+
+    expect(committedSelection(wrapper)).toEqual([])
+  })
+
+  // The start of a link waits for its row: a display setting that shows the
+  // asset brings it back, as for a click. The link is off the first cell,
+  // where the Alt+arrows also start without one.
+  test('goes on from a hidden link once its asset shows', async () => {
+    const wrapper = await mountList([[...castBackgrounds, ...ownBackgrounds]], {
+      task_id: 'task-E01_BG_02-color'
+    })
+    onTestFinished(() => wrapper.unmount())
+    wrapper.vm.selectTaskFromQuery()
+    await flushPromises()
+
+    await wrapper.setProps({
+      displaySettings: {
+        showInfos: true,
+        showLinkedAssets: true,
+        showSharedAssets: true
+      }
+    })
+    await pressAltArrow(40)
+
+    expect(addedCells(wrapper)).toEqual([
+      'E01_BG_02 Color',
+      'E01_BG_03 Color'
+    ])
+  })
+
+  // A link the list hides, followed after a click, leaves no start either.
+  test('starts from the first cell after a click then a link to a hidden asset', async () => {
+    const wrapper = await mountList([[...castBackgrounds, ...ownBackgrounds]], {
+      task_id: 'task-E01_BG_01-layout'
+    })
+    onTestFinished(() => wrapper.unmount())
+    await wrapper
+      .findAllComponents(ValidationCell)
+      .find(
+        cell =>
+          cell.props('entity').name === 'E02_BG_23' &&
+          cell.props('column').name === 'Layout'
+      )
+      .trigger('click')
+    wrapper.vm.selectTaskFromQuery()
+    await flushPromises()
+
+    await pressAltArrow(40)
+
+    expect(addedCells(wrapper)).toEqual([
+      'E02_BG_23 Layout',
+      'E01_BG_01 Layout',
+      'E02_BG_20 Layout'
+    ])
+  })
+
+  // The cell clicked last stayed the start of the Alt+arrows once a search
+  // took its asset out of the list: Alt+Down went on from a row it no longer
+  // had.
+  test('starts from the first cell once the asset clicked last left the list', async () => {
+    const wrapper = await mountList([ownBackgrounds])
+    onTestFinished(() => wrapper.unmount())
+    await wrapper
+      .findAllComponents(ValidationCell)
+      .find(
+        cell =>
+          cell.props('entity').name === 'E02_BG_24' &&
+          cell.props('column').name === 'Layout'
+      )
+      .trigger('click')
+
+    await wrapper.setProps({ displayedAssets: [ownBackgrounds.slice(0, 3)] })
+    await pressAltArrow(40)
+
+    expect(addedCells(wrapper)).toEqual([
+      'E02_BG_24 Layout',
+      'E02_BG_20 Layout'
+    ])
+  })
+
+  // A Shift+click after a link added the clicked cell alone, with no range.
+  test('extends a Shift+click from the cell of the task in the url', async () => {
+    const wrapper = await mountList([ownBackgrounds], {
+      task_id: 'task-E02_BG_20-layout'
+    })
+    onTestFinished(() => wrapper.unmount())
+    wrapper.vm.selectTaskFromQuery()
+    await flushPromises()
+
+    const cell = wrapper
+      .findAllComponents(ValidationCell)
+      .find(
+        cell =>
+          cell.props('entity').name === 'E02_BG_22' &&
+          cell.props('column').name === 'Layout'
+      )
+    await cell.trigger('click', { shiftKey: true })
+
+    expect(committedSelection(wrapper)).toEqual([
+      'E02_BG_21 Layout',
+      'E02_BG_22 Layout'
+    ])
+  })
+
+  // With no cell selected and a grayed first cell, Alt+Right and Alt+Up
+  // selected nothing.
+  test.each([
+    ['Right', 39],
+    ['Up', 38]
+  ])(
+    'selects the first selectable cell on Alt+%s past a grayed one',
+    async (key, keyCode) => {
+      const library = {
+        ...buildEpisodeAsset('LIB_BG_01', null, backgroundsTypeId, []),
+        shared: true
+      }
+      const wrapper = await mountList(
+        [[library, ...ownBackgrounds]],
+        {},
+        { showLinkedAssets: true }
+      )
+      onTestFinished(() => wrapper.unmount())
+
+      await pressAltArrow(keyCode)
+
+      expect(selectedCells(wrapper)).toEqual(['E02_BG_20 Layout'])
+    }
+  )
+
   test('Select column leaves the hidden cast assets out', async () => {
     const wrapper = await mountList([[...castBackgrounds, ...ownBackgrounds]])
 
