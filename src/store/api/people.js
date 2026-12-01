@@ -327,6 +327,10 @@ export default {
     return client.pget('/api/data/user/filters')
   },
 
+  getUserSearchFilterGroups() {
+    return client.pget('/api/data/user/filter-groups')
+  },
+
   updateFilter(searchFilter) {
     const data = {
       name: searchFilter.name,

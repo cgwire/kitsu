@@ -578,6 +578,34 @@ describe.each([
   })
 })
 
+// A save that met a row deleted from another tab loads the list again.
+test('loads the saved filters and groups again into the lists', async () => {
+  userStore.state.userFilters = {
+    shot: { p1: [{ id: 'f1', name: 'wip' }, { id: 'f2', name: 'gone' }] }
+  }
+  userStore.state.userFilterGroups = {
+    shot: { p1: [{ id: 'g1', name: 'Layout' }] }
+  }
+  const store = buildStore({ shots: shotsStore })
+  loadShots(store)
+  const searchFilters = { shot: { p1: [{ id: 'f1', name: 'wip' }] } }
+  const searchFilterGroups = {}
+  client.pget.mockImplementation(path =>
+    Promise.resolve(
+      {
+        '/api/data/user/filters': searchFilters,
+        '/api/data/user/filter-groups': searchFilterGroups
+      }[path]
+    )
+  )
+
+  const loaded = await store.dispatch('loadUserSearchFilters')
+
+  expect(loaded).toEqual({ searchFilters, searchFilterGroups })
+  expect(names(store.getters.shotSearchQueries)).toEqual(['wip'])
+  expect(store.getters.shotSearchFilterGroups).toEqual([])
+})
+
 // A task type of sequences, episodes or edits loads no asset and no shot.
 test('lists the task type searches of the current production only', () => {
   userStore.state.userFilters = {

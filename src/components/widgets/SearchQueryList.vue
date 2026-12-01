@@ -216,7 +216,9 @@
       active
       :group-options="groupOptions"
       :is-loading="loading.edit"
+      :is-deleted="deletedRows.edit === 'filter'"
       :is-error="errors.edit"
+      :is-group-deleted="deletedRows.edit === 'group'"
       :is-group-enabled="isGroupEnabled"
       :is-query-editable="!withRouteQuery"
       :production-id="productionId"
@@ -230,6 +232,7 @@
     <edit-search-filter-group-modal
       active
       :is-loading="loading.group"
+      :is-deleted="deletedRows.group === 'group'"
       :is-error="errors.group"
       :groups="userFilterGroups"
       :group-to-edit="groupToEdit"
@@ -257,6 +260,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { isNotFound, logRequestFailure } from '@/lib/errors'
 import { toSortedQueryString } from '@/lib/query'
 import { sortByName } from '@/lib/sorting'
 import stringHelpers from '@/lib/string'
@@ -351,6 +355,8 @@ const errors = reactive({
   group: false,
   remove: false
 })
+// What a save found deleted from another tab: 'filter' or 'group'.
+const deletedRows = reactive({ edit: null, group: null, remove: null })
 const loading = reactive({
   edit: false,
   group: false,
@@ -522,28 +528,76 @@ const queryRoute = searchQuery => {
 const openModal = kind => {
   sessions[kind]++
   errors[kind] = false
+  deletedRows[kind] = null
   modals[kind] = true
 }
 
 // One request at a time for each kind of modal, so that nothing is saved or
 // removed twice. Its end closes or marks its modal only if it was not opened
 // again since; onLateSuccess handles a modal opened again on the same row.
-const runInModal = async (kind, request, onLateSuccess) => {
+// Zou answers 404 to a save naming a row deleted from another tab, which
+// findDeleted tells.
+const runInModal = async (kind, request, onLateSuccess, findDeleted) => {
   if (loading[kind]) return
   const session = sessions[kind]
   const isCurrent = () => session === sessions[kind]
   loading[kind] = true
   errors[kind] = false
+  deletedRows[kind] = null
   try {
     await request()
     if (isCurrent()) modals[kind] = false
     else onLateSuccess?.()
   } catch (err) {
     console.error(err)
-    if (isCurrent()) errors[kind] = true
+    let deleted = null
+    try {
+      if (isNotFound(err) && findDeleted) deleted = await findDeleted()
+    } finally {
+      if (isCurrent()) {
+        errors[kind] = true
+        deletedRows[kind] = deleted
+      }
+    }
   } finally {
     loading[kind] = false
   }
+}
+
+const idsOf = lists =>
+  new Set(
+    Object.values(lists)
+      .flatMap(projectLists => Object.values(projectLists))
+      .flat()
+      .map(({ id }) => id)
+  )
+
+// The ids Zou holds, once the list shows its rows: null if it cannot read
+// them.
+const loadSavedIds = async () => {
+  try {
+    const { searchFilters, searchFilterGroups } = await store.dispatch(
+      'loadUserSearchFilters'
+    )
+    return { searches: idsOf(searchFilters), groups: idsOf(searchFilterGroups) }
+  } catch (err) {
+    logRequestFailure(err)
+    return null
+  }
+}
+
+const findDeletedSearch = async ({ id, search_filter_group_id: groupId }) => {
+  const saved = await loadSavedIds()
+  if (!saved) return null
+  if (id && !saved.searches.has(id)) return 'filter'
+  if (groupId && !saved.groups.has(groupId)) return 'group'
+  return null
+}
+
+const findDeletedGroup = async ({ id }) => {
+  if (!id) return null
+  const saved = await loadSavedIds()
+  return saved && !saved.groups.has(id) ? 'group' : null
 }
 
 const editGroup = (group = {}) => {
@@ -591,7 +645,8 @@ const confirmEditFilterGroup = filterGroup =>
       if (saved && groupToEdit.value.id === saved.id) {
         groupToEdit.value = { ...saved }
       }
-    }
+    },
+    () => findDeletedGroup(filterGroup)
   )
 
 const confirmEditSearch = searchFilter =>
@@ -617,7 +672,8 @@ const confirmEditSearch = searchFilter =>
       if (saved && searchQueryToEdit.value.id === saved.id) {
         searchQueryToEdit.value = { ...saved }
       }
-    }
+    },
+    () => findDeletedSearch(searchFilter)
   )
 
 const confirmRemoveSearch = searchQuery => {

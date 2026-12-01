@@ -44,7 +44,6 @@ import {
   REGISTER_USER_TASKS,
   SET_TODOS_SEARCH,
   LOAD_USER_FILTERS_END,
-  LOAD_USER_FILTERS_ERROR,
   UPDATE_USER_FILTER,
   LOAD_USER_FILTER_GROUPS_END,
   LOAD_USER_FILTER_GROUPS_ERROR,
@@ -748,15 +747,16 @@ const actions = {
     }
   },
 
+  // The saved filters and groups as Zou holds them now, for a list that met
+  // one deleted from another tab.
   async loadUserSearchFilters({ commit }) {
-    try {
-      const searchFilters = await peopleApi.getUserSearchFilters()
-      commit(LOAD_USER_FILTERS_END, searchFilters)
-      return searchFilters
-    } catch (err) {
-      commit(LOAD_USER_FILTERS_ERROR)
-      throw err
-    }
+    const [searchFilters, searchFilterGroups] = await Promise.all([
+      peopleApi.getUserSearchFilters(),
+      peopleApi.getUserSearchFilterGroups()
+    ])
+    commit(LOAD_USER_FILTERS_END, searchFilters)
+    commit(LOAD_USER_FILTER_GROUPS_END, searchFilterGroups)
+    return { searchFilters, searchFilterGroups }
   },
 
   saveTodoSearch({ commit }, searchFilter) {
@@ -1181,7 +1181,6 @@ const mutations = {
     state.todoListScrollPosition = scrollPosition
   },
 
-  [LOAD_USER_FILTERS_ERROR](state) {},
   [LOAD_USER_FILTERS_END](state, userFilters) {
     state.userFilters = reuseRows(state.userFilters, userFilters)
   },

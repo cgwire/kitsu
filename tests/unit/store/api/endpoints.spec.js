@@ -54,6 +54,15 @@ describe('store/api endpoints', () => {
       )
     })
 
+    test('reads the saved filters and groups of the user', () => {
+      peopleApi.getUserSearchFilters()
+      peopleApi.getUserSearchFilterGroups()
+      expect(client.pget.mock.calls).toEqual([
+        ['/api/data/user/filters'],
+        ['/api/data/user/filter-groups']
+      ])
+    })
+
     test('sends the position of a group alone', () => {
       peopleApi.updateFilterGroup({ id: 'group-1', position: 0 })
       expect(client.pput).toHaveBeenCalledWith(

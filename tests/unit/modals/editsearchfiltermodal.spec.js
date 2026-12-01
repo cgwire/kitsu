@@ -9,6 +9,8 @@ import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxDepartment from '@/components/widgets/ComboboxDepartment.vue'
 import TextField from '@/components/widgets/TextField.vue'
 
+import { shallowMountWithI18n } from '../fixtures/i18n'
+
 // Labels render as their locale keys.
 const i18n = createI18n({
   legacy: false,
@@ -30,7 +32,13 @@ const search = {
 const toEdit = searchQuery => ({ ...searchQuery, person_id: 'person-1' })
 const focus = vi.fn()
 
-const mountModal = ({ isManager = true, productionId, ...props } = {}) => {
+// realI18n renders the English messages of the app.
+const mountModal = ({
+  isManager = true,
+  productionId,
+  realI18n = false,
+  ...props
+} = {}) => {
   const store = createStore({
     getters: {
       // Set on every page, out of a production too.
@@ -39,10 +47,11 @@ const mountModal = ({ isManager = true, productionId, ...props } = {}) => {
       personMap: () => new Map([['person-1', { id: 'person-1' }]])
     }
   })
-  return shallowMount(EditSearchFilterModal, {
+  const mountComponent = realI18n ? shallowMountWithI18n : shallowMount
+  return mountComponent(EditSearchFilterModal, {
     props: { active: true, productionId, ...props },
     global: {
-      plugins: [store, i18n],
+      plugins: realI18n ? [store] : [store, i18n],
       stubs: {
         BaseModal: {
           props: ['title'],
@@ -108,6 +117,70 @@ describe('EditSearchFilterModal', () => {
     wrapper.findComponent(TextField).vm.$emit('enter', 'wip')
 
     expect(wrapper.emitted('confirm')).toBeUndefined()
+  })
+
+  test('tells a search deleted from another tab and keeps it unsaved', () => {
+    const wrapper = mountModal({
+      searchQueryToEdit: toEdit(search),
+      isDeleted: true,
+      isError: true
+    })
+
+    wrapper.findComponent(TextField).vm.$emit('enter', 'wip')
+
+    expect(wrapper.findComponent(ModalFooter).props()).toMatchObject({
+      errorText: 'main.edit_deleted_error',
+      isDisabled: true,
+      isError: true
+    })
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+  })
+
+  test('names the search deleted from another tab', () => {
+    const wrapper = mountModal({
+      searchQueryToEdit: toEdit(search),
+      isDeleted: true,
+      isError: true,
+      realI18n: true
+    })
+
+    expect(wrapper.findComponent(ModalFooter).props('errorText')).toBe(
+      '"wip" could not be saved: it was deleted in the meantime.'
+    )
+  })
+
+  test('tells a group deleted from another tab and saves out of it', async () => {
+    const wrapper = mountModal({
+      groupOptions: [
+        { label: '', value: null },
+        { label: 'Mine', value: 'group-1', is_shared: false }
+      ],
+      isGroupEnabled: true,
+      searchQueryToEdit: toEdit({ ...search, search_filter_group_id: 'group-1' })
+    })
+
+    await wrapper.setProps({ isError: true, isGroupDeleted: true })
+    const footer = wrapper.findComponent(ModalFooter)
+    footer.vm.$emit('confirm')
+
+    expect(footer.props()).toMatchObject({
+      errorText: 'main.search_query_group_deleted_error',
+      isDisabled: false
+    })
+    expect(wrapper.emitted('confirm')).toEqual([[search]])
+  })
+
+  test('tells that a new save leaves the deleted group', () => {
+    const wrapper = mountModal({
+      searchQueryToEdit: toEdit(search),
+      isError: true,
+      isGroupDeleted: true,
+      realI18n: true
+    })
+
+    expect(wrapper.findComponent(ModalFooter).props('errorText')).toBe(
+      'The filter group was deleted in the meantime. If you save again, the search filter will have no group unless you pick another one.'
+    )
   })
 
   test('asks for a query', async () => {

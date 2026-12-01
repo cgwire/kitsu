@@ -585,6 +585,7 @@
       "search_query_add_error": "Ocorreu um erro ao salvar o filtro de pesquisa.",
       "search_query_edit": "Editar filtro de pesquisa",
       "search_query_edit_error": "Um erro ocorreu durante a atualização do filtro de pesquisa.",
+      "search_query_group_deleted_error": "O grupo de filtros foi excluído nesse meio-tempo. Se você salvar de novo, o filtro de pesquisa ficará sem grupo, a menos que você escolha outro.",
       "search_query_move_hint": "Arraste para reordenar, ou pressione Shift e uma tecla de seta",
       "search_query_moved": "{name} movido para a posição {position} de {count}",
       "search_query_too_long": "Esta pesquisa é muito longa. O limite é de {count} caractere. | Esta pesquisa é muito longa. O limite é de {count} caracteres.",
