@@ -919,6 +919,7 @@ describe('User store', () => {
           'the 2FA of another person disabled',
           ['DISABLE_TWO_FACTOR_AUTHENTICATION_END', 'person-2']
         ],
+        ['the avatar of another person set', ['UPLOAD_AVATAR_END', 'person-2']],
         ['the avatar of another person removed', ['CLEAR_AVATAR', 'person-2']]
       ])('takes a read across %s', async (_, change) => {
         const read = later()
@@ -948,6 +949,22 @@ describe('User store', () => {
           )
         ).toMatchObject({ last_name: 'Old' })
       })
+    })
+
+    // An admin sets the avatars of the bots on the Bots page.
+    test('UPLOAD_AVATAR_END leaves the user alone for another person', () => {
+      const state = {
+        user: { id: 'person-1', has_avatar: false, avatarPath: '' }
+      }
+
+      store.mutations.UPLOAD_AVATAR_END(state, 'bot-1')
+      expect(state.user).toMatchObject({ has_avatar: false, avatarPath: '' })
+
+      store.mutations.UPLOAD_AVATAR_END(state, 'person-1')
+      expect(state.user.has_avatar).toBe(true)
+      expect(state.user.avatarPath).toMatch(
+        /^\/api\/pictures\/thumbnails\/persons\/person-1\.png\?t=\d+$/
+      )
     })
 
     test('USER_LOGOUT clears project roles', () => {

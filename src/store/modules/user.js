@@ -1035,8 +1035,8 @@ const mutations = {
     state.avatarFormData = formData
   },
 
-  [UPLOAD_AVATAR_END](state) {
-    if (state.user) {
+  [UPLOAD_AVATAR_END](state, personId) {
+    if (state.user && state.user.id === personId) {
       userChanges += 1
       const timestamp = Date.now()
       state.user.avatarPath = `/api/pictures/thumbnails/persons/${state.user.id}.png?t=${timestamp}`
