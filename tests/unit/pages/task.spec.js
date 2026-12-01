@@ -2257,6 +2257,36 @@ describe('Task.vue revisions to compare', () => {
     await flushPromises()
     return answer
   }
+  // Zou answers 404 when the comment, or one of its files, went meanwhile.
+  const notFound = () => {
+    const failure = Object.assign(new Error('HTTP 404'), { status: 404 })
+    markRequestFailure(failure)
+    return failure
+  }
+  const editComment = async () => {
+    page.wrapper
+      .findComponent(Comment)
+      .vm.$emit('edit-comment', comments[TASK_ID][0])
+    await flushPromises()
+    page.wrapper.findComponent(EditCommentModal).vm.$emit('confirm', {
+      id: 'comment-0',
+      text: 'v2',
+      attachmentFilesToDelete: [],
+      newAttachmentFiles: []
+    })
+    return flushPromises()
+  }
+  const deleteComment = async () => {
+    page.wrapper
+      .findComponent(Comment)
+      .vm.$emit('delete-comment', comments[TASK_ID][0])
+    await flushPromises()
+    page.wrapper
+      .findAllComponents(DeleteModal)
+      .find(modal => modal.props('text') === 'tasks.delete_comment')
+      .vm.$emit('confirm')
+    return flushPromises()
+  }
   // task-2 has one comment more than task-1: a new comment shows.
   const comments = {
     [TASK_ID]: [{ id: 'comment-0', previews: [] }],
@@ -2287,6 +2317,10 @@ describe('Task.vue revisions to compare', () => {
     })
     await settle(0)
     expect(player().props('entityPreviewFiles')).toEqual(listOf('entity-1'))
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   // Back on a task before its comments came: the answer of its first load
@@ -2357,6 +2391,33 @@ describe('Task.vue revisions to compare', () => {
       preview_id: previewOf(TASK_ID).id
     })
   })
+
+  // On the 404, the page reads the comments of task-1 again, and shows its
+  // revisions.
+  it.each([
+    ['edit', 'editTaskComment', editComment],
+    ['deletion', 'deleteTaskComment', deleteComment]
+  ])(
+    'offers no revisions of the shot left once the %s of a comment sent before a back and forth meets a 404',
+    async (_, action, send) => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const answer = await sendBeforeBackAndForth(action, send)
+
+      answer.reject(notFound())
+      await flushPromises()
+      expect(loads).toHaveLength(4)
+      await settle(3)
+
+      expect(consoleError).toHaveBeenCalledTimes(1)
+      expect(consoleError).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 404 })
+      )
+      expect(player().props('lastPreviewFiles')).toEqual([previewOf(TASK_ID)])
+      expect(player().props('entityPreviewFiles')).toEqual({})
+    }
+  )
 
   // The previews of task-1 stay until the comments of task-2 come, with the
   // revisions of their shot.
@@ -4569,6 +4630,8 @@ describe('Task.vue edit of a comment that leaves the task', () => {
     const nextComment = { id: 'comment-3', text: 'v1', previews: [] }
     // The comments of each task, as a load lists them.
     let commentsByTask = {}
+    // The store holds the revisions of the shot of the saved task.
+    const entityPreviews = { [taskType.id]: [{ id: 'revision-of-entity-1' }] }
 
     // Zou answers the save with a 404, and the reload of the comments of
     // the saved task when the test says so. The saved task has the given
@@ -4578,6 +4641,8 @@ describe('Task.vue edit of a comment that leaves the task', () => {
       const page = await mountPage({
         getterOverrides: {
           getTaskComments: () => taskId => commentsByTask[taskId] ?? [],
+          getTaskEntityPreviews: () => entityId =>
+            entityId === 'entity-1' ? entityPreviews : {},
           getTaskPreviews: () => taskId => (taskId === TASK_ID ? previews : []),
           taskMap: () =>
             new Map([
@@ -4647,6 +4712,9 @@ describe('Task.vue edit of a comment that leaves the task', () => {
       await flushPromises()
 
       expect(wrapper.findComponent(PreviewPlayer).exists()).toBe(true)
+      expect(
+        wrapper.findComponent(PreviewPlayer).props('entityPreviewFiles')
+      ).toEqual(entityPreviews)
       expect(store.dispatch).toHaveBeenCalledWith('refreshTaskEntityPreviewFiles', {
         entityId: 'entity-1',
         taskId: TASK_ID

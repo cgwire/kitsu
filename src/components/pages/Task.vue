@@ -1513,6 +1513,7 @@ const isDeletedElsewhere = async (err, { taskId, entityId }, commentId) => {
   if (task.value?.id === taskId) {
     taskComments.value = getTaskComments.value(taskId)
     taskPreviews.value = getTaskPreviews.value(taskId)
+    previewsEntityId.value = entityId
     store
       .dispatch('refreshTaskEntityPreviewFiles', { entityId, taskId })
       .catch(logRequestFailure)
