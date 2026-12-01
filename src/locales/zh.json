@@ -126,6 +126,7 @@
       "edit_title": "编辑评论",
       "action_error": "无法保存。请重试。",
       "edit_error": "编辑评论时发生错误。请联系我们的支持团队。",
+      "edit_deleted_error": "此评论已在此期间被删除或移动到另一个任务。",
       "error": "发布评论时出现错误",
       "pin": "置顶",
       "pinned": "已置顶",

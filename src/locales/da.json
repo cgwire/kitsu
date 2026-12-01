@@ -126,6 +126,7 @@
       "edit_title": "Rediger kommentar",
       "action_error": "Kunne ikke gemme. Prøv venligst igen.",
       "edit_error": "Der opstod en fejl under redigering af kommentaren. Kontakt venligst vores supportteam.",
+      "edit_deleted_error": "Kommentaren blev slettet eller flyttet til en anden opgave i mellemtiden.",
       "error": "Der opstod en fejl under afsendelse af kommentaren",
       "pin": "Fastgør",
       "pinned": "Fastgjort",

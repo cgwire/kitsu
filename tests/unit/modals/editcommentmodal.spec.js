@@ -136,6 +136,51 @@ describe('modals/EditCommentModal', () => {
     expect(confirmForm(wrapper).text).toBe('`S:\\8_anim\\_lib`')
   })
 
+  // Deleted in another session, or moved to another task, since the window
+  // opened: the page flags it.
+  describe('comment that left the task', () => {
+    const footer = () => wrapper.findComponent(ModalFooter)
+
+    it('says so and grays the save button', async () => {
+      await openOn(wrapper, buildComment('comment-1', []))
+      await wrapper.setProps({ isDeleted: true })
+      expect(footer().props()).toMatchObject({
+        errorText: 'comments.edit_deleted_error',
+        isDisabled: true,
+        isError: true
+      })
+    })
+
+    // Enter in a field lands on the confirmation too.
+    it('saves nothing', async () => {
+      await openOn(wrapper, buildComment('comment-1', []))
+      await wrapper.setProps({ isDeleted: true })
+      footer().vm.$emit('confirm')
+      expect(wrapper.emitted('confirm')).toBeUndefined()
+    })
+
+    it('keeps the text typed', async () => {
+      wrapper.unmount()
+      wrapper = mountModal({ AtTextarea: false })
+      await openOn(wrapper, buildComment('comment-1', []))
+      await wrapper.find('textarea').setValue('Retake the pose')
+
+      await wrapper.setProps({ isDeleted: true })
+
+      expect(wrapper.find('textarea').element.value).toBe('Retake the pose')
+    })
+
+    it('leaves the message of a failed save to the others', async () => {
+      await openOn(wrapper, buildComment('comment-1', []))
+      await wrapper.setProps({ isError: true })
+      expect(footer().props()).toMatchObject({
+        errorText: 'comments.edit_error',
+        isDisabled: false,
+        isError: true
+      })
+    })
+  })
+
   // The comment form of a task lists the same statuses, in the same order.
   describe('statuses', () => {
     const statuses = [

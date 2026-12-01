@@ -223,6 +223,14 @@ const mountPage = async ({
   return { wrapper, socket, dispatched, store, router }
 }
 
+const goToTask = async (router, taskId) => {
+  await router.push({
+    name: 'task',
+    params: { ...TASK_ROUTE_PARAMS, task_id: taskId }
+  })
+  await flushPromises()
+}
+
 // The revision list of the page, above the player.
 const previewCombo = wrapper =>
   wrapper
@@ -4106,6 +4114,443 @@ describe('Task.vue window errors', () => {
 
     expect(modal().props('active')).toBe(true)
     expect(modal().props('unreadablePictureName')).toBe('')
+  })
+})
+
+// Another session deletes the comment, or moves it to another task, while
+// its edit window is open.
+describe('Task.vue edit of a comment that leaves the task', () => {
+  const comments = [
+    { id: 'comment-1', text: 'v1', previews: [] },
+    { id: 'comment-2', text: 'v1', previews: [] }
+  ]
+  // The comments a load of the task lists.
+  let listed = comments
+
+  const requestFailure = status => {
+    const failure = Object.assign(new Error(`HTTP ${status}`), { status })
+    markRequestFailure(failure)
+    return failure
+  }
+
+  const openEdit = (wrapper, comment) =>
+    wrapper
+      .findAllComponents(Comment)
+      .find(component => component.props('comment').id === comment.id)
+      .vm.$emit('edit-comment', comment)
+
+  const mountEditing = async () => {
+    listed = comments
+    const page = await mountPage({
+      getterOverrides: { getTaskComments: () => () => listed }
+    })
+    openEdit(page.wrapper, comments[0])
+    await flushPromises()
+    return page
+  }
+
+  const modal = wrapper => wrapper.findComponent(EditCommentModal)
+
+  const emitDeletion = async (socket, commentId) => {
+    const [, onCommentDelete] = socket.on.mock.calls.find(
+      ([event]) => event === 'comment:delete'
+    )
+    onCommentDelete({ comment_id: commentId, task_id: TASK_ID })
+    await flushPromises()
+  }
+
+  // Zou answers the save with this failure; a load of the comments then
+  // lists those given, or fails with the given error. The calls of the
+  // mount, which loads the comments too, are left out.
+  const answerSave = (store, failure, { reloaded = comments, reload } = {}) => {
+    store.dispatch.mockClear()
+    store.dispatch.mockImplementation(type => {
+      if (type === 'editTaskComment') return Promise.reject(failure)
+      if (type === 'loadTaskComments') {
+        if (reload) return Promise.reject(reload)
+        listed = reloaded
+      }
+      return Promise.resolve()
+    })
+  }
+
+  const save = async wrapper => {
+    modal(wrapper).vm.$emit('confirm', {
+      id: 'comment-1',
+      text: 'v2',
+      attachmentFilesToDelete: [],
+      newAttachmentFiles: []
+    })
+    await flushPromises()
+  }
+
+  const shownComments = wrapper =>
+    wrapper
+      .findAllComponents(Comment)
+      .map(component => component.props('comment').id)
+
+  // Zou answers the save when the test says so; a load of the comments
+  // then lists those given.
+  const holdSave = (store, reloaded) => {
+    const held = {}
+    store.dispatch.mockImplementation(type => {
+      if (type === 'editTaskComment') {
+        return new Promise((resolve, reject) => {
+          held.fail = reject
+        })
+      }
+      if (type === 'loadTaskComments') listed = reloaded
+      return Promise.resolve()
+    })
+    return held
+  }
+
+  // The save ends once its window is closed, and the window of the other
+  // comment open.
+  const saveThenOpenOther = async (wrapper, store, reloaded) => {
+    const held = holdSave(store, reloaded)
+    await save(wrapper)
+    modal(wrapper).vm.$emit('cancel')
+    openEdit(wrapper, comments[1])
+    await flushPromises()
+    return held
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('keeps the window open and says the comment left when its deletion comes', async () => {
+    const { wrapper, socket } = await mountEditing()
+
+    await emitDeletion(socket, 'comment-1')
+
+    expect(modal(wrapper).props()).toMatchObject({
+      active: true,
+      commentToEdit: comments[0],
+      isDeleted: true
+    })
+  })
+
+  it('leaves the window alone when another comment is deleted', async () => {
+    const { wrapper, socket } = await mountEditing()
+
+    await emitDeletion(socket, 'comment-2')
+
+    expect(modal(wrapper).props('isDeleted')).toBe(false)
+  })
+
+  it('keeps the message when another comment is deleted next', async () => {
+    const { wrapper, socket } = await mountEditing()
+    await emitDeletion(socket, 'comment-1')
+
+    await emitDeletion(socket, 'comment-2')
+
+    expect(modal(wrapper).props('isDeleted')).toBe(true)
+  })
+
+  // Moved to another task and back, for instance.
+  it('opens the window again without the message', async () => {
+    const { wrapper, socket } = await mountEditing()
+    await emitDeletion(socket, 'comment-1')
+    modal(wrapper).vm.$emit('cancel')
+
+    openEdit(wrapper, comments[0])
+    await flushPromises()
+
+    expect(modal(wrapper).props()).toMatchObject({
+      active: true,
+      isDeleted: false
+    })
+  })
+
+  it('says the comment left when Zou no longer has it', async () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {})
+    const { wrapper, store } = await mountEditing()
+    const failure = requestFailure(404)
+    answerSave(store, failure, { reloaded: [comments[1]] })
+
+    await save(wrapper)
+
+    expect(store.dispatch).toHaveBeenCalledWith('loadTaskComments', {
+      taskId: TASK_ID,
+      entityId: 'entity-1',
+      withEntityPreviews: false
+    })
+    expect(store.dispatch).toHaveBeenCalledWith(
+      'refreshTaskEntityPreviewFiles',
+      { entityId: 'entity-1', taskId: TASK_ID }
+    )
+    expect(modal(wrapper).props()).toMatchObject({
+      active: true,
+      isDeleted: true,
+      isError: false,
+      isLoading: false
+    })
+    expect(shownComments(wrapper)).toEqual(['comment-2'])
+    expect(consoleError.mock.calls).toEqual([[failure]])
+  })
+
+  // A file of the comment removed meanwhile, for instance.
+  it('keeps the failure message on a 404 when the comment is still there', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { wrapper, store } = await mountEditing()
+    answerSave(store, requestFailure(404))
+
+    await save(wrapper)
+
+    expect(modal(wrapper).props()).toMatchObject({
+      isDeleted: false,
+      isError: true,
+      isLoading: false
+    })
+  })
+
+  it('keeps the failure message of another refusal, with no reload', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { wrapper, store } = await mountEditing()
+    answerSave(store, requestFailure(500))
+
+    await save(wrapper)
+
+    expect(
+      store.dispatch.mock.calls.map(([type]) => type)
+    ).not.toContain('loadTaskComments')
+    expect(modal(wrapper).props()).toMatchObject({
+      isDeleted: false,
+      isError: true,
+      isLoading: false
+    })
+  })
+
+  it('keeps the failure message when the comments do not load', async () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {})
+    const { wrapper, store } = await mountEditing()
+    const failure = requestFailure(404)
+    const reloadFailure = requestFailure(0)
+    answerSave(store, failure, { reload: reloadFailure })
+
+    await save(wrapper)
+
+    expect(modal(wrapper).props()).toMatchObject({
+      isDeleted: false,
+      isError: true,
+      isLoading: false
+    })
+    expect(consoleError.mock.calls).toEqual([[failure], [reloadFailure]])
+  })
+
+  // Zou removes the comments of a deleted task with no event for them.
+  it('says the comment left when its task is gone', async () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {})
+    const { wrapper, store } = await mountEditing()
+    const failure = requestFailure(404)
+    const reloadFailure = requestFailure(404)
+    answerSave(store, failure, { reload: reloadFailure })
+
+    await save(wrapper)
+
+    expect(modal(wrapper).props()).toMatchObject({
+      isDeleted: true,
+      isError: false,
+      isLoading: false
+    })
+    expect(consoleError.mock.calls).toEqual([[failure], [reloadFailure]])
+  })
+
+  it('flags the comment it saved, not the one open when Zou answers', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { wrapper, store } = await mountEditing()
+    const held = await saveThenOpenOther(wrapper, store, [comments[1]])
+
+    held.fail(requestFailure(404))
+    await flushPromises()
+
+    expect(modal(wrapper).props()).toMatchObject({
+      active: true,
+      commentToEdit: comments[1],
+      isDeleted: false
+    })
+  })
+
+  it('leaves its failure out of the window open when Zou answers', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { wrapper, store } = await mountEditing()
+    const held = await saveThenOpenOther(wrapper, store, comments)
+
+    held.fail(requestFailure(500))
+    await flushPromises()
+
+    expect(modal(wrapper).props()).toMatchObject({
+      active: true,
+      commentToEdit: comments[1],
+      isError: false,
+      isLoading: false
+    })
+  })
+
+  it('keeps the message of the comment open when Zou answers, deleted too', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { wrapper, store, socket } = await mountEditing()
+    const held = await saveThenOpenOther(wrapper, store, [])
+    await emitDeletion(socket, 'comment-2')
+
+    held.fail(requestFailure(404))
+    await flushPromises()
+
+    expect(modal(wrapper).props()).toMatchObject({
+      commentToEdit: comments[1],
+      isDeleted: true,
+      isError: false
+    })
+  })
+
+  // A 404 for a file of the comment removed meanwhile, for instance.
+  it('judges the comment on its task when the page shows another one by the answer', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { wrapper, store, router } = await mountPage({
+      getterOverrides: {
+        getTaskComments: () => taskId => (taskId === TASK_ID ? comments : []),
+        taskMap: () =>
+          new Map([
+            [TASK_ID, buildTask()],
+            ['task-2', buildTask({ id: 'task-2' })]
+          ])
+      }
+    })
+    openEdit(wrapper, comments[0])
+    await flushPromises()
+    const held = holdSave(store, comments)
+    await save(wrapper)
+    await goToTask(router, 'task-2')
+    store.dispatch.mockClear()
+
+    held.fail(requestFailure(404))
+    await flushPromises()
+
+    expect(store.dispatch).toHaveBeenCalledWith('loadTaskComments', {
+      taskId: TASK_ID,
+      entityId: 'entity-1',
+      withEntityPreviews: false
+    })
+    expect(store.dispatch.mock.calls.map(([type]) => type)).not.toContain(
+      'refreshTaskEntityPreviewFiles'
+    )
+    expect(modal(wrapper).props()).toMatchObject({
+      isDeleted: false,
+      isError: true
+    })
+  })
+
+  describe('when the page shows another task by the end of the reload', () => {
+    const nextComment = { id: 'comment-3', text: 'v1', previews: [] }
+    // The comments of each task, as a load lists them.
+    let commentsByTask = {}
+
+    // Zou answers the save with a 404, and the reload of the comments of
+    // the saved task when the test says so. The saved task has the given
+    // revisions.
+    const mountSaving = async ({ previews = [] } = {}) => {
+      commentsByTask = { [TASK_ID]: comments, 'task-2': [nextComment] }
+      const page = await mountPage({
+        getterOverrides: {
+          getTaskComments: () => taskId => commentsByTask[taskId] ?? [],
+          getTaskPreviews: () => taskId => (taskId === TASK_ID ? previews : []),
+          taskMap: () =>
+            new Map([
+              [TASK_ID, buildTask()],
+              ['task-2', buildTask({ id: 'task-2' })]
+            ])
+        }
+      })
+      openEdit(page.wrapper, comments[0])
+      await flushPromises()
+      const reload = {}
+      page.store.dispatch.mockImplementation((type, payload) => {
+        if (type === 'editTaskComment') {
+          return Promise.reject(requestFailure(404))
+        }
+        // A task the store lacks never comes.
+        if (type === 'loadTask') return new Promise(() => {})
+        if (type === 'loadTaskComments' && payload.taskId === TASK_ID) {
+          return new Promise(resolve => {
+            reload.end = () => {
+              commentsByTask[TASK_ID] = [comments[1]]
+              resolve()
+            }
+          })
+        }
+        return Promise.resolve()
+      })
+      await save(page.wrapper)
+      return { ...page, reload }
+    }
+
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+    })
+
+    it('leaves the comments of that task', async () => {
+      const { wrapper, router, reload } = await mountSaving()
+      await goToTask(router, 'task-2')
+      expect(shownComments(wrapper)).toEqual(['comment-3'])
+
+      reload.end()
+      await flushPromises()
+
+      expect(shownComments(wrapper)).toEqual(['comment-3'])
+    })
+
+    // The page reads a task the store lacks before it shows it.
+    it('shows the comments of the saved task while the next one loads', async () => {
+      const { wrapper, router, reload } = await mountSaving()
+      await goToTask(router, 'task-3')
+
+      reload.end()
+      await flushPromises()
+
+      expect(shownComments(wrapper)).toEqual(['comment-2'])
+    })
+
+    // Its URL names the next task already, which the store lacks.
+    it('keeps the player of the saved task while the next one loads', async () => {
+      const file = { id: 'preview-1', task_id: TASK_ID, revision: 1, extension: 'png' }
+      const { wrapper, router, reload, store } = await mountSaving({
+        previews: [{ ...file, previews: [file] }]
+      })
+      await goToTask(router, 'task-3')
+
+      reload.end()
+      await flushPromises()
+
+      expect(wrapper.findComponent(PreviewPlayer).exists()).toBe(true)
+      expect(store.dispatch).toHaveBeenCalledWith('refreshTaskEntityPreviewFiles', {
+        entityId: 'entity-1',
+        taskId: TASK_ID
+      })
+    })
+  })
+
+  it('leaves a bug of the reload to Sentry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { wrapper, store } = await mountEditing()
+    const bug = new TypeError('Cannot read properties of undefined')
+    answerSave(store, requestFailure(404), { reload: bug })
+
+    const rejections = await recordUnhandledRejections(() => save(wrapper))
+
+    expect(rejections).toEqual([bug])
+    expect(modal(wrapper).props()).toMatchObject({
+      isDeleted: false,
+      isError: true,
+      isLoading: false
+    })
   })
 })
 

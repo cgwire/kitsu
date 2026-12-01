@@ -471,6 +471,7 @@
       :active="modals.editComment"
       :frame="currentFrame"
       :is-loading="loading.editComment"
+      :is-deleted="isCommentToEditDeleted"
       :is-error="errors.editComment"
       :is-movie="isMovie"
       :comment-to-edit="commentToEdit"
@@ -527,6 +528,7 @@ import { isCommentReplyable } from '@/lib/comments'
 import drafts from '@/lib/drafts'
 import {
   isMissingEntity,
+  isNotFound,
   isRequestFailure,
   isUnreadablePicture,
   logRequestFailure
@@ -597,6 +599,9 @@ const taskPreviews = ref([])
 // one come.
 const previewsEntityId = ref(null)
 const commentToEdit = ref(null)
+// The comment of the edit window deleted, or moved to another task, since
+// the window opened.
+const deletedCommentId = ref(null)
 const failedActionCommentId = ref(null)
 // The revision of the URL shows from the first render, not after the latest.
 const selectedPreviewId = ref(route.params.preview_id || null)
@@ -890,6 +895,12 @@ const isPreviewPlayerReadOnly = computed(() => {
   }
   return true
 })
+
+const isCommentToEditDeleted = computed(
+  () =>
+    deletedCommentId.value !== null &&
+    commentToEdit.value?.id === deletedCommentId.value
+)
 
 // Computed (navigation)
 // --------------------------------------------------------------------------
@@ -1478,9 +1489,40 @@ const resetComments = () => {
   if (task.value) taskComments.value = getTaskComments.value(task.value.id)
 }
 
+// Zou answers 404 for a comment deleted since the comments loaded, when the
+// event of the deletion did not reach the page, and for a file of the comment
+// removed meanwhile: only a new load tells them apart.
+const isDeletedElsewhere = async (err, { taskId, entityId }, commentId) => {
+  if (!isNotFound(err)) return false
+  try {
+    // The revisions to compare are those of the task shown, maybe another
+    // one by now: the comments only.
+    await store.dispatch('loadTaskComments', {
+      taskId,
+      entityId,
+      withEntityPreviews: false
+    })
+  } catch (reloadError) {
+    logRequestFailure(reloadError)
+    // Zou deletes the comments of a deleted task without their events.
+    return isNotFound(reloadError)
+  }
+  // The page may show another task by now. Its URL can already name the
+  // next one, while `task` keeps this one: read the revisions of this task.
+  if (task.value?.id === taskId) {
+    taskComments.value = getTaskComments.value(taskId)
+    taskPreviews.value = getTaskPreviews.value(taskId)
+    store
+      .dispatch('refreshTaskEntityPreviewFiles', { entityId, taskId })
+      .catch(logRequestFailure)
+  }
+  return !getTaskComments.value(taskId).some(({ id }) => id === commentId)
+}
+
 // Ported from taskMixin.
 const confirmEditTaskComment = comment => {
   const taskId = task.value.id
+  const entityId = task.value.entity_id
   // The window of another comment can open while this one saves.
   const editedComment = commentToEdit.value
   loading.value.editComment = true
@@ -1510,10 +1552,26 @@ const confirmEditTaskComment = comment => {
       loading.value.editComment = false
       modals.value.editComment = false
     })
-    .catch(err => {
+    .catch(async err => {
       console.error(err)
-      loading.value.editComment = false
-      errors.value.editComment = true
+      let isDeleted = false
+      try {
+        isDeleted = await isDeletedElsewhere(
+          err,
+          { taskId, entityId },
+          comment.id
+        )
+      } finally {
+        loading.value.editComment = false
+        // The window may show another comment by now.
+        if (commentToEdit.value?.id === comment.id) {
+          if (isDeleted) {
+            deletedCommentId.value = comment.id
+          } else {
+            errors.value.editComment = true
+          }
+        }
+      }
     })
 }
 
@@ -1593,6 +1651,7 @@ const onToggleForClient = comment =>
 const onEditComment = comment => {
   commentToEdit.value = comment
   errors.value.editComment = false
+  deletedCommentId.value = null
   modals.value.editComment = true
 }
 
@@ -2059,6 +2118,10 @@ const onCommentReply = eventData => {
 }
 
 const onCommentDelete = eventData => {
+  // The edit window keeps the text typed, with no way to save it here.
+  if (eventData.comment_id === commentToEdit.value?.id) {
+    deletedCommentId.value = eventData.comment_id
+  }
   if (!task.value) return
   const comment = taskComments.value.find(c => c.id === eventData.comment_id)
   if (comment) {

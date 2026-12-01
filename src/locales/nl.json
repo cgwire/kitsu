@@ -126,6 +126,7 @@
       "edit_title": "Opmerking bewerken",
       "action_error": "Opslaan mislukt. Probeer het opnieuw.",
       "edit_error": "Er is een fout opgetreden bij het bewerken van de opmerking. Neem contact op met ons ondersteuningsteam.",
+      "edit_deleted_error": "Deze opmerking is in de tussentijd verwijderd of naar een andere taak verplaatst.",
       "error": "Er is een fout opgetreden bij het plaatsen van de opmerking.",
       "pin": "Vastzetten",
       "pinned": "Vastgezet",

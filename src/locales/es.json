@@ -126,6 +126,7 @@
       "edit_title": "Modificar comentario",
       "action_error": "No se ha podido guardar. Por favor, inténtelo de nuevo.",
       "edit_error": "Se ha producido un error al modificar este comentario. Por favor contacte con nuestro equipo de soporte.",
+      "edit_deleted_error": "El comentario se ha eliminado o se ha movido a otra tarea mientras tanto.",
       "error": "Se ha producido un error al publicar el comentario",
       "pin": "Anclar",
       "pinned": "Anclado",

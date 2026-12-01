@@ -126,6 +126,7 @@
       "edit_title": "Modifier le commentaire",
       "action_error": "Impossible d'enregistrer. Veuillez réessayer.",
       "edit_error": "Une erreur est survenue en éditant le commentaire. Veuillez contacter notre support.",
+      "edit_deleted_error": "Ce commentaire a été supprimé ou déplacé vers une autre tâche entre-temps.",
       "error": "Une erreur est survenue en postant le commentaire",
       "pin": "Épingler",
       "pinned": "Épinglé",

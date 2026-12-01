@@ -126,6 +126,7 @@
       "edit_title": "Modifica commento",
       "action_error": "Impossibile salvare. Riprova.",
       "edit_error": "Si è verificato un errore durante la modifica del commento. Contatta il nostro team di supporto.",
+      "edit_deleted_error": "Nel frattempo il commento è stato eliminato o spostato in un altro task.",
       "error": "Si è verificato un errore durante la pubblicazione del commento",
       "pin": "Fissa",
       "pinned": "Fissato",
