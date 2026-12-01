@@ -1,11 +1,22 @@
+import {
+  BoxesIcon,
+  CalendarIcon,
+  HandCoinsIcon,
+  ImageIcon,
+  InfoIcon,
+  SettingsIcon,
+  UsersIcon
+} from '@lucide/vue'
 import { shallowMount } from '@vue/test-utils'
 import { vi } from 'vitest'
+import { nextTick } from 'vue'
 import { createStore } from 'vuex'
 
 import '@/lib/auth'
 
 import TopbarEpisodeList from '@/components/tops/TopbarEpisodeList.vue'
 import TopbarSectionList from '@/components/tops/TopbarSectionList.vue'
+import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
 
 // useRoute reads this object, so each mount sets the query it needs.
 const route = vi.hoisted(() => ({ params: {}, query: {} }))
@@ -73,7 +84,7 @@ describe('TopbarEpisodeList', () => {
 describe('TopbarSectionList', () => {
   const playlists = { value: 'playlists', label: 'Playlists' }
 
-  const mountWith = (section, query = {}) => {
+  const mountWith = (section, query = {}, sectionList = [playlists]) => {
     route.query = query
     return shallowMount(TopbarSectionList, {
       global: {
@@ -92,7 +103,7 @@ describe('TopbarSectionList', () => {
         // yet Vue still resolves it at the top of the render fn.
         stubs: { RouterLink: true }
       },
-      props: { sectionList: [playlists], section, episodeId: 'all' }
+      props: { sectionList, section, episodeId: 'all' }
     })
   }
 
@@ -118,5 +129,28 @@ describe('TopbarSectionList', () => {
 
   it('lands on all assets from the asset side', () => {
     expect(mountWith('assets').vm.getSectionPath(playlists).query).toBeUndefined()
+  })
+
+  it.each([
+    ['assets', BoxesIcon],
+    ['brief', InfoIcon],
+    ['budget', HandCoinsIcon],
+    ['concepts', ImageIcon],
+    ['production-settings', SettingsIcon],
+    ['schedule', CalendarIcon],
+    ['team', UsersIcon]
+  ])('draws the %s section with its Lucide icon', async (value, icon) => {
+    const wrapper = mountWith(value, {}, [{ value, label: value }])
+    await nextTick()
+
+    expect(wrapper.findComponent(icon).exists()).toBe(true)
+    expect(wrapper.findComponent(KitsuIcon).exists()).toBe(false)
+  })
+
+  it('draws the shots section with its Kitsu icon', async () => {
+    const wrapper = mountWith('shots', {}, [{ value: 'shots', label: 'Shots' }])
+    await nextTick()
+
+    expect(wrapper.findComponent(KitsuIcon).props('name')).toBe('shots')
   })
 })

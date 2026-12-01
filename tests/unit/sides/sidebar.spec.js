@@ -1,7 +1,23 @@
+import {
+  BoxesIcon,
+  CalendarIcon,
+  CheckCircleIcon,
+  CheckSquareIcon,
+  ClipboardCheckIcon,
+  FileClockIcon,
+  FileCodeIcon,
+  MessageSquareIcon,
+  NetworkIcon,
+  SettingsIcon,
+  SlidersVerticalIcon,
+  SquarePlayIcon,
+  UsersIcon
+} from '@lucide/vue'
 import { RouterLinkStub, shallowMount } from '@vue/test-utils'
 import { createStore } from 'vuex'
 
 import Sidebar from '@/components/sides/Sidebar.vue'
+import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
 
 // isManagerHere is the role on the page shown, which a project role sets.
 const mountSidebar = ({ role, isManagerHere = false }) =>
@@ -53,5 +69,39 @@ describe('Sidebar', () => {
   test('does not link an artist', () => {
     const wrapper = mountSidebar({ role: 'user' })
     expect(linksToStudioFeed(wrapper)).toBe(false)
+  })
+
+  test('draws with Lucide the icons Lucide has', () => {
+    const wrapper = mountSidebar({ role: 'admin', isManagerHere: true })
+
+    const lucideIcons = [
+      CalendarIcon,
+      CheckCircleIcon,
+      CheckSquareIcon,
+      ClipboardCheckIcon,
+      FileClockIcon,
+      FileCodeIcon,
+      MessageSquareIcon,
+      NetworkIcon,
+      SettingsIcon,
+      SlidersVerticalIcon,
+      SquarePlayIcon,
+      UsersIcon
+    ]
+    lucideIcons.forEach(icon => {
+      expect(wrapper.findComponent(icon).exists()).toBe(true)
+    })
+    // The asset library and the asset types.
+    expect(wrapper.findAllComponents(BoxesIcon)).toHaveLength(2)
+    expect(
+      wrapper.findAllComponents(KitsuIcon).map(icon => icon.props('name'))
+    ).toEqual([
+      'my-productions',
+      'team-schedule',
+      'newsFeed',
+      'task-types',
+      'task-status',
+      'automations'
+    ])
   })
 })

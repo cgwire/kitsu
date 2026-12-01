@@ -75,6 +75,18 @@
       :stroke-width="1.2"
       v-else-if="icon === 'file-digit'"
     />
+    <boxes-icon class="icon" v-else-if="icon === 'assets'" />
+    <box-icon class="icon" v-else-if="icon === 'box'" />
+    <check-square-icon class="icon" v-else-if="icon === 'check'" />
+    <copy-icon class="icon" v-else-if="icon === 'compare'" />
+    <delete-icon class="icon" v-else-if="icon === 'delete'" />
+    <play-icon class="icon" v-else-if="icon === 'play'" />
+    <repeat-icon class="icon" v-else-if="icon === 'repeat'" />
+    <trash-icon class="icon" v-else-if="icon === 'trash'" />
+    <user-check-icon class="icon" v-else-if="icon === 'user-check'" />
+    <volume-2-icon class="icon" v-else-if="icon === 'soundon'" />
+    <volume-x-icon class="icon" v-else-if="icon === 'soundoff'" />
+    <audio-lines-icon class="icon" v-else-if="icon === 'waveform'" />
     <kitsu-icon
       class="icon"
       :name="icon"
@@ -95,18 +107,24 @@
 
 <script setup>
 import {
+  AudioLinesIcon,
   BellIcon,
+  BoxIcon,
+  BoxesIcon,
   BriefcaseIcon,
   CalendarIcon,
   CalendarPlusIcon,
   ChartColumnIcon,
   ChartLineIcon,
+  CheckSquareIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   ClockIcon,
+  CopyIcon,
   CornerLeftDownIcon,
   CornerRightDownIcon,
+  DeleteIcon,
   DownloadIcon,
   Edit2Icon,
   EditIcon,
@@ -124,7 +142,9 @@ import {
   MinusIcon,
   PaperclipIcon,
   PauseIcon,
+  PlayIcon,
   PlusIcon,
+  RepeatIcon,
   RotateCcwIcon,
   SaveIcon,
   SendIcon,
@@ -132,7 +152,11 @@ import {
   SkipBackIcon,
   SkipForwardIcon,
   SmileIcon,
+  TrashIcon,
   TriangleIcon,
+  UserCheckIcon,
+  Volume2Icon,
+  VolumeXIcon,
   XIcon,
   ZoomInIcon
 } from '@lucide/vue'

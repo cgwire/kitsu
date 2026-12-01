@@ -31,4 +31,24 @@ describe('ButtonSimple', () => {
 
     expect(wrapper.find('svg.lucide-briefcase').exists()).toBe(true)
   })
+
+  it.each([
+    ['assets', 'boxes'],
+    ['box', 'box'],
+    ['check', 'square-check-big'],
+    ['compare', 'copy'],
+    ['delete', 'delete'],
+    ['play', 'play'],
+    ['repeat', 'repeat'],
+    ['soundoff', 'volume-x'],
+    ['soundon', 'volume-2'],
+    ['trash', 'trash'],
+    ['user-check', 'user-check'],
+    ['waveform', 'audio-lines']
+  ])('draws the Lucide %s icon', (icon, lucideName) => {
+    const wrapper = mount(ButtonSimple, { props: { icon } })
+
+    expect(wrapper.find(`svg.lucide-${lucideName}`).exists()).toBe(true)
+    expect(wrapper.find('img').exists()).toBe(false)
+  })
 })
