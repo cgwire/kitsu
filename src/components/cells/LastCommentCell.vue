@@ -17,9 +17,9 @@
       </people-avatar>
 
       <span
-        class="flexrow-item last-comment pointer"
-        v-if="commentText && commentText.length > 0"
-        v-html="renderMarkdown(commentText)"
+        class="flexrow-item last-comment last-comment-text pointer"
+        v-if="commentHtml.length > 0"
+        v-html="commentHtml"
       >
       </span>
       <span
@@ -35,22 +35,24 @@
 <script setup>
 import { computed } from 'vue'
 
-import { renderMarkdown } from '@/lib/render'
+import { renderMarkdown, truncateHtml } from '@/lib/render'
 
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 
+// Props / Emits
+// --------------------------------------------------------------------------
 const props = defineProps({
   task: { type: Object, required: true }
 })
 
 defineEmits(['click'])
 
-const commentText = computed(() => {
-  const text = props.task.last_comment.text
-  const maxLength = 140
-  if (text === undefined) return ''
-  return text.length > maxLength ? text.slice(0, maxLength) + '...' : text
-})
+// Computed
+// --------------------------------------------------------------------------
+// Cut once rendered: a cut in the Markdown would leave a link to half a URL.
+const commentHtml = computed(() =>
+  truncateHtml(renderMarkdown(props.task.last_comment.text), 140)
+)
 </script>
 
 <style lang="scss" scoped>
@@ -60,6 +62,11 @@ const commentText = computed(() => {
 
 .last-comment {
   margin-left: 0.6em;
+}
+
+// TodosList also puts last-comment on the cell, around the avatar image.
+.last-comment-text :deep(img) {
+  max-height: 3em;
 }
 
 .pointer {
