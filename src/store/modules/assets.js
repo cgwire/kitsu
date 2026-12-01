@@ -28,7 +28,6 @@ import {
   insertSortedAsset,
   sortAssetResult,
   sortAssets,
-  sortByName,
   sortByPersonName,
   sortTasks,
   sortValidationColumns
@@ -55,6 +54,7 @@ import {
   updateEntryInIndex
 } from '@/lib/indexing'
 import { applyFilters, getKeyWords, getFilters } from '@/lib/filtering'
+import { addSavedRow, getSavedList } from '@/lib/searchfilters'
 
 import {
   CLEAR_ASSETS,
@@ -1137,10 +1137,13 @@ const mutations = {
 
     state.assetSelectionGrid = buildSelectionGrid()
 
-    state.assetSearchQueries = userFilters.asset?.[production.id] || []
+    state.assetSearchQueries = getSavedList(userFilters, 'asset', production.id)
 
-    state.assetSearchFilterGroups =
-      userFilterGroups?.asset?.[production.id] || []
+    state.assetSearchFilterGroups = getSavedList(
+      userFilterGroups,
+      'asset',
+      production.id
+    )
   },
 
   [LOAD_SHARED_ASSETS_END](state, { assets, productionMap, assetTypeMap }) {
@@ -1423,17 +1426,11 @@ const mutations = {
   },
 
   [SAVE_ASSET_SEARCH_END](state, { searchQuery }) {
-    if (!state.assetSearchQueries.includes(searchQuery)) {
-      state.assetSearchQueries.push(searchQuery)
-      state.assetSearchQueries = sortByName(state.assetSearchQueries)
-    }
+    addSavedRow(state.assetSearchQueries, searchQuery)
   },
 
   [SAVE_ASSET_SEARCH_FILTER_GROUP_END](state, { filterGroup }) {
-    if (!state.assetSearchFilterGroups.includes(filterGroup)) {
-      state.assetSearchFilterGroups.push(filterGroup)
-      state.assetSearchFilterGroups = sortByName(state.assetSearchFilterGroups)
-    }
+    addSavedRow(state.assetSearchFilterGroups, filterGroup)
   },
 
   [REMOVE_ASSET_SEARCH_END](state, { searchQuery }) {

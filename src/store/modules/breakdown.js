@@ -1,8 +1,9 @@
 import breakdownApi from '@/store/api/breakdown'
 import peopleApi from '@/store/api/people'
 
-import { sortAssets, sortByName, sortShots } from '@/lib/sorting'
+import { sortAssets, sortShots } from '@/lib/sorting'
 import { groupEntitiesByParents } from '@/lib/models'
+import { addSavedRow, getSavedList } from '@/lib/searchfilters'
 
 import assetStore from '@/store/modules/assets'
 import shotStore from '@/store/modules/shots'
@@ -585,17 +586,11 @@ const mutations = {
   },
 
   [SAVE_BREAKDOWN_SEARCH_END](state, { searchQuery }) {
-    state.breakdownSearchQueries.push(searchQuery)
-    state.breakdownSearchQueries = sortByName(state.breakdownSearchQueries)
+    addSavedRow(state.breakdownSearchQueries, searchQuery)
   },
 
   [SAVE_BREAKDOWN_SEARCH_FILTER_GROUP_END](state, { filterGroup }) {
-    if (!state.breakdownSearchFilterGroups.includes(filterGroup)) {
-      state.breakdownSearchFilterGroups.push(filterGroup)
-      state.breakdownSearchFilterGroups = sortByName(
-        state.breakdownSearchFilterGroups
-      )
-    }
+    addSavedRow(state.breakdownSearchFilterGroups, filterGroup)
   },
 
   [REMOVE_BREAKDOWN_SEARCH_END](state, { searchQuery }) {
@@ -617,9 +612,16 @@ const mutations = {
   },
 
   [LOAD_ASSETS_END](state, { userFilters, userFilterGroups, production }) {
-    state.breakdownSearchQueries = userFilters.breakdown?.[production.id] || []
-    state.breakdownSearchFilterGroups =
-      userFilterGroups?.breakdown?.[production.id] || []
+    state.breakdownSearchQueries = getSavedList(
+      userFilters,
+      'breakdown',
+      production.id
+    )
+    state.breakdownSearchFilterGroups = getSavedList(
+      userFilterGroups,
+      'breakdown',
+      production.id
+    )
   },
 
   [SET_IS_SHOW_INFOS_BREAKDOWN](state, isShowInfosBreakdown) {

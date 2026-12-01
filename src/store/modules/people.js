@@ -7,9 +7,10 @@ import {
   populateTask,
   setTasksEntityPreview
 } from '@/lib/models'
-import { sortTasks, sortPeople, sortByName } from '@/lib/sorting'
+import { sortTasks, sortPeople } from '@/lib/sorting'
 import { indexSearch, buildTaskIndex, buildPeopleIndex } from '@/lib/indexing'
 import { applyFilters, getFilters, getKeyWords } from '@/lib/filtering'
+import { addSavedRow, getSavedList } from '@/lib/searchfilters'
 import { getDayOffRange, getMonthsBetween, range } from '@/lib/time'
 import auth from '@/lib/auth'
 
@@ -817,7 +818,7 @@ const mutations = {
     state.displayedPeople = cache.people
     cache.peopleIndex = buildPeopleIndex(cache.people)
 
-    state.peopleSearchQueries = userFilters.people?.all || []
+    state.peopleSearchQueries = getSavedList(userFilters, 'people', 'all')
   },
 
   [LOAD_GUESTS_START](state) {
@@ -976,11 +977,11 @@ const mutations = {
     const searchResult = indexSearch(cache.personTasksIndex, keywords)
 
     state.displayedPersonTasks = searchResult || state.personTasks
-    if (userFilters.persontasks && userFilters.persontasks.all) {
-      state.personTaskSearchQueries = userFilters.persontasks.all
-    } else {
-      state.personTaskSearchQueries = []
-    }
+    state.personTaskSearchQueries = getSavedList(
+      userFilters,
+      'persontasks',
+      'all'
+    )
   },
 
   [LOAD_PERSON_DONE_TASKS_END](state, tasks) {
@@ -1019,8 +1020,7 @@ const mutations = {
   },
 
   [SAVE_PERSON_TASKS_SEARCH_END](state, { searchQuery }) {
-    state.personTaskSearchQueries.push(searchQuery)
-    state.personTaskSearchQueries = sortByName(state.personTaskSearchQueries)
+    addSavedRow(state.personTaskSearchQueries, searchQuery)
   },
 
   [REMOVE_PERSON_TASKS_SEARCH_END](state, { searchQuery }) {
@@ -1182,8 +1182,7 @@ const mutations = {
   },
 
   [SAVE_PEOPLE_SEARCH_END](state, { searchQuery }) {
-    state.peopleSearchQueries.push(searchQuery)
-    state.peopleSearchQueries = sortByName(state.peopleSearchQueries)
+    addSavedRow(state.peopleSearchQueries, searchQuery)
   },
 
   [REMOVE_PEOPLE_SEARCH_END](state, { searchQuery }) {
