@@ -667,6 +667,43 @@ describe('lib/sentry', () => {
       expect(context.contexts.api.message).toHaveLength(300)
     })
 
+    // Chrome empties the text of an answer longer than its largest string.
+    test('reports a JSON answer that came with an empty text', async () => {
+      const route = nextRoute()
+      const failure = {
+        isEmptyAnswer: true,
+        body: '',
+        message: 'Empty text in a JSON answer'
+      }
+      await reportApiError(failure, {
+        method: 'POST',
+        path: `${route}/${OTHER_ID}/playlists/temp?sort=true`,
+        duration: 194023
+      })
+      expect(h.captureMessage).toHaveBeenCalledWith(
+        `API empty answer on POST ${route}/:id/playlists/temp`,
+        {
+          level: 'warning',
+          fingerprint: [
+            'api-error',
+            `empty answer POST ${route}/:id/playlists/temp`
+          ],
+          tags: {
+            'api.status': 'empty answer',
+            'api.method': 'POST',
+            'api.route': `${route}/:id/playlists/temp`
+          },
+          contexts: {
+            api: {
+              path: `${route}/${OTHER_ID}/playlists/temp`,
+              message: 'Empty text in a JSON answer',
+              duration_ms: 194023
+            }
+          }
+        }
+      )
+    })
+
     test('reports a request that timed out', async () => {
       const route = nextRoute()
       const failure = {

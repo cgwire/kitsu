@@ -33,7 +33,17 @@ function reportSlowAnswer(method, path, startedAt) {
     .catch(console.error)
 }
 
+// Chrome hands an empty text, and no error, for an answer longer than its
+// largest string (536,870,888 characters): its JSON would read as null.
+const isEmptyJsonAnswer = res =>
+  res?.status !== 204 && /[/+]json$/i.test(res?.type || '') && res.text === ''
+
 function handleResponse(res) {
+  if (isEmptyJsonAnswer(res)) {
+    const err = new Error('Empty text in a JSON answer')
+    err.isEmptyAnswer = true
+    throw err
+  }
   return res?.body
 }
 
@@ -142,10 +152,11 @@ const client = {
       .timeout(timeout)
       .send(data)
       .then(res => {
+        const body = handleResponse(res)
         if (!(data instanceof FormData)) {
           reportSlowAnswer(method, path, startedAt)
         }
-        return handleResponse(res)
+        return body
       })
       .catch(err => handleError(err, method, path, startedAt))
   },

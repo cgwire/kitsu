@@ -159,6 +159,52 @@ describe('store/api/client', () => {
     })
   })
 
+  // Chrome hands an empty text, and no error, for an answer longer than its
+  // largest string: the temporary playlist of a whole episode read as null,
+  // and the modal crashed on it.
+  describe('a JSON answer with an empty text', () => {
+    const emptyAnswer = {
+      status: 200,
+      type: 'application/json',
+      text: '',
+      body: null
+    }
+
+    test('rejects as a request failure', async () => {
+      h.response = emptyAnswer
+      const failure = await client
+        .ppost('/api/data/projects/p1/playlists/temp', { task_ids: [] })
+        .catch(err => err)
+      expect(failure).toBeInstanceOf(Error)
+      expect(failure).toMatchObject({
+        isEmptyAnswer: true,
+        isTimeout: false,
+        body: ''
+      })
+      expect(errors.markRequestFailure).toHaveBeenCalledWith(failure)
+    })
+
+    test('rejects a read and an upload too', async () => {
+      h.response = emptyAnswer
+      await expect(client.pget('/api/data/foo')).rejects.toMatchObject({
+        isEmptyAnswer: true
+      })
+      await expect(
+        client.ppostFile('/api/pictures/p1', {}).promise
+      ).rejects.toMatchObject({ isEmptyAnswer: true })
+    })
+
+    test.each([
+      ['a JSON null', { text: 'null', body: null }, null],
+      ['an answer without content', { status: 204, body: null }, null],
+      ['a text answer', { type: 'text/html', body: null }, null],
+      ['an empty JSON list', { text: '[]', body: [] }, []]
+    ])('leaves %s as it was', async (_, answer, expected) => {
+      h.response = { ...emptyAnswer, ...answer }
+      await expect(client.pdel('/api/data/foo')).resolves.toEqual(expected)
+    })
+  })
+
   // Without an answer, only a file the server got whole may still be
   // processed there.
   test.each([
@@ -496,6 +542,23 @@ describe('store/api/client', () => {
       ])
     })
 
+    test('hears of a JSON answer whose text came empty', async () => {
+      const reporter = vi.fn()
+      setErrorReporter(reporter)
+      h.response = {
+        status: 200,
+        type: 'application/json',
+        text: '',
+        body: null
+      }
+      await client.ppost('/api/data/a', {}).catch(() => {})
+      await settle()
+      expect(reporter).toHaveBeenCalledWith(
+        expect.objectContaining({ isEmptyAnswer: true }),
+        { method: 'POST', path: '/api/data/a', duration: expect.any(Number) }
+      )
+    })
+
     test('never hears of a 401, which sends back to login', async () => {
       const reporter = vi.fn()
       setErrorReporter(reporter)
@@ -577,6 +640,21 @@ describe('store/api/client', () => {
       h.error = { status: 500, response: { status: 500, body: {} } }
       runFor(200000)
       await client.pget('/api/data/a').catch(() => {})
+      await settle()
+      expect(reporter).not.toHaveBeenCalled()
+    })
+
+    test('leaves a JSON answer with an empty text to the error reporter', async () => {
+      const reporter = vi.fn()
+      setSlowReporter(reporter)
+      h.response = {
+        status: 200,
+        type: 'application/json',
+        text: '',
+        body: null
+      }
+      runFor(200000)
+      await client.ppost('/api/data/a', {}).catch(() => {})
       await settle()
       expect(reporter).not.toHaveBeenCalled()
     })
