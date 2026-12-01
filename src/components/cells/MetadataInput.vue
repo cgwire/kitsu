@@ -175,7 +175,7 @@
 </template>
 
 <script setup>
-import { ExternalLinkIcon } from 'lucide-vue-next'
+import { ExternalLinkIcon } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useStore } from 'vuex'
 

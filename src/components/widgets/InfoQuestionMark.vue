@@ -20,7 +20,7 @@
 </template>
 
 <script setup>
-import { HelpCircleIcon } from 'lucide-vue-next'
+import { HelpCircleIcon } from '@lucide/vue'
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 import { getPopupStyle } from '@/lib/popup'

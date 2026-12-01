@@ -970,7 +970,7 @@
  * This modules manages all the options available while playing a playlist.
  * It is made to work with a single playlist.
  */
-import { ArrowUpRightIcon, DownloadIcon, PlayIcon } from 'lucide-vue-next'
+import { ArrowUpRightIcon, DownloadIcon, PlayIcon } from '@lucide/vue'
 import moment from 'moment-timezone'
 import { v4 as uuidv4 } from 'uuid'
 import {

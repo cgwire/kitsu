@@ -22,10 +22,10 @@
 </template>
 
 <script setup>
+import { BellIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
-import { BellIcon } from 'lucide-vue-next'
 
 const route = useRoute()
 const store = useStore()

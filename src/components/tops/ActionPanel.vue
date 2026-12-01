@@ -979,9 +979,9 @@ import {
   LinkIcon,
   MessageSquareQuoteIcon,
   PlayCircleIcon,
-  Trash2Icon,
+  TrashIcon,
   XIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import {
   computed,
   defineAsyncComponent,
@@ -1350,7 +1350,7 @@ const moreActions = computed(() =>
     },
     {
       bar: 'delete-tasks',
-      icon: Trash2Icon,
+      icon: TrashIcon,
       label: t('menu.delete_tasks'),
       isAvailable:
         isCurrentViewEntity.value &&

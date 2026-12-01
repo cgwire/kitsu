@@ -261,7 +261,7 @@ import {
   GlobeIcon,
   LayersIcon,
   Rows4Icon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import { computed, defineAsyncComponent } from 'vue'
 import { useStore } from 'vuex'
 

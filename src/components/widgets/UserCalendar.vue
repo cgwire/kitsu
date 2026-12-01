@@ -156,11 +156,7 @@ import dayGridPlugin from '@fullcalendar/daygrid'
 import listPlugin from '@fullcalendar/list'
 import multiMonthPlugin from '@fullcalendar/multimonth'
 import FullCalendar from '@fullcalendar/vue3'
-import {
-  BriefcaseIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon
-} from 'lucide-vue-next'
+import { BriefcaseIcon, ChevronLeftIcon, ChevronRightIcon } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'

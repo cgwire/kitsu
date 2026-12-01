@@ -152,7 +152,7 @@
 </template>
 
 <script setup>
-import { ImageIcon, ImageUpIcon, SquareDashedKanbanIcon } from 'lucide-vue-next'
+import { ImageIcon, ImageUpIcon, SquareDashedKanbanIcon } from '@lucide/vue'
 import { computed, onBeforeUnmount, reactive, ref, useTemplateRef } from 'vue'
 import { useStore } from 'vuex'
 

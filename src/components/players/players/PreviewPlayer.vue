@@ -480,7 +480,7 @@
 </template>
 
 <script setup>
-import { ArrowUpRightIcon, DownloadIcon, LinkIcon } from 'lucide-vue-next'
+import { ArrowUpRightIcon, DownloadIcon, LinkIcon } from '@lucide/vue'
 import {
   computed,
   defineAsyncComponent,

@@ -128,8 +128,8 @@
 </template>
 
 <script setup>
+import { DownloadIcon } from '@lucide/vue'
 import { ref, computed, watch } from 'vue'
-import { DownloadIcon } from 'lucide-vue-next'
 
 import { useMediaKind } from '@/composables/players/mediaKind'
 

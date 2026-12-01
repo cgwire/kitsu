@@ -259,7 +259,7 @@
 </template>
 
 <script setup>
-import { DownloadIcon } from 'lucide-vue-next'
+import { DownloadIcon } from '@lucide/vue'
 import {
   computed,
   nextTick,

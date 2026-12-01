@@ -95,7 +95,7 @@
 </template>
 
 <script setup>
-import { EyeIcon } from 'lucide-vue-next'
+import { EyeIcon } from '@lucide/vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useStore } from 'vuex'
 

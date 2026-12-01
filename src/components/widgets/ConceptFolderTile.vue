@@ -7,7 +7,7 @@
 </template>
 
 <script setup>
-import { FolderIcon, FolderOpenIcon } from 'lucide-vue-next'
+import { FolderIcon, FolderOpenIcon } from '@lucide/vue'
 
 defineProps({
   count: { type: Number, default: null },

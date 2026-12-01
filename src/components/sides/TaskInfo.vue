@@ -401,7 +401,7 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { CornerRightUpIcon, XIcon } from 'lucide-vue-next'
+import { CornerRightUpIcon, XIcon } from '@lucide/vue'
 import moment from 'moment'
 import {
   computed,

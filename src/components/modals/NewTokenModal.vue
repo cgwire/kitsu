@@ -86,7 +86,7 @@
 </template>
 
 <script setup>
-import { AlertTriangleIcon, EyeIcon, EyeOffIcon } from 'lucide-vue-next'
+import { AlertTriangleIcon, EyeIcon, EyeOffIcon } from '@lucide/vue'
 import { computed, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 

@@ -1587,7 +1587,6 @@ textarea.input:focus {
   min-height: 18px;
   min-width: 18px;
   max-height: 18px;
-  min-width: 18px;
 }
 
 .preview-player .button .icon,
@@ -1595,7 +1594,6 @@ textarea.input:focus {
   min-height: 14px;
   min-width: 14px;
   max-height: 14px;
-  min-width: 14px;
 }
 
 .main-button {

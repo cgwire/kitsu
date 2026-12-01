@@ -38,7 +38,7 @@
 </template>
 
 <script setup>
-import { LayersIcon } from 'lucide-vue-next'
+import { LayersIcon } from '@lucide/vue'
 import { computed, ref } from 'vue'
 
 const props = defineProps({

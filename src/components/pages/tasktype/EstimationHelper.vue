@@ -229,7 +229,7 @@
 
 <script setup>
 // Imports
-import { CornerDownRightIcon } from 'lucide-vue-next'
+import { CornerDownRightIcon } from '@lucide/vue'
 import { firstBy } from 'thenby'
 import { computed, ref } from 'vue'
 import { useStore } from 'vuex'

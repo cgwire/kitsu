@@ -57,7 +57,7 @@
         :disabled="!annotation.hasChanges()"
         @click="annotation.clearLocal"
       >
-        <trash-2-icon :size="14" />
+        <trash-icon :size="14" />
       </button>
       <button
         type="button"
@@ -80,8 +80,8 @@ import {
   PencilIcon,
   RectangleHorizontalIcon,
   SaveIcon,
-  Trash2Icon
-} from 'lucide-vue-next'
+  TrashIcon
+} from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 

@@ -82,7 +82,7 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { ChevronDownIcon, HandCoinsIcon } from 'lucide-vue-next'
+import { ChevronDownIcon, HandCoinsIcon } from '@lucide/vue'
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'

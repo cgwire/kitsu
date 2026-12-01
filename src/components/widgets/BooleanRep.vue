@@ -16,7 +16,7 @@
 </template>
 
 <script setup>
-import { CheckIcon, XIcon } from 'lucide-vue-next'
+import { CheckIcon, XIcon } from '@lucide/vue'
 
 defineProps({
   value: {

@@ -76,7 +76,7 @@
 </template>
 
 <script setup>
-import { HelpCircleIcon } from 'lucide-vue-next'
+import { HelpCircleIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useStore } from 'vuex'
 

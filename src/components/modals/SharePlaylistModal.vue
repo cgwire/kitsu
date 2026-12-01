@@ -213,7 +213,7 @@
 </template>
 
 <script setup>
-import { CopyIcon, ExternalLinkIcon, SendIcon, XIcon } from 'lucide-vue-next'
+import { CopyIcon, ExternalLinkIcon, SendIcon, XIcon } from '@lucide/vue'
 import moment from 'moment-timezone'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'

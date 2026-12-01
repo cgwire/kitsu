@@ -185,7 +185,7 @@
 </template>
 
 <script setup>
-import { FilmIcon, ListIcon, PaperclipIcon, XIcon } from 'lucide-vue-next'
+import { FilmIcon, ListIcon, PaperclipIcon, XIcon } from '@lucide/vue'
 import {
   computed,
   onBeforeUnmount,

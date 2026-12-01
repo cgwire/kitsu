@@ -61,12 +61,11 @@
 </template>
 
 <script setup>
+import { InfoIcon } from '@lucide/vue'
+import { useHead } from '@unhead/vue'
 import { ref, computed, reactive, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useHead } from '@unhead/vue'
 import { useStore } from 'vuex'
-
-import { InfoIcon } from 'lucide-vue-next'
 
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'

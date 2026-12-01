@@ -52,7 +52,7 @@
 </template>
 
 <script setup>
-import { NewspaperIcon } from 'lucide-vue-next'
+import { NewspaperIcon } from '@lucide/vue'
 import {
   computed,
   getCurrentInstance,

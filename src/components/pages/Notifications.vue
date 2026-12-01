@@ -396,7 +396,6 @@
 </template>
 
 <script setup>
-import { useHead } from '@unhead/vue'
 import {
   AtSignIcon,
   BellOffIcon,
@@ -407,7 +406,8 @@ import {
   MessageSquareIcon,
   MonitorPlayIcon,
   UserIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
+import { useHead } from '@unhead/vue'
 import moment from 'moment-timezone'
 import {
   computed,

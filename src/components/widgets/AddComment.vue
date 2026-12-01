@@ -442,6 +442,7 @@
 </template>
 
 <script setup>
+import { EyeIcon, EyeOffIcon } from '@lucide/vue'
 import {
   computed,
   inject,
@@ -453,10 +454,9 @@ import {
   ref,
   watch
 } from 'vue'
+import AtTa from 'vue-at/dist/vue-at-textarea'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
-import AtTa from 'vue-at/dist/vue-at-textarea'
-import { EyeIcon, EyeOffIcon } from 'lucide-vue-next'
 
 import drafts from '@/lib/drafts'
 import { remove } from '@/lib/models'

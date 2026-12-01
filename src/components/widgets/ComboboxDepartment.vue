@@ -65,10 +65,10 @@
 </template>
 
 <script setup>
+import { ChevronDownIcon } from '@lucide/vue'
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
-import { ChevronDownIcon } from 'lucide-vue-next'
 
 import { useComboboxKeyboard } from '@/composables/comboboxKeyboard'
 

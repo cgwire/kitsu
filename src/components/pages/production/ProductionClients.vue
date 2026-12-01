@@ -176,7 +176,7 @@
 </template>
 
 <script setup>
-import { CopyIcon } from 'lucide-vue-next'
+import { CopyIcon } from '@lucide/vue'
 import moment from 'moment-timezone'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useStore } from 'vuex'

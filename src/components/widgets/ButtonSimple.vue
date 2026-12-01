@@ -42,15 +42,10 @@
     <chevron-right-icon class="icon" v-else-if="icon === 'right'" />
     <x-icon class="icon" v-else-if="icon === 'remove'" />
     <edit2-icon class="icon" v-else-if="icon === 'pencil'" />
-    <layers-icon class="icon" v-else-if="icon === 'layers'" />
     <list-icon class="icon" v-else-if="icon === 'list'" />
     <triangle-icon class="icon" v-else-if="icon === 'triangle'" />
-    <music-icon class="icon" v-else-if="icon === 'music'" />
     <eraser-icon class="icon" v-else-if="icon === 'eraser'" />
-    <key-icon class="icon" v-else-if="icon === 'key'" />
     <zoom-in-icon class="icon" v-else-if="icon === 'loupe'" />
-    <globe-icon class="icon" v-else-if="icon === 'globe'" />
-    <codepen-icon class="icon" v-else-if="icon === 'codepen'" />
     <link-icon class="icon" v-else-if="icon === 'link'" />
     <clock-icon class="icon" v-else-if="icon === 'clock'" />
     <rotate-ccw-icon class="icon" v-else-if="icon === 'refresh'" />
@@ -110,7 +105,6 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ClockIcon,
-  CodepenIcon,
   CornerLeftDownIcon,
   CornerRightDownIcon,
   DownloadIcon,
@@ -121,17 +115,13 @@ import {
   FileDownIcon,
   FilmIcon,
   FunnelIcon,
-  GlobeIcon,
   GridIcon,
   ImageIcon,
-  KeyIcon,
-  LayersIcon,
   LinkIcon,
   ListIcon,
   MaximizeIcon,
   MessageSquareIcon,
   MinusIcon,
-  MusicIcon,
   PaperclipIcon,
   PauseIcon,
   PlusIcon,
@@ -145,7 +135,7 @@ import {
   TriangleIcon,
   XIcon,
   ZoomInIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 
 import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
 

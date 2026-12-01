@@ -97,7 +97,7 @@
  * given prevision for a given task type for current entity.
  * It fires events about drag'n'drop reordering too.
  */
-import { XIcon } from 'lucide-vue-next'
+import { XIcon } from '@lucide/vue'
 import { firstBy } from 'thenby'
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useStore } from 'vuex'

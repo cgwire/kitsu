@@ -523,6 +523,7 @@
   </div>
 </template>
 <script setup>
+import { PlusIcon, XIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import moment from 'moment-timezone'
 import { firstBy } from 'thenby'
@@ -555,8 +556,6 @@ import sequenceStore from '@/store/modules/sequences'
 import shotStore from '@/store/modules/shots'
 
 /* eslint-disable no-unused-vars */
-import { PlusIcon, XIcon } from 'lucide-vue-next'
-
 import BuildFilterModal from '@/components/modals/BuildFilterModal.vue'
 import EditPlaylistModal from '@/components/modals/EditPlaylistModal.vue'
 import PlaylistPlayer from '@/components/players/players/PlaylistPlayer.vue'

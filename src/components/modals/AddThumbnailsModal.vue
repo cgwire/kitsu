@@ -89,7 +89,7 @@
 </template>
 
 <script setup>
-import { CheckIcon } from 'lucide-vue-next'
+import { CheckIcon } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 

@@ -56,7 +56,7 @@
 </template>
 
 <script setup>
-import { ClockIcon } from 'lucide-vue-next'
+import { ClockIcon } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 

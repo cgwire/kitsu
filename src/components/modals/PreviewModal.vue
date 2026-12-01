@@ -72,7 +72,7 @@ import {
   ChevronRightIcon,
   DownloadIcon,
   XIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, toRef } from 'vue'
 
 import { useModal } from '@/composables/modal'

@@ -50,7 +50,7 @@
 </template>
 
 <script setup>
-import { Box, LayoutGrid, ListVideo, Pencil, Play } from 'lucide-vue-next'
+import { Box, LayoutGrid, ListVideo, Pencil, Play } from '@lucide/vue'
 import { computed, markRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
 

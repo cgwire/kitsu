@@ -95,7 +95,7 @@
             @click.stop="confirmRemoveGroup(group)"
             v-if="!group.queries.length && canChange(group)"
           >
-            <trash2-icon :size="8" />
+            <trash-icon :size="8" />
           </button>
         </div>
         <div class="group-list" v-if="toggleGroupId === group.id">
@@ -142,7 +142,7 @@
                 @click.stop="confirmRemoveSearch(searchQuery)"
                 v-if="canChange(searchQuery)"
               >
-                <trash2-icon :size="8" />
+                <trash-icon :size="8" />
               </button>
             </div>
           </template>
@@ -189,7 +189,7 @@
         @click.stop="confirmRemoveSearch(searchQuery)"
         v-if="canChange(searchQuery)"
       >
-        <trash2-icon :size="8" />
+        <trash-icon :size="8" />
       </button>
     </span>
 
@@ -250,8 +250,8 @@ import {
   FolderPlusIcon,
   FunnelPlusIcon,
   PencilIcon,
-  Trash2Icon
-} from 'lucide-vue-next'
+  TrashIcon
+} from '@lucide/vue'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'

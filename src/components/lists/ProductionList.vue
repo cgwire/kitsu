@@ -274,8 +274,8 @@
 </template>
 
 <script setup>
+import { ChevronDownIcon, ChevronRightIcon } from '@lucide/vue'
 import { format, isValid, parse } from 'date-fns'
-import { ChevronDownIcon, ChevronRightIcon } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'

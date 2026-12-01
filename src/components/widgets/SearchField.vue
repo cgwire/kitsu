@@ -49,9 +49,9 @@
 </template>
 
 <script setup>
+import { SaveIcon, SearchIcon } from '@lucide/vue'
 import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { SaveIcon, SearchIcon } from 'lucide-vue-next'
 
 import func from '@/lib/func'
 

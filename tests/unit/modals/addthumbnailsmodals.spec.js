@@ -1,5 +1,5 @@
+import { CheckIcon } from '@lucide/vue'
 import { shallowMount } from '@vue/test-utils'
-import { CheckIcon } from 'lucide-vue-next'
 import { h, nextTick, ref } from 'vue'
 import { createStore } from 'vuex'
 

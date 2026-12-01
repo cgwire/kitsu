@@ -145,7 +145,7 @@
 </template>
 
 <script setup>
-import { MicIcon, VideoIcon } from 'lucide-vue-next'
+import { MicIcon, VideoIcon } from '@lucide/vue'
 import { onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
 
 import { useModal } from '@/composables/modal'

@@ -31,7 +31,7 @@
 </template>
 
 <script setup>
-import { GripVerticalIcon } from 'lucide-vue-next'
+import { GripVerticalIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useStore } from 'vuex'
 

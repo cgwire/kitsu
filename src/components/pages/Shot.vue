@@ -404,14 +404,14 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { useHead } from '@unhead/vue'
 import {
   BoxIcon,
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   CornerLeftUpIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
+import { useHead } from '@unhead/vue'
 import {
   computed,
   defineAsyncComponent,

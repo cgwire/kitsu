@@ -100,8 +100,8 @@
  * days. News entries are fetched by page of 50, or 6 in previews mode; older
  * entries load via infinite scrolling.
  */
+import { AlertTriangleIcon, NewspaperIcon, XIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
-import { AlertTriangleIcon, NewspaperIcon, XIcon } from 'lucide-vue-next'
 import {
   computed,
   getCurrentInstance,

@@ -155,12 +155,12 @@ export default defineConfig({
           enabled: true,
           // Heavy graphs re-walked per spec file. Keep vi.mock() targets out.
           include: [
+            '@lucide/vue',
             '@sentry/vue',
             '@vuepic/vue-datepicker',
             'color',
             'date-fns',
             'date-fns/locale',
-            'lucide-vue-next',
             'vue3-emoji-picker'
           ]
         }

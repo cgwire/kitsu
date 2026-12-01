@@ -80,8 +80,8 @@
 </template>
 
 <script setup>
+import { CheckSquareIcon, ClockIcon, SquareIcon } from '@lucide/vue'
 import { computed, nextTick } from 'vue'
-import { CheckSquareIcon, ClockIcon, SquareIcon } from 'lucide-vue-next'
 
 import { formatFrame } from '@/lib/video'
 

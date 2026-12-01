@@ -149,7 +149,7 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { AlertTriangleIcon } from 'lucide-vue-next'
+import { AlertTriangleIcon } from '@lucide/vue'
 import { onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
 
 import { useModal } from '@/composables/modal'

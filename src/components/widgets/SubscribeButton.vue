@@ -6,9 +6,9 @@
 </template>
 
 <script setup>
+import { EyeIcon, EyeOffIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { EyeIcon, EyeOffIcon } from 'lucide-vue-next'
 
 const { t } = useI18n()
 

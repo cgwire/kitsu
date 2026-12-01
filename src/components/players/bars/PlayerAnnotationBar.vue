@@ -279,7 +279,7 @@
 </template>
 
 <script setup>
-import { GlobeIcon } from 'lucide-vue-next'
+import { GlobeIcon } from '@lucide/vue'
 import { ref } from 'vue'
 
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'

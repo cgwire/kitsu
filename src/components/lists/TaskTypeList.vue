@@ -103,9 +103,9 @@
 </template>
 
 <script setup>
-import { GripVerticalIcon } from 'lucide-vue-next'
-import draggable from 'vuedraggable'
+import { GripVerticalIcon } from '@lucide/vue'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import draggable from 'vuedraggable'
 import { useStore } from 'vuex'
 
 import { useDraggableRebuild } from '@/composables/draggableRebuild'

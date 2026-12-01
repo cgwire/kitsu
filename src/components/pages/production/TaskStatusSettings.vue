@@ -102,7 +102,7 @@
 </template>
 
 <script setup>
-import { GripVerticalIcon } from 'lucide-vue-next'
+import { GripVerticalIcon } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import draggable from 'vuedraggable'
 
