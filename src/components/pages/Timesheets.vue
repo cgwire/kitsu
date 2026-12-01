@@ -619,6 +619,27 @@ useHead({ title: computed(() => `${t('timesheets.title')} - Kitsu`) })
     margin-right: 10px;
   }
 
+  // Folded, the row holds on one line: a narrower phone or a longer
+  // language takes the pixels the toggle lacks from the fields.
+  .collapsed .filters {
+    flex-wrap: nowrap;
+
+    > :not(.filters-buttons) {
+      min-width: 0;
+    }
+
+    :deep(.label) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    :deep(.select),
+    :deep(select) {
+      max-width: 100%;
+    }
+  }
+
   .collapsed .collapsible {
     display: none;
   }
