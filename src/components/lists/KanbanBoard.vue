@@ -1,6 +1,9 @@
 <template>
   <div class="board" ref="board">
-    <div class="board-empty" v-if="!visibleColumns.length && !isLoading">
+    <div
+      class="board-empty"
+      v-if="!visibleColumns.length && !isLoading && !isError"
+    >
       <square-dashed-kanban-icon :size="40" />
       <p>{{ $t('board.empty') }}</p>
     </div>

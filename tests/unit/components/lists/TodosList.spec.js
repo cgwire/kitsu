@@ -218,6 +218,12 @@ describe('lists/TodosList', () => {
     wrapper.unmount()
   })
 
+  test('shows no empty message next to a load error', () => {
+    const wrapper = mountList({ isError: true, isLoading: false, tasks: [] })
+    expect(wrapper.find('.empty-list').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   test('lets the user resize the entity column once the tasks load', async () => {
     const wrapper = await mountLoadedList()
 

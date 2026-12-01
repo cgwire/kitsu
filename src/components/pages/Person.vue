@@ -144,7 +144,7 @@
           <div class="todos-panel board-panel" v-else-if="isActiveTab('board')">
             <kanban-board
               :is-loading="isTasksLoading"
-              :is-error="isTasksLoadingError"
+              :is-error="isAllTasksLoadingError"
               :production="selectedProduction"
               :statuses="boardStatuses"
               :tasks="sortedAllTasks"
@@ -154,6 +154,7 @@
 
           <div class="calendar-panel" v-else-if="isActiveTab('calendar')">
             <user-calendar
+              :is-error="isAllTasksLoadingError"
               :is-loading="isTasksLoading"
               :days-off="daysOff"
               :tasks="sortedAllTasks"
@@ -196,7 +197,7 @@
             :tasks="loggablePersonTasks"
             :done-tasks="loggableDoneTasks"
             :is-loading="isTasksLoading || isTimeSpentsLoading"
-            :is-error="isTasksLoadingError || isTimeSpentsLoadingError"
+            :is-error="isAllTasksLoadingError || isTimeSpentsLoadingError"
             :days-off="daysOff"
             v-model:day-off-error="dayOffError"
             :time-spent-map="personTimeSpentMap"
@@ -215,14 +216,19 @@
           >
             <error-text
               class="has-text-centered"
+              :text="$t('main.loading_error')"
+              v-if="isAllTasksLoadingError"
+            />
+            <error-text
+              class="has-text-centered"
               :text="scheduleSaveErrorText"
               v-if="scheduleSaveErrorText"
             />
             <schedule
               ref="schedule-widget"
               :days-off="daysOff"
-              :start-date="tasksStartDate.clone().add(-3, 'months')"
-              :end-date="tasksEndDate.clone().add(3, 'months')"
+              :start-date="scheduleRange.start.clone()"
+              :end-date="scheduleRange.end.clone()"
               :hierarchy="scheduleItems"
               :zoom-level="zoomLevel"
               :is-loading="isTasksLoading"
@@ -235,7 +241,7 @@
             <div v-else-if="isTasksLoading">
               <spinner />
             </div>
-            <div class="has-text-centered" v-else>
+            <div class="has-text-centered" v-else-if="!isAllTasksLoadingError">
               {{ $t('main.empty_schedule') }}
             </div>
           </div>
@@ -366,6 +372,12 @@ const productionId = ref(undefined)
 const selectedDate = ref(moment().format('YYYY-MM-DD'))
 const zoomLevel = ref(1)
 
+// The end of a load left since, for another person, an earlier load of the
+// same one, or a page left, says nothing of the person shown.
+let personLoad = 0
+let isPageLeft = false
+const shownLoad = ref(0)
+
 const searchFieldRef = useTemplateRef('person-tasks-search-field')
 const searchQueryListRef = useTemplateRef('person-search-query-list')
 const taskListRef = useTemplateRef('task-list')
@@ -480,6 +492,10 @@ const sortedAllTasks = computed(() =>
   )
 )
 
+const isAllTasksLoadingError = computed(
+  () => isTasksLoadingError.value || isDoneTasksLoadingError.value
+)
+
 const loggablePersonTasks = computed(() => sortedTasks.value.filter(isLoggable))
 
 const loggableDoneTasks = computed(() =>
@@ -495,6 +511,37 @@ const tasksEndDate = computed(() =>
     ? getLastEndDate(scheduleTasks.value)
     : moment().add(15, 'days')
 )
+
+// The schedule shows three months around the tasks. Until the tasks load
+// again or the filters or the search change, that range only grows. Days
+// added at the end leave the bars in place, so the end follows the tasks; a
+// new start shifts the timeline under them, and a dropped bar would seem to
+// go back, so the start waits for a task to leave the range.
+const scheduleRange = computed(previous => {
+  const key = [
+    shownLoad.value,
+    productionId.value,
+    taskTypeId.value,
+    currentFilter.value,
+    store.getters.personTasksSearchText
+  ].join('/')
+  const isEmpty = scheduleTasks.value.length === 0
+  const range = {
+    key,
+    isEmpty,
+    start: tasksStartDate.value.clone().add(-3, 'months'),
+    end: tasksEndDate.value.clone().add(3, 'months')
+  }
+  if (isEmpty || previous?.key !== key || previous.isEmpty) return range
+  const isStartIn = tasksStartDate.value.isSameOrAfter(previous.start)
+  const isEndKept = range.end.isSameOrBefore(previous.end)
+  if (isStartIn && isEndKept) return previous
+  return {
+    ...range,
+    start: isStartIn ? previous.start : range.start,
+    end: isEndKept ? previous.end : range.end
+  }
+})
 
 // read raw: a drag changes the dates of the rows, and the range would
 // slide the timeline under the mouse
@@ -677,7 +724,9 @@ const onPhoneChange = event => {
   updateActiveTab()
 }
 
-// the stored filters are shared by every person page
+// The stored filters are shared by every person page. When the done tasks
+// fail, the to-do tasks alone decide: a type kept for the done tasks would
+// empty the to-do list.
 const dropUnknownTaskType = () => {
   const areTasksLoaded =
     person.value &&
@@ -803,26 +852,48 @@ const redrawBar = bar => {
   scheduleWidgetRef.value?.refreshManDays(bar.parentElement)
 }
 
+// A failed request is logged; a bug stays unhandled for Sentry, without
+// stopping the load of the page.
+const reportLoadFailure = error =>
+  Promise.reject(error).catch(logRequestFailure)
+
+// Ends on false for a load left since.
 const loadPerson = async personId => {
+  const load = ++personLoad
+  const isLoadLeft = () => isPageLeft || load !== personLoad
+  shownLoad.value = load
   person.value = personMap.value.get(personId)
 
   if (!person.value) {
     router.push({ name: 'not-found' })
-    return
+    return false
   }
 
-  if (person.value.is_bot || !isCurrentUserAllowed.value) return
+  if (person.value.is_bot || !isCurrentUserAllowed.value) return true
 
   isTasksLoading.value = true
   isDoneTasksLoading.value = true
   isTasksLoadingError.value = false
+  isDoneTasksLoadingError.value = false
 
+  const date = selectedDate.value
+  const key = `${personId}/${date}`
+  if (failedTimeSpentKey.value === key) {
+    failedTimeSpentKey.value = null
+  }
   try {
-    await store.dispatch('loadPersonTasks', {
-      personId: person.value.id,
-      date: selectedDate.value,
+    const { timeSpentsError } = await store.dispatch('loadPersonTasks', {
+      personId,
+      date,
       withTimeSpents: canSeeTimelog.value
     })
+    if (timeSpentsError) {
+      reportLoadFailure(timeSpentsError)
+    }
+    if (isLoadLeft()) return false
+    if (timeSpentsError && shownTimeSpentKey.value === key) {
+      failedTimeSpentKey.value = key
+    }
     setTimeout(() => {
       nextTick(() => {
         taskListRef.value?.setScrollPosition(
@@ -833,19 +904,33 @@ const loadPerson = async personId => {
     }, 0)
 
     isTasksLoading.value = false
-    try {
-      await store.dispatch('loadPersonDoneTasks', person.value.id)
-      isDoneTasksLoading.value = false
-    } catch (error) {
+  } catch (error) {
+    const isLeft = isLoadLeft()
+    if (!isLeft) {
+      isTasksLoading.value = false
+      isTasksLoadingError.value = true
+    }
+    reportLoadFailure(error)
+    if (isLeft) return false
+  }
+
+  // The done tasks have their own list: they load when the tasks fail too.
+  try {
+    await store.dispatch('loadPersonDoneTasks', personId)
+    if (isLoadLeft()) return false
+    isDoneTasksLoading.value = false
+  } catch (error) {
+    const isLeft = isLoadLeft()
+    if (!isLeft) {
       isDoneTasksLoadingError.value = true
       isDoneTasksLoading.value = false
     }
-  } catch (error) {
-    isTasksLoading.value = false
-    isTasksLoadingError.value = true
+    reportLoadFailure(error)
+    if (isLeft) return false
   }
 
   loadDaysOff()
+  return true
 }
 
 const loadDaysOff = async () => {
@@ -1042,9 +1127,12 @@ const onUnsetDayOff = async dayOff => {
   await loadDaysOff()
 }
 
+// Listened to from the mount, before the page knows its person.
 const onAssignation = eventData => {
-  if (person.value.id === eventData.person_id) {
-    loadPerson(person.value.id)
+  if (person.value?.id === eventData.person_id) {
+    loadPerson(person.value.id).then(isShown => {
+      if (isShown) dropUnknownTaskType()
+    })
   }
 }
 
@@ -1055,7 +1143,9 @@ watch(
   personId => {
     updateActiveTab()
     if (person.value && person.value.id !== personId) {
-      loadPerson(personId).then(dropUnknownTaskType)
+      loadPerson(personId).then(isShown => {
+        if (isShown) dropUnknownTaskType()
+      })
     }
   }
 )
@@ -1101,7 +1191,8 @@ onMounted(async () => {
 
   // a later navigation built on the old query would drop the restored tab
   await updateActiveTab()
-  await loadPerson(route.params.person_id)
+  const isShown = await loadPerson(route.params.person_id)
+  if (isPageLeft) return
   // the stored production only applies when the person works on it
   if (
     !productionId.value &&
@@ -1111,7 +1202,11 @@ onMounted(async () => {
   ) {
     productionId.value = storedFilters.productionId
   }
-  dropUnknownTaskType()
+  // A later load that answered first checked the task type before the
+  // stored production came back: check it again.
+  if (isShown || !(isTasksLoading.value || isDoneTasksLoading.value)) {
+    dropUnknownTaskType()
+  }
   setSearchFromUrl()
   onSearchChange()
 
@@ -1121,6 +1216,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  isPageLeft = true
   phoneQuery?.removeEventListener?.('change', onPhoneChange)
   socket.off('task:assign', onAssignation)
   socket.off('task:unassign', onAssignation)
