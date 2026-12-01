@@ -272,6 +272,7 @@ import {
 import { useStore } from 'vuex'
 
 import darkTimesliderUrl from '@/assets/background/video-timeslider-dark.png'
+import { useFullScreen } from '@/composables/fullScreen'
 import { usePanzoomSync } from '@/composables/panzoom'
 import { usePhoneLayout } from '@/composables/phoneLayout'
 import { useMediaKind } from '@/composables/players/mediaKind'
@@ -343,7 +344,6 @@ const currentPreviewIndex = ref(0)
 const isAnnotating = ref(false)
 const isCommentsHidden = ref(false)
 const isEntitiesHidden = ref(isPhoneLandscape.value)
-const isFullScreen = ref(false)
 const isPhoneFullScreen = ref(false)
 const isPhoneFullScreenBarsShown = ref(false)
 const maxDuration = ref(0)
@@ -859,8 +859,8 @@ const loadFirstEntity = () => {
 // Functions: fullscreen / sound
 // --------------------------------------------------------------------------
 
-const isDocumentFullScreen = () =>
-  Boolean(document.fullscreenElement || document.webkitIsFullScreen)
+const { fullScreen: isFullScreen, toggle: toggleBrowserFullScreen } =
+  useFullScreen({ container })
 
 // iPhones cannot put an element full screen: phones fill the page with the
 // media instead, and get their panels back on the way out.
@@ -928,21 +928,12 @@ const onMediaPointerCancel = event => {
   releaseMediaPointer(event)
 }
 
-const toggleFullScreen = async () => {
+const toggleFullScreen = () => {
   if (isPhone.value) {
     togglePhoneFullScreen()
     return
   }
-  if (isDocumentFullScreen()) {
-    await (document.exitFullscreen?.() || document.webkitCancelFullScreen?.())
-  } else if (container.value) {
-    await (container.value.requestFullscreen?.() ||
-      container.value.webkitRequestFullScreen?.())
-  }
-}
-
-const onFullScreenChange = () => {
-  isFullScreen.value = isDocumentFullScreen()
+  toggleBrowserFullScreen()
 }
 
 // Functions: player events
@@ -1282,8 +1273,6 @@ onMounted(() => {
   window.addEventListener('keydown', onKeyDown, false)
   window.addEventListener('pointerup', onMediaPointerUp, true)
   window.addEventListener('pointercancel', onMediaPointerCancel, true)
-  document.addEventListener('fullscreenchange', onFullScreenChange)
-  document.addEventListener('webkitfullscreenchange', onFullScreenChange)
   updatePictureHeight()
   if (window.ResizeObserver && videoContainer.value) {
     pictureResizeObserver = new ResizeObserver(updatePictureHeight)
@@ -1295,8 +1284,6 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown)
   window.removeEventListener('pointerup', onMediaPointerUp, true)
   window.removeEventListener('pointercancel', onMediaPointerCancel, true)
-  document.removeEventListener('fullscreenchange', onFullScreenChange)
-  document.removeEventListener('webkitfullscreenchange', onFullScreenChange)
   pictureResizeObserver?.disconnect()
   clearTimeout(playerResizeTimeout)
   stopPicturePlayback()

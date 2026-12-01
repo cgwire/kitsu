@@ -1,4 +1,4 @@
-import { shallowMount } from '@vue/test-utils'
+import { flushPromises, shallowMount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { createStore } from 'vuex'
 
@@ -6,6 +6,8 @@ import SharedPlaylistButtonBar from '@/components/players/bars/SharedPlaylistBut
 import SharedPlaylistHeader from '@/components/players/headers/SharedPlaylistHeader.vue'
 import SharedPlaylistPlayer from '@/components/players/players/SharedPlaylistPlayer.vue'
 import SharedCommentsPanel from '@/components/players/sides/SharedCommentsPanel.vue'
+
+import { resetFullScreen, setFullScreenElement } from '../fixtures/full-screen'
 
 const entity = {
   id: 'entity-1',
@@ -45,6 +47,7 @@ const picture = {
 
 const mountPlayer = ({
   attached = false,
+  config = {},
   entities = [entity],
   getCurrentFrame = () => 0,
   isMovieBroken = false,
@@ -74,6 +77,7 @@ const mountPlayer = ({
       ...props
     },
     global: {
+      config,
       plugins: [store],
       stubs: {
         // The player drives these through refs; the default stubs have none
@@ -1201,6 +1205,61 @@ describe('players/SharedPlaylistPlayer', () => {
         expect(heard).toEqual([1])
         wrapper.unmount()
       })
+    })
+  })
+
+  describe('full screen', () => {
+    const bar = wrapper => wrapper.findComponent(SharedPlaylistButtonBar)
+    const toggleFullScreen = async wrapper => {
+      bar(wrapper).vm.$emit('toggle-full-screen')
+      await flushPromises()
+    }
+    const changeFullScreen = async (wrapper, element) => {
+      setFullScreenElement(element)
+      wrapper.element.dispatchEvent(
+        new Event('fullscreenchange', { bubbles: true })
+      )
+      await nextTick()
+    }
+
+    afterEach(() => {
+      resetFullScreen()
+      delete document.exitFullscreen
+    })
+
+    it('puts the player full screen, and leaves it on the next click', async () => {
+      const wrapper = mountPlayer({ attached: true })
+      const requestFullscreen = vi.fn(() => Promise.resolve())
+      wrapper.element.requestFullscreen = requestFullscreen
+      document.exitFullscreen = vi.fn(() => Promise.resolve())
+      await toggleFullScreen(wrapper)
+      expect(requestFullscreen).toHaveBeenCalledTimes(1)
+      await changeFullScreen(wrapper, wrapper.element)
+      expect(bar(wrapper).props('isFullScreen')).toBe(true)
+      await toggleFullScreen(wrapper)
+      expect(document.exitFullscreen).toHaveBeenCalledTimes(1)
+      expect(requestFullscreen).toHaveBeenCalledTimes(1)
+      await changeFullScreen(wrapper, null)
+      expect(bar(wrapper).props('isFullScreen')).toBe(false)
+      wrapper.unmount()
+    })
+
+    // The browser refuses without a user gesture, in an iframe without
+    // allowfullscreen, or by policy: the button then does nothing.
+    it('takes a refusal of the browser as no error', async () => {
+      const errorHandler = vi.fn()
+      const wrapper = mountPlayer({ config: { errorHandler } })
+      // A spy would handle the rejection it returns: a plain function leaves
+      // it to the player.
+      const requestFullscreen = vi.fn()
+      wrapper.element.requestFullscreen = () => {
+        requestFullscreen()
+        return Promise.reject(new TypeError('Fullscreen request denied'))
+      }
+      await toggleFullScreen(wrapper)
+      expect(requestFullscreen).toHaveBeenCalledTimes(1)
+      expect(errorHandler).not.toHaveBeenCalled()
+      wrapper.unmount()
     })
   })
 

@@ -279,6 +279,7 @@
       "edited_by": "Edytował(a): {name}",
       "action_error": "Nie udało się zapisać. Spróbuj ponownie.",
       "edit_error": "Wystąpił błąd podczas edycji komentarza. Skontaktuj się z naszym zespołem wsparcia.",
+      "edit_deleted_error": "W międzyczasie ten komentarz został usunięty lub przeniesiony do innego zadania.",
       "error": "Wystąpił błąd podczas dodawania komentarza",
       "max_retakes_error": "Nie możesz już dodawać poprawek do tego zadania.",
       "revision_taken_error": "Wersja {revision} już istnieje. Wybierz inny numer.",

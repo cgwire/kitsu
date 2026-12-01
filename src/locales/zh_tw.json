@@ -126,6 +126,7 @@
       "edit_title": "編輯評論",
       "action_error": "無法儲存。請再試一次。",
       "edit_error": "編輯評論時發生錯誤。請聯絡我們的支援團隊。",
+      "edit_deleted_error": "此評論已在這段期間被刪除或移至另一個任務。",
       "error": "發表評論時發生錯誤",
       "pin": "釘選",
       "pinned": "已釘選",

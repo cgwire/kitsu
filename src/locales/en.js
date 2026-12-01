@@ -289,6 +289,7 @@ export default {
     edited_by: 'Edited by {name}',
     action_error: 'Could not save. Please try again.',
     edit_error: 'An error occurred while editing the comment. Please contact our support team.',
+    edit_deleted_error: 'This comment was deleted or moved to another task in the meantime.',
     error: 'An error occurred while posting comment',
     max_retakes_error: 'You cannot add retakes anymore on this task.',
     revision_taken_error:

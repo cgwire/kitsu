@@ -297,7 +297,7 @@ describe('lib/sentry', () => {
     let beforeSend
 
     beforeEach(() => {
-      vi.stubGlobal('location', { origin: ORIGIN })
+      vi.stubGlobal('location', { origin: ORIGIN, host: 'kitsu.example.com' })
       sentry.init({}, {}, { dsn: 'https://key@sentry.example.com/1' })
       beforeSend = h.init.mock.calls[0][0].beforeSend
     })
@@ -329,6 +329,48 @@ describe('lib/sentry', () => {
     test('keeps an error without a stack', () => {
       const event = { exception: { values: [{ type: 'Error', value: 'x' }] } }
       expect(beforeSend(event, {})).toBe(event)
+    })
+
+    describe('failed fetch', () => {
+      const fetchFailure = value => ({
+        exception: { values: [{ type: 'TypeError', value }] }
+      })
+
+      test.each([
+        'NetworkError when attempting to fetch resource.',
+        'Failed to fetch',
+        'Load failed'
+      ])('drops "%s" from another host', message => {
+        const event = fetchFailure(`${message} (client.crisp.chat)`)
+        expect(beforeSend(event, {})).toBeNull()
+      })
+
+      test('keeps a failure from the Kitsu host', () => {
+        const event = fetchFailure(
+          'NetworkError when attempting to fetch resource. (kitsu.example.com)'
+        )
+        expect(beforeSend(event, {})).toBe(event)
+      })
+
+      // Kitsu fetches relative paths, which the SDK leaves unnamed.
+      test('keeps a failure without a host', () => {
+        const event = fetchFailure(
+          'NetworkError when attempting to fetch resource.'
+        )
+        expect(beforeSend(event, {})).toBe(event)
+      })
+
+      test('keeps a failure from another host with a Kitsu frame', () => {
+        const event = errorEvent(`${ORIGIN}/assets/index-B1x2.js`)
+        event.exception.values[0].value = 'Failed to fetch (client.crisp.chat)'
+        expect(beforeSend(event, {})).toBe(event)
+      })
+
+      test('keeps a failure from another host linked to another error', () => {
+        const event = fetchFailure('Failed to fetch (client.crisp.chat)')
+        event.exception.values.push({ type: 'Error', value: 'x' })
+        expect(beforeSend(event, {})).toBe(event)
+      })
     })
   })
 

@@ -126,6 +126,7 @@
       "edit_title": "Kommentar bearbeiten",
       "action_error": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.",
       "edit_error": "Beim Bearbeiten des Kommentars ist ein Fehler aufgetreten. Bitte kontaktieren Sie unser Support-Team.",
+      "edit_deleted_error": "Der Kommentar wurde inzwischen gelöscht oder auf eine andere Aufgabe verschoben.",
       "error": "Beim Posten von Kommentaren ist ein Fehler aufgetreten.",
       "pin": "Anheften",
       "pinned": "Angeheftet",

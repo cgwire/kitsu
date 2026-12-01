@@ -126,6 +126,7 @@
       "edit_title": "Hozzászólás szerkesztése",
       "action_error": "Nem sikerült menteni. Kérlek próbáld újra.",
       "edit_error": "Hiba történt a hozzászólás szerkesztésekor. Kérlek keresd fel a támogató csapatot.",
+      "edit_deleted_error": "A hozzászólást időközben törölték vagy áthelyezték egy másik feladathoz.",
       "error": "Hiba történt a hozzászólás küldésekor",
       "pin": "Rögzítés",
       "pinned": "Rögzített",
