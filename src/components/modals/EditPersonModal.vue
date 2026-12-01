@@ -249,6 +249,7 @@ const props = defineProps({
   isCreateInviteLoading: { type: Boolean, default: false },
   isEmailDomainError: { type: Boolean, default: false },
   isEmailFormatError: { type: Boolean, default: false },
+  isEmailInUseError: { type: Boolean, default: false },
   isError: { type: Boolean, default: false },
   isInvitationError: { type: Boolean, default: false },
   isInvitationSuccess: { type: Boolean, default: false },
@@ -411,7 +412,10 @@ const isValidEmail = computed(() => {
   if (!emailRegex.test(form.value.email)) return false
   if (form.value.is_bot) return true
   return (
-    isUniqEmail.value && !props.isEmailDomainError && !props.isEmailFormatError
+    isUniqEmail.value &&
+    !props.isEmailDomainError &&
+    !props.isEmailFormatError &&
+    !props.isEmailInUseError
   )
 })
 
@@ -422,7 +426,9 @@ const emailErrorText = computed(() => {
   if (props.isEmailFormatError) {
     return t('playlists.share_modal.invite_invalid_email')
   }
-  if (!isUniqEmail.value) return t('people.email_exist_error')
+  if (props.isEmailInUseError || !isUniqEmail.value) {
+    return t('people.email_exist_error')
+  }
   return ''
 })
 

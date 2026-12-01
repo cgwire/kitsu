@@ -133,6 +133,7 @@
       :is-error="errors.edit"
       :is-email-domain-error="errors.invalidEmailDomain"
       :is-email-format-error="errors.invalidEmailFormat"
+      :is-email-in-use-error="errors.emailInUse"
       :is-invite-loading="loading.invite"
       :is-invitation-success="success.invite"
       :is-invitation-error="errors.invite"
@@ -278,6 +279,7 @@ const errors = reactive({
   avatar: false,
   del: false,
   edit: false,
+  emailInUse: false,
   importing: false,
   importingError: null,
   invite: false,
@@ -643,6 +645,7 @@ const savePerson = async (loadingKey, action, form) => {
   errors.edit = false
   errors.invalidEmailDomain = false
   errors.invalidEmailFormat = false
+  errors.emailInUse = false
   errors.userLimit = false
   try {
     await store.dispatch(action, form)
@@ -656,6 +659,8 @@ const savePerson = async (loadingKey, action, form) => {
       errors.invalidEmailDomain = true
     } else if (emailRefusal === 'format') {
       errors.invalidEmailFormat = true
+    } else if (emailRefusal === 'taken') {
+      errors.emailInUse = true
     } else if (message.includes('limit reached')) {
       errors.userLimit = true
     } else {
@@ -732,6 +737,7 @@ const resetError = error => {
   if (error === 'email') {
     errors.invalidEmailDomain = false
     errors.invalidEmailFormat = false
+    errors.emailInUse = false
   }
 }
 
@@ -821,6 +827,7 @@ watch(
       })
       Object.assign(errors, {
         edit: false,
+        emailInUse: false,
         invite: false,
         inviteLink: false,
         inviteLinkRefused: false,

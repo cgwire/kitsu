@@ -390,7 +390,7 @@ const getEmailErrorKey = body => {
   if (refusal === 'domain') {
     return 'people.email_domain_error'
   }
-  if (message.includes('already in use')) {
+  if (refusal === 'taken') {
     return 'people.email_exist_error'
   }
   if (refusal === 'format') {

@@ -324,27 +324,46 @@ describe('People page', () => {
       expect(console.error).toHaveBeenCalled()
     })
 
-    it('clears the format refusal once the email is typed again', async () => {
+    // The form checks the addresses of the people it knows, not those of
+    // the guests.
+    it('shows an address already in use under the email field', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {})
       const { wrapper, actions, submitEdit } = await mountPage()
-      actions.editPerson.mockRejectedValueOnce({
-        body: { message: 'An email address must have an @-sign.' }
+      actions.newPerson.mockRejectedValueOnce({
+        body: { message: 'Email already in use.' }
       })
+
+      await submitEdit({ role: 'user' }, { role: 'user' })
+
+      const modal = wrapper.findComponent(EditPersonModal)
+      expect(modal.props('isEmailInUseError')).toBe(true)
+      expect(modal.props('isError')).toBe(false)
+      expect(console.error).toHaveBeenCalled()
+    })
+
+    it.each([
+      ['isEmailFormatError', 'An email address must have an @-sign.'],
+      ['isEmailInUseError', 'Email already in use.']
+    ])('clears %s when the form reports a new email', async (prop, message) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { wrapper, actions, submitEdit } = await mountPage()
+      actions.editPerson.mockRejectedValueOnce({ body: { message } })
       await submitEdit({ id: 'person-2', role: 'user' }, { role: 'user' })
       const modal = wrapper.findComponent(EditPersonModal)
-
+      expect(modal.props(prop)).toBe(true)
       expect(console.error).toHaveBeenCalled()
 
       await modal.vm.$emit('reset-error', 'email')
 
-      expect(modal.props('isEmailFormatError')).toBe(false)
+      expect(modal.props(prop)).toBe(false)
     })
 
     it.each([
       ['domain', 'The domain name gmial.com does not exist.'],
-      ['format', 'An email address must have an @-sign.']
+      ['format', 'An email address must have an @-sign.'],
+      ['in-use', 'Email already in use.']
     ])(
-      'clears a %s refusal when the form opens on another person',
+      'clears the %s refusal when the form opens on another person',
       async (_, message) => {
         vi.spyOn(console, 'error').mockImplementation(() => {})
         const { wrapper, actions, submitEdit } = await mountPage()
@@ -360,6 +379,7 @@ describe('People page', () => {
         const modal = wrapper.findComponent(EditPersonModal)
         expect(modal.props('isEmailDomainError')).toBe(false)
         expect(modal.props('isEmailFormatError')).toBe(false)
+        expect(modal.props('isEmailInUseError')).toBe(false)
       }
     )
   })

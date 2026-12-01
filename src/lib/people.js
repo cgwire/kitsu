@@ -41,12 +41,13 @@ const EMAIL_FORMAT_HINTS = [
   'close quote'
 ]
 
-// What Zou blames in a refused email: 'domain', 'format', or 'server' for a
-// DNS fault of the server, whose message names the domain name too. Null
-// for another refusal.
+// What Zou blames in a refused email: 'domain', 'taken', 'format', or
+// 'server' for a DNS fault of the server, whose message names the domain name
+// too. Null for another refusal.
 export const getEmailRefusal = message => {
   if (message.includes('error while checking')) return 'server'
   if (EMAIL_DOMAIN_HINTS.some(hint => message.includes(hint))) return 'domain'
+  if (message.includes('already in use')) return 'taken'
   if (EMAIL_FORMAT_HINTS.some(hint => message.includes(hint))) return 'format'
   return null
 }

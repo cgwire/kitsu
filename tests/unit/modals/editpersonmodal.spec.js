@@ -72,6 +72,31 @@ describe('EditPersonModal', () => {
       )
     })
 
+    // The page clears the refusals of Zou when the form reports a new email.
+    it('reports a new email as it is typed', async () => {
+      const wrapper = mountModal({
+        id: 'p1',
+        first_name: 'Jane',
+        email: 'jdoe@studio.com'
+      })
+
+      await emailField(wrapper).vm.$emit('update:modelValue', 'jane@studio.com')
+
+      expect(wrapper.emitted('reset-error')).toEqual([['email']])
+    })
+
+    it('shows an address in use refused by Zou under the field', () => {
+      const wrapper = mountModal(
+        { id: 'p1', first_name: 'Jane', email: 'guest@studio.com' },
+        { isEmailInUseError: true }
+      )
+
+      expect(emailField(wrapper).props('errored')).toBe(true)
+      expect(emailField(wrapper).props('errorText')).toBe(
+        'people.email_exist_error'
+      )
+    })
+
     // Zou asks for the current password to change one's own email: the
     // profile page does that.
     it('locks the email of the person logged in', () => {

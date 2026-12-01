@@ -84,7 +84,7 @@ describe('getEmailRefusal', () => {
         'address is deliverable: The DNS query name is too long.',
       'server'
     ],
-    ['Email already in use.', null],
+    ['Email already in use.', 'taken'],
     ['User limit reached.', null],
     ['', null]
   ])('sorts "%s"', (message, refusal) => {
