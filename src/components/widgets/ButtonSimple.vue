@@ -15,78 +15,12 @@
     :type="type"
     @click="$emit('click', $event)"
   >
-    <bell-icon class="icon" v-if="icon === 'bell'" />
-    <briefcase-icon class="icon" v-else-if="icon === 'briefcase'" />
-    <chart-line-icon class="icon" v-else-if="icon === 'chart'" />
-    <chart-column-icon class="icon" v-else-if="icon === 'chart-column'" />
-    <grid-icon class="icon" v-else-if="icon === 'grid'" />
-    <send-icon class="icon" v-else-if="icon === 'send'" />
-    <paperclip-icon class="icon" v-else-if="icon === 'attach'" />
-    <corner-left-down-icon class="icon" v-else-if="icon === 'undo'" />
-    <corner-right-down-icon class="icon" v-else-if="icon === 'redo'" />
-    <save-icon class="icon" v-else-if="icon === 'save'" />
-    <shapes-icon class="icon" v-else-if="icon === 'shapes'" />
-    <plus-icon class="icon" v-else-if="icon === 'plus'" />
-    <minus-icon class="icon" v-else-if="icon === 'minus'" />
-    <message-square-icon class="icon" v-else-if="icon === 'comment'" />
-    <download-icon class="icon" v-else-if="icon === 'download'" />
-    <film-icon class="icon" v-else-if="icon === 'film'" />
-    <pause-icon class="icon" v-else-if="icon === 'pause'" />
-    <edit-icon class="icon" v-else-if="icon === 'edit'" />
-    <image-icon class="icon" v-else-if="icon === 'image'" />
-    <maximize-icon class="icon" v-else-if="icon === 'maximize'" />
-    <skip-back-icon class="icon" v-else-if="icon === 'back'" />
-    <skip-forward-icon class="icon" v-else-if="icon === 'forward'" />
-    <chevron-down-icon class="icon" v-else-if="icon === 'down'" />
-    <chevron-left-icon class="icon" v-else-if="icon === 'left'" />
-    <chevron-right-icon class="icon" v-else-if="icon === 'right'" />
-    <x-icon class="icon" v-else-if="icon === 'remove'" />
-    <edit2-icon class="icon" v-else-if="icon === 'pencil'" />
-    <list-icon class="icon" v-else-if="icon === 'list'" />
-    <triangle-icon class="icon" v-else-if="icon === 'triangle'" />
-    <eraser-icon class="icon" v-else-if="icon === 'eraser'" />
-    <zoom-in-icon class="icon" v-else-if="icon === 'loupe'" />
-    <link-icon class="icon" v-else-if="icon === 'link'" />
-    <clock-icon class="icon" v-else-if="icon === 'clock'" />
-    <rotate-ccw-icon class="icon" v-else-if="icon === 'refresh'" />
-    <funnel-icon
+    <component
+      :is="lucideIcon"
       class="icon"
-      :stroke-width="1.5"
-      v-else-if="icon === 'funnel'"
+      :stroke-width="STROKE_WIDTHS.get(icon)"
+      v-if="lucideIcon"
     />
-    <file-down-icon
-      class="icon"
-      :stroke-width="1.5"
-      v-else-if="icon === 'export'"
-    />
-    <calendar-icon
-      class="icon"
-      :stroke-width="1.5"
-      v-else-if="icon === 'calendar'"
-    />
-    <calendar-plus-icon
-      class="icon"
-      :stroke-width="1.5"
-      v-else-if="icon === 'calendar-plus'"
-    />
-    <smile-icon class="icon" v-else-if="icon === 'smile'" />
-    <file-digit-icon
-      class="icon"
-      :stroke-width="1.2"
-      v-else-if="icon === 'file-digit'"
-    />
-    <boxes-icon class="icon" v-else-if="icon === 'assets'" />
-    <box-icon class="icon" v-else-if="icon === 'box'" />
-    <check-square-icon class="icon" v-else-if="icon === 'check'" />
-    <copy-icon class="icon" v-else-if="icon === 'compare'" />
-    <delete-icon class="icon" v-else-if="icon === 'delete'" />
-    <play-icon class="icon" v-else-if="icon === 'play'" />
-    <repeat-icon class="icon" v-else-if="icon === 'repeat'" />
-    <trash-icon class="icon" v-else-if="icon === 'trash'" />
-    <user-check-icon class="icon" v-else-if="icon === 'user-check'" />
-    <volume-2-icon class="icon" v-else-if="icon === 'soundon'" />
-    <volume-x-icon class="icon" v-else-if="icon === 'soundoff'" />
-    <audio-lines-icon class="icon" v-else-if="icon === 'waveform'" />
     <kitsu-icon
       class="icon"
       :name="icon"
@@ -160,10 +94,74 @@ import {
   XIcon,
   ZoomInIcon
 } from '@lucide/vue'
+import { computed } from 'vue'
 
 import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
 
-defineProps({
+const LUCIDE_ICONS = new Map([
+  ['assets', BoxesIcon],
+  ['attach', PaperclipIcon],
+  ['back', SkipBackIcon],
+  ['bell', BellIcon],
+  ['box', BoxIcon],
+  ['briefcase', BriefcaseIcon],
+  ['calendar', CalendarIcon],
+  ['calendar-plus', CalendarPlusIcon],
+  ['chart', ChartLineIcon],
+  ['chart-column', ChartColumnIcon],
+  ['check', CheckSquareIcon],
+  ['clock', ClockIcon],
+  ['comment', MessageSquareIcon],
+  ['compare', CopyIcon],
+  ['delete', DeleteIcon],
+  ['down', ChevronDownIcon],
+  ['download', DownloadIcon],
+  ['edit', EditIcon],
+  ['eraser', EraserIcon],
+  ['export', FileDownIcon],
+  ['file-digit', FileDigitIcon],
+  ['film', FilmIcon],
+  ['forward', SkipForwardIcon],
+  ['funnel', FunnelIcon],
+  ['grid', GridIcon],
+  ['image', ImageIcon],
+  ['left', ChevronLeftIcon],
+  ['link', LinkIcon],
+  ['list', ListIcon],
+  ['loupe', ZoomInIcon],
+  ['maximize', MaximizeIcon],
+  ['minus', MinusIcon],
+  ['pause', PauseIcon],
+  ['pencil', Edit2Icon],
+  ['play', PlayIcon],
+  ['plus', PlusIcon],
+  ['redo', CornerRightDownIcon],
+  ['refresh', RotateCcwIcon],
+  ['remove', XIcon],
+  ['repeat', RepeatIcon],
+  ['right', ChevronRightIcon],
+  ['save', SaveIcon],
+  ['send', SendIcon],
+  ['shapes', ShapesIcon],
+  ['smile', SmileIcon],
+  ['soundoff', VolumeXIcon],
+  ['soundon', Volume2Icon],
+  ['trash', TrashIcon],
+  ['triangle', TriangleIcon],
+  ['undo', CornerLeftDownIcon],
+  ['user-check', UserCheckIcon],
+  ['waveform', AudioLinesIcon]
+])
+
+const STROKE_WIDTHS = new Map([
+  ['calendar', 1.5],
+  ['calendar-plus', 1.5],
+  ['export', 1.5],
+  ['file-digit', 1.2],
+  ['funnel', 1.5]
+])
+
+const props = defineProps({
   active: {
     default: false,
     type: Boolean
@@ -217,6 +215,11 @@ defineProps({
 })
 
 defineEmits(['click'])
+
+// Computed
+// --------------------------------------------------------------------------
+
+const lucideIcon = computed(() => LUCIDE_ICONS.get(props.icon))
 </script>
 
 <style lang="scss" scoped>
