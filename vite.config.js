@@ -179,13 +179,13 @@ export default defineConfig({
         'src/lib/**/*.js',
         'src/store/**/*.js'
       ],
-      // Floors set just under the measured baseline (2026-11): raise them
-      // as coverage grows, never lower them.
+      // Floors set just under the measured coverage: raise them as coverage
+      // grows, never lower them.
       thresholds: {
-        statements: 86,
-        branches: 82,
-        functions: 80,
-        lines: 86
+        statements: 90,
+        branches: 85,
+        functions: 87,
+        lines: 91
       }
     }
   }
