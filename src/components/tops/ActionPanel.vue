@@ -313,20 +313,74 @@
           <div class="flexrow mb05">
             <div class="flexrow-item change-status-item">
               <combobox-status
+                :placeholder="$t('tasks.select_status')"
+                :production-id="statusOrderProductionId"
                 :with-margin="false"
                 :task-status-list="availableTaskStatuses"
                 v-model="taskStatusId"
               />
             </div>
             <div class="flexrow-item is-wide">
-              <textarea
-                class="comment-text input w100"
-                type="text"
-                :placeholder="$t('comments.add_comment')"
-                @keyup.ctrl.enter="confirmTaskStatusChange"
-                @keyup.meta.enter="confirmTaskStatusChange"
-                v-model="statusComment"
-              />
+              <at-ta
+                ref="comment-suggestions"
+                :ats="['#', '@']"
+                :members="mentionMembers"
+                name-key="full_name"
+                :filter-match="atOptionsFilter"
+                @update:value="onAtTextChanged"
+              >
+                <template #item="{ item }">
+                  <template v-if="item.isTime"> ⏱️ frame </template>
+                  <template v-else-if="item.isDepartment">
+                    <span
+                      class="mr05"
+                      :style="{
+                        background: item.color,
+                        width: '10px',
+                        height: '10px',
+                        'border-radius': '50%',
+                        'flex-shrink': 0
+                      }"
+                    >
+                      &nbsp;
+                    </span>
+                    <span>{{ item.full_name }}</span>
+                  </template>
+                  <template v-else-if="item.isTaskType">
+                    <task-type-name
+                      :task-type="{
+                        color: item.color,
+                        name: item.full_name
+                      }"
+                      :is-link="false"
+                      thin
+                    />
+                  </template>
+                  <template v-else>
+                    <div class="flexrow">
+                      <people-avatar
+                        class="flexrow-item"
+                        :person="item"
+                        :size="20"
+                        :font-size="11"
+                        :is-lazy="false"
+                        :is-link="false"
+                      />
+                      <span class="flexrow-item">
+                        {{ item.full_name }}
+                      </span>
+                    </div>
+                  </template>
+                </template>
+                <textarea
+                  class="comment-text input w100"
+                  type="text"
+                  :placeholder="$t('comments.add_comment')"
+                  @keyup.ctrl.enter="confirmTaskStatusChange"
+                  @keyup.meta.enter="confirmTaskStatusChange"
+                  v-model="statusComment"
+                />
+              </at-ta>
             </div>
           </div>
 
@@ -334,30 +388,32 @@
             <button
               class="button confirm-button is-wide"
               :class="{
+                'is-disabled': !isStatusChangeReady,
                 'is-loading': loading.changeStatus
               }"
+              :aria-disabled="!isStatusChangeReady"
               @click="confirmTaskStatusChange"
             >
-              {{
-                $t('tasks.change_task_status', {
-                  count: nbSelectedTasks,
-                  nbSelectedTasks
-                })
-              }}
+              {{ statusChangeLabel }}
             </button>
           </div>
+          <p
+            class="is-danger has-text-centered mt05"
+            v-if="errors.changeStatus"
+          >
+            {{
+              $t('tasks.change_task_status_error', { count: nbSelectedTasks })
+            }}
+          </p>
         </div>
 
         <div
           class="flexcolumn flexrow-item is-wide"
           v-if="selectedBar === 'assignation'"
         >
-          <div class="mb05" v-if="isCurrentUserArtist">
-            {{ $t('tasks.to_myself') }}
-          </div>
           <div
             class="mb05"
-            v-else-if="isCurrentUserManager || isCurrentUserSupervisor"
+            v-if="isCurrentUserManager || isCurrentUserSupervisor"
           >
             <people-field
               class="is-wide assignation-field"
@@ -375,6 +431,8 @@
           <div class="flexrow-item is-wide" v-if="!loading.assignation">
             <button
               class="button confirm-button is-wide"
+              :class="{ 'is-disabled': !person }"
+              :aria-disabled="!person"
               @click="confirmAssign"
             >
               {{
@@ -426,17 +484,6 @@
               </button>
             </div>
           </div>
-          <div
-            class="flexrow-item hide-small-screen"
-            v-else-if="!loading.assignation && isCurrentUserArtist"
-          >
-            <button
-              class="button is-link clear-assignation-button hide-small-screen"
-              @click="clearAssignation"
-            >
-              {{ $t('tasks.clear_own_assignations') }}
-            </button>
-          </div>
           <div class="flexrow-item" v-if="!isShowAssignations">
             {{ $t('tasks.assignation_warning') }}
           </div>
@@ -449,7 +496,7 @@
             </div>
             <combobox-styled
               class="flexrow-item"
-              is-thin
+              :aria-label="$t('tasks.change_priority_to')"
               :options="priorityOptions"
               v-model="priority"
             />
@@ -511,7 +558,7 @@
           </p>
         </div>
 
-        <div class="flexrow is-wide" v-if="selectedBar === 'create-tasks'">
+        <div class="flexcolumn is-wide" v-if="selectedBar === 'create-tasks'">
           <button
             class="button confirm-button is-wide"
             :class="{
@@ -522,6 +569,13 @@
           >
             {{ $t('tasks.create_for_selection') }}
           </button>
+          <p
+            class="is-danger has-text-centered mt05 task-creation-error"
+            role="alert"
+            v-if="errors.taskCreation"
+          >
+            {{ $t(`tasks.create_tasks_${currentEntityType}_failed`) }}
+          </p>
         </div>
 
         <div class="flexrow-item is-wide" v-if="selectedBar === 'thumbnails'">
@@ -881,6 +935,23 @@
       </div>
     </div>
 
+    <confirm-modal
+      :active="modals.statusChange"
+      :confirm-button-text="
+        taskStatusId
+          ? $t('tasks.change_status_button')
+          : $t('tasks.post_comment_button')
+      "
+      :error-text="
+        $t('tasks.change_task_status_error', { count: nbSelectedTasks })
+      "
+      :is-error="errors.changeStatus"
+      :is-loading="loading.changeStatus"
+      :text="statusChangeText"
+      @cancel="cancelStatusChange"
+      @confirm="runTaskStatusChange"
+    />
+
     <build-filter-modal
       :active="modals.buildFilter"
       @confirm="confirmBuildFilter"
@@ -908,9 +979,9 @@ import {
   LinkIcon,
   MessageSquareQuoteIcon,
   PlayCircleIcon,
-  Trash2Icon,
+  TrashIcon,
   XIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import {
   computed,
   defineAsyncComponent,
@@ -918,20 +989,30 @@ import {
   onMounted,
   reactive,
   ref,
+  toRaw,
   useTemplateRef,
   watch
 } from 'vue'
+import AtTa from 'vue-at/dist/vue-at-textarea'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
+import {
+  useAtMentionsMembers,
+  useAtSuggestions
+} from '@/composables/atMentions'
 import { useComboboxKeyboard } from '@/composables/comboboxKeyboard'
 import { intersection } from '@/lib/array'
+import { logRequestFailure } from '@/lib/errors'
 import func from '@/lib/func'
 import { isFreeEscape } from '@/lib/keyboard'
+import { replaceTimeWithTimecode } from '@/lib/render'
+import { sortByName, sortPeople } from '@/lib/sorting'
 import assetsStore from '@/store/modules/assets.js'
 
 import BuildFilterModal from '@/components/modals/BuildFilterModal.vue'
+import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import DeleteEntities from '@/components/tops/actions/DeleteEntities.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxModel from '@/components/widgets/ComboboxModel.vue'
@@ -939,9 +1020,11 @@ import ComboboxStatus from '@/components/widgets/ComboboxStatus.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import ConceptFolderTile from '@/components/widgets/ConceptFolderTile.vue'
 import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
+import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
+import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 /* eslint-enable no-unused-vars */
 
 // The playlist player weighs more than the rest of the panel, which every
@@ -957,10 +1040,16 @@ const store = useStore()
 // Props / Emits
 // --------------------------------------------------------------------------
 
+// fps, getFrame, and revision: the preview of the task panel. The frame comes
+// through a function, read once @frame is typed: a prop would render the panel
+// again at each frame of the player.
 const props = defineProps({
+  fps: { type: Number, default: 25 },
+  getFrame: { type: Function, default: () => 0 },
   isMoviePreview: { type: Boolean, default: false },
   isSetFrameThumbnailLoading: { type: Boolean, default: false },
   productionId: { type: String, default: null },
+  revision: { type: Number, default: 1 },
   team: { type: Array, default: () => [] }
 })
 
@@ -972,6 +1061,7 @@ const CLIENT_COMMENTS_PREFIX_KEY = 'action-panel:client-comments-prefix'
 // --------------------------------------------------------------------------
 
 const assignationFieldRef = useTemplateRef('assignation-field')
+const commentSuggestionsRef = useTemplateRef('comment-suggestions')
 const entitySearchFieldRef = useTemplateRef('entity-search-field')
 
 const availableTaskStatuses = ref([])
@@ -992,7 +1082,8 @@ const taskStatusId = ref('')
 
 const modals = reactive({
   buildFilter: false,
-  playlist: false
+  playlist: false,
+  statusChange: false
 })
 
 const loading = reactive({
@@ -1012,11 +1103,13 @@ const loading = reactive({
 
 const errors = reactive({
   assetDeletion: false,
+  changeStatus: false,
   conceptDeletion: false,
   copyClientComments: false,
   editDeletion: false,
   shotDeletion: false,
   taskAssignation: false,
+  taskCreation: false,
   taskDeletion: false
 })
 
@@ -1037,13 +1130,16 @@ const nbSelectedTasks = computed(() => store.getters.nbSelectedTasks)
 const nbSelectedValidations = computed(
   () => store.getters.nbSelectedValidations
 )
+const personMap = computed(() => store.getters.personMap)
 const productionMap = computed(() => store.getters.productionMap)
 const selectedAssets = computed(() => store.getters.selectedAssets)
 const selectedConcepts = computed(() => store.getters.selectedConcepts)
 const selectedEdits = computed(() => store.getters.selectedEdits)
 const selectedShots = computed(() => store.getters.selectedShots)
 const selectedTasks = computed(() => store.getters.selectedTasks)
+const selectedValidations = computed(() => store.getters.selectedValidations)
 const taskMap = computed(() => store.getters.taskMap)
+const taskStatusMap = computed(() => store.getters.taskStatusMap)
 const taskStatusForCurrentUser = computed(
   () => store.getters.taskStatusForCurrentUser
 )
@@ -1254,7 +1350,7 @@ const moreActions = computed(() =>
     },
     {
       bar: 'delete-tasks',
-      icon: Trash2Icon,
+      icon: TrashIcon,
       label: t('menu.delete_tasks'),
       isAvailable:
         isCurrentViewEntity.value &&
@@ -1299,6 +1395,109 @@ const isHidden = computed(
 )
 
 const selectedTaskIds = computed(() => Array.from(selectedTasks.value.keys()))
+const selectedValidationKeys = computed(() =>
+  Array.from(selectedValidations.value.keys())
+)
+
+// One production on the pages of a production, maybe several on My Tasks.
+const selectionProductionIds = computed(() => [
+  ...new Set(
+    Array.from(selectedTasks.value.values()).map(task => task.project_id)
+  )
+])
+
+// The statuses follow the order of the production, as in the comment form of
+// a task, when the selection has a single one.
+const statusOrderProductionId = computed(() =>
+  selectionProductionIds.value.length === 1
+    ? selectionProductionIds.value[0]
+    : ''
+)
+
+const mentionProductions = computed(() =>
+  selectionProductionIds.value
+    .map(productionId => productionMap.value.get(productionId))
+    .filter(Boolean)
+)
+
+// Zou finds a name after @ in the team of the production of each task: with
+// several productions, the list holds the people of every team, each one
+// notified on the tasks of their own productions.
+const mentionTeam = computed(() => {
+  if (mentionProductions.value.length < 2) return props.team
+  return sortPeople(
+    [
+      ...new Set(
+        mentionProductions.value.flatMap(production => production.team ?? [])
+      )
+    ]
+      .map(personId => personMap.value.get(personId))
+      .filter(Boolean)
+  )
+})
+
+// The task types a # can name: the ones of the tasks of the selected
+// entities, in the order of the productions, as in the comment form of a
+// task. Zou copies a hashtag comment only to the tasks an entity has. The raw
+// map keeps this list from following every change of every task.
+const mentionTaskTypes = computed(() => {
+  const entityIds = new Set(
+    Array.from(selectedTasks.value.values()).map(task => task.entity_id)
+  )
+  if (entityIds.size === 0) return []
+  const taskTypeIds = new Set(
+    Array.from(toRaw(taskMap.value).values())
+      .filter(task => entityIds.has(task.entity_id))
+      .map(task => task.task_type_id)
+  )
+  return [
+    ...new Set(
+      mentionProductions.value.flatMap(
+        production => production.task_types ?? []
+      )
+    )
+  ]
+    .filter(taskTypeId => taskTypeIds.has(taskTypeId))
+    .map(taskTypeId => taskTypeMap.value.get(taskTypeId))
+    .filter(Boolean)
+})
+
+// As in the comment form of a task, the departments come from the task types
+// of each production, or from all of them when it lists none. Sorted by task
+// type name.
+const mentionDepartmentIds = computed(() => [
+  ...new Set(
+    sortByName(
+      mentionProductions.value.flatMap(production =>
+        store.getters.getProductionTaskTypes(production.id)
+      )
+    )
+      .map(taskType => taskType.department_id)
+      .filter(Boolean)
+  )
+])
+
+// Its watchers run at once: the values they read come first.
+const { membersForAts, atOptionsFilter } = useAtMentionsMembers(
+  () => mentionTeam.value,
+  () => mentionTaskTypes.value,
+  () => mentionDepartmentIds.value
+)
+// The frame points at the movie of one task. Zou copies an #All comment to
+// every other task of each selected entity: for several tasks, All is only
+// typed on purpose.
+const isFrameOffered = computed(
+  () => nbSelectedTasks.value === 1 && props.isMoviePreview
+)
+const { members: mentionMembers, closeSuggestions: closeCommentSuggestions } =
+  useAtSuggestions(commentSuggestionsRef, () => [
+    ...membersForAts['@'].filter(
+      member => !member.isTime || isFrameOffered.value
+    ),
+    ...membersForAts['#'].filter(
+      member => !member.isAll || nbSelectedTasks.value === 1
+    )
+  ])
 
 const isInDepartment = computed(() =>
   selectedTaskIds.value.every(taskId => {
@@ -1336,7 +1535,6 @@ const availableBars = computed(() => {
       (isCurrentViewSingleEntity.value || isCurrentViewEntity.value) &&
       (isCurrentUserManager.value ||
         isSupervisorInDepartment.value ||
-        isInDepartment.value ||
         isCurrentViewSingleEntity.value) &&
       !isEntitySelection.value &&
       isTaskSelection.value &&
@@ -1402,6 +1600,53 @@ const availableBars = computed(() => {
   ])
 })
 
+// Zou refuses an artist a status they cannot use, even the one a task holds:
+// a comment of theirs cannot leave it on such a task. An artist there is the
+// role user on the production of each task: neither a vendor nor an admin.
+const canKeepStatus = computed(() => {
+  const { currentUserRoleForProduction, isCurrentUserAdmin } = store.getters
+  return (
+    isCurrentUserAdmin ||
+    selectedTaskIds.value.every(taskId => {
+      const task = taskMap.value.get(taskId)
+      return (
+        !task ||
+        currentUserRoleForProduction(task.project_id) !== 'user' ||
+        taskStatusMap.value.get(task.task_status_id)?.is_artist_allowed
+      )
+    })
+  )
+})
+
+const isCommentOnly = computed(
+  () =>
+    !taskStatusId.value &&
+    canKeepStatus.value &&
+    statusComment.value.trim().length > 0
+)
+
+const isStatusChangeReady = computed(
+  () => Boolean(taskStatusId.value) || isCommentOnly.value
+)
+
+const statusChangeLabel = computed(() =>
+  isCommentOnly.value
+    ? t('tasks.post_comment_on_tasks', { count: nbSelectedTasks.value })
+    : t('tasks.change_task_status', {
+        count: nbSelectedTasks.value,
+        nbSelectedTasks: nbSelectedTasks.value
+      })
+)
+
+const statusChangeText = computed(() =>
+  taskStatusId.value
+    ? t('tasks.confirm_change_task_status', {
+        count: nbSelectedTasks.value,
+        status: taskStatusMap.value.get(taskStatusId.value)?.name ?? ''
+      })
+    : t('tasks.confirm_post_comment', { count: nbSelectedTasks.value })
+)
+
 const storagePrefix = computed(() => {
   if (isCurrentViewTaskType.value) return 'tasks-'
   if (isCurrentViewConcept.value) return 'concepts-'
@@ -1412,41 +1657,71 @@ const storagePrefix = computed(() => {
 // Functions
 // --------------------------------------------------------------------------
 
-const confirmTaskStatusChange = async () => {
-  if (!taskStatusId.value) {
-    taskStatusId.value = availableTaskStatuses.value[0]?.id ?? ''
+const onAtTextChanged = input => {
+  if (isFrameOffered.value && input.includes('@frame')) {
+    statusComment.value = replaceTimeWithTimecode(
+      input,
+      props.revision,
+      props.getFrame() + 1,
+      props.fps
+    )
   }
-  if (!taskStatusId.value) return
+}
+
+// A change once sent cannot be called back: closing the modal now would read as
+// a cancel.
+const cancelStatusChange = () => {
+  if (!loading.changeStatus) modals.statusChange = false
+}
+
+const runTaskStatusChange = async () => {
   loading.changeStatus = true
+  errors.changeStatus = false
   try {
     await store.dispatch('changeSelectedTaskStatus', {
       taskStatusId: taskStatusId.value,
       comment: statusComment.value
     })
+    // Only the comment goes: the next tasks often get the same status.
     statusComment.value = ''
+    modals.statusChange = false
   } catch (err) {
-    console.error(err)
+    errors.changeStatus = true
+    logRequestFailure(err)
+  } finally {
+    loading.changeStatus = false
   }
-  loading.changeStatus = false
+}
+
+// The list of statuses lies over the button: the second click of a double click
+// on a status lands here. The loading look only stops the mouse: Ctrl+Enter
+// still gets here.
+const confirmTaskStatusChange = async event => {
+  closeCommentSuggestions()
+  if (event.detail > 1 || loading.changeStatus || !isStatusChangeReady.value) {
+    return
+  }
+  if (nbSelectedTasks.value > 1) {
+    errors.changeStatus = false
+    modals.statusChange = true
+  } else {
+    await runTaskStatusChange()
+  }
 }
 
 const confirmAssign = async () => {
-  if (person.value || isInDepartment.value) {
-    const personId =
-      isCurrentUserManager.value || isCurrentUserSupervisor.value
-        ? (person.value?.id ?? null)
-        : user.value.id
-    loading.assignation = true
-    errors.taskAssignation = false
-    try {
-      await store.dispatch('assignSelectedTasks', { personId })
-      assignationFieldRef.value?.clear()
-    } catch (err) {
-      errors.taskAssignation = true
-      console.error(err)
-    } finally {
-      loading.assignation = false
-    }
+  const personId = person.value?.id
+  if (!personId) return
+  loading.assignation = true
+  errors.taskAssignation = false
+  try {
+    await store.dispatch('assignSelectedTasks', { personId })
+    assignationFieldRef.value?.clear()
+  } catch (err) {
+    errors.taskAssignation = true
+    console.error(err)
+  } finally {
+    loading.assignation = false
   }
 }
 
@@ -1461,11 +1736,10 @@ const runUnassignation = async (action, payload) => {
 }
 
 const clearAssignation = () => {
-  const personToClear = isCurrentUserArtist.value ? user.value : person.value
-  if (personToClear) {
+  if (person.value) {
     runUnassignation('unassignPersonFromTasks', {
       tasks: Array.from(selectedTasks.value.values()),
-      person: personToClear
+      person: person.value
     })
   }
 }
@@ -1501,17 +1775,16 @@ const confirmClientCommentsCopy = async () => {
 }
 
 const confirmTaskCreation = async () => {
-  const type =
-    ['shots', 'assets', 'edits'].find(name => route.path.includes(name)) ||
-    'episodes'
   loading.taskCreation = true
+  errors.taskCreation = false
   try {
     await store.dispatch('createSelectedTasks', {
-      type,
+      type: `${currentEntityType.value}s`,
       projectId: props.productionId
     })
   } catch (err) {
     console.error(err)
+    errors.taskCreation = true
   }
   loading.taskCreation = false
 }
@@ -1654,7 +1927,7 @@ const autoChooseSelectBar = () => {
     return
   }
   window.addEventListener('keydown', onKeyDown)
-  // The watcher of the task count may run after this choice.
+  // The watcher of the selection may run after this choice.
   refreshSelectionActions()
   if (isCurrentViewAsset.value && nbSelectedAssets.value > 0) {
     selectedBar.value = 'delete-assets'
@@ -1714,10 +1987,14 @@ const getSelectionCustomActions = () => {
 }
 
 // The bars offered to a selection of tasks depend on its statuses and custom
-// actions.
+// actions. A chosen status leaves when the list no longer offers it.
 const refreshSelectionActions = () => {
   if (nbSelectedTasks.value === 0) return
   availableTaskStatuses.value = getAvailableStatuses()
+  const isStatusAvailable = availableTaskStatuses.value.some(
+    status => status.id === taskStatusId.value
+  )
+  if (!isStatusAvailable) taskStatusId.value = ''
   customActions.value = getSelectionCustomActions()
   const isActionStillAvailable =
     customAction.value.url &&
@@ -1812,7 +2089,19 @@ watch(availableBars, bars => {
   if (selectedBar.value && !bars.has(selectedBar.value)) autoChooseSelectBar()
 })
 
-watch(nbSelectedTasks, refreshSelectionActions, { immediate: true })
+// A click on a task replaces the selection: its size stays, not its
+// productions.
+watch(selectedTaskIds, refreshSelectionActions, { immediate: true })
+
+watch(selectedTaskIds, () => {
+  errors.changeStatus = false
+})
+
+// A failed creation is about the cells it was tried on. The cells of the
+// created tasks leave the selection before the error shows, so it stays.
+watch(selectedValidationKeys, () => {
+  errors.taskCreation = false
+})
 
 watch(
   () => route.name,
@@ -1925,6 +2214,20 @@ onBeforeUnmount(() => {
   height: 43px;
   min-height: 43px;
   padding: 8px;
+}
+
+// The suggestions open above the caret, where the top bar covers them, and
+// past the right edge they scroll the panel sideways: here they open under
+// the field, from its left edge.
+.action-bar :deep(.atwho-panel) {
+  left: 0 !important;
+  top: 100% !important;
+}
+
+.action-bar :deep(.atwho-view) {
+  bottom: auto;
+  left: 0;
+  top: 4px;
 }
 
 .prefix-field,

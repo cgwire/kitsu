@@ -42,12 +42,13 @@
           <div class="field mt2">
             <p class="control has-icon">
               <input
+                ref="emailFieldRef"
                 class="input is-medium email"
                 type="email"
                 autocomplete="username"
                 :placeholder="$t('login.fields.email')"
                 @input="updateEmail"
-                @keyup.enter="confirmLogIn()"
+                @keydown.enter="onEmailEnter"
                 v-model="email"
                 v-focus
               />
@@ -65,7 +66,7 @@
                 autocomplete="current-password"
                 :placeholder="$t('login.fields.password')"
                 @input="updatePassword"
-                @keyup.enter="confirmLogIn()"
+                @keydown.enter="onPasswordEnter"
                 v-model="password"
               />
               <span class="icon">
@@ -76,6 +77,7 @@
         </form>
         <two-factor-authentication
           v-if="isMissingOTP || isWrongOTP"
+          :key="twoFAStepCount"
           :preferred-two-fa="preferredTwoFA"
           :two-fas-enabled="twoFAsEnabled"
           :is-loading="isLoginLoading"
@@ -93,8 +95,8 @@
             role="button"
             tabindex="0"
             @click="confirmLogIn()"
-            @keydown.enter.prevent="confirmLogIn()"
-            @keydown.space.prevent="confirmLogIn()"
+            @keydown.enter.prevent="onButtonKeydown"
+            @keydown.space.prevent="onButtonKeydown"
           >
             {{ $t('login.login') }}
           </a>
@@ -126,14 +128,15 @@
 </template>
 
 <script setup>
+import { LockIcon, MailIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
-import { LockIcon, MailIcon } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import auth from '@/lib/auth'
+import { isSendingEnter } from '@/lib/keyboard'
 
 import TwoFactorAuthentication from '@/components/widgets/TwoFactorAuthentication.vue'
 
@@ -149,6 +152,7 @@ const store = useStore()
 // --------------------------------------------------------------------------
 
 const email = ref('')
+const emailFieldRef = ref(null)
 const password = ref('')
 const passwordFieldRef = ref(null)
 const fadeAway = ref(false)
@@ -159,6 +163,7 @@ const isTooMuchLoginFailedAttemps = ref(false)
 const isWrongOTP = ref(false)
 const preferredTwoFA = ref('')
 const twoFAsEnabled = ref([])
+const twoFAStepCount = ref(0)
 
 // Computed
 // --------------------------------------------------------------------------
@@ -197,10 +202,18 @@ const updatePassword = event => {
 }
 
 const confirmLogIn = async twoFactorPayload => {
+  // The login request sends the email of the store.
+  if (!store.state.login.email) {
+    emailFieldRef.value?.focus()
+    return
+  }
   isInactiveUserError.value = false
   isTooMuchLoginFailedAttemps.value = false
   isWrongOTP.value = false
-  isMissingOTP.value = false
+  // A code keeps the 2FA step on screen while it is checked and after a
+  // refusal: mounted again, the step went back to the preferred method and
+  // mailed a new code.
+  if (!twoFactorPayload) isMissingOTP.value = false
   isServerError.value = false
   try {
     await store.dispatch('logIn', twoFactorPayload)
@@ -222,6 +235,9 @@ const confirmLogIn = async twoFactorPayload => {
       isMissingOTP.value = true
       preferredTwoFA.value = err.preferred_two_factor_authentication
       twoFAsEnabled.value = err.two_factor_authentication_enabled
+      // The method of the code sent was disabled meanwhile: the step starts
+      // again on the one Zou names.
+      if (twoFactorPayload) twoFAStepCount.value += 1
     } else if (err.two_factor_authentication_required) {
       router.push({ name: 'login-2fa' })
     } else if (err.unactive) {
@@ -229,8 +245,34 @@ const confirmLogIn = async twoFactorPayload => {
     } else if (err.server_error) {
       isServerError.value = true
     } else {
+      // A refusal of the login itself, not of the code (most often the
+      // password): its form shows the error.
+      isMissingOTP.value = false
       console.error(err)
     }
+  }
+}
+
+// No password required: a Zou set up with auth_local_no_password logs people
+// in without one, so the button still sends an empty password.
+const onEmailEnter = event => {
+  if (!isSendingEnter(event)) return
+  if (store.state.login.email && !store.state.login.password) {
+    passwordFieldRef.value?.focus()
+    return
+  }
+  confirmLogIn()
+}
+
+const onPasswordEnter = event => {
+  if (isSendingEnter(event)) {
+    confirmLogIn()
+  }
+}
+
+const onButtonKeydown = event => {
+  if (!event.repeat) {
+    confirmLogIn()
   }
 }
 

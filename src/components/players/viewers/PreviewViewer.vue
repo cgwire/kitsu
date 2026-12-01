@@ -76,8 +76,6 @@
       class="model-viewer"
       :background-url="backgroundUrl"
       :default-height="defaultHeight"
-      :empty="!is3DModel"
-      :full-screen="isFullScreen"
       :is-environment-skybox="isEnvironmentSkybox"
       :is-wireframe="isWireframe"
       :light="isLight"
@@ -130,8 +128,8 @@
 </template>
 
 <script setup>
+import { DownloadIcon } from '@lucide/vue'
 import { ref, computed, watch } from 'vue'
-import { DownloadIcon } from 'lucide-vue-next'
 
 import { useMediaKind } from '@/composables/players/mediaKind'
 

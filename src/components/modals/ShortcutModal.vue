@@ -50,9 +50,11 @@
 </template>
 
 <script setup>
-import { Box, LayoutGrid, ListVideo, Pencil, Play } from 'lucide-vue-next'
+import { Box, LayoutGrid, ListVideo, Pencil, Play } from '@lucide/vue'
 import { computed, markRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
+
+import { isMacOS } from '@/lib/keyboard'
 
 import BaseModal from '@/components/modals/BaseModal.vue'
 import Card from '@/components/widgets/Card.vue'
@@ -125,7 +127,16 @@ const shortcutGroups = computed(() => [
       { keys: ['Ctrl', 'v'], text: t('keyboard.paste_annotation') },
       { keys: ['Suppr'], text: t('keyboard.remove_annotation') },
       { keys: ['Alt', 'Mouse Drag'], text: t('keyboard.pan_image') },
-      { keys: ['Ctrl', 'Mouse Wheel'], text: t('keyboard.zoom_image') }
+      { keys: ['Ctrl', 'Mouse Wheel'], text: t('keyboard.zoom_image') },
+      {
+        // On macOS, Ctrl and a click open the context menu.
+        keys: [isMacOS() ? 'Cmd' : 'Ctrl', 'Mouse Drag'],
+        text: t('keyboard.move_annotation_marker')
+      },
+      {
+        keys: ['Shift', 'Mouse Drag'],
+        text: t('keyboard.hold_annotation_marker')
+      }
     ]
   },
   {
@@ -184,7 +195,7 @@ const shortcutGroups = computed(() => [
 }
 
 .card-head-icon {
-  color: var(--background-selectable, $purple-strong);
+  color: var(--selectable-accent, $purple-strong);
   flex-shrink: 0;
 }
 

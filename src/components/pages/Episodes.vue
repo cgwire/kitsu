@@ -6,7 +6,7 @@
           <div class="flexrow">
             <search-field
               ref="episode-search-field"
-              :can-save="true"
+              :can-save="!isLoading && !initialLoading && !isLoadingError"
               @change="onSearchChange"
               @save="saveSearchQuery"
               placeholder="ex: e01 episode=wip"
@@ -20,6 +20,7 @@
             <div class="filler"></div>
             <div class="flexrow flexrow-item">
               <combobox-department
+                :aria-label="$t('main.department')"
                 class="combobox-department flexrow-item"
                 :selectable-departments="selectableDepartments('Episode')"
                 :display-all-and-my-departments="true"
@@ -36,6 +37,18 @@
             <div class="flexrow" v-if="isCurrentUserManager">
               <button-simple
                 class="flexrow-item"
+                :title="$t('main.csv.import_file')"
+                icon="import"
+                @click="showImportModal"
+              />
+              <button-simple
+                class="flexrow-item"
+                icon="export"
+                :title="$t('main.csv.export_file')"
+                @click="exportEntityCsv"
+              />
+              <button-simple
+                class="flexrow-item"
                 :text="$t('episodes.new_episodes')"
                 icon="plus"
                 @click="showNewModal"
@@ -45,6 +58,7 @@
 
           <div class="query-list mt1">
             <search-query-list
+              ref="episode-search-query-list"
               :queries="episodeSearchQueries"
               type="episode"
               :production-id="currentProduction?.id"
@@ -93,6 +107,7 @@
         :task="selectedTasks.values().next().value"
         entity-type="Episode"
         with-actions
+        @task-removed="onTaskRemoved"
       />
     </div>
 
@@ -100,7 +115,7 @@
       :active="modals.isDeleteMetadataDisplayed"
       :is-loading="loading.deleteMetadata"
       :is-error="errors.deleteMetadata"
-      :text="$t('productions.metadata.delete_text')"
+      :text="$t('productions.metadata.delete_episode_text')"
       :error-text="$t('productions.metadata.delete_error')"
       @cancel="modals.isDeleteMetadataDisplayed = false"
       @confirm="confirmDeleteMetadata"
@@ -137,7 +152,10 @@
       :active="modals.isAddMetadataDisplayed"
       :is-loading="loading.addMetadata"
       :is-error="errors.addMetadata"
+      :taken-name="errors.takenMetadataName"
+      :built-in-name="errors.builtInMetadataName"
       :descriptor-to-edit="descriptorToEdit"
+      :descriptors="currentProduction?.descriptors"
       entity-type="Episode"
       @cancel="closeMetadataModal"
       @confirm="confirmAddMetadata"
@@ -152,6 +170,34 @@
       @cancel="hideAddThumbnailsModal"
       @confirm="confirmAddThumbnails"
       v-if="false"
+    />
+
+    <import-render-modal
+      :active="modals.isImportRenderDisplayed"
+      :is-loading="loading.importing"
+      :is-error="errors.importing"
+      :import-error="errors.importingError"
+      :parsed-csv="parsedCSV"
+      :columns="renderColumns"
+      :data-matchers="dataMatchers"
+      :database="importDatabase"
+      :required-values="importRequiredValues"
+      entity-type="Episode"
+      @reupload="resetImport"
+      @cancel="hideImportRenderModal"
+      @confirm="uploadImportFile"
+    />
+
+    <import-modal
+      ref="import-modal"
+      :active="modals.isImportDisplayed"
+      :is-loading="loading.importing"
+      :is-error="errors.importing"
+      :columns="dataMatchers"
+      :optional-columns="optionalColumns"
+      :generic-columns="genericColumns"
+      @cancel="hideImportModal"
+      @confirm="renderImport"
     />
 
     <build-filter-modal
@@ -198,7 +244,10 @@ import {
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
-import { useEntityPage } from '@/composables/entityPage'
+import {
+  GENERIC_IMPORT_COLUMNS as genericColumns,
+  useEntityPage
+} from '@/composables/entityPage'
 import { isNotFound, logRequestFailure } from '@/lib/errors'
 
 /* eslint-disable no-unused-vars */
@@ -210,6 +259,8 @@ import CreateTasksModal from '@/components/modals/CreateTasksModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditEpisodeModal from '@/components/modals/EditEpisodeModal.vue'
 import HardDeleteModal from '@/components/modals/HardDeleteModal.vue'
+import ImportModal from '@/components/modals/ImportModal.vue'
+import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import TaskInfo from '@/components/sides/TaskInfo.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxDepartment from '@/components/widgets/ComboboxDepartment.vue'
@@ -228,8 +279,10 @@ const type = 'episode'
 // State
 // --------------------------------------------------------------------------
 
+const importModalRef = useTemplateRef('import-modal')
 const listRef = useTemplateRef('episode-list')
 const searchFieldRef = useTemplateRef('episode-search-field')
+const searchQueryListRef = useTemplateRef('episode-search-query-list')
 
 const initialLoading = ref(true)
 // No store action flags a load of this list or its failure.
@@ -244,13 +297,17 @@ const currentProduction = computed(() => store.getters.currentProduction)
 const departments = computed(() => store.getters.departments)
 const displayedEpisodes = computed(() => store.getters.displayedEpisodes)
 const episodeMap = computed(() => store.getters.episodeMap)
+// The episodes created from the Shots page join the plain list of the topbar
+// with their tasks: they would pass for a list loaded with them.
+const isEpisodeListLoadedWithTasks = computed(
+  () => store.getters.isEpisodeListLoadedWithTasks
+)
 const episodeSearchQueries = computed(() => store.getters.episodeSearchQueries)
 const episodeSorting = computed(() => store.getters.episodeSorting)
 const episodeValidationColumns = computed(
   () => store.getters.episodeValidationColumns
 )
-// After a failed load, the store still holds the columns of the production
-// left.
+// After a failed load, the store still holds the columns of the previous one.
 const validationColumns = computed(() =>
   isLoadingError.value ? [] : episodeValidationColumns.value
 )
@@ -263,6 +320,10 @@ const user = computed(() => store.getters.user)
 
 // Functions
 // --------------------------------------------------------------------------
+
+// An episode received live joins the list without its tasks.
+const hasRowsWithoutTasks = () =>
+  [...episodeMap.value.values()].some(episode => !episode.validations)
 
 const loadList = () => {
   const loadId = ++lastLoadId
@@ -299,6 +360,7 @@ const {
   confirmDelete: confirmDeleteEpisode,
   confirmDeleteAllTasks,
   confirmDeleteMetadata,
+  dataMatchers,
   deleteAllTasksLockText,
   deleteAllTasksText,
   deleteText,
@@ -308,8 +370,13 @@ const {
   entityToDelete: episodeToDelete,
   entityToEdit: episodeToEdit,
   errors,
+  exportEntityCsv,
   hideAddThumbnailsModal,
   hideCreateTasksModal,
+  hideImportModal,
+  hideImportRenderModal,
+  importDatabase,
+  importRequiredValues,
   isTaskSidePanelOpen,
   loading,
   modals,
@@ -322,7 +389,13 @@ const {
   onKeepTaskPanelOpenChanged,
   onMetadataChanged,
   onSearchChange,
+  onTaskRemoved,
   openEditModal: onEditClicked,
+  optionalColumns,
+  parsedCSV,
+  renderColumns,
+  renderImport,
+  resetImport,
   saveCell,
   saveScrollPosition,
   saveSearchQuery,
@@ -330,13 +403,18 @@ const {
   selectedDepartment,
   setScrollPosition,
   setSearchFromUrl,
-  showCreateTasksModal
+  showCreateTasksModal,
+  showImportModal,
+  uploadImportFile
 } = useEntityPage({
   type,
   pageName: 'Episodes',
   listRef,
   searchFieldRef,
-  reset
+  searchQueryListRef,
+  importModalRef,
+  reset,
+  loadEntities: loadList
 })
 
 const showNewModal = () => onEditClicked()
@@ -427,7 +505,9 @@ onMounted(() => {
 
   if (
     episodeMap.value.size < 1 ||
+    !isEpisodeListLoadedWithTasks.value ||
     episodeValidationColumns.value.length === 0 ||
+    hasRowsWithoutTasks() ||
     episodeMap.value.values().next().value?.project_id !==
       currentProduction.value.id
   ) {

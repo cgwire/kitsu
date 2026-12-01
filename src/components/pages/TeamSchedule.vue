@@ -1,40 +1,35 @@
 <template>
-  <div class="columns fixed-page">
-    <div class="column main-column">
-      <div class="flexrow date-filters">
-        <div class="flexrow-item">
-          <label class="label">
-            {{ $t('main.start_date') }}
-          </label>
-          <date-field
-            utc
-            v-model="selectedStartDate"
-            @update:model-value="onUpdateSelectedStartDate"
-          />
-        </div>
-        <div class="flexrow-item">
-          <label class="label">
-            {{ $t('main.end_date') }}
-          </label>
-          <date-field
-            utc
-            v-model="selectedEndDate"
-            @update:model-value="onUpdateSelectedEndDate"
-          />
-        </div>
-        <div class="flexrow-item zoom-level">
-          <label class="label">
-            {{ $t('schedule.zoom_level') }}
-          </label>
+  <panel-layout
+    class="team-schedule"
+    :side="isTaskSidePanelOpen"
+    :side-focused="isTaskSidePanelOpen"
+  >
+    <template #filters>
+      <div class="schedule-toolbar">
+        <div class="toolbar-row">
+          <div class="flexrow-item">
+            <date-field
+              :label="$t('main.start_date')"
+              utc
+              v-model="selectedStartDate"
+              @update:model-value="onUpdateSelectedStartDate"
+            />
+          </div>
+          <div class="flexrow-item">
+            <date-field
+              :label="$t('main.end_date')"
+              utc
+              v-model="selectedEndDate"
+              @update:model-value="onUpdateSelectedEndDate"
+            />
+          </div>
           <combobox-number
-            is-simple
+            class="flexrow-item zoom-level nowrap"
+            :label="$t('schedule.zoom_level')"
             :options="zoomOptions"
             v-model="zoomLevel"
           />
-        </div>
-
-        <div class="filler"></div>
-        <div class="flexrow">
+          <div class="filler"></div>
           <button-simple
             class="flexrow-item"
             icon="clock"
@@ -48,43 +43,64 @@
             :text="$t('tasks.unassigned_tasks')"
             @click="toggleTaskSidePanel"
           />
-        </div>
-      </div>
-      <div class="flexrow filters">
-        <combobox-studio
-          class="flexrow-item"
-          all-studios-label
-          :label="$t('main.studio')"
-          :width="300"
-          v-model="selectedStudio"
-        />
-        <combobox-department
-          class="flexrow-item"
-          :display-all-and-my-departments="true"
-          :label="$t('main.department')"
-          :my-departments-only="isSupervisorWithDepartments"
-          :width="300"
-          v-model="selectedDepartment"
-        />
-        <combobox-production
-          class="flexrow-item"
-          :label="$t('main.production')"
-          :production-list="productionList"
-          v-model="selectedProduction"
-        />
-        <div class="flexrow-item people-filter">
-          <label class="label">
-            {{ $t('main.person') }}
-          </label>
-          <people-field
-            ref="people-field"
-            :people="selectablePeople"
-            :placeholder="$t('team_schedule.person_placeholder')"
-            v-model="selectedPerson"
+          <filters-toggle
+            class="flexrow-item"
+            :count="activeFilterCount"
+            :resettable="Boolean(activeFilterCount)"
+            v-model="showMoreFilters"
+            @reset="resetFilters"
           />
         </div>
+        <div class="toolbar-row" v-show="showMoreFilters">
+          <combobox-studio
+            class="flexrow-item"
+            all-studios-label
+            :label="$t('main.studio')"
+            :width="300"
+            v-model="selectedStudio"
+          />
+          <combobox-department
+            class="flexrow-item"
+            :display-all-and-my-departments="true"
+            :label="$t('main.department')"
+            :my-departments-only="isSupervisorWithDepartments"
+            :width="300"
+            v-model="selectedDepartment"
+          />
+          <combobox-production
+            class="flexrow-item"
+            :label="$t('main.production')"
+            :production-list="productionList"
+            v-model="selectedProduction"
+          />
+          <div class="flexrow-item people-filter">
+            <label class="label">
+              {{ $t('main.person') }}
+            </label>
+            <people-field
+              ref="people-field"
+              :people="selectablePeople"
+              :placeholder="$t('team_schedule.person_placeholder')"
+              v-model="selectedPerson"
+            />
+          </div>
+        </div>
       </div>
-
+    </template>
+    <template #list>
+      <search-query-list
+        class="query-list"
+        :groups="teamScheduleSearchFilterGroups"
+        :is-group-enabled="true"
+        :queries="teamScheduleSearchQueries"
+        type="teamSchedule"
+        with-route-query
+      />
+      <error-text
+        class="has-text-centered"
+        :text="scheduleSaveErrorText"
+        v-if="scheduleSaveErrorText"
+      />
       <div class="empty-schedule schedule-error" v-if="errors.schedule">
         <table-info is-error />
         <button-simple :text="$t('main.reload')" @click="init" />
@@ -113,12 +129,12 @@
         <user-search-icon :size="40" />
         <p>{{ $t('team_schedule.empty') }}</p>
       </div>
-    </div>
-
-    <div class="column side-column" v-if="isTaskSidePanelOpen">
+    </template>
+    <template #side>
       <task-info>
         <a
           class="close-button"
+          :title="$t('main.close')"
           role="button"
           tabindex="0"
           @click="toggleTaskSidePanel"
@@ -255,21 +271,22 @@
           <em>{{ $t('main.no_results') }}</em>
         </div>
       </task-info>
-    </div>
-  </div>
+    </template>
+  </panel-layout>
 </template>
 
 <script setup>
 /*
  * Page to manage the schedule of all the people in the studio
  */
+import { UserSearchIcon, XIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
-import { UserSearchIcon, XIcon } from 'lucide-vue-next'
 import moment from 'moment-timezone'
 import { firstBy } from 'thenby'
 import {
   computed,
   getCurrentInstance,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   reactive,
@@ -281,8 +298,10 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { getBarOrigin, useScheduleSave } from '@/composables/scheduleSave'
 import colors from '@/lib/colors'
 import { getPersonPath } from '@/lib/path'
+import { getZoomOptions } from '@/lib/productionSchedule'
 import {
   addBusinessDays,
   getFirstStartDate,
@@ -292,6 +311,7 @@ import {
   parseSimpleDate
 } from '@/lib/time'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import Schedule from '@/components/schedule/Schedule.vue'
 import TaskInfo from '@/components/sides/TaskInfo.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
@@ -303,7 +323,10 @@ import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import DateField from '@/components/widgets/DateField.vue'
 import DepartmentName from '@/components/widgets/DepartmentName.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
+import ErrorText from '@/components/widgets/ErrorText.vue'
+import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
+import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import ProductionName from '@/components/widgets/ProductionName.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
@@ -317,6 +340,8 @@ const route = useRoute()
 const router = useRouter()
 const store = useStore()
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
+const { saveAssignment, saveBar, saveChange, scheduleSaveErrorText } =
+  useScheduleSave(bar => bar.name)
 
 // State
 // --------------------------------------------------------------------------
@@ -324,6 +349,7 @@ const draggedTasks = ref([])
 const selectedTaskIds = ref(new Set())
 const endDate = ref(moment().add(3, 'months'))
 const isTaskSidePanelOpen = ref(false)
+const showMoreFilters = ref(false)
 const personDates = ref({})
 const scheduleItems = ref([])
 const selectedDepartment = ref('ALL')
@@ -352,22 +378,29 @@ const loading = reactive({
   unassignedTasks: false
 })
 
-const zoomOptions = [
-  { label: '1', value: 1 },
-  { label: '2', value: 2 },
-  { label: '3', value: 3 },
-  { label: '4', value: 4 }
-]
+const zoomOptions = computed(() => getZoomOptions(t, [1, 2, 3, 4]))
 
 // non-reactive: person id -> raw tasks, so re-expanding a row is instant.
 // Entries are dropped whenever the row's assignments or dates change.
 const personTasksCache = new Map()
+
+// the query of a navigation still on its way: route.query only changes
+// once it lands, and an update meanwhile builds on this one
+let pendingQuery = null
 
 // transparent 1px image: hides the native drag snapshot so the only
 // drag feedback is the drop-preview ghost on the timeline
 const emptyDragImage = new Image()
 emptyDragImage.src =
   'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+
+// The route watcher sees the query of the next page too, before this one
+// unmounts.
+const pagePath = route.path
+
+// A query the page reads is not written back: a default it adds would
+// unmark the saved search just run.
+let isReadingRoute = false
 
 const peopleFieldRef = useTemplateRef('people-field')
 const scheduleRef = useTemplateRef('schedule')
@@ -386,6 +419,12 @@ const getProductionTaskTypes = computed(
 const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
 const isCurrentUserManager = computed(() => store.getters.isCurrentUserManager)
 const openProductions = computed(() => store.getters.openProductions)
+const teamScheduleSearchFilterGroups = computed(
+  () => store.getters.teamScheduleSearchFilterGroups
+)
+const teamScheduleSearchQueries = computed(
+  () => store.getters.teamScheduleSearchQueries
+)
 const organisation = computed(() => store.getters.organisation)
 const productionMap = computed(() => store.getters.productionMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
@@ -403,6 +442,22 @@ const daysOffByPerson = computed(() =>
 // departments only browses those.
 const isSupervisorWithDepartments = computed(() =>
   Boolean(scopedDepartments(selectedProduction.value)?.length)
+)
+
+// "My departments" is the widest scope of a supervisor attached to
+// departments: any other choice counts as a filter.
+const defaultDepartment = computed(() =>
+  isSupervisorWithDepartments.value ? 'MY_DEPARTMENTS' : 'ALL'
+)
+
+const activeFilterCount = computed(
+  () =>
+    [
+      selectedStudio.value,
+      selectedProduction.value,
+      selectedDepartment.value !== defaultDepartment.value,
+      selectedPerson.value
+    ].filter(Boolean).length
 )
 
 // The unassigned panel is scoped the same way by its own production
@@ -804,6 +859,33 @@ const onTaskDragEnd = () => {
   draggedTasks.value = []
 }
 
+// The tasks of a person row as Zou has them, after a refused reassignment
+// or drop: the widget had already moved the bar.
+const reloadPersonRow = async person => {
+  personTasksCache.delete(person.id)
+  if (!person.expanded) return
+  person.expanded = false
+  await expandPersonElement(person, element =>
+    scheduleRef.value?.refreshItemPositions(element)
+  )
+}
+
+// The person rows of the reassignments Zou refused: a drag reassigns as it
+// crosses the rows, and the rows come back from Zou once it is over.
+const rowsToReload = new Set()
+
+const reloadRefusedRows = () => {
+  const rows = [...rowsToReload]
+  rowsToReload.clear()
+  rows.forEach(reloadPersonRow)
+}
+
+const saveReassignment = async (task, person, save) => {
+  if (await saveAssignment(task, save)) return
+  rowsToReload.add(person)
+  if (!scheduleRef.value?.isEditingDates) reloadRefusedRows()
+}
+
 const onScheduleItemDropped = async (item, person, refreshScheduleCallBack) => {
   if (item.type === 'Task') {
     const task = buildTaskScheduleItem(person, item)
@@ -816,36 +898,43 @@ const onScheduleItemDropped = async (item, person, refreshScheduleCallBack) => {
     if (refreshScheduleCallBack) {
       refreshScheduleCallBack(person)
     }
-    try {
-      await store.dispatch('assignSelectedTasks', {
+    const isAssigned = await saveAssignment(task, () =>
+      store.dispatch('assignSelectedTasks', {
         personId: person.id,
         taskIds: [task.id]
       })
-      await saveTaskScheduleItem(task)
-      // the task left the backlog: update the panel locally instead of
-      // reloading it, which kept resetting the scroll and pagination
-      // (and multi-drop fires this handler once per task)
-      unassignedTasks.value = unassignedTasks.value.filter(
-        ({ id }) => id !== task.id
-      )
-      totalUnassignedTasks.value = Math.max(0, totalUnassignedTasks.value - 1)
-      if (selectedTaskIds.value.has(task.id)) {
-        const ids = new Set(selectedTaskIds.value)
-        ids.delete(task.id)
-        selectedTaskIds.value = ids
-      }
-    } catch (err) {
-      console.error(err)
+    )
+    if (!isAssigned) {
+      // refused, the task stays in the backlog
       person.children = person.children.filter(({ id }) => id !== task.id)
       if (refreshScheduleCallBack) {
         refreshScheduleCallBack(person)
       }
+      return
+    }
+    // the task left the backlog: update the panel locally instead of
+    // reloading it, which kept resetting the scroll and pagination
+    // (and multi-drop fires this handler once per task)
+    unassignedTasks.value = unassignedTasks.value.filter(
+      ({ id }) => id !== task.id
+    )
+    totalUnassignedTasks.value = Math.max(0, totalUnassignedTasks.value - 1)
+    if (selectedTaskIds.value.has(task.id)) {
+      const ids = new Set(selectedTaskIds.value)
+      ids.delete(task.id)
+      selectedTaskIds.value = ids
+    }
+    // refused, the task keeps the dates it had: as Zou has them
+    if (!(await saveChange(task, () => saveTaskScheduleItem(task)))) {
+      await reloadPersonRow(person)
     }
   }
 }
 
+// A bar whose save Zou refuses goes back where the widget found it.
 const onScheduleItemChanged = async item => {
   if (item.type === 'Task') {
+    const origin = getBarOrigin(item)
     item.startDate = addBusinessDays(
       item.startDate,
       0,
@@ -858,34 +947,45 @@ const onScheduleItemChanged = async item => {
         item.parentElement.daysOff
       )
     }
-    try {
-      await saveTaskScheduleItem(item)
+    const isSaved = await saveBar(item, () => saveTaskScheduleItem(item), {
+      origin,
+      onPutBack: putBackBar
+    })
+    if (isSaved) {
       refreshPersonRootDates(item.parentElement)
       personTasksCache.delete(item.parentElement.id)
-    } catch (err) {
-      console.error(err)
     }
   }
+}
+
+// a bar put back: its person row spans its bars again
+const putBackBar = bar => {
+  refreshPersonRootDates(bar.parentElement)
+  scheduleRef.value?.refreshItemPositions(bar.parentElement)
 }
 
 const onScheduleItemAssigned = (item, person) => {
   if (item.type === 'Task') {
     personTasksCache.delete(person.id)
     person.children.sort(childrenOrder)
-    store.dispatch('assignSelectedTasks', {
-      personId: person.id,
-      taskIds: [item.id]
-    })
+    saveReassignment(item, person, () =>
+      store.dispatch('assignSelectedTasks', {
+        personId: person.id,
+        taskIds: [item.id]
+      })
+    )
   }
 }
 
 const onScheduleItemUnassigned = (item, person) => {
   if (item.type === 'Task') {
     personTasksCache.delete(person.id)
-    store.dispatch('unassignPersonFromTask', {
-      person,
-      task: item
-    })
+    saveReassignment(item, person, () =>
+      store.dispatch('unassignPersonFromTask', {
+        person,
+        task: item
+      })
+    )
   }
 }
 
@@ -958,14 +1058,49 @@ const syncDepartmentFilter = () => {
     ) {
       selectedDepartment.value = 'MY_DEPARTMENTS'
     }
-  } else if (department === 'MY_DEPARTMENTS' && isCurrentUserManager.value) {
-    // the unscoped list only offers "My departments" to a global supervisor
+  } else if (
+    department === 'MY_DEPARTMENTS' &&
+    (isCurrentUserManager.value || !user.value.departments.length)
+  ) {
+    // the unscoped list offers "My departments" only to a non-manager
+    // attached to departments
     selectedDepartment.value = 'ALL'
   }
 }
 
+const resetFilters = () => {
+  if (selectedPerson.value) peopleFieldRef.value.clear()
+  // the values of the "All" entries: undefined would leave the URL as it is
+  selectedStudio.value = null
+  selectedProduction.value = ''
+  selectedDepartment.value = defaultDepartment.value
+}
+
+const applyRouteQuery = () => {
+  selectedStudio.value = route.query.studio || undefined
+  // the combobox lists the open productions only: a closed or deleted
+  // production of a link is dropped. It stays in the URL (undefined, not
+  // ''), so a link with nothing else to rewrite opens without a navigation.
+  const production = route.query.production
+  selectedProduction.value = openProductions.value.some(
+    ({ id }) => id === production
+  )
+    ? production
+    : undefined
+  // Supervisors land on their own departments (issue #1579), a bookmarked
+  // department outside them included.
+  selectedDepartment.value = route.query.department || defaultDepartment.value
+  syncDepartmentFilter()
+  const zoom = Number(route.query.zoom)
+  zoomLevel.value = zoomOptions.value.some(option => option.value === zoom)
+    ? zoom
+    : DEFAULT_ZOOM
+}
+
 const updateRoute = ({ department, production, studio, zoom }) => {
-  const query = { ...route.query }
+  if (isReadingRoute) return
+  const currentQuery = pendingQuery || route.query
+  const query = { ...currentQuery }
 
   if (department !== undefined) {
     query.department = department || undefined
@@ -980,8 +1115,13 @@ const updateRoute = ({ department, production, studio, zoom }) => {
     query.zoom = String(zoom)
   }
 
-  if (JSON.stringify(query) !== JSON.stringify(route.query)) {
-    router.push({ query })
+  if (JSON.stringify(query) !== JSON.stringify(currentQuery)) {
+    pendingQuery = query
+    router.push({ query }).finally(() => {
+      if (pendingQuery === query) {
+        pendingQuery = null
+      }
+    })
   }
 }
 
@@ -997,6 +1137,14 @@ const onPreviewFileSetMain = eventData => {
 
 // Watchers
 // --------------------------------------------------------------------------
+
+// the rows of a refused reassignment wait for the drop
+watch(
+  () => scheduleRef.value?.isEditingDates,
+  isEditing => {
+    if (!isEditing && rowsToReload.size) reloadRefusedRows()
+  }
+)
 watch(selectedDepartment, value => {
   updateRoute({ department: value })
   clearHiddenSelectedPerson()
@@ -1022,6 +1170,20 @@ watch(zoomLevel, value => {
   updateRoute({ zoom: value })
 })
 
+// A saved search, or the back button, sets a query the page did not write.
+watch(
+  () => route.query,
+  async () => {
+    if (route.path === pagePath) {
+      isReadingRoute = true
+      applyRouteQuery()
+      // the filter watchers run before the next tick
+      await nextTick()
+      isReadingRoute = false
+    }
+  }
+)
+
 watch(isTaskSidePanelOpen, open => {
   if (open) {
     loadUnassignedTasks()
@@ -1031,21 +1193,7 @@ watch(isTaskSidePanelOpen, open => {
 // Lifecycle
 // --------------------------------------------------------------------------
 onMounted(() => {
-  selectedStudio.value = route.query.studio || undefined
-  selectedProduction.value = route.query.production || undefined
-  // Supervisors land on their own departments (issue #1579), a bookmarked
-  // department outside them included.
-  const department = route.query.department
-  if (department) {
-    selectedDepartment.value = department
-  } else if (isSupervisorWithDepartments.value) {
-    selectedDepartment.value = 'MY_DEPARTMENTS'
-  }
-  syncDepartmentFilter()
-  const zoom = Number(route.query.zoom)
-  zoomLevel.value = zoomOptions.some(option => option.value === zoom)
-    ? zoom
-    : DEFAULT_ZOOM
+  applyRouteQuery()
 
   socket.on('preview-file:set-main', onPreviewFileSetMain)
 
@@ -1064,76 +1212,31 @@ useHead({
 </script>
 
 <style lang="scss" scoped>
-.dark {
-  .filters {
-    color: $white-grey;
-    border-bottom: 1px solid $grey;
-  }
+.dark .schedule-toolbar {
+  color: var(--text);
 }
 
-.date-filters {
-  padding-bottom: 1em;
+.schedule-toolbar {
   .field {
     padding-bottom: 0;
     margin-bottom: 0;
   }
-}
 
-.filters {
-  border-bottom: 1px solid #eee;
-  padding-bottom: 1em;
-
-  .field {
-    padding-bottom: 0;
-    margin-bottom: 0;
-  }
-}
-
-.fixed-page {
-  padding: 1em;
-  padding-top: 90px;
-  padding-left: 2em;
-}
-
-.main-column {
-  display: flex;
-  border: 0;
-  overflow: hidden;
-  flex-direction: column;
-}
-
-.zoom-level {
-  white-space: nowrap;
-}
-
-// The filter rows mix five widgets with five natural control heights
-// (datepicker, select, custom combos, multiselect): force a single
-// height so both rows line up.
-$filter-control-height: 40px;
-
-.date-filters,
-.filters {
-  // vertical-align kills the baseline descender space under the
-  // inline-flex datepicker, and the fixed height overrides the 2.5em
-  // Bulma puts on the .select span regardless of its content: without
-  // both, the centered flexrow shifts the zoom item down.
-  :deep(.datepicker) {
-    vertical-align: top;
+  // Every control sits on the row bottom at the select height, as in the
+  // production schedule toolbar: datepicker, select, custom combos and
+  // multiselect each have their own natural height
+  :deep(.label) {
+    margin-bottom: 5px;
+    padding-top: 0;
   }
 
+  :deep(.button) {
+    height: 42px;
+  }
+
+  .zoom-level :deep(.control),
   .zoom-level :deep(.select) {
-    height: $filter-control-height;
-  }
-
-  .zoom-level :deep(.select-input) {
-    height: $filter-control-height;
-    vertical-align: top;
-  }
-
-  // ComboboxNumber tunes the dropdown arrow for its 3em select: recenter
-  // it for the 40px control (Bulma's own centering offset)
-  .zoom-level :deep(.select::after) {
-    margin-top: -0.4375em;
+    height: 42px;
   }
 
   :deep(.studio-combo),
@@ -1142,13 +1245,54 @@ $filter-control-height: 40px;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    height: $filter-control-height;
+    height: 42px;
   }
 
   :deep(.multiselect),
   :deep(.multiselect__tags) {
-    min-height: $filter-control-height;
+    min-height: 42px;
   }
+}
+
+// #app .dp--input sets the height globally; the id outranks the scope
+#app .schedule-toolbar :deep(.dp--input) {
+  height: 42px;
+}
+
+// the picker's dark input (#26292f) vanishes on the #25282e panel
+.dark .schedule-toolbar :deep(.dp--input) {
+  background: var(--background);
+}
+
+.toolbar-row {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  row-gap: 0.5em;
+
+  & + & {
+    margin-top: 0.75em;
+  }
+
+  > :last-child {
+    margin-right: 0;
+  }
+}
+
+// The schedule paints its corner and its month names with the page
+// background and leaves the rest of its headers transparent: on the panel
+// tone they came out as patches.
+.team-schedule .schedule-wrapper {
+  background: var(--background);
+  border-radius: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+// its names sit 5px from its left edge, made for a page margin beside them
+.team-schedule .schedule-wrapper :deep(.schedule) {
+  padding-left: 10px;
 }
 
 .people-filter {
@@ -1174,95 +1318,99 @@ $filter-control-height: 40px;
   }
 }
 
-.side-column {
+// the close button hangs in the corner of the task panel
+.team-schedule :deep(.side.task-info) {
   position: relative;
-  top: -30px;
-  right: -14px;
-  height: calc(100% + 44px);
-  margin-top: 0;
+}
 
-  // Hide the task selection counter
-  :deep(.task-info.empty) {
-    padding-top: 0;
-    > *:not(.empty-section) {
-      display: none;
+// Hide the task selection counter
+.team-schedule :deep(.task-info.empty) {
+  padding-top: 0;
+
+  > *:not(.empty-section) {
+    display: none;
+  }
+}
+
+.close-button {
+  color: var(--text);
+  opacity: 0.6;
+  position: absolute;
+  right: 1em;
+  top: 1em;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+.task-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+
+  .task-item {
+    position: relative;
+    cursor: grab;
+
+    .ui-droppable {
+      padding: 0.5em;
+      // borderless in light: the crisp shadows carry the edge, dark
+      // mode restores a faint solid border (same recipe as the board
+      // cards)
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background-color: var(--background-alt-2);
+      box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.12),
+        0 2px 8px rgba(0, 0, 0, 0.06);
+      transition:
+        transform 150ms ease-out,
+        box-shadow 150ms ease-out;
+
+      .production-name {
+        margin-bottom: 0;
+        margin-top: 0.3em;
+        font-size: 0.8em;
+        text-transform: uppercase;
+      }
+
+      .dark & {
+        border-color: #55585d;
+      }
     }
-  }
 
-  .close-button {
-    position: absolute;
-    right: 1em;
-    top: 1em;
-  }
+    &:hover .ui-droppable {
+      box-shadow:
+        0 2px 6px rgba(0, 0, 0, 0.14),
+        0 6px 16px rgba(0, 0, 0, 0.08);
+      transform: translateY(-2px);
+    }
 
-  .task-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75em;
+    &.selected .ui-droppable {
+      box-shadow:
+        0 0 0 3px var(--background-selected),
+        0 2px 8px rgba(0, 0, 0, 0.06);
+    }
 
-    .task-item {
-      position: relative;
-      cursor: grab;
+    &.dragging {
+      cursor: grabbing;
+      opacity: 0.4;
+    }
 
-      .ui-droppable {
-        padding: 0.5em;
-        // borderless in light: the crisp shadows carry the edge, dark
-        // mode restores a faint solid border (same recipe as the board
-        // cards)
-        border: 1px solid transparent;
-        border-radius: 10px;
-        background-color: var(--background-alt-2);
-        box-shadow:
-          0 1px 2px rgba(0, 0, 0, 0.12),
-          0 2px 8px rgba(0, 0, 0, 0.06);
-        transition:
-          transform 150ms ease-out,
-          box-shadow 150ms ease-out;
+    .task-thumbnail {
+      border-radius: 6px;
+      margin-right: 1em;
+      overflow: hidden;
+    }
 
-        .production-name {
-          margin-bottom: 0;
-          margin-top: 0.3em;
-          font-size: 0.8em;
-          text-transform: uppercase;
-        }
-
-        .dark & {
-          border-color: #55585d;
-        }
-      }
-
-      &:hover .ui-droppable {
-        box-shadow:
-          0 2px 6px rgba(0, 0, 0, 0.14),
-          0 6px 16px rgba(0, 0, 0, 0.08);
-        transform: translateY(-2px);
-      }
-
-      &.selected .ui-droppable {
-        box-shadow:
-          0 0 0 3px var(--background-selected),
-          0 2px 8px rgba(0, 0, 0, 0.06);
-      }
-
-      &.dragging {
-        cursor: grabbing;
-        opacity: 0.4;
-      }
-
-      .task-thumbnail {
-        border-radius: 6px;
-        margin-right: 1em;
-        overflow: hidden;
-      }
-
-      .task-department {
-        position: absolute;
-        top: 8px;
-        right: 0.5em;
-      }
+    .task-department {
+      position: absolute;
+      top: 8px;
+      right: 0.5em;
     }
   }
 }

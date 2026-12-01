@@ -33,6 +33,7 @@
       </span>
       <span
         class="metadata-menu-button header-icon pointer"
+        :title="$t('main.column_options')"
         role="button"
         tabindex="0"
         @click="$emit('show-header-menu', $event)"
@@ -46,7 +47,7 @@
 </template>
 
 <script setup>
-import { ChevronDownIcon } from 'lucide-vue-next'
+import { ChevronDownIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useStore } from 'vuex'
 

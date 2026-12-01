@@ -44,8 +44,8 @@
 </template>
 
 <script setup>
+import { UserIcon, UserMinusIcon } from '@lucide/vue'
 import { computed } from 'vue'
-import { UserIcon, UserMinusIcon } from 'lucide-vue-next'
 import { useStore } from 'vuex'
 
 const store = useStore()

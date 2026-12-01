@@ -68,7 +68,7 @@ import {
   PlayIcon,
   Volume2Icon,
   VolumeXIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import { ref } from 'vue'
 
 import { useMediaPlayer } from '@/composables/players/mediaPlayer'
@@ -140,7 +140,7 @@ const onError = () => {
   padding: 0.2em;
 
   &:hover {
-    color: var(--background-selectable, $purple-strong);
+    color: var(--selectable-accent, $purple-strong);
   }
 }
 

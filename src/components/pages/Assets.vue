@@ -21,6 +21,7 @@
             <div class="flexrow-item filler"></div>
             <div class="flexrow flexrow-item">
               <combobox-department
+                :aria-label="$t('main.department')"
                 class="combobox-department flexrow-item"
                 :selectable-departments="selectableDepartments('Asset')"
                 :display-all-and-my-departments="true"
@@ -65,6 +66,7 @@
           </div>
           <div class="query-list">
             <search-query-list
+              ref="asset-search-query-list"
               :groups="productionAssetFilterGroups"
               :is-group-enabled="true"
               :queries="productionAssetSearchQueries"
@@ -117,6 +119,7 @@
         :task="selectedTasks.values().next().value"
         entity-type="Asset"
         with-actions
+        @task-removed="onTaskRemoved"
       />
     </div>
 
@@ -136,6 +139,7 @@
 
     <delete-modal
       :active="modals.isDeleteDisplayed"
+      :delete-button-text="deleteButtonText"
       :is-loading="loading.del"
       :is-error="errors.del"
       :text="deleteText"
@@ -144,8 +148,9 @@
       @cancel="modals.isDeleteDisplayed = false"
     />
 
-    <delete-modal
+    <confirm-modal
       :active="modals.isRestoreDisplayed"
+      :confirm-button-text="$t('row_actions.restore')"
       :is-loading="loading.restore"
       :is-error="errors.restore"
       :text="restoreText"
@@ -170,7 +175,7 @@
       :active="modals.isDeleteMetadataDisplayed"
       :is-loading="loading.deleteMetadata"
       :is-error="errors.deleteMetadata"
-      :text="$t('productions.metadata.delete_text')"
+      :text="$t('productions.metadata.delete_asset_text')"
       :error-text="$t('productions.metadata.delete_error')"
       @confirm="confirmDeleteMetadata"
       @cancel="modals.isDeleteMetadataDisplayed = false"
@@ -182,7 +187,6 @@
       :is-error="errors.importing"
       :import-error="errors.importingError"
       :parsed-csv="parsedCSV"
-      :form-data="assetsCsvFormData"
       :columns="renderColumns"
       :data-matchers="dataMatchers"
       :database="filteredAssets"
@@ -196,7 +200,6 @@
       :active="modals.isImportDisplayed"
       :is-loading="loading.importing"
       :is-error="errors.importing"
-      :form-data="assetsCsvFormData"
       :columns="dataMatchers"
       :optional-columns="optionalColumns"
       :generic-columns="genericColumns"
@@ -223,7 +226,10 @@
       :active="modals.isAddMetadataDisplayed"
       :is-loading="loading.addMetadata"
       :is-error="errors.addMetadata"
+      :taken-name="errors.takenMetadataName"
+      :built-in-name="errors.builtInMetadataName"
       :descriptor-to-edit="descriptorToEdit"
+      :descriptors="currentProduction?.descriptors"
       entity-type="Asset"
       @confirm="confirmAddMetadata"
       @cancel="modals.isAddMetadataDisplayed = false"
@@ -276,6 +282,7 @@ import AssetList from '@/components/lists/AssetList.vue'
 import AddMetadataModal from '@/components/modals/AddMetadataModal.vue'
 import AddThumbnailsModal from '@/components/modals/AddThumbnailsModal.vue'
 import BuildFilterModal from '@/components/modals/BuildFilterModal.vue'
+import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import CreateTasksModal from '@/components/modals/CreateTasksModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditAssetModal from '@/components/modals/EditAssetModal.vue'
@@ -306,6 +313,7 @@ const editAssetModalRef = useTemplateRef('edit-asset-modal')
 const importModalRef = useTemplateRef('import-modal')
 const listRef = useTemplateRef('asset-list')
 const searchFieldRef = useTemplateRef('asset-search-field')
+const searchQueryListRef = useTemplateRef('asset-search-query-list')
 
 const initialLoading = ref(true)
 
@@ -315,7 +323,6 @@ let resetTimeout = null
 // --------------------------------------------------------------------------
 
 const assetMap = computed(() => store.getters.assetMap)
-const assetsCsvFormData = computed(() => store.getters.assetsCsvFormData)
 const assetSearchText = computed(() => store.getters.assetSearchText)
 const assetSorting = computed(() => store.getters.assetSorting)
 const assetValidationColumns = computed(() =>
@@ -420,6 +427,7 @@ const {
   csvLabel,
   deleteAllTasksLockText,
   deleteAllTasksText,
+  deleteButtonText,
   deleteText,
   departmentFilter,
   descriptorToEdit,
@@ -445,6 +453,7 @@ const {
   onMetadataChanged,
   onRestoreClicked,
   onSearchChange,
+  onTaskRemoved,
   openEditModal: onEditClicked,
   parsedCSV,
   renderColumns,
@@ -467,6 +476,7 @@ const {
   pageName: 'Assets',
   listRef,
   searchFieldRef,
+  searchQueryListRef,
   addThumbnailsModalRef,
   importModalRef,
   reset,

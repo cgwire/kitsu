@@ -129,6 +129,7 @@
         <div class="nav-item" v-if="!isCurrentUserClient">
           <a
             class="changelog-button"
+            :title="$t('main.changelog')"
             target="_blank"
             href="https://cgwire.canny.io/changelog"
           >
@@ -139,6 +140,7 @@
         <div class="nav-item">
           <a
             class="help-button"
+            :title="$t('main.documentation')"
             href="https://kitsu.cg-wire.com/"
             target="_blank"
           >
@@ -312,7 +314,7 @@ import {
   HelpCircleIcon,
   LogOutIcon,
   ZapIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import {
   computed,
   getCurrentInstance,
@@ -321,10 +323,11 @@ import {
   onMounted,
   reactive,
   ref,
+  toRaw,
   watch
 } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { isNavigationFailure, useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { version as kitsuVersion } from '@/../package.json'
@@ -457,9 +460,14 @@ const currentEpisodeOptionGroups = computed(() => {
       value: 'all',
       query: { for_entity: 'shot' }
     }
+    const allEpisodes = {
+      label: t('main.all_episodes'),
+      value: 'all',
+      query: { for_entity: 'episode' }
+    }
     return withPseudoEpisodes(
       section === 'playlists'
-        ? [allAssets, allShots, ...others]
+        ? [allAssets, allShots, allEpisodes, ...others]
         : [allAssets, ...others]
     )
   }
@@ -683,11 +691,39 @@ const getBaseEpisodeOptions = allLabel => [
   ...(hasMainPack.value ? [{ label: t('main.main_pack'), value: 'main' }] : [])
 ]
 
-const leaveToOpenProductions = () =>
-  router.replace({ name: 'open-productions' }).catch(console.error)
+// The home page tells the access error once. A navigation started meanwhile
+// or a failed one leaves the user elsewhere: the error goes, or a later visit
+// would tell it.
+const leaveToOpenProductions = accessError => {
+  // A cancelled way home settles only once the home page chunk has loaded:
+  // the error of a later failure, set meanwhile, stays.
+  const forgetAccessError = () => {
+    if (
+      accessError &&
+      toRaw(store.getters.productionAccessError) === accessError
+    ) {
+      store.dispatch('setProductionAccessError', null)
+    }
+  }
+  if (accessError) store.dispatch('setProductionAccessError', accessError)
+  return router
+    .replace({ name: 'open-productions' })
+    .then(failure => {
+      if (isNavigationFailure(failure)) forgetAccessError()
+    })
+    .catch(err => {
+      forgetAccessError()
+      console.error(err)
+    })
+}
 
-// The all-productions listing leaves the relations out (task types, team,
-// asset types): a missing task_types marks such a production.
+// Zou answers 400 to a malformed id, as a broken link holds.
+const getAccessErrorReason = err =>
+  ({ 400: 'missing', 403: 'forbidden', 404: 'missing' })[err?.status] ||
+  'failed'
+
+// Before Zou 1.1.3, the all-productions listing left the relations out (task
+// types, team, asset types): a missing task_types marks such a production.
 const isFullProduction = production => Array.isArray(production?.task_types)
 
 // Productions a load is pending for: a navigation meanwhile must not start
@@ -702,7 +738,12 @@ const loadProductionFromRoute = async productionId => {
     // Deleted, not shared with the user or out of reach: the page would show
     // the production of the store under the route of this one. The user may
     // have moved to another page during the load.
-    if (route.params.production_id === productionId) leaveToOpenProductions()
+    if (route.params.production_id === productionId) {
+      leaveToOpenProductions({
+        reason: getAccessErrorReason(err),
+        path: route.fullPath
+      })
+    }
     errors.logRequestFailure(err)
     return
   } finally {
@@ -722,8 +763,9 @@ const setProductionFromRoute = () => {
   const routeProductionId = route.params.production_id
   // A production outside the open ones, a closed one reached by a link or
   // a reload, is missing from the map, or held there without its relations
-  // by the all-productions listing: the store would stand the first open
-  // production in for it, or the page would read relations it lacks.
+  // by the all-productions listing of a Zou older than 1.1.3: the store
+  // would stand the first open production in for it, or the page would
+  // read relations it lacks.
   if (
     routeProductionId &&
     !isFullProduction(productionMap.value.get(routeProductionId))
@@ -1316,7 +1358,12 @@ onBeforeUnmount(() => {
     margin-right: 0;
   }
 
+  // Bulma's .nav-item is a flex box that never shrinks: the ellipsis needs
+  // a block that does.
   .page-title {
+    align-self: center;
+    display: block;
+    flex-shrink: 1;
     font-size: 1.1em;
     min-width: 0;
     overflow: hidden;

@@ -79,7 +79,7 @@
  * the selection comes in as the ids of this row only, so the rows of the
  * other people never follow it.
  */
-import { BriefcaseIcon } from 'lucide-vue-next'
+import { BriefcaseIcon } from '@lucide/vue'
 import { computed, inject } from 'vue'
 
 // Props / Emits

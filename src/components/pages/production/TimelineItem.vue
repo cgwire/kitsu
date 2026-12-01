@@ -27,7 +27,7 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { CheckIcon } from 'lucide-vue-next'
+import { CheckIcon } from '@lucide/vue'
 
 // Props
 // --------------------------------------------------------------------------

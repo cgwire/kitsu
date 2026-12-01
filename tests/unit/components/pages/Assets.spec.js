@@ -4,12 +4,14 @@ import { reactive } from 'vue'
 vi.mock('@/store', () => ({ default: {} }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
+import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditAssetModal from '@/components/modals/EditAssetModal.vue'
 import ImportModal from '@/components/modals/ImportModal.vue'
 import Assets from '@/components/pages/Assets.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxDepartment from '@/components/widgets/ComboboxDepartment.vue'
+import en from '@/locales/en'
 import fr from '@/locales/fr.json'
 
 import {
@@ -20,6 +22,7 @@ import {
   reimportExport
 } from '../../fixtures/entity-page'
 import { BrokenFileReader, GoneFileReader } from '../../fixtures/file-reader'
+import { buildSearchQueryListStub } from '../../fixtures/search-query-list'
 
 // Two assets with their tasks in the store: the page decides on mount
 // whether their scope (episode) is the displayed one.
@@ -107,8 +110,8 @@ describe('Assets page, restore', () => {
     await wrapper
       .findComponent({ name: 'AssetList' })
       .vm.$emit('restore-clicked', { id: 'asset-1', name: 'Tree' })
-    const modal = () =>
-      wrapper.findAllComponents(DeleteModal).find(modal => modal.props('active'))
+    const modal = () => wrapper.findComponent(ConfirmModal)
+    expect(modal().props('confirmButtonText')).toBe('row_actions.restore')
 
     await modal().vm.$emit('confirm')
     await flushPromises()
@@ -404,14 +407,51 @@ describe('Assets page, client access', () => {
     const open = { nbSelectedTasks: 1 }
     const shown = await mountEntityPage(Assets, {
       listName: 'AssetList',
-      getters: open
+      getters: open,
+      attachTo: document.body
     })
     expect(shown.wrapper.find('#side-column').isVisible()).toBe(true)
+    shown.wrapper.unmount()
 
     const hidden = await mountEntityPage(Assets, {
       listName: 'AssetList',
-      getters: { ...open, ...hideTaskTypeAndPanel }
+      getters: { ...open, ...hideTaskTypeAndPanel },
+      attachTo: document.body
     })
     expect(hidden.wrapper.find('#side-column').isVisible()).toBe(false)
+    hidden.wrapper.unmount()
+  })
+})
+
+describe('Assets page, saved searches', () => {
+  test('opens the search filter modal on Save', async () => {
+    const SearchQueryList = buildSearchQueryListStub()
+    const { wrapper } = await mountEntityPage(Assets, {
+      listName: 'AssetList',
+      getters: { assetMap, assetValidationColumns: ['task-type-1'] },
+      stubs: { SearchQueryList }
+    })
+
+    wrapper.findComponent({ name: 'SearchField' }).vm.$emit('save', 'props')
+
+    expect(SearchQueryList.methods.addSearch).toHaveBeenCalledWith('props')
+  })
+})
+
+describe('Assets page, column delete', () => {
+  test('names the assets in its confirmation', async () => {
+    const { wrapper } = await mountEntityPage(Assets, { listName: 'AssetList' })
+
+    await wrapper
+      .findComponent({ name: 'AssetList' })
+      .vm.$emit('delete-metadata', 'descriptor-1')
+
+    const texts = wrapper
+      .findAllComponents(DeleteModal)
+      .filter(modal => modal.props('active'))
+      .map(modal => modal.props('text'))
+    expect(texts).toEqual(['productions.metadata.delete_asset_text'])
+    // The $t mock echoes the key: en.js must hold it.
+    expect(en.productions.metadata.delete_asset_text).toEqual(expect.any(String))
   })
 })

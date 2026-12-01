@@ -61,12 +61,11 @@
 </template>
 
 <script setup>
+import { InfoIcon } from '@lucide/vue'
+import { useHead } from '@unhead/vue'
 import { ref, computed, reactive, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useHead } from '@unhead/vue'
 import { useStore } from 'vuex'
-
-import { InfoIcon } from 'lucide-vue-next'
 
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
@@ -122,13 +121,19 @@ const onExportClicked = () => {
   csv.buildCsvFile(name, entries)
 }
 
+// A save or a deletion can still fail after Cancel: its error is cleared on
+// opening, not on closing.
 const onNewClicked = () => {
   templateToEdit.value = { name: '', description: '' }
+  errors.edit = false
+  errors.duplicate = false
   modals.edit = true
 }
 
 const onEditClicked = template => {
   templateToEdit.value = template
+  errors.edit = false
+  errors.duplicate = false
   modals.edit = true
 }
 
@@ -163,6 +168,7 @@ const confirmEditTemplate = async form => {
 
 const onDeleteClicked = template => {
   templateToDelete.value = template
+  errors.del = false
   modals.del = true
 }
 

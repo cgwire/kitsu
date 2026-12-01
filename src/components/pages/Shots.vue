@@ -6,7 +6,7 @@
           <div class="flexrow mb1">
             <search-field
               ref="shot-search-field"
-              :can-save="true"
+              :can-save="!isShotsLoading && !initialLoading"
               @change="onSearchTyped"
               @enter="onSearchChange"
               @save="saveSearchQuery"
@@ -26,6 +26,7 @@
             <div class="filler"></div>
             <div class="flexrow flexrow-item">
               <combobox-department
+                :aria-label="$t('main.department')"
                 class="combobox-department flexrow-item"
                 :selectable-departments="selectableDepartments('Shot')"
                 :display-all-and-my-departments="true"
@@ -84,6 +85,7 @@
 
           <div class="query-list">
             <search-query-list
+              ref="shot-search-query-list"
               :groups="shotSearchFilterGroups"
               :is-group-enabled="true"
               :queries="shotSearchQueries"
@@ -137,12 +139,12 @@
         :task="selectedTasks.values().next().value"
         entity-type="Shot"
         with-actions
+        @task-removed="onTaskRemoved"
       />
     </div>
 
     <manage-shots-modal
       :active="modals.isManageDisplayed"
-      :is-loading="loading.manage"
       @add-episode="addEpisode"
       @add-sequence="addSequence"
       @add-shot="addShot"
@@ -161,6 +163,7 @@
 
     <delete-modal
       :active="modals.isDeleteDisplayed"
+      :delete-button-text="deleteButtonText"
       :is-loading="loading.del"
       :is-error="errors.del"
       :text="deleteText"
@@ -169,8 +172,9 @@
       @confirm="confirmDeleteShot"
     />
 
-    <delete-modal
+    <confirm-modal
       :active="modals.isRestoreDisplayed"
+      :confirm-button-text="$t('row_actions.restore')"
       :is-loading="loading.restore"
       :is-error="errors.restore"
       :text="restoreText"
@@ -184,7 +188,7 @@
       :is-loading="loading.deleteMetadata"
       :is-error="errors.deleteMetadata"
       @cancel="modals.isDeleteMetadataDisplayed = false"
-      :text="$t('productions.metadata.delete_text')"
+      :text="$t('productions.metadata.delete_shot_text')"
       :error-text="$t('productions.metadata.delete_error')"
       @confirm="confirmDeleteMetadata"
     />
@@ -207,7 +211,6 @@
       :is-error="errors.importing"
       :import-error="errors.importingError"
       :parsed-csv="parsedCSV"
-      :form-data="shotsCsvFormData"
       :columns="renderColumns"
       :data-matchers="dataMatchers"
       :database="filteredShots"
@@ -222,7 +225,6 @@
       :active="modals.isImportDisplayed"
       :is-loading="loading.importing"
       :is-error="errors.importing"
-      :form-data="shotsCsvFormData"
       :columns="dataMatchers"
       :optional-columns="optionalColumns"
       :generic-columns="genericColumns"
@@ -258,7 +260,10 @@
       :active="modals.isAddMetadataDisplayed"
       :is-loading="loading.addMetadata"
       :is-error="errors.addMetadata"
+      :taken-name="errors.takenMetadataName"
+      :built-in-name="errors.builtInMetadataName"
       :descriptor-to-edit="descriptorToEdit"
+      :descriptors="currentProduction?.descriptors"
       entity-type="Shot"
       @cancel="closeMetadataModal"
       @confirm="confirmAddMetadata"
@@ -276,7 +281,7 @@
       ref="add-thumbnails-modal"
       active
       entity-type="Shot"
-      parent="shots"
+      :parent="isTVShow ? 'shots_tvshow' : 'shots'"
       :is-loading="loading.addThumbnails"
       :is-error="errors.addThumbnails"
       @cancel="hideAddThumbnailsModal"
@@ -326,6 +331,7 @@ import ShotList from '@/components/lists/ShotList.vue'
 import AddMetadataModal from '@/components/modals/AddMetadataModal.vue'
 import AddThumbnailsModal from '@/components/modals/AddThumbnailsModal.vue'
 import BuildFilterModal from '@/components/modals/BuildFilterModal.vue'
+import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import CreateTasksModal from '@/components/modals/CreateTasksModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditShotModal from '@/components/modals/EditShotModal.vue'
@@ -361,6 +367,7 @@ const addThumbnailsModalRef = useTemplateRef('add-thumbnails-modal')
 const importModalRef = useTemplateRef('import-modal')
 const listRef = useTemplateRef('shot-list')
 const searchFieldRef = useTemplateRef('shot-search-field')
+const searchQueryListRef = useTemplateRef('shot-search-query-list')
 
 const historyShot = ref({})
 const initialLoading = ref(true)
@@ -395,7 +402,6 @@ const isShotsLoadingError = computed(() => store.getters.isShotsLoadingError)
 const isShotTime = computed(() => store.getters.isShotTime)
 const isTVShow = computed(() => store.getters.isTVShow)
 const selectedTasks = computed(() => store.getters.selectedTasks)
-const shotsCsvFormData = computed(() => store.getters.shotsCsvFormData)
 const shotSearchFilterGroups = computed(
   () => store.getters.shotSearchFilterGroups
 )
@@ -468,6 +474,7 @@ const {
   csvLabel,
   deleteAllTasksLockText,
   deleteAllTasksText,
+  deleteButtonText,
   deleteText,
   departmentFilter,
   descriptorToEdit,
@@ -491,6 +498,7 @@ const {
   onKeepTaskPanelOpenChanged,
   onRestoreClicked,
   onSearchChange,
+  onTaskRemoved,
   openEditModal: onEditClicked,
   parsedCSV,
   renderColumns,
@@ -512,6 +520,7 @@ const {
   pageName: 'Shots',
   listRef,
   searchFieldRef,
+  searchQueryListRef,
   addThumbnailsModalRef,
   importModalRef,
   reset,

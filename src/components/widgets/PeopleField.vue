@@ -31,6 +31,7 @@
       </multiselect>
       <span
         class="clear-button"
+        :title="$t('main.clear_selection')"
         role="button"
         tabindex="0"
         @click="clear"
@@ -47,7 +48,7 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { XIcon } from 'lucide-vue-next'
+import { XIcon } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import Multiselect from 'vue-multiselect'
 import 'vue-multiselect/dist/vue-multiselect.min.css'

@@ -1,5 +1,5 @@
+import { AlertTriangleIcon } from '@lucide/vue'
 import { enableAutoUnmount } from '@vue/test-utils'
-import { AlertTriangleIcon } from 'lucide-vue-next'
 import { createStore } from 'vuex'
 
 import StatusAutomationList from '@/components/lists/StatusAutomationList.vue'

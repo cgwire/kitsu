@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { nextTick, ref, watch } from 'vue'
+import { h, nextTick, ref, watch } from 'vue'
 
 import { isBehindModal, isModalOpenIn, useModal } from '@/composables/modal'
 
@@ -77,6 +77,17 @@ describe('composables/modal', () => {
     wrapper.unmount()
   })
 
+  // A held Escape repeats its keydown.
+  it('leaves a repeated Escape alone', () => {
+    const wrapper = createModalWrapper(true)
+    const { emit } = wrapper.vm
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', repeat: true })
+    )
+    wrapper.unmount()
+    expect(emit).not.toHaveBeenCalled()
+  })
+
   it('does not emit cancel on other keys', () => {
     const wrapper = createModalWrapper(true)
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
@@ -119,6 +130,76 @@ describe('composables/modal', () => {
       expect.any(Function)
     )
     removeSpy.mockRestore()
+  })
+
+  // The button that opens a modal gets the first click of a double click, and
+  // the background the second.
+  describe('second click of a double click', () => {
+    const mountHost = (active = true) => {
+      const onBackgroundClick = vi.fn()
+      const onButtonClick = vi.fn()
+      const wrapper = mount(
+        {
+          setup() {
+            useModal(ref(active), vi.fn())
+            return () =>
+              h('div', [
+                h('div', {
+                  class: 'modal-background',
+                  onClick: onBackgroundClick
+                }),
+                h('button', { onClick: onButtonClick })
+              ])
+          }
+        },
+        { attachTo: document.body }
+      )
+      return { onBackgroundClick, onButtonClick, wrapper }
+    }
+
+    // `trigger` cannot set the click count: `detail` is read-only on its event.
+    const click = (wrapper, selector, clickCount) =>
+      wrapper
+        .find(selector)
+        .element.dispatchEvent(
+          new MouseEvent('click', { bubbles: true, detail: clickCount })
+        )
+
+    it('never reaches the background', () => {
+      const { onBackgroundClick, wrapper } = mountHost()
+
+      click(wrapper, '.modal-background', 2)
+
+      expect(onBackgroundClick).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
+    it('leaves a single click on the background alone', () => {
+      const { onBackgroundClick, wrapper } = mountHost()
+
+      click(wrapper, '.modal-background', 1)
+
+      expect(onBackgroundClick).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    })
+
+    it('leaves the rest of the modal alone', () => {
+      const { onButtonClick, wrapper } = mountHost()
+
+      click(wrapper, 'button', 2)
+
+      expect(onButtonClick).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    })
+
+    it('leaves a closed modal alone', () => {
+      const { onBackgroundClick, wrapper } = mountHost(false)
+
+      click(wrapper, '.modal-background', 2)
+
+      expect(onBackgroundClick).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    })
   })
 
   describe('focus management (CLEAN-4)', () => {
@@ -432,6 +513,21 @@ describe('composables/modal', () => {
       expect(lower.emit).not.toHaveBeenCalled()
       upper.wrapper.unmount()
       lower.wrapper.unmount()
+    })
+
+    it('closes only the top modal while Escape is held', async () => {
+      const lower = await openDialog()
+      const upper = await openDialog()
+
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      upper.wrapper.unmount()
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', repeat: true })
+      )
+      lower.wrapper.unmount()
+
+      expect(upper.emit).toHaveBeenCalledWith('cancel')
+      expect(lower.emit).not.toHaveBeenCalled()
     })
 
     it('gives the focus back to the opener when an open modal unmounts', async () => {

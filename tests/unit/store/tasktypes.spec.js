@@ -3,8 +3,8 @@
 import process from 'node:process'
 import { createStore } from 'vuex'
 
-// The episodes module pulls in the root store (lib/models, timezone): stub
-// it so no Vuex store is built.
+// The episodes module pulls in the root store: stub it so no Vuex store is
+// built.
 vi.mock('@/store', () => ({ default: {} }))
 
 import shotsApi from '@/store/api/shots'
@@ -236,6 +236,17 @@ describe('Task types store', () => {
       process.off('unhandledRejection', onRejection)
 
       expect(rejections).toEqual([])
+    })
+
+    test('getTaskTypes resolves with the task types and leaves the store as it is', async () => {
+      vi.spyOn(taskTypesApi, 'getTaskTypes').mockResolvedValue([...taskTypes])
+      const commit = vi.fn()
+
+      await expect(store.actions.getTaskTypes({ commit })).resolves.toEqual(
+        taskTypes
+      )
+
+      expect(commit).not.toHaveBeenCalled()
     })
 
     test('newTaskType', async () => {

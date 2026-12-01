@@ -93,7 +93,7 @@ import {
   VideoOffIcon,
   Volume2Icon,
   VolumeXIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import { ref } from 'vue'
 
 import {

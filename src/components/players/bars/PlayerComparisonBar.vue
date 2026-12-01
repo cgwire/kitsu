@@ -1,17 +1,21 @@
 <template>
   <div class="flexrow flexrow-item" v-if="!isConcept">
+    <!-- A comparison on with nothing to compare still needs its way out. -->
     <button-simple
       :active="isComparing"
       icon="compare"
       :title="$t('playlists.actions.split_screen')"
       @click="$emit('compare-clicked')"
-      v-if="showToggle && taskTypeOptions.length > 0 && isComparisonEnabled"
+      v-if="
+        showToggle &&
+        (taskTypeOptions.length > 0 || isComparing) &&
+        isComparisonEnabled
+      "
     />
 
     <combobox
       class="comparison-combobox dark"
       :options="taskTypeOptions"
-      :is-dark="true"
       :thin="true"
       v-model="taskTypeId"
       v-if="showPanel && isComparing && (!light || isComparisonEnabled)"
@@ -19,7 +23,6 @@
     <combobox
       class="comparison-combobox dark"
       :options="previewFileOptions"
-      :is-dark="true"
       :thin="true"
       v-model="previewToCompareId"
       v-if="
@@ -32,7 +35,6 @@
     <combobox
       class="comparison-combobox"
       :options="comparisonModeOptions"
-      :is-dark="true"
       :thin="true"
       v-model="comparisonMode"
       v-if="

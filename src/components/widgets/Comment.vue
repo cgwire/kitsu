@@ -39,7 +39,8 @@
             ref="menuWrapper"
             class="flexrow-item menu-wrapper"
             v-if="
-              isPinnable || isEditable || canToggleForClient || canMoveComment
+              !isPending &&
+              (isPinnable || isEditable || canToggleForClient || canMoveComment)
             "
           >
             <button
@@ -102,10 +103,13 @@
                 :size="12"
                 role="button"
                 tabindex="0"
+                v-if="isDuplicable"
                 @click="emit('duplicate-comment', comment)"
                 @keydown.enter.prevent="emit('duplicate-comment', comment)"
                 @keydown.space.prevent="emit('duplicate-comment', comment)"
-              />
+              >
+                <title>{{ $t('comments.copy_to_new_comment') }}</title>
+              </copy-icon>
             </p>
             <p
               class="for-client-tag"
@@ -132,12 +136,23 @@
               class="checklist"
               :checklist="checklistItems"
               :disabled="true"
-              :is-editable="isCheckable"
+              :is-editable="isCheckable && !isPending"
               @remove-task="removeTask"
               @emit-change="onChecklistChanged"
               @time-code-clicked="onChecklistTimecodeClicked"
               v-if="checklistItems.length > 0"
             />
+            <p v-if="pendingAttachmentNames.length > 0">
+              <span
+                :key="`pending-attachment-${index}`"
+                :title="name"
+                class="attachment-file-link pending-attachment"
+                v-for="(name, index) in pendingAttachmentNames"
+              >
+                <paperclip-icon class="attachment-icon" :size="16" />
+                <span class="attachment-file-name">{{ name }}</span>
+              </span>
+            </p>
             <p v-if="comment.attachment_files.length > 0">
               <attachment-image
                 v-for="attachment in pictureAttachments"
@@ -280,8 +295,9 @@
               >
                 <template v-if="showReply">
                   <at-ta
+                    ref="replySuggestionsRef"
                     :ats="['#', '@']"
-                    :members="[...membersForAts['@'], ...membersForAts['#']]"
+                    :members="mentionMembers"
                     :filter-match="atOptionsFilter"
                     name-key="full_name"
                     :limit="2"
@@ -296,12 +312,13 @@
                             background: item.color,
                             width: '10px',
                             height: '10px',
-                            'border-radius': '50%'
+                            'border-radius': '50%',
+                            'flex-shrink': 0
                           }"
                         >
                           &nbsp;
                         </span>
-                        {{ item.full_name }}
+                        <span>{{ item.full_name }}</span>
                       </template>
                       <template v-else-if="item.isTaskType">
                         <task-type-name
@@ -335,6 +352,7 @@
                       @keyup.ctrl.enter="onReplyClicked"
                       @dragover="onDragover"
                       @dragleave="onDragleave"
+                      @paste="wrapPastedPath"
                       v-model="replyText"
                     />
                   </at-ta>
@@ -393,7 +411,7 @@
                 }"
                 type="button"
                 @click="acknowledgeComment(comment)"
-                v-if="isAcknowledgeable"
+                v-if="isAcknowledgeable && !isPending"
               >
                 <thumbs-up-icon class="icon-1x" />
                 <span>{{ comment.acknowledgements.length }}</span>
@@ -406,7 +424,7 @@
                 @click="showReplyWidget"
                 @keydown.enter.prevent="showReplyWidget"
                 @keydown.space.prevent="showReplyWidget"
-                v-if="!showReply && isReplyable"
+                v-if="!showReply && isReplyable && !isPending"
               >
                 {{ $t('main.reply') }}
               </span>
@@ -506,7 +524,7 @@
         <div
           ref="menuWrapper"
           class="flexrow-item menu-wrapper"
-          v-if="isPinnable || isEditable"
+          v-if="!isPending && (isPinnable || isEditable)"
         >
           <button
             type="button"
@@ -557,6 +575,15 @@
 
 <script setup>
 import {
+  ChevronDownIcon,
+  CopyIcon,
+  DownloadIcon,
+  LinkIcon,
+  PaperclipIcon,
+  ThumbsUpIcon
+} from '@lucide/vue'
+import moment from 'moment'
+import {
   computed,
   nextTick,
   onBeforeUnmount,
@@ -565,22 +592,14 @@ import {
   ref,
   watch
 } from 'vue'
+import AtTa from 'vue-at/dist/vue-at-textarea'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
-import AtTa from 'vue-at/dist/vue-at-textarea'
-import moment from 'moment'
-import {
-  ChevronDownIcon,
-  CopyIcon,
-  DownloadIcon,
-  LinkIcon,
-  PaperclipIcon,
-  ThumbsUpIcon
-} from 'lucide-vue-next'
 
 import { isClientThread } from '@/lib/comments'
 import files from '@/lib/files'
 import { remove } from '@/lib/models'
+import { wrapPastedPath } from '@/lib/paste'
 import {
   getDownloadAttachmentPath,
   getTaskRouteEntity,
@@ -596,7 +615,10 @@ import {
 } from '@/lib/time'
 import stringHelpers from '@/lib/string'
 
-import { useAtMentionsMembers } from '@/composables/atMentions'
+import {
+  useAtMentionsMembers,
+  useAtSuggestions
+} from '@/composables/atMentions'
 import { pauseEvent } from '@/composables/dom'
 import { useTime } from '@/composables/time'
 
@@ -666,7 +688,15 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
+  isDuplicable: {
+    type: Boolean,
+    default: false
+  },
   isEditable: {
+    type: Boolean,
+    default: false
+  },
+  isMovie: {
     type: Boolean,
     default: false
   },
@@ -697,12 +727,24 @@ const props = defineProps({
 })
 
 const replyRef = ref(null)
+const replySuggestionsRef = ref(null)
 const addAttachmentModalRef = ref(null)
 const menuWrapper = ref(null)
 
+// On My Tasks, the task is not always of the current production.
 const { membersForAts, atOptionsFilter } = useAtMentionsMembers(
   () => props.team,
-  () => props.taskTypes
+  () => props.taskTypes,
+  () => store.getters.getProductionDepartmentIds(props.task?.project_id)
+)
+// vue-at gets one array of members: the comment renders again at each frame
+// of the player. A frame points at a movie: a picture or no preview has none.
+const { members: mentionMembers } = useAtSuggestions(
+  replySuggestionsRef,
+  () => [
+    ...membersForAts['@'].filter(member => !member.isTime || props.isMovie),
+    ...membersForAts['#']
+  ]
 )
 
 const checklistItems = ref([])
@@ -780,11 +822,21 @@ const isPreviewBound = computed(() => {
 
 const canMoveComment = computed(() => props.canMove && !isPreviewBound.value)
 
+// Shown before Zou saved it, under an id Zou does not know: its actions wait
+// for the comment Zou sends back.
+const isPending = computed(() => Boolean(props.comment.isPending))
+
+// The files sent with it: until Zou saved them, nothing to open.
+const pendingAttachmentNames = computed(
+  () => props.comment.pendingAttachmentNames || []
+)
+
 const isEmpty = computed(() => {
   return (
     props.comment.text.length === 0 &&
     (!props.comment.checklist || props.comment.checklist.length === 0) &&
     props.comment.attachment_files.length === 0 &&
+    pendingAttachmentNames.value.length === 0 &&
     props.comment.previews.length === 0
   )
 })
@@ -1070,7 +1122,7 @@ const onDeleteReplyClicked = reply => {
 }
 
 const onAtTextChanged = input => {
-  if (input.includes('@frame')) {
+  if (props.isMovie && input.includes('@frame')) {
     replyText.value = replaceTimeWithTimecode(
       input,
       props.revision,
@@ -1417,6 +1469,14 @@ p {
   &:hover .attachment-download-icon,
   &:focus-visible .attachment-download-icon {
     opacity: 1;
+  }
+
+  &.pending-attachment {
+    cursor: default;
+
+    &:hover {
+      background: var(--background-page);
+    }
   }
 }
 

@@ -28,6 +28,7 @@ import {
   deserializePSStroke,
   getAnnotationContainMapping
 } from '@/lib/players/annotation'
+import { mergeAnnotationEdits } from '@/lib/players/annotationMarkers'
 import { normalizeType } from '@/lib/players/annotationTypes'
 import {
   Eraser,
@@ -105,7 +106,9 @@ if (PSStroke) {
  * @param {Object} options
  * @param {import('vue').Ref} options.canvasWrapper - template ref for the canvas wrapper element
  * @param {import('vue').Ref} options.annotations - reactive ref for annotations array
- * @param {import('vue').ComputedRef} options.isCurrentUserArtist - computed ref for artist check
+ * @param {import('vue').Ref<boolean>} options.isReadOnly - true when the viewer
+ *   may not annotate the shown preview: the strokes are then neither
+ *   selectable nor editable
  * @param {import('vue').ComputedRef} options.userId - computed ref for user id
  * @param {Object} options.store - Vuex store instance
  * @param {Function} options.emit - component emit function
@@ -124,6 +127,8 @@ if (PSStroke) {
  *   local deletion is recorded. Receives `(currentTime, serializedObject)`.
  * @param {Function} [options.postAnnotationUpdate] - hook fired after a
  *   local update is recorded. Receives `(currentTime, serializedObject)`.
+ * @param {import('vue').Ref} [options.heldCanvasComponent] - read-only
+ *   canvas showing the drawings of earlier frames held on the current one.
  * @param {Function} [options.getAdditionalPreviews] - extra store previews
  *   that mirror the current one and must receive the same annotations
  *   (playlist revision copies). Returns `[{ taskId, preview }]` pairs.
@@ -132,9 +137,10 @@ export const useAnnotation = ({
   mainCanvasComponent,
   comparisonCanvasComponent,
   onionCanvasComponent,
+  heldCanvasComponent,
   canvasWrapper,
   annotations,
-  isCurrentUserArtist,
+  isReadOnly,
   userId,
   store,
   emit,
@@ -157,6 +163,7 @@ export const useAnnotation = ({
   const fabricCanvas = ref(null)
   const fabricCanvasComparison = ref(null)
   const fabricCanvasOnion = ref(null)
+  const fabricCanvasHeld = ref(null)
   const lastAnnotationTime = ref('')
   const additions = ref([])
   const deletions = ref([])
@@ -188,7 +195,6 @@ export const useAnnotation = ({
   // it was superseded and stop repopulating a canvas meant to be cleared.
   let comparisonLoadToken = 0
   let mainLoadToken = 0
-  let onionLoadToken = 0
   let annotatedPreview = null
   let annotationToSave = null
   let pendingSave = null
@@ -483,6 +489,35 @@ export const useAnnotation = ({
     postAnnotationUpdate(currentTime, obj)
   }
 
+  const getPendingEdits = () => ({
+    additions: additions.value,
+    updates: updates.value,
+    deletions: deletions.value
+  })
+
+  const setPendingEdits = edits => {
+    additions.value = edits.additions
+    updates.value = edits.updates
+    deletions.value = edits.deletions
+  }
+
+  // Edits made outside the canvas (a timeline marker moved or held), each
+  // entry on its own time. They join the buffers the next save flushes.
+  const queueAnnotationEdits = edits => {
+    markLastAnnotationTime()
+    setPendingEdits(mergeAnnotationEdits(getPendingEdits(), edits))
+    edits.additions.forEach(({ time, drawing }) =>
+      drawing.objects.forEach(obj => postAnnotationAddition(time, obj))
+    )
+    edits.updates.forEach(({ time, drawing }) =>
+      drawing.objects.forEach(obj => postAnnotationUpdate(time, obj))
+    )
+    edits.deletions.forEach(({ time, objects }) =>
+      objects.forEach(id => postAnnotationDeletion(time, { id }))
+    )
+    updateAnnotationsInStore()
+  }
+
   const clearModifications = () => {
     additions.value = []
     updates.value = []
@@ -570,10 +605,10 @@ export const useAnnotation = ({
           ml: false,
           mr: false,
           bl: false,
-          br: !isCurrentUserArtist.value,
+          br: !isReadOnly.value,
           tl: false,
           tr: false,
-          mtr: !isCurrentUserArtist.value
+          mtr: !isReadOnly.value
         })
       }
     })
@@ -722,8 +757,8 @@ export const useAnnotation = ({
       scaleY: obj.scaleY * scale,
       angle: obj.angle,
       scale: obj.scale,
-      editable: !isCurrentUserArtist.value,
-      selectable: !isCurrentUserArtist.value
+      editable: !isReadOnly.value,
+      selectable: !isReadOnly.value
     }
 
     if (type === 'path') {
@@ -740,10 +775,10 @@ export const useAnnotation = ({
         ml: false,
         mr: false,
         bl: false,
-        br: !isCurrentUserArtist.value,
+        br: !isReadOnly.value,
         tl: false,
         tr: false,
-        mtr: !isCurrentUserArtist.value
+        mtr: !isReadOnly.value
       })
       silentAnnotation = true
       canvas.add(path)
@@ -800,8 +835,8 @@ export const useAnnotation = ({
         psstroke.set('height', obj.height)
         psstroke.set('angle', obj.angle)
         psstroke.set('scale', obj.scale)
-        psstroke.set('editable', !isCurrentUserArtist.value)
-        psstroke.set('selectable', !isCurrentUserArtist.value)
+        psstroke.set('editable', !isReadOnly.value)
+        psstroke.set('selectable', !isReadOnly.value)
         addSerialization(psstroke)
         psstroke.setControlsVisibility({
           mt: false,
@@ -809,10 +844,10 @@ export const useAnnotation = ({
           ml: false,
           mr: false,
           bl: false,
-          br: !isCurrentUserArtist.value,
+          br: !isReadOnly.value,
           tl: false,
           tr: false,
-          mtr: !isCurrentUserArtist.value
+          mtr: !isReadOnly.value
         })
         silentAnnotation = true
         canvas.add(psstroke)
@@ -828,7 +863,7 @@ export const useAnnotation = ({
         shape.set('id', obj.id)
         shape.set('canvasWidth', canvasWidth)
         shape.set('canvasHeight', canvasHeight)
-        shape.set('selectable', !isCurrentUserArtist.value)
+        shape.set('selectable', !isReadOnly.value)
         shape.set('evented', true)
         shape.setControlsVisibility({
           mt: false,
@@ -836,10 +871,10 @@ export const useAnnotation = ({
           ml: false,
           mr: false,
           bl: false,
-          br: !isCurrentUserArtist.value,
+          br: !isReadOnly.value,
           tl: false,
           tr: false,
-          mtr: !isCurrentUserArtist.value
+          mtr: !isReadOnly.value
         })
         addSerialization(shape)
         silentAnnotation = true
@@ -850,6 +885,7 @@ export const useAnnotation = ({
     // Reattach the serialized eraser mask (local coords) to whatever was built.
     // Text is non-erasable so it never carries one; the helper is a no-op then.
     const built = path || text || psstroke || shape
+    if (built && obj.holdFrames) built.set('holdFrames', obj.holdFrames)
     if (built) await reviveObjectEraser(built, obj)
     return built
   }
@@ -1146,12 +1182,24 @@ export const useAnnotation = ({
     if (action.removed?.length) saveAnnotationsCb()
   }
 
+  // An edit made outside the canvas ({ undo, redo }), such as a timeline
+  // marker moved or held. It has no time: it replays from any frame.
+  const pushHistoryAction = ({ undo, redo }) => {
+    doneActionStack.push({ type: 'custom', undo, redo })
+    clearUndoneStack()
+  }
+
   const undoLastAction = () => {
     const lastAction = doneActionStack[doneActionStack.length - 1]
     if (!lastAction) return
     if (isStaleAction(lastAction)) return
     replayingHistory = true
     try {
+      if (lastAction.type === 'custom') {
+        undoneActionStack.push(doneActionStack.pop())
+        lastAction.undo()
+        return
+      }
       if (lastAction.type === 'erase') {
         const action = doneActionStack.pop()
         undoEraseAction(action)
@@ -1195,6 +1243,11 @@ export const useAnnotation = ({
     if (isStaleAction(lastUndone)) return
     replayingHistory = true
     try {
+      if (lastUndone.type === 'custom') {
+        doneActionStack.push(undoneActionStack.pop())
+        lastUndone.redo()
+        return
+      }
       if (lastUndone.type === 'erase') {
         const action = undoneActionStack.pop()
         redoEraseAction(action)
@@ -1245,6 +1298,26 @@ export const useAnnotation = ({
   const setAnnotationCanvasDimensions = (width, height) => {
     fabricCanvas.value.setDimensions({ width, height })
   }
+
+  // The right can go while strokes are on screen, when the departments or the
+  // production role of the viewer change for instance: a stroke left
+  // selectable would let the viewer delete or move what nothing saves.
+  watch(isReadOnly, () => {
+    const canvas = fabricCanvas.value
+    if (!isReadOnly.value || !canvas) return
+    // Discarding a text still in editing fires object:modified: mute it, or
+    // the next save the viewer makes would carry its update.
+    silentAnnotation = true
+    try {
+      canvas.discardActiveObject()
+    } finally {
+      silentAnnotation = false
+    }
+    canvas
+      .getObjects()
+      .forEach(object => object.set({ editable: false, selectable: false }))
+    canvas.requestRenderAll()
+  })
 
   // Suppress object selection while shape mode is active so a mousedown
   // on an existing annotation starts a new shape instead of picking
@@ -1311,7 +1384,7 @@ export const useAnnotation = ({
         // Once the shape is final we flip them back on (matching the
         // path flow) so the user can click to scale / rotate it.
         shape.set({
-          selectable: !isCurrentUserArtist.value,
+          selectable: !isReadOnly.value,
           evented: true
         })
         shape.setControlsVisibility({
@@ -1320,10 +1393,10 @@ export const useAnnotation = ({
           ml: false,
           mr: false,
           bl: false,
-          br: !isCurrentUserArtist.value,
+          br: !isReadOnly.value,
           tl: false,
           tr: false,
-          mtr: !isCurrentUserArtist.value
+          mtr: !isReadOnly.value
         })
         addToAdditions(shape)
         stackAddAction({ target: shape })
@@ -1345,10 +1418,12 @@ export const useAnnotation = ({
     // so a hardcoded width here stuck every freehand stroke at that size.
     _resetPencil()
 
+    // Every player shares this prototype, and a multi-selection only
+    // gathers strokes the viewer may edit: its scale handle stays.
     Group.prototype._controlsVisibility = {
       tl: false,
       tr: false,
-      br: !isCurrentUserArtist.value,
+      br: true,
       bl: false,
       ml: false,
       mr: false,
@@ -1506,48 +1581,60 @@ export const useAnnotation = ({
     }
   }
 
-  const clearOnionCanvas = () => {
-    onionLoadToken++
-    if (isFabricReady(fabricCanvasOnion.value)) {
-      fabricCanvasOnion.value.clear()
-    }
-  }
+  // A read-only canvas painted with whole annotations, each at its own
+  // opacity (onion ghosts, held drawings). Newest load wins: a load is
+  // dropped once a fresher load or a clear has bumped the token, so a
+  // superseded load never repopulates a canvas meant for another frame.
+  // Object creation is async and addObjectToCanvas mutates shared state, so
+  // the objects are added one after another.
+  const useReadOnlyLayer = canvasRef => {
+    let token = 0
 
-  // Add one ghost annotation's objects at the given opacity. Sequential
-  // because object creation is async and addObjectToCanvas mutates shared
-  // state (so it can't run in parallel). Token-checked around every await
-  // so a clear or a fresher load mid-ghost can't leave a partial ghost
-  // painted on the cleared canvas.
-  const renderOnionGhost = async (canvas, { annotation, opacity }, token) => {
-    for (const obj of annotation.drawing.objects) {
-      if (token !== onionLoadToken) return
-      const built = await addObjectToCanvas(annotation, obj, canvas)
-      if (token !== onionLoadToken) {
-        if (built) canvas.remove(built)
-        return
+    const clear = () => {
+      token++
+      if (isFabricReady(canvasRef.value)) canvasRef.value.clear()
+    }
+
+    const renderGhost = async (canvas, { annotation, opacity }, loadToken) => {
+      for (const obj of annotation.drawing.objects) {
+        if (loadToken !== token) return
+        const built = await addObjectToCanvas(annotation, obj, canvas)
+        if (loadToken !== token) {
+          if (built) canvas.remove(built)
+          return
+        }
+        built?.set('opacity', opacity)
       }
-      built?.set('opacity', opacity)
     }
+
+    // ghosts: [{ annotation, opacity }]
+    const load = async ghosts => {
+      const canvas = canvasRef.value
+      // A 0×0 canvas (not laid out yet) would scale every object to nothing.
+      if (!canvas || !canvas.width || !canvas.height) return
+      const loadToken = ++token
+      canvas.clear()
+      for (const ghost of ghosts) {
+        if (loadToken !== token) return
+        await renderGhost(canvas, ghost, loadToken)
+      }
+      if (loadToken === token && isFabricReady(canvas)) {
+        canvas.requestRenderAll()
+      }
+    }
+
+    return { clear, load }
   }
 
-  // Paint the ghosts (each { annotation, opacity }) onto the read-only onion
-  // canvas. Newest load wins: ghosts are skipped once a fresher load or a
-  // clear has bumped onionLoadToken, so a superseded load never repopulates a
-  // canvas meant for another frame.
-  const loadOnionSkin = async ghosts => {
-    const canvas = fabricCanvasOnion.value
-    // A 0×0 canvas (not laid out yet) would scale every object to nothing.
-    if (!canvas || !canvas.width || !canvas.height) return
-    const token = ++onionLoadToken
-    canvas.clear()
-    for (const ghost of ghosts) {
-      if (token !== onionLoadToken) return
-      await renderOnionGhost(canvas, ghost, token)
-    }
-    if (token === onionLoadToken && isFabricReady(canvas)) {
-      canvas.requestRenderAll()
-    }
-  }
+  const { clear: clearOnionCanvas, load: loadOnionSkin } =
+    useReadOnlyLayer(fabricCanvasOnion)
+  const { clear: clearHeldCanvas, load: loadHeldLayer } =
+    useReadOnlyLayer(fabricCanvasHeld)
+
+  const loadHeldAnnotations = heldAnnotations =>
+    loadHeldLayer(
+      heldAnnotations.map(annotation => ({ annotation, opacity: 1 }))
+    )
 
   // Clipboard
 
@@ -1696,14 +1783,12 @@ export const useAnnotation = ({
   }
 
   // Called by the parent component when the Vuex save action rejects.
-  // Pre-pends the in-flight items back to the head of the active arrays
-  // (so they take priority over anything drawn since), flips notSaved back
-  // on and schedules a retry with a longer backoff.
+  // Puts the in-flight items back before the edits made since, without
+  // those that these edits revert, flips notSaved back on and schedules a
+  // retry with a longer backoff.
   const restoreFailedAnnotations = () => {
     if (!pendingSave) return
-    additions.value = [...pendingSave.additions, ...additions.value]
-    updates.value = [...pendingSave.updates, ...updates.value]
-    deletions.value = [...pendingSave.deletions, ...deletions.value]
+    setPendingEdits(mergeAnnotationEdits(pendingSave, getPendingEdits()))
     pendingSave = null
     notSaved.value = true
     clearTimeout(annotationToSave)
@@ -1832,6 +1917,15 @@ export const useAnnotation = ({
       { immediate: true, flush: 'sync' }
     )
   }
+  if (heldCanvasComponent) {
+    watch(
+      () => heldCanvasComponent.value?.canvas || null,
+      canvas => {
+        fabricCanvasHeld.value = canvas
+      },
+      { immediate: true, flush: 'sync' }
+    )
+  }
 
   // fabric disposes a text still in editing without the object:modified of
   // a regular exit, which a text typed back to its start skips anyway: the
@@ -1937,6 +2031,8 @@ export const useAnnotation = ({
     clearComparisonCanvas,
     loadOnionSkin,
     clearOnionCanvas,
+    loadHeldAnnotations,
+    clearHeldCanvas,
     copyAnnotations,
     pasteAnnotations,
     applyGroupChanges,
@@ -1944,6 +2040,8 @@ export const useAnnotation = ({
 
     // Saving
     markLastAnnotationTime,
+    queueAnnotationEdits,
+    pushHistoryAction,
     startAnnotationSaving,
     endAnnotationSaving,
     confirmAnnotationsSaved,

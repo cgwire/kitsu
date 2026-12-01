@@ -1,6 +1,9 @@
 <template>
   <div class="notification-bell" :class="{ active: isNotificationPage }">
-    <router-link :to="{ name: 'notifications' }">
+    <router-link
+      :title="$t('notifications.title')"
+      :to="{ name: 'notifications' }"
+    >
       <bell-icon
         class="align-middle"
         :class="
@@ -19,10 +22,10 @@
 </template>
 
 <script setup>
+import { BellIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
-import { BellIcon } from 'lucide-vue-next'
 
 const route = useRoute()
 const store = useStore()
@@ -64,7 +67,7 @@ const isNotificationPage = computed(() => {
 
   &.active {
     border-radius: 50%;
-    background: var(--background-selectable);
+    background: var(--selectable-accent);
 
     .dark & {
       background: $dark-grey-light;

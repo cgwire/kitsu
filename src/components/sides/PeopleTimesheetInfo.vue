@@ -1,7 +1,11 @@
 <template>
   <div class="people-timesheet-info">
     <div class="close">
-      <router-link class="close-button" :to="closeTarget">
+      <router-link
+        class="close-button"
+        :title="$t('main.close')"
+        :to="closeTarget"
+      >
         <x-icon :size="16" />
       </router-link>
     </div>
@@ -39,8 +43,13 @@
           $t(totalKey, { count: total })
         }}</span>
       </div>
-      <div class="info-stat" v-if="currentLevel !== 'day'">
-        <span class="info-stat-value">{{ dayOffCount }}</span>
+      <div
+        class="info-stat"
+        v-if="withDaysOff && !isLoadingError && currentLevel !== 'day'"
+      >
+        <span class="info-stat-value" :class="{ skeleton: isLoading }">
+          <template v-if="!isLoading">{{ dayOffCount }}</template>
+        </span>
         <span class="info-stat-label">
           {{ $t('days_off.nb_days_off', { count: dayOffCount }) }}
         </span>
@@ -60,7 +69,7 @@
 
 <script setup>
 // Imports
-import { XIcon } from 'lucide-vue-next'
+import { XIcon } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -87,6 +96,7 @@ const store = useStore()
 // Props
 const props = defineProps({
   withPerson: { type: Boolean, default: true },
+  withDaysOff: { type: Boolean, default: true },
   person: { type: Object, default: () => ({}) },
   year: { type: Number, default: 0 },
   month: { type: Number, default: 0 },

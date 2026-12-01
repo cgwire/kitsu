@@ -9,6 +9,7 @@ import {
   sortByName
 } from '@/lib/sorting'
 import {
+  applyTaskEdit,
   arrayMove,
   populateTask,
   removeModelFromList,
@@ -30,13 +31,13 @@ import taskTypeStore from '@/store/modules/tasktypes'
 import taskStatusStore from '@/store/modules/taskstatus'
 
 import {
-  LOAD_ASSETS_END,
-  LOAD_SHOTS_END,
   CLEAR_SHOTS,
   CLEAR_ASSETS,
   LOAD_TASK_END,
   LOAD_TASK_STATUSES_END,
+  LOAD_TASK_COMMENTS_START,
   LOAD_TASK_COMMENTS_END,
+  LOAD_TASK_ENTITY_PREVIEW_FILES_START,
   LOAD_TASK_ENTITY_PREVIEW_FILES_END,
   LOAD_TASK_SUBSCRIBE_END,
   NEW_TASK_COMMENT_END,
@@ -59,8 +60,10 @@ import {
   ADD_PREVIEW_END,
   ADD_PREVIEW_ERROR,
   REMOVE_FAILED_COMMENT,
+  REMOVE_PENDING_COMMENT,
   CHANGE_PREVIEW_END,
   UPDATE_PREVIEW_ANNOTATION,
+  UPDATE_PREVIEW_TRIM,
   UPDATE_PREVIEW_VALIDATION_STATUS,
   ADD_SELECTED_TASK,
   ADD_SELECTED_TASKS,
@@ -97,6 +100,108 @@ const locks = {}
 // The comments a publication creates, until their last file is up.
 const publishingCommentIds = new Set()
 
+let lastPendingCommentId = 0
+
+const TASK_RELOAD_SIZE = 50
+
+/*
+ * Applies a change of tasks at once and follows each task until Zou answers:
+ * undo() puts back the values the change replaced, on the given tasks or on
+ * all of them. A value changed again since stays (see trackEdit).
+ */
+const editTasksAtOnce = ({ commit, state }, taskIds, applyEdit) => {
+  const trackedEdits = new Map(
+    taskIds.map(taskId => [
+      taskId,
+      trackEdit(
+        () => state.taskMap.get(taskId),
+        () => applyEdit(taskId)
+      )
+    ])
+  )
+  return {
+    keep: (ids = taskIds) => ids.forEach(id => trackedEdits.get(id).keep()),
+    undo: (ids = taskIds) =>
+      ids.forEach(taskId => {
+        const formerValues = trackedEdits.get(taskId).undo()
+        if (formerValues) {
+          commit(EDIT_TASK_DATES, { taskId, data: formerValues })
+        }
+      })
+  }
+}
+
+// Zou works through a batch task by task: one that fails midway, or whose
+// answer is lost, leaves tasks changed. Only Zou knows which.
+const reloadAfterFailure = ({ dispatch }, taskIds) => {
+  dispatch('reloadTasks', taskIds).catch(errors.logRequestFailure)
+}
+
+/*
+ * Shows comments at once, each with the status it gives its task, while Zou
+ * saves them. The function returned takes them back once Zou answered: its
+ * answer applies next as it always did, and a refusal leaves the tasks as
+ * they were.
+ */
+const showCommentsAtOnce = (context, comments) => {
+  const { commit, rootGetters } = context
+  const pendingComments = new Map(
+    comments.map(
+      ({
+        taskId,
+        taskStatusId,
+        text,
+        checklist,
+        forClient,
+        attachmentNames
+      }) => [
+        taskId,
+        {
+          id: `pending-${++lastPendingCommentId}`,
+          isPending: true,
+          object_id: taskId,
+          person_id: rootGetters.user?.id,
+          // A guest is not in the person map the authors are read from.
+          person: rootGetters.user,
+          task_status_id: taskStatusId,
+          text: text || '',
+          checklist: checklist || [],
+          for_client: forClient || false,
+          // Zou dates are UTC, without a zone.
+          created_at: new Date().toISOString().slice(0, 19),
+          acknowledgements: [],
+          // Zou gives the files their ids, which their links need: until
+          // then, the comment shows their names alone.
+          attachment_files: [],
+          pendingAttachmentNames: attachmentNames || [],
+          department_mentions: [],
+          links: [],
+          mentions: [],
+          pinned: false,
+          previews: [],
+          replies: []
+        }
+      ]
+    )
+  )
+  const taskIds = [...pendingComments.keys()]
+  const edits = editTasksAtOnce(context, taskIds, taskId =>
+    commit(NEW_TASK_COMMENT_END, {
+      comment: pendingComments.get(taskId),
+      taskId
+    })
+  )
+  return () => {
+    taskIds.forEach(taskId =>
+      commit(REMOVE_PENDING_COMMENT, {
+        taskId,
+        commentId: pendingComments.get(taskId).id
+      })
+    )
+    edits.undo()
+  }
+}
+
 const cache = {}
 
 const initialState = {
@@ -104,9 +209,10 @@ const initialState = {
   taskComments: {},
   taskPreviews: {},
   taskEntityPreviews: {},
+  taskEntityPreviewsEntityId: null,
+  taskCommentsTaskId: null,
   selectedTasks: new Map(),
   selectedValidations: new Map(),
-  taskSearchQueries: [],
 
   nbSelectedTasks: 0,
   nbSelectedValidations: 0,
@@ -158,14 +264,56 @@ const helpers = {
   // connection lost once the file left, Zou may still process the file.
   hasFailedForGood(err) {
     return err?.status ? err.status <= 500 : err?.isBodySent === false
+  },
+
+  // Zou names no file in its refusal, and a publication may hold several.
+  nameUploadFailure(err, form) {
+    err.uploadFileName = form.get('file').name
+    return err
+  },
+
+  // Zou deletes the files of a comment along with it, and so their revision.
+  // An entry keeps the id of its first file, which the trash may have taken
+  // and a reload dropped: the files it still holds name it too. The player
+  // also compares with the revisions of the entity, listed by task type: it
+  // rebuilds its lookup only when the whole list changes.
+  removeRevisionsOfFiles(state, taskId, files = []) {
+    const fileIds = files.map(({ id }) => id)
+    const isKept = ({ id, previews }) =>
+      !fileIds.includes(id) &&
+      !previews.some(preview => fileIds.includes(preview.id))
+    if (state.taskPreviews[taskId]) {
+      state.taskPreviews[taskId] = state.taskPreviews[taskId].filter(isKept)
+    }
+    state.taskEntityPreviews = Object.fromEntries(
+      Object.entries(state.taskEntityPreviews).map(([taskTypeId, previews]) => [
+        taskTypeId,
+        previews.filter(isKept)
+      ])
+    )
   }
 }
+
+// One object for every entity the list is not of: the list of another entity
+// changing gives a player no new object to react to.
+const NO_ENTITY_PREVIEWS = Object.freeze({})
 
 const getters = {
   taskMap: state => state.taskMap,
   taskComments: state => state.taskComments,
   getTaskComments: state => id => state.taskComments[id] ?? [],
   getTaskPreviews: state => id => state.taskPreviews[id] ?? [],
+  // A player may still show the previews of a task of another entity.
+  getTaskEntityPreviews: state => entityId =>
+    state.taskEntityPreviewsEntityId === entityId
+      ? state.taskEntityPreviews
+      : NO_ENTITY_PREVIEWS,
+
+  // The trash leaves the entry of a revision it emptied.
+  isTaskRevisionTaken: state => (taskId, revision) =>
+    (state.taskPreviews[taskId] ?? []).some(
+      preview => preview.revision === revision && preview.previews.length > 0
+    ),
 
   getTaskComment: state => (taskId, commentId) => {
     return state.taskComments[taskId]?.find(comment => comment.id === commentId)
@@ -173,30 +321,56 @@ const getters = {
   // Read at call time: a publication joins its comment to the store once its
   // last file is up.
   isPublishingComment: () => commentId => publishingCommentIds.has(commentId),
+  // The comment a tab posts comes back as an event, which has nothing to
+  // load: the answer of Zou brings the comment. Until that answer its id is
+  // unknown: the event is the echo when its author is the user and a comment
+  // of this tab is pending on the task. Another tab of the user has none.
+  isOwnCommentEvent:
+    (state, getters, rootState, rootGetters) =>
+    ({ comment_id, task_id, person_id }) =>
+      (state.taskComments[task_id] || []).some(
+        ({ id, isPending }) =>
+          id === comment_id || (isPending && person_id === rootGetters.user?.id)
+      ),
 
   selectedTasks: state => state.selectedTasks,
+  selectedValidations: state => state.selectedValidations,
   nbSelectedTasks: state => state.nbSelectedTasks,
   nbSelectedValidations: state => state.nbSelectedValidations,
-  taskSearchQueries: state => state.taskSearchQueries,
+  // Read from the user store: a copy taken when the assets or the shots load
+  // stays on the last production for a task type that loads neither.
+  taskSearchQueries: (state, getters, rootState, rootGetters) =>
+    rootGetters.userFilters.task?.[rootGetters.currentProduction?.id] || [],
   isBigThumbnails: state => state.isBigThumbnails,
   isShowAssignations: state => state.isShowAssignations,
   isShowInfos: state => state.isShowInfos,
-  taskEntityPreviews: state => state.taskEntityPreviews,
   isSavingCommentPreview: state => state.isSavingCommentPreview,
   uploadProgress: state => state.uploadProgress
 }
 
 const actions = {
-  loadTask({ commit, state }, { taskId }) {
+  loadTask({ commit }, { taskId }) {
     return tasksApi.getTask(taskId).then(task => {
-      const currentTask = state.taskMap.get(taskId)
-      if (currentTask && task.updated_at < currentTask.updated_at) {
-        delete task.start_date
-        delete task.due_date
-      }
       commit(LOAD_TASK_END, task)
       return task
     })
+  },
+
+  // The tasks the store holds, read again 50 a request: more would not fit
+  // in the address. A row of the task list has the fields of the task
+  // without its project nor its entity, whose names the held task keeps.
+  reloadTasks({ commit, state }, taskIds) {
+    const heldIds = taskIds.filter(taskId => state.taskMap.has(taskId))
+    const requests = Array.from(
+      { length: Math.ceil(heldIds.length / TASK_RELOAD_SIZE) },
+      (_, index) =>
+        heldIds.slice(index * TASK_RELOAD_SIZE, (index + 1) * TASK_RELOAD_SIZE)
+    ).map(ids =>
+      tasksApi
+        .getTasks({ id: JSON.stringify(ids), relations: true })
+        .then(tasks => tasks.forEach(task => commit(LOAD_TASK_END, task)))
+    )
+    return Promise.all(requests)
   },
 
   loadTasks({}, filters) {
@@ -247,23 +421,60 @@ const actions = {
     })
   },
 
-  loadTaskComments({ commit, dispatch }, { taskId, entityId }) {
+  // A panel without a player has no revisions to compare: it neither loads
+  // them nor takes the list from the panel that has one.
+  loadTaskComments(
+    { commit, dispatch, state },
+    { taskId, entityId, withEntityPreviews = true }
+  ) {
+    if (withEntityPreviews) {
+      commit(LOAD_TASK_COMMENTS_START, { taskId })
+    }
     return tasksApi.getTaskComments(taskId).then(comments => {
       commit(LOAD_TASK_COMMENTS_END, { comments, taskId })
       dispatch(
         'registerPreviewFileStatuses',
         comments.flatMap(comment => comment.previews || [])
       )
-      return dispatch('loadTaskEntityPreviewFiles', entityId)
+      // Only the comparison of the player reads them, and their annotations
+      // can take long to arrive: the comments do not wait for them. Those of
+      // a task left meanwhile load none.
+      if (withEntityPreviews && state.taskCommentsTaskId === taskId) {
+        dispatch('loadTaskEntityPreviewFiles', entityId).catch(
+          errors.logRequestFailure
+        )
+      }
     })
   },
 
-  loadTaskEntityPreviewFiles({ commit }, entityId) {
+  // The player compares the revisions shown with these: those of another
+  // entity must not stay offered while the new ones load, nor come after them.
+  loadTaskEntityPreviewFiles({ commit, state }, entityId) {
+    if (state.taskEntityPreviewsEntityId !== entityId) {
+      commit(LOAD_TASK_ENTITY_PREVIEW_FILES_START, { entityId })
+    }
     const entity = { id: entityId }
     return playlistsApi.getEntityPreviewFiles(entity).then(previewFiles => {
-      commit(LOAD_TASK_ENTITY_PREVIEW_FILES_END, previewFiles)
+      if (state.taskEntityPreviewsEntityId === entityId) {
+        commit(LOAD_TASK_ENTITY_PREVIEW_FILES_END, previewFiles)
+      }
       return previewFiles
     })
+  },
+
+  // The comparison of the player lists the revisions of every task of the
+  // entity: a comment deleted on another task may have taken one of them, and
+  // its event names no file. The list of another entity waits for the
+  // comments of the new task.
+  refreshTaskEntityPreviewFiles({ dispatch, state }, { entityId, taskId }) {
+    const isListed =
+      state.taskEntityPreviewsEntityId === entityId &&
+      Object.values(state.taskEntityPreviews).some(previews =>
+        previews.some(preview => preview.task_id === taskId)
+      )
+    return isListed
+      ? dispatch('loadTaskEntityPreviewFiles', entityId)
+      : Promise.resolve()
   },
 
   // Given its task, as Zou names it for a new comment, the comment also moves
@@ -362,21 +573,15 @@ const actions = {
       project_id: payload.project_id,
       entityIds
     }
-    return tasksApi
-      .createTasks(data)
-      .then(tasks => {
-        commit(CREATE_TASKS_END, {
-          tasks,
-          production,
-          taskStatusMap,
-          taskTypeMap
-        })
-        return tasks
+    return tasksApi.createTasks(data).then(tasks => {
+      commit(CREATE_TASKS_END, {
+        tasks,
+        production,
+        taskStatusMap,
+        taskTypeMap
       })
-      .catch(err => {
-        console.error(err)
-        return []
-      })
+      return tasks
+    })
   },
 
   createSelectedTasks({ commit, state, rootGetters }, { type, projectId }) {
@@ -394,41 +599,61 @@ const actions = {
       }
       entityIdsByTaskType[taskTypeId].push(entityId)
     })
-    return func.runPromiseMapAsSeries(
-      Object.keys(entityIdsByTaskType),
-      taskTypeId => {
+    // The created tasks take the place of their cells in the selection once
+    // every type is created. A failed request does not stop the other types;
+    // an error while storing a type's tasks does. After a failure, only the
+    // cells still empty stay selected: a selection of tasks closes the task
+    // creation bar, which shows the error. The selected cell carries its place
+    // in the list, for the highlight of the list.
+    const createdTasks = []
+    let failure = null
+    const releaseCreatedCells = isDone => {
+      createdTasks.forEach(task => {
+        const cell = state.selectedValidations.get(
+          `${task.entity_id}-${task.task_type_id}`
+        )
+        if (cell) {
+          commit(REMOVE_SELECTED_TASK, cell)
+          if (isDone) {
+            commit(ADD_SELECTED_TASK, { ...cell, task })
+          }
+        }
+      })
+    }
+    return func
+      .runPromiseMapAsSeries(Object.keys(entityIdsByTaskType), taskTypeId => {
         const data = {
           task_type_id: taskTypeId,
           type,
           project_id: projectId,
           entityIds: entityIdsByTaskType[taskTypeId]
         }
-        return tasksApi
-          .createTasks(data)
-          .then(tasks => {
+        return tasksApi.createTasks(data).then(
+          tasks => {
             commit(CREATE_TASKS_END, {
               tasks,
               production,
               taskStatusMap,
               taskTypeMap
             })
-            tasks.forEach(task => {
-              const validationInfo = {
-                column: { id: task.task_type_id },
-                entity: { id: task.entity_id }
-              }
-              commit(REMOVE_SELECTED_TASK, validationInfo)
-              validationInfo.task = task
-              commit(ADD_SELECTED_TASK, validationInfo)
-            })
-            return tasks
-          })
-          .catch(err => {
-            console.error(err)
-            return []
-          })
-      }
-    )
+            createdTasks.push(...tasks)
+          },
+          err => {
+            failure ||= err
+          }
+        )
+      })
+      .then(
+        () => {
+          releaseCreatedCells(!failure)
+          if (failure) throw failure
+          return createdTasks
+        },
+        err => {
+          releaseCreatedCells(false)
+          throw err
+        }
+      )
   },
 
   async deleteSelectedTasks({ commit, state }) {
@@ -498,35 +723,53 @@ const actions = {
     })
   },
 
-  changeSelectedTaskStatus(
-    { commit, state, rootGetters },
-    { taskStatusId, comment }
-  ) {
+  // Without a status, each task keeps its own and only the comment goes out.
+  changeSelectedTaskStatus(context, { taskStatusId, comment }) {
+    const { commit, state, rootGetters } = context
     const tasksToChange = []
     const production = rootGetters.currentProduction
     Array.from(state.selectedTasks.keys()).forEach(taskId => {
       const task = state.taskMap.get(taskId)
       const isChanged =
         task &&
-        (task.task_status_id !== taskStatusId ||
+        ((taskStatusId && task.task_status_id !== taskStatusId) ||
           (comment && comment.length > 0))
       if (isChanged) {
         tasksToChange.push({
           object_id: taskId,
-          task_status_id: taskStatusId,
+          task_status_id: taskStatusId || task.task_status_id,
           comment: comment || '',
           checklist: []
         })
       }
     })
-    return tasksApi
-      .commentTasks(production.id, tasksToChange)
-      .then(comments => {
+    const takePendingCommentsBack = showCommentsAtOnce(
+      context,
+      tasksToChange.map(taskComment => ({
+        taskId: taskComment.object_id,
+        taskStatusId: taskComment.task_status_id,
+        text: taskComment.comment
+      }))
+    )
+    return tasksApi.commentTasks(production.id, tasksToChange).then(
+      comments => {
+        // Zou leaves out the tasks the user may not comment: they are back
+        // as they were.
+        takePendingCommentsBack()
         comments.forEach(comment => {
           commit(NEW_TASK_COMMENT_END, { comment, taskId: comment.object_id })
         })
         return comments
-      })
+      },
+      err => {
+        takePendingCommentsBack()
+        reloadAfterFailure(
+          context,
+          tasksToChange.map(taskComment => taskComment.object_id)
+        )
+        throw err
+      }
+    )
   },
 
   // Artists do not see the client comments: the last one of each selected
@@ -570,10 +813,13 @@ const actions = {
     })
   },
 
-  updateTask({ commit, state }, { taskId, data }) {
-    const trackedEdit = trackEdit(
-      () => state.taskMap.get(taskId),
-      () => commit(EDIT_TASK_DATES, { taskId, data })
+  updateTask({ commit, state, rootGetters }, { taskId, data }) {
+    // the people module holds the done tasks of the person page, out of the
+    // map: its EDIT_TASK_DATES handler moves them
+    const getTask = () =>
+      state.taskMap.get(taskId) ?? rootGetters.getPersonDoneTask(taskId)
+    const trackedEdit = trackEdit(getTask, () =>
+      commit(EDIT_TASK_DATES, { taskId, data })
     )
     return tasksApi.updateTask(taskId, data).then(
       result => {
@@ -625,9 +871,10 @@ const actions = {
   },
 
   commentTask(
-    { commit },
+    context,
     { taskId, taskStatusId, comment, attachment, checklist, forClient }
   ) {
+    const { commit } = context
     const data = {
       taskId,
       taskStatusId,
@@ -636,10 +883,28 @@ const actions = {
       checklist,
       forClient
     }
-    return tasksApi.commentTask(data).then(comment => {
-      commit(NEW_TASK_COMMENT_END, { comment, taskId })
-      return comment
-    })
+    const takePendingCommentBack = showCommentsAtOnce(context, [
+      {
+        taskId,
+        taskStatusId,
+        text: comment,
+        checklist,
+        forClient,
+        attachmentNames: helpers.getFileNames(attachment || [])
+      }
+    ])
+    return tasksApi.commentTask(data).then(
+      comment => {
+        takePendingCommentBack()
+        commit(NEW_TASK_COMMENT_END, { comment, taskId })
+        return comment
+      },
+      err => {
+        takePendingCommentBack()
+        reloadAfterFailure(context, [taskId])
+        throw err
+      }
+    )
   },
 
   commentTaskWithPreview(
@@ -698,7 +963,9 @@ const actions = {
               name: mainForm.get('file').name
             })
           })
-          return promise
+          return promise.catch(err => {
+            throw helpers.nameUploadFailure(err, mainForm)
+          })
         })
         .then(preview => {
           commit(ADD_PREVIEW_END, {
@@ -727,7 +994,9 @@ const actions = {
                       name: form.get('file').name
                     })
                   })
-                  return promise
+                  return promise.catch(err => {
+                    throw helpers.nameUploadFailure(err, form)
+                  })
                 })
                 .then(preview => {
                   commit(ADD_PREVIEW_END, {
@@ -797,12 +1066,14 @@ const actions = {
           })
           return promise.catch(async err => {
             // Left without its file, the preview shows as processing for good.
-            if (helpers.hasFailedForGood(err)) {
+            // Zou deletes it on its own when it refuses the file (400). Zou
+            // 1.1.7 and older keep the preview of a picture they cannot read.
+            if (helpers.hasFailedForGood(err) && err.status !== 400) {
               await tasksApi
                 .deletePreview(taskId, commentId, preview.id)
                 .catch(errors.logRequestFailure)
             }
-            throw err
+            throw helpers.nameUploadFailure(err, form)
           })
         })
         .then(preview => {
@@ -967,34 +1238,83 @@ const actions = {
         preview,
         annotations: preview.annotations
       })
+      // The trim of an extra preview lives in its data: another user may
+      // have moved its handles.
+      const data = preview.data || {}
+      commit(UPDATE_PREVIEW_TRIM, {
+        preview: { id: preview.id, task_id: taskId },
+        trim: {
+          handle_in: data.handle_in ?? null,
+          handle_out: data.handle_out ?? null
+        }
+      })
       return preview
     })
   },
 
-  assignSelectedTasks({ commit, state }, { personId, taskIds }) {
-    const selectedTaskIds = taskIds || Array.from(state.selectedTasks.keys())
-    return tasksApi.assignTasks(personId, selectedTaskIds).then(response => {
-      const successfulTaskIds = response.map(task => task.id)
-      const failedTaskIds = selectedTaskIds.filter(
-        taskId => !successfulTaskIds.includes(taskId)
-      )
-      commit(ASSIGN_TASKS, { taskIds: successfulTaskIds, personId })
-      if (failedTaskIds.length) {
-        const error = new Error(
-          `Failed to assign ${failedTaskIds.length} task(s). Task IDs: ${failedTaskIds.join(', ')}`
-        )
-        error.failedTaskIds = failedTaskIds
-        error.successfulTaskIds = successfulTaskIds
-        throw error
-      }
+  // In/out handles of an extra preview of a revision. The main preview
+  // keeps using the trim of its shot.
+  updatePreviewTrim({ commit }, { preview, trim }) {
+    const previousTrim = Object.fromEntries(
+      Object.keys(trim).map(key => [key, preview[key] ?? null])
+    )
+    commit(UPDATE_PREVIEW_TRIM, { preview, trim })
+    return tasksApi.updatePreviewTrim(preview.id, trim).catch(err => {
+      commit(UPDATE_PREVIEW_TRIM, { preview, trim: previousTrim })
+      throw err
     })
   },
 
-  unassignSelectedTasks({ commit, state }, { taskIds } = {}) {
+  assignSelectedTasks(context, { personId, taskIds }) {
+    const { commit, state } = context
     const selectedTaskIds = taskIds || Array.from(state.selectedTasks.keys())
-    return tasksApi.unassignTasks(selectedTaskIds).then(() => {
-      commit(UNASSIGN_TASKS, selectedTaskIds)
-    })
+    const edits = editTasksAtOnce(context, selectedTaskIds, taskId =>
+      commit(ASSIGN_TASKS, { taskIds: [taskId], personId })
+    )
+    return tasksApi.assignTasks(personId, selectedTaskIds).then(
+      response => {
+        const successfulTaskIds = response.map(task => task.id)
+        const failedTaskIds = selectedTaskIds.filter(
+          taskId => !successfulTaskIds.includes(taskId)
+        )
+        edits.keep(successfulTaskIds.filter(id => selectedTaskIds.includes(id)))
+        edits.undo(failedTaskIds)
+        if (failedTaskIds.length) {
+          const error = new Error(
+            `Failed to assign ${failedTaskIds.length} task(s). Task IDs: ${failedTaskIds.join(', ')}`
+          )
+          error.failedTaskIds = failedTaskIds
+          error.successfulTaskIds = successfulTaskIds
+          // Zou answers a refused assignment, a task out of the departments of
+          // a supervisor or deleted meanwhile, with the tasks it assigned only.
+          errors.markRequestFailure(error)
+          throw error
+        }
+      },
+      err => {
+        if (!err.failedTaskIds) {
+          edits.undo()
+          reloadAfterFailure(context, selectedTaskIds)
+        }
+        throw err
+      }
+    )
+  },
+
+  unassignSelectedTasks(context, { taskIds } = {}) {
+    const { commit, state } = context
+    const selectedTaskIds = taskIds || Array.from(state.selectedTasks.keys())
+    const edits = editTasksAtOnce(context, selectedTaskIds, taskId =>
+      commit(UNASSIGN_TASKS, [taskId])
+    )
+    return tasksApi.unassignTasks(selectedTaskIds).then(
+      () => edits.keep(),
+      err => {
+        edits.undo()
+        reloadAfterFailure(context, selectedTaskIds)
+        throw err
+      }
+    )
   },
 
   unassignPersonFromTask({ dispatch }, { task, person }) {
@@ -1008,12 +1328,26 @@ const actions = {
         tasks.map(task => task.id),
         person.id
       )
-      .then(() => {
+      .then(clearedTaskIds => {
+        // Zou answers with the tasks it cleared, and skips a refused one.
+        const cleared = new Set(clearedTaskIds)
         tasks.forEach(task => {
-          commit(UNASSIGN_TASK, { task, person })
+          if (cleared.has(task.id)) {
+            commit(UNASSIGN_TASK, { task, person })
+          }
         })
+        const failedTaskIds = tasks
+          .map(task => task.id)
+          .filter(taskId => !cleared.has(taskId))
+        if (failedTaskIds.length) {
+          const error = new Error(
+            `Failed to unassign ${failedTaskIds.length} task(s). Task IDs: ${failedTaskIds.join(', ')}`
+          )
+          error.failedTaskIds = failedTaskIds
+          errors.markRequestFailure(error)
+          throw error
+        }
       })
-      .catch(console.error)
   },
 
   showAssignations({ commit }) {
@@ -1064,13 +1398,15 @@ const actions = {
     commit(REMOVE_SELECTED_TASK, task)
   },
 
-  saveTaskSearch({ commit, rootGetters }, { searchQuery, entityType }) {
-    if (state.taskSearchQueries.some(query => query.name === searchQuery)) {
-      return
-    }
+  saveTaskSearch({ commit, rootGetters }, searchFilter) {
     const production = rootGetters.currentProduction
     return peopleApi
-      .createFilter('task', searchQuery, searchQuery, production.id, entityType)
+      .createFilter(
+        'task',
+        searchFilter,
+        production.id,
+        searchFilter.entity_type
+      )
       .then(searchQuery => {
         commit(SAVE_TASK_SEARCH_END, { searchQuery, production })
         return searchQuery
@@ -1145,23 +1481,14 @@ const actions = {
 }
 
 const mutations = {
-  [LOAD_ASSETS_END](state, { production, userFilters }) {
-    if (userFilters.task && userFilters.task[production.id]) {
-      state.taskSearchQueries = userFilters.task[production.id]
-    } else {
-      state.taskSearchQueries = []
-    }
-  },
-
-  [LOAD_SHOTS_END](state, { production, userFilters }) {
-    if (userFilters.task && userFilters.task[production.id]) {
-      state.taskSearchQueries = userFilters.task[production.id]
-    } else {
-      state.taskSearchQueries = []
-    }
-  },
-
   [LOAD_TASK_END](state, task) {
+    // A row of the task list (reloadTasks) has neither project nor entity
+    // to name the task after: the held one keeps its names.
+    if (!task.entity_type) {
+      const heldTask = state.taskMap.get(task.id)
+      if (heldTask) Object.assign(heldTask, task)
+      return
+    }
     Object.assign(task, {
       project_name: task.project.name,
       entity_type_name: task.entity_type.name
@@ -1204,13 +1531,27 @@ const mutations = {
     }
   },
 
+  [LOAD_TASK_ENTITY_PREVIEW_FILES_START](state, { entityId }) {
+    state.taskEntityPreviewsEntityId = entityId
+    state.taskEntityPreviews = {}
+  },
+
   [LOAD_TASK_ENTITY_PREVIEW_FILES_END](state, previewFiles) {
     state.taskEntityPreviews = previewFiles
   },
 
+  [LOAD_TASK_COMMENTS_START](state, { taskId }) {
+    state.taskCommentsTaskId = taskId
+  },
+
   [LOAD_TASK_COMMENTS_END](state, { taskId, comments }) {
     comments.forEach(comment => helpers.enrichCommentAuthors(comment))
-    state.taskComments[taskId] = sortComments([...comments])
+    // Zou lists a comment once saved: those shown meanwhile stay until their
+    // answer (see showCommentsAtOnce).
+    const pendingComments = (state.taskComments[taskId] || []).filter(
+      ({ isPending }) => isPending
+    )
+    state.taskComments[taskId] = sortComments([...pendingComments, ...comments])
     state.taskPreviews[taskId] = comments.reduce((previews, comment) => {
       if (comment.previews && comment.previews.length > 0) {
         const preview = comment.previews[0]
@@ -1228,7 +1569,9 @@ const mutations = {
               position: p.position,
               duration: p.duration,
               original_name: p.original_name,
-              validation_status: p.validation_status
+              validation_status: p.validation_status,
+              handle_in: p.handle_in ?? null,
+              handle_out: p.handle_out ?? null
             }
             return prev
           })
@@ -1312,12 +1655,7 @@ const mutations = {
     comments = comments.filter(c => c.id !== commentId)
     state.taskComments[taskId] = comments
     if (oldComment) {
-      state.taskPreviews[taskId] = [...state.taskPreviews[taskId]].filter(
-        p =>
-          !(
-            oldComment.previews.length > 0 && oldComment.previews[0].id === p.id
-          )
-      )
+      helpers.removeRevisionsOfFiles(state, taskId, oldComment.previews)
     }
 
     if (oldCommentIndex === pinnedCount) {
@@ -1400,17 +1738,24 @@ const mutations = {
         p => p.revision === preview.revision
       )
 
-      if (existingPreview) {
+      if (existingPreview?.previews.length > 0) {
         const existingSubPreview = existingPreview.previews.find(
           p => p.id === newPreview.id
         )
         if (!existingSubPreview) {
           existingPreview.previews.push(newPreview)
         }
-      } else {
+        // A deletion the socket missed left the entry: this is the first file
+        // of the revision for its comment.
+        if (comment && !comment.previews?.length) {
+          comment.previews = [{ ...newPreview }]
+        }
+      } else if (comment) {
+        // The entry the trash emptied names a file gone, as its old comment
+        // does: it must not stand for the new one.
         newPreview.previews = [{ ...newPreview }]
         state.taskPreviews[taskId] = [newPreview].concat(
-          state.taskPreviews[taskId]
+          state.taskPreviews[taskId].filter(p => p !== existingPreview)
         )
 
         comment.preview = newPreview
@@ -1427,11 +1772,15 @@ const mutations = {
         ({ id }) => id !== commentId
       )
     }
-    if (state.taskPreviews[taskId]) {
-      state.taskPreviews[taskId] = state.taskPreviews[taskId].filter(
-        ({ id }) => id !== previewId
-      )
-    }
+    helpers.removeRevisionsOfFiles(state, taskId, [{ id: previewId }])
+  },
+
+  // Out of the very array: the task panel and the task page render the
+  // list they read once.
+  [REMOVE_PENDING_COMMENT](state, { taskId, commentId }) {
+    const comments = state.taskComments[taskId] || []
+    const index = comments.findIndex(({ id }) => id === commentId)
+    if (index > -1) comments.splice(index, 1)
   },
 
   [DELETE_PREVIEW_END](state, { taskId, previewId }) {
@@ -1456,6 +1805,20 @@ const mutations = {
     subPreviews
       .filter(p => p.id === previewFile.id)
       .forEach(p => (p.validation_status = status))
+  },
+
+  // The same preview file shows in the comments and in the revision
+  // previews of its task, and the player may hold yet another copy.
+  [UPDATE_PREVIEW_TRIM](state, { preview, trim }) {
+    const taskId = preview.task_id
+    const subPreviews = [
+      preview,
+      ...(state.taskComments[taskId] || []).flatMap(c => c.previews || []),
+      ...(state.taskPreviews[taskId] || []).flatMap(p => p.previews || [])
+    ]
+    subPreviews
+      .filter(p => p.id === preview.id)
+      .forEach(p => Object.assign(p, trim))
   },
 
   [UPDATE_PREVIEW_ANNOTATION](state, { taskId, preview, annotations }) {
@@ -1544,8 +1907,13 @@ const mutations = {
 
   [REMOVE_SELECTED_TASK](state, validationInfo) {
     if (validationInfo.task) {
-      state.selectedTasks.delete(validationInfo.task.id)
+      const task = validationInfo.task
+      state.selectedTasks.delete(task.id)
       state.nbSelectedTasks = state.selectedTasks.size
+      // A created task stays selected as an empty cell until the creation of
+      // every type ends (createSelectedTasks).
+      state.selectedValidations.delete(`${task.entity_id}-${task.task_type_id}`)
+      state.nbSelectedValidations = state.selectedValidations.size
     } else {
       const taskTypeId = validationInfo.column.id
       const entityId = validationInfo.entity.id
@@ -1598,31 +1966,23 @@ const mutations = {
     }
   },
 
-  [UPDATE_TASK](state, { task, nbAssetsReady, updatedAt, taskStatusId }) {
+  [UPDATE_TASK](state, { task, nbAssetsReady, taskStatusId }) {
     if (nbAssetsReady) task.nb_assets_ready = nbAssetsReady
-    if (updatedAt) task.updated_at = updatedAt
     if (taskStatusId) task.task_status_id = taskStatusId
   },
 
   [EDIT_TASK_DATES](state, { taskId, data }) {
     const task = state.taskMap.get(taskId)
-    if (task) {
-      const { data: metadata, ...taskFields } = data
-      Object.assign(task, taskFields)
-      // Mirror the server-side merge of the metadata bag instead of
-      // replacing it wholesale.
-      if (metadata) {
-        task.data = { ...(task.data || {}), ...metadata }
-      }
-    }
+    if (task) applyTaskEdit(task, data)
   },
 
   [ASSIGN_TASKS](state, { taskIds, personId }) {
     taskIds.forEach(taskId => {
       const task = state.taskMap.get(taskId)
       if (task && !task.assignees.find(assigneeId => assigneeId === personId)) {
-        task.assignees.push(personId)
-        task.assignees = [...task.assignees]
+        // A new array: the one replaced goes back as it was when Zou
+        // refuses the assignment.
+        task.assignees = [...task.assignees, personId]
       }
     })
   },
@@ -1695,22 +2055,6 @@ const mutations = {
     })
   },
 
-  [SAVE_TASK_SEARCH_END](state, { searchQuery }) {
-    if (!state.taskSearchQueries.includes(searchQuery)) {
-      state.taskSearchQueries.push(searchQuery)
-      state.taskSearchQueries = sortByName(state.taskSearchQueries)
-    }
-  },
-
-  [REMOVE_TASK_SEARCH_END](state, { searchQuery }) {
-    const queryIndex = state.taskSearchQueries.findIndex(
-      query => query.name === searchQuery.name
-    )
-    if (queryIndex >= 0) {
-      state.taskSearchQueries.splice(queryIndex, 1)
-    }
-  },
-
   [PIN_COMMENT](state, comment) {
     comment.pinned = !comment.pinned
     state.taskComments[comment.object_id] = sortComments(
@@ -1753,6 +2097,7 @@ const mutations = {
     state.taskComments[task.id] = state.taskComments[task.id].filter(
       c => c.id !== comment.id
     )
+    helpers.removeRevisionsOfFiles(state, task.id, comment.previews)
   },
 
   [UPDATE_COMMENT_CHECKLIST](state, { comment, checklist }) {

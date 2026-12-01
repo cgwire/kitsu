@@ -34,6 +34,7 @@ const task = {
 
 const mountBoard = ({
   getters = {},
+  props = {},
   statuses = [taskStatus],
   tasks = [task]
 } = {}) =>
@@ -58,7 +59,8 @@ const mountBoard = ({
     props: {
       statuses,
       tasks,
-      user: { role: 'admin' }
+      user: { role: 'admin' },
+      ...props
     }
   })
 
@@ -128,6 +130,20 @@ describe('lists/KanbanBoard', () => {
         'url("/api/pictures/previews/preview-files/preview-file-1.png")'
       )
 
+      wrapper.unmount()
+    })
+  })
+
+  describe('empty board', () => {
+    test('says so when it has no column to show', () => {
+      const wrapper = mountBoard({ tasks: [] })
+      expect(wrapper.find('.board-empty').exists()).toBe(true)
+      wrapper.unmount()
+    })
+
+    test('says nothing of it next to a load error', () => {
+      const wrapper = mountBoard({ props: { isError: true }, tasks: [] })
+      expect(wrapper.find('.board-empty').exists()).toBe(false)
       wrapper.unmount()
     })
   })

@@ -60,13 +60,11 @@
                 <template #actions>
                   <button-simple
                     class="is-small flexrow-item add-metadata-button"
+                    :title="$t('productions.metadata.title')"
                     icon="plus"
                     :text="''"
                     @click="onAddMetadataClicked"
-                    v-if="
-                      (isCurrentUserManager || isCurrentUserSupervisor) &&
-                      !isLoading
-                    "
+                    v-if="isMetadataAddAllowed"
                   />
                 </template>
               </sortable-field-header>
@@ -87,21 +85,19 @@
               />
             </th>
 
-            <template v-if="displaySettings.showInfos">
-              <metadata-header
-                :ref="`editor-${j}`"
-                :key="'sticky-header' + descriptor.id"
-                :descriptor="descriptor"
-                :left="
-                  offsets['editor-' + j] ? `${offsets['editor-' + j]}px` : '0'
-                "
-                is-stick
-                @show-metadata-header-menu="
-                  event => showMetadataHeaderMenu(descriptor.id, event)
-                "
-                v-for="(descriptor, j) in stickedVisibleMetadataDescriptors"
-              />
-            </template>
+            <metadata-header
+              :ref="`editor-${j}`"
+              :key="'sticky-header' + descriptor.id"
+              :descriptor="descriptor"
+              :left="
+                offsets['editor-' + j] ? `${offsets['editor-' + j]}px` : '0'
+              "
+              is-stick
+              @show-metadata-header-menu="
+                event => showMetadataHeaderMenu(descriptor.id, event)
+              "
+              v-for="(descriptor, j) in stickedVisibleMetadataDescriptors"
+            />
 
             <template v-if="!isLoading">
               <validation-header
@@ -257,13 +253,18 @@
                 }"
                 namespace="assets"
                 :production-id="currentProduction?.id"
+                :is-add-allowed="isMetadataAddAllowed"
                 v-model="metadataDisplayHeaders"
                 v-model:is-open="columnSelectorDisplayed"
+                @add-metadata="onAddMetadataClicked"
                 v-if="displaySettings.showInfos"
               />
 
               <button-simple
                 class="is-small is-pulled-right mr05"
+                :title="$t('main.column_visibility')"
+                :aria-expanded="columnSelectorDisplayed"
+                aria-haspopup="dialog"
                 icon="down"
                 @click="toggleColumnSelector"
                 v-if="displaySettings.showInfos"
@@ -358,31 +359,29 @@
               </td>
 
               <!-- Metadata stick -->
-              <template v-if="displaySettings.showInfos">
-                <td
-                  class="metadata-descriptor datatable-row-header"
-                  @keyup.ctrl="onInputKeyUp"
-                  :title="asset.data ? asset.data[descriptor.field_name] : ''"
-                  :style="{
-                    'z-index':
-                      descriptor.data_type === 'taglist'
-                        ? 1000 - (getIndex(i, k) % 1000) // Needed for combo to be above the next cell
-                        : undefined,
-                    left: offsets['editor-' + j]
-                      ? `${offsets['editor-' + j]}px`
-                      : '0'
-                  }"
-                  :key="'sticky-desc-' + asset.id + '-' + descriptor.id"
-                  v-for="(descriptor, j) in stickedVisibleMetadataDescriptors"
-                >
-                  <metadata-input
-                    :entity="asset"
-                    :descriptor="descriptor"
-                    :indexes="{ i, j, k }"
-                    @metadata-changed="$emit('metadata-changed', $event)"
-                  />
-                </td>
-              </template>
+              <td
+                class="metadata-descriptor datatable-row-header"
+                @keyup.ctrl="onInputKeyUp"
+                :title="getOwnValue(asset.data, descriptor.field_name)"
+                :style="{
+                  'z-index':
+                    descriptor.data_type === 'taglist'
+                      ? 1000 - (getIndex(i, k) % 1000) // Needed for combo to be above the next cell
+                      : undefined,
+                  left: offsets['editor-' + j]
+                    ? `${offsets['editor-' + j]}px`
+                    : '0'
+                }"
+                :key="'sticky-desc-' + asset.id + '-' + descriptor.id"
+                v-for="(descriptor, j) in stickedVisibleMetadataDescriptors"
+              >
+                <metadata-input
+                  :entity="asset"
+                  :descriptor="descriptor"
+                  :indexes="{ i, j, k }"
+                  @metadata-changed="$emit('metadata-changed', $event)"
+                />
+              </td>
 
               <template v-if="!isLoading">
                 <validation-cell
@@ -403,11 +402,9 @@
                       ? taskHref(asset.validations.get(columnId))
                       : undefined
                   "
-                  :selected="isSelected(i, k, j)"
                   :row-x="getIndex(i, k)"
                   :column-y="j"
                   :minimized="hiddenColumns[columnId]"
-                  :is-static="true"
                   :is-assignees="displaySettings.showAssignations"
                   :hide-task="!isInWorkflow(asset, columnId)"
                   :selectable="isSelectable(asset, columnId)"
@@ -522,7 +519,7 @@
                 <td
                   class="metadata-descriptor"
                   @keyup.ctrl="onInputKeyUp"
-                  :title="asset.data ? asset.data[descriptor.field_name] : ''"
+                  :title="getOwnValue(asset.data, descriptor.field_name)"
                   :key="'desc' + asset.id + '-' + descriptor.id"
                   v-for="(
                     descriptor, j
@@ -557,17 +554,9 @@
                       ? taskHref(asset.validations.get(columnId))
                       : undefined
                   "
-                  :selected="
-                    isSelected(
-                      i,
-                      k,
-                      j + stickedDisplayedValidationColumns.length
-                    )
-                  "
                   :row-x="getIndex(i, k)"
                   :column-y="j"
                   :minimized="hiddenColumns[columnId]"
-                  :is-static="true"
                   :is-assignees="displaySettings.showAssignations"
                   :hide-task="!isInWorkflow(asset, columnId)"
                   :selectable="isSelectable(asset, columnId)"
@@ -623,6 +612,7 @@ import emptyAssetIllustration from '@/assets/illustrations/empty_asset.png'
 import { useEntityList } from '@/composables/entityList'
 import { useFormat } from '@/composables/format'
 import { getMetadataFieldValue } from '@/lib/descriptors'
+import { getOwnValue } from '@/lib/models'
 import { getTaskHref } from '@/lib/path'
 import { sortTaskTypes } from '@/lib/sorting'
 import { range } from '@/lib/time'
@@ -703,7 +693,6 @@ const assetMetadataDescriptors = computed(
   () => store.getters.assetMetadataDescriptors
 )
 const assetSearchText = computed(() => store.getters.assetSearchText)
-const assetSelectionGrid = computed(() => store.getters.assetSelectionGrid)
 const currentEpisode = computed(() => store.getters.currentEpisode)
 const currentProduction = computed(() => store.getters.currentProduction)
 const displayedAssetsCount = computed(() => store.getters.displayedAssetsCount)
@@ -716,9 +705,6 @@ const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
 // admins/managers still pass, but a per-project override wins).
 const isCurrentUserManager = computed(
   () => store.getters.isCurrentUserProductionManager
-)
-const isCurrentUserSupervisor = computed(
-  () => store.getters.isCurrentUserProductionSupervisor
 )
 const isTVShow = computed(() => store.getters.isTVShow)
 const productionAssetTaskTypes = computed(
@@ -824,6 +810,7 @@ const {
   getValidationStyle,
   hiddenColumns,
   isEmptyTask,
+  isMetadataAddAllowed,
   isMetadataColumnEditAllowed,
   isValidResolution,
   lastHeaderMenuDisplayed,
@@ -860,7 +847,8 @@ const {
   stickedColumns,
   stickedDisplayedValidationColumns,
   stickedVisibleMetadataDescriptors,
-  toggleColumnSelector
+  toggleColumnSelector,
+  unselectTask
 } = useEntityList({
   type: 'asset',
   props,
@@ -901,11 +889,6 @@ const assetEpisodes = (asset, full) => {
 // is looked up in the same rows.
 const getIndex = (i, k) =>
   getEntityLineNumber(filteredDisplayedAssets.value, i, k)
-
-const isSelected = (indexInGroup, groupIndex, columnIndex) =>
-  assetSelectionGrid.value.has(
-    `${getIndex(indexInGroup, groupIndex)}-${columnIndex}`
-  )
 
 // Shift-click selects every line between the last selected one and this
 // one.
@@ -965,7 +948,7 @@ const assetPath = assetId => {
 }
 
 // The pages drive the list through a ref.
-defineExpose({ selectTaskFromQuery, setScrollPosition })
+defineExpose({ selectTaskFromQuery, setScrollPosition, unselectTask })
 </script>
 
 <style lang="scss" scoped>

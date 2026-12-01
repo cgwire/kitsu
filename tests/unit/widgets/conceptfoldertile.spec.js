@@ -1,5 +1,5 @@
+import { FolderIcon, FolderOpenIcon } from '@lucide/vue'
 import { mount } from '@vue/test-utils'
-import { FolderIcon, FolderOpenIcon } from 'lucide-vue-next'
 
 import ConceptFolderTile from '@/components/widgets/ConceptFolderTile.vue'
 

@@ -176,6 +176,9 @@ export const addSerialization = object => {
     result.scale = this.scale
     result.createdBy = this.createdBy
     result.createdAt = this.createdAt
+    // Frames the object stays visible after its own (timeline hold).
+    if (this.holdFrames) result.holdFrames = this.holdFrames
+    else delete result.holdFrames
     // Persist the eraser mask centrally: addSerialization is applied to plain
     // objects too, whose toJSON() never reaches the patched
     // fabric.Object.prototype.toObject, so the mask would be dropped (or a
@@ -198,7 +201,8 @@ export const addSerialization = object => {
 
 // fabric's toObject() does not emit the interaction flags, so a clone comes
 // back with the class defaults (selectable and evented both true) whatever the
-// source allowed. The artist read-only contract lives on those flags.
+// source allowed. The contract of a viewer who may not annotate lives on
+// those flags.
 const INTERACTION_KEYS = ['selectable', 'evented', 'editable']
 
 /**
@@ -311,6 +315,8 @@ export const applyPencilColor = (canvas, color) => {
  *   - getTool(): 'rectangle' | 'circle' | 'arrow' | 'whiteboard' | null
  *   - getColor(): current stroke color
  *   - getWidth(): current stroke width (px)
+ *   - onShapeStart(): optional, fired before the shape goes on the canvas:
+ *     on the press, and again if a redraw took it off before the release.
  *   - onShapeAdded(shape): callback fired when the user releases mouse,
  *     with the finalised fabric object so the consumer can register it
  *     in its additions list.
@@ -423,6 +429,16 @@ export const attachShapeDrawing = (
 
   let drawingTool = null
 
+  // A redraw during the drag clears the canvas, shape included: put it back,
+  // or its release makes it pending without showing it. Announced as on the
+  // press, so that the caller keeps ignoring it until the release.
+  const keepOnCanvas = () => {
+    if (!canvas.contains(drawing)) {
+      onShapeStart?.()
+      canvas.add(drawing)
+    }
+  }
+
   const onMouseDown = e => {
     const tool = getTool?.()
     if (!tool || tool === 'pen') return
@@ -445,6 +461,7 @@ export const attachShapeDrawing = (
     const pointer = canvas.getScenePoint(e.e)
     updateShape(drawing, tool, startX, startY, pointer.x, pointer.y)
     drawing.setCoords()
+    keepOnCanvas()
     canvas.requestRenderAll()
   }
 
@@ -453,6 +470,7 @@ export const attachShapeDrawing = (
     const finalFill = FINAL_FILLS[drawingTool] ?? 'transparent'
     drawing.set({ fill: finalFill, erasable: !hasOpaqueFill(finalFill) })
     drawing.setCoords()
+    keepOnCanvas()
     canvas.requestRenderAll()
     onShapeAdded?.(drawing)
     drawing = null
@@ -608,6 +626,10 @@ export const findAnnotationAtTime = (
  * other entries' drawings invisible. Merging at load time makes them all
  * visible again; objects are deduplicated by id and entries from distinct
  * frames are left untouched. The input entries are not mutated.
+ *
+ * Zou finds an entry by the exact time it stored: the merged entry lists the
+ * stored times that are off the grid in `legacyTimes`, for the edits that
+ * must reach them.
  */
 export const mergeAnnotationsByFrame = (annotations, fps) => {
   if (!Array.isArray(annotations)) return []
@@ -617,18 +639,28 @@ export const mergeAnnotationsByFrame = (annotations, fps) => {
   annotations.forEach(annotation => {
     const frameTime = roundToFrame(annotation.time || 0, fps)
     const objects = annotation.drawing?.objects || []
-    const existing = byFrameTime.get(frameTime)
-    if (!existing) {
-      const entry = {
+    const legacyTimes = [
+      ...(annotation.legacyTimes || []),
+      ...(annotation.time && annotation.time !== frameTime
+        ? [annotation.time]
+        : [])
+    ]
+    let entry = byFrameTime.get(frameTime)
+    if (!entry) {
+      entry = {
         ...annotation,
         time: frameTime,
         drawing: { ...annotation.drawing, objects: [...objects] }
       }
+      delete entry.legacyTimes
       byFrameTime.set(frameTime, entry)
       result.push(entry)
     } else {
-      const seenIds = new Set(existing.drawing.objects.map(o => o.id))
-      existing.drawing.objects.push(...objects.filter(o => !seenIds.has(o.id)))
+      const seenIds = new Set(entry.drawing.objects.map(o => o.id))
+      entry.drawing.objects.push(...objects.filter(o => !seenIds.has(o.id)))
+    }
+    if (legacyTimes.length > 0) {
+      entry.legacyTimes = [...(entry.legacyTimes || []), ...legacyTimes]
     }
   })
   return result

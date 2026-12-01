@@ -89,7 +89,11 @@
             class="query-list collapsible"
             v-show="!isActiveTab('productivity')"
           >
-            <search-query-list :queries="todoSearchQueries" type="todo" />
+            <search-query-list
+              ref="todo-search-query-list"
+              :queries="todoSearchQueries"
+              type="todo"
+            />
           </div>
         </div>
 
@@ -101,7 +105,6 @@
           :is-loading="isTodosLoading"
           :is-error="isTodosLoadingError"
           :tasks="notPendingTasks"
-          :selection-grid="todoSelectionGrid"
           @scroll="setTodoListScrollPosition"
           v-if="isActiveTab('todos')"
         />
@@ -114,7 +117,6 @@
           :is-loading="isTodosLoading"
           :is-error="isTodosLoadingError"
           :tasks="pendingTasks"
-          :selection-grid="todoSelectionGrid"
           @scroll="setTodoListScrollPosition"
           v-if="isActiveTab('pending')"
         />
@@ -128,7 +130,6 @@
           :with-illustration="false"
           :is-loading="loading.doneTasks || isTodosLoading"
           :is-error="isTodosLoadingError"
-          :selection-grid="doneSelectionGrid"
           :tasks="sortedDoneTasks"
           v-if="isActiveTab('done')"
         />
@@ -186,8 +187,8 @@
           :person-id="user.id"
           :tasks="loggableTodos"
           :done-tasks="loggableDoneTasks"
-          :is-loading="loading.timesheets || isTodosLoading"
-          :is-error="isTodosLoadingError"
+          :is-loading="isTimeSpentsLoading || isTodosLoading"
+          :is-error="isTodosLoadingError || isTimeSpentsLoadingError"
           :days-off="daysOff"
           v-model:day-off-error="dayOffError"
           :time-spent-map="timeSpentMap"
@@ -272,6 +273,7 @@ import { useStore } from 'vuex'
 import { useBoardStatuses } from '@/composables/board'
 import { useProductivity } from '@/composables/productivity'
 import { useTaskFilters } from '@/composables/taskFilters'
+import { logRequestFailure } from '@/lib/errors'
 import func from '@/lib/func'
 import preferences from '@/lib/preferences'
 
@@ -340,14 +342,14 @@ const {
   )
 })
 const calendarTimeSpents = ref([])
+const failedTimeSpentDate = ref(null)
 const selectedDate = ref(moment().format('YYYY-MM-DD'))
 const loading = reactive({
-  doneTasks: false,
-  timesheets: false,
-  savingSearch: false
+  doneTasks: false
 })
 
 const searchFieldRef = useTemplateRef('todos-search-field')
+const searchQueryListRef = useTemplateRef('todo-search-query-list')
 const todoListRef = useTemplateRef('todo-list')
 const doneListRef = useTemplateRef('done-list')
 const timesheetListRef = useTemplateRef('timesheet-list')
@@ -357,7 +359,6 @@ const dayOffListRef = useTemplateRef('day-off-list')
 // --------------------------------------------------------------------------
 const displayedDoneTasks = computed(() => store.getters.displayedDoneTasks)
 const displayedTodos = computed(() => store.getters.displayedTodos)
-const doneSelectionGrid = computed(() => store.getters.doneSelectionGrid)
 const isTodosLoading = computed(() => store.getters.isTodosLoading)
 const isTodosLoadingError = computed(() => store.getters.isTodosLoadingError)
 const nbSelectedTasks = computed(() => store.getters.nbSelectedTasks)
@@ -366,10 +367,10 @@ const productionMap = computed(() => store.getters.productionMap)
 const selectedTasks = computed(() => store.getters.selectedTasks)
 const taskStatusMap = computed(() => store.getters.taskStatusMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
+const timeSpentDate = computed(() => store.getters.timeSpentDate)
 const timeSpentMap = computed(() => store.getters.timeSpentMap)
 const timeSpentTotal = computed(() => store.getters.timeSpentTotal)
 const todoSearchQueries = computed(() => store.getters.todoSearchQueries)
-const todoSelectionGrid = computed(() => store.getters.todoSelectionGrid)
 const user = computed(() => store.getters.user)
 
 const sortedTasks = computed(() => filterAndSortTasks(displayedTodos.value))
@@ -495,6 +496,18 @@ const loggableDoneTasks = computed(() =>
   sortedDoneTasks.value.filter(isLoggable)
 )
 
+// The store holds the time spents of the day read last, which can be a day
+// left since or the day of an earlier visit
+const isTimeSpentsLoading = computed(
+  () => timeSpentDate.value !== selectedDate.value
+)
+
+const isTimeSpentsLoadingError = computed(
+  () =>
+    isTimeSpentsLoading.value &&
+    failedTimeSpentDate.value === selectedDate.value
+)
+
 // Functions
 // --------------------------------------------------------------------------
 const isActiveTab = tab => currentSection.value === tab
@@ -513,6 +526,10 @@ const isLoggable = task =>
 const loadData = async (forced = false) => {
   loading.doneTasks = true
   await store.dispatch('loadTodos', { date: selectedDate.value, forced })
+  // tasks kept from an earlier visit come without a read of the day
+  if (isTimeSpentsLoading.value) {
+    loadTimeSpents()
+  }
   store
     .dispatch('loadDoneTasks')
     .catch(console.error)
@@ -535,8 +552,21 @@ const loadData = async (forced = false) => {
     })
 }
 
-const loadTimeSpents = () =>
-  store.dispatch('loadUserTimeSpents', { date: selectedDate.value })
+const loadTimeSpents = async () => {
+  const date = selectedDate.value
+  if (failedTimeSpentDate.value === date) {
+    failedTimeSpentDate.value = null
+  }
+  try {
+    await store.dispatch('loadUserTimeSpents', { date })
+  } catch (err) {
+    // a failed read for a day left since says nothing of the day shown
+    if (selectedDate.value === date) {
+      failedTimeSpentDate.value = date
+    }
+    logRequestFailure(err)
+  }
+}
 
 const resizeHeaders = () => {
   nextTick(() => {
@@ -624,22 +654,16 @@ const onSearchChange = () => {
   }
 }
 
-const saveSearchQuery = async searchQuery => {
-  if (loading.savingSearch) return
-  loading.savingSearch = true
-  try {
-    await store.dispatch('saveTodoSearch', searchQuery)
-  } catch (error) {
-    console.error(error)
-  }
-  loading.savingSearch = false
+// Folded on a phone, the filters hide the list that holds the modal.
+const saveSearchQuery = searchQuery => {
+  areFiltersFolded.value = false
+  searchQueryListRef.value?.addSearch(searchQuery)
 }
 
 const setTodoListScrollPosition = position =>
   store.dispatch('setTodoListScrollPosition', position)
 
 const onDateChanged = async date => {
-  loading.timesheets = true
   selectedDate.value = moment(date).format('YYYY-MM-DD')
   // keep the day shareable in the URL, without stacking history entries
   if (route.query.day !== selectedDate.value) {
@@ -648,7 +672,6 @@ const onDateChanged = async date => {
     })
   }
   await loadTimeSpents()
-  loading.timesheets = false
 }
 
 const onCalendarTimeClicked = date => {

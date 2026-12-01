@@ -1,4 +1,5 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
+import { ref } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { createStore } from 'vuex'
 
@@ -45,6 +46,10 @@ const taskTypes = [
   { id: 'anim', name: 'Animation' }
 ]
 
+const savedSearches = [
+  { id: 'search-1', name: 'No E02', search_query: 'hiddenEpisodes=e02' }
+]
+
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
@@ -67,7 +72,9 @@ const mountPage = async ({ getters = {}, query = {} } = {}) => {
       episodeRetakeStats: () => episodeRetakeStats,
       episodeSearchText: () => '',
       episodeStats: () => episodeStats,
-      episodeValidationColumns: () => ['layout', 'anim'],
+      episodeStatsSearchFilterGroups: () => [],
+      episodeStatsSearchQueries: () => savedSearches,
+      episodeStatColumns: () => ['layout', 'anim'],
       clientAccess: () => ({ isTaskTypeVisible: () => true }),
       isCurrentUserClient: () => false,
       isPaperProduction: () => false,
@@ -84,7 +91,7 @@ const mountPage = async ({ getters = {}, query = {} } = {}) => {
   wrapper = shallowMount(EpisodeStats, {
     global: {
       plugins: [store, router],
-      stubs: { SearchField: false }
+      stubs: { PanelLayout: false, SearchField: false }
     }
   })
   await flushPromises()
@@ -144,6 +151,82 @@ describe('EpisodeStats page', () => {
 
     test('keeps every column for the studio', async () => {
       await mountPage()
+      expect(listProps().validationColumns).toEqual(['layout', 'anim'])
+    })
+  })
+
+  describe('panel layout', () => {
+    afterEach(() => {
+      wrapper?.unmount()
+      wrapper = null
+    })
+
+    test('lays its filters and its list out in the two panels', async () => {
+      await mountPage()
+
+      expect(
+        wrapper.find('.filters-panel').findComponent(SearchField).exists()
+      ).toBe(true)
+      expect(
+        wrapper.find('.list-panel').findComponent(EpisodeStatsList).exists()
+      ).toBe(true)
+    })
+
+    test('saves the filters of the URL, by production', async () => {
+      await mountPage()
+
+      expect(
+        wrapper.findComponent({ name: 'SearchQueryList' }).props()
+      ).toMatchObject({
+        productionId: 'production-1',
+        queries: savedSearches,
+        type: 'episodeStats',
+        withRouteQuery: true
+      })
+    })
+
+    test('keeps the saved searches from a client', async () => {
+      await mountPage({ getters: { isCurrentUserClient: () => true } })
+
+      expect(wrapper.findComponent({ name: 'SearchQueryList' }).exists()).toBe(
+        false
+      )
+    })
+
+    // A saved search, or the back button, sets a search the page did not
+    // write.
+    test('follows the search of the URL', async () => {
+      const { store } = await mountPage()
+
+      await router.push({ query: { search: 'e01' } })
+      await flushPromises()
+
+      expect(store.dispatch).toHaveBeenLastCalledWith('setEpisodeSearch', 'e01')
+    })
+
+    test('offers the reset only when the URL holds a filter', async () => {
+      await mountPage()
+      expect(findButton('remove')).toBeUndefined()
+
+      await router.push({ query: { hiddenEpisodes: 'e02' } })
+      await flushPromises()
+
+      expect(findButton('remove').exists()).toBe(true)
+    })
+
+    test('shows everything again on reset', async () => {
+      const { store } = await mountPage({
+        query: { search: 'e01', hiddenTaskTypes: 'anim' }
+      })
+
+      await findButton('remove').vm.$emit('click')
+      await flushPromises()
+
+      expect(wrapper.vm.$route.query).toEqual({})
+      expect(store.dispatch).toHaveBeenLastCalledWith(
+        'setEpisodeSearch',
+        undefined
+      )
       expect(listProps().validationColumns).toEqual(['layout', 'anim'])
     })
   })
@@ -222,6 +305,39 @@ describe('EpisodeStats page', () => {
     ])
     expect(listProps().entries).toEqual([e01, e02])
     expect(listProps().isFiltered).toBe(false)
+  })
+
+  test('lists the episodes by name, whatever the sort of the Episodes page', async () => {
+    const e03 = { id: 'e03', name: 'E03', status: 'running' }
+    const sortedRows = [e03, e02, e01]
+    await mountPage({ getters: { displayedEpisodes: () => sortedRows } })
+    expect(listProps().entries).toEqual([e01, e03])
+    await showAllEpisodes()
+    expect(listProps().entries).toEqual([e01, e02, e03])
+    expect(episodeFilter().props('options')).toEqual([
+      { label: 'E01', value: 'e01' },
+      { label: 'E02', value: 'e02' },
+      { label: 'E03', value: 'e03' }
+    ])
+    expect(sortedRows).toEqual([e03, e02, e01])
+  })
+
+  test('keeps the episodes by name when the list changes', async () => {
+    const e03 = { id: 'e03', name: 'E03', status: 'running' }
+    const rows = ref([{ ...e01 }, e03])
+    const rowIds = () => listProps().entries.map(({ id }) => id)
+    await mountPage({ getters: { displayedEpisodes: () => rows.value } })
+
+    rows.value = [
+      ...rows.value,
+      { id: 'e00', name: 'E00', status: 'running' }
+    ]
+    await flushPromises()
+    expect(rowIds()).toEqual(['e00', 'e01', 'e03'])
+
+    rows.value[0].name = 'E04'
+    await flushPromises()
+    expect(rowIds()).toEqual(['e00', 'e03', 'e01'])
   })
 
   test('takes a hidden episode out of the table, the totals and the URL', async () => {

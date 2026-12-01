@@ -1,7 +1,15 @@
 import { mount } from '@vue/test-utils'
-import { computed, defineComponent, ref, unref } from 'vue'
+import { computed, defineComponent, nextTick, ref, unref } from 'vue'
 
-import { ActiveSelection, Canvas, IText, Point, Rect, Text } from 'fabric'
+import {
+  ActiveSelection,
+  Canvas,
+  Group,
+  IText,
+  Point,
+  Rect,
+  Text
+} from 'fabric'
 import { PSBrush, PSStroke, PSPoint } from 'fabricjs-psbrush'
 
 import { useAnnotation } from '@/composables/players/annotation'
@@ -197,7 +205,7 @@ const mountAnnotation = (options = {}) => {
   const {
     canvas = createFakeCanvas(),
     annotations = ref([]),
-    isCurrentUserArtist = computed(() => false),
+    isReadOnly = computed(() => false),
     userId = computed(() => 'user-1'),
     // A ref so a test can move the playhead between two calls; a plain
     // number still works for the tests that never seek.
@@ -239,7 +247,7 @@ const mountAnnotation = (options = {}) => {
         comparisonCanvasComponent,
         canvasWrapper,
         annotations,
-        isCurrentUserArtist,
+        isReadOnly,
         userId,
         store,
         emit: emitSpy,
@@ -976,6 +984,34 @@ describe('composables/annotation', () => {
     })
   })
 
+  // A reload of the canvas, after a remote annotation update for instance,
+  // clears the shape being dragged.
+  it('records once a shape whose drag spans a canvas reload, and shows it', async () => {
+    const { canvas, destroy } = createFabricCanvas()
+    const { api, postAnnotationAddition, wrapper } = mountAnnotation({
+      canvas
+    })
+    await nextTick()
+    api.isShapeMode.value = true
+    await nextTick()
+    const target = canvas.upperCanvasEl
+
+    target.dispatchEvent(pointer('pointerdown', 50, 50))
+    target.dispatchEvent(pointer('pointermove', 70, 70))
+    api.clearCanvas()
+    target.dispatchEvent(pointer('pointermove', 90, 90))
+    target.dispatchEvent(pointer('pointerup', 90, 90))
+
+    const ids = api.additions.value.flatMap(entry =>
+      entry.drawing.objects.map(({ id }) => id)
+    )
+    expect(ids).toHaveLength(1)
+    expect(postAnnotationAddition).toHaveBeenCalledTimes(1)
+    expect(canvas.getObjects().map(({ id }) => id)).toEqual(ids)
+    wrapper.unmount()
+    destroy()
+  })
+
   describe('addObjectToCanvas — eraser selectivity', () => {
     // fabric.IText internally calls getContext('2d') to measure text.
     // jsdom returns null for canvas 2D contexts, so we install a minimal stub.
@@ -1239,6 +1275,70 @@ describe('composables/annotation', () => {
     })
   })
 
+  // Edits made outside the canvas: a timeline marker moved or held.
+  describe('edits queued for the next save', () => {
+    const obj = { id: 'a', createdBy: 'user-1' }
+    const entry = time => ({ time, frame: 0, drawing: { objects: [obj] } })
+    const deletion = time => ({ time, frame: 0, objects: ['a'] })
+    const move = (from, to) => ({
+      additions: [entry(to)],
+      updates: [],
+      deletions: [deletion(from)]
+    })
+
+    // Zou applies the deletions last: with both moves sent as they came,
+    // it deletes the drawing on the two frames.
+    it('cancels a move with the move back queued after it', () => {
+      const { api, wrapper } = mountAnnotation()
+      api.queueAnnotationEdits(move(2, 1))
+      api.queueAnnotationEdits(move(1, 2))
+      expect(api.additions.value).toEqual([entry(2)])
+      expect(api.deletions.value).toEqual([deletion(1)])
+      wrapper.unmount()
+    })
+
+    it('reports each edit to the hooks', () => {
+      const postAnnotationAddition = vi.fn()
+      const postAnnotationDeletion = vi.fn()
+      const { api, wrapper } = mountAnnotation({
+        postAnnotationAddition,
+        postAnnotationDeletion
+      })
+      api.queueAnnotationEdits(move(1, 2))
+      expect(postAnnotationAddition).toHaveBeenCalledWith(2, obj)
+      expect(postAnnotationDeletion).toHaveBeenCalledWith(1, { id: 'a' })
+      wrapper.unmount()
+    })
+
+    it('puts a failed save back before the edits made since', () => {
+      const { api, wrapper } = mountAnnotation()
+      api.queueAnnotationEdits(move(1, 2))
+      api.startAnnotationSaving({ id: 'p-1' }, [])
+      api.endAnnotationSaving()
+      api.queueAnnotationEdits(move(5, 6))
+      api.restoreFailedAnnotations()
+      expect(api.additions.value).toEqual([entry(2), entry(6)])
+      expect(api.deletions.value).toEqual([deletion(1), deletion(5)])
+      expect(api.notSaved.value).toBe(true)
+      api.endAnnotationSaving()
+      wrapper.unmount()
+    })
+
+    // The move back was queued during the save that failed.
+    it('drops from a failed save the edits reverted since', () => {
+      const { api, wrapper } = mountAnnotation()
+      api.queueAnnotationEdits(move(1, 2))
+      api.startAnnotationSaving({ id: 'p-1' }, [])
+      api.endAnnotationSaving()
+      api.queueAnnotationEdits(move(2, 1))
+      api.restoreFailedAnnotations()
+      expect(api.additions.value).toEqual([entry(1)])
+      expect(api.deletions.value).toEqual([deletion(2)])
+      api.endAnnotationSaving()
+      wrapper.unmount()
+    })
+  })
+
   describe('onWindowsClosed', () => {
     it('returns the warning message when annotations are not saved', () => {
       const { api, wrapper } = mountAnnotation()
@@ -1329,6 +1429,56 @@ describe('composables/annotation', () => {
       api.redoLastAction()
 
       expect(canvas.add).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+  })
+
+  // Edits made outside the canvas (a timeline marker moved or held) join the
+  // same history as the strokes.
+  describe('pushHistoryAction', () => {
+    const createAction = () => ({ undo: vi.fn(), redo: vi.fn() })
+
+    it('undoes and redoes the action from any frame', () => {
+      const currentTime = ref(10)
+      const { api, wrapper } = mountAnnotation({ currentTime })
+      const action = createAction()
+
+      api.pushHistoryAction(action)
+      currentTime.value = 25
+      api.undoLastAction()
+      expect(action.undo).toHaveBeenCalledTimes(1)
+      api.redoLastAction()
+      expect(action.redo).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    })
+
+    it('undoes in order with the strokes', () => {
+      const obj = createSerializableObject({ id: 'a' })
+      const canvas = createFakeCanvas()
+      const { api, wrapper } = mountAnnotation({ canvas })
+      const action = createAction()
+
+      api.addObject(obj)
+      api.pushHistoryAction(action)
+      api.undoLastAction()
+      expect(action.undo).toHaveBeenCalled()
+      expect(canvas.remove).not.toHaveBeenCalled()
+      api.undoLastAction()
+      expect(canvas.remove).toHaveBeenCalledWith(obj)
+      wrapper.unmount()
+    })
+
+    it('drops the actions left to redo', () => {
+      const { api, wrapper } = mountAnnotation()
+      const first = createAction()
+
+      api.pushHistoryAction(first)
+      api.undoLastAction()
+      api.pushHistoryAction(createAction())
+      api.undoLastAction()
+      api.redoLastAction()
+      api.redoLastAction()
+      expect(first.redo).not.toHaveBeenCalled()
       wrapper.unmount()
     })
   })
@@ -1974,6 +2124,59 @@ describe('composables/annotation', () => {
       // The completion callback removes the faded stroke from the canvas.
       obj.animate.mock.calls[0][1].onComplete()
       expect(canvas.remove).toHaveBeenCalledWith(obj)
+      wrapper.unmount()
+    })
+  })
+
+  // fabric reads the handles of a multi-selection from the Group prototype,
+  // which every player shares: the read-only state of one player must not
+  // take the scale handle away from the others.
+  describe('multi-selection handles', () => {
+    it('keeps the scale handle once a read-only canvas is set up', () => {
+      const { wrapper } = mountAnnotation({ isReadOnly: computed(() => true) })
+
+      expect(Group.prototype._controlsVisibility.br).toBe(true)
+      wrapper.unmount()
+    })
+  })
+
+  describe('loss of the right to annotate', () => {
+    // The strokes lose their selection then, and fabric fires object:modified
+    // when the discarded selection is a text still in editing.
+    it('mutes the object:modified fabric fires on the discard', async () => {
+      const canvas = createFakeCanvas()
+      const isReadOnly = ref(false)
+      const { api, postAnnotationUpdate, saveAnnotationsCb, wrapper } =
+        mountAnnotation({ canvas, isReadOnly })
+      canvas.discardActiveObject.mockImplementation(() =>
+        api.onObjectModified({ target: createSerializableObject() })
+      )
+
+      isReadOnly.value = true
+      await nextTick()
+
+      expect(canvas.discardActiveObject).toHaveBeenCalledTimes(1)
+      expect(api.updates.value).toHaveLength(0)
+      expect(postAnnotationUpdate).not.toHaveBeenCalled()
+      expect(saveAnnotationsCb).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
+    // A mute left on would drop every change made once the right comes back.
+    it('saves the changes made once the right comes back', async () => {
+      const isReadOnly = ref(false)
+      const { api, saveAnnotationsCb, wrapper } = mountAnnotation({
+        isReadOnly
+      })
+
+      isReadOnly.value = true
+      await nextTick()
+      isReadOnly.value = false
+      await nextTick()
+      api.onObjectModified({ target: createSerializableObject() })
+
+      expect(api.updates.value).toHaveLength(1)
+      expect(saveAnnotationsCb).toHaveBeenCalledTimes(1)
       wrapper.unmount()
     })
   })

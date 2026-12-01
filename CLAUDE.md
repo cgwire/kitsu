@@ -14,7 +14,7 @@ Kitsu is a production tracking web application for animation studios, built by C
 | Default branch | `main` |
 | Dev server | `npm run dev` |
 | Tests | `npm run test:unit` (vitest) |
-| Lint | `npm run lint` (src) and `npm run lint:test` (tests): ESLint, with Prettier as a rule. Staged `.js`/`.vue` files are linted on commit (husky + lint-staged) |
+| Lint | `npm run lint` (src): ESLint, with Prettier as a rule (except on `src/locales/`). `npm run lint:test` (tests): ESLint only, since `.prettierignore` lists `tests/*`. Staged `.js`/`.vue` files are linted on commit (husky + lint-staged) |
 | Build | `npm run build` |
 | Commit style | `[scope] Short description` (e.g. `[widgets] Convert Combobox to composition API`). Comment, lint and dead-code cleanups take `[qa]`, whatever the area |
 | PR format | C4 contract: `**Problem**` / `**Solution**` bold two-paragraph body (see below) |
@@ -130,7 +130,7 @@ Underline every section title with a dashed line padded to the 80-column limit:
 
 Within `<script setup>`, sort imports **alphabetically by source path** within each of these blocks (separate blocks with a blank line):
 
-1. Third-party packages, alphabetical by package name (`@unhead/vue`, `lucide-vue-next`, `moment`, `vue`, `vue-i18n`, `vue-router`, `vuex`, …).
+1. Third-party packages, alphabetical by package name (`@lucide/vue`, `@unhead/vue`, `moment`, `vue`, `vue-i18n`, `vue-router`, `vuex`, …).
 2. Project libs and composables (`@/composables/...`, `@/lib/...`, `@/store/...`).
 3. Vue components (`@/components/...`), alphabetical by path; named imports alphabetical too.
 
@@ -202,7 +202,7 @@ Composables live in `src/composables/`, the player ones in `src/composables/play
 
 ### `useModal(active, emit)`
 
-Handles Escape, moves the focus into the dialog when it opens, keeps Tab and Shift+Tab inside it and gives the focus back to the opener on close or unmount. Only the top open modal answers the keyboard. The dialog is the optional third argument (`BaseModal` passes its `.modal-content`), else the component root element: keep the template on a single root, since a top-level comment makes it a fragment in dev builds and turns the trap off.
+Handles Escape, moves the focus into the dialog when it opens, keeps Tab and Shift+Tab inside it and gives the focus back to the opener on close or unmount. Only the top open modal answers the keyboard. The second click of a double click on `.modal-background` never reaches it: the first one opened the modal. The dialog is the optional third argument (`BaseModal` passes its `.modal-content`), else the component root element: keep the template on a single root, since a top-level comment makes it a fragment in dev builds and turns the trap off.
 
 ```js
 import { toRef } from 'vue'
@@ -228,9 +228,24 @@ Formatting that follows the user and organization settings: dates, durations and
 ```vue
 <base-modal :active="active" :title="modalTitle" @cancel="$emit('cancel')">
   <!-- form content goes in the slot -->
-  <modal-footer @confirm="onConfirm" @cancel="$emit('cancel')" />
+  <modal-footer
+    :confirm-label="isEditing ? $t('main.save_changes') : $t('shots.create')"
+    @confirm="onConfirm"
+    @cancel="$emit('cancel')"
+  />
 </base-modal>
 ```
+
+### Confirm buttons name the action
+
+The button that validates a modal says what it does, verb then object, never "Confirm", "OK" or "Yes":
+
+- **Creation**: "Create a shot" for a new entity, "Add a milestone" for an item added to an existing set. The key lives in the entity namespace (`shots.create`).
+- **Edit**: `main.save_changes`, one label for every form.
+- **Deletion**: `DeleteModal` and `HardDeleteModal` say "Delete" by default. Pass `delete-button-text` when the action is something else ("Remove", "Archive").
+- **Any other confirmation**: name the action of the question asked ("Archive the guest", "Apply to the production"). A non-destructive one goes in `ConfirmModal`, not in the red `DeleteModal`.
+
+`confirm-label` on `ModalFooter` and `confirm-button-text` on `ConfirmModal` are required props: there is no generic fallback.
 
 ## i18n
 
@@ -369,10 +384,11 @@ This keeps auth/error handling, retries and store updates centralized. If you fi
 - Test files go in `tests/unit/` with `.spec.js` extension
 - Framework: Vitest with jsdom
 - Run: `npm run test:unit`
-- **Keep the console silent**: a spec must print nothing, even when all its tests pass. In an agent session Vitest picks its `minimal` reporter, which hides stderr: run a new or changed spec with `npx vitest run --reporter=default <file>` and fix every `stderr |` or `stdout |` block before committing. Usual causes:
+- **Keep the console silent**: a spec must print nothing, even when all its tests pass. Before committing, run `npx vitest related --run --reporter=default <files>` on every file the commit changes or adds: it runs those specs and every spec that imports one of those files. Keep `--reporter=default`: in an agent session Vitest otherwise picks its `minimal` reporter, which hides the console output of passing tests. Fix every `stderr |` or `stdout |` block, and every line jsdom prints outside those blocks (`Not implemented: ...`, `Could not parse CSS stylesheet`, ...). Usual causes:
   - A component mounted without a router: stub the link, `stubs: { RouterLink: RouterLinkStub }`.
   - A fixture missing a required prop or a getter the component reads.
   - An expected error path: `vi.spyOn(console, 'error').mockImplementation(() => {})`, then assert the call.
+  - A media method jsdom lacks (`play()`, `pause()`, `load()`): spy on the prototype (`mockResolvedValue()` for `play()`, `mockImplementation(() => {})` for the others), call `vi.restoreAllMocks()` in `afterEach`, and assert the calls the component relies on.
 - **Transform cache** (`fsModuleCache`): entries ignore how imports resolve. When an extensionless import starts resolving to another file (module turned into `dir/index.js` or back, new extension, same-named file added), run `npx vitest --clearCache` after committing, pulling, or checking out across that change. Symptom: a missing module on an unchanged import. In that change and in its revert, delete the old path and set `VITEST_CACHE_VERSION` in `.github/workflows/ci.yml` to a unique value (date and module).
 - **Use jsdom only when a spec needs the DOM**: its setup is the largest share of suite time. A spec that mounts nothing and never touches `document`/`window` starts with `// @vitest-environment node` on line 1. Test a `ref`/`computed`/`watch`-only composable inside an `effectScope()`, not a mounted host.
   - Node 22 and 24 lack DOM globals Node 26 has, such as `Storage`: a node spec can pass on Node 26 (locally or on the `current` CI job), then fail on 22 and 24. `localStorage`/`sessionStorage` are plain objects from `tests/storage.setup.js`: spy on the global, never on `Storage.prototype`. Stub any other DOM global on `globalThis`.

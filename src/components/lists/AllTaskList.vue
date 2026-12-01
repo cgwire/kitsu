@@ -53,13 +53,14 @@
             @keydown.enter.prevent="selectTask(task)"
             v-for="task in tasks"
           >
-            <td class="project">
+            <td class="project" :data-label="$t('tasks.fields.production')">
               <production-name-cell
                 class="project"
                 :entry="{ id: task.project_id, name: task.project_name }"
                 :only-avatar="true"
                 :is-link="false"
               />
+              <span class="project-name">{{ task.project_name }}</span>
             </td>
             <td class="thumbnail">
               <entity-thumbnail
@@ -71,25 +72,31 @@
                 :empty-height="33"
               />
             </td>
-            <td class="asset-type">
+            <td class="asset-type card-head">
               {{ getParentName(task) }}
             </td>
-            <td class="entity name">
+            <td class="entity name card-head">
               {{ task.entity_name }}
             </td>
             <task-type-cell
               class="task-type name"
+              :data-label="$t('tasks.fields.task_type')"
               :task-type="taskTypeMap.get(task.task_type_id)"
             />
             <validation-cell
               class="status unselectable"
+              :data-label="$t('tasks.fields.task_status')"
               :task-test="task"
               :is-border="false"
               :is-assignees="false"
               :selectable="false"
-              :is-static="true"
             />
-            <td class="assignees">
+            <td
+              class="assignees"
+              :data-label="
+                task.assignees.length ? $t('tasks.fields.assignees') : null
+              "
+            >
               <div class="flexrow">
                 <people-avatar-with-menu
                   class="flexrow-item"
@@ -153,6 +160,8 @@ import { useStore } from 'vuex'
 
 import { pauseEvent } from '@/composables/dom'
 import { useFormat } from '@/composables/format'
+import { isBehindModal } from '@/composables/modal'
+import { isCaretMoveOnMac } from '@/lib/keyboard'
 
 import ProductionNameCell from '@/components/cells/ProductionNameCell.vue'
 import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
@@ -241,10 +250,25 @@ const onKeyDown = event => {
       ? 1
       : 0
   if (delta === 0) return
+  // A field keeps the caret moves of macOS.
+  if (isCaretMoveOnMac(event)) return
+  // A modal may be asking about the selection, which stays as it is. The key
+  // stays caught: Alt+Left would leave the page.
+  if (isBehindModal(document.body)) {
+    pauseEvent(event)
+    return
+  }
   const { length } = props.tasks
   const current = props.tasks.findIndex(({ id }) => id === selectedTaskId.value)
-  const index = (Math.max(current, 0) + delta + length) % length
-  selectTask(props.tasks[index])
+  // With no row to go on from, Down and Right reach the first row, Up and
+  // Left the last.
+  const from = current < 0 && delta < 0 ? 0 : current
+  const index = (from + delta + length) % length
+  // A click on the selected row unselects it, an Alt+arrow keeps it, even in
+  // a list of one task.
+  if (props.tasks[index].id !== selectedTaskId.value) {
+    selectTask(props.tasks[index])
+  }
   pauseEvent(event)
 }
 
@@ -354,6 +378,16 @@ td.due-date {
   margin-top: 0.6em;
 }
 
+// the cards name the production: its avatar says nothing without a tooltip
+.project-name {
+  display: none;
+}
+
+// keeps the first header off the rounded corner of the frame
+.datatable-head th.project {
+  padding-left: 1em;
+}
+
 .datatable-body {
   overflow-x: auto;
   overflow-y: scroll;
@@ -393,11 +427,18 @@ td.due-date {
 
 // read-only cards below the tablet breakpoint, like the admin lists
 @media screen and (max-width: 768px) {
+  // the list scrolls in its frame: a desktop browser at phone width would
+  // take 20px off the right of the cards for its scrollbar
   .datatable-wrapper {
     background: transparent;
     border: 0;
     min-height: 0;
     overflow-x: visible;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 
   .datatable.datatable--cards {
@@ -410,81 +451,67 @@ td.due-date {
       overflow: visible;
     }
 
-    .datatable-row {
-      align-items: center;
-      column-gap: 0.75em;
-      display: grid;
-      grid-template-areas:
-        'project type status'
-        'thumbnail parent assignees'
-        'thumbnail entity assignees'
-        'due due due';
-      grid-template-columns: auto 1fr auto;
-      padding: 0.75em 0.5em 0.75em 0.75em;
-      row-gap: 0.25em;
+    // the parent reads as a kicker right above the entity name
+    .datatable-body td.asset-type {
+      color: var(--text-alt);
+      font-size: 0.85em;
+      padding-bottom: 0;
     }
 
-    .datatable-body td.project,
-    .datatable-body td.thumbnail,
-    .datatable-body td.entity,
-    .datatable-body td.asset-type,
-    .datatable-body td.task-type,
-    .datatable-body td.status,
-    .datatable-body td.assignees {
-      display: block;
-      padding: 0;
+    // the column divider of the desktop rows
+    .datatable-body td.name {
+      border-right: 0;
+    }
+
+    .datatable-body td.entity {
+      font-size: 1.05em;
+      font-weight: 600;
+      padding-bottom: 0.5em;
+      padding-top: 0;
+    }
+
+    // one height for every line, whatever the widget it holds
+    .datatable-body td[data-label] {
+      min-height: 2.25em;
+      padding: 0.15em 0;
     }
 
     td.project {
-      grid-area: project;
-    }
-
-    td.thumbnail {
-      grid-area: thumbnail;
-    }
-
-    td.entity {
-      grid-area: entity;
-      font-size: 1.05em;
-    }
-
-    td.asset-type {
-      grid-area: parent;
-      color: var(--text-alt);
-      font-size: 0.9em;
-      // cancels the row gap: the parent sits right on top of the name
-      margin-bottom: -0.25em;
-    }
-
-    td.task-type {
-      grid-area: type;
-    }
-
-    td.status {
-      grid-area: status;
-    }
-
-    td.assignees {
-      grid-area: assignees;
-      justify-self: end;
-
-      .flexrow {
-        justify-content: flex-end;
+      .project-name {
+        display: inline;
       }
 
-      // size and font come inline from the avatar props, tuned for the rows
-      :deep(.avatar) {
-        font-size: 12px !important;
-        height: 24px !important;
-        width: 24px !important;
+      :deep(.production-name) {
+        display: none;
       }
     }
 
-    .datatable-body td.due-date {
+    // TaskTypeCell pads and spaces its chip for a full desktop cell
+    td.task-type :deep(.tag) {
       font-size: 0.9em;
-      grid-area: due;
-      justify-content: flex-start;
-      padding: 0;
+      margin: 0;
+      padding: 0 0.7em;
+    }
+
+    // ValidationCell pads its tag inline, and spaces it for stacked tags
+    td.status :deep(.status-wrapper) {
+      padding: 0 !important;
+    }
+
+    td.status :deep(.tag) {
+      margin-bottom: 0;
+    }
+
+    // PeopleAvatarWithMenu keeps a right margin on its last avatar
+    td.assignees :deep(.flexrow-item:last-child) {
+      margin-right: 0;
+    }
+
+    // size and font come inline from the avatar props, tuned for the rows
+    td.assignees :deep(.avatar) {
+      font-size: 12px !important;
+      height: 24px !important;
+      width: 24px !important;
     }
   }
 }

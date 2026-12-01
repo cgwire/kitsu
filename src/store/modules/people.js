@@ -2,7 +2,11 @@ import peopleApi from '@/store/api/people'
 import shotsApi from '@/store/api/shots'
 import colors from '@/lib/colors'
 import { isLatestTaskComment, isPostedSince } from '@/lib/comments'
-import { populateTask, setTasksEntityPreview } from '@/lib/models'
+import {
+  applyTaskEdit,
+  populateTask,
+  setTasksEntityPreview
+} from '@/lib/models'
 import { sortTasks, sortPeople, sortByName } from '@/lib/sorting'
 import { indexSearch, buildTaskIndex, buildPeopleIndex } from '@/lib/indexing'
 import { applyFilters, getFilters, getKeyWords } from '@/lib/filtering'
@@ -29,6 +33,7 @@ import {
   LOAD_PERSON_TASKS_END,
   LOAD_PERSON_DONE_TASKS_END,
   EDIT_PEOPLE_END,
+  EDIT_TASK_DATES,
   DELETE_PEOPLE_END,
   SET_PERSON_TASKS_SEARCH,
   SAVE_PERSON_TASKS_SEARCH_END,
@@ -135,6 +140,15 @@ const cache = {
 // answers 404 to a write whose row a concurrent delete removed.
 const timeSpentWrites = new Map()
 
+// The person and day of the last time spents read: the timesheet steps from a
+// day to the next faster than Zou answers, and the answer for a day left since
+// must not replace the time spents shown.
+let timeSpentsRead = null
+// The tasks and done tasks read last, one token per read: the answer of a
+// read left since, for another person or the same one, is dropped.
+let tasksRead = null
+let doneTasksRead = null
+
 const initialState = {
   organisation: {
     name: 'Kitsu',
@@ -164,7 +178,6 @@ const initialState = {
   isGuestsLoaded: false,
 
   isImportPeopleLoading: false,
-  isImportPeopleLoadingError: false,
 
   isEditModalShown: false,
   isEditLoading: false,
@@ -186,6 +199,8 @@ const initialState = {
   personTasksScrollPosition: 0,
 
   timesheet: {},
+  // the person and day of the time spents of the map, as "<person id>/<day>"
+  personTimeSpentKey: null,
   personTimeSpentMap: {},
   personTimeSpentTotal: 0,
   personDayOff: {},
@@ -256,7 +271,6 @@ const getters = {
   isGuestsLoaded: state => state.isGuestsLoaded,
 
   isImportPeopleLoading: state => state.isImportPeopleLoading,
-  isImportPeopleLoadingError: state => state.isImportPeopleLoadingError,
 
   isDeleteModalShown: state => state.isDeleteModalShown,
   isDeleteLoading: state => state.isDeleteLoading,
@@ -275,9 +289,18 @@ const getters = {
   personTaskSelectionGrid: state => state.personTaskSelectionGrid,
   personTasksScrollPosition: state => state.personTasksScrollPosition,
 
-  getPerson: state => id => cache.personMap.get(id),
+  // The person map keeps its identity: the version read makes a computed or a
+  // render over the lookup follow a person loaded, edited, or deleted.
+  getPerson: state => id => {
+    state.personMapVersion // eslint-disable-line no-unused-expressions
+    return cache.personMap.get(id)
+  },
+  // the full done list, which a search does not filter
+  getPersonDoneTask: state => id =>
+    cache.personDoneTasks.find(task => task.id === id),
 
   timesheet: state => state.timesheet,
+  personTimeSpentKey: state => state.personTimeSpentKey,
   personTimeSpentMap: state => state.personTimeSpentMap,
   personTimeSpentTotal: state => state.personTimeSpentTotal,
   dayOffMap: state => state.dayOffMap,
@@ -404,9 +427,10 @@ const actions = {
     return person
   },
 
+  // The person:delete event, when it comes back, finds the person gone.
   async deletePeople({ commit }, person) {
     await peopleApi.deletePerson(person)
-    commit(DELETE_PEOPLE_END)
+    commit(DELETE_PEOPLE_END, person)
   },
 
   async archivePerson({ commit }, person) {
@@ -483,35 +507,56 @@ const actions = {
     })
     commit(LOAD_PERSON_DONE_TASKS_END, [])
 
-    const [tasks, timeSpents] = await Promise.all([
-      peopleApi.getPersonTasks(personId).catch(() => []),
-      withTimeSpents
-        ? peopleApi.getTimeSpents(personId, date).catch(() => [])
-        : []
+    const read = `${personId}/${date}`
+    timeSpentsRead = read
+    const tasksToken = {}
+    tasksRead = tasksToken
+    doneTasksRead = tasksToken
+    const [tasks, timeSpents] = await Promise.allSettled([
+      peopleApi.getPersonTasks(personId),
+      withTimeSpents ? peopleApi.getTimeSpents(personId, date) : []
     ])
-    commit(PERSON_LOAD_TIME_SPENTS_END, timeSpents)
-    commit(LOAD_PERSON_TASKS_END, {
-      personId,
-      tasks,
-      userFilters,
-      taskTypeMap
-    })
+    // A failed read reaches the page, which says so: an empty list would
+    // read as a person with no task or no time spent.
+    if (timeSpentsRead === read && timeSpents.status === 'fulfilled') {
+      commit(PERSON_LOAD_TIME_SPENTS_END, {
+        personId,
+        date,
+        timeSpents: timeSpents.value || []
+      })
+    }
+    if (tasks.status === 'rejected') throw tasks.reason
+    if (tasksRead === tasksToken) {
+      commit(LOAD_PERSON_TASKS_END, {
+        personId,
+        tasks: tasks.value,
+        userFilters,
+        taskTypeMap
+      })
+    }
+    return {
+      timeSpentsError:
+        timeSpents.status === 'rejected' ? timeSpents.reason : null
+    }
   },
 
   async loadPersonDoneTasks({ commit }, personId) {
-    const doneTasks = await peopleApi
-      .getPersonDoneTasks(personId)
-      .catch(err => {
-        console.error('Error loading done tasks:', err)
-        return []
-      })
-    commit(LOAD_PERSON_DONE_TASKS_END, doneTasks || [])
+    const doneTasksToken = {}
+    doneTasksRead = doneTasksToken
+    const doneTasks = (await peopleApi.getPersonDoneTasks(personId)) || []
+    if (doneTasksRead === doneTasksToken) {
+      commit(LOAD_PERSON_DONE_TASKS_END, doneTasks)
+    }
     return doneTasks
   },
 
   async loadPersonTimeSpents({ commit }, { personId, date }) {
-    const timeSpents = await peopleApi.getTimeSpents(personId, date)
-    commit(PERSON_LOAD_TIME_SPENTS_END, timeSpents)
+    const read = `${personId}/${date}`
+    timeSpentsRead = read
+    const timeSpents = (await peopleApi.getTimeSpents(personId, date)) || []
+    if (timeSpentsRead === read) {
+      commit(PERSON_LOAD_TIME_SPENTS_END, { personId, date, timeSpents })
+    }
   },
 
   loadPersonTimeSpentsByPeriod({}, { personId, startDate, endDate }) {
@@ -568,16 +613,10 @@ const actions = {
     commit(SET_PERSON_TASKS_SEARCH, searchText)
   },
 
-  async savePersonTasksSearch({ commit }, searchQuery) {
-    if (
-      state.personTaskSearchQueries.some(query => query.name === searchQuery)
-    ) {
-      return
-    }
-    searchQuery = await peopleApi.createFilter(
+  async savePersonTasksSearch({ commit }, searchFilter) {
+    const searchQuery = await peopleApi.createFilter(
       'persontasks',
-      searchQuery,
-      searchQuery,
+      searchFilter,
       null,
       null
     )
@@ -684,14 +723,10 @@ const actions = {
     })
   },
 
-  async savePeopleSearch({ commit }, searchQuery) {
-    if (state.peopleSearchQueries.some(query => query.name === searchQuery)) {
-      return
-    }
-    searchQuery = await peopleApi.createFilter(
+  async savePeopleSearch({ commit }, searchFilter) {
+    const searchQuery = await peopleApi.createFilter(
       'people',
-      searchQuery,
-      searchQuery,
+      searchFilter,
       null,
       null
     )
@@ -812,6 +847,10 @@ const mutations = {
     if (person) {
       // A new list: readers of the same array would miss the deletion.
       cache.people = cache.people.filter(({ id }) => id !== person.id)
+      if (cache.guests.some(({ id }) => id === person.id)) {
+        cache.guests = cache.guests.filter(({ id }) => id !== person.id)
+        state.guests = cache.guests
+      }
       cache.personMap.delete(person.id)
     }
     state.personMapVersion++
@@ -861,27 +900,32 @@ const mutations = {
     }
   },
 
+  // Written through the state for Vue to see it: the rows of the People page
+  // are copies that a write on the cached person alone leaves stale.
   [DISABLE_TWO_FACTOR_AUTHENTICATION_END](state, personId) {
-    const person = cache.personMap.get(personId)
-    person.totp_enabled = false
-    person.email_otp_enabled = false
-    person.fido_enabled = false
-    person.preferred_two_factor_authentication = null
+    const person =
+      state.displayedPeople.find(({ id }) => id === personId) ||
+      cache.personMap.get(personId)
+    if (!person) return
+    Object.assign(person, {
+      totp_enabled: false,
+      email_otp_enabled: false,
+      fido_enabled: false,
+      preferred_two_factor_authentication: null
+    })
+    state.personMapVersion++
   },
 
   [IMPORT_PEOPLE_START](state) {
     state.isImportPeopleLoading = true
-    state.isImportPeopleLoadingError = false
   },
 
   [IMPORT_PEOPLE_END](state) {
     state.isImportPeopleLoading = false
-    state.isImportPeopleLoadingError = false
   },
 
   [IMPORT_PEOPLE_ERROR](state) {
     state.isImportPeopleLoading = false
-    state.isImportPeopleLoadingError = true
   },
 
   [PERSON_CSV_FILE_SELECTED](state, formData) {
@@ -946,6 +990,16 @@ const mutations = {
     setTasksEntityPreview(state.displayedPersonDoneTasks, entityId, previewId)
   },
 
+  // Root mutation of the tasks module, whose map does not hold the done tasks
+  // the person page loads here. A displayed task is edited through the state,
+  // for the page to see it; one a search hides, in the full list.
+  [EDIT_TASK_DATES](state, { taskId, data }) {
+    const task =
+      state.displayedPersonDoneTasks.find(({ id }) => id === taskId) ??
+      cache.personDoneTasks.find(({ id }) => id === taskId)
+    if (task) applyTaskEdit(task, data)
+  },
+
   [SET_PERSON_TASKS_SEARCH](state, searchText) {
     state.displayedPersonTasks = []
     const keywords = getKeyWords(searchText)
@@ -964,7 +1018,7 @@ const mutations = {
 
   [REMOVE_PERSON_TASKS_SEARCH_END](state, { searchQuery }) {
     const queryIndex = state.personTaskSearchQueries.findIndex(
-      query => query.name === searchQuery.name
+      query => query.id === searchQuery.id
     )
     if (queryIndex >= 0) {
       state.personTaskSearchQueries.splice(queryIndex, 1)
@@ -1040,8 +1094,12 @@ const mutations = {
     state.timesheet = timesheet
   },
 
+  // A save answered once the timesheet shows another day or person belongs
+  // to the one left.
   [SET_TIME_SPENT](state, timeSpent) {
-    if (state.person?.id === timeSpent.person_id) {
+    if (
+      state.personTimeSpentKey === `${timeSpent.person_id}/${timeSpent.date}`
+    ) {
       state.personTimeSpentMap[timeSpent.task_id] = timeSpent
     }
     state.personTimeSpentTotal =
@@ -1051,11 +1109,13 @@ const mutations = {
       ) / 60
   },
 
-  [PERSON_LOAD_TIME_SPENTS_END](state, timeSpents) {
+  [PERSON_LOAD_TIME_SPENTS_END](state, { personId, date, timeSpents }) {
     const timeSpentMap = {}
     timeSpents.forEach(timeSpent => {
       timeSpentMap[timeSpent.task_id] = timeSpent
     })
+    // set once the list is read: the key names the time spents held
+    state.personTimeSpentKey = `${personId}/${date}`
     state.personTimeSpentMap = timeSpentMap
 
     state.personTimeSpentTotal =
@@ -1121,7 +1181,7 @@ const mutations = {
 
   [REMOVE_PEOPLE_SEARCH_END](state, { searchQuery }) {
     const queryIndex = state.peopleSearchQueries.findIndex(
-      query => query.name === searchQuery.name
+      query => query.id === searchQuery.id
     )
     if (queryIndex >= 0) {
       state.peopleSearchQueries.splice(queryIndex, 1)

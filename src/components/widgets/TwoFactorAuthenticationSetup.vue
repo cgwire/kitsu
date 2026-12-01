@@ -6,7 +6,7 @@
     />
 
     <div v-if="twoFA.OTPRecoveryCodes" class="recovery-codes-panel">
-      <label class="label label-recovery-codes">
+      <label class="label label-recovery-codes" :for="recoveryCodesId">
         {{ $t('profile.two_factor_authentication.recovery_codes.title') }}
       </label>
       <x-circle-icon
@@ -14,10 +14,12 @@
         :size="20"
         role="button"
         tabindex="0"
-        @click="cancelCurrentTwoFactorAuthAction"
-        @keydown.enter.prevent="cancelCurrentTwoFactorAuthAction"
-        @keydown.space.prevent="cancelCurrentTwoFactorAuthAction"
-      />
+        @click="closeRecoveryCodes"
+        @keydown.enter.prevent="closeRecoveryCodes"
+        @keydown.space.prevent="closeRecoveryCodes"
+      >
+        <title>{{ $t('main.close') }}</title>
+      </x-circle-icon>
       <save-icon
         class="action-icon"
         :size="20"
@@ -26,7 +28,9 @@
         @click="saveRecoveryCodesToFile"
         @keydown.enter.prevent="saveRecoveryCodesToFile"
         @keydown.space.prevent="saveRecoveryCodesToFile"
-      />
+      >
+        <title>{{ $t('main.download') }}</title>
+      </save-icon>
       <copy-icon
         class="action-icon"
         :size="20"
@@ -35,8 +39,11 @@
         @click="copyRecoveryCodesToClipboard"
         @keydown.enter.prevent="copyRecoveryCodesToClipboard"
         @keydown.space.prevent="copyRecoveryCodesToClipboard"
-      />
+      >
+        <title>{{ $t('main.copy') }}</title>
+      </copy-icon>
       <textarea
+        :id="recoveryCodesId"
         class="input recovery-codes"
         v-text="twoFA.OTPRecoveryCodes.join('\t')"
         readonly
@@ -47,19 +54,29 @@
       </p>
     </div>
 
-    <two-factor-authentication
-      v-else-if="twoFA.newRecoveryCodesNeedTwoFA"
-      :preferred-two-fa="user.preferred_two_factor_authentication"
-      :two-fas-enabled="twoFAsEnabled"
-      :is-loading="twoFA.loadingAction === 'newRecoveryCodes'"
-      :email="user.email"
-      :text-validate-button="textValidateTwoFA"
-      :is-disable-button="validateTwoFAIsDisable"
-      :is-wrong-otp="twoFA.error.isWrongOTP"
-      :is-profile="true"
-      @validate="nextWithPayload"
-      @changed-two-fa="changedTwoFA"
-    />
+    <template v-if="twoFA.newRecoveryCodesNeedTwoFA">
+      <two-factor-authentication
+        :preferred-two-fa="user.preferred_two_factor_authentication"
+        :two-fas-enabled="twoFAsEnabled"
+        :is-loading="twoFA.loadingAction === 'newRecoveryCodes'"
+        :email="user.email"
+        :text-validate-button="textValidateTwoFA"
+        :is-disable-button="validateTwoFAIsDisable"
+        :is-wrong-otp="twoFA.error.isWrongOTP"
+        :is-profile="true"
+        @validate="nextWithPayload"
+        @changed-two-fa="changedTwoFA"
+      />
+      <div class="two-fa-flow-actions new-recovery-codes-actions">
+        <button
+          class="button cancel-flow-button"
+          :disabled="isRequestRunning"
+          @click="cancelCurrentTwoFactorAuthAction"
+        >
+          {{ $t('main.cancel') }}
+        </button>
+      </div>
+    </template>
 
     <div class="two-fa-methods">
       <div class="two-fa-card">
@@ -109,6 +126,8 @@
               <input
                 class="input is-medium otp-input"
                 type="text"
+                autocomplete="one-time-code"
+                inputmode="numeric"
                 v-model.trim="twoFA.validationOTP"
                 @keyup.enter="nextEnable"
                 :placeholder="placeholderInputEnableOTP"
@@ -122,16 +141,31 @@
           <p class="show-message-2fa error" v-if="twoFA.error.isWrongOTP">
             {{ textWrongOTPError }}
           </p>
+          <two-factor-authentication
+            v-if="twoFA.enableNeedTwoFA"
+            :preferred-two-fa="user.preferred_two_factor_authentication"
+            :two-fas-enabled="twoFAsEnabled"
+            :is-loading="twoFA.loadingAction === 'enableTOTP'"
+            :email="user.email"
+            :text-validate-button="textValidateTwoFA"
+            :is-wrong-otp="twoFA.error.isWrongEnabledFactor"
+            :is-profile="true"
+            @validate="nextWithPayload"
+            @changed-two-fa="changedTwoFA"
+          />
           <div class="two-fa-flow-actions">
             <button
               class="button cancel-flow-button"
+              :disabled="isRequestRunning"
               @click="cancelCurrentTwoFactorAuthAction"
             >
               {{ $t('main.cancel') }}
             </button>
             <button
+              v-if="!twoFA.enableNeedTwoFA"
               class="button save-button"
               :class="{ 'is-loading': twoFA.loadingAction === 'enableTOTP' }"
+              :disabled="!twoFA.validationOTP"
               @click="nextEnable()"
             >
               {{ textValidateNewTwoFA }}
@@ -139,26 +173,36 @@
           </div>
         </div>
 
-        <two-factor-authentication
-          v-else-if="twoFA.TOTPNeedTwoFA"
-          :preferred-two-fa="user.preferred_two_factor_authentication"
-          :two-fas-enabled="twoFAsEnabled"
-          :is-loading="twoFA.loadingAction === 'disableTOTP'"
-          :email="user.email"
-          :text-validate-button="textValidateTwoFA"
-          :is-disable-button="validateTwoFAIsDisable"
-          :is-wrong-otp="twoFA.error.isWrongOTP"
-          :is-profile="true"
-          @validate="nextWithPayload"
-          @changed-two-fa="changedTwoFA"
-        />
+        <template v-else-if="twoFA.TOTPNeedTwoFA">
+          <two-factor-authentication
+            :preferred-two-fa="user.preferred_two_factor_authentication"
+            :two-fas-enabled="twoFAsEnabled"
+            :is-loading="twoFA.loadingAction === 'disableTOTP'"
+            :email="user.email"
+            :text-validate-button="textValidateTwoFA"
+            :is-disable-button="validateTwoFAIsDisable"
+            :is-wrong-otp="twoFA.error.isWrongOTP"
+            :is-profile="true"
+            @validate="nextWithPayload"
+            @changed-two-fa="changedTwoFA"
+          />
+          <div class="two-fa-flow-actions">
+            <button
+              class="button cancel-flow-button"
+              :disabled="isRequestRunning"
+              @click="cancelCurrentTwoFactorAuthAction"
+            >
+              {{ $t('main.cancel') }}
+            </button>
+          </div>
+        </template>
 
         <div v-else class="two-fa-card-actions">
           <button
             v-if="!user.totp_enabled"
             class="button two-fa-action enable-action"
             :class="{ 'is-loading': twoFA.loadingAction === 'preEnableTOTP' }"
-            :disabled="twoFAButtonsDisabled"
+            :disabled="isActionDisabled('preEnableTOTP')"
             @click="preEnableTOTPRequested()"
           >
             {{ $t('profile.two_factor_authentication.totp.button_enable') }}
@@ -203,11 +247,25 @@
         </p>
 
         <div v-if="twoFA.emailOTPPreEnabled" class="two-fa-flow">
+          <p
+            v-if="isNewEmailCodeSent"
+            :id="newCodeSentId"
+            class="new-code-sent"
+          >
+            {{
+              $t('profile.two_factor_authentication.email_otp.new_code_sent')
+            }}
+          </p>
           <div class="field">
             <p class="control has-icon">
               <input
                 class="input is-medium otp-input"
                 type="text"
+                autocomplete="one-time-code"
+                inputmode="numeric"
+                :aria-describedby="
+                  isNewEmailCodeSent ? newCodeSentId : undefined
+                "
                 v-model.trim="twoFA.validationOTP"
                 @keyup.enter="nextEnable"
                 :placeholder="placeholderInputEnableOTP"
@@ -221,18 +279,33 @@
           <p class="show-message-2fa error" v-if="twoFA.error.isWrongOTP">
             {{ textWrongOTPError }}
           </p>
+          <two-factor-authentication
+            v-if="twoFA.enableNeedTwoFA"
+            :preferred-two-fa="user.preferred_two_factor_authentication"
+            :two-fas-enabled="twoFAsEnabled"
+            :is-loading="twoFA.loadingAction === 'enableEmailOTP'"
+            :email="user.email"
+            :text-validate-button="textValidateTwoFA"
+            :is-wrong-otp="twoFA.error.isWrongEnabledFactor"
+            :is-profile="true"
+            @validate="nextWithPayload"
+            @changed-two-fa="changedTwoFA"
+          />
           <div class="two-fa-flow-actions">
             <button
               class="button cancel-flow-button"
+              :disabled="isRequestRunning"
               @click="cancelCurrentTwoFactorAuthAction"
             >
               {{ $t('main.cancel') }}
             </button>
             <button
+              v-if="!twoFA.enableNeedTwoFA"
               class="button save-button"
               :class="{
                 'is-loading': twoFA.loadingAction === 'enableEmailOTP'
               }"
+              :disabled="!twoFA.validationOTP"
               @click="nextEnable()"
             >
               {{ textValidateNewTwoFA }}
@@ -240,19 +313,29 @@
           </div>
         </div>
 
-        <two-factor-authentication
-          v-else-if="twoFA.emailOTPNeedTwoFA"
-          :preferred-two-fa="user.preferred_two_factor_authentication"
-          :two-fas-enabled="twoFAsEnabled"
-          :is-loading="twoFA.loadingAction === 'disableEmailOTP'"
-          :email="user.email"
-          :text-validate-button="textValidateTwoFA"
-          :is-disable-button="validateTwoFAIsDisable"
-          :is-wrong-otp="twoFA.error.isWrongOTP"
-          :is-profile="true"
-          @validate="nextWithPayload"
-          @changed-two-fa="changedTwoFA"
-        />
+        <template v-else-if="twoFA.emailOTPNeedTwoFA">
+          <two-factor-authentication
+            :preferred-two-fa="user.preferred_two_factor_authentication"
+            :two-fas-enabled="twoFAsEnabled"
+            :is-loading="twoFA.loadingAction === 'disableEmailOTP'"
+            :email="user.email"
+            :text-validate-button="textValidateTwoFA"
+            :is-disable-button="validateTwoFAIsDisable"
+            :is-wrong-otp="twoFA.error.isWrongOTP"
+            :is-profile="true"
+            @validate="nextWithPayload"
+            @changed-two-fa="changedTwoFA"
+          />
+          <div class="two-fa-flow-actions">
+            <button
+              class="button cancel-flow-button"
+              :disabled="isRequestRunning"
+              @click="cancelCurrentTwoFactorAuthAction"
+            >
+              {{ $t('main.cancel') }}
+            </button>
+          </div>
+        </template>
 
         <div v-else class="two-fa-card-actions">
           <button
@@ -261,7 +344,7 @@
             :class="{
               'is-loading': twoFA.loadingAction === 'preEnableEmailOTP'
             }"
-            :disabled="twoFAButtonsDisabled"
+            :disabled="isActionDisabled('preEnableEmailOTP')"
             @click="preEnableEmailOTPRequested()"
           >
             {{
@@ -316,7 +399,8 @@
                 class="input is-medium otp-input"
                 type="text"
                 v-model.trim="twoFA.FIDONewDeviceName"
-                @keyup.enter="registerFIDORequested"
+                :readonly="twoFA.enableNeedTwoFA"
+                @keyup.enter="registerFIDORequested()"
                 :placeholder="
                   $t('profile.two_factor_authentication.fido.device_name')
                 "
@@ -330,16 +414,31 @@
           <p class="show-message-2fa error" v-if="twoFA.error.registerFIDO">
             {{ $t('profile.two_factor_authentication.fido.error_register') }}
           </p>
+          <two-factor-authentication
+            v-if="twoFA.enableNeedTwoFA"
+            :preferred-two-fa="user.preferred_two_factor_authentication"
+            :two-fas-enabled="twoFAsEnabled"
+            :is-loading="twoFA.loadingAction === 'registerFIDO'"
+            :email="user.email"
+            :text-validate-button="textValidateTwoFA"
+            :is-wrong-otp="twoFA.error.isWrongEnabledFactor"
+            :is-profile="true"
+            @validate="nextWithPayload"
+            @changed-two-fa="changedTwoFA"
+          />
           <div class="two-fa-flow-actions">
             <button
               class="button cancel-flow-button"
+              :disabled="isRequestRunning"
               @click="cancelCurrentTwoFactorAuthAction"
             >
               {{ $t('main.cancel') }}
             </button>
             <button
+              v-if="!twoFA.enableNeedTwoFA"
               class="button save-button"
               :class="{ 'is-loading': twoFA.loadingAction === 'registerFIDO' }"
+              :disabled="!twoFA.FIDONewDeviceName"
               @click="registerFIDORequested()"
             >
               {{ $t('profile.two_factor_authentication.fido.button_register') }}
@@ -396,23 +495,35 @@
           @click="unregisterFIDORequested(device)"
           @keydown.enter.prevent="unregisterFIDORequested(device)"
           @keydown.space.prevent="unregisterFIDORequested(device)"
-        />
+        >
+          <title>{{ deleteDeviceLabel(device) }}</title>
+        </trash-icon>
       </li>
     </ul>
 
-    <two-factor-authentication
-      v-if="twoFA.FIDOUnregisterDeviceName"
-      :preferred-two-fa="user.preferred_two_factor_authentication"
-      :two-fas-enabled="twoFAsEnabled"
-      :is-loading="twoFA.loadingAction === 'unregisterFIDO'"
-      :email="user.email"
-      :text-validate-button="textValidateTwoFA"
-      :is-disable-button="validateTwoFAIsDisable"
-      :is-wrong-otp="twoFA.error.isWrongOTP"
-      :is-profile="true"
-      @validate="nextWithPayload"
-      @changed-two-fa="changedTwoFA"
-    />
+    <template v-if="twoFA.FIDOUnregisterDeviceName">
+      <two-factor-authentication
+        :preferred-two-fa="user.preferred_two_factor_authentication"
+        :two-fas-enabled="twoFAsEnabled"
+        :is-loading="twoFA.loadingAction === 'unregisterFIDO'"
+        :email="user.email"
+        :text-validate-button="textValidateTwoFA"
+        :is-disable-button="validateTwoFAIsDisable"
+        :is-wrong-otp="twoFA.error.isWrongOTP"
+        :is-profile="true"
+        @validate="nextWithPayload"
+        @changed-two-fa="changedTwoFA"
+      />
+      <div class="two-fa-flow-actions">
+        <button
+          class="button cancel-flow-button"
+          :disabled="isRequestRunning"
+          @click="cancelCurrentTwoFactorAuthAction"
+        >
+          {{ $t('main.cancel') }}
+        </button>
+      </div>
+    </template>
 
     <p
       class="show-message-2fa error"
@@ -424,10 +535,6 @@
 </template>
 
 <script setup>
-import { reactive, computed, onMounted, onUnmounted } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { useStore } from 'vuex'
-import QrcodeVue from 'qrcode.vue'
 import {
   CopyIcon,
   KeyIcon,
@@ -438,7 +545,11 @@ import {
   SmartphoneIcon,
   TrashIcon,
   XCircleIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
+import QrcodeVue from 'qrcode.vue'
+import { computed, onMounted, onUnmounted, reactive, useId } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useStore } from 'vuex'
 
 import { downloadBlob } from '@/lib/download'
 
@@ -467,9 +578,13 @@ const twoFA = reactive({
   FIDOPreRegistered: false,
   FIDOUnregisterDeviceName: '',
   newRecoveryCodesNeedTwoFA: false,
+  // Zou asks for a factor already enabled before it adds a method.
+  enableNeedTwoFA: false,
   validationOTP: '',
   error: {
     isWrongOTP: false,
+    // The factor already enabled, asked next to the code of a new method.
+    isWrongEnabledFactor: false,
     enableTOTP: false,
     disableTOTP: false,
     enableEmailOTP: false,
@@ -479,6 +594,8 @@ const twoFA = reactive({
     newRecoveryCodes: false
   }
 })
+const newCodeSentId = useId()
+const recoveryCodesId = useId()
 
 // Computed
 
@@ -498,8 +615,12 @@ const twoFAEnabled = computed(
     user.value.fido_enabled
 )
 
+// The answer of a request canceled midway landed on the next action.
+const isRequestRunning = computed(() => twoFA.loadingAction !== null)
+
 const twoFAButtonsDisabled = computed(
   () =>
+    isRequestRunning.value ||
     twoFA.TOTPPreEnabled ||
     twoFA.TOTPNeedTwoFA ||
     twoFA.emailOTPPreEnabled ||
@@ -519,6 +640,11 @@ const textValidateNewTwoFA = computed(() => {
 })
 
 const textValidateTwoFA = computed(() => {
+  if (twoFA.enableNeedTwoFA) {
+    return twoFA.FIDOPreRegistered
+      ? t('profile.two_factor_authentication.fido.button_register')
+      : textValidateNewTwoFA.value
+  }
   if (twoFA.TOTPNeedTwoFA) {
     return t('profile.two_factor_authentication.totp.button_validate_disable')
   } else if (twoFA.emailOTPNeedTwoFA) {
@@ -552,10 +678,20 @@ const textWrongOTPError = computed(() => {
   return ''
 })
 
+const isNewEmailCodeSent = computed(
+  () => (store.getters.emailOTPCodesSent[user.value.email] ?? 0) > 1
+)
+
 // Methods
+
+// Disabled, the button that started a request lost the keyboard focus, and a
+// failed request never gave it back. Its handler ignores a second press.
+const isActionDisabled = action =>
+  twoFAButtonsDisabled.value && twoFA.loadingAction !== action
 
 const removeTwoFactorErrors = () => {
   twoFA.error.isWrongOTP = false
+  twoFA.error.isWrongEnabledFactor = false
   twoFA.error.enableTOTP = false
   twoFA.error.disableTOTP = false
   twoFA.error.enableEmailOTP = false
@@ -563,25 +699,57 @@ const removeTwoFactorErrors = () => {
   twoFA.error.newRecoveryCodes = false
   twoFA.error.unregisterFIDO = false
   twoFA.error.registerFIDO = false
-  twoFA.OTPRecoveryCodes = null
 }
 
-const enableTOTPRequested = () => {
+// The setup of a method stops here until a factor already enabled is given.
+const askEnabledFactor = twoFactorPayload => {
+  if (!twoFAEnabled.value || twoFactorPayload) return false
+  removeTwoFactorErrors()
+  twoFA.enableNeedTwoFA = true
+  return true
+}
+
+// Zou tells the code of the new method (wrong_OTP) from the factor already
+// enabled (wrong_existing_OTP): only the refused one is asked again.
+const showSetupError = (err, action) => {
+  twoFA.error.isWrongOTP = Boolean(err.body?.wrong_OTP)
+  twoFA.error.isWrongEnabledFactor = Boolean(err.body?.wrong_existing_OTP)
+  twoFA.error[action] =
+    !twoFA.error.isWrongOTP && !twoFA.error.isWrongEnabledFactor
+}
+
+// Zou shows the recovery codes once, so their panel stays until its close
+// icon, with only the codes Zou still accepts: it deletes the one that
+// confirmed an action, and all of them with the last method.
+const keepValidRecoveryCodes = twoFactorPayload => {
+  if (!twoFA.OTPRecoveryCodes) return
+  if (!twoFAEnabled.value) {
+    twoFA.OTPRecoveryCodes = null
+  } else if (twoFactorPayload?.recovery_code) {
+    const codes = twoFA.OTPRecoveryCodes.filter(
+      code => code !== twoFactorPayload.recovery_code
+    )
+    // The panel closes once every code it showed is used up.
+    twoFA.OTPRecoveryCodes = codes.length ? codes : null
+  }
+}
+
+const enableTOTPRequested = twoFactorPayload => {
+  if (askEnabledFactor(twoFactorPayload)) return
   removeTwoFactorErrors()
   twoFA.loadingAction = 'enableTOTP'
   store
-    .dispatch('enableTOTP', twoFA.validationOTP)
+    .dispatch('enableTOTP', { totp: twoFA.validationOTP, twoFactorPayload })
     .then(OTPRecoveryCodes => {
+      keepValidRecoveryCodes(twoFactorPayload)
       if (OTPRecoveryCodes) twoFA.OTPRecoveryCodes = OTPRecoveryCodes
       twoFA.TOTPPreEnabled = false
+      twoFA.enableNeedTwoFA = false
       twoFA.validationOTP = ''
       twoFA.error.isWrongOTP = false
       twoFA.OTPSecret = ''
     })
-    .catch(err => {
-      if (err.body && err.body.wrong_OTP) twoFA.error.isWrongOTP = true
-      else twoFA.error.enableTOTP = true
-    })
+    .catch(err => showSetupError(err, 'enableTOTP'))
     .finally(() => {
       twoFA.loadingAction = null
     })
@@ -616,6 +784,7 @@ const disableTOTPRequested = payload => {
     store
       .dispatch('disableTOTP', payload)
       .then(() => {
+        keepValidRecoveryCodes(payload)
         twoFA.TOTPNeedTwoFA = false
         twoFA.validationOTP = ''
         twoFA.error.isWrongOTP = false
@@ -630,21 +799,21 @@ const disableTOTPRequested = payload => {
   }
 }
 
-const enableEmailOTPRequested = () => {
+const enableEmailOTPRequested = twoFactorPayload => {
+  if (askEnabledFactor(twoFactorPayload)) return
   removeTwoFactorErrors()
   twoFA.loadingAction = 'enableEmailOTP'
   store
-    .dispatch('enableEmailOTP', twoFA.validationOTP)
+    .dispatch('enableEmailOTP', { otp: twoFA.validationOTP, twoFactorPayload })
     .then(OTPRecoveryCodes => {
+      keepValidRecoveryCodes(twoFactorPayload)
       if (OTPRecoveryCodes) twoFA.OTPRecoveryCodes = OTPRecoveryCodes
       twoFA.emailOTPPreEnabled = false
+      twoFA.enableNeedTwoFA = false
       twoFA.validationOTP = ''
       twoFA.error.isWrongOTP = false
     })
-    .catch(err => {
-      if (err.body && err.body.wrong_OTP) twoFA.error.isWrongOTP = true
-      else twoFA.error.enableEmailOTP = true
-    })
+    .catch(err => showSetupError(err, 'enableEmailOTP'))
     .finally(() => {
       twoFA.loadingAction = null
     })
@@ -655,7 +824,6 @@ const preEnableEmailOTPRequested = () => {
   removeTwoFactorErrors()
   twoFA.loadingAction = 'preEnableEmailOTP'
   twoFA.emailOTPPreEnabled = false
-  twoFA.OTPRecoveryCodes = null
   store
     .dispatch('preEnableEmailOTP')
     .then(() => {
@@ -671,7 +839,6 @@ const preEnableEmailOTPRequested = () => {
 
 const disableEmailOTPRequested = payload => {
   removeTwoFactorErrors()
-  twoFA.OTPRecoveryCodes = null
   if (!twoFA.emailOTPNeedTwoFA) {
     twoFA.emailOTPNeedTwoFA = true
   } else {
@@ -679,6 +846,7 @@ const disableEmailOTPRequested = payload => {
     store
       .dispatch('disableEmailOTP', payload)
       .then(() => {
+        keepValidRecoveryCodes(payload)
         twoFA.emailOTPNeedTwoFA = false
         twoFA.validationOTP = ''
         twoFA.error.isWrongOTP = false
@@ -698,8 +866,9 @@ const preRegisterFIDORequested = () => {
   twoFA.FIDOPreRegistered = true
 }
 
-const registerFIDORequested = () => {
+const registerFIDORequested = twoFactorPayload => {
   if (!twoFA.FIDONewDeviceName || twoFA.loadingAction) return
+  if (askEnabledFactor(twoFactorPayload)) return
 
   removeTwoFactorErrors()
   twoFA.loadingAction = 'registerFIDO'
@@ -709,22 +878,34 @@ const registerFIDORequested = () => {
     .then(newCredentialResponse =>
       store.dispatch('registerFIDO', {
         registrationResponse: newCredentialResponse,
-        deviceName: twoFA.FIDONewDeviceName
+        deviceName: twoFA.FIDONewDeviceName,
+        twoFactorPayload
       })
     )
     .then(OTPRecoveryCodes => {
+      keepValidRecoveryCodes(twoFactorPayload)
       if (OTPRecoveryCodes) twoFA.OTPRecoveryCodes = OTPRecoveryCodes
     })
     .catch(err => {
       if (err instanceof DOMException) console.error(err)
-      twoFA.error.registerFIDO = true
+      showSetupError(err, 'registerFIDO')
     })
     .finally(() => {
-      twoFA.FIDOPreRegistered = false
       twoFA.loadingAction = null
+      // A refused factor leaves the registration open for another one.
+      if (twoFA.error.isWrongEnabledFactor) return
+      twoFA.FIDOPreRegistered = false
+      twoFA.enableNeedTwoFA = false
       twoFA.FIDONewDeviceName = ''
     })
 }
+
+// A <title> keeps its text as written, line breaks included: a short call
+// keeps the name on one line.
+const deleteDeviceLabel = deviceName =>
+  t('profile.two_factor_authentication.fido.delete_device', {
+    name: deviceName
+  })
 
 const unregisterFIDORequested = deviceName => {
   if (twoFAButtonsDisabled.value) return
@@ -741,6 +922,7 @@ const unregisterFIDOConfirmed = payload => {
       twoFactorPayload: payload
     })
     .then(() => {
+      keepValidRecoveryCodes(payload)
       twoFA.FIDOUnregisterDeviceName = ''
       twoFA.validationOTP = ''
       twoFA.error.isWrongOTP = false
@@ -787,7 +969,11 @@ const nextEnable = () => {
 }
 
 const nextWithPayload = payload => {
-  if (twoFA.TOTPNeedTwoFA) disableTOTPRequested(payload)
+  if (twoFA.enableNeedTwoFA) {
+    if (twoFA.TOTPPreEnabled) enableTOTPRequested(payload)
+    else if (twoFA.emailOTPPreEnabled) enableEmailOTPRequested(payload)
+    else if (twoFA.FIDOPreRegistered) registerFIDORequested(payload)
+  } else if (twoFA.TOTPNeedTwoFA) disableTOTPRequested(payload)
   else if (twoFA.emailOTPNeedTwoFA) disableEmailOTPRequested(payload)
   else if (twoFA.newRecoveryCodesNeedTwoFA) newRecoveryCodesRequested(payload)
   else if (twoFA.FIDOUnregisterDeviceName) unregisterFIDOConfirmed(payload)
@@ -804,22 +990,29 @@ const saveRecoveryCodesToFile = () => {
   downloadBlob(blob, 'kitsu-recovery-codes.txt')
 }
 
+const closeRecoveryCodes = () => {
+  twoFA.OTPRecoveryCodes = null
+}
+
 const changedTwoFA = () => {
   twoFA.error.isWrongOTP = false
+  twoFA.error.isWrongEnabledFactor = false
 }
 
 const cancelCurrentTwoFactorAuthAction = () => {
+  if (isRequestRunning.value) return
   twoFA.TOTPPreEnabled = false
   twoFA.TOTPNeedTwoFA = false
   twoFA.emailOTPPreEnabled = false
   twoFA.emailOTPNeedTwoFA = false
   twoFA.newRecoveryCodesNeedTwoFA = false
+  twoFA.enableNeedTwoFA = false
   twoFA.FIDOPreRegistered = false
   twoFA.FIDONewDeviceName = ''
   twoFA.FIDOUnregisterDeviceName = ''
-  twoFA.loadingAction = null
   twoFA.validationOTP = ''
   twoFA.error.isWrongOTP = false
+  twoFA.error.isWrongEnabledFactor = false
   twoFA.error.enableTOTP = false
   twoFA.error.disableTOTP = false
   twoFA.error.enableEmailOTP = false
@@ -827,7 +1020,6 @@ const cancelCurrentTwoFactorAuthAction = () => {
   twoFA.error.newRecoveryCodes = false
   twoFA.error.unregisterFIDO = false
   twoFA.error.registerFIDO = false
-  twoFA.OTPRecoveryCodes = null
 }
 
 const onKeyDown = event => {
@@ -861,7 +1053,7 @@ onUnmounted(() => {
   border-color: $green;
   color: $white;
 
-  &:hover {
+  &:hover:not([disabled]) {
     background: $light-green;
     border-color: $light-green;
   }
@@ -922,7 +1114,8 @@ onUnmounted(() => {
   float: left;
 }
 
-.recovery-codes-panel {
+.recovery-codes-panel,
+.new-recovery-codes-actions {
   margin-bottom: 1.5em;
 }
 
@@ -934,6 +1127,12 @@ onUnmounted(() => {
   .field {
     margin-bottom: 1em;
   }
+}
+
+.new-code-sent {
+  color: var(--text);
+  font-size: 0.9em;
+  margin-bottom: 0.75em;
 }
 
 .two-fa-flow-actions {

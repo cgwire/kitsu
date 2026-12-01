@@ -1,18 +1,28 @@
 <template>
-  <div class="fixed-page columns xyz-in" xyz="fade">
-    <div class="page column main-column">
-      <div class="page-header pa1 mb0" xyz="fade">
-        <div class="flexrow header-title" v-if="task">
+  <panel-layout
+    ref="page"
+    class="task-page xyz-in"
+    xyz="fade"
+    :side="!loadError"
+  >
+    <template #tabs>
+      <div class="page-header">
+        <div class="flexrow header-title" v-if="loadError">
+          <h1 class="title flexrow-item">{{ loadTitle }}</h1>
+        </div>
+        <div class="flexrow header-title" v-else-if="task">
           <router-link
             class="flexrow-item has-text-centered back-link"
+            :title="$t('main.back')"
             :to="taskEntitiesPath"
           >
             <corner-left-up-icon />
           </router-link>
 
-          <div class="flexrow-item block flexrow task-type">
+          <div class="flexrow-item flexrow task-type">
             <router-link
               class="flexrow-item mt05"
+              :title="$t('tasks.previous')"
               :to="previousEntityTaskPath"
               v-if="previousEntityTaskPath"
             >
@@ -21,6 +31,7 @@
 
             <router-link
               class="flexrow-item mt05"
+              :title="$t('tasks.next')"
               :to="nextEntityTaskPath"
               v-if="nextEntityTaskPath"
             >
@@ -41,7 +52,7 @@
               :empty-width="100"
               :empty-height="60"
               :width="100"
-              :with-link="true"
+              with-link
             />
           </span>
 
@@ -57,15 +68,14 @@
             </template>
           </h1>
 
-          <div class="flexrow-item flexrow block">
+          <div class="flexrow-item flexrow task-status">
             <span class="flexrow-item">
               {{ $t('tasks.current_status') }}
             </span>
             <validation-tag
               class="is-medium flexrow-item"
               :task="task"
-              :is-static="true"
-              v-if="task"
+              is-static
             />
             <span
               class="flexrow-item"
@@ -89,13 +99,14 @@
             </template>
             <subscribe-button
               class="flexrow-item action-button"
-              :subscribed="isAssigned || task.is_subscribed"
+              :subscribed="task.is_subscribed"
               @click="toggleSubscribe"
               v-if="!isAssigned"
             />
 
             <router-link
               class="flexrow-item"
+              :title="$t('main.previous_entity')"
               :to="previousTaskPath"
               v-if="previousTaskPath"
             >
@@ -104,6 +115,7 @@
 
             <router-link
               class="flexrow-item"
+              :title="$t('main.next_entity')"
               :to="nextTaskPath"
               v-if="nextTaskPath"
             >
@@ -112,368 +124,386 @@
           </div>
         </div>
       </div>
+    </template>
 
-      <div class="task-columns" ref="task-columns">
-        <div class="task-column preview-column">
-          <div class="preview-column-content block">
-            <div class="flexrow preview-header">
-              <div class="flexrow-item" v-if="isPreviews">
-                <combobox-styled
-                  class="preview-combo flexrow-item"
-                  :options="previewOptions"
-                  is-preview
-                  v-model="selectedPreviewId"
-                />
-              </div>
-              <div v-else>
-                <em>
-                  {{ $t('tasks.no_preview') }}
-                </em>
-              </div>
+    <template #list>
+      <route-section-tabs
+        class="section-tabs"
+        :active-tab="currentSection"
+        :route="route"
+        :tabs="taskTabs"
+        v-if="!loadError && !isCurrentUserClient"
+      />
+      <div
+        class="preview-column"
+        v-show="currentSection === 'preview'"
+        v-if="!loadError"
+      >
+        <div class="preview-column-content">
+          <div class="flexrow preview-header">
+            <div class="flexrow-item" v-if="isPreviews">
+              <combobox-styled
+                class="preview-combo flexrow-item"
+                :aria-label="$t('entities.preview_files.revision')"
+                :options="previewOptions"
+                is-preview
+                :model-value="currentPreviewId"
+                @update:model-value="onRevisionPicked"
+              />
+            </div>
+            <div v-else>
+              <em>
+                {{ $t('tasks.no_preview') }}
+              </em>
+            </div>
 
-              <div
-                class="set-main-preview flexrow-item flexrow pull-right"
-                v-if="currentPreview"
+            <div
+              class="set-main-preview flexrow-item flexrow pull-right"
+              v-if="currentPreview"
+            >
+              <button
+                class="button flexrow-item playlist-button"
+                @click="showHookupPlaylistModal"
+                v-if="isHookupButtonVisible"
               >
-                <button
-                  class="button flexrow-item playlist-button"
-                  @click="showHookupPlaylistModal"
-                  v-if="isHookupButtonVisible"
-                >
-                  <kitsu-icon
-                    name="playlists"
-                    :title="$t('tasks.hookup_playlist')"
-                  />
-                </button>
-                <button
-                  class="button flexrow-item mr0"
-                  :class="{
-                    'is-loading': loading.setPreview
-                  }"
-                  @click="setPreview"
-                  v-if="isCurrentUserManager"
-                >
-                  <image-icon class="icon" />
-                  <span class="text">
-                    {{ $t('tasks.set_preview') }}
-                  </span>
-                </button>
-                <label
-                  class="flexrow-item pointer"
-                  v-if="isMovie && isCurrentUserManager"
-                >
-                  <input
-                    class="mr02"
-                    type="checkbox"
-                    v-model="isUseCurrentFrame"
-                  />
-                  {{ $t('tasks.use_current_frame') }}
-                </label>
-                <span class="error flexrow-item" v-if="errors.setPreview">
-                  {{ $t('tasks.set_preview_error') }}
+                <kitsu-icon
+                  name="playlists"
+                  :title="$t('tasks.hookup_playlist')"
+                />
+              </button>
+              <button
+                class="button flexrow-item set-preview-button"
+                :class="{
+                  'is-loading': loading.setPreview
+                }"
+                @click="setPreview"
+                v-if="isCurrentUserManager"
+              >
+                <image-icon class="icon" />
+                <span class="text">
+                  {{ $t('tasks.set_preview') }}
                 </span>
-              </div>
-              <view-playlist-modal
-                active
-                sort
-                :task-ids="hookupPlaylistTaskIds"
-                @cancel="hideHookupPlaylistModal"
-                v-if="modals.hookupPlaylist"
-              />
-            </div>
-
-            <div class="preview-area mt1">
-              <div v-if="isPreviews">
-                <preview-player
-                  ref="preview-player"
-                  :can-comment="isCommentingAllowed"
-                  :entity-preview-files="taskEntityPreviews"
-                  :extra-wide="true"
-                  :fps="currentFps"
-                  :last-preview-files="taskPreviews || []"
-                  :link="currentPreviewComment?.links?.[0]"
-                  :previews="currentPreview.previews"
-                  :read-only="isPreviewPlayerReadOnly"
-                  :task="task"
-                  :task-type-map="taskTypeMap"
-                  @add-extra-preview="onAddExtraPreviewClicked"
-                  @annotation-changed="onAnnotationChanged"
-                  @change-current-preview="changeCurrentPreview"
-                  @remove-extra-preview="onRemoveExtraPreviewClicked"
-                  @previews-order-changed="onPreviewsOrderChanged"
-                  @frame-updated="onFrameUpdated"
-                  v-if="currentPreview"
-                />
-              </div>
-            </div>
-          </div>
-          <div
-            class="flexrow-item block mt1 mr0 info-block"
-            v-if="!isCurrentUserClient"
-          >
-            <page-subtitle :text="$t('main.info')" />
-            <div class="table-body mt1">
-              <table class="datatable no-header" v-if="task">
-                <tbody class="table-body">
-                  <tr class="datatable-row">
-                    <td class="field-label">
-                      {{ $t('tasks.fields.estimation') }}
-                    </td>
-                    <td>{{ formatDuration(task.estimation) }}</td>
-                  </tr>
-                  <tr class="datatable-row">
-                    <td class="field-label">
-                      {{ $t('tasks.fields.duration') }}
-                    </td>
-                    <td>{{ formatDuration(task.duration) }}</td>
-                  </tr>
-                  <tr class="datatable-row">
-                    <td class="field-label">
-                      {{ $t('tasks.fields.retake_count') }}
-                    </td>
-                    <td>{{ task.retake_count }}</td>
-                  </tr>
-                  <tr class="datatable-row">
-                    <td class="field-label">
-                      {{ $t('tasks.fields.start_date') }}
-                    </td>
-                    <td>{{ formatDisplayDate(task.start_date) }}</td>
-                  </tr>
-                  <tr class="datatable-row">
-                    <td class="field-label">
-                      {{ $t('tasks.fields.due_date') }}
-                    </td>
-                    <td>{{ formatDisplayDate(task.due_date) }}</td>
-                  </tr>
-                  <tr class="datatable-row">
-                    <td class="field-label">
-                      {{ $t('tasks.fields.end_date') }}
-                    </td>
-                    <td>{{ formatDisplayDate(task.end_date) }}</td>
-                  </tr>
-                  <tr class="datatable-row">
-                    <td class="field-label">
-                      {{ $t('tasks.fields.done_date') }}
-                    </td>
-                    <td>{{ formatDisplayDate(task.done_date) }}</td>
-                  </tr>
-                  <tr
-                    class="datatable-row"
-                    :key="descriptor.id"
-                    v-for="descriptor in taskMetadata"
-                  >
-                    <td class="field-label">{{ descriptor.name }}</td>
-                    <td
-                      :class="{
-                        'pre-wrap': descriptor.data_type === 'textarea'
-                      }"
-                    >
-                      <a
-                        :href="linkForDescriptor(descriptor)"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        v-if="
-                          descriptor.data_type === 'url' &&
-                          linkForDescriptor(descriptor)
-                        "
-                      >
-                        {{ task.data[descriptor.field_name] }}
-                      </a>
-                      <span
-                        class="flexrow"
-                        v-else-if="
-                          descriptor.data_type === 'person' &&
-                          personForDescriptor(descriptor)
-                        "
-                      >
-                        <people-avatar
-                          class="flexrow-item"
-                          :person="personForDescriptor(descriptor)"
-                          :size="22"
-                          :font-size="11"
-                          :is-link="false"
-                        />
-                        <span class="flexrow-item">
-                          {{ personForDescriptor(descriptor).name }}
-                        </span>
-                      </span>
-                      <template v-else>
-                        {{ getTaskMetadataValue(descriptor) }}
-                      </template>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <div class="pa2"></div>
-        </div>
-
-        <div class="task-column comments-column">
-          <div v-if="task">
-            <div>
-              <add-comment
-                ref="add-comment"
-                :frame="currentFrame"
-                :is-error="errors.addComment"
-                :is-max-retakes-error="errors.addCommentMaxRetakes"
-                :is-loading="loading.addComment"
-                :is-movie="isMovie"
-                :is-picture="isPicture"
-                :is-status-locked="isMentionedOnly"
-                :team="currentTeam"
-                :task-types="currentTaskTypes"
-                :task="task"
-                :task-status="taskStatusForCurrentUser"
-                :preview-forms="previewForms"
-                :fps="currentFps"
-                :revision="currentRevision"
-                @add-comment="postComment"
-                @add-preview="onAddPreviewClicked"
-                @file-drop="selectFile"
-                @clear-files="clearPreviewFiles"
-                @annotation-snapshots-requested="extractAnnotationSnapshots"
-                @annotation-snapshots-with-label-requested="
-                  extractAnnotationSnapshots(true)
-                "
-                @remove-preview="onPreviewFormRemoved"
-                v-if="isCommentingAllowed"
-              />
-              <div
-                class="comments"
-                v-if="taskComments && taskComments.length > 0"
+              </button>
+              <label
+                class="flexrow-item pointer use-current-frame"
+                v-if="isMovie && isCurrentUserManager"
               >
-                <XyzTransitionGroup
-                  appear
-                  v-xyz="{ fade: false, up: false, 'flip-up': false }"
-                >
-                  <comment
-                    :key="comment.id"
-                    :comment="comment"
-                    :fps="currentFps"
-                    :frame="currentFrame"
-                    :is-action-error="comment.id === failedActionCommentId"
-                    :is-change="isStatusChange(index)"
-                    :is-checkable="
-                      (user && user.id === comment.person?.id) ||
-                      (isCurrentUserArtist && isAssigned) ||
-                      isDepartmentSupervisor ||
-                      isCurrentUserManager
-                    "
-                    :is-editable="
-                      (user && user.id === comment.person?.id) ||
-                      isCurrentUserManager
-                    "
-                    :is-pinnable="
-                      isDepartmentSupervisor || isCurrentUserManager
-                    "
-                    :is-replyable="canReplyTo(comment)"
-                    :revision="currentRevision"
-                    :task="task"
-                    :team="currentTeam"
-                    :task-types="currentTaskTypes"
-                    @ack-comment="onAckComment"
-                    @duplicate-comment="onDuplicateComment"
-                    @pin-comment="onPinComment"
-                    @edit-comment="onEditComment"
-                    @delete-comment="onDeleteComment"
-                    @toggle-for-client="onToggleForClient"
-                    @checklist-updated="saveComment"
-                    @time-code-clicked="timeCodeClicked"
-                    v-for="(comment, index) in taskComments"
-                  />
-                </XyzTransitionGroup>
-              </div>
-              <div class="no-comment" v-else>
-                <em>
-                  {{ $t('tasks.no_comment') }}
-                </em>
-              </div>
+                <input type="checkbox" v-model="isUseCurrentFrame" />
+                {{ $t('tasks.use_current_frame') }}
+              </label>
+              <span class="error flexrow-item" v-if="errors.setPreview">
+                {{ $t('tasks.set_preview_error') }}
+              </span>
             </div>
+            <view-playlist-modal
+              active
+              sort
+              :task-ids="hookupPlaylistTaskIds"
+              @cancel="hideHookupPlaylistModal"
+              v-if="modals.hookupPlaylist"
+            />
           </div>
 
-          <div class="has-text-centered" v-if="taskLoading.isLoading">
-            <spinner />
+          <div class="preview-area">
+            <div v-if="isPreviews">
+              <preview-player
+                ref="preview-player"
+                :can-comment="isCommentingAllowed"
+                :entity-preview-files="taskEntityPreviews"
+                extra-wide
+                :fps="currentFps"
+                :last-preview-files="taskPreviews || []"
+                :link="currentPreviewComment?.links?.[0]"
+                :previews="currentPreview.previews"
+                :read-only="isPreviewPlayerReadOnly"
+                :task="task"
+                :task-type-map="taskTypeMap"
+                @add-extra-preview="onAddExtraPreviewClicked"
+                @annotation-changed="onAnnotationChanged"
+                @change-current-preview="changeCurrentPreview"
+                @remove-extra-preview="onRemoveExtraPreviewClicked"
+                @previews-order-changed="onPreviewsOrderChanged"
+                @frame-updated="onFrameUpdated"
+                v-if="currentPreview"
+              />
+            </div>
           </div>
         </div>
       </div>
-
-      <add-preview-modal
-        ref="add-preview-modal"
-        :active="modals.addPreview"
-        :is-loading="loading.addPreview"
-        :is-error="errors.addPreview"
-        :form-data="addPreviewFormData"
-        :fps="currentFps"
-        :expected-frames="entityFrames"
-        :title="
-          task
-            ? `${task.entity_name} / ${taskTypeMap.get(task.task_type_id)?.name || ''}`
-            : ''
-        "
-        @cancel="closeAddPreviewModal"
-        @confirm="confirmAddPreviewModal"
+      <div
+        class="info-block"
+        v-show="currentSection === 'metadata'"
+        v-if="!loadError && !isCurrentUserClient"
+      >
+        <div class="table-body">
+          <table class="datatable no-header" v-if="task">
+            <tbody class="table-body">
+              <tr class="datatable-row">
+                <td class="field-label">
+                  {{ $t('tasks.fields.estimation') }}
+                </td>
+                <td>{{ formatDuration(task.estimation) }}</td>
+              </tr>
+              <tr class="datatable-row">
+                <td class="field-label">
+                  {{ $t('tasks.fields.duration') }}
+                </td>
+                <td>{{ formatDuration(task.duration) }}</td>
+              </tr>
+              <tr class="datatable-row">
+                <td class="field-label">
+                  {{ $t('tasks.fields.retake_count') }}
+                </td>
+                <td>{{ task.retake_count }}</td>
+              </tr>
+              <tr class="datatable-row">
+                <td class="field-label">
+                  {{ $t('tasks.fields.start_date') }}
+                </td>
+                <td>{{ formatDisplayDate(task.start_date) }}</td>
+              </tr>
+              <tr class="datatable-row">
+                <td class="field-label">
+                  {{ $t('tasks.fields.due_date') }}
+                </td>
+                <td>{{ formatDisplayDate(task.due_date) }}</td>
+              </tr>
+              <tr class="datatable-row">
+                <td class="field-label">
+                  {{ $t('tasks.fields.end_date') }}
+                </td>
+                <td>{{ formatDisplayDate(task.end_date) }}</td>
+              </tr>
+              <tr class="datatable-row">
+                <td class="field-label">
+                  {{ $t('tasks.fields.done_date') }}
+                </td>
+                <td>{{ formatDisplayDate(task.done_date) }}</td>
+              </tr>
+              <tr
+                class="datatable-row"
+                :key="descriptor.id"
+                v-for="descriptor in taskMetadata"
+              >
+                <td class="field-label">{{ descriptor.name }}</td>
+                <td
+                  :class="{
+                    'pre-wrap': descriptor.data_type === 'textarea'
+                  }"
+                >
+                  <a
+                    :href="linkForDescriptor(descriptor)"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    v-if="
+                      descriptor.data_type === 'url' &&
+                      linkForDescriptor(descriptor)
+                    "
+                  >
+                    {{ getOwnValue(task.data, descriptor.field_name) }}
+                  </a>
+                  <span
+                    class="flexrow"
+                    v-else-if="
+                      descriptor.data_type === 'person' &&
+                      personForDescriptor(descriptor)
+                    "
+                  >
+                    <people-avatar
+                      class="flexrow-item"
+                      :person="personForDescriptor(descriptor)"
+                      :size="22"
+                      :font-size="11"
+                      :is-link="false"
+                    />
+                    <span class="flexrow-item">
+                      {{ personForDescriptor(descriptor).name }}
+                    </span>
+                  </span>
+                  <template v-else>
+                    {{ getTaskMetadataValue(descriptor) }}
+                  </template>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <entity-load-error
+        class="block load-error"
+        :error="loadError"
+        @reload="loadPage()"
+        v-if="loadError"
       />
+    </template>
 
-      <!-- The browser shows a player in full screen alone: the modals of its
-           "+" and trash buttons go into it. -->
-      <teleport :to="fullScreenPlayer" :disabled="!fullScreenPlayer">
-        <add-preview-modal
-          ref="add-extra-preview-modal"
-          :active="modals.addExtraPreview"
-          :is-loading="loading.addExtraPreview"
-          :is-error="errors.addExtraPreview"
-          :form-data="addExtraPreviewFormData"
-          message=""
-          :upload-progress="uploadProgress"
-          :title="
-            task
-              ? `${task.entity_name} / ${taskTypeMap.get(task.task_type_id)?.name || ''}`
-              : ''
-          "
-          @cancel="hideExtraPreviewModal"
-          @confirm="createExtraPreview"
-        />
+    <template #side>
+      <div class="comments-column">
+        <div v-if="task">
+          <div>
+            <add-comment
+              ref="add-comment"
+              :frame="currentFrame"
+              :is-error="errors.addComment"
+              :is-max-retakes-error="errors.addCommentMaxRetakes"
+              :unreadable-picture-name="errors.addCommentUnreadablePicture"
+              :is-loading="loading.addComment"
+              :is-movie="isMovie"
+              :is-picture="isPicture"
+              :is-status-locked="isMentionedOnly"
+              :team="currentTeam"
+              :task-types="currentTaskTypes"
+              :task="task"
+              :task-status="taskStatusForCurrentUser"
+              :preview-forms="previewForms"
+              :fps="currentFps"
+              :revision="currentRevision"
+              @add-comment="postComment"
+              @add-preview="onAddPreviewClicked"
+              @file-drop="selectFile"
+              @clear-files="clearPreviewFiles"
+              @annotation-snapshots-requested="extractAnnotationSnapshots"
+              @annotation-snapshots-with-label-requested="
+                extractAnnotationSnapshots(true)
+              "
+              @remove-preview="onPreviewFormRemoved"
+              v-if="isCommentingAllowed"
+            />
+            <div
+              class="comments"
+              v-if="taskComments && taskComments.length > 0"
+            >
+              <XyzTransitionGroup
+                appear
+                v-xyz="{ fade: false, up: false, 'flip-up': false }"
+              >
+                <comment
+                  :key="comment.id"
+                  :comment="comment"
+                  :fps="currentFps"
+                  :frame="currentFrame"
+                  :is-action-error="comment.id === failedActionCommentId"
+                  :is-change="isStatusChange(index)"
+                  :is-checkable="
+                    (user && user.id === comment.person?.id) ||
+                    (isCurrentUserArtist && isAssigned) ||
+                    isDepartmentSupervisor ||
+                    isCurrentUserManager
+                  "
+                  :is-duplicable="isCommentingAllowed"
+                  :is-editable="
+                    (user && user.id === comment.person?.id) ||
+                    isCurrentUserManager
+                  "
+                  :is-movie="isMovie"
+                  :is-pinnable="isDepartmentSupervisor || isCurrentUserManager"
+                  :is-replyable="canReplyTo(comment)"
+                  :revision="currentRevision"
+                  :task="task"
+                  :team="currentTeam"
+                  :task-types="currentTaskTypes"
+                  @ack-comment="onAckComment"
+                  @duplicate-comment="onDuplicateComment"
+                  @pin-comment="onPinComment"
+                  @edit-comment="onEditComment"
+                  @delete-comment="onDeleteComment"
+                  @toggle-for-client="onToggleForClient"
+                  @checklist-updated="saveComment"
+                  @time-code-clicked="timeCodeClicked"
+                  v-for="(comment, index) in taskComments"
+                />
+              </XyzTransitionGroup>
+            </div>
+            <div class="no-comment" v-else>
+              <em>
+                {{ $t('tasks.no_comment') }}
+              </em>
+            </div>
+          </div>
+        </div>
 
-        <delete-modal
-          :active="modals.deleteExtraPreview"
-          :is-loading="loading.deleteExtraPreview"
-          :is-error="errors.deleteExtraPreview"
-          :text="$t('tasks.delete_preview')"
-          :error-text="$t('tasks.delete_preview_error')"
-          @cancel="hideRemoveExtraPreviewModal"
-          @confirm="confirmDeleteTaskPreview"
-        />
-      </teleport>
+        <div class="has-text-centered" v-if="isTaskLoading">
+          <spinner />
+        </div>
+      </div>
+    </template>
 
-      <edit-comment-modal
-        :active="modals.editComment"
-        :frame="currentFrame"
-        :is-loading="loading.editComment"
-        :is-error="errors.editComment"
-        :comment-to-edit="commentToEdit"
-        :team="currentTeam"
-        :task-types="currentTaskTypes"
-        :fps="currentFps"
-        :revision="currentRevision"
-        @confirm="confirmEditTaskComment"
-        @cancel="onCancelEditComment"
+    <add-preview-modal
+      ref="add-preview-modal"
+      :active="modals.addPreview"
+      :is-loading="loading.addPreview"
+      :is-error="errors.addPreview"
+      :fps="currentFps"
+      :expected-frames="entityFrames"
+      :title="previewModalTitle"
+      @cancel="closeAddPreviewModal"
+      @confirm="confirmAddPreviewModal"
+    />
+
+    <!-- The browser shows a player in full screen alone: the modals of its
+         "+" and trash buttons go into it. -->
+    <teleport :to="fullScreenPlayer" :disabled="!fullScreenPlayer">
+      <add-preview-modal
+        ref="add-extra-preview-modal"
+        :active="modals.addExtraPreview"
+        :is-loading="loading.addExtraPreview"
+        :is-error="errors.addExtraPreview"
+        message=""
+        :unreadable-picture-name="errors.addExtraPreviewUnreadablePicture"
+        :upload-progress="uploadProgress"
+        :title="previewModalTitle"
+        @cancel="hideExtraPreviewModal"
+        @confirm="createExtraPreview"
       />
 
       <delete-modal
-        :active="modals.deleteComment"
-        :is-loading="loading.deleteComment"
-        :is-error="errors.deleteComment"
-        :text="$t('tasks.delete_comment')"
-        :error-text="$t('tasks.delete_comment_error')"
-        @confirm="confirmDeleteTaskComment"
-        @cancel="onCancelDeleteComment"
+        :active="modals.deleteExtraPreview"
+        :is-loading="loading.deleteExtraPreview"
+        :is-error="errors.deleteExtraPreview"
+        :text="$t('tasks.delete_preview')"
+        :error-text="$t('tasks.delete_preview_error')"
+        @cancel="hideRemoveExtraPreviewModal"
+        @confirm="confirmDeleteTaskPreview"
       />
-    </div>
-  </div>
+    </teleport>
+
+    <edit-comment-modal
+      :active="modals.editComment"
+      :frame="currentFrame"
+      :is-loading="loading.editComment"
+      :is-error="errors.editComment"
+      :is-movie="isMovie"
+      :comment-to-edit="commentToEdit"
+      :team="currentTeam"
+      :task-types="currentTaskTypes"
+      :fps="currentFps"
+      :revision="currentRevision"
+      @confirm="confirmEditTaskComment"
+      @cancel="onCancelEditComment"
+    />
+
+    <delete-modal
+      :active="modals.deleteComment"
+      :is-loading="loading.deleteComment"
+      :is-error="errors.deleteComment"
+      :text="$t('tasks.delete_comment')"
+      :error-text="$t('tasks.delete_comment_error')"
+      @confirm="confirmDeleteTaskComment"
+      @cancel="onCancelDeleteComment"
+    />
+  </panel-layout>
 </template>
 
 <script setup>
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+  CornerLeftUpIcon,
+  ImageIcon
+} from '@lucide/vue'
+import { useHead } from '@unhead/vue'
 import {
   computed,
   defineAsyncComponent,
@@ -487,25 +517,22 @@ import {
   useTemplateRef,
   watch
 } from 'vue'
-import { useHead } from '@unhead/vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
-import {
-  ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ChevronUpIcon,
-  CornerLeftUpIcon,
-  ImageIcon
-} from 'lucide-vue-next'
 
 import { isListOfPageLoaded } from '@/composables/entity'
 import { useFullScreenTarget } from '@/composables/fullScreen'
 import { isCommentReplyable } from '@/lib/comments'
 import drafts from '@/lib/drafts'
-import { logRequestFailure } from '@/lib/errors'
+import {
+  isMissingEntity,
+  isRequestFailure,
+  isUnreadablePicture,
+  logRequestFailure
+} from '@/lib/errors'
 import func from '@/lib/func'
+import { getOwnValue } from '@/lib/models'
 import { getTaskEntityPath, getTaskEntitiesPath } from '@/lib/path'
 import { formatRevision } from '@/lib/preview'
 import {
@@ -526,23 +553,23 @@ import episodesStore from '@/store/modules/episodes'
 import sequencesStore from '@/store/modules/sequences'
 import shotsStore from '@/store/modules/shots'
 
-/* eslint-disable no-unused-vars */
-import AddComment from '@/components/widgets/AddComment.vue'
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import AddPreviewModal from '@/components/modals/AddPreviewModal.vue'
-import Comment from '@/components/widgets/Comment.vue'
-import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditCommentModal from '@/components/modals/EditCommentModal.vue'
+import EntityLoadError from '@/components/pages/entities/EntityLoadError.vue'
+import PreviewPlayer from '@/components/players/players/PreviewPlayer.vue'
+import AddComment from '@/components/widgets/AddComment.vue'
+import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
+import Comment from '@/components/widgets/Comment.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
-import PageSubtitle from '@/components/widgets/PageSubtitle.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
-import PreviewPlayer from '@/components/players/players/PreviewPlayer.vue'
+import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import SubscribeButton from '@/components/widgets/SubscribeButton.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 import ValidationTag from '@/components/widgets/ValidationTag.vue'
-/* eslint-enable no-unused-vars */
 
 const ViewPlaylistModal = defineAsyncComponent(
   () => import('@/components/modals/ViewPlaylistModal.vue')
@@ -566,6 +593,9 @@ const socket = instance.appContext.config.globalProperties.$socket
 const task = ref(null)
 const taskComments = ref([])
 const taskPreviews = ref([])
+// The previews stay those of the task left until the comments of the next
+// one come.
+const previewsEntityId = ref(null)
 const commentToEdit = ref(null)
 const failedActionCommentId = ref(null)
 // The revision of the URL shows from the first render, not after the latest.
@@ -574,11 +604,31 @@ const previewForms = ref([])
 const currentFrame = ref(0)
 const isUseCurrentFrame = ref(false)
 const hookupPlaylistTaskIds = ref([])
-const addPreviewFormData = ref(null)
-const addExtraPreviewFormData = ref(null)
-const currentExtraPreviewId = ref(null)
+// The file the trash of the player removes and the revision its "+" adds a
+// file to, each with the task of the revision shown at the click.
+const removedFile = ref(null)
+const extraFileRevision = ref(null)
 
-const taskLoading = ref({ isLoading: true, isError: false })
+const isTaskLoading = ref(true)
+// Why the task of the URL is not shown: 'missing' or 'failed'.
+const loadError = ref(null)
+// Loads of the page: only the last one shows its result.
+let loadCount = 0
+// The task the last load was for: a route to another task loads it.
+let pageTaskId = null
+// The task of the last load that ended well: reading it again is a refresh.
+let shownTaskId = null
+// The address it loaded under: its URL may change later, with no load.
+let shownTaskRoute = null
+// The list the arrows walk loads once, with the first task shown, and
+// again after a failure.
+let isEntityListLoaded = false
+// The list a read of the task loaded along with it, once that read showed
+// the task: a cold link.
+let listReadWithTask = null
+// The saves of strokes the page sends again, their player gone.
+const annotationRetries = new Set()
+let isPageClosed = false
 
 const modals = ref({
   addPreview: false,
@@ -598,11 +648,14 @@ const loading = ref({
   editComment: false
 })
 
+// The unreadable picture errors hold the name of the file Zou could not read.
 const errors = ref({
   addComment: false,
   addCommentMaxRetakes: false,
+  addCommentUnreadablePicture: '',
   addPreview: false,
   addExtraPreview: false,
+  addExtraPreviewUnreadablePicture: '',
   setPreview: false,
   deleteComment: false,
   editComment: false
@@ -613,7 +666,7 @@ const errors = ref({
 const draftComment = reactive({})
 provide('draftComment', draftComment)
 
-const taskColumns = useTemplateRef('task-columns')
+const pageRef = useTemplateRef('page')
 const previewPlayerRef = useTemplateRef('preview-player')
 const fullScreenPlayer = useFullScreenTarget(() => previewPlayerRef.value?.$el)
 const addCommentRef = useTemplateRef('add-comment')
@@ -632,7 +685,10 @@ const isTVShow = computed(() => store.getters.isTVShow)
 const personMap = computed(() => store.getters.personMap)
 const productionMap = computed(() => store.getters.productionMap)
 const shotMap = computed(() => store.getters.shotMap)
-const taskEntityPreviews = computed(() => store.getters.taskEntityPreviews)
+// The previews shown, not the task, name the shot or asset to compare with.
+const taskEntityPreviews = computed(() =>
+  store.getters.getTaskEntityPreviews(previewsEntityId.value)
+)
 const taskStatusForCurrentUser = computed(
   () => store.getters.taskStatusForCurrentUser
 )
@@ -671,23 +727,35 @@ const entityListsByType = {
   Shot: () => shotsStore.cache.shots
 }
 
+// The plain load of the sequences and of the episodes brings no task: the
+// chevrons walk the tasks.
+const LIST_LOADS = {
+  Episode: 'loadEpisodesWithTasks',
+  Sequence: 'loadSequencesWithTasks'
+}
+
 // The page loads the list of its episode once the task shows, and a list load
 // replaces the cached array out of sight of Vue: the chevrons walk the list
-// once that load is over. The sequences and the episodes reload without the
-// tasks the chevrons read: their lists stay as they were.
+// once that load is over. Other pages load the sequences and the episodes
+// without the tasks the chevrons read: such a list has nothing to walk.
 const entityList = computed(() => {
   const type = currentType.value
-  if (
-    ['Asset', 'Edit', 'Shot'].includes(type) &&
-    !isListOfPageLoaded(store.getters, type)
-  ) {
-    return []
-  }
-  return entityListsByType[type]()
+  const isLoaded =
+    type === 'Episode'
+      ? store.getters.isEpisodeListLoadedWithTasks
+      : isListOfPageLoaded(store.getters, type)
+  return isLoaded ? entityListsByType[type]() : []
 })
 
 // Computed (task)
 // --------------------------------------------------------------------------
+// The title of the page while it shows no task.
+const loadTitle = computed(() => {
+  if (loadError.value === 'missing') return t('not_found.title')
+  if (loadError.value === 'failed') return t('main.loading_error')
+  return t('main.loading')
+})
+
 const taskMetadata = computed(() => {
   if (!task.value) return []
   return taskMetadataDescriptors.value.filter(
@@ -697,7 +765,23 @@ const taskMetadata = computed(() => {
 
 const currentEntity = computed(() => task.value && task.value.entity)
 
+// A client reads no metadata.
+const currentSection = computed(() =>
+  route.query.section === 'metadata' && !isCurrentUserClient.value
+    ? 'metadata'
+    : 'preview'
+)
+
+const taskTabs = computed(() => [
+  { label: t('main.label.preview'), name: 'preview' },
+  { label: t('main.label.metadata'), name: 'metadata' }
+])
+
 const taskType = computed(() => taskTypeMap.value.get(task.value?.task_type_id))
+
+const previewModalTitle = computed(() =>
+  task.value ? `${task.value.entity_name} / ${taskType.value?.name || ''}` : ''
+)
 
 // Ported from taskMixin: an entity can override the production fps via
 // data.fps; use it so the player builds its frame model on the rate the video
@@ -782,15 +866,26 @@ const isMovie = computed(() => extension.value === 'mp4')
 
 const isPicture = computed(() => ['png', 'gif'].includes(extension.value))
 
+// The page keeps the previews of the previous task until the comments of
+// the next one load: the right to annotate them is the one of their task.
+const previewTask = computed(() => {
+  const previewTaskId = currentPreview.value?.task_id
+  if (!previewTaskId || previewTaskId === task.value?.id) return task.value
+  return taskMap.value.get(previewTaskId)
+})
+
 const isPreviewPlayerReadOnly = computed(() => {
-  if (task.value) {
+  if (task.value && previewTask.value) {
     if (isCurrentUserManager.value || isCurrentUserClient.value) {
       return false
     } else if (isCurrentUserSupervisor.value) {
       if (user.value.departments.length === 0) {
         return false
       }
-      return !user.value.departments.includes(taskType.value?.department_id)
+      const previewTaskType = taskTypeMap.value.get(
+        previewTask.value.task_type_id
+      )
+      return !user.value.departments.includes(previewTaskType?.department_id)
     }
   }
   return true
@@ -1011,44 +1106,26 @@ const currentTeam = computed(() =>
   )
 )
 
-// get current task types for this project filtered by current task entity type (Shot or Asset)
+// The task types of the production the entity of the task has a task for,
+// each with the path to that task.
 const currentTaskTypes = computed(() => {
-  if (!task.value || !currentProduction.value) return []
-
-  // task types for this project
-  const task_types = currentProduction.value.task_types
-
-  // get the current task entity type eg. 'Shot' or 'Asset'
-  const current_task_type = taskTypeMap.value.get(task.value.task_type_id)
-  if (!current_task_type) return []
-  const task_type_entity = current_task_type.for_entity
-  const task_type_entity_slug = task_type_entity.toLowerCase() + 's'
-
-  // lets get a map of all tasks that are the same entity
-  // where the key is the task type id
-  const entity_tasks = {}
-  for (const keyValue of taskMap.value) {
-    const entityTask = keyValue[1]
-    if (entityTask.entity_id === task.value.entity_id)
-      entity_tasks[entityTask.task_type_id] = entityTask
-  }
-
-  return (
-    task_types
-      // get all task type objects
-      .map(taskTypeId => taskTypeMap.value.get(taskTypeId))
-
-      // filter down to just those that match this task entity type Shot, Asset etc.
-      .filter(item => item?.for_entity === task_type_entity)
-
-      // filter to tasks that exist
-      .filter(item => entity_tasks[item.id])
-
-      // add a url that points to the task
-      .map(item =>
-        getTaskTypeWithUrl(item, entity_tasks[item.id], task_type_entity_slug)
-      )
+  if (!task.value || !currentProduction.value || !taskType.value) return []
+  const forEntity = taskType.value.for_entity
+  const entityTasks = Object.fromEntries(
+    [...taskMap.value.values()]
+      .filter(entityTask => entityTask.entity_id === task.value.entity_id)
+      .map(entityTask => [entityTask.task_type_id, entityTask])
   )
+  return currentProduction.value.task_types
+    .map(taskTypeId => taskTypeMap.value.get(taskTypeId))
+    .filter(item => item?.for_entity === forEntity && entityTasks[item.id])
+    .map(item =>
+      getTaskTypeWithUrl(
+        item,
+        entityTasks[item.id],
+        `${forEntity.toLowerCase()}s`
+      )
+    )
 })
 
 // Functions (formatting)
@@ -1060,7 +1137,7 @@ const formatDuration = (minutes, toLocale = true) =>
   formatDurationLib(organisation.value, minutes, toLocale)
 
 const getTaskMetadataValue = descriptor => {
-  const value = task.value?.data?.[descriptor.field_name]
+  const value = getOwnValue(task.value?.data, descriptor.field_name)
   if (value == null || value === '') return ''
   if (descriptor.data_type === 'date') {
     return formatDisplayDate(value)
@@ -1075,21 +1152,25 @@ const getTaskMetadataValue = descriptor => {
 }
 
 const personForDescriptor = descriptor =>
-  personMap.value.get(task.value?.data?.[descriptor.field_name]) || null
+  personMap.value.get(getOwnValue(task.value?.data, descriptor.field_name)) ||
+  null
 
 // The url field accepts any absolute URL, javascript: included.
 const linkForDescriptor = descriptor =>
-  safeUrl(task.value?.data?.[descriptor.field_name])
+  safeUrl(getOwnValue(task.value?.data, descriptor.field_name))
 
 // Functions (routing)
 // --------------------------------------------------------------------------
-function taskPath(targetTask, section = 'task') {
-  if (!targetTask) {
-    targetTask = task.value
-  } else {
-    targetTask.project_id = task.value.project_id
-    targetTask.episode_id = task.value.episode_id
-  }
+const taskPath = (targetTask, section = 'task') => {
+  // A task of the lists comes as its id alone, in the production and the
+  // episode of the task shown.
+  targetTask = targetTask
+    ? {
+        ...targetTask,
+        project_id: task.value.project_id,
+        episode_id: task.value.episode_id
+      }
+    : task.value
 
   let target = { name: 'open-productions' }
   if (targetTask) {
@@ -1138,6 +1219,11 @@ const getCurrentTaskComments = () => getTaskComments.value(route.params.task_id)
 
 const getCurrentTaskPreviews = () => getTaskPreviews.value(route.params.task_id)
 
+const showTaskPreviews = () => {
+  taskPreviews.value = getCurrentTaskPreviews()
+  previewsEntityId.value = getCurrentTask()?.entity_id ?? null
+}
+
 // Ported from taskMixin, which guarded refs the legacy template could omit.
 const resetModals = () => {
   addPreviewModalRef.value?.reset()
@@ -1147,7 +1233,7 @@ const resetPreview = (changeRoute = true) => {
   const previews = taskPreviews.value || []
   const preview = previews.length > 0 ? previews[0] : null
   taskComments.value = getCurrentTaskComments()
-  taskPreviews.value = getCurrentTaskPreviews()
+  showTaskPreviews()
   if (preview && changeRoute) {
     router.push(previewPath(preview.id))
   }
@@ -1168,7 +1254,7 @@ const reset = ({ keepPreviewFiles = false } = {}) => {
     clearPreviewFiles()
   }
   taskComments.value = getCurrentTaskComments()
-  taskPreviews.value = getCurrentTaskPreviews()
+  showTaskPreviews()
   task.value = getCurrentTask()
   setTimeout(() => {
     if (route.params.preview_id) {
@@ -1177,13 +1263,41 @@ const reset = ({ keepPreviewFiles = false } = {}) => {
   }, 200)
 }
 
+// Resolves to true once the task of the URL shows.
 const loadTaskData = () => {
+  const call = ++loadCount
+  pageTaskId = route.params.task_id
+  loadError.value = null
+  // A task shown, read again after a failed save for instance, stays on
+  // screen when that read fails.
+  const isRefresh = shownTaskId === route.params.task_id
+  const onLoadFailure = err => {
+    if (call === loadCount) {
+      isTaskLoading.value = false
+      // Back from a task whose comments still loaded, the header shows that
+      // one: the page stays only while it shows the task read.
+      if (!isRefresh || task.value?.id !== pageTaskId) {
+        shownTaskId = null
+        task.value = null
+        taskComments.value = []
+        taskPreviews.value = []
+        // The windows act on the task shown before.
+        Object.keys(modals.value).forEach(name => {
+          modals.value[name] = false
+        })
+        loadError.value = isMissingEntity(err) ? 'missing' : 'failed'
+      }
+    }
+    logRequestFailure(err)
+  }
   const currentTask = getCurrentTask()
   if (!currentTask) {
-    taskLoading.value = { isLoading: true, isError: false }
+    isTaskLoading.value = true
     return store
       .dispatch('loadTask', { taskId: route.params.task_id })
       .then(loadedTask => {
+        // A later load shows its own result.
+        if (call !== loadCount) return
         let loadingFunction = () => store.dispatch('loadAssets')
 
         if (loadedTask.entity_type_name === 'Shot') {
@@ -1194,14 +1308,16 @@ const loadTaskData = () => {
                 // Left during the fetches: the page shown now owns the
                 // episode and the shots loaded.
                 if (route.params.task_id !== loadedTask.id) return
-                if (isTVShow.value) {
+                // Zou names no episode when the sequence has none.
+                if (isTVShow.value && loadedTask.episode) {
                   store.dispatch('setCurrentEpisode', loadedTask.episode.id)
                 }
                 return store.dispatch('loadShots')
               })
-              .catch(err => console.error(err))
+              .catch(logRequestFailure)
         }
         return loadingFunction().then(() => {
+          if (call !== loadCount) return
           task.value = loadedTask
           return store
             .dispatch('loadTaskComments', {
@@ -1209,38 +1325,79 @@ const loadTaskData = () => {
               entityId: loadedTask.entity_id
             })
             .then(() => {
+              if (call !== loadCount) return
               reset()
-              taskLoading.value = { isLoading: false, isError: false }
-            })
-            .catch(err => {
-              console.error(err)
-              taskLoading.value = { isLoading: false, isError: true }
+              isTaskLoading.value = false
+              shownTaskId = route.params.task_id
+              shownTaskRoute = { name: route.name, params: { ...route.params } }
+              listReadWithTask =
+                loadedTask.entity_type_name === 'Shot' ? 'Shot' : 'Asset'
+              return true
             })
         })
       })
-      .catch(err => {
-        console.error(err)
-        taskLoading.value = { isLoading: false, isError: true }
-      })
+      .catch(onLoadFailure)
   }
 
-  const taskId = route.params.task_id
   task.value = currentTask
   return store
     .dispatch('loadTaskComments', {
-      taskId,
+      taskId: currentTask.id,
       entityId: currentTask.entity_id
     })
     .then(() => {
+      if (call !== loadCount) return
       reset()
+      isTaskLoading.value = false
+      shownTaskId = route.params.task_id
+      shownTaskRoute = { name: route.name, params: { ...route.params } }
+      return true
     })
-    .catch(err => {
-      console.error(err)
-      taskLoading.value.isError = true
-    })
-    .finally(() => {
-      taskLoading.value.isLoading = false
-    })
+    .catch(onLoadFailure)
+}
+
+// Not only on mount: after a failed first load, the task that a Reload or a
+// new URL shows still needs the list.
+const loadPage = async () => {
+  const load = loadTaskData()
+  const call = loadCount
+  if (!(await load)) return
+  // The read of a task out of the store loads its list too, and that load
+  // can fail as well.
+  const isListFailed = Boolean(
+    store.getters[`is${currentType.value}sLoadingError`]
+  )
+  if (isEntityListLoaded && !isListFailed) return
+  isEntityListLoaded = true
+  await nextTick()
+  // A cold link reads the task with the list of its page: no second load.
+  // Any other list loads again, for the tasks created since that no event
+  // brings.
+  const type = currentType.value
+  if (listReadWithTask !== type || !isListOfPageLoaded(store.getters, type)) {
+    const isFailed = await store
+      .dispatch(LIST_LOADS[type] ?? `load${type}s`)
+      // The shots, the assets, and the edits answer a failure with an empty
+      // list and their error flag; the sequences and the episodes pass it on.
+      .then(() => Boolean(store.getters[`is${type}sLoadingError`]))
+      .catch(err => {
+        logRequestFailure(err)
+        return true
+      })
+    // A move or a Reload loads it again.
+    if (isFailed) isEntityListLoaded = false
+  }
+  // The list puts its own copy of each task in the store: the page reads its
+  // task again, unless it shows an error or waits for a newer load.
+  if (shownTaskId !== pageTaskId) return
+  task.value = getCurrentTask()
+  // A newer load, a move for instance, keeps its scroll.
+  if (call !== loadCount) return
+  await nextTick()
+  window.scrollTo(0, 0)
+  // The comment box takes the focus when it shows: a narrow page, which
+  // scrolls as a whole, goes down to it.
+  if (pageRef.value) pageRef.value.$el.scrollTop = 0
 }
 
 // Functions (comments)
@@ -1275,6 +1432,7 @@ const postComment = (
   loading.value.addComment = true
   errors.value.addComment = false
   errors.value.addCommentMaxRetakes = false
+  errors.value.addCommentUnreadablePicture = ''
   store
     .dispatch(action, params)
     .then(() => {
@@ -1291,17 +1449,25 @@ const postComment = (
       console.error(err)
       loading.value.addComment = false
       const isRetakeError = err.body?.message?.includes('retake') ?? false
-      errors.value.addComment = !isRetakeError
+      errors.value.addCommentUnreadablePicture = isUnreadablePicture(err)
+        ? err.uploadFileName
+        : ''
+      errors.value.addComment =
+        !isRetakeError && !errors.value.addCommentUnreadablePicture
       errors.value.addCommentMaxRetakes = isRetakeError
     })
 }
 
 const resetComments = () => {
-  taskComments.value = getTaskComments.value(task.value.id)
+  // The page may show no task since, after a failed move.
+  if (task.value) taskComments.value = getTaskComments.value(task.value.id)
 }
 
 // Ported from taskMixin.
 const confirmEditTaskComment = comment => {
+  const taskId = task.value.id
+  // The window of another comment can open while this one saves.
+  const editedComment = commentToEdit.value
   loading.value.editComment = true
   errors.value.editComment = false
   const attachmentFilesToDelete = comment.attachmentFilesToDelete || []
@@ -1312,21 +1478,16 @@ const confirmEditTaskComment = comment => {
     .runPromiseMapAsSeries(attachmentFilesToDelete, attachment =>
       store.dispatch('deleteAttachment', {
         attachment,
-        comment: commentToEdit.value
+        comment: editedComment
       })
     )
     .then(() =>
       store.dispatch('addAttachmentToComment', {
-        comment: commentToEdit.value,
+        comment: editedComment,
         files: newAttachmentFiles
       })
     )
-    .then(() =>
-      store.dispatch('editTaskComment', {
-        taskId: task.value.id,
-        comment
-      })
-    )
+    .then(() => store.dispatch('editTaskComment', { taskId, comment }))
     .then(() => {
       nextTick(() => {
         resetComments()
@@ -1365,8 +1526,8 @@ const confirmDeleteTaskComment = () => {
     })
     .then(() => {
       loading.value.deleteComment = false
-      reset()
-      if (isPreviews.value) resetPreview()
+      // The files picked for a new comment stay.
+      reset({ keepPreviewFiles: true })
       modals.value.deleteComment = false
     })
     .catch(err => {
@@ -1413,13 +1574,16 @@ const onPinComment = comment => runCommentAction('pinComment', comment)
 const onToggleForClient = comment =>
   runCommentAction('toggleCommentForClient', comment)
 
+// A save can fail after its window closed: each opening starts clean.
 const onEditComment = comment => {
   commentToEdit.value = comment
+  errors.value.editComment = false
   modals.value.editComment = true
 }
 
 const onDeleteComment = comment => {
   commentToEdit.value = comment
+  errors.value.deleteComment = false
   modals.value.deleteComment = true
 }
 
@@ -1437,33 +1601,54 @@ const selectFile = forms => {
   previewForms.value = previewForms.value.concat(forms)
 }
 
+// The task of the page may not be the one of the revision shown yet.
+const getShownRevision = () => ({
+  previewId: currentPreviewId.value,
+  taskId: currentPreview.value?.task_id ?? task.value?.id
+})
+
+// The page shows its own task once its URL and `task` both name it: while it
+// reads a task the store lacks, `task` keeps the one shown before.
+const isTaskOfPage = taskId =>
+  taskId === route.params.task_id && taskId === task.value?.id
+
 const createExtraPreview = forms => {
   errors.value.addExtraPreview = false
+  errors.value.addExtraPreviewUnreadablePicture = ''
   loading.value.addExtraPreview = true
-  const comment = getCurrentTaskComments().find(item =>
-    item.previews.find(preview => preview.id === currentPreviewId.value)
-  )
-  const taskId = task.value.id
+  const { previewId, taskId } = extraFileRevision.value ?? getShownRevision()
+  const comment = getTaskComments
+    .value(taskId)
+    .find(item => item.previews.find(preview => preview.id === previewId))
   store
     .dispatch('addCommentExtraPreview', {
       taskId,
       commentId: comment?.id,
-      previewId: currentPreviewId.value,
+      previewId,
       forms
     })
     .then(() => {
       loading.value.addExtraPreview = false
       modals.value.addExtraPreview = false
       addExtraPreviewModalRef.value.reset()
+      // A file may start over a revision the trash emptied meanwhile. One of
+      // the previous task leaves the page as it is.
+      if (isTaskOfPage(taskId)) {
+        showTaskPreviews()
+      }
       setTimeout(() => {
         // The page may have moved on to another task, with or without a
         // player.
-        if (task.value?.id === taskId) previewPlayerRef.value?.displayLast()
+        if (isTaskOfPage(taskId)) previewPlayerRef.value?.displayLast()
       }, 0)
     })
     .catch(err => {
       console.error(err)
-      errors.value.addExtraPreview = true
+      errors.value.addExtraPreviewUnreadablePicture = isUnreadablePicture(err)
+        ? err.uploadFileName
+        : ''
+      errors.value.addExtraPreview =
+        !errors.value.addExtraPreviewUnreadablePicture
       loading.value.addExtraPreview = false
     })
 }
@@ -1496,21 +1681,23 @@ const setPreview = () => {
 const confirmDeleteTaskPreview = () => {
   loading.value.deleteExtraPreview = true
   errors.value.deleteExtraPreview = false
-  const previewId = currentPreviewId.value
-  const comment = getCurrentTaskComments().find(
-    item => item.previews.findIndex(p => p.id === previewId) >= 0
-  )
+  const { previewId, revisionId, taskId } = removedFile.value
+  const comment = getTaskComments
+    .value(taskId)
+    .find(item => item.previews.findIndex(p => p.id === revisionId) >= 0)
 
-  previewPlayerRef.value.displayFirst()
+  // A colleague may have deleted the only revision, and so the player.
+  previewPlayerRef.value?.displayFirst()
   store
     .dispatch('deleteTaskPreview', {
-      taskId: task.value.id,
+      taskId,
       commentId: comment?.id,
-      previewId: currentExtraPreviewId.value
+      previewId
     })
     .then(() => {
       loading.value.deleteExtraPreview = false
-      resetPreview()
+      // A file of the previous task leaves the page, and its URL, as they are.
+      if (isTaskOfPage(taskId)) resetPreview()
       hideRemoveExtraPreviewModal()
     })
     .catch(err => {
@@ -1553,19 +1740,26 @@ const onPreviewAdded = eventData => {
   }
 }
 
+// The revisions may change behind the modal: the file must join this one.
+// A save can fail after its window closed: each opening starts clean.
 const onAddExtraPreviewClicked = () => {
+  extraFileRevision.value = getShownRevision()
+  errors.value.addExtraPreview = false
+  errors.value.addExtraPreviewUnreadablePicture = ''
   modals.value.addExtraPreview = true
 }
 
 const showRemoveExtraPreviewModal = preview => {
-  currentExtraPreviewId.value = preview.id
+  const { previewId: revisionId, taskId } = getShownRevision()
+  removedFile.value = { previewId: preview.id, revisionId, taskId }
+  errors.value.deleteExtraPreview = false
   modals.value.deleteExtraPreview = true
 }
 
 const onRemoveExtraPreviewClicked = preview =>
   showRemoveExtraPreviewModal(preview)
 
-function hideRemoveExtraPreviewModal() {
+const hideRemoveExtraPreviewModal = () => {
   modals.value.deleteExtraPreview = false
 }
 
@@ -1587,19 +1781,70 @@ const confirmAddPreviewModal = forms => {
 }
 
 const onPreviewsOrderChanged = () => {
-  taskPreviews.value = getCurrentTaskPreviews()
+  showTaskPreviews()
 }
 
 const onPreviewFormRemoved = previewForm => {
   previewForms.value = previewForms.value.filter(f => f !== previewForm)
 }
 
+// The address of a revision, from the address of its task.
+const revisionRoute = ({ name, params }, previewId) => ({
+  name: name.endsWith('-preview') ? name : `${name}-preview`,
+  params: { ...params, preview_id: previewId }
+})
+
+// A revision of the task the page shows opens at the address the page writes.
+// Until the next task loads in full, the lists may also hold the revisions of
+// the task before, or those of the task of the URL under the header of the
+// task before: the task of the URL opens at the URL, the task shown before at
+// the address it loaded under. A revision of any other task only changes the
+// player; one naming no task, which Zou never sends, reaches the URL while the
+// page shows its own task in full.
 const changeCurrentPreview = preview => {
-  router.push(previewPath(preview.id))
+  const taskId = preview.task_id
+  if (isTaskOfPage(taskId)) {
+    router.push(previewPath(preview.id))
+  } else if (taskId === route.params.task_id) {
+    router.push(revisionRoute(route, preview.id))
+  } else if (taskId === shownTaskId) {
+    router.push(revisionRoute(shownTaskRoute, preview.id))
+  } else {
+    selectedPreviewId.value = preview.id
+  }
+}
+
+// A click on the revision shown closes the list.
+const onRevisionPicked = previewId => {
+  const preview = taskPreviews.value.find(item => item.id === previewId)
+  if (preview && previewId !== currentPreviewId.value) {
+    changeCurrentPreview(preview)
+  }
 }
 
 const onFrameUpdated = frame => {
   currentFrame.value = frame
+}
+
+// The server down or out of reach: a later try can save.
+const isWorthRetrying = err =>
+  isRequestFailure(err) && !(err.status >= 400 && err.status < 500)
+
+// Strokes whose player left during their save, with the error page of a
+// failed move for instance: the page sends them again until they save or the
+// page closes.
+const retryAnnotationSave = changes => {
+  if (isPageClosed) return
+  const timer = setTimeout(async () => {
+    annotationRetries.delete(timer)
+    try {
+      await store.dispatch('updatePreviewAnnotation', changes)
+    } catch (err) {
+      console.error('Failed to save annotations', err)
+      if (isWorthRetrying(err)) retryAnnotationSave(changes)
+    }
+  }, 5000)
+  annotationRetries.add(timer)
 }
 
 const onAnnotationChanged = async ({
@@ -1608,19 +1853,23 @@ const onAnnotationChanged = async ({
   deletions,
   updates
 }) => {
-  const taskId = task.value.id
+  // The player sends the strokes of the previous preview as it changes, once
+  // the page shows the next task.
+  const taskId = preview.task_id || task.value.id
+  const changes = { taskId, preview, additions, deletions, updates }
+  // The player that sends them: gone already when it sends them as it leaves.
+  const player = previewPlayerRef.value
+  const isPlayerShown = () => player && player === previewPlayerRef.value
   try {
-    await store.dispatch('updatePreviewAnnotation', {
-      taskId,
-      preview,
-      additions,
-      deletions,
-      updates
-    })
-    previewPlayerRef.value?.confirmAnnotationsSaved()
+    await store.dispatch('updatePreviewAnnotation', changes)
+    if (isPlayerShown()) player.confirmAnnotationsSaved()
   } catch (err) {
     console.error('Failed to save annotations', err)
-    previewPlayerRef.value?.restoreFailedAnnotations()
+    if (isPlayerShown()) {
+      player.restoreFailedAnnotations()
+    } else if (isWorthRetrying(err)) {
+      retryAnnotationSave(changes)
+    }
   }
 }
 
@@ -1757,7 +2006,7 @@ const onCommentNew = eventData => {
     if (eventData.task_id !== task.value?.id) return
     if (getCurrentTaskComments().length !== taskComments.value.length) {
       taskComments.value = getCurrentTaskComments()
-      taskPreviews.value = getCurrentTaskPreviews()
+      showTaskPreviews()
     }
   }, 1000)
 }
@@ -1800,7 +2049,14 @@ const onCommentDelete = eventData => {
   if (comment) {
     store.commit('REMOVE_TASK_COMMENT', { task: task.value, comment })
     taskComments.value = getCurrentTaskComments()
-    taskPreviews.value = getCurrentTaskPreviews()
+    showTaskPreviews()
+  } else if (eventData.task_id !== task.value.id) {
+    store
+      .dispatch('refreshTaskEntityPreviewFiles', {
+        entityId: previewsEntityId.value,
+        taskId: eventData.task_id
+      })
+      .catch(logRequestFailure)
   }
 }
 
@@ -1835,7 +2091,7 @@ const onAnnotationUpdate = eventData => {
           eventData.updated_at
         )
         if (isStillValid) {
-          taskPreviews.value = getCurrentTaskPreviews()
+          showTaskPreviews()
           nextTick(() => {
             previewPlayerRef.value.reloadAnnotations()
             previewPlayerRef.value.loadAnnotation()
@@ -1862,9 +2118,12 @@ const socketEvents = {
 // Watchers
 // --------------------------------------------------------------------------
 watch(route, () => {
-  if (task.value && route.params.task_id !== task.value.id) {
+  if (route.params.task_id !== pageTaskId) {
     failedActionCommentId.value = null
-    loadTaskData()
+    errors.value.addComment = false
+    errors.value.addCommentMaxRetakes = false
+    errors.value.addCommentUnreadablePicture = ''
+    loadPage()
   }
   if (route.params.preview_id !== selectedPreviewId.value) {
     selectedPreviewId.value = route.params.preview_id
@@ -1872,7 +2131,7 @@ watch(route, () => {
 })
 
 watch(currentProduction, () => {
-  loadTaskData()
+  loadPage()
 })
 
 watch(
@@ -1885,7 +2144,18 @@ watch(
 )
 
 watch(selectedPreviewId, () => {
-  if (task.value && selectedPreviewId.value) {
+  // Until the task of the URL shows, loaded in full, the header or the list of
+  // revisions may still belong to another task: a path built then would lead
+  // to that task, or name one of its revisions. On a Back to the task shown,
+  // the list may still hold the revisions of the task left.
+  const taskId = taskPreviews.value.find(
+    item => item.id === selectedPreviewId.value
+  )?.task_id
+  if (
+    isTaskOfPage(shownTaskId) &&
+    selectedPreviewId.value &&
+    (!taskId || taskId === shownTaskId)
+  ) {
     router.push(previewPath(selectedPreviewId.value))
   }
 })
@@ -1897,28 +2167,23 @@ onMounted(async () => {
     socket.on(event, handler)
   )
   store.dispatch('clearSelectedTasks')
-  await loadTaskData()
-  await nextTick()
-  await store.dispatch(`load${currentType.value}s`)
-  reset()
-  await nextTick()
-  if (taskColumns.value) {
-    taskColumns.value.scrollTop = 100
-    window.scrollTo(0, 0)
-  }
+  await loadPage()
 })
 
 onBeforeUnmount(() => {
   Object.entries(socketEvents).forEach(([event, handler]) =>
     socket.off(event, handler)
   )
+  // Strokes not saved yet are lost, as on any page closed.
+  isPageClosed = true
+  annotationRetries.forEach(timer => clearTimeout(timer))
 })
 
 // Head
 // --------------------------------------------------------------------------
 useHead({
   title: computed(() => {
-    if (!task.value) return `${t('main.loading')} - Kitsu`
+    if (loadError.value || !task.value) return `${loadTitle.value} - Kitsu`
     const taskTypeName =
       taskTypeMap.value.get(task.value.task_type_id)?.name || ''
     return `${title.value} / ${taskTypeName} - Kitsu`
@@ -1927,18 +2192,41 @@ useHead({
 </script>
 
 <style lang="scss" scoped>
-.dark .task-information,
-.dark .add-comment,
-.dark .comment,
-.dark .no-comment,
-.dark .column {
-  background: #46494f;
-  border-color: $dark-grey;
-  box-shadow: 0 0 6px #333;
+// The controls of the bar are as tall as the combobox of the revisions,
+// which carries a top margin the buttons lack. Its chevron keeps a margin on
+// its right: the revision gets as much room on its left.
+.preview-header :deep(.combo) {
+  margin-top: 0;
+  padding-left: 14px;
+}
+
+.preview-header .button {
+  // Bulma's near-black button text outweighs the text of the combobox
+  color: var(--text);
+  height: 40px;
+  padding: 0 14px;
 }
 
 .set-main-preview {
   margin-right: 0;
+
+  > :last-child {
+    margin-right: 0;
+  }
+}
+
+.use-current-frame {
+  align-items: center;
+  display: flex;
+
+  input {
+    margin-right: 0.5em;
+  }
+}
+
+// as far from the bar as the bar is from the tabs
+.preview-area {
+  margin-top: 0.75em;
 }
 
 .playlist-button {
@@ -1947,103 +2235,61 @@ useHead({
   }
 }
 
-h2.subtitle {
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
-
-.page {
-  background: #f9f9f9;
-  margin-top: 60px;
-  padding: 0;
-}
-
-.page.column {
-  background: var(--background-page);
-  padding-bottom: 1em;
-}
-
+// The header runs over the two columns, in the place of the tabs of a page:
+// it holds too much for the width of the preview alone.
 .page-header {
-  margin: 1em 1em 0 1em;
-  padding-right: 0;
+  background: var(--background-panel);
+  border-radius: 12px;
+  margin: 0;
+  padding: 14px;
 }
 
-.navigation-buttons {
-  font-size: 1em;
-  margin-top: 0.5em;
-  margin-bottom: 0.5em;
-}
-
-.navigation-buttons .arrow {
-  font-size: 1.2em;
-  font-weight: bold;
-}
-
-.navigation-buttons a {
-  color: $grey;
-}
-
-.selected {
-  border: 0;
-}
-
-.source {
-  color: #aaa;
-  font-size: 0.8em;
-}
-
-video {
-  width: 100%;
-}
-
-.validation-buttons button {
-  width: 100%;
-  margin-bottom: 0.3em;
-  border-width: 2px;
-  font-weight: bold;
+// .comments-column outweighs the colors the comment box gives itself
+.comments-column .add-comment,
+.no-comment {
+  background: var(--background-block);
+  border-color: var(--border);
+  box-shadow: 0 0 6px var(--box-shadow);
 }
 
 .add-comment {
   margin-bottom: 1em;
   padding: 1em;
-  box-shadow: 0 0 6px #e0e0e0;
 }
 
 .no-comment {
-  background: white;
-  box-shadow: 0 0 6px #e0e0e0;
   padding: 1em;
   border-radius: 5px;
 }
 
-.comment {
-  box-shadow: 0 0 6px #e0e0e0;
-  margin-top: 0.3em;
+// the comments take a third of the page, and no less than a task panel
+.task-page.panel-layout.with-side {
+  grid-template-columns: minmax(0, 2fr) minmax(400px, 1fr);
 }
 
-.task-columns {
-  display: flex;
+.task-page :deep(.side-column) {
+  max-width: none;
+  width: auto;
+}
+
+.section-tabs {
+  margin-bottom: 0;
+  min-height: 36px;
+}
+
+.preview-column,
+.info-block {
   flex: 1;
-  flex-direction: row;
-}
-
-.task-column {
-  padding: 1em;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .comments-column {
-  flex: 1;
-}
-
-.preview-column {
-  overflow: auto;
-  flex: 2;
-}
-
-.preview-list {
-  display: flex;
-  flex-wrap: wrap;
+  background: var(--background-panel);
+  border-radius: 12px;
+  height: 100%;
+  overflow-y: auto;
+  padding: 14px;
 }
 
 .page-header .tag {
@@ -2052,25 +2298,13 @@ video {
   margin-right: 0.5em;
 }
 
-.assignees {
-  display: flex;
-}
-
-.assignees span {
-  margin-right: 0.2em;
-}
-
 .avatar-wrapper {
   margin-right: 0.5em;
 }
 
 .entity-thumbnail {
   margin-right: 0.3em;
-}
-
-.title {
-  margin: 0;
-  flex: 1;
+  margin-top: 5px;
 }
 
 .pull-right {
@@ -2081,40 +2315,8 @@ video {
   color: inherit;
 }
 
-.set-main-preview {
-  height: 30px;
-}
-
 .back-link {
   padding-top: 6px;
-}
-
-.main-column {
-  display: flex;
-  flex-direction: column;
-  max-height: calc(100% - 60px);
-}
-
-.task-columns {
-  display: flex;
-  max-height: 100%;
-  overflow: hidden;
-}
-
-.task-column {
-  overflow-y: auto;
-}
-
-.info-block {
-  margin-right: 0;
-}
-
-.task-type.block {
-  margin-bottom: 0;
-}
-
-.entity-thumbnail {
-  margin-top: 5px;
 }
 
 .field-label {
@@ -2126,12 +2328,55 @@ video {
   white-space: pre-wrap;
 }
 
+// the status goes under a title too long for the row, which stays whole
+.header-title {
+  flex-wrap: wrap;
+}
+
+.task-status {
+  color: var(--text);
+  margin-left: auto;
+}
+
 .title {
   margin: 0;
-  flex: 1;
+  flex: 1 0 auto;
   line-height: 1.5em;
   font-weight: 500;
   color: $grey;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media screen and (max-width: 1000px) {
+  // Two columns leave the preview no room: the page scrolls as a whole, its
+  // header, its preview, then the comments, which the layout hides with the
+  // side on a phone.
+  .task-page.panel-layout {
+    display: block;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .task-page.panel-layout.with-side :deep(.main-column) {
+    overflow: visible;
+    padding-right: 1em;
+  }
+
+  .task-page.panel-layout :deep(.side-column) {
+    display: block;
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  .preview-column,
+  .info-block,
+  .comments-column {
+    height: auto;
+    overflow: visible;
+  }
 }
 
 @media screen and (max-width: 768px) {
@@ -2141,7 +2386,6 @@ video {
 
   .title {
     font-size: 1.3em;
-    line-height: 1.5em;
   }
 
   .header-title {
@@ -2153,9 +2397,14 @@ video {
     margin-bottom: 0.5em;
   }
 
-  .task-column {
-    width: 100%;
-    overflow-y: initial;
+  .task-status {
+    margin-left: 0;
+  }
+
+  // read-only
+  .set-preview-button,
+  .use-current-frame {
+    display: none;
   }
 }
 </style>

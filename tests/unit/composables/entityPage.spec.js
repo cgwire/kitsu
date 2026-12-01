@@ -138,40 +138,15 @@ describe('useEntityPage', () => {
       expect(searchField.focus).toHaveBeenCalledWith({ preventScroll: true })
     })
 
-    it('saves a search once at a time', async () => {
-      let endSave
-      const { page, store } = await mountPage()
-      store.dispatch.mockImplementation(
-        () => new Promise(resolve => (endSave = resolve))
-      )
+    it('opens the search filter modal on the search to save', async () => {
+      const addSearch = vi.fn()
+      const { page } = await mountPage({
+        options: { searchQueryListRef: ref({ addSearch }) }
+      })
 
-      const saving = page.saveSearchQuery('mood=happy')
-      expect(page.loading.savingSearch).toBe(true)
-      page.saveSearchQuery('mood=sad')
-      endSave()
-      await saving
+      page.saveSearchQuery('mood=happy')
 
-      expect(dispatched(store, 'saveShotSearch')).toEqual([
-        ['saveShotSearch', 'mood=happy']
-      ])
-      expect(page.loading.savingSearch).toBe(false)
-    })
-
-    // The search list removes its searches itself.
-    it('logs a search Zou refuses to save', async () => {
-      const error = new Error('refused')
-      const consoleError = vi
-        .spyOn(console, 'error')
-        .mockImplementation(() => {})
-      const { page, store } = await mountPage()
-      store.dispatch.mockImplementation(() => Promise.reject(error))
-
-      await page.saveSearchQuery('mood=happy')
-      await flushPromises()
-
-      expect(consoleError.mock.calls).toEqual([[error]])
-      expect(page.loading.savingSearch).toBe(false)
-      consoleError.mockRestore()
+      expect(addSearch).toHaveBeenCalledWith('mood=happy')
     })
   })
 
@@ -302,6 +277,18 @@ describe('useEntityPage', () => {
       consoleError.mockRestore()
     })
 
+    it('names the delete button after what the confirmation does', async () => {
+      const { page } = await mountPage({ options: { canCancel: true } })
+
+      page.onDeleteClicked({ id: 'shot-1', name: 'SH01', tasks: ['task-1'] })
+      expect(page.deleteText.value).toEqual('shots.cancel_text')
+      expect(page.deleteButtonText.value).toEqual('row_actions.archive')
+
+      page.onDeleteClicked({ id: 'shot-2', name: 'SH02', tasks: [] })
+      expect(page.deleteText.value).toEqual('shots.delete_text')
+      expect(page.deleteButtonText.value).toEqual('main.delete')
+    })
+
     it('restores the entity of the restore modal', async () => {
       const { page, store } = await mountPage()
       const shot = { id: 'shot-1', name: 'SH01', canceled: true }
@@ -367,6 +354,55 @@ describe('useEntityPage', () => {
       expect(reset).toHaveBeenCalledTimes(1)
       expect(page.modals.isCreateTasksDisplayed).toBe(false)
       expect(page.loading.creatingAllTasks).toBe(false)
+    })
+
+    it('keeps the modal open with its error on a failed creation', async () => {
+      const error = new Error('refused')
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const { page, reset, store } = await mountPage()
+      store.dispatch.mockImplementation(() => Promise.reject(error))
+      page.showCreateTasksModal()
+
+      await page.confirmCreateTasks({
+        form: { task_type_id: 'animation' },
+        selectionOnly: true
+      })
+
+      expect(page.modals.isCreateTasksDisplayed).toBe(true)
+      expect(page.errors.creatingTasks).toBe(true)
+      expect(page.loading.creatingTasks).toBe(false)
+      expect(reset).not.toHaveBeenCalled()
+      expect(consoleError).toHaveBeenCalledWith(error)
+      consoleError.mockRestore()
+    })
+
+    it('reloads the list when Add all missing fails after a created type', async () => {
+      const error = new Error('refused')
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const { page, reset, store } = await mountPage()
+      store.dispatch
+        .mockImplementationOnce(() => Promise.resolve())
+        .mockImplementationOnce(() => Promise.reject(error))
+      page.showCreateTasksModal()
+
+      await page.confirmCreateAllMissingTasks({
+        missingTaskTypeIds: ['animation', 'layout', 'blocking'],
+        selectionOnly: false
+      })
+
+      expect(
+        dispatched(store, 'createTasks').map(([, data]) => data.task_type_id)
+      ).toEqual(['animation', 'layout'])
+      expect(reset).toHaveBeenCalledTimes(1)
+      expect(page.modals.isCreateTasksDisplayed).toBe(true)
+      expect(page.errors.creatingTasks).toBe(true)
+      expect(page.loading.creatingAllTasks).toBe(false)
+      expect(consoleError).toHaveBeenCalledWith(error)
+      consoleError.mockRestore()
     })
   })
 

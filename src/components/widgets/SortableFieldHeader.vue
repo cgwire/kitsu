@@ -15,6 +15,7 @@
     </span>
     <span
       class="asset-field-menu-button header-icon pointer"
+      :title="$t('main.column_options')"
       role="button"
       tabindex="0"
       @click="showMenu"
@@ -28,7 +29,7 @@
 </template>
 
 <script setup>
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon } from 'lucide-vue-next'
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon } from '@lucide/vue'
 import { computed, inject } from 'vue'
 
 const props = defineProps({

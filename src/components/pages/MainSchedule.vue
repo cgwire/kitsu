@@ -1,57 +1,115 @@
 <template>
-  <div class="columns fixed-page">
-    <div class="column main-column">
-      <div class="flexrow project-dates">
-        <div class="flexrow-item">
-          <label class="label">
-            {{ $t('main.start_date') }}
-          </label>
-          <date-field
-            week-days-disabled
-            v-model="selectedStartDate"
-            @update:model-value="onUpdateSelectedStartDate"
+  <panel-layout class="main-schedule">
+    <template #filters>
+      <div class="schedule-toolbar">
+        <div class="toolbar-row">
+          <div class="flexrow-item">
+            <date-field
+              :label="$t('main.start_date')"
+              week-days-disabled
+              v-model="selectedStartDate"
+              @update:model-value="onUpdateSelectedStartDate"
+            />
+          </div>
+          <div class="flexrow-item">
+            <date-field
+              :label="$t('main.end_date')"
+              week-days-disabled
+              v-model="selectedEndDate"
+              @update:model-value="onUpdateSelectedEndDate"
+            />
+          </div>
+          <combobox-number
+            class="flexrow-item zoom-level nowrap"
+            :label="$t('schedule.zoom_level')"
+            :options="zoomOptions"
+            v-model="zoomLevel"
+          />
+          <div class="filler"></div>
+          <button-simple
+            class="flexrow-item"
+            icon="clock"
+            :text="$t('schedule.today')"
+            @click="scrollScheduleToToday"
+          />
+          <div class="flexrow-item period-stepper">
+            <button-simple
+              class="previous-period"
+              icon="left"
+              :title="$t(periodTitleKeys.previous)"
+              @click="scrollScheduleByPeriod(-1)"
+            />
+            <combobox
+              class="period-unit"
+              :aria-label="$t('schedule.period_unit')"
+              :title="$t('schedule.period_unit')"
+              locale-key-prefix="schedule."
+              :options="periodUnitOptions"
+              :with-margin="false"
+              v-model="periodUnit"
+            />
+            <button-simple
+              class="next-period"
+              icon="right"
+              :title="$t(periodTitleKeys.next)"
+              @click="scrollScheduleByPeriod(1)"
+            />
+          </div>
+          <filters-toggle
+            class="flexrow-item"
+            :count="activeFilterCount"
+            :resettable="Boolean(activeFilterCount)"
+            v-model="showMoreFilters"
+            @reset="resetFilters"
           />
         </div>
-        <div class="flexrow-item field">
-          <label class="label">
-            {{ $t('main.end_date') }}
-          </label>
-          <date-field
-            week-days-disabled
-            v-model="selectedEndDate"
-            @update:model-value="onUpdateSelectedEndDate"
-          />
+        <div class="toolbar-row" v-show="showMoreFilters">
+          <div class="flexrow-item">
+            <label class="label">{{ $t('productions.title') }}</label>
+            <combobox-options
+              :aria-label="$t('productions.title')"
+              :title="productionFilterTitle"
+              :options="productionFilterOptions"
+              :model-value="productionVisibilityMap"
+              @change="onProductionVisibilityChanged"
+            />
+          </div>
+          <div class="flexrow-item">
+            <label class="label">{{ $t('task_types.title') }}</label>
+            <combobox-options
+              :aria-label="$t('task_types.title')"
+              :title="taskTypeFilterTitle"
+              :options="taskTypeFilterOptions"
+              :model-value="taskTypeVisibilityMap"
+              @change="onTaskTypeVisibilityChanged"
+            />
+          </div>
         </div>
-        <combobox-number
-          class="flexrow-item zoom-level"
-          :label="$t('schedule.zoom_level')"
-          :options="zoomOptions"
-          v-model="zoomLevel"
-        />
-
-        <div class="filler"></div>
-        <button-simple
-          class="flexrow-item"
-          icon="clock"
-          :text="$t('schedule.today')"
-          @click="scrollScheduleToToday"
-        />
       </div>
-
+    </template>
+    <template #list>
+      <search-query-list
+        class="query-list"
+        :groups="mainScheduleSearchFilterGroups"
+        :is-group-enabled="true"
+        :queries="mainScheduleSearchQueries"
+        type="mainSchedule"
+        with-route-query
+      />
       <schedule
         ref="schedule"
         :end-date="endDate"
-        :hierarchy="scheduleItems"
+        :hierarchy="filteredScheduleItems"
         :is-loading="false"
+        :milestones="shownMilestones"
         :start-date="startDate"
         :zoom-level="zoomLevel"
         hide-man-days
-        :with-milestones="false"
-        @item-changed="onScheduleItemChanged"
+        readonly
         @root-element-expanded="expandProductionElement"
       />
-    </div>
-  </div>
+    </template>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -66,6 +124,15 @@ import { useStore } from 'vuex'
 import colors from '@/lib/colors'
 import { episodifyRoute, getProductionSchedulePath } from '@/lib/path'
 import {
+  formatHiddenIds,
+  getFilterTitle,
+  getVisibilityMap,
+  getZoomOptions,
+  parseHiddenIds,
+  setVisibility
+} from '@/lib/productionSchedule'
+import { sortByName } from '@/lib/sorting'
+import {
   getEndDateFromString,
   getFirstStartDate,
   getLastEndDate,
@@ -73,10 +140,34 @@ import {
   parseSimpleDate
 } from '@/lib/time'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import Schedule from '@/components/schedule/Schedule.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
+import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxNumber from '@/components/widgets/ComboboxNumber.vue'
+import ComboboxOptions from '@/components/widgets/ComboboxOptions.vue'
 import DateField from '@/components/widgets/DateField.vue'
+import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
+import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+
+// Constants
+// --------------------------------------------------------------------------
+// The entities Zou plans, in the order of the Task Types page tabs: a concept
+// task type never gets a row.
+const SCHEDULE_ENTITIES = [
+  { entity: 'Asset', labelKey: 'assets.title' },
+  { entity: 'Shot', labelKey: 'shots.title' },
+  { entity: 'Sequence', labelKey: 'sequences.title' },
+  { entity: 'Episode', labelKey: 'episodes.title' },
+  { entity: 'Edit', labelKey: 'edits.title' }
+]
+
+// a whole title per unit: "next" agrees with it in other languages
+const PERIOD_TITLE_KEYS = {
+  days: { previous: 'schedule.previous_day', next: 'schedule.next_day' },
+  weeks: { previous: 'schedule.previous_week', next: 'schedule.next_week' },
+  months: { previous: 'schedule.previous_month', next: 'schedule.next_month' }
+}
 
 // Composables
 const { t } = useI18n()
@@ -87,25 +178,137 @@ const store = useStore()
 // State
 // --------------------------------------------------------------------------
 const endDate = ref(moment().add(6, 'months'))
+const hiddenProductionIds = ref([])
+const hiddenTaskTypeIds = ref([])
+const periodUnit = ref('weeks')
+const milestones = ref([])
 const scheduleItems = ref([])
 const selectedEndDate = ref(null)
 const selectedStartDate = ref(null)
+const showMoreFilters = ref(false)
 const startDate = ref(moment())
 const zoomLevel = ref(0)
 
 const scheduleRef = useTemplateRef('schedule')
 
+// The route watcher sees the query of the next page too, before this one
+// unmounts.
+const pagePath = route.path
+
 // Computed
 // --------------------------------------------------------------------------
+const mainScheduleSearchFilterGroups = computed(
+  () => store.getters.mainScheduleSearchFilterGroups
+)
+const mainScheduleSearchQueries = computed(
+  () => store.getters.mainScheduleSearchQueries
+)
 const openProductions = computed(() => store.getters.openProductions)
+const archivedTaskTypes = computed(() => store.getters.archivedTaskTypes)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
+const taskTypes = computed(() => store.getters.taskTypes)
 
-const zoomOptions = computed(() => [
-  { label: t('main.week'), value: 0 },
-  { label: '1', value: 1 },
-  { label: '2', value: 2 },
-  { label: '3', value: 3 }
-])
+const productionFilterOptions = computed(() =>
+  openProductions.value.map(production => ({
+    label: production.name,
+    value: production.id
+  }))
+)
+
+const productionVisibilityMap = computed(() =>
+  getVisibilityMap(productionFilterOptions.value, hiddenProductionIds.value)
+)
+
+const productionFilterTitle = computed(() =>
+  getFilterTitle(
+    filteredScheduleItems.value.length,
+    productionFilterOptions.value.length,
+    t('main.all')
+  )
+)
+
+// Every task type a row can have, or the filter could not hide it: an
+// archived one keeps its rows, and Zou sends all the task types with tasks
+// for a production whose settings list none.
+const taskTypeFilterOptions = computed(() => {
+  const isEveryTaskTypeUsed = openProductions.value.some(
+    production => !production.task_types?.length
+  )
+  const usedIds = new Set(
+    openProductions.value.flatMap(production => production.task_types || [])
+  )
+  const toOptions = (list, labelKey) =>
+    sortByName(
+      list.filter(taskType => isEveryTaskTypeUsed || usedIds.has(taskType.id))
+    ).map(taskType => ({
+      label: taskType.name,
+      value: taskType.id,
+      group: t(labelKey)
+    }))
+  const isPlanned = taskType =>
+    SCHEDULE_ENTITIES.some(({ entity }) => entity === taskType.for_entity)
+  return [
+    ...SCHEDULE_ENTITIES.flatMap(({ entity, labelKey }) =>
+      toOptions(
+        taskTypes.value.filter(taskType => taskType.for_entity === entity),
+        labelKey
+      )
+    ),
+    ...toOptions(archivedTaskTypes.value.filter(isPlanned), 'main.archived')
+  ]
+})
+
+const taskTypeVisibilityMap = computed(() =>
+  getVisibilityMap(taskTypeFilterOptions.value, hiddenTaskTypeIds.value)
+)
+
+const taskTypeFilterTitle = computed(() => {
+  const nbOptions = taskTypeFilterOptions.value.length
+  return getFilterTitle(
+    nbOptions - hiddenTaskTypeIds.value.length,
+    nbOptions,
+    t('main.all')
+  )
+})
+
+const activeFilterCount = computed(
+  () =>
+    [hiddenProductionIds.value, hiddenTaskTypeIds.value].filter(
+      ids => ids.length
+    ).length
+)
+
+const filteredScheduleItems = computed(() =>
+  scheduleItems.value.filter(
+    item => !hiddenProductionIds.value.includes(item.id)
+  )
+)
+
+// prefixed with their production: the studio schedule mixes them all
+const shownMilestones = computed(() => {
+  const productionMap = new Map(
+    filteredScheduleItems.value.map(item => [item.id, item])
+  )
+  return milestones.value
+    .filter(milestone => productionMap.has(milestone.project_id))
+    .map(milestone => ({
+      ...milestone,
+      name: `${productionMap.get(milestone.project_id).name}: ${milestone.name}`
+    }))
+})
+
+// a day stays in the same column on the week zoom: its arrows would not move
+const periodUnitOptions = computed(() =>
+  [
+    { label: 'step_day', value: 'days' },
+    { label: 'step_week', value: 'weeks' },
+    { label: 'step_month', value: 'months' }
+  ].filter(option => zoomLevel.value > 0 || option.value !== 'days')
+)
+
+const periodTitleKeys = computed(() => PERIOD_TITLE_KEYS[periodUnit.value])
+
+const zoomOptions = computed(() => getZoomOptions(t, [0, 1, 2, 3]))
 
 // Functions
 // --------------------------------------------------------------------------
@@ -147,6 +350,72 @@ const convertTaskTypeScheduleItems = items =>
       })
     })
 
+const getVisibleTaskTypeItems = items =>
+  items.filter(item => !hiddenTaskTypeIds.value.includes(item.task_type_id))
+
+// replace: one history entry per checkbox would take as many Back presses
+const updateFilterQuery = () => {
+  router.replace({
+    query: {
+      ...route.query,
+      hiddenProductions:
+        formatHiddenIds(hiddenProductionIds.value) ?? undefined,
+      hiddenTypes: formatHiddenIds(hiddenTaskTypeIds.value) ?? undefined
+    }
+  })
+}
+
+const onProductionVisibilityChanged = ({ key, value }) => {
+  hiddenProductionIds.value = setVisibility(
+    hiddenProductionIds.value,
+    key,
+    value
+  )
+  updateFilterQuery()
+}
+
+// The rows of a production are loaded when it unfolds: the filter applies
+// to the ones already loaded and to the next ones.
+const filterLoadedTaskTypeRows = () => {
+  scheduleItems.value.forEach(item => {
+    if (item.allChildren) {
+      item.children = getVisibleTaskTypeItems(item.allChildren)
+    }
+  })
+}
+
+const onTaskTypeVisibilityChanged = ({ key, value }) => {
+  hiddenTaskTypeIds.value = setVisibility(hiddenTaskTypeIds.value, key, value)
+  filterLoadedTaskTypeRows()
+  updateFilterQuery()
+}
+
+// The route watcher shows again what the query no longer hides.
+const resetFilters = () => {
+  router.push({
+    query: {
+      ...route.query,
+      hiddenProductions: undefined,
+      hiddenTypes: undefined
+    }
+  })
+}
+
+const applyRouteQuery = () => {
+  const zoom = parseInt(route.query.zoom)
+  zoomLevel.value = Math.min(Math.max(isNaN(zoom) ? 1 : zoom, 0), 3)
+  const knownIds = options => new Set(options.map(option => option.value))
+  hiddenProductionIds.value = parseHiddenIds(
+    route.query.hiddenProductions,
+    knownIds(productionFilterOptions.value)
+  )
+  hiddenTaskTypeIds.value = parseHiddenIds(
+    route.query.hiddenTypes,
+    knownIds(taskTypeFilterOptions.value)
+  )
+  filterLoadedTaskTypeRows()
+}
+
 const expandProductionElement = async productionElement => {
   if (productionElement.expanded) {
     productionElement.expanded = false
@@ -156,7 +425,10 @@ const expandProductionElement = async productionElement => {
   productionElement.expanded = true
   try {
     const items = await store.dispatch('loadScheduleItems', productionElement)
-    productionElement.children = convertTaskTypeScheduleItems(items)
+    productionElement.allChildren = convertTaskTypeScheduleItems(items)
+    productionElement.children = getVisibleTaskTypeItems(
+      productionElement.allChildren
+    )
   } catch (err) {
     console.error(err)
     productionElement.expanded = false
@@ -172,36 +444,47 @@ const onUpdateSelectedEndDate = date => {
   endDate.value = parseSimpleDate(date)
 }
 
-const scrollScheduleToToday = () => {
-  scheduleRef.value?.scrollToToday()
+const loadMilestones = async () => {
+  try {
+    milestones.value = await store.dispatch('loadAllMilestones')
+  } catch (err) {
+    console.error(err)
+  }
 }
 
-const onScheduleItemChanged = item => {
-  if (item.type !== 'Project') {
-    store.dispatch('saveScheduleItem', item)
-  } else {
-    store.dispatch('editProduction', {
-      id: item.id,
-      start_date: item.startDate.format('YYYY-MM-DD'),
-      end_date: item.endDate.format('YYYY-MM-DD')
-    })
-  }
+const scrollScheduleByPeriod = direction => {
+  scheduleRef.value?.scrollByPeriod(direction, periodUnit.value)
+}
+
+const scrollScheduleToToday = () => {
+  scheduleRef.value?.scrollToToday()
 }
 
 // Watchers
 // --------------------------------------------------------------------------
 watch(zoomLevel, zoom => {
+  if (zoom === 0 && periodUnit.value === 'days') periodUnit.value = 'weeks'
   const query = { ...route.query, zoom: String(zoom) }
   if (JSON.stringify(query) !== JSON.stringify(route.query)) {
-    router.push({ query })
+    // A query without zoom is completed in place: going back to it would
+    // otherwise push a new entry over the next ones.
+    const navigate = route.query.zoom ? router.push : router.replace
+    navigate({ query })
   }
 })
+
+// A saved search, or the back button, sets a query the page did not write.
+watch(
+  () => route.query,
+  () => {
+    if (route.path === pagePath) applyRouteQuery()
+  }
+)
 
 // Lifecycle
 // --------------------------------------------------------------------------
 onMounted(() => {
-  const zoom = parseInt(route.query.zoom)
-  zoomLevel.value = Math.min(Math.max(isNaN(zoom) ? 1 : zoom, 0), 3)
+  applyRouteQuery()
   if (openProductions.value.length) {
     scheduleItems.value = convertScheduleItems(openProductions.value)
     startDate.value = getFirstStartDate(scheduleItems.value)
@@ -210,6 +493,7 @@ onMounted(() => {
     selectedEndDate.value = endDate.value.toDate()
   }
   scrollScheduleToToday()
+  loadMilestones()
 })
 
 // Head
@@ -220,44 +504,116 @@ useHead({
 </script>
 
 <style lang="scss" scoped>
-.dark {
-  .project-dates {
-    color: $white-grey;
-    border-bottom: 1px solid $grey;
-  }
+.dark .schedule-toolbar {
+  color: var(--text);
 }
 
-.project-dates {
-  border-bottom: 1px solid #eee;
-  padding-bottom: 1em;
-
+.schedule-toolbar {
   .field {
     padding-bottom: 0;
     margin-bottom: 0;
   }
+
+  // Every control sits on the row bottom at the select height, as in the
+  // production schedule toolbar
+  :deep(.label) {
+    margin-bottom: 5px;
+    padding-top: 0;
+  }
+
+  :deep(.combo) {
+    align-items: center;
+    display: inline-flex;
+    height: 42px;
+    margin-top: 0;
+  }
+
+  :deep(.button) {
+    height: 42px;
+  }
+
+  .zoom-level :deep(.control),
+  .zoom-level :deep(.select) {
+    height: 42px;
+  }
 }
 
-.fixed-page {
-  padding: 1em;
-  padding-top: 90px;
-  padding-left: 2em;
-}
-
-.main-column {
+.period-stepper {
   display: flex;
-  border: 0;
-  overflow: hidden;
-  flex-direction: column;
+
+  .button,
+  :deep(select) {
+    position: relative;
+
+    // the borders overlap: the focused one goes over its neighbors, the
+    // hovered one over the focused one
+    &:focus {
+      z-index: 1;
+    }
+
+    &:hover {
+      z-index: 2;
+    }
+  }
+
+  .previous-period {
+    border-bottom-right-radius: 0;
+    border-top-right-radius: 0;
+  }
+
+  .period-unit {
+    margin: 0 -1px;
+
+    :deep(select) {
+      border-radius: 0;
+      height: 42px;
+    }
+  }
+
+  .next-period {
+    border-bottom-left-radius: 0;
+    border-top-left-radius: 0;
+  }
 }
 
-// measured on the live row: the ComboboxNumber select renders 3em (42px)
-// while Bulma fixes its .select/.control wrappers at 2.5em (35px), so the
-// flex child ends up shorter than the date blocks and the row centering
-// shifts it 2.5px. Pin all three to the date-field input height instead
-// of the old margin-top hack.
-.zoom-level :deep(.select-input),
-.zoom-level :deep(.select),
-.zoom-level :deep(.control) {
-  height: 40px;
+// #app .dp--input sets the height globally; the id outranks the scope
+#app .schedule-toolbar :deep(.dp--input) {
+  height: 42px;
+}
+
+// the picker's dark input (#26292f) vanishes on the #25282e panel
+.dark .schedule-toolbar :deep(.dp--input) {
+  background: var(--background);
+}
+
+.toolbar-row {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  row-gap: 0.5em;
+
+  & + & {
+    margin-top: 0.75em;
+  }
+
+  > :last-child {
+    margin-right: 0;
+  }
+}
+
+// The schedule paints its corner and its month names with the page
+// background and leaves the rest of its headers transparent: on the panel
+// tone they came out as patches.
+.main-schedule .schedule-wrapper {
+  background: var(--background);
+  border-radius: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+// its names sit 5px from its left edge, made for a page margin beside them
+.main-schedule .schedule-wrapper :deep(.schedule) {
+  padding-left: 10px;
 }
 </style>

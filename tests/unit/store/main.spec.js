@@ -1,8 +1,6 @@
 // @vitest-environment node
 
-import { describe, expect, it, vi } from 'vitest'
-
-vi.mock('@/store', () => ({ default: {} }))
+import { describe, expect, it } from 'vitest'
 
 import mainStore from '@/store/modules/main'
 
@@ -22,6 +20,20 @@ describe('main store', () => {
       expect(mainStore.getters.movieBitrateDefaults({ mainConfig: {} })).toEqual(
         { hd_bitrate_compression: 28, ld_bitrate_compression: 6 }
       )
+    })
+  })
+
+  describe('isExpertMode', () => {
+    const isExpertMode = mainConfig =>
+      mainStore.getters.isExpertMode({ mainConfig })
+
+    it('follows the expert mode of the server config', () => {
+      expect(isExpertMode({ expert_mode_enabled: true })).toBe(true)
+      expect(isExpertMode({ expert_mode_enabled: false })).toBe(false)
+    })
+
+    it('stays off before the config loads', () => {
+      expect(isExpertMode({})).toBe(false)
     })
   })
 })

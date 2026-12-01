@@ -1,8 +1,10 @@
 import { flushPromises } from '@vue/test-utils'
+import { nextTick, ref } from 'vue'
 
 vi.mock('@/store', () => ({ default: {} }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
+import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import CreateTasksModal from '@/components/modals/CreateTasksModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import HardDeleteModal from '@/components/modals/HardDeleteModal.vue'
@@ -10,6 +12,8 @@ import ImportModal from '@/components/modals/ImportModal.vue'
 import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import Edits from '@/components/pages/Edits.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
+import csv from '@/lib/csv'
+import en from '@/locales/en'
 import fr from '@/locales/fr.json'
 
 import {
@@ -18,6 +22,7 @@ import {
   production,
   reimportExport
 } from '../../fixtures/entity-page'
+import { buildSearchQueryListStub } from '../../fixtures/search-query-list'
 
 // Two edits with their tasks in the store: the page decides on mount
 // whether their scope (episode) is the displayed one.
@@ -144,6 +149,58 @@ describe('Edits page, CSV import', () => {
     expect(dispatched('loadEdits')).toHaveLength(1)
   })
 
+  // A film has no episode: its preview shows the Episode column as ignored.
+  test.each([
+    [false, [['Name', 'Description'], ['E01', 'intro']]],
+    [true, [['Name', 'Episode', 'Description'], ['E01', 'E02', 'intro']]]
+  ])(
+    'sends the Episode column only in a TV show (TV show: %s)',
+    async (isTVShow, uploaded) => {
+      const turnEntriesToCsvString = vi.spyOn(csv, 'turnEntriesToCsvString')
+      const { wrapper } = await mountPage({
+        actions: { uploadEditFile: () => Promise.resolve() },
+        getters: { isTVShow }
+      })
+
+      await wrapper
+        .findComponent(ImportRenderModal)
+        .vm.$emit(
+          'confirm',
+          [
+            ['Name', 'Episode', 'Description'],
+            ['E01', 'E02', 'intro']
+          ],
+          false
+        )
+      await flushPromises()
+
+      expect(turnEntriesToCsvString).toHaveBeenCalledWith(uploaded)
+    }
+  )
+
+  test('offers the assignations of each task type', async () => {
+    const { wrapper } = await mountPage({
+      getters: { productionEditTaskTypes: [{ name: 'Edit' }] }
+    })
+
+    expect(wrapper.findComponent(ImportRenderModal).props('columns')).toEqual([
+      'Name',
+      'Description',
+      'Edit',
+      'Edit comment',
+      'Edit assignations'
+    ])
+  })
+
+  // Zou refuses a line without name: the preview points at it first.
+  test('requires a name on every line', async () => {
+    const { wrapper } = await mountPage({ getters: { isTVShow: true } })
+
+    expect(
+      wrapper.findComponent(ImportRenderModal).props('requiredValues')
+    ).toEqual(['Name'])
+  })
+
   test('offers the description as an optional column', async () => {
     const { wrapper } = await mountPage()
 
@@ -173,6 +230,128 @@ describe('Edits page, CSV import', () => {
     expect(exported).toEqual([edits.fields.name, edits.fields.description])
     expect(imported).toEqual(['Name', 'Description'])
   })
+
+  test('tells the preview which edits exist, by episode', async () => {
+    const { wrapper } = await mountPage({
+      getters: {
+        isTVShow: true,
+        currentEpisode: { id: 'ep-a', name: 'E01' },
+        editMap: new Map([
+          [
+            'edit-1',
+            {
+              id: 'edit-1',
+              name: 'Opening',
+              episode_id: 'ep-a',
+              project_id: production.id,
+              validations: new Map()
+            }
+          ],
+          [
+            'edit-2',
+            {
+              id: 'edit-2',
+              name: 'Teaser',
+              episode_id: null,
+              project_id: production.id,
+              validations: new Map()
+            }
+          ]
+        ]),
+        episodeMap: new Map([['ep-a', { id: 'ep-a', name: 'E01' }]])
+      }
+    })
+
+    const modal = wrapper.findComponent(ImportRenderModal)
+    expect(modal.props('dataMatchers')).toEqual(['Episode', 'Name'])
+    expect(modal.props('database')).toEqual({ E01Opening: true, Teaser: true })
+  })
+})
+
+describe('Edits page, CSV export', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  const exportFile = async ({ getters = {}, ...options } = {}) => {
+    const buildCsvFile = vi.spyOn(csv, 'buildCsvFile').mockReturnValue('')
+    const { wrapper, dispatched } = await mountPage({
+      getters: { isCurrentUserProductionManager: true, ...getters },
+      actions: { getEditsCsvLines: () => [['line']] },
+      locale: 'en',
+      messages: en,
+      ...options
+    })
+    await wrapper
+      .findAllComponents(ButtonSimple)
+      .find(button => button.props('icon') === 'export')
+      .vm.$emit('click')
+    await flushPromises()
+    const [name, [headers, ...lines]] = buildCsvFile.mock.calls[0]
+    return { name, headers, lines, dispatched }
+  }
+
+  test('writes the columns of the list', async () => {
+    const { headers, lines } = await exportFile({
+      getters: {
+        isTVShow: true,
+        currentEpisode: { id: 'ep-a', name: 'E01' },
+        currentProduction: {
+          ...production,
+          descriptors: [
+            {
+              name: 'Contractor',
+              field_name: 'contractor',
+              entity_type: 'Edit',
+              data_type: 'string'
+            },
+            {
+              name: 'Budget',
+              field_name: 'budget',
+              entity_type: 'Shot',
+              data_type: 'string'
+            }
+          ]
+        },
+        isEditTime: true,
+        isEditEstimation: true,
+        editValidationColumns: ['tt-1', 'tt-2'],
+        taskTypeMap: new Map([
+          ['tt-1', { name: 'Edit' }],
+          ['tt-2', { name: 'Compositing' }]
+        ])
+      }
+    })
+
+    expect(headers).toEqual([
+      'Episode',
+      en.edits.fields.name,
+      en.edits.fields.description,
+      'Contractor',
+      en.edits.fields.time_spent,
+      en.main.estimation_short,
+      'Edit',
+      'Edit assignations',
+      'Compositing',
+      'Compositing assignations'
+    ])
+    expect(lines).toEqual([['line']])
+  })
+
+  test('names the file after the production and the episode', async () => {
+    const { name } = await exportFile({
+      getters: { isTVShow: true, currentEpisode: { id: 'ep-a', name: 'E01' } }
+    })
+
+    expect(name).toMatch(/_kitsu_production_e01_edits$/)
+  })
+
+  // The All pseudo-episode has no name of its own.
+  test('names the file after all the edits in All mode', async () => {
+    const { name } = await exportFile({
+      getters: { isTVShow: true, currentEpisode: { id: 'all' } }
+    })
+
+    expect(name).toMatch(/_kitsu_production_all_edits_edits$/)
+  })
 })
 
 // The modals cannot reset the error of a failed confirm, and a close keeps
@@ -183,7 +362,7 @@ describe('Edits page, past confirmation errors', () => {
   const edit = { id: 'edit-1', name: 'E01' }
   const taskType = { id: 'task-type-1', name: 'Compositing' }
 
-  // The three delete modals of the page differ by their error text.
+  // The two delete modals of the page differ by their error text.
   const deleteModal = errorText => wrapper =>
     wrapper
       .findAllComponents(DeleteModal)
@@ -201,7 +380,7 @@ describe('Edits page, past confirmation errors', () => {
       modal: 'the restore modal',
       action: 'restoreEdit',
       event: ['restore-clicked', edit],
-      find: deleteModal('edits.restore_error'),
+      find: wrapper => wrapper.findComponent(ConfirmModal),
       confirm: []
     },
     {
@@ -398,5 +577,89 @@ describe('Edits page, thumbnails import', () => {
 
     expect(modalStub.methods.markLoading).toHaveBeenCalledWith('edit-1')
     expect(modalStub.methods.markUploaded).toHaveBeenCalledWith('edit-1')
+  })
+})
+
+describe('Edits page, saved searches', () => {
+  afterEach(() => vi.useRealTimers())
+
+  const searchField = wrapper => wrapper.findComponent({ name: 'SearchField' })
+
+  test('opens the search filter modal on Save', async () => {
+    const SearchQueryList = buildSearchQueryListStub()
+    const { wrapper } = await mountPage({ stubs: { SearchQueryList } })
+
+    searchField(wrapper).vm.$emit('save', 'opening')
+
+    expect(SearchQueryList.methods.addSearch).toHaveBeenCalledWith('opening')
+  })
+
+  // The list that opens the modal shows once the edits are loaded.
+  test('offers the Save button once the edits are loaded', async () => {
+    const loading = await mountPage({ getters: { isEditsLoading: true } })
+    const loaded = await mountPage()
+
+    expect(searchField(loading.wrapper).props('canSave')).toBe(false)
+    expect(searchField(loaded.wrapper).props('canSave')).toBe(true)
+  })
+
+  test('waits for the first load to offer the Save button', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    let endLoad
+    const { wrapper } = await mountPage({
+      getters: { editMap: new Map() },
+      actions: {
+        loadEdits: () =>
+          new Promise(resolve => {
+            endLoad = resolve
+          })
+      }
+    })
+    await vi.advanceTimersByTimeAsync(300)
+    expect(searchField(wrapper).props('canSave')).toBe(false)
+
+    endLoad()
+    await vi.advanceTimersByTimeAsync(300)
+
+    expect(searchField(wrapper).props('canSave')).toBe(true)
+  })
+
+  test('takes the Save button back during a reload', async () => {
+    const isLoading = ref(false)
+    const { wrapper } = await mountEntityPage(Edits, {
+      listName: 'EditList',
+      getters: {
+        editMap,
+        editValidationColumns: ['task-type-1'],
+        get isEditsLoading() {
+          return isLoading.value
+        }
+      }
+    })
+    await flushPromises()
+    expect(searchField(wrapper).props('canSave')).toBe(true)
+
+    isLoading.value = true
+    await nextTick()
+
+    expect(searchField(wrapper).props('canSave')).toBe(false)
+  })
+})
+
+describe('Edits page, column delete', () => {
+  test('names the edits in its confirmation', async () => {
+    const { wrapper } = await mountPage()
+
+    await wrapper
+      .findComponent({ name: 'EditList' })
+      .vm.$emit('delete-metadata', 'descriptor-1')
+
+    const texts = wrapper
+      .findAllComponents(DeleteModal)
+      .filter(modal => modal.props('active'))
+      .map(modal => modal.props('text'))
+    expect(texts).toEqual(['productions.metadata.delete_edit_text'])
+    // The $t mock echoes the key: en.js must hold it.
+    expect(en.productions.metadata.delete_edit_text).toEqual(expect.any(String))
   })
 })

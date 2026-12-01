@@ -53,4 +53,40 @@ describe('TaskTypeName', () => {
     expect(errorHandler).not.toHaveBeenCalled()
     expect(wrapper.find('a').exists()).toBe(false)
   })
+
+  // The color goes through the style of the tag, not a CSS v-bind(): with
+  // v-bind(), Vue scans the page for each tag at every render in the browser,
+  // which froze a task panel of 3000 selected tasks. Vitest cannot show that
+  // scan: it loads the CommonJS build of @vue/runtime-dom, where v-bind()
+  // does nothing.
+  describe('color', () => {
+    test('colors the tag through its style', () => {
+      const { wrapper } = mountTag({
+        taskType: {
+          id: 'task-type-1',
+          name: 'Animation',
+          for_entity: 'Shot',
+          color: '#22d160'
+        }
+      })
+
+      const tag = wrapper.find('.tag').element
+      expect(tag.style.getPropertyValue('--task-type-color')).toBe('#22d160')
+    })
+
+    test('shows a black task type in gray', () => {
+      const { wrapper } = mountTag({
+        isLink: false,
+        taskType: {
+          id: 'task-type-1',
+          name: 'Layout',
+          for_entity: 'Shot',
+          color: '#000000'
+        }
+      })
+
+      const tag = wrapper.find('.tag').element
+      expect(tag.style.getPropertyValue('--task-type-color')).toBe('#666')
+    })
+  })
 })

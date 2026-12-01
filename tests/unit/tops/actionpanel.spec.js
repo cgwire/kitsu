@@ -2,9 +2,8 @@ import { flushPromises, shallowMount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createStore } from 'vuex'
 
-// Importing the panel transitively pulls in the root store
-// (assets module → lib/models → timezone → @/store); stub it so no Vuex
-// store is built.
+// Importing the panel transitively pulls in the root store: stub it so no
+// Vuex store is built.
 vi.mock('@/store', () => ({ default: {} }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
 
@@ -27,8 +26,12 @@ vi.mock('@/components/modals/ViewPlaylistModal.vue', async () => {
   }
 })
 
+import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import ActionPanel from '@/components/tops/ActionPanel.vue'
+import ComboboxStatus from '@/components/widgets/ComboboxStatus.vue'
 import ConceptFolderTile from '@/components/widgets/ConceptFolderTile.vue'
+import PeopleField from '@/components/widgets/PeopleField.vue'
+import errors from '@/lib/errors'
 import assetsStore from '@/store/modules/assets'
 
 const assets = [
@@ -68,7 +71,17 @@ const mountPanel = async (
     validations = 0,
     // Lines selected in the list of the page: assets, shots or edits.
     lines = [],
-    customActions = []
+    customActions = [],
+    statuses = [],
+    // The productions of the tasks, with the statuses each one uses.
+    productions = [],
+    errorHandler = null,
+    isAdmin = false,
+    isArtist = false,
+    projectRoles = {},
+    departments = [],
+    taskTypes = [],
+    stubs = {}
   } = {}
 ) => {
   const router = createRouter({
@@ -90,6 +103,16 @@ const mountPanel = async (
         component: { template: '<div />' }
       },
       {
+        path: '/productions/:production_id/episodes',
+        name: 'episodes',
+        component: { template: '<div />' }
+      },
+      {
+        path: '/productions/:production_id/episodes/:episode_id/sequences',
+        name: 'episode-sequences',
+        component: { template: '<div />' }
+      },
+      {
         path: '/productions/:production_id/sequences',
         name: 'sequences',
         component: { template: '<div />' }
@@ -108,6 +131,11 @@ const mountPanel = async (
         path: '/productions/:production_id/edits/:edit_id',
         name: 'edit',
         component: { template: '<div />' }
+      },
+      {
+        path: '/my-tasks',
+        name: 'todos',
+        component: { template: '<div />' }
       }
     ]
   })
@@ -122,37 +150,54 @@ const mountPanel = async (
       nbSelectedValidations: validations,
       selectedConcepts: toSelection(concepts),
       selectedLines: toSelection(lines),
-      selectedTasks: toSelection(tasks)
+      selectedTasks: toSelection(tasks),
+      selectedValidations: new Map(
+        Array.from({ length: validations }, (_, index) => [
+          `cell-${index + 1}`,
+          {}
+        ])
+      )
     },
     getters: {
       assetsByType: () => [assets],
       currentProduction: () => ({ id: 'production-1' }),
       conceptFolders: () => folders,
-      currentUserRoleForProduction: () => () => role,
+      currentUserRoleForProduction: () => productionId =>
+        projectRoles[productionId] ?? role,
       getCustomActionsByType: () => () => customActions,
-      isCurrentUserAdmin: () => false,
-      isCurrentUserArtist: () => false,
+      // No production of these tests lists its task types: the store then
+      // gives them all.
+      getProductionTaskTypes: () => () => taskTypes,
+      isCurrentUserAdmin: () => isAdmin,
+      isCurrentUserArtist: () => isArtist,
       isCurrentUserClient: () => false,
       isShowAssignations: () => true,
       nbSelectedTasks: state => state.nbSelectedTasks,
       nbSelectedValidations: state => state.nbSelectedValidations,
-      productionMap: () => new Map(),
+      productionMap: () => toSelection(productions),
       selectedAssets: state => state.selectedLines,
       selectedConcepts: state => state.selectedConcepts,
       selectedEdits: state => state.selectedLines,
       selectedShots: state => state.selectedLines,
       selectedTasks: state => state.selectedTasks,
-      taskMap: () => new Map(),
-      taskStatusForCurrentUser: () => [],
-      taskTypeMap: () => new Map(),
-      user: () => ({ id: 'user-1', departments: [] })
+      selectedValidations: state => state.selectedValidations,
+      taskMap: () => toSelection(tasks),
+      taskStatusForCurrentUser: () => statuses,
+      taskStatusMap: () => new Map(statuses.map(status => [status.id, status])),
+      taskTypeMap: () => toSelection(taskTypes),
+      user: () => ({ id: 'user-1', departments })
     }
   })
   store.dispatch = vi.fn(() => Promise.resolve())
 
   const wrapper = shallowMount(ActionPanel, {
     props: { productionId: 'production-1' },
-    global: { plugins: [router, store] }
+    global: {
+      plugins: [router, store],
+      // The suggestion component wraps the comment field of the status bar.
+      stubs: { AtTextarea: false, ...stubs },
+      ...(errorHandler ? { config: { errorHandler } } : {})
+    }
   })
   await flushPromises()
   mountedPanels.push(wrapper)
@@ -504,6 +549,633 @@ describe('ActionPanel, opened on a task selection', () => {
   )
 })
 
+describe('ActionPanel, status change', () => {
+  const tasks = ['task-1', 'task-2', 'task-3'].map(id => ({
+    id,
+    project_id: 'production-1',
+    task_type_id: 'task-type-1',
+    task_status_id: 'status-wip'
+  }))
+  const statuses = [
+    { id: 'status-retake', name: 'Retake', short_name: 'retake' },
+    { id: 'status-wip', name: 'Work In Progress', short_name: 'wip' }
+  ]
+
+  const mountOnShots = (selection = tasks, options = {}) =>
+    mountPanel([], {
+      path: '/productions/production-1/shots',
+      statuses,
+      tasks: selection,
+      ...options
+    })
+
+  const chooseStatus = async (wrapper, statusId) => {
+    wrapper
+      .findComponent(ComboboxStatus)
+      .vm.$emit('update:model-value', statusId)
+    await flushPromises()
+  }
+
+  const confirmButton = wrapper => wrapper.find('.action-bar .confirm-button')
+  const barError = wrapper => wrapper.find('.action-bar p.is-danger')
+  const commentField = wrapper => wrapper.find('.action-bar textarea')
+  const modal = wrapper => wrapper.findComponent(ConfirmModal)
+  const statusCombo = wrapper => wrapper.findComponent(ComboboxStatus)
+  const isButtonDisabled = wrapper =>
+    confirmButton(wrapper).attributes('aria-disabled') === 'true' &&
+    confirmButton(wrapper).classes().includes('is-disabled')
+  const pressCtrlEnter = wrapper =>
+    commentField(wrapper).trigger('keyup.ctrl.enter')
+  // `trigger` cannot set the click count: `detail` is read-only on its event.
+  const clickButtonAtCount = async (wrapper, clickCount) => {
+    confirmButton(wrapper).element.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, detail: clickCount })
+    )
+    await flushPromises()
+  }
+
+  const statusChanges = store =>
+    store.dispatch.mock.calls
+      .filter(([action]) => action === 'changeSelectedTaskStatus')
+      .map(([, payload]) => payload)
+
+  const refusal = () => {
+    const err = new Error('Refused')
+    errors.markRequestFailure(err)
+    return err
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  describe('with one task', () => {
+    const mountOnOneTask = options => mountOnShots([tasks[0]], options)
+
+    test('tells when the change fails', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const { store, wrapper } = await mountOnOneTask()
+      const failure = refusal()
+      store.dispatch.mockRejectedValueOnce(failure)
+      await chooseStatus(wrapper, 'status-retake')
+      await commentField(wrapper).setValue('Check the timing')
+
+      await confirmButton(wrapper).trigger('click')
+      await flushPromises()
+
+      expect(barError(wrapper).text()).toBe('tasks.change_task_status_error')
+      expect(confirmButton(wrapper).classes()).not.toContain('is-loading')
+      expect(commentField(wrapper).element.value).toBe('Check the timing')
+      expect(consoleError).toHaveBeenCalledWith(failure)
+    })
+
+    test('clears the failure on the next try', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { store, wrapper } = await mountOnOneTask()
+      store.dispatch.mockRejectedValueOnce(refusal())
+      await chooseStatus(wrapper, 'status-retake')
+      await confirmButton(wrapper).trigger('click')
+      await flushPromises()
+      expect(barError(wrapper).exists()).toBe(true)
+
+      await confirmButton(wrapper).trigger('click')
+
+      expect(barError(wrapper).exists()).toBe(false)
+    })
+
+    test('forgets the failure once the selection changes', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { store, wrapper } = await mountOnOneTask()
+      store.dispatch.mockRejectedValueOnce(refusal())
+      await chooseStatus(wrapper, 'status-retake')
+      await confirmButton(wrapper).trigger('click')
+      await flushPromises()
+      expect(barError(wrapper).exists()).toBe(true)
+
+      store.state.selectedTasks.set('task-2', tasks[1])
+      await flushPromises()
+
+      expect(barError(wrapper).exists()).toBe(false)
+    })
+
+    // A failed request is already reported: anything else is a bug that must
+    // reach Sentry.
+    test('leaves a bug unhandled', async () => {
+      const errorHandler = vi.fn()
+      const { store, wrapper } = await mountOnOneTask({ errorHandler })
+      const bug = new TypeError('Not a request failure')
+      store.dispatch.mockRejectedValueOnce(bug)
+      await chooseStatus(wrapper, 'status-retake')
+
+      await confirmButton(wrapper).trigger('click')
+      await flushPromises()
+
+      expect(errorHandler.mock.calls[0][0]).toBe(bug)
+      expect(barError(wrapper).exists()).toBe(true)
+      expect(confirmButton(wrapper).classes()).not.toContain('is-loading')
+    })
+
+    test('changes the task without asking', async () => {
+      const { store, wrapper } = await mountOnOneTask()
+      await chooseStatus(wrapper, 'status-retake')
+
+      await confirmButton(wrapper).trigger('click')
+      await flushPromises()
+
+      expect(modal(wrapper).props('active')).toBe(false)
+      expect(statusChanges(store)).toEqual([
+        { taskStatusId: 'status-retake', comment: '' }
+      ])
+    })
+
+    // The list of statuses lies over the button: the second click of a double
+    // click on a status lands on it.
+    test('ignores the second click of a double click', async () => {
+      const { store, wrapper } = await mountOnOneTask()
+      await chooseStatus(wrapper, 'status-retake')
+
+      await clickButtonAtCount(wrapper, 2)
+
+      expect(statusChanges(store)).toEqual([])
+      expect(statusCombo(wrapper).props('modelValue')).toBe('status-retake')
+    })
+
+    test('answers the click after a double click', async () => {
+      const { store, wrapper } = await mountOnOneTask()
+      await chooseStatus(wrapper, 'status-retake')
+      await clickButtonAtCount(wrapper, 2)
+
+      await clickButtonAtCount(wrapper, 1)
+
+      expect(statusChanges(store)).toEqual([
+        { taskStatusId: 'status-retake', comment: '' }
+      ])
+    })
+
+    test('sends the change once on a key pressed twice', async () => {
+      const { store, wrapper } = await mountOnOneTask()
+      await chooseStatus(wrapper, 'status-retake')
+      await commentField(wrapper).setValue('Check the timing')
+      let finish = null
+      store.dispatch.mockReturnValueOnce(
+        new Promise(resolve => {
+          finish = resolve
+        })
+      )
+
+      await pressCtrlEnter(wrapper)
+      await pressCtrlEnter(wrapper)
+      finish()
+      await flushPromises()
+
+      expect(statusChanges(store)).toHaveLength(1)
+    })
+  })
+
+  describe('with several tasks', () => {
+    test('asks before changing them', async () => {
+      const { store, wrapper } = await mountOnShots()
+      await chooseStatus(wrapper, 'status-retake')
+
+      await confirmButton(wrapper).trigger('click')
+
+      expect(modal(wrapper).props('active')).toBe(true)
+      expect(statusChanges(store)).toEqual([])
+    })
+
+    test('does not ask on the second click of a double click', async () => {
+      const { store, wrapper } = await mountOnShots()
+      await chooseStatus(wrapper, 'status-retake')
+
+      await clickButtonAtCount(wrapper, 2)
+
+      expect(modal(wrapper).props('active')).toBe(false)
+      expect(statusChanges(store)).toEqual([])
+
+      await clickButtonAtCount(wrapper, 1)
+
+      expect(modal(wrapper).props('active')).toBe(true)
+    })
+
+    test.each(['ctrl', 'meta'])('asks on %s+Enter', async modifier => {
+      const { store, wrapper } = await mountOnShots()
+      await chooseStatus(wrapper, 'status-retake')
+
+      await commentField(wrapper).trigger(`keyup.${modifier}.enter`)
+
+      expect(modal(wrapper).props('active')).toBe(true)
+      expect(statusChanges(store)).toEqual([])
+    })
+
+    test('changes them once confirmed', async () => {
+      const { store, wrapper } = await mountOnShots()
+      await chooseStatus(wrapper, 'status-retake')
+      await commentField(wrapper).setValue('Check the timing')
+      await confirmButton(wrapper).trigger('click')
+
+      modal(wrapper).vm.$emit('confirm')
+      await flushPromises()
+
+      expect(statusChanges(store)).toEqual([
+        { taskStatusId: 'status-retake', comment: 'Check the timing' }
+      ])
+      expect(modal(wrapper).props('active')).toBe(false)
+      expect(commentField(wrapper).element.value).toBe('')
+    })
+
+    test('shows the change running in the modal', async () => {
+      const { store, wrapper } = await mountOnShots()
+      await chooseStatus(wrapper, 'status-retake')
+      let finish = null
+      store.dispatch.mockReturnValueOnce(
+        new Promise(resolve => {
+          finish = resolve
+        })
+      )
+      await confirmButton(wrapper).trigger('click')
+
+      modal(wrapper).vm.$emit('confirm')
+      await flushPromises()
+      expect(modal(wrapper).props('isLoading')).toBe(true)
+
+      finish()
+      await flushPromises()
+      expect(modal(wrapper).props('isLoading')).toBe(false)
+    })
+
+    test('stays open on a cancel while the change runs', async () => {
+      const { store, wrapper } = await mountOnShots()
+      await chooseStatus(wrapper, 'status-retake')
+      let finish = null
+      store.dispatch.mockReturnValueOnce(
+        new Promise(resolve => {
+          finish = resolve
+        })
+      )
+      await confirmButton(wrapper).trigger('click')
+      modal(wrapper).vm.$emit('confirm')
+      await flushPromises()
+
+      modal(wrapper).vm.$emit('cancel')
+      await flushPromises()
+
+      expect(modal(wrapper).props('active')).toBe(true)
+
+      finish()
+      await flushPromises()
+
+      expect(modal(wrapper).props('active')).toBe(false)
+    })
+
+    test('changes nothing on a cancel, and keeps what was typed', async () => {
+      const { store, wrapper } = await mountOnShots()
+      await chooseStatus(wrapper, 'status-retake')
+      await commentField(wrapper).setValue('Check the timing')
+      await confirmButton(wrapper).trigger('click')
+
+      modal(wrapper).vm.$emit('cancel')
+      await flushPromises()
+
+      expect(modal(wrapper).props('active')).toBe(false)
+      expect(statusChanges(store)).toEqual([])
+      expect(commentField(wrapper).element.value).toBe('Check the timing')
+      expect(statusCombo(wrapper).props('modelValue')).toBe('status-retake')
+    })
+
+    test('keeps the modal open on a failure', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { store, wrapper } = await mountOnShots()
+      store.dispatch.mockRejectedValueOnce(refusal())
+      await chooseStatus(wrapper, 'status-retake')
+      await commentField(wrapper).setValue('Check the timing')
+      await confirmButton(wrapper).trigger('click')
+
+      modal(wrapper).vm.$emit('confirm')
+      await flushPromises()
+
+      expect(modal(wrapper).props('active')).toBe(true)
+      expect(modal(wrapper).props('isError')).toBe(true)
+      expect(modal(wrapper).props('isLoading')).toBe(false)
+      expect(commentField(wrapper).element.value).toBe('Check the timing')
+    })
+
+    test('reopens without the past failure', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { store, wrapper } = await mountOnShots()
+      store.dispatch.mockRejectedValueOnce(refusal())
+      await chooseStatus(wrapper, 'status-retake')
+      await confirmButton(wrapper).trigger('click')
+      modal(wrapper).vm.$emit('confirm')
+      await flushPromises()
+      modal(wrapper).vm.$emit('cancel')
+      await flushPromises()
+      expect(barError(wrapper).exists()).toBe(true)
+
+      await confirmButton(wrapper).trigger('click')
+
+      expect(modal(wrapper).props('active')).toBe(true)
+      expect(modal(wrapper).props('isError')).toBe(false)
+    })
+
+    // The same status often goes to one batch of tasks after another.
+    test('keeps the status sent for the next tasks', async () => {
+      const { store, wrapper } = await mountOnShots()
+      await chooseStatus(wrapper, 'status-retake')
+      await commentField(wrapper).setValue('Check the timing')
+      await confirmButton(wrapper).trigger('click')
+      modal(wrapper).vm.$emit('confirm')
+      await flushPromises()
+
+      expect(statusCombo(wrapper).props('modelValue')).toBe('status-retake')
+      expect(commentField(wrapper).element.value).toBe('')
+
+      store.state.selectedTasks.delete('task-3')
+      store.state.nbSelectedTasks = 2
+      await flushPromises()
+      await confirmButton(wrapper).trigger('click')
+      modal(wrapper).vm.$emit('confirm')
+      await flushPromises()
+
+      expect(statusChanges(store)).toEqual([
+        { taskStatusId: 'status-retake', comment: 'Check the timing' },
+        { taskStatusId: 'status-retake', comment: '' }
+      ])
+    })
+
+    test('keeps the chosen status after a failure', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { store, wrapper } = await mountOnShots()
+      store.dispatch.mockRejectedValueOnce(refusal())
+      await chooseStatus(wrapper, 'status-retake')
+      await confirmButton(wrapper).trigger('click')
+
+      modal(wrapper).vm.$emit('confirm')
+      await flushPromises()
+
+      expect(statusCombo(wrapper).props('modelValue')).toBe('status-retake')
+    })
+
+    test('keeps the chosen status while the selection changes', async () => {
+      const { store, wrapper } = await mountOnShots()
+      await chooseStatus(wrapper, 'status-retake')
+
+      store.state.selectedTasks.delete('task-3')
+      await flushPromises()
+
+      expect(statusCombo(wrapper).props('modelValue')).toBe('status-retake')
+    })
+  })
+
+  describe('with no status chosen', () => {
+    test('invites to select a status, out of the list of statuses', async () => {
+      const { wrapper } = await mountOnShots()
+
+      const combo = statusCombo(wrapper)
+      expect(combo.props('modelValue')).toBe('')
+      expect(combo.props('placeholder')).toBe('tasks.select_status')
+      expect(combo.props('taskStatusList')).toEqual(statuses)
+    })
+
+    // Disabled in the look and for assistive technologies only: a native
+    // disabled would drop the focus the modal gives back to the button.
+    test('sends nothing without a comment', async () => {
+      const { store, wrapper } = await mountOnShots()
+
+      expect(isButtonDisabled(wrapper)).toBe(true)
+      expect(confirmButton(wrapper).attributes('disabled')).toBeUndefined()
+      await confirmButton(wrapper).trigger('click')
+      await pressCtrlEnter(wrapper)
+      await flushPromises()
+
+      expect(modal(wrapper).props('active')).toBe(false)
+      expect(statusChanges(store)).toEqual([])
+    })
+
+    test('takes a blank comment for no comment', async () => {
+      const { wrapper } = await mountOnShots()
+
+      await commentField(wrapper).setValue('  \n ')
+
+      expect(isButtonDisabled(wrapper)).toBe(true)
+      expect(confirmButton(wrapper).text()).toBe('tasks.change_task_status')
+    })
+
+    test('posts a comment alone once confirmed', async () => {
+      const { store, wrapper } = await mountOnShots()
+      await commentField(wrapper).setValue('Check the timing')
+      expect(confirmButton(wrapper).text()).toBe('tasks.post_comment_on_tasks')
+
+      await confirmButton(wrapper).trigger('click')
+      expect(modal(wrapper).props('active')).toBe(true)
+      expect(modal(wrapper).props('text')).toBe('tasks.confirm_post_comment')
+      expect(statusChanges(store)).toEqual([])
+
+      modal(wrapper).vm.$emit('confirm')
+      await flushPromises()
+
+      expect(statusChanges(store)).toEqual([
+        { taskStatusId: '', comment: 'Check the timing' }
+      ])
+    })
+
+    test('posts a comment on one task without asking', async () => {
+      const { store, wrapper } = await mountOnShots([tasks[0]])
+      await commentField(wrapper).setValue('Check the timing')
+
+      await confirmButton(wrapper).trigger('click')
+      await flushPromises()
+
+      expect(modal(wrapper).props('active')).toBe(false)
+      expect(statusChanges(store)).toEqual([
+        { taskStatusId: '', comment: 'Check the timing' }
+      ])
+    })
+
+    test('changes nothing with a list of statuses left empty', async () => {
+      const { store, wrapper } = await mountOnShots(tasks, { statuses: [] })
+
+      await pressCtrlEnter(wrapper)
+      await flushPromises()
+
+      expect(statusChanges(store)).toEqual([])
+    })
+  })
+
+  // Zou refuses an artist a status they cannot use, even the one the task
+  // already holds. An artist there is the role user on the production of each
+  // task, whatever `isCurrentUserArtist` says: it holds vendors, and reads the
+  // global role out of a production page.
+  describe('as an artist', () => {
+    const artistStatuses = [
+      {
+        id: 'status-retake',
+        name: 'Retake',
+        short_name: 'retake',
+        is_artist_allowed: false
+      },
+      {
+        id: 'status-wip',
+        name: 'Work In Progress',
+        short_name: 'wip',
+        is_artist_allowed: true
+      }
+    ]
+    const taskOn = (id, statusId, projectId = 'production-1') => ({
+      id,
+      project_id: projectId,
+      task_type_id: 'task-type-1',
+      task_status_id: statusId
+    })
+    const mountAsArtist = (selection, options = {}) =>
+      mountOnShots(selection, {
+        isArtist: true,
+        role: 'user',
+        statuses: artistStatuses,
+        ...options
+      })
+
+    test('keeps a status they can use', async () => {
+      const { wrapper } = await mountAsArtist([
+        taskOn('task-1', 'status-wip'),
+        taskOn('task-2', 'status-wip')
+      ])
+
+      await commentField(wrapper).setValue('Check the timing')
+
+      expect(isButtonDisabled(wrapper)).toBe(false)
+    })
+
+    test('asks for a status when a task holds one they cannot use', async () => {
+      const { store, wrapper } = await mountAsArtist([
+        taskOn('task-1', 'status-wip'),
+        taskOn('task-2', 'status-retake')
+      ])
+
+      await commentField(wrapper).setValue('Check the timing')
+
+      expect(isButtonDisabled(wrapper)).toBe(true)
+      expect(confirmButton(wrapper).text()).toBe('tasks.change_task_status')
+      await pressCtrlEnter(wrapper)
+      await flushPromises()
+      expect(modal(wrapper).props('active')).toBe(false)
+      expect(statusChanges(store)).toEqual([])
+
+      await chooseStatus(wrapper, 'status-wip')
+
+      expect(isButtonDisabled(wrapper)).toBe(false)
+    })
+
+    test.each([
+      ['a vendor', { role: 'vendor' }],
+      ['a supervisor of this production', { role: 'supervisor' }],
+      ['an admin listed as an artist on this production', { isAdmin: true }]
+    ])('lets %s post a comment alone', async (_, options) => {
+      const { wrapper } = await mountAsArtist(
+        [taskOn('task-1', 'status-retake')],
+        options
+      )
+
+      await commentField(wrapper).setValue('Check the timing')
+
+      expect(isButtonDisabled(wrapper)).toBe(false)
+    })
+
+    test('stops a manager elsewhere who is an artist here', async () => {
+      const { wrapper } = await mountAsArtist(
+        [taskOn('task-1', 'status-retake')],
+        { isArtist: false }
+      )
+
+      await commentField(wrapper).setValue('Check the timing')
+
+      expect(isButtonDisabled(wrapper)).toBe(true)
+    })
+
+    test.each([
+      ['status-retake', 'status-wip', false],
+      ['status-wip', 'status-retake', true]
+    ])(
+      'reads the role per production, on %s and %s',
+      async (statusHere, statusThere, isStopped) => {
+        const { wrapper } = await mountAsArtist(
+          [
+            taskOn('task-1', statusHere),
+            taskOn('task-2', statusThere, 'production-2')
+          ],
+          { role: 'supervisor', projectRoles: { 'production-2': 'user' } }
+        )
+
+        await commentField(wrapper).setValue('Check the timing')
+
+        expect(isButtonDisabled(wrapper)).toBe(isStopped)
+      }
+    )
+  })
+
+  // My Tasks lists the tasks of several productions: the bar offers the
+  // statuses they all use.
+  describe('on My Tasks', () => {
+    const productions = [
+      { id: 'production-1', task_statuses: ['status-retake', 'status-wip'] },
+      { id: 'production-2', task_statuses: ['status-wip'] }
+    ]
+    const otherTask = { ...tasks[0], id: 'task-4', project_id: 'production-2' }
+
+    const mountOnMyTasks = selection => {
+      localStorage.setItem('todos--selected-bar', 'change-status')
+      return mountPanel([], {
+        path: '/my-tasks',
+        productions,
+        statuses,
+        tasks: selection
+      })
+    }
+
+    const select = async (store, selection) => {
+      store.state.selectedTasks = toSelection(selection)
+      store.state.nbSelectedTasks = selection.length
+      await flushPromises()
+    }
+
+    // A click on a task replaces the selection, whose size stays.
+    test('offers the statuses of a task clicked in place of another', async () => {
+      const { store, wrapper } = await mountOnMyTasks([tasks[0]])
+      expect(statusCombo(wrapper).props('taskStatusList')).toEqual(statuses)
+
+      await select(store, [otherTask])
+
+      expect(statusCombo(wrapper).props('taskStatusList')).toEqual([
+        statuses[1]
+      ])
+    })
+
+    test('drops a chosen status a selected task does not use', async () => {
+      const { store, wrapper } = await mountOnMyTasks([tasks[0]])
+      await chooseStatus(wrapper, 'status-retake')
+
+      await select(store, [tasks[0], otherTask])
+
+      expect(statusCombo(wrapper).props('modelValue')).toBe('')
+      expect(isButtonDisabled(wrapper)).toBe(true)
+    })
+
+    test('keeps a chosen status every selected task uses', async () => {
+      const { store, wrapper } = await mountOnMyTasks([tasks[0]])
+      await chooseStatus(wrapper, 'status-wip')
+
+      await select(store, [otherTask])
+
+      expect(statusCombo(wrapper).props('modelValue')).toBe('status-wip')
+    })
+  })
+})
+
 describe('ActionPanel, opened on empty cells', () => {
   const task = {
     id: 'task-1',
@@ -613,6 +1285,137 @@ describe('ActionPanel, opened on empty cells', () => {
     await flushPromises()
 
     expect(wrapper.find('.custom-action-combobox').exists()).toBe(true)
+  })
+})
+
+describe('ActionPanel, task creation', () => {
+  const createButton = wrapper => wrapper.find('.action-bar .confirm-button')
+
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  // The sequences went through the episode route, whatever the production.
+  test.each([
+    ['/productions/production-1/assets', 'assets'],
+    ['/productions/production-1/shots', 'shots'],
+    ['/productions/production-1/edits', 'edits'],
+    ['/productions/production-1/sequences', 'sequences'],
+    ['/productions/production-1/episodes/episode-1/sequences', 'sequences'],
+    ['/productions/production-1/episodes', 'episodes']
+  ])('creates the tasks of %s as %s', async (path, type) => {
+    const { store, wrapper } = await mountPanel([], { path, validations: 1 })
+
+    await createButton(wrapper).trigger('click')
+
+    expect(store.dispatch).toHaveBeenCalledWith('createSelectedTasks', {
+      type,
+      projectId: 'production-1'
+    })
+  })
+
+  describe('after a failure', () => {
+    const error = new Error('HTTP 500')
+    const failure = wrapper => wrapper.find('.action-bar .task-creation-error')
+    let consoleError
+
+    const mountFailing = async ({ validations = 1 } = {}) => {
+      const mounted = await mountPanel([], {
+        path: '/productions/production-1/sequences',
+        validations
+      })
+      mounted.store.dispatch.mockImplementation(action =>
+        action === 'createSelectedTasks'
+          ? Promise.reject(error)
+          : Promise.resolve()
+      )
+      return mounted
+    }
+
+    beforeEach(() => {
+      consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    })
+
+    afterEach(() => {
+      consoleError.mockRestore()
+    })
+
+    test('shows the failure in the task creation bar', async () => {
+      const { wrapper } = await mountFailing()
+
+      await createButton(wrapper).trigger('click')
+      await flushPromises()
+
+      expect(failure(wrapper).text()).toBe('tasks.create_tasks_sequence_failed')
+      expect(consoleError).toHaveBeenCalledWith(error)
+    })
+
+    test('announces the failure to screen readers', async () => {
+      const { wrapper } = await mountFailing()
+
+      await createButton(wrapper).trigger('click')
+      await flushPromises()
+
+      expect(failure(wrapper).attributes('role')).toBe('alert')
+    })
+
+    test('hides the failure once a new attempt starts', async () => {
+      const { store, wrapper } = await mountFailing()
+      await createButton(wrapper).trigger('click')
+      await flushPromises()
+      expect(failure(wrapper).exists()).toBe(true)
+
+      store.dispatch.mockImplementation(() => new Promise(() => {}))
+      await createButton(wrapper).trigger('click')
+
+      expect(failure(wrapper).exists()).toBe(false)
+    })
+
+    // A click on another cell swaps the selection at the same count.
+    test.each([
+      [
+        'another cell',
+        store => {
+          store.state.selectedValidations = new Map([['cell-2', {}]])
+        }
+      ],
+      [
+        'one more cell',
+        store => {
+          store.state.selectedValidations.set('cell-2', {})
+          store.state.nbSelectedValidations = 2
+        }
+      ]
+    ])('hides the failure once %s is selected', async (name, select) => {
+      const { store, wrapper } = await mountFailing()
+      await createButton(wrapper).trigger('click')
+      await flushPromises()
+      expect(failure(wrapper).exists()).toBe(true)
+
+      select(store)
+      await flushPromises()
+
+      expect(createButton(wrapper).exists()).toBe(true)
+      expect(failure(wrapper).exists()).toBe(false)
+    })
+
+    // After a partial failure, the store unselects the cells it created
+    // before the failure reaches the panel.
+    test('keeps the failure of a partial creation', async () => {
+      const { store, wrapper } = await mountFailing({ validations: 2 })
+      store.dispatch.mockImplementation(async action => {
+        if (action === 'createSelectedTasks') {
+          store.state.selectedValidations.delete('cell-1')
+          store.state.nbSelectedValidations = 1
+          throw error
+        }
+      })
+
+      await createButton(wrapper).trigger('click')
+      await flushPromises()
+
+      expect(failure(wrapper).text()).toBe('tasks.create_tasks_sequence_failed')
+    })
   })
 })
 
@@ -870,6 +1673,108 @@ describe('ActionPanel, concept folders', () => {
 
     expect(wrapper.find('[title="concepts.folders.move"]').exists()).toBe(false)
     expect(wrapper.find('[title="menu.edit_concepts"]').exists()).toBe(true)
+  })
+})
+
+describe('ActionPanel, assignation', () => {
+  // Tasks of a department of the user, which let an empty field through.
+  const tasks = ['task-1', 'task-2'].map(id => ({
+    id,
+    project_id: 'production-1',
+    task_type_id: 'task-type-1'
+  }))
+  const person = { id: 'person-2', name: 'Jane Doe', departments: [] }
+
+  const mountOnShots = (options = {}) => {
+    localStorage.setItem('entities--selected-bar', 'assignation')
+    return mountPanel([], {
+      path: '/productions/production-1/shots',
+      tasks,
+      departments: ['department-1'],
+      taskTypes: [{ id: 'task-type-1', department_id: 'department-1' }],
+      stubs: { PeopleField: false },
+      ...options
+    })
+  }
+
+  const assignButton = wrapper => wrapper.find('.action-bar .confirm-button')
+  const isButtonDisabled = wrapper =>
+    assignButton(wrapper).attributes('aria-disabled') === 'true' &&
+    assignButton(wrapper).classes().includes('is-disabled')
+  const choosePerson = async wrapper => {
+    wrapper.findComponent(PeopleField).vm.$emit('update:model-value', person)
+    await flushPromises()
+  }
+  const assign = async wrapper => {
+    await assignButton(wrapper).trigger('click')
+    await flushPromises()
+  }
+  const assignations = store =>
+    store.dispatch.mock.calls
+      .filter(([action]) => action === 'assignSelectedTasks')
+      .map(([, payload]) => payload)
+
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  test('assigns the chosen person', async () => {
+    const { store, wrapper } = await mountOnShots()
+    await choosePerson(wrapper)
+
+    await assign(wrapper)
+
+    expect(assignations(store)).toEqual([{ personId: 'person-2' }])
+  })
+
+  test.each(['manager', 'supervisor'])(
+    'assigns nobody for a %s with no chosen person',
+    async role => {
+      const { store, wrapper } = await mountOnShots({ role })
+
+      await assign(wrapper)
+
+      expect(assignations(store)).toEqual([])
+      expect(isButtonDisabled(wrapper)).toBe(true)
+    }
+  )
+
+  test('assigns nobody on a second click, the field emptied', async () => {
+    const { store, wrapper } = await mountOnShots()
+    await choosePerson(wrapper)
+    expect(isButtonDisabled(wrapper)).toBe(false)
+    await assign(wrapper)
+
+    await assign(wrapper)
+
+    expect(assignations(store)).toEqual([{ personId: 'person-2' }])
+    expect(isButtonDisabled(wrapper)).toBe(true)
+  })
+
+  // Nothing in the bar handles an artist or a vendor any more. The page of an
+  // entity offers the bar to every other role: the role check alone hides it.
+  test.each(['user', 'vendor'])('is hidden from the %s role', async role => {
+    const { wrapper } = await mountOnShots({
+      role,
+      isArtist: true,
+      path: '/productions/production-1/shots/shot-1'
+    })
+
+    expect(wrapper.find('[title="menu.assign_tasks"]').exists()).toBe(false)
+    expect(wrapper.findComponent(PeopleField).exists()).toBe(false)
+  })
+
+  // Out of the department of the tasks, which closes the bar on a list.
+  test('is offered to a supervisor on the page of an entity', async () => {
+    const options = { role: 'supervisor', departments: ['department-2'] }
+    const { wrapper: listPanel } = await mountOnShots(options)
+    const { wrapper } = await mountOnShots({
+      ...options,
+      path: '/productions/production-1/shots/shot-1'
+    })
+
+    expect(listPanel.find('[title="menu.assign_tasks"]').exists()).toBe(false)
+    expect(wrapper.find('[title="menu.assign_tasks"]').exists()).toBe(true)
   })
 })
 

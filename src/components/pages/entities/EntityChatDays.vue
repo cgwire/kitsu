@@ -71,6 +71,7 @@
             </div>
             <div
               class="delete-message-button"
+              :title="$t('chats.delete_message_confirm')"
               role="button"
               tabindex="0"
               @click="$emit('delete-message', chatMessage.data.id)"
@@ -100,7 +101,7 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { XIcon } from 'lucide-vue-next'
+import { XIcon } from '@lucide/vue'
 import moment from 'moment-timezone'
 import { computed, ref, useTemplateRef } from 'vue'
 import { useStore } from 'vuex'

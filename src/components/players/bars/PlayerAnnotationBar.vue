@@ -232,6 +232,7 @@
     <combobox-styled
       class="background-combo mr05"
       :active="Boolean(currentBackground)"
+      :aria-label="$t('playlists.actions.select_background')"
       :disabled="!productionBackgrounds.length"
       :is-compact="(light && !fullScreen) || !productionBackgrounds.length"
       is-reversed
@@ -278,7 +279,7 @@
 </template>
 
 <script setup>
-import { GlobeIcon } from 'lucide-vue-next'
+import { GlobeIcon } from '@lucide/vue'
 import { ref } from 'vue'
 
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'

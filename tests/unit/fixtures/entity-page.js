@@ -60,6 +60,7 @@ const buildSearchFieldStub = () => {
     state,
     stub: {
       name: 'SearchField',
+      props: { canSave: { type: Boolean, default: false } },
       template: '<div />',
       methods: {
         getValue: () => state.value,
@@ -93,7 +94,9 @@ export const mountEntityPage = async (
     stubs = {},
     // The script reads these, the template keeps the key mock.
     locale = 'en',
-    messages = {}
+    messages = {},
+    // isVisible() reads the computed style, which a detached tree lacks.
+    attachTo
   }
 ) => {
   const store = buildStore(getters, actions)
@@ -119,9 +122,14 @@ export const mountEntityPage = async (
       validationColumns: { type: Array, default: () => [] }
     },
     template: '<div />',
-    methods: { setScrollPosition: vi.fn(), selectTaskFromQuery: vi.fn() }
+    methods: {
+      setScrollPosition: vi.fn(),
+      selectTaskFromQuery: vi.fn(),
+      unselectTask: vi.fn()
+    }
   }
   const wrapper = shallowMount(page, {
+    attachTo,
     props,
     global: {
       config,

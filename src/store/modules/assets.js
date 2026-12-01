@@ -11,7 +11,14 @@ import tasksStore from '@/store/modules/tasks'
 import taskStatusStore from '@/store/modules/taskstatus'
 import taskTypesStore from '@/store/modules/tasktypes'
 
-import { getExportDescriptors } from '@/lib/descriptors'
+import {
+  createColumnChangeLog,
+  getExportDescriptors,
+  logColumnChange,
+  removeMetadataField,
+  renameMetadataField,
+  replayColumnChanges
+} from '@/lib/descriptors'
 import { isEpisodeInLoadedScope } from '@/lib/episodes'
 import { getTaskTypePriorityOfProd } from '@/lib/productions'
 import { minutesToDays } from '@/lib/time'
@@ -33,6 +40,7 @@ import {
 } from '@/lib/selection'
 import {
   getFilledColumns,
+  getOwnValue,
   groupEntitiesByParents,
   removeModelFromList,
   setCanceled,
@@ -65,6 +73,7 @@ import {
   ASSET_CSV_FILE_SELECTED,
   IMPORT_ASSETS_START,
   IMPORT_ASSETS_END,
+  DELETE_METADATA_DESCRIPTOR_END,
   DELETE_TASK_END,
   NEW_TASK_END,
   SET_ASSET_SEARCH,
@@ -95,6 +104,15 @@ import {
   LOAD_UNSHARED_ASSETS_END,
   LOAD_TASK_END
 } from '@/store/mutation-types'
+
+// The list and an asset added live read the search with the same task types.
+// An asset is ready for a shot task type.
+const getAssetFilterTaskTypes = taskTypes => ({
+  taskTypes: taskTypes.filter(taskType => taskType.for_entity === 'Asset'),
+  readyForTaskTypes: taskTypes.filter(
+    taskType => taskType.for_entity === 'Shot'
+  )
+})
 
 const helpers = {
   getCurrentProduction() {
@@ -243,11 +261,7 @@ const helpers = {
     const filters = getFilters({
       entryIndex: cache.assetIndex,
       assetTypes: state.assetTypes,
-      taskTypes: taskTypes.filter(taskType => taskType.for_entity === 'Asset'),
-      // An asset is ready for a shot task type.
-      readyForTaskTypes: taskTypes.filter(
-        taskType => taskType.for_entity === 'Shot'
-      ),
+      ...getAssetFilterTaskTypes(taskTypes),
       taskStatuses,
       descriptors: production?.descriptors || [],
       persons,
@@ -290,6 +304,9 @@ const helpers = {
 const cache = {
   // Assets deleted while a list load runs: its response may still hold them.
   removedAssetIds: new Set(),
+  // Columns deleted or renamed: a list load replays on its response the
+  // ones logged while it ran.
+  columnChanges: createColumnChangeLog(),
   assets: [],
   assetsLoadingPromise: null,
   assetMap: new Map(),
@@ -471,6 +488,7 @@ const actions = {
     }
 
     commit(LOAD_ASSETS_START, { loadingKey })
+    const columnChangesSeen = cache.columnChanges.count
     const loadingPromise = assetsApi
       .getAssets(production, episode, withTasks)
       .then(async assets => {
@@ -506,6 +524,7 @@ const actions = {
         commit(LOAD_ASSETS_END, {
           production,
           assets,
+          columnChangesSeen,
           userFilters,
           userFilterGroups,
           personMap,
@@ -590,7 +609,6 @@ const actions = {
         }
         return asset
       })
-      .catch(console.error)
   },
 
   newAsset({ commit, dispatch, state, rootGetters }, data) {
@@ -733,27 +751,17 @@ const actions = {
     commit(SET_SHARED_ASSET_SEARCH, { assetSearch })
   },
 
-  saveAssetSearch({ commit, state, rootGetters }, searchQuery) {
-    if (state.assetSearchQueries.some(query => query.name === searchQuery)) {
-      return
-    }
+  saveAssetSearch({ commit, rootGetters }, searchFilter) {
     const production = rootGetters.currentProduction
     return peopleApi
-      .createFilter('asset', searchQuery, searchQuery, production.id, null)
+      .createFilter('asset', searchFilter, production.id, null)
       .then(searchQuery => {
         commit(SAVE_ASSET_SEARCH_END, { searchQuery, production })
         return searchQuery
       })
   },
 
-  saveAssetSearchFilterGroup({ commit, state, rootGetters }, filterGroup) {
-    const groupExist = state.assetSearchFilterGroups.some(
-      query => query.name === filterGroup.name
-    )
-    if (groupExist) {
-      return
-    }
-
+  saveAssetSearchFilterGroup({ commit, rootGetters }, filterGroup) {
     const production = rootGetters.currentProduction
     return peopleApi
       .createFilterGroup(
@@ -833,15 +841,14 @@ const actions = {
       ])
       asset.data = asset.data || {}
       sortedDescriptors.forEach(descriptor => {
+        const value = getOwnValue(asset.data, descriptor.field_name)
         if (descriptor.data_type === 'boolean') {
-          assetLine.push(
-            asset.data[descriptor.field_name]?.toLowerCase() === 'true'
-          )
+          assetLine.push(value?.toLowerCase() === 'true')
         } else if (descriptor.data_type === 'person') {
-          const person = personMap.get(asset.data[descriptor.field_name])
+          const person = personMap.get(value)
           assetLine.push(person ? person.full_name : '')
         } else {
-          assetLine.push(asset.data[descriptor.field_name])
+          assetLine.push(value)
         }
       })
       if (state.isAssetTime) {
@@ -1034,8 +1041,14 @@ const mutations = {
     state.selectedAssets = new Map()
   },
 
+  // A load in flight replaces the list, and drops its answer once its scope
+  // changed: it stays unmarked.
   [MARK_ASSETS_PARTIAL](state) {
-    if (state.assetsLoadingKey && !state.assetsLoadingKey.includes('#')) {
+    if (
+      state.assetsLoadingKey &&
+      !state.assetsLoadingKey.includes('#') &&
+      !state.isAssetsLoading
+    ) {
       state.assetsLoadingKey = `${state.assetsLoadingKey}#partial`
     }
   },
@@ -1051,6 +1064,7 @@ const mutations = {
     {
       production,
       assets,
+      columnChangesSeen,
       userFilters,
       userFilterGroups,
       personMap,
@@ -1061,6 +1075,13 @@ const mutations = {
     // Deleted during the load, after the response was built.
     assets = assets.filter(({ id }) => !cache.removedAssetIds.has(id))
     cache.removedAssetIds.clear()
+    // A column deleted or renamed during the load: the response may predate it.
+    replayColumnChanges(
+      assets,
+      cache.columnChanges,
+      columnChangesSeen,
+      production.id
+    )
     const validationColumns = {}
     const assetTypeMap = new Map()
     let isTime = false
@@ -1181,19 +1202,13 @@ const mutations = {
     // Test the new asset only against existing filters
     const taskTypes = Array.from(taskTypeMap.values())
     const taskStatuses = Array.from(taskStatusMap.values())
-    const addedAssetIndex = buildAssetIndex(
-      [asset],
-      taskTypes,
-      taskStatuses,
-      production?.descriptors || [],
-      persons
-    )
+    const addedAssetIndex = buildAssetIndex([asset])
     const query = state.assetSearchText
     const keywords = getKeyWords(query) || []
     const filters = getFilters({
       entryIndex: addedAssetIndex,
       assetTypes: state.assetTypes,
-      taskTypes,
+      ...getAssetFilterTaskTypes(taskTypes),
       taskStatuses,
       descriptors: production?.descriptors || [],
       persons,
@@ -1423,7 +1438,7 @@ const mutations = {
 
   [REMOVE_ASSET_SEARCH_END](state, { searchQuery }) {
     const queryIndex = state.assetSearchQueries.findIndex(
-      query => query.name === searchQuery.name
+      query => query.id === searchQuery.id
     )
     if (queryIndex >= 0) {
       state.assetSearchQueries.splice(queryIndex, 1)
@@ -1432,7 +1447,7 @@ const mutations = {
 
   [REMOVE_ASSET_SEARCH_FILTER_GROUP_END](state, { filterGroup }) {
     const groupIndex = state.assetSearchFilterGroups.findIndex(
-      query => query.name === filterGroup.name
+      query => query.id === filterGroup.id
     )
     if (groupIndex >= 0) {
       state.assetSearchFilterGroups.splice(groupIndex, 1)
@@ -1471,30 +1486,21 @@ const mutations = {
   },
 
   [REMOVE_SELECTED_TASK](state, validationInfo) {
-    if (
-      validationInfo.x === undefined &&
-      validationInfo.task?.column &&
-      cache.assetMap.get(validationInfo.task.entity.id)
-    ) {
-      const entity = validationInfo.task.entity
-      const taskType = validationInfo.task.column
-      const list = state.displayedAssets.flat()
-      validationInfo.x = list.findIndex(e => e.id === entity.id)
-      validationInfo.y = state.assetValidationColumns.indexOf(taskType.id)
-    }
     state.assetSelectionGrid.delete(`${validationInfo.x}-${validationInfo.y}`)
   },
 
   [ADD_SELECTED_TASK](state, validationInfo) {
     state.assetSelectionGrid.add(`${validationInfo.x}-${validationInfo.y}`)
-    state.selectedAssets = new Map()
+    // Unselect the lines. An empty selection keeps its Map: the lists read
+    // it in every row, and a new one renders them all at each cell click.
+    if (state.selectedAssets.size > 0) state.selectedAssets = new Map()
   },
 
   [ADD_SELECTED_TASKS](state, selection) {
     selection.forEach(validationInfo => {
       state.assetSelectionGrid.add(`${validationInfo.x}-${validationInfo.y}`)
     })
-    state.selectedAssets = new Map()
+    if (state.selectedAssets.size > 0) state.selectedAssets = new Map()
   },
 
   [CLEAR_SELECTED_TASKS](state) {
@@ -1591,12 +1597,19 @@ const mutations = {
       previousDescriptorFieldName &&
       previousDescriptorFieldName !== descriptor.field_name
     ) {
-      cache.assets.forEach(asset => {
-        const data = { ...asset.data }
-        data[descriptor.field_name] = data[previousDescriptorFieldName]
-        delete data[previousDescriptorFieldName]
-        asset.data = data
-      })
+      renameMetadataField(cache.assets, descriptor, previousDescriptorFieldName)
+      logColumnChange(
+        cache.columnChanges,
+        descriptor,
+        previousDescriptorFieldName
+      )
+    }
+  },
+
+  [DELETE_METADATA_DESCRIPTOR_END](state, { descriptor }) {
+    if (descriptor?.entity_type === 'Asset') {
+      removeMetadataField(cache.assets, descriptor)
+      logColumnChange(cache.columnChanges, descriptor)
     }
   },
 
@@ -1642,7 +1655,7 @@ const mutations = {
   },
 
   [CLEAR_SELECTED_ASSETS](state) {
-    state.selectedAssets = new Map()
+    if (state.selectedAssets.size > 0) state.selectedAssets = new Map()
   }
 }
 

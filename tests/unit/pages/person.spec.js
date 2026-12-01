@@ -1,17 +1,30 @@
 import moment from 'moment-timezone'
 import { flushPromises, shallowMount } from '@vue/test-utils'
+import { nextTick, reactive, ref } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { createStore } from 'vuex'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi
+} from 'vitest'
 
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
+// the parameters of a message show in its text
 vi.mock('vue-i18n', async importOriginal => ({
   ...(await importOriginal()),
-  useI18n: () => ({ t: key => key })
+  useI18n: () => ({
+    t: (key, params) => (params ? `${key} ${JSON.stringify(params)}` : key)
+  })
 }))
 
 // Pre-load the real store to avoid circular-import race from child components.
 import '@/lib/auth'
+import { markRequestFailure } from '@/lib/errors'
 
 import KanbanBoard from '@/components/lists/KanbanBoard.vue'
 import TimesheetList from '@/components/lists/TimesheetList.vue'
@@ -19,11 +32,17 @@ import Person from '@/components/pages/Person.vue'
 import PeopleTimesheetInfo from '@/components/sides/PeopleTimesheetInfo.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxNumber from '@/components/widgets/ComboboxNumber.vue'
+import ComboboxProduction from '@/components/widgets/ComboboxProduction.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
+import ErrorText from '@/components/widgets/ErrorText.vue'
 import ProductivityChart from '@/components/widgets/ProductivityChart.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
 import UserCalendar from '@/components/widgets/UserCalendar.vue'
+
+import { buildRefusal } from '../fixtures/refusal'
+import { recordUnhandledRejections } from '../fixtures/unhandled-rejections'
+import { buildSearchQueryListStub } from '../fixtures/search-query-list'
 
 const person = { id: 'person-1', name: 'Jane Doe', is_bot: false }
 const otherUser = { id: 'user-2', name: 'John Doe' }
@@ -56,11 +75,13 @@ const mountPage = async ({
   getters = {},
   onRouter = () => {},
   query = {},
+  stubs = {},
   tasks = []
 } = {}) => {
   const store = createStore({
+    state: () => ({ personTimeSpentKey: null }),
     getters: {
-      currentUserRoleForProduction: () => () => 'user',
+      canReadDaysOff: () => () => true,
       displayedPersonDoneTasks: () => [],
       displayedPersonTasks: () => tasks,
       getProductionTaskStatuses: () => () => [],
@@ -76,6 +97,7 @@ const mountPage = async ({
       personTaskSearchQueries: () => [],
       personTaskSelectionGrid: () => ({}),
       personTasksScrollPosition: () => 0,
+      personTimeSpentKey: state => state.personTimeSpentKey,
       personTimeSpentMap: () => ({}),
       personTimeSpentTotal: () => 0,
       productionMap: () => new Map(),
@@ -89,12 +111,18 @@ const mountPage = async ({
       clearSelectedTasks: vi.fn(),
       loadAggregatedPersonDaysOff: vi.fn(() => []),
       loadPersonDoneTasks: vi.fn(),
-      loadPersonTasks: vi.fn(),
+      loadPersonTasks: vi.fn(({ commit }, { personId, date }) => {
+        commit('PERSON_LOAD_TIME_SPENTS_END', { personId, date, timeSpents: [] })
+        return { timeSpentsError: null }
+      }),
       setPersonTasksSearch: vi.fn(),
       ...actions
     },
     mutations: {
-      LOAD_PERSON_TASKS_END: () => {}
+      LOAD_PERSON_TASKS_END: () => {},
+      PERSON_LOAD_TIME_SPENTS_END: (state, { personId, date }) => {
+        state.personTimeSpentKey = `${personId}/${date}`
+      }
     }
   })
   const router = createRouter({
@@ -114,7 +142,11 @@ const mountPage = async ({
           }
         }
       ],
-      stubs: { SearchField: SearchFieldStub, TodosList: TodosListStub }
+      stubs: {
+        SearchField: SearchFieldStub,
+        TodosList: TodosListStub,
+        ...stubs
+      }
     }
   })
   await flushPromises()
@@ -134,6 +166,18 @@ describe('Person page', () => {
   afterEach(() => {
     localStorage.removeItem('person:filters')
     localStorage.removeItem('person:section')
+  })
+
+  describe('saved searches', () => {
+    it('opens the search filter modal on Save', async () => {
+      const SearchQueryList = buildSearchQueryListStub()
+      const wrapper = await mountPage({ stubs: { SearchQueryList } })
+
+      wrapper.findComponent(SearchFieldStub).vm.$emit('save', 'late')
+
+      expect(SearchQueryList.methods.addSearch).toHaveBeenCalledWith('late')
+      wrapper.unmount()
+    })
   })
 
   describe('filters panel', () => {
@@ -163,6 +207,29 @@ describe('Person page', () => {
         schedule.find('.todos-filters').element.contains(zoom.element)
       ).toBe(true)
       schedule.unmount()
+    })
+
+    // Folded, they hide the list that holds the search filter modal.
+    it('unfolds the filters on Save', async () => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({
+          matches: true,
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const wrapper = await mountPage({
+        stubs: { SearchQueryList: buildSearchQueryListStub() }
+      })
+
+      await wrapper.findComponent(SearchFieldStub).vm.$emit('save', 'late')
+
+      expect(wrapper.find('.todos-filters').classes()).not.toContain(
+        'collapsed'
+      )
+      wrapper.unmount()
+      vi.unstubAllGlobals()
     })
 
     it('folds the filters on a phone until the funnel opens them', async () => {
@@ -519,6 +586,503 @@ describe('Person page', () => {
     })
   })
 
+  // The page builds the rows of its schedule from the tasks of the person,
+  // and the widget moves a bar by setting the dates of its row.
+  describe('schedule tab', () => {
+    let rafSpy
+
+    beforeEach(() => {
+      rafSpy = vi
+        .spyOn(window, 'requestAnimationFrame')
+        .mockImplementation(callback => {
+          callback()
+          return 0
+        })
+    })
+
+    afterEach(() => {
+      rafSpy.mockRestore()
+    })
+
+    const plannedTask = {
+      id: 'task-1',
+      project_id: 'production-1',
+      task_type_id: 'type-1',
+      task_status_id: 'status-1',
+      full_entity_name: 'SH01',
+      estimation: 0,
+      start_date: '2026-08-03',
+      due_date: '2026-08-05'
+    }
+
+    const mountSchedule = ({
+      tasks = [plannedTask],
+      updateTask = vi.fn(() => Promise.resolve())
+    } = {}) =>
+      mountPage({
+        actions: { updateTask },
+        getters: {
+          currentProduction: () => null,
+          dateFormat: () => 'YYYY-MM-DD',
+          departmentMap: () => new Map(),
+          displayedPersonDoneTasks: () => [],
+          isCurrentUserManager: () => true,
+          isCurrentUserProductionManager: () => true,
+          isDarkTheme: () => false,
+          milestonesByDate: () => ({}),
+          organisation: () => ({ hours_by_day: 8 }),
+          productionMap: () =>
+            new Map([
+              ['production-1', { id: 'production-1', name: 'Production' }]
+            ]),
+          taskTypeMap: () =>
+            new Map([['type-1', { ...modeling, color: '#4a90e2' }]])
+        },
+        query: { section: 'schedule' },
+        stubs: { Schedule: false, ScheduleEntityRow: false },
+        tasks
+      })
+
+    const taskBar = (wrapper, name = '') =>
+      wrapper
+        .findAll('.child-line .timebar')
+        .find(
+          bar =>
+            bar.find('.timebar-center').exists() &&
+            bar.attributes('title').includes(name)
+        )
+
+    // The first bar dropped later would move the start of the timeline, and
+    // the bar would seem to go back: the range only grows while the person
+    // and the filters stay.
+    it('keeps the start of the schedule when the first bar moves later', async () => {
+      const tasks = reactive([
+        { ...plannedTask },
+        {
+          ...plannedTask,
+          id: 'task-2',
+          full_entity_name: 'SH02',
+          start_date: '2026-08-10',
+          due_date: '2026-08-12'
+        }
+      ])
+      const wrapper = await mountSchedule({ tasks })
+      const startDate = () =>
+        wrapper
+          .findComponent({ name: 'Schedule' })
+          .props('startDate')
+          .format('YYYY-MM-DD')
+      expect(startDate()).toBe('2026-05-03')
+
+      tasks[0].start_date = '2026-08-20'
+      tasks[0].due_date = '2026-08-22'
+      await flushPromises()
+
+      expect(startDate()).toBe('2026-05-03')
+
+      await wrapper
+        .findComponent(ComboboxTaskType)
+        .vm.$emit('update:modelValue', 'type-1')
+      await flushPromises()
+
+      expect(startDate()).toBe('2026-05-10')
+      wrapper.unmount()
+    })
+
+    const twoPlannedTasks = () =>
+      reactive([
+        { ...plannedTask },
+        {
+          ...plannedTask,
+          id: 'task-2',
+          full_entity_name: 'SH02',
+          start_date: '2026-08-10',
+          due_date: '2026-08-12'
+        }
+      ])
+    const scheduleStart = wrapper =>
+      wrapper
+        .findComponent({ name: 'Schedule' })
+        .props('startDate')
+        .format('YYYY-MM-DD')
+    const scheduleEnd = wrapper =>
+      wrapper
+        .findComponent({ name: 'Schedule' })
+        .props('endDate')
+        .format('YYYY-MM-DD')
+
+    it('keeps the start of the schedule when the first bar moves earlier within it', async () => {
+      const tasks = twoPlannedTasks()
+      const wrapper = await mountSchedule({ tasks })
+
+      tasks[0].start_date = '2026-07-20'
+      tasks[0].due_date = '2026-07-22'
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-05-03')
+      wrapper.unmount()
+    })
+
+    it('computes the start of the schedule again for another search', async () => {
+      const tasks = twoPlannedTasks()
+      const search = reactive({ text: '' })
+      const wrapper = await mountPage({
+        actions: { updateTask: vi.fn(() => Promise.resolve()) },
+        getters: {
+          currentProduction: () => null,
+          dateFormat: () => 'YYYY-MM-DD',
+          departmentMap: () => new Map(),
+          displayedPersonDoneTasks: () => [],
+          isCurrentUserManager: () => true,
+          isDarkTheme: () => false,
+          milestonesByDate: () => ({}),
+          personTasksSearchText: () => search.text,
+          productionMap: () =>
+            new Map([
+              ['production-1', { id: 'production-1', name: 'Production' }]
+            ]),
+          taskTypeMap: () =>
+            new Map([['type-1', { ...modeling, color: '#4a90e2' }]])
+        },
+        query: { section: 'schedule' },
+        stubs: { Schedule: false, ScheduleEntityRow: false },
+        tasks
+      })
+      tasks[0].start_date = '2026-08-20'
+      tasks[0].due_date = '2026-08-22'
+      await flushPromises()
+      expect(scheduleStart(wrapper)).toBe('2026-05-03')
+
+      search.text = 'SH'
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-05-10')
+      wrapper.unmount()
+    })
+
+    // A reload, after a task assignment for instance, starts it over.
+    it('computes the start of the schedule again after a reload', async () => {
+      const tasks = twoPlannedTasks()
+      const wrapper = await mountSchedule({ tasks })
+      const socket =
+        wrapper.vm.$.appContext.config.globalProperties.$socket
+      const onAssign = socket.on.mock.calls.find(
+        ([event]) => event === 'task:assign'
+      )[1]
+      tasks[0].start_date = '2026-08-20'
+      tasks[0].due_date = '2026-08-22'
+      await flushPromises()
+      expect(scheduleStart(wrapper)).toBe('2026-05-03')
+
+      onAssign({ person_id: person.id })
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-05-10')
+      wrapper.unmount()
+    })
+
+    it('grows the range of the schedule when a bar leaves it', async () => {
+      const tasks = twoPlannedTasks()
+      const wrapper = await mountSchedule({ tasks })
+
+      tasks[0].start_date = '2026-12-01'
+      tasks[0].due_date = '2026-12-03'
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-05-03')
+      expect(scheduleEnd(wrapper)).toBe('2027-03-03')
+      wrapper.unmount()
+    })
+
+    it('keeps the start of the schedule when a bar leaves its end', async () => {
+      const tasks = twoPlannedTasks()
+      const wrapper = await mountSchedule({ tasks })
+
+      tasks[0].start_date = '2026-06-01'
+      tasks[0].due_date = '2026-06-03'
+      await flushPromises()
+      tasks[1].due_date = '2026-12-01'
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-05-03')
+      expect(scheduleEnd(wrapper)).toBe('2027-03-01')
+      wrapper.unmount()
+    })
+
+    // The end never shrinks: a shorter range would clip the scroll of a
+    // timeline shown at its end.
+    it('grows the start of the schedule when a bar leaves it', async () => {
+      const tasks = twoPlannedTasks()
+      const wrapper = await mountSchedule({ tasks })
+
+      tasks[1].start_date = '2026-08-06'
+      tasks[1].due_date = '2026-08-08'
+      await flushPromises()
+      tasks[0].start_date = '2026-04-01'
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-01-01')
+      expect(scheduleEnd(wrapper)).toBe('2026-11-12')
+      wrapper.unmount()
+    })
+
+    // The widget keeps a dragged bar within the range: the end has to follow
+    // the drops for the next drag to go further.
+    it('grows the end of the schedule with a bar dropped later within it', async () => {
+      const tasks = twoPlannedTasks()
+      const wrapper = await mountSchedule({ tasks })
+
+      tasks[1].start_date = '2026-10-20'
+      tasks[1].due_date = '2026-10-22'
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-05-03')
+      expect(scheduleEnd(wrapper)).toBe('2027-01-22')
+      wrapper.unmount()
+    })
+
+    it('computes the start of the schedule again for another production', async () => {
+      const tasks = twoPlannedTasks()
+      const wrapper = await mountSchedule({ tasks })
+      tasks[0].start_date = '2026-08-20'
+      tasks[0].due_date = '2026-08-22'
+      await flushPromises()
+      expect(scheduleStart(wrapper)).toBe('2026-05-03')
+
+      await wrapper
+        .findComponent(ComboboxProduction)
+        .vm.$emit('update:modelValue', 'production-1')
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-05-10')
+      wrapper.unmount()
+    })
+
+    it('computes the start of the schedule again for another due date filter', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      onTestFinished(() => vi.useRealTimers())
+      vi.setSystemTime(new Date(2026, 7, 11))
+      const wrapper = await mountSchedule({ tasks: twoPlannedTasks() })
+      expect(scheduleStart(wrapper)).toBe('2026-05-03')
+
+      await combo(wrapper, 'tasks.fields.due_date').vm.$emit(
+        'update:modelValue',
+        'due_this_week'
+      )
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-05-10')
+      wrapper.unmount()
+    })
+
+    // Before, the schedule showed the months around today.
+    it('computes the range of the schedule again once a task has dates', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      onTestFinished(() => vi.useRealTimers())
+      vi.setSystemTime(new Date(2026, 11, 15))
+      const tasks = reactive([
+        { ...plannedTask, start_date: null, due_date: null }
+      ])
+      const wrapper = await mountSchedule({ tasks })
+
+      tasks[0].start_date = '2026-08-03'
+      tasks[0].due_date = '2026-08-05'
+      await flushPromises()
+
+      expect(scheduleStart(wrapper)).toBe('2026-05-03')
+      expect(scheduleEnd(wrapper)).toBe('2026-11-05')
+      wrapper.unmount()
+    })
+
+    // zoom level 1 is 20px a day: a 60px drag is 3 days
+    it('moves the dragged bar along with the mouse', async () => {
+      const wrapper = await mountSchedule()
+      expect(taskBar(wrapper).attributes('title')).toContain('(2026-08-03 - ')
+
+      await taskBar(wrapper)
+        .find('.timebar-center')
+        .trigger('mousedown', { clientX: 300 })
+      document.dispatchEvent(
+        new MouseEvent('mousemove', { bubbles: true, clientX: 360 })
+      )
+      await nextTick()
+
+      const title = taskBar(wrapper).attributes('title')
+      document.dispatchEvent(
+        new MouseEvent('mouseup', { bubbles: true, clientX: 360 })
+      )
+      wrapper.unmount()
+      expect(title).toContain('(2026-08-06 - ')
+    })
+
+    // A bar whose save Zou refuses goes back where the drag found it, and a
+    // line above the schedule says so.
+    it('puts back a bar whose save Zou refuses, and says so', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const wrapper = await mountSchedule({
+        updateTask: vi.fn(() => Promise.reject(buildRefusal(403)))
+      })
+
+      await taskBar(wrapper)
+        .find('.timebar-center')
+        .trigger('mousedown', { clientX: 300 })
+      document.dispatchEvent(
+        new MouseEvent('mousemove', { bubbles: true, clientX: 360 })
+      )
+      document.dispatchEvent(
+        new MouseEvent('mouseup', { bubbles: true, clientX: 360 })
+      )
+      await flushPromises()
+
+      const title = taskBar(wrapper).attributes('title')
+      const error = wrapper.findComponent(ErrorText)
+      const text = error.exists() ? error.props('text') : null
+      const classes = error.exists() ? error.classes() : []
+      wrapper.unmount()
+      expect(title).toContain('(2026-08-03 - ')
+      expect(text).toBe('main.cell_save_error {"name":"SH01 / Modeling"}')
+      expect(classes).toContain('has-text-centered')
+    })
+
+    // A typed estimation Zou refuses goes back, and the man-days of the row
+    // add up its bars again.
+    it('recounts the man-days of the row after a refused estimation', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const wrapper = await mountSchedule({
+        updateTask: vi.fn(() => Promise.reject(buildRefusal(403)))
+      })
+      const [row] = wrapper.findComponent({ name: 'Schedule' }).props('hierarchy')
+      // a total only a recount can bring back to that of the bars
+      row.man_days = 123
+
+      await wrapper.find('.child-line .man-days-unit-wrapper input').setValue('2')
+      await flushPromises()
+
+      const [bar] = row.children
+      const values = [bar.estimation, row.man_days]
+      wrapper.unmount()
+      expect(values).toEqual([0, 0])
+    })
+
+    // The range of the schedule frames the first and last tasks: read from
+    // the rows the drag changes, it slid the whole timeline under the mouse.
+    it('keeps the range of the schedule during a drag', async () => {
+      const wrapper = await mountSchedule()
+      const rangeStart = () =>
+        wrapper
+          .findComponent({ name: 'Schedule' })
+          .props('startDate')
+          .format('YYYY-MM-DD')
+      const start = rangeStart()
+
+      await taskBar(wrapper)
+        .find('.timebar-center')
+        .trigger('mousedown', { clientX: 300 })
+      document.dispatchEvent(
+        new MouseEvent('mousemove', { bubbles: true, clientX: 360 })
+      )
+      await nextTick()
+
+      const startDuringDrag = rangeStart()
+      document.dispatchEvent(
+        new MouseEvent('mouseup', { bubbles: true, clientX: 360 })
+      )
+      wrapper.unmount()
+      expect(startDuringDrag).toBe(start)
+    })
+
+    // Each task:update event reloads its task, the echo of the previous save
+    // included: rows rebuilt from the store no longer held the bar the widget
+    // moves, and the bar jumped back to its dates until the drop.
+    it('keeps the dragged bar when a task reloads during the drag', async () => {
+      const tasks = reactive([{ ...plannedTask }])
+      const wrapper = await mountSchedule({ tasks })
+
+      await taskBar(wrapper)
+        .find('.timebar-center')
+        .trigger('mousedown', { clientX: 300 })
+      document.dispatchEvent(
+        new MouseEvent('mousemove', { bubbles: true, clientX: 360 })
+      )
+      // Zou sends the dates as datetimes
+      Object.assign(tasks[0], {
+        start_date: '2026-08-03T00:00:00',
+        due_date: '2026-08-05T00:00:00'
+      })
+      await nextTick()
+      document.dispatchEvent(
+        new MouseEvent('mousemove', { bubbles: true, clientX: 400 })
+      )
+      await nextTick()
+
+      const title = taskBar(wrapper).attributes('title')
+      document.dispatchEvent(
+        new MouseEvent('mouseup', { bubbles: true, clientX: 400 })
+      )
+      wrapper.unmount()
+      expect(title).toContain('(2026-08-08 - ')
+    })
+
+    // a click selects a bar: rebuilding every row for it would lag on people
+    // with hundreds of tasks
+    it('keeps the rows on a click on a bar', async () => {
+      const wrapper = await mountSchedule()
+      const rows = () =>
+        wrapper.findComponent({ name: 'Schedule' }).props('hierarchy')
+      const rowsBefore = rows()
+
+      await taskBar(wrapper)
+        .find('.timebar-center')
+        .trigger('mousedown', { clientX: 300 })
+      document.dispatchEvent(
+        new MouseEvent('mouseup', { bubbles: true, clientX: 300 })
+      )
+      await nextTick()
+
+      const rowsAfter = rows()
+      wrapper.unmount()
+      expect(rowsAfter).toBe(rowsBefore)
+    })
+
+    // a reload during the drag waits for the drop, and is not lost
+    it('shows a task reloaded during the drag once the bar is dropped', async () => {
+      const tasks = reactive([
+        { ...plannedTask },
+        {
+          ...plannedTask,
+          id: 'task-2',
+          full_entity_name: 'SH02',
+          start_date: '2026-08-10',
+          due_date: '2026-08-12'
+        }
+      ])
+      const wrapper = await mountSchedule({ tasks })
+
+      await taskBar(wrapper, 'SH01')
+        .find('.timebar-center')
+        .trigger('mousedown', { clientX: 300 })
+      document.dispatchEvent(
+        new MouseEvent('mousemove', { bubbles: true, clientX: 360 })
+      )
+      await nextTick()
+      Object.assign(tasks[1], {
+        start_date: '2026-08-17T00:00:00',
+        due_date: '2026-08-19T00:00:00'
+      })
+      await nextTick()
+      const titleDuringDrag = taskBar(wrapper, 'SH02').attributes('title')
+      document.dispatchEvent(
+        new MouseEvent('mouseup', { bubbles: true, clientX: 360 })
+      )
+      await nextTick()
+
+      const titleAfterDrop = taskBar(wrapper, 'SH02').attributes('title')
+      wrapper.unmount()
+      expect(titleDuringDrag).toContain('(2026-08-10 - ')
+      expect(titleAfterDrop).toContain('(2026-08-17 - ')
+    })
+  })
+
   describe('productivity tab', () => {
     const roles = {
       admin: { isCurrentUserAdmin: () => true },
@@ -654,7 +1218,84 @@ describe('Person page', () => {
       expect(panel.props()).toMatchObject({
         person,
         day: 5,
-        tasks: [{ id: 'task-1', duration: 60 }]
+        tasks: [{ id: 'task-1', duration: 60 }],
+        withDaysOff: true
+      })
+      wrapper.unmount()
+    })
+
+    // Zou refuses the days off of the person to some viewers; the day level
+    // reads none
+    it('shows the time of the clicked month to a viewer refused the days off', async () => {
+      const loadAggregatedPersonDaysOff = vi.fn(() =>
+        Promise.reject(new Error('Forbidden'))
+      )
+      const wrapper = await mountPage({
+        actions: {
+          loadAggregatedPersonDaysOff,
+          loadAggregatedPersonTimeSpents: vi.fn(() => [
+            { id: 'task-1', duration: 60 }
+          ]),
+          loadPersonTimeSpentsByPeriod: vi.fn(() => [])
+        },
+        getters: {
+          canReadDaysOff: () => () => false,
+          isCurrentUserSupervisor: () => true,
+          user: () => otherUser
+        },
+        query: { section: 'productivity', view: 'month', year: '2026' }
+      })
+
+      wrapper.findComponent(ProductivityChart).vm.$emit('column-selected', 10)
+      await flushPromises()
+
+      expect(loadAggregatedPersonDaysOff).not.toHaveBeenCalled()
+      expect(wrapper.findComponent(PeopleTimesheetInfo).props()).toMatchObject({
+        month: 10,
+        dayOffs: [],
+        isLoadingError: false,
+        tasks: [{ id: 'task-1', duration: 60 }],
+        withDaysOff: false
+      })
+      wrapper.unmount()
+    })
+
+    // the rule can change under an open panel, as when the viewer gets a
+    // new role: the panel shows the days off count of its own load
+    it('shows the days off count once a load reads them', async () => {
+      const isAllowed = ref(false)
+      const loadAggregatedPersonDaysOff = vi.fn(() => [])
+      const wrapper = await mountPage({
+        actions: {
+          loadAggregatedPersonDaysOff,
+          loadAggregatedPersonTimeSpents: vi.fn(() => []),
+          loadPersonTimeSpentsByPeriod: vi.fn(() => [])
+        },
+        getters: {
+          canReadDaysOff: () => () => isAllowed.value,
+          isCurrentUserSupervisor: () => true,
+          user: () => otherUser
+        },
+        query: { section: 'productivity', view: 'month', year: '2026' }
+      })
+      const chart = wrapper.findComponent(ProductivityChart)
+      chart.vm.$emit('column-selected', 10)
+      await flushPromises()
+      const panel = wrapper.findComponent(PeopleTimesheetInfo)
+
+      isAllowed.value = true
+      await flushPromises()
+
+      expect(panel.props('withDaysOff')).toBe(false)
+      expect(loadAggregatedPersonDaysOff).not.toHaveBeenCalled()
+
+      chart.vm.$emit('column-selected', 9)
+      await flushPromises()
+
+      expect(panel.props('withDaysOff')).toBe(true)
+      expect(loadAggregatedPersonDaysOff.mock.calls[0][1]).toMatchObject({
+        personId: person.id,
+        month: 9
       })
       wrapper.unmount()
     })
@@ -683,6 +1324,324 @@ describe('Person page', () => {
       expect(consoleError).toHaveBeenCalledWith(error)
       wrapper.unmount()
     })
+
+    // Each read answers on demand, and commits its person and day as the
+    // store does
+    const deferReads = () => {
+      const reads = []
+      const loadPersonTimeSpents = vi.fn(
+        ({ commit }, { personId, date }) =>
+          new Promise((resolve, reject) => {
+            reads.push({
+              answer: () => {
+                commit('PERSON_LOAD_TIME_SPENTS_END', {
+                  personId,
+                  date,
+                  timeSpents: []
+                })
+                resolve()
+              },
+              fail: reject
+            })
+          })
+      )
+      return { loadPersonTimeSpents, reads }
+    }
+
+    const manager = {
+      isCurrentUserManager: () => true,
+      personMap: () =>
+        new Map([person, otherUser].map(people => [people.id, people]))
+    }
+
+    it('keeps the timesheet loading until the day picked last is read', async () => {
+      const { loadPersonTimeSpents, reads } = deferReads()
+      const wrapper = await mountPage({
+        actions: { loadPersonTimeSpents },
+        query: { section: 'timesheets' }
+      })
+      const list = wrapper.findComponent(TimesheetList)
+
+      list.vm.$emit('date-changed', new Date(2026, 9, 29))
+      list.vm.$emit('date-changed', new Date(2026, 9, 28))
+      await flushPromises()
+      reads[0].answer()
+      await flushPromises()
+
+      expect(list.props('isLoading')).toBe(true)
+
+      reads[1].answer()
+      await flushPromises()
+
+      expect(list.props('isLoading')).toBe(false)
+      wrapper.unmount()
+    })
+
+    // The timesheet stays on screen while the tasks of a colleague opened
+    // from another page load.
+    it('keeps the timesheet loading for a day picked during the task load', async () => {
+      let answerTasks = null
+      const loadPersonTasks = vi.fn(({ commit }, { personId, date }) => {
+        const commitDay = () =>
+          commit('PERSON_LOAD_TIME_SPENTS_END', {
+            personId,
+            date,
+            timeSpents: []
+          })
+        if (personId === person.id) {
+          commitDay()
+          return { timeSpentsError: null }
+        }
+        return new Promise(resolve => {
+          answerTasks = () => {
+            commitDay()
+            resolve({ timeSpentsError: null })
+          }
+        })
+      })
+      const { loadPersonTimeSpents, reads } = deferReads()
+      const wrapper = await mountPage({
+        actions: { loadPersonTasks, loadPersonTimeSpents },
+        getters: manager,
+        query: { section: 'timesheets' }
+      })
+      await wrapper.vm.$router.push({
+        path: `/people/${otherUser.id}`,
+        query: { section: 'timesheets' }
+      })
+      await flushPromises()
+      const list = wrapper.findComponent(TimesheetList)
+
+      list.vm.$emit('date-changed', new Date(2026, 9, 29))
+      await flushPromises()
+      answerTasks()
+      await flushPromises()
+
+      expect(list.props('isLoading')).toBe(true)
+
+      reads[0].answer()
+      await flushPromises()
+
+      expect(list.props('isLoading')).toBe(false)
+      wrapper.unmount()
+    })
+
+    // The time spents error of the day left, from a load that answers last,
+    // would hide the error of the day shown behind a spinner.
+    it('keeps the error of a day picked during the task load', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const failure = new Error('timeout')
+      markRequestFailure(failure)
+      let answerTasks = null
+      const loadPersonTasks = vi.fn(({ commit }, { personId, date }) => {
+        if (personId === person.id) {
+          commit('PERSON_LOAD_TIME_SPENTS_END', {
+            personId,
+            date,
+            timeSpents: []
+          })
+          return { timeSpentsError: null }
+        }
+        return new Promise(resolve => {
+          answerTasks = () => resolve({ timeSpentsError: failure })
+        })
+      })
+      const { loadPersonTimeSpents, reads } = deferReads()
+      const wrapper = await mountPage({
+        actions: { loadPersonTasks, loadPersonTimeSpents },
+        getters: manager,
+        query: { section: 'timesheets' }
+      })
+      await wrapper.vm.$router.push({
+        path: `/people/${otherUser.id}`,
+        query: { section: 'timesheets' }
+      })
+      await flushPromises()
+      const list = wrapper.findComponent(TimesheetList)
+
+      list.vm.$emit('date-changed', new Date(2026, 9, 29))
+      await flushPromises()
+      reads[0].fail(failure)
+      await flushPromises()
+      answerTasks()
+      await flushPromises()
+
+      expect(consoleError).toHaveBeenCalledTimes(2)
+      expect(list.props('isError')).toBe(true)
+      wrapper.unmount()
+    })
+
+    // A colleague's page opened on another day while a read for the person
+    // left is still on its way
+    it('keeps the timesheet loading when a read for the person left lands', async () => {
+      const { loadPersonTimeSpents, reads } = deferReads()
+      const wrapper = await mountPage({
+        actions: { loadPersonTimeSpents },
+        getters: manager,
+        query: { section: 'timesheets' }
+      })
+      wrapper
+        .findComponent(TimesheetList)
+        .vm.$emit('date-changed', new Date(2026, 9, 29))
+      await flushPromises()
+      await wrapper.vm.$router.push({
+        path: `/people/${otherUser.id}`,
+        query: { section: 'timesheets', day: '2026-10-28' }
+      })
+      await flushPromises()
+      const list = wrapper.findComponent(TimesheetList)
+
+      expect(list.props('isLoading')).toBe(false)
+
+      list.vm.$emit('date-changed', new Date(2026, 9, 29))
+      await flushPromises()
+      reads[0].answer()
+      await flushPromises()
+
+      expect(list.props('isLoading')).toBe(true)
+
+      reads[1].answer()
+      await flushPromises()
+
+      expect(list.props('isLoading')).toBe(false)
+      wrapper.unmount()
+    })
+
+    // Back on a day before its first read came back: the second one shows it
+    it('shows the day when another read of it fails', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const failure = new Error('timeout')
+      markRequestFailure(failure)
+      const { loadPersonTimeSpents, reads } = deferReads()
+      const wrapper = await mountPage({
+        actions: { loadPersonTimeSpents },
+        query: { section: 'timesheets' }
+      })
+      const list = wrapper.findComponent(TimesheetList)
+
+      list.vm.$emit('date-changed', new Date(2026, 9, 29))
+      list.vm.$emit('date-changed', new Date(2026, 9, 28))
+      list.vm.$emit('date-changed', new Date(2026, 9, 29))
+      await flushPromises()
+      reads[2].answer()
+      reads[0].fail(failure)
+      await flushPromises()
+
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      expect(list.props('isLoading')).toBe(false)
+      expect(list.props('isError')).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('says that the time spents of the day could not be read', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const failure = new Error('timeout')
+      markRequestFailure(failure)
+      const { loadPersonTimeSpents, reads } = deferReads()
+      const wrapper = await mountPage({
+        actions: { loadPersonTimeSpents },
+        query: { section: 'timesheets' }
+      })
+      const list = wrapper.findComponent(TimesheetList)
+
+      list.vm.$emit('date-changed', new Date(2026, 9, 29))
+      await flushPromises()
+      reads[0].fail(failure)
+      await flushPromises()
+
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      expect(list.props('isLoading')).toBe(true)
+      expect(list.props('isError')).toBe(true)
+
+      list.vm.$emit('date-changed', new Date(2026, 9, 28))
+      await flushPromises()
+
+      expect(list.props('isError')).toBe(false)
+
+      reads[1].answer()
+      await flushPromises()
+
+      expect(list.props('isLoading')).toBe(false)
+
+      // a new read of the day that failed
+      list.vm.$emit('date-changed', new Date(2026, 9, 29))
+      await flushPromises()
+
+      expect(list.props('isLoading')).toBe(true)
+      expect(list.props('isError')).toBe(false)
+      wrapper.unmount()
+    })
+
+    // Two steps whose reads both fail, the one of the day shown first
+    it('keeps saying that the day shown could not be read', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const failure = new Error('timeout')
+      markRequestFailure(failure)
+      const { loadPersonTimeSpents, reads } = deferReads()
+      const wrapper = await mountPage({
+        actions: { loadPersonTimeSpents },
+        query: { section: 'timesheets' }
+      })
+      const list = wrapper.findComponent(TimesheetList)
+
+      list.vm.$emit('date-changed', new Date(2026, 9, 29))
+      list.vm.$emit('date-changed', new Date(2026, 9, 28))
+      await flushPromises()
+      reads[1].fail(failure)
+      await flushPromises()
+      reads[0].fail(failure)
+      await flushPromises()
+
+      expect(consoleError).toHaveBeenCalledTimes(2)
+      expect(list.props('isLoading')).toBe(true)
+      expect(list.props('isError')).toBe(true)
+      wrapper.unmount()
+    })
+
+    // The same day on a colleague's page, the read for the person left failing
+    // last
+    it('keeps saying that the day of the person shown could not be read', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const failure = new Error('timeout')
+      markRequestFailure(failure)
+      const { loadPersonTimeSpents, reads } = deferReads()
+      const wrapper = await mountPage({
+        actions: { loadPersonTimeSpents },
+        getters: manager,
+        query: { section: 'timesheets' }
+      })
+      wrapper
+        .findComponent(TimesheetList)
+        .vm.$emit('date-changed', new Date(2026, 9, 29))
+      await flushPromises()
+      await wrapper.vm.$router.push({
+        path: `/people/${otherUser.id}`,
+        query: { section: 'timesheets', day: '2026-10-28' }
+      })
+      await flushPromises()
+      const list = wrapper.findComponent(TimesheetList)
+      list.vm.$emit('date-changed', new Date(2026, 9, 29))
+      await flushPromises()
+      reads[1].fail(failure)
+      await flushPromises()
+      reads[0].fail(failure)
+      await flushPromises()
+
+      expect(consoleError).toHaveBeenCalledTimes(2)
+      expect(list.props('isLoading')).toBe(true)
+      expect(list.props('isError')).toBe(true)
+      wrapper.unmount()
+    })
   })
 
   // Zou refuses them to an artist: no request for what it would refuse
@@ -695,7 +1654,7 @@ describe('Person page', () => {
     const artist = { user: () => otherUser }
 
     const timeOfTheDayRead = async getters => {
-      const loadPersonTasks = vi.fn()
+      const loadPersonTasks = vi.fn(() => ({ timeSpentsError: null }))
       const wrapper = await mountPage({ actions: { loadPersonTasks }, getters })
       wrapper.unmount()
       return loadPersonTasks.mock.calls[0][1]
@@ -752,7 +1711,7 @@ describe('Person page', () => {
     // Back from a colleague's page: the person and the day change together,
     // and the day is read for the person shown next only.
     it('reads the time of a new day for the person shown next', async () => {
-      const loadPersonTasks = vi.fn()
+      const loadPersonTasks = vi.fn(() => ({ timeSpentsError: null }))
       const loadPersonTimeSpents = vi.fn()
       const wrapper = await mountPage({
         actions: { loadPersonTasks, loadPersonTimeSpents },
@@ -818,12 +1777,6 @@ describe('Person page', () => {
       expect(timeSpents).toEqual([])
     })
 
-    const onProduction = (role, team = [person.id, otherUser.id]) => ({
-      currentUserRoleForProduction: () => () => role,
-      openProductions: () => [{ id: 'prod-1', name: 'Prod', team }],
-      user: () => otherUser
-    })
-
     const daysOffRead = async getters => {
       const loadAggregatedPersonDaysOff = vi.fn(() => [])
       const wrapper = await mountPage({
@@ -834,21 +1787,873 @@ describe('Person page', () => {
       return loadAggregatedPersonDaysOff
     }
 
-    it.each([
-      ['the person', {}],
-      ['a manager of a production of the person', onProduction('manager')],
-      ['a supervisor of a production of the person', onProduction('supervisor')]
-    ])('reads the days off for %s', async (_, getters) => {
-      expect((await daysOffRead(getters)).mock.calls[0][1]).toEqual({
+    // the user store holds the rule of Zou
+    it('reads the days off of the person for a viewer the rule allows', async () => {
+      const canReadDaysOff = vi.fn(personId => personId === person.id)
+      const loadAggregatedPersonDaysOff = await daysOffRead({
+        canReadDaysOff: () => canReadDaysOff,
+        user: () => otherUser
+      })
+      expect(canReadDaysOff).toHaveBeenCalledWith(person.id)
+      expect(loadAggregatedPersonDaysOff.mock.calls[0][1]).toEqual({
         personId: person.id
       })
     })
 
+    // with the role and the team alone, the page would read them: it
+    // follows the rule
+    it('reads no days off for a supervisor of a production of the person the rule refuses', async () => {
+      const loadAggregatedPersonDaysOff = await daysOffRead({
+        canReadDaysOff: () => () => false,
+        currentUserRoleForProduction: () => () => 'supervisor',
+        openProductions: () => [
+          { id: 'prod-1', name: 'Prod', team: [person.id, otherUser.id] }
+        ],
+        user: () => otherUser
+      })
+      expect(loadAggregatedPersonDaysOff).not.toHaveBeenCalled()
+    })
+  })
+
+  // A read that fails shows its error, and the end of a read for a person
+  // left since leaves the person shown alone.
+  describe('task reads', () => {
+    const requestFailure = () => {
+      const failure = new Error('500')
+      markRequestFailure(failure)
+      return failure
+    }
+    const otherPerson = { id: 'person-2', name: 'John Roe', is_bot: false }
+    const twoPeople = {
+      personMap: () =>
+        new Map([person, otherPerson].map(people => [people.id, people]))
+    }
+    const taskList = wrapper => wrapper.findComponent(TodosListStub)
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('shows the error of tasks that fail to load', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const failure = requestFailure()
+      const wrapper = await mountPage({
+        actions: { loadPersonTasks: vi.fn(() => Promise.reject(failure)) }
+      })
+
+      expect(taskList(wrapper).attributes('is-error')).toBe('true')
+      expect(taskList(wrapper).attributes('is-loading')).toBe('false')
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      wrapper.unmount()
+    })
+
+    it('shows the error of time spents that fail to load in the timesheet', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const failure = requestFailure()
+      const wrapper = await mountPage({
+        actions: {
+          loadPersonTasks: vi.fn(() => ({ timeSpentsError: failure }))
+        },
+        query: { section: 'timesheets' }
+      })
+      const timesheet = wrapper.findComponent(TimesheetList)
+
+      expect(timesheet.props('isError')).toBe(true)
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      wrapper.unmount()
+    })
+
+    // These tabs show the tasks and the done tasks together.
+    describe.each(['loadPersonTasks', 'loadPersonDoneTasks'])(
+      'when %s fails',
+      action => {
+        let consoleError = null
+        let failure = null
+        const mountFailing = section => {
+          consoleError = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => {})
+          failure = requestFailure()
+          return mountPage({
+            actions: {
+              [action]: vi.fn(() => Promise.reject(failure))
+            },
+            query: { section }
+          })
+        }
+        const loadErrors = wrapper =>
+          wrapper
+            .findAllComponents(ErrorText)
+            .filter(error => error.props('text') === 'main.loading_error')
+
+        it('shows the error of the board', async () => {
+          const wrapper = await mountFailing('board')
+
+          expect(wrapper.findComponent(KanbanBoard).props('isError')).toBe(true)
+          expect(consoleError).toHaveBeenCalledWith(failure)
+          wrapper.unmount()
+        })
+
+        it('shows the error of the timesheet', async () => {
+          const wrapper = await mountFailing('timesheets')
+
+          expect(wrapper.findComponent(TimesheetList).props('isError')).toBe(
+            true
+          )
+          expect(consoleError).toHaveBeenCalledWith(failure)
+          wrapper.unmount()
+        })
+
+        it('shows the error of the calendar', async () => {
+          const wrapper = await mountFailing('calendar')
+
+          expect(wrapper.findComponent(UserCalendar).props('isError')).toBe(
+            true
+          )
+          expect(consoleError).toHaveBeenCalledWith(failure)
+          wrapper.unmount()
+        })
+
+        it('shows the error of the schedule in place of an empty one', async () => {
+          const wrapper = await mountFailing('schedule')
+
+          expect(loadErrors(wrapper)).toHaveLength(1)
+          expect(wrapper.find('.schedule-panel').text()).not.toContain(
+            'main.empty_schedule'
+          )
+          expect(consoleError).toHaveBeenCalledWith(failure)
+          wrapper.unmount()
+        })
+      }
+    )
+
+    it('shows no error on the schedule of a load that ends', async () => {
+      const wrapper = await mountPage({ query: { section: 'schedule' } })
+
+      expect(
+        wrapper
+          .findAllComponents(ErrorText)
+          .some(error => error.props('text') === 'main.loading_error')
+      ).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('shows no error on the calendar of a load that ends', async () => {
+      const wrapper = await mountPage({ query: { section: 'calendar' } })
+
+      expect(wrapper.findComponent(UserCalendar).props('isError')).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('keeps loading the person shown when the load of the one left ends', async () => {
+      const loads = {}
+      const loadPersonTasks = vi.fn(
+        (_, { personId }) =>
+          new Promise(resolve => {
+            loads[personId] = resolve
+          })
+      )
+      const wrapper = await mountPage({
+        actions: { loadPersonTasks },
+        getters: twoPeople
+      })
+
+      await wrapper.vm.$router.push({ path: `/people/${otherPerson.id}` })
+      await flushPromises()
+      loads[person.id]({ timeSpentsError: null })
+      await flushPromises()
+
+      expect(taskList(wrapper).attributes('is-loading')).toBe('true')
+
+      loads[otherPerson.id]({ timeSpentsError: null })
+      await flushPromises()
+
+      expect(taskList(wrapper).attributes('is-loading')).toBe('false')
+      wrapper.unmount()
+    })
+
+    it('keeps loading the done tasks of the person shown when those of the one left answer', async () => {
+      const doneLoads = {}
+      const loadPersonDoneTasks = vi.fn(
+        (_, personId) =>
+          new Promise(resolve => {
+            doneLoads[personId] = resolve
+          })
+      )
+      const wrapper = await mountPage({
+        actions: { loadPersonDoneTasks },
+        getters: twoPeople,
+        query: { section: 'done' }
+      })
+
+      await wrapper.vm.$router.push({
+        path: `/people/${otherPerson.id}`,
+        query: { section: 'done' }
+      })
+      await flushPromises()
+      doneLoads[person.id]([])
+      await flushPromises()
+
+      expect(taskList(wrapper).attributes('is-loading')).toBe('true')
+
+      doneLoads[otherPerson.id]([])
+      await flushPromises()
+
+      expect(taskList(wrapper).attributes('is-loading')).toBe('false')
+      wrapper.unmount()
+    })
+
+    it('logs and leaves out the failure of the load of a person left since', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const failure = requestFailure()
+      const loads = {}
+      const loadPersonTasks = vi.fn(
+        (_, { personId }) =>
+          new Promise((resolve, reject) => {
+            loads[personId] = { resolve, reject }
+          })
+      )
+      const wrapper = await mountPage({
+        actions: { loadPersonTasks },
+        getters: twoPeople
+      })
+
+      await wrapper.vm.$router.push({ path: `/people/${otherPerson.id}` })
+      await flushPromises()
+      loads[otherPerson.id].resolve({ timeSpentsError: null })
+      await flushPromises()
+      loads[person.id].reject(failure)
+      await flushPromises()
+
+      expect(taskList(wrapper).attributes('is-error')).toBe('false')
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      wrapper.unmount()
+    })
+
+    it('logs and leaves out the failure of the done tasks of a person left since', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const failure = requestFailure()
+      const doneLoads = {}
+      const loadPersonDoneTasks = vi.fn(
+        (_, personId) =>
+          new Promise((resolve, reject) => {
+            doneLoads[personId] = { resolve, reject }
+          })
+      )
+      const wrapper = await mountPage({
+        actions: { loadPersonDoneTasks },
+        getters: twoPeople,
+        query: { section: 'done' }
+      })
+
+      await wrapper.vm.$router.push({
+        path: `/people/${otherPerson.id}`,
+        query: { section: 'done' }
+      })
+      await flushPromises()
+      doneLoads[otherPerson.id].resolve([])
+      await flushPromises()
+      doneLoads[person.id].reject(failure)
+      await flushPromises()
+
+      expect(taskList(wrapper).attributes('is-error')).toBe('false')
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      wrapper.unmount()
+    })
+
+    // Their read would take the token of the read of the person shown.
+    it('reads no done tasks for a person left whose tasks fail', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const failure = requestFailure()
+      const loads = {}
+      const loadPersonTasks = vi.fn(
+        (_, { personId }) =>
+          new Promise((resolve, reject) => {
+            loads[personId] = { resolve, reject }
+          })
+      )
+      const loadPersonDoneTasks = vi.fn(() => new Promise(() => {}))
+      const wrapper = await mountPage({
+        actions: { loadPersonDoneTasks, loadPersonTasks },
+        getters: twoPeople
+      })
+
+      await wrapper.vm.$router.push({ path: `/people/${otherPerson.id}` })
+      await flushPromises()
+      loads[otherPerson.id].resolve({ timeSpentsError: null })
+      await flushPromises()
+      loads[person.id].reject(failure)
+      await flushPromises()
+
+      expect(loadPersonDoneTasks.mock.calls.map(([, id]) => id)).toEqual([
+        otherPerson.id
+      ])
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      wrapper.unmount()
+    })
+
+    // The next person still loads: no task type to check it against yet.
+    it('keeps the stored task type when the done tasks of a person left fail', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const failure = requestFailure()
+      localStorage.setItem(
+        'person:filters',
+        JSON.stringify({ taskTypeId: 'type-1' })
+      )
+      const doneLoads = {}
+      const loadPersonDoneTasks = vi.fn(
+        (_, personId) =>
+          new Promise((resolve, reject) => {
+            doneLoads[personId] = { resolve, reject }
+          })
+      )
+      const loadPersonTasks = vi.fn((_, { personId }) =>
+        personId === person.id
+          ? { timeSpentsError: null }
+          : new Promise(() => {})
+      )
+      const wrapper = await mountPage({
+        actions: { loadPersonDoneTasks, loadPersonTasks },
+        getters: { ...twoPeople, taskTypeMap: () => taskTypeMap }
+      })
+
+      await wrapper.vm.$router.push({ path: `/people/${otherPerson.id}` })
+      await flushPromises()
+      doneLoads[person.id].reject(failure)
+      await flushPromises()
+
+      expect(wrapper.findComponent(ComboboxTaskType).props('modelValue')).toBe(
+        'type-1'
+      )
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      wrapper.unmount()
+    })
+
+    // Back on a person before the first load of that person answers
+    it('leaves out the end of an earlier load of the person shown', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const failure = requestFailure()
+      const loads = []
+      const loadPersonTasks = vi.fn(
+        () =>
+          new Promise((resolve, reject) => {
+            loads.push({ resolve, reject })
+          })
+      )
+      const wrapper = await mountPage({
+        actions: { loadPersonTasks },
+        getters: twoPeople
+      })
+
+      await wrapper.vm.$router.push({ path: `/people/${otherPerson.id}` })
+      await flushPromises()
+      await wrapper.vm.$router.push({ path: `/people/${person.id}` })
+      await flushPromises()
+      loads[2].resolve({ timeSpentsError: null })
+      await flushPromises()
+      loads[0].reject(failure)
+      await flushPromises()
+
+      expect(taskList(wrapper).attributes('is-error')).toBe('false')
+      expect(taskList(wrapper).attributes('is-loading')).toBe('false')
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      wrapper.unmount()
+    })
+
+    it('loads the done tasks when the tasks fail', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const failure = requestFailure()
+      const loadPersonDoneTasks = vi.fn()
+      const wrapper = await mountPage({
+        actions: {
+          loadPersonDoneTasks,
+          loadPersonTasks: vi.fn(() => Promise.reject(failure))
+        },
+        query: { section: 'done' }
+      })
+      const doneList = wrapper.findComponent(TodosListStub)
+
+      expect(loadPersonDoneTasks).toHaveBeenCalled()
+      expect(doneList.attributes('is-loading')).toBe('false')
+      expect(doneList.attributes('is-error')).toBe('false')
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      wrapper.unmount()
+    })
+
+    it('clears the error of the done tasks on the next load', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const failure = requestFailure()
+      const loadPersonDoneTasks = vi.fn().mockRejectedValueOnce(failure)
+      const wrapper = await mountPage({
+        actions: { loadPersonDoneTasks },
+        getters: twoPeople,
+        query: { section: 'done' }
+      })
+      const doneList = () => wrapper.findComponent(TodosListStub)
+      expect(doneList().attributes('is-error')).toBe('true')
+
+      await wrapper.vm.$router.push({
+        path: `/people/${otherPerson.id}`,
+        query: { section: 'done' }
+      })
+      await flushPromises()
+
+      expect(doneList().attributes('is-error')).toBe('false')
+      expect(consoleError).toHaveBeenCalledTimes(1)
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      wrapper.unmount()
+    })
+
+    it('leaves the load of a person left for a bot', async () => {
+      const bot = { id: 'bot-1', name: 'Bot', is_bot: true }
+      let answer = null
+      const loadAggregatedPersonDaysOff = vi.fn(() => [])
+      const wrapper = await mountPage({
+        actions: {
+          loadAggregatedPersonDaysOff,
+          loadPersonTasks: vi.fn(
+            () =>
+              new Promise(resolve => {
+                answer = resolve
+              })
+          )
+        },
+        getters: {
+          personMap: () => new Map([person, bot].map(one => [one.id, one]))
+        }
+      })
+
+      await wrapper.vm.$router.push({ path: `/people/${bot.id}` })
+      await flushPromises()
+      answer({ timeSpentsError: null })
+      await flushPromises()
+
+      expect(loadAggregatedPersonDaysOff).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
+    it('leaves a bug of a read to Sentry and goes on with the page', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const bug = new TypeError('Cannot read properties of undefined')
+      const loadPersonDoneTasks = vi.fn()
+      let wrapper = null
+
+      const rejections = await recordUnhandledRejections(async () => {
+        wrapper = await mountPage({
+          actions: {
+            loadPersonDoneTasks,
+            loadPersonTasks: vi.fn(() => Promise.reject(bug))
+          }
+        })
+      })
+
+      expect(rejections).toEqual([bug])
+      expect(consoleError).not.toHaveBeenCalledWith(bug)
+      expect(taskList(wrapper).attributes('is-error')).toBe('true')
+      expect(loadPersonDoneTasks).toHaveBeenCalled()
+      expect(tabNames(wrapper).length).toBeGreaterThan(0)
+      wrapper.unmount()
+    })
+
+    it('drops the time spents error of a day read again', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const failure = requestFailure()
+      const answers = []
+      const loadPersonTasks = vi
+        .fn()
+        .mockResolvedValueOnce({ timeSpentsError: failure })
+        .mockImplementation(
+          () =>
+            new Promise(resolve => {
+              answers.push(resolve)
+            })
+        )
+      const wrapper = await mountPage({
+        actions: { loadPersonTasks },
+        getters: twoPeople,
+        query: { section: 'timesheets' }
+      })
+      const timesheet = () => wrapper.findComponent(TimesheetList)
+      expect(timesheet().props('isError')).toBe(true)
+
+      await wrapper.vm.$router.push({
+        path: `/people/${otherPerson.id}`,
+        query: { section: 'timesheets' }
+      })
+      await flushPromises()
+      await wrapper.vm.$router.push({
+        path: `/people/${person.id}`,
+        query: { section: 'timesheets' }
+      })
+      await flushPromises()
+
+      expect(timesheet().props('isError')).toBe(false)
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      wrapper.unmount()
+    })
+
+    // A type kept for the done tasks would empty the to-do list, with no
+    // error on it.
     it.each([
-      ['an artist of a production of the person', onProduction('user')],
-      ['a manager of another production', onProduction('manager', [otherUser.id])]
-    ])('reads no days off for %s', async (_, getters) => {
-      expect(await daysOffRead(getters)).not.toHaveBeenCalled()
+      ['drops', 'type-2', ''],
+      ['keeps', 'type-1', 'type-1']
+    ])(
+      '%s a stored task type by the to-do tasks when the done tasks fail',
+      async (_, stored, kept) => {
+        const consoleError = vi
+          .spyOn(console, 'error')
+          .mockImplementation(() => {})
+        const failure = requestFailure()
+        localStorage.setItem(
+          'person:filters',
+          JSON.stringify({ taskTypeId: stored })
+        )
+        const task = { id: 'task-1', task_type_id: 'type-1' }
+        const wrapper = await mountPage({
+          actions: {
+            loadPersonDoneTasks: vi.fn(() => Promise.reject(failure))
+          },
+          getters: { taskTypeMap: () => taskTypeMap },
+          tasks: [task]
+        })
+
+        expect(
+          wrapper.findComponent(ComboboxTaskType).props('modelValue')
+        ).toBe(kept)
+        expect(wrapper.vm.sortedTasks).toEqual([task])
+        expect(consoleError).toHaveBeenCalledWith(failure)
+        wrapper.unmount()
+      }
+    )
+
+    // The to-do list shows its error: the type waits for its tasks.
+    it('keeps the stored task type when the tasks fail', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const failure = requestFailure()
+      localStorage.setItem(
+        'person:filters',
+        JSON.stringify({ taskTypeId: 'type-1' })
+      )
+      const wrapper = await mountPage({
+        actions: {
+          loadPersonTasks: vi.fn(() => Promise.reject(failure))
+        },
+        getters: { taskTypeMap: () => taskTypeMap }
+      })
+
+      expect(wrapper.findComponent(ComboboxTaskType).props('modelValue')).toBe(
+        'type-1'
+      )
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      wrapper.unmount()
+    })
+
+    // A task assigned during the first load starts a load of its own, the
+    // one that checks the stored task type.
+    it('checks the stored task type after a reload during the first load', async () => {
+      localStorage.setItem(
+        'person:filters',
+        JSON.stringify({ taskTypeId: 'type-2' })
+      )
+      const answers = []
+      const wrapper = await mountPage({
+        actions: {
+          loadPersonTasks: vi.fn(
+            () =>
+              new Promise(resolve => {
+                answers.push(resolve)
+              })
+          )
+        },
+        getters: { taskTypeMap: () => taskTypeMap },
+        tasks: [{ id: 'task-1', task_type_id: 'type-1' }]
+      })
+      const socket =
+        wrapper.vm.$.appContext.config.globalProperties.$socket
+      const onAssign = socket.on.mock.calls.find(
+        ([event]) => event === 'task:assign'
+      )[1]
+
+      onAssign({ person_id: person.id })
+      await flushPromises()
+      answers[1]({ timeSpentsError: null })
+      answers[0]({ timeSpentsError: null })
+      await flushPromises()
+
+      expect(wrapper.findComponent(ComboboxTaskType).props('modelValue')).toBe(
+        ''
+      )
+      wrapper.unmount()
+    })
+
+    it('leaves out the time spents error of a load left since', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const failure = requestFailure()
+      const loads = []
+      const wrapper = await mountPage({
+        actions: {
+          loadPersonTasks: vi.fn(
+            () =>
+              new Promise(resolve => {
+                loads.push(resolve)
+              })
+          )
+        },
+        getters: twoPeople,
+        query: { section: 'timesheets' }
+      })
+
+      await wrapper.vm.$router.push({
+        path: `/people/${otherPerson.id}`,
+        query: { section: 'timesheets' }
+      })
+      await flushPromises()
+      await wrapper.vm.$router.push({
+        path: `/people/${person.id}`,
+        query: { section: 'timesheets' }
+      })
+      await flushPromises()
+      loads[0]({ timeSpentsError: failure })
+      await flushPromises()
+
+      expect(wrapper.findComponent(TimesheetList).props('isError')).toBe(false)
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      wrapper.unmount()
+    })
+
+    it('leaves the load of a page left since', async () => {
+      let answer = null
+      const loadPersonDoneTasks = vi.fn()
+      const wrapper = await mountPage({
+        actions: {
+          loadPersonDoneTasks,
+          loadPersonTasks: vi.fn(
+            () =>
+              new Promise(resolve => {
+                answer = resolve
+              })
+          )
+        }
+      })
+
+      wrapper.unmount()
+      answer({ timeSpentsError: null })
+      await flushPromises()
+
+      expect(loadPersonDoneTasks).not.toHaveBeenCalled()
+    })
+
+    it('makes no navigation for a page left during its first load', async () => {
+      let answer = null
+      let router = null
+      const wrapper = await mountPage({
+        actions: {
+          loadPersonTasks: vi.fn(
+            () =>
+              new Promise(resolve => {
+                answer = resolve
+              })
+          )
+        },
+        onRouter: created => {
+          router = created
+        }
+      })
+
+      wrapper.unmount()
+      const push = vi.spyOn(router, 'push')
+      const replace = vi.spyOn(router, 'replace')
+      answer({ timeSpentsError: null })
+      await flushPromises()
+
+      expect(push).not.toHaveBeenCalled()
+      expect(replace).not.toHaveBeenCalled()
+    })
+
+    // The page checks the task type against the tasks of the stored
+    // production, restored once the first load ends.
+    it('checks the stored task type in the stored production when a later load answers first', async () => {
+      const productions = ['prod-1', 'prod-2'].map(id => ({
+        id,
+        name: id,
+        team: [person.id, otherPerson.id]
+      }))
+      localStorage.setItem(
+        'person:filters',
+        JSON.stringify({ taskTypeId: 'type-2', productionId: 'prod-2' })
+      )
+      const loads = {}
+      const wrapper = await mountPage({
+        actions: {
+          loadPersonTasks: vi.fn(
+            (_, { personId }) =>
+              new Promise(resolve => {
+                loads[personId] = resolve
+              })
+          )
+        },
+        getters: {
+          ...twoPeople,
+          openProductions: () => productions,
+          productionMap: () =>
+            new Map(productions.map(production => [production.id, production])),
+          taskTypeMap: () => taskTypeMap
+        },
+        tasks: [{ id: 'task-2', task_type_id: 'type-2', project_id: 'prod-1' }]
+      })
+
+      await wrapper.vm.$router.push({ path: `/people/${otherPerson.id}` })
+      await flushPromises()
+      loads[otherPerson.id]({ timeSpentsError: null })
+      await flushPromises()
+      loads[person.id]({ timeSpentsError: null })
+      await flushPromises()
+
+      expect(wrapper.findComponent(ComboboxTaskType).props('modelValue')).toBe(
+        ''
+      )
+      wrapper.unmount()
+    })
+
+    it('waits for the done tasks before checking the stored task type', async () => {
+      localStorage.setItem(
+        'person:filters',
+        JSON.stringify({ taskTypeId: 'type-2' })
+      )
+      const shown = reactive({ doneTasks: [] })
+      const taskLoads = []
+      const doneTaskLoads = []
+      const wrapper = await mountPage({
+        actions: {
+          loadPersonDoneTasks: vi.fn(
+            () =>
+              new Promise(resolve => {
+                doneTaskLoads.push(resolve)
+              })
+          ),
+          loadPersonTasks: vi.fn(
+            () =>
+              new Promise(resolve => {
+                taskLoads.push(resolve)
+              })
+          )
+        },
+        getters: {
+          displayedPersonDoneTasks: () => shown.doneTasks,
+          taskTypeMap: () => taskTypeMap
+        },
+        tasks: [{ id: 'task-1', task_type_id: 'type-1' }]
+      })
+      const socket =
+        wrapper.vm.$.appContext.config.globalProperties.$socket
+      const onAssign = socket.on.mock.calls.find(
+        ([event]) => event === 'task:assign'
+      )[1]
+
+      onAssign({ person_id: person.id })
+      await flushPromises()
+      taskLoads[1]({ timeSpentsError: null })
+      await flushPromises()
+      taskLoads[0]({ timeSpentsError: null })
+      await flushPromises()
+      shown.doneTasks = [{ id: 'done-2', task_type_id: 'type-2' }]
+      doneTaskLoads[0]()
+      await flushPromises()
+
+      expect(wrapper.findComponent(ComboboxTaskType).props('modelValue')).toBe(
+        'type-2'
+      )
+      wrapper.unmount()
+    })
+
+    // The page listens to the assignments from its mount, before it knows
+    // its person, which may not exist.
+    it('ignores a task assignment before it knows its person', async () => {
+      const loadPersonTasks = vi.fn()
+      const wrapper = await mountPage({
+        actions: { loadPersonTasks },
+        getters: { personMap: () => new Map() },
+        onRouter: router =>
+          router.addRoute({
+            path: '/not-found',
+            name: 'not-found',
+            component: { template: '<div />' }
+          })
+      })
+      await flushPromises()
+      const socket =
+        wrapper.vm.$.appContext.config.globalProperties.$socket
+      const onAssign = socket.on.mock.calls.find(
+        ([event]) => event === 'task:assign'
+      )[1]
+
+      expect(() => onAssign({ person_id: person.id })).not.toThrow()
+      expect(loadPersonTasks).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
+    // The stored task type is shared by every person page: the tasks of a
+    // person left since, or none during a switch, say nothing of it.
+    it('keeps the stored task type through a load left since', async () => {
+      localStorage.setItem(
+        'person:filters',
+        JSON.stringify({ taskTypeId: 'type-2' })
+      )
+      const shown = reactive({ tasks: [] })
+      const loads = {}
+      const loadPersonTasks = vi.fn(
+        (_, { personId }) =>
+          new Promise(resolve => {
+            loads[personId] = resolve
+          })
+      )
+      const wrapper = await mountPage({
+        actions: { loadPersonTasks },
+        getters: {
+          ...twoPeople,
+          displayedPersonTasks: () => shown.tasks,
+          taskTypeMap: () => taskTypeMap
+        }
+      })
+
+      await wrapper.vm.$router.push({ path: `/people/${otherPerson.id}` })
+      await flushPromises()
+      loads[person.id]({ timeSpentsError: null })
+      await flushPromises()
+      shown.tasks = [{ id: 'task-2', task_type_id: 'type-2' }]
+      loads[otherPerson.id]({ timeSpentsError: null })
+      await flushPromises()
+
+      expect(wrapper.findComponent(ComboboxTaskType).props('modelValue')).toBe(
+        'type-2'
+      )
+      wrapper.unmount()
     })
   })
 

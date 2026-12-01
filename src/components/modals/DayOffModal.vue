@@ -46,7 +46,7 @@
       </p>
       <p class="has-text-right mt2">
         <button type="submit" class="button is-primary">
-          {{ $t('main.confirmation') }}
+          {{ isEditing ? $t('main.save_changes') : $t('days_off.add') }}
         </button>
         <button type="button" class="button is-link" @click="$emit('cancel')">
           {{ $t('main.cancel') }}
@@ -57,7 +57,7 @@
 </template>
 
 <script setup>
-import { AlertTriangleIcon, ArrowRightIcon } from 'lucide-vue-next'
+import { AlertTriangleIcon, ArrowRightIcon } from '@lucide/vue'
 import moment from 'moment-timezone'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'

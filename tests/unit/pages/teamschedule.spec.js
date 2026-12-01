@@ -1,3 +1,4 @@
+import moment from 'moment-timezone'
 import { nextTick } from 'vue'
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { createRouter, createWebHashHistory } from 'vue-router'
@@ -5,20 +6,29 @@ import { createStore } from 'vuex'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
+// the parameters of a message show in its text
 vi.mock('vue-i18n', async importOriginal => ({
   ...(await importOriginal()),
-  useI18n: () => ({ t: key => key })
+  useI18n: () => ({
+    t: (key, params) => (params ? `${key} ${JSON.stringify(params)}` : key)
+  })
 }))
 
 // Pre-load the real store to avoid circular-import race from child components.
 import '@/lib/auth'
 
 import TeamSchedule from '@/components/pages/TeamSchedule.vue'
+import ErrorText from '@/components/widgets/ErrorText.vue'
+
+import { buildRefusal } from '../fixtures/refusal'
 
 const ScheduleStub = {
   template: '<div />',
   props: ['assignRule'],
+  // true from the press on a bar to its drop
+  data: () => ({ isEditingDates: false }),
   methods: {
+    refreshItemPositions: () => {},
     scrollToToday: () => {}
   }
 }
@@ -38,6 +48,12 @@ const lightingType = {
   for_entity: 'Shot'
 }
 const taskTypes = [animationType, lightingType]
+
+const savedSearch = {
+  id: 'search-1',
+  name: 'Studio one',
+  search_query: 'studio=studio-1'
+}
 
 const emptyPage = { data: [], is_more: false, stats: { total: 0 } }
 
@@ -65,6 +81,8 @@ const mountPage = async ({
       organisation: () => ({}),
       productionMap: () => new Map(),
       taskTypeMap: () => new Map(),
+      teamScheduleSearchFilterGroups: () => [],
+      teamScheduleSearchQueries: () => [savedSearch],
       user: () => ({ id: 'user-1', departments: [] }),
       ...getters
     },
@@ -78,7 +96,10 @@ const mountPage = async ({
   })
   const router = createRouter({
     history: createWebHashHistory(),
-    routes: [{ path: '/', component: { template: '<div />' } }]
+    routes: [
+      { path: '/', component: { template: '<div />' } },
+      { path: '/other', component: { template: '<div />' } }
+    ]
   })
   if (query) {
     await router.push({ path: '/', query })
@@ -95,7 +116,7 @@ const mountPage = async ({
         }
       ],
       renderStubDefaultSlot,
-      stubs: { Schedule: ScheduleStub }
+      stubs: { PanelLayout: false, Schedule: ScheduleStub }
     }
   })
   await nextTick()
@@ -109,6 +130,20 @@ const supervisorGetters = {
   currentUserRoleForProduction: () => () => 'supervisor',
   isCurrentUserManager: () => false,
   user: () => ({ id: 'user-1', departments: ['dep-1'] })
+}
+
+const supervisorWithoutDepartmentGetters = {
+  ...supervisorGetters,
+  user: () => ({ id: 'user-1', departments: [] })
+}
+
+// the page keeps the production of a link only while it is open
+const openProductionGetters = (...ids) => {
+  const productions = ids.map(id => ({ id, name: id, team: [] }))
+  return {
+    openProductions: () => productions,
+    productionMap: () => new Map(productions.map(p => [p.id, p]))
+  }
 }
 
 describe('TeamSchedule page', () => {
@@ -325,6 +360,8 @@ describe('TeamSchedule page', () => {
   describe('department filter', () => {
     const departmentCombo = wrapper =>
       wrapper.findComponent({ name: 'ComboboxDepartment' })
+    const productionCombo = wrapper =>
+      wrapper.findComponent({ name: 'ComboboxProduction' })
 
     it('restricts the combobox to the supervisor departments', async () => {
       const { wrapper } = await mountPage({ getters: supervisorGetters })
@@ -372,12 +409,40 @@ describe('TeamSchedule page', () => {
       wrapper.unmount()
     })
 
+    it('drops my departments for a supervisor without department', async () => {
+      const { wrapper } = await mountPage({
+        getters: supervisorWithoutDepartmentGetters,
+        query: { department: 'MY_DEPARTMENTS' }
+      })
+
+      expect(departmentCombo(wrapper).props('modelValue')).toBe('ALL')
+      wrapper.unmount()
+    })
+
+    it('keeps my departments on a production the supervisor manages', async () => {
+      const { wrapper } = await mountPage({
+        getters: {
+          ...supervisorGetters,
+          ...openProductionGetters('prod-managed'),
+          currentUserRoleForProduction: () => productionId =>
+            productionId === 'prod-managed' ? 'manager' : 'supervisor'
+        },
+        query: { department: 'MY_DEPARTMENTS', production: 'prod-managed' }
+      })
+
+      const combo = departmentCombo(wrapper)
+      expect(combo.props('myDepartmentsOnly')).toBe(false)
+      expect(combo.props('modelValue')).toBe('MY_DEPARTMENTS')
+      wrapper.unmount()
+    })
+
     // The scope follows the production filter: a supervisor promoted to
     // manager on a production browses every department there.
     it('follows the role held on the production filter', async () => {
       const { wrapper } = await mountPage({
         getters: {
           ...supervisorGetters,
+          ...openProductionGetters('prod-managed', 'prod-1'),
           currentUserRoleForProduction: () => productionId =>
             productionId === 'prod-managed' ? 'manager' : 'supervisor'
         },
@@ -398,6 +463,7 @@ describe('TeamSchedule page', () => {
     it('scopes a manager supervising the production filter', async () => {
       const { wrapper } = await mountPage({
         getters: {
+          ...openProductionGetters('prod-1'),
           currentUserRoleForProduction: () => productionId =>
             productionId === 'prod-1' ? 'supervisor' : 'manager',
           user: () => ({ id: 'user-1', departments: ['dep-1'] })
@@ -416,6 +482,268 @@ describe('TeamSchedule page', () => {
       expect(wrapper.vm.selectedDepartment).toBe('ALL')
       wrapper.unmount()
     })
+
+    // the production and the department it resets change in one flush,
+    // each with its own navigation: the URL takes both
+    it('puts a supervised production in the URL with my departments', async () => {
+      const { wrapper } = await mountPage({
+        getters: {
+          ...openProductionGetters('prod-1'),
+          currentUserRoleForProduction: () => productionId =>
+            productionId === 'prod-1' ? 'supervisor' : 'manager',
+          user: () => ({ id: 'user-1', departments: ['dep-1'] })
+        },
+        query: {}
+      })
+
+      productionCombo(wrapper).vm.$emit('update:modelValue', 'prod-1')
+      await flushPromises()
+
+      expect(wrapper.vm.$route.query).toEqual({
+        department: 'MY_DEPARTMENTS',
+        production: 'prod-1'
+      })
+      wrapper.unmount()
+    })
+
+    it('puts my departments in the URL without the managed production', async () => {
+      const { wrapper } = await mountPage({
+        getters: {
+          ...supervisorGetters,
+          ...openProductionGetters('prod-managed'),
+          currentUserRoleForProduction: () => productionId =>
+            productionId === 'prod-managed' ? 'manager' : 'supervisor'
+        },
+        query: { department: 'dep-2', production: 'prod-managed' }
+      })
+
+      // '' is the id of the "All" entry
+      productionCombo(wrapper).vm.$emit('update:modelValue', '')
+      await flushPromises()
+
+      expect(wrapper.vm.$route.query).toEqual({ department: 'MY_DEPARTMENTS' })
+      wrapper.unmount()
+    })
+  })
+
+  describe('filter row', () => {
+    const isFilterRowShown = wrapper =>
+      wrapper.findAll('.toolbar-row')[1].element.style.display !== 'none'
+
+const toggleOf = wrapper =>
+      wrapper.findComponent({ name: 'FiltersToggle' })
+    const filterCountOf = wrapper => toggleOf(wrapper).props('count')
+
+    it('stays folded without a filter', async () => {
+      const { wrapper } = await mountPage()
+
+      expect(isFilterRowShown(wrapper)).toBe(false)
+      expect(filterCountOf(wrapper)).toBe(0)
+      expect(toggleOf(wrapper).props('resettable')).toBe(false)
+      wrapper.unmount()
+    })
+
+    it.each([
+      ['studio', { studio: 'studio-1' }, {}],
+      ['department', { department: 'dep-2' }, {}],
+      ['production', { production: 'prod-1' }, openProductionGetters('prod-1')]
+    ])(
+      'keeps the %s filter of a link folded and counts it on its toggle',
+      async (_, query, getters) => {
+        const { wrapper } = await mountPage({ getters, query })
+
+        expect(isFilterRowShown(wrapper)).toBe(false)
+        expect(filterCountOf(wrapper)).toBe(1)
+        wrapper.unmount()
+      }
+    )
+
+    it('unfolds from its toggle', async () => {
+      const { wrapper } = await mountPage()
+
+      toggleOf(wrapper).vm.$emit('update:modelValue', true)
+      await nextTick()
+
+      expect(isFilterRowShown(wrapper)).toBe(true)
+      wrapper.unmount()
+    })
+
+    it('counts no filter on the own departments of a supervisor', async () => {
+      const { wrapper } = await mountPage({ getters: supervisorGetters })
+
+      expect(filterCountOf(wrapper)).toBe(0)
+      wrapper.unmount()
+    })
+
+    it('counts a single department of a supervisor', async () => {
+      const { wrapper } = await mountPage({
+        getters: {
+          ...supervisorGetters,
+          user: () => ({ id: 'user-1', departments: ['dep-1', 'dep-2'] })
+        },
+        query: { department: 'dep-1' }
+      })
+
+      expect(filterCountOf(wrapper)).toBe(1)
+      wrapper.unmount()
+    })
+
+    it('clears its filters and keeps its zoom', async () => {
+      const { wrapper } = await mountPage({
+        getters: openProductionGetters('prod-1'),
+        query: {
+          studio: 'studio-1',
+          department: 'dep-2',
+          production: 'prod-1',
+          zoom: '3'
+        }
+      })
+      expect(filterCountOf(wrapper)).toBe(3)
+
+      toggleOf(wrapper).vm.$emit('reset')
+      await flushPromises()
+
+      expect(wrapper.vm.$route.query).toEqual({ department: 'ALL', zoom: '3' })
+      expect(filterCountOf(wrapper)).toBe(0)
+      expect(toggleOf(wrapper).props('resettable')).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('lists its saved searches, which hold its whole URL query', async () => {
+      const { wrapper } = await mountPage()
+
+      expect(
+        wrapper.findComponent({ name: 'SearchQueryList' }).props()
+      ).toMatchObject({
+        groups: [],
+        isGroupEnabled: true,
+        queries: [savedSearch],
+        type: 'teamSchedule',
+        withRouteQuery: true
+      })
+      wrapper.unmount()
+    })
+
+    // A saved search, or the back button, changes the URL query of the page
+    // shown. Writing a default back would unmark the search just run.
+    it('shows the filters of a new URL query and leaves it as it is', async () => {
+      const { wrapper } = await mountPage({
+        query: { department: 'dep-2', zoom: '3' }
+      })
+
+      await wrapper.vm.$router.push({ path: '/', query: { studio: 'studio-1' } })
+      await flushPromises()
+
+      expect(
+        wrapper.findComponent({ name: 'ComboboxStudio' }).props('modelValue')
+      ).toBe('studio-1')
+      expect(
+        wrapper.findComponent({ name: 'ComboboxDepartment' }).props('modelValue')
+      ).toBe('ALL')
+      expect(
+        wrapper.findComponent({ name: 'ComboboxNumber' }).props('modelValue')
+      ).not.toBe(3)
+      expect(wrapper.vm.$route.query).toEqual({ studio: 'studio-1' })
+      wrapper.unmount()
+    })
+
+    it('writes to the URL again after a query it read', async () => {
+      const { wrapper } = await mountPage()
+      await wrapper.vm.$router.push({ path: '/', query: { studio: 'studio-1' } })
+      await flushPromises()
+
+      wrapper
+        .findComponent({ name: 'ComboboxDepartment' })
+        .vm.$emit('update:modelValue', 'dep-2')
+      await flushPromises()
+
+      expect(wrapper.vm.$route.query).toEqual({
+        studio: 'studio-1',
+        department: 'dep-2'
+      })
+      wrapper.unmount()
+    })
+
+    it('leaves the query of the next page alone', async () => {
+      const { wrapper } = await mountPage({ query: { department: 'dep-2' } })
+
+      await wrapper.vm.$router.push('/other')
+      await flushPromises()
+
+      expect(wrapper.vm.$route.fullPath).toBe('/other')
+      wrapper.unmount()
+    })
+
+    const closedProductionGetters = {
+      productionMap: () =>
+        new Map([['prod-closed', { id: 'prod-closed', team: [] }]])
+    }
+
+    // values the page rewrites or drops on load, none of them a filter
+    it.each([
+      [
+        'all departments for a supervisor',
+        { department: 'ALL' },
+        supervisorGetters
+      ],
+      [
+        'a department out of the supervisor scope',
+        { department: 'dep-2' },
+        supervisorGetters
+      ],
+      ['my departments for a manager', { department: 'MY_DEPARTMENTS' }, {}],
+      [
+        'my departments for a supervisor without department',
+        { department: 'MY_DEPARTMENTS' },
+        supervisorWithoutDepartmentGetters
+      ],
+      ['a deleted production', { production: 'prod-gone' }, {}],
+      [
+        'a closed production',
+        { production: 'prod-closed' },
+        closedProductionGetters
+      ]
+    ])('counts no filter on a link with %s', async (_, query, getters) => {
+      const { wrapper } = await mountPage({ getters, query })
+
+      expect(filterCountOf(wrapper)).toBe(0)
+      wrapper.unmount()
+    })
+
+    it('drops the production of a link once it is closed', async () => {
+      const { wrapper } = await mountPage({
+        getters: closedProductionGetters,
+        query: { production: 'prod-closed' }
+      })
+
+      // '' is the id of the "All" entry
+      expect(
+        wrapper.findComponent({ name: 'ComboboxProduction' }).props('modelValue')
+      ).toBe('')
+      wrapper.unmount()
+    })
+
+    // no navigation on load just to clean the URL
+    it.each([
+      ['a manager', {}, { production: 'prod-closed' }],
+      [
+        'a supervisor',
+        supervisorGetters,
+        { production: 'prod-closed', department: 'MY_DEPARTMENTS' }
+      ]
+    ])(
+      'keeps a closed production in the URL for %s',
+      async (_, getters, query) => {
+        const { wrapper } = await mountPage({
+          getters: { ...getters, ...closedProductionGetters },
+          query: { production: 'prod-closed' }
+        })
+        await flushPromises()
+
+        expect(wrapper.vm.$route.query).toEqual(query)
+        wrapper.unmount()
+      }
+    )
   })
 
   describe('supervisor department scope', () => {
@@ -829,6 +1157,208 @@ describe('TeamSchedule page', () => {
 
       // 160 minutes are a third of an 8 hour day
       expect(wrapper.find('.task-item em').text()).toBe('0.33 main.man_days')
+      wrapper.unmount()
+    })
+  })
+
+  // A bar whose change Zou refuses goes back, and a line under the toolbar
+  // says so.
+  describe('refused changes', () => {
+    const refuse = () => vi.fn(() => Promise.reject(buildRefusal(403)))
+    const day = date => moment.utc(date)
+    const span = bar => [bar.startDate, bar.endDate].map(date => date.format('YYYY-MM-DD'))
+    const findError = wrapper => wrapper.findComponent(ErrorText)
+    const emit = (wrapper, ...args) =>
+      wrapper.findComponent(ScheduleStub).vm.$emit(...args)
+    // the schedule shows once it has rows: one person
+    const taskGetters = {
+      displayedPeople: () => [
+        { id: 'person-1', name: 'Ann', departments: [], is_bot: false }
+      ],
+      organisation: () => ({ hours_by_day: 8 }),
+      taskTypeMap: () => new Map([[animationType.id, animationType]])
+    }
+    const taskActions = {
+      getPersonsTasksDates: vi.fn(() => [
+        {
+          person_id: 'person-1',
+          min_date: '2026-10-01',
+          max_date: '2026-10-30',
+          busy_periods: []
+        }
+      ])
+    }
+
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+    })
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    const buildRow = (id = 'person-1') => ({
+      id,
+      daysOff: [],
+      expanded: true,
+      startDate: day('2026-10-05'),
+      endDate: day('2026-10-09'),
+      children: []
+    })
+
+    // Moved by the widget from Monday 5 to Monday 12 October.
+    const buildMovedBar = row => {
+      const bar = {
+        type: 'Task',
+        id: 'task-1',
+        name: 'SQ01 / SH010 / Animation',
+        estimation: 0,
+        startDate: day('2026-10-12'),
+        endDate: day('2026-10-16'),
+        _dragOrigStartDate: day('2026-10-05'),
+        _dragOrigEndDate: day('2026-10-09'),
+        _dragOrigEstimation: 0,
+        parentElement: row
+      }
+      row.children = [bar]
+      return bar
+    }
+
+    it('puts back a bar whose move Zou refuses, and its row', async () => {
+      const { wrapper } = await mountPage({
+        actions: { ...taskActions, updateTask: refuse() },
+        getters: taskGetters
+      })
+      await flushPromises()
+      const row = buildRow()
+      const bar = buildMovedBar(row)
+      // the row spans the bar where the drag left it
+      row.startDate = day('2026-10-12')
+      row.endDate = day('2026-10-16')
+
+      emit(wrapper, 'item-changed', bar)
+      await flushPromises()
+
+      expect(span(bar)).toEqual(['2026-10-05', '2026-10-09'])
+      expect(span(row)).toEqual(['2026-10-05', '2026-10-09'])
+      expect(findError(wrapper).props('text')).toBe(
+        'main.cell_save_error {"name":"SQ01 / SH010 / Animation"}'
+      )
+      expect(findError(wrapper).classes()).toContain('has-text-centered')
+      wrapper.unmount()
+    })
+
+    // The widget gives the task from the backlog the dates of the drop.
+    const buildBacklogTask = () => ({
+      id: 'task-1',
+      type: 'Task',
+      task_type_id: animationType.id,
+      project_id: 'production-1',
+      full_entity_name: 'SQ01 / SH010',
+      estimation: 8 * 60,
+      start_date: '2026-10-05',
+      due_date: '2026-10-09'
+    })
+
+    const mountBacklog = async (task, actions) => {
+      const { wrapper } = await mountPage({
+        actions: {
+          ...taskActions,
+          fetchPersonTasks: vi.fn(() => []),
+          loadOpenTasks: vi.fn(() => ({
+            data: [task],
+            is_more: false,
+            stats: { total: 1 }
+          })),
+          ...actions
+        },
+        getters: taskGetters,
+        renderStubDefaultSlot: true
+      })
+      wrapper.vm.toggleTaskSidePanel()
+      await flushPromises()
+      return wrapper
+    }
+
+    const backlogIds = wrapper => wrapper.vm.unassignedTasks.map(({ id }) => id)
+
+    it('keeps in the backlog a task whose assignment Zou refuses', async () => {
+      const task = buildBacklogTask()
+      const updateTask = vi.fn()
+      const wrapper = await mountBacklog(task, {
+        assignSelectedTasks: refuse(),
+        updateTask
+      })
+      const row = buildRow()
+
+      emit(wrapper, 'item-drop', task, row)
+      await flushPromises()
+
+      expect(row.children).toEqual([])
+      expect(backlogIds(wrapper)).toEqual(['task-1'])
+      expect(updateTask).not.toHaveBeenCalled()
+      expect(findError(wrapper).props('text')).toBe(
+        'main.cell_save_error {"name":"SQ01 / SH010 / Animation"}'
+      )
+      wrapper.unmount()
+    })
+
+    // Assigned, the task left the backlog: its row comes back from Zou with
+    // the dates it kept.
+    it('reloads the row of a dropped task whose dates Zou refuses', async () => {
+      const task = buildBacklogTask()
+      const fetchPersonTasks = vi.fn(() => [])
+      const wrapper = await mountBacklog(task, {
+        assignSelectedTasks: vi.fn(() => Promise.resolve()),
+        fetchPersonTasks,
+        updateTask: refuse()
+      })
+      const row = buildRow()
+
+      emit(wrapper, 'item-drop', task, row)
+      await flushPromises()
+
+      expect(backlogIds(wrapper)).toEqual([])
+      expect(fetchPersonTasks).toHaveBeenCalled()
+      expect(row.children).toEqual([])
+      expect(findError(wrapper).props('text')).toBe(
+        'main.cell_save_error {"name":"SQ01 / SH010 / Animation"}'
+      )
+      wrapper.unmount()
+    })
+
+    // A drag reassigns as it crosses the rows of the people: the rows come
+    // back from Zou once the drag is over.
+    it('reloads after the drop the row of a reassignment Zou refuses', async () => {
+      const fetchPersonTasks = vi.fn(() => [])
+      const { wrapper } = await mountPage({
+        actions: {
+          ...taskActions,
+          assignSelectedTasks: refuse(),
+          fetchPersonTasks,
+          unassignPersonFromTask: vi.fn(() => Promise.resolve())
+        },
+        getters: taskGetters
+      })
+      await flushPromises()
+      const from = buildRow('person-1')
+      const to = buildRow('person-2')
+      const bar = buildMovedBar(to)
+      wrapper.findComponent(ScheduleStub).vm.isEditingDates = true
+
+      emit(wrapper, 'item-unassign', bar, from)
+      emit(wrapper, 'item-assign', bar, to)
+      await flushPromises()
+      expect(fetchPersonTasks).not.toHaveBeenCalled()
+
+      wrapper.findComponent(ScheduleStub).vm.isEditingDates = false
+      await flushPromises()
+
+      expect(fetchPersonTasks).toHaveBeenCalledTimes(1)
+      expect(fetchPersonTasks.mock.calls[0][1]).toBe('person-2')
+      expect(findError(wrapper).props('text')).toBe(
+        'main.cell_save_error {"name":"SQ01 / SH010 / Animation"}'
+      )
       wrapper.unmount()
     })
   })

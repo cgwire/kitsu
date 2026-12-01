@@ -6,7 +6,7 @@
           <div class="flexrow mb1">
             <search-field
               ref="edit-search-field"
-              :can-save="true"
+              :can-save="!isEditsLoading && !initialLoading"
               @change="onSearchTyped"
               @enter="onSearchChange"
               @save="saveSearchQuery"
@@ -21,6 +21,7 @@
             <div class="filler"></div>
             <div class="flexrow flexrow-item">
               <combobox-department
+                :aria-label="$t('main.department')"
                 class="combobox-department flexrow-item"
                 :selectable-departments="selectableDepartments('Edit')"
                 :display-all-and-my-departments="true"
@@ -52,7 +53,7 @@
                 class="flexrow-item"
                 icon="export"
                 :title="$t('main.csv.export_file')"
-                @click="onExportClick"
+                @click="exportEntityCsv"
               />
               <button-simple
                 class="flexrow-item"
@@ -65,6 +66,7 @@
 
           <div class="query-list">
             <search-query-list
+              ref="edit-search-query-list"
               :queries="editSearchQueries"
               type="edit"
               :production-id="currentProduction?.id"
@@ -115,6 +117,7 @@
         :task="selectedTasks.values().next().value"
         entity-type="Edit"
         with-actions
+        @task-removed="onTaskRemoved"
       />
     </div>
 
@@ -130,6 +133,7 @@
 
     <delete-modal
       :active="modals.isDeleteDisplayed"
+      :delete-button-text="deleteButtonText"
       :is-loading="loading.del"
       :is-error="errors.del"
       :text="deleteText"
@@ -138,8 +142,9 @@
       @confirm="confirmDeleteEdit"
     />
 
-    <delete-modal
+    <confirm-modal
       :active="modals.isRestoreDisplayed"
+      :confirm-button-text="$t('row_actions.restore')"
       :is-loading="loading.restore"
       :is-error="errors.restore"
       :text="restoreText"
@@ -153,7 +158,7 @@
       :is-loading="loading.deleteMetadata"
       :is-error="errors.deleteMetadata"
       @cancel="modals.isDeleteMetadataDisplayed = false"
-      :text="$t('productions.metadata.delete_text')"
+      :text="$t('productions.metadata.delete_edit_text')"
       :error-text="$t('productions.metadata.delete_error')"
       @confirm="confirmDeleteMetadata"
     />
@@ -176,10 +181,11 @@
       :is-error="errors.importing"
       :import-error="errors.importingError"
       :parsed-csv="parsedCSV"
-      :form-data="editsCsvFormData"
       :columns="renderColumns"
       :data-matchers="dataMatchers"
-      :database="filteredEdits"
+      :database="importDatabase"
+      :required-values="importRequiredValues"
+      entity-type="Edit"
       @reupload="resetImport"
       @cancel="hideImportRenderModal"
       @confirm="uploadImportFile"
@@ -190,7 +196,6 @@
       :active="modals.isImportDisplayed"
       :is-loading="loading.importing"
       :is-error="errors.importing"
-      :form-data="editsCsvFormData"
       :columns="dataMatchers"
       :optional-columns="optionalColumns"
       :generic-columns="genericColumns"
@@ -217,7 +222,10 @@
       :active="modals.isAddMetadataDisplayed"
       :is-loading="loading.addMetadata"
       :is-error="errors.addMetadata"
+      :taken-name="errors.takenMetadataName"
+      :built-in-name="errors.builtInMetadataName"
       :descriptor-to-edit="descriptorToEdit"
+      :descriptors="currentProduction?.descriptors"
       entity-type="Edit"
       @cancel="closeMetadataModal"
       @confirm="confirmAddMetadata"
@@ -269,7 +277,6 @@ import {
   GENERIC_IMPORT_COLUMNS as genericColumns,
   useEntityPage
 } from '@/composables/entityPage'
-import { getExportDescriptors } from '@/lib/descriptors'
 import { isNotFound } from '@/lib/errors'
 
 /* eslint-disable no-unused-vars */
@@ -277,6 +284,7 @@ import EditList from '@/components/lists/EditList.vue'
 import AddMetadataModal from '@/components/modals/AddMetadataModal.vue'
 import AddThumbnailsModal from '@/components/modals/AddThumbnailsModal.vue'
 import BuildFilterModal from '@/components/modals/BuildFilterModal.vue'
+import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import CreateTasksModal from '@/components/modals/CreateTasksModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditEditModal from '@/components/modals/EditEditModal.vue'
@@ -307,10 +315,10 @@ const addThumbnailsModalRef = useTemplateRef('add-thumbnails-modal')
 const importModalRef = useTemplateRef('import-modal')
 const listRef = useTemplateRef('edit-list')
 const searchFieldRef = useTemplateRef('edit-search-field')
+const searchQueryListRef = useTemplateRef('edit-search-query-list')
 
 const historyEdit = ref({})
 const initialLoading = ref(true)
-const optionalColumns = ref(['Description'])
 
 // Computed
 // --------------------------------------------------------------------------
@@ -320,7 +328,6 @@ const currentProduction = computed(() => store.getters.currentProduction)
 const departments = computed(() => store.getters.departments)
 const displayedEdits = computed(() => store.getters.displayedEdits)
 const editMap = computed(() => store.getters.editMap)
-const editsCsvFormData = computed(() => store.getters.editsCsvFormData)
 const editSearchQueries = computed(() => store.getters.editSearchQueries)
 const editSearchText = computed(() => store.getters.editSearchText)
 const editSorting = computed(() => store.getters.editSorting)
@@ -329,35 +336,14 @@ const editValidationColumns = computed(() =>
     store.getters.clientAccess.isTaskTypeVisible
   )
 )
-const episodeMap = computed(() => store.getters.episodeMap)
 const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
 const isCurrentUserManager = computed(
   () => store.getters.isCurrentUserProductionManager
 )
-const isEditEstimation = computed(() => store.getters.isEditEstimation)
 const isEditsLoading = computed(() => store.getters.isEditsLoading)
 const isEditsLoadingError = computed(() => store.getters.isEditsLoadingError)
-const isEditTime = computed(() => store.getters.isEditTime)
 const isTVShow = computed(() => store.getters.isTVShow)
 const selectedTasks = computed(() => store.getters.selectedTasks)
-const taskTypeMap = computed(() => store.getters.taskTypeMap)
-
-const dataMatchers = computed(() =>
-  isTVShow.value ? ['Episode', 'Name'] : ['Name']
-)
-
-// Built from the full edit cache, not the filtered display list, so the
-// import creation check sees every edit. The cache Map is not reactive:
-// depend on displayedEdits (updated by the same mutations) to invalidate.
-const filteredEdits = computed(() => {
-  displayedEdits.value // eslint-disable-line no-unused-expressions
-  return Object.fromEntries(
-    Array.from(editMap.value.values()).map(edit => {
-      const episode = isTVShow.value && episodeMap.value.get(edit.episode_id)
-      return [`${episode ? episode.name : ''}${edit.name}`, true]
-    })
-  )
-})
 
 // Functions
 // --------------------------------------------------------------------------
@@ -387,20 +373,23 @@ const {
   confirmDeleteAllTasks,
   confirmDeleteMetadata,
   confirmRestore: confirmRestoreEdit,
-  csvLabel,
+  dataMatchers,
   deleteAllTasksLockText,
   deleteAllTasksText,
+  deleteButtonText,
   deleteText,
   departmentFilter,
   descriptorToEdit,
   displaySettings,
   entityToEdit: editToEdit,
   errors,
-  exportCsv,
+  exportEntityCsv,
   hideAddThumbnailsModal,
   hideCreateTasksModal,
   hideImportModal,
   hideImportRenderModal,
+  importDatabase,
+  importRequiredValues,
   isLoadedScopeStale,
   isTaskSidePanelOpen,
   loading,
@@ -414,7 +403,9 @@ const {
   onKeepTaskPanelOpenChanged,
   onMetadataChanged,
   onRestoreClicked,
+  onTaskRemoved,
   openEditModal: onEditClicked,
+  optionalColumns,
   parsedCSV,
   renderColumns,
   renderImport,
@@ -436,12 +427,11 @@ const {
   pageName: 'Edits',
   listRef,
   searchFieldRef,
+  searchQueryListRef,
   addThumbnailsModalRef,
   importModalRef,
   reset,
   loadEntities: () => store.dispatch('loadEdits'),
-  dataMatchers,
-  optionalColumns,
   canCancel: true,
   modals: { isEditHistoryDisplayed: false }
 })
@@ -453,25 +443,6 @@ const reloadEpisodeEditsIfNeeded = () => {
   clearSearchAndScroll()
   reset()
 }
-
-const onExportClick = () =>
-  exportCsv(
-    [
-      ...(currentEpisode.value ? ['Episode'] : []),
-      csvLabel('Name'),
-      csvLabel('Description'),
-      ...getExportDescriptors(currentProduction.value, 'Edit').map(
-        descriptor => descriptor.name
-      ),
-      ...(isEditTime.value ? [t('edits.fields.time_spent')] : []),
-      ...(isEditEstimation.value ? [t('main.estimation_short')] : []),
-      ...editValidationColumns.value.flatMap(taskTypeId => [
-        taskTypeMap.value.get(taskTypeId)?.name || '',
-        'Assignations'
-      ])
-    ],
-    currentEpisode.value?.name
-  )
 
 // The edit map is not reactive: its size is read as the search is typed.
 // Like the shot list, a long list is only searched on Enter.

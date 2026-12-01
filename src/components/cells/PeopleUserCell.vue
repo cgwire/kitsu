@@ -41,9 +41,9 @@
 </template>
 
 <script setup>
+import { CopyIcon, ShieldCheckIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useStore } from 'vuex'
-import { CopyIcon, ShieldCheckIcon } from 'lucide-vue-next'
 
 import { formatSimpleDate } from '@/lib/time'
 

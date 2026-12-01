@@ -165,7 +165,11 @@ const mutations = {
     let taskStatus = cache.taskStatusMap.get(newTaskStatus.id)
     if (newTaskStatus.is_default) {
       state.taskStatuses.forEach(status => {
-        if (status.is_default && status.id !== newTaskStatus.id)
+        if (
+          status.is_default &&
+          status.id !== newTaskStatus.id &&
+          Boolean(status.for_concept) === Boolean(newTaskStatus.for_concept)
+        )
           status.is_default = false
       })
     }

@@ -94,7 +94,7 @@
           @import-from-production="onImportFromProduction"
         >
           <template #item-line="{ item }">
-            <task-type-name class="pointer" :task-type="item" />
+            <task-type-name :task-type="item" />
           </template>
         </setting-importer>
       </div>
@@ -103,7 +103,7 @@
 </template>
 
 <script setup>
-import { GripVerticalIcon } from 'lucide-vue-next'
+import { GripVerticalIcon } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'

@@ -63,7 +63,7 @@
       @keydown.space.prevent="$emit('delete-all-clicked')"
       v-if="isEditAllowed"
     >
-      <trash2-icon class="menu-icon" :size="14" />
+      <trash-icon class="menu-icon" :size="14" />
       {{ $t('main.delete_all') }}
     </div>
   </div>
@@ -77,8 +77,8 @@ import {
   MousePointerClickIcon,
   PinIcon,
   PinOffIcon,
-  Trash2Icon
-} from 'lucide-vue-next'
+  TrashIcon
+} from '@lucide/vue'
 
 defineProps({
   isMinimized: {

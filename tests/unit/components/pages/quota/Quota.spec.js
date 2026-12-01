@@ -1,5 +1,3 @@
-vi.mock('@/store', () => ({ default: {} }))
-
 import { flushPromises } from '@vue/test-utils'
 import { reactive } from 'vue'
 

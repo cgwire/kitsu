@@ -12,13 +12,13 @@
             class="flexrow-item selector mb1"
             :task-type-list="taskTypeList"
             :label="$t('playlists.filter_task_type')"
-            :thin="true"
             v-model="taskTypeId"
             v-if="!isListToggled && !isCurrentUserClient"
           />
           <span class="filler" v-if="!isListToggled"></span>
           <button-simple
             class="flexrow-item"
+            :title="$t('playlists.actions.playlist_list')"
             style="flex: 0"
             :icon="isListToggled ? 'right' : 'left'"
             @click="isListToggled = !isListToggled"
@@ -174,7 +174,9 @@
 
       <div
         class="playlist-column no-selection has-text-centered"
-        v-else-if="playlists.length === 0"
+        v-else-if="
+          playlists.length === 0 && !currentPlaylist.id && !loading.playlist
+        "
       >
         <div v-if="!loading.playlists && !loading.playlistsInit">
           <template v-if="!errors.playlistLoading">
@@ -212,7 +214,6 @@
           @remove-entity="removeEntity"
           @order-change="onOrderChange"
           @annotation-changed="onAnnotationChanged"
-          @for-client-changed="onForClientChanged"
           @annotations-refreshed="onAnnotationsRefreshed"
           @new-entity-dropped="onNewEntityDropped"
         />
@@ -230,6 +231,7 @@
               <span class="filler"></span>
               <a
                 class="close-button"
+                :title="$t('main.close')"
                 role="button"
                 tabindex="0"
                 @click="toggleAddEntities"
@@ -264,28 +266,30 @@
                 {{ $t('playlists.add_selection') }}
               </button>
               <span class="filler"></span>
-              <button
-                :class="{
-                  button: true,
-                  'add-sequence': true,
-                  'is-loading': loading.addDaily
-                }"
-                :disabled="isAdditionLoading"
-                @click="addDailyPending"
-              >
-                {{ $t('playlists.build_daily') }}
-              </button>
-              <button
-                :class="{
-                  button: true,
-                  'add-sequence': true,
-                  'is-loading': loading.addWeekly
-                }"
-                :disabled="isAdditionLoading"
-                @click="addAllPending"
-              >
-                {{ $t('playlists.build_weekly') }}
-              </button>
+              <template v-if="!isEpisodePlaylist">
+                <button
+                  :class="{
+                    button: true,
+                    'add-sequence': true,
+                    'is-loading': loading.addDaily
+                  }"
+                  :disabled="isAdditionLoading"
+                  @click="addDailyPending"
+                >
+                  {{ $t('playlists.build_daily') }}
+                </button>
+                <button
+                  :class="{
+                    button: true,
+                    'add-sequence': true,
+                    'is-loading': loading.addWeekly
+                  }"
+                  :disabled="isAdditionLoading"
+                  @click="addAllPending"
+                >
+                  {{ $t('playlists.build_weekly') }}
+                </button>
+              </template>
               <template v-if="isEntireAdditionOffered">
                 <button
                   :class="{
@@ -519,6 +523,7 @@
   </div>
 </template>
 <script setup>
+import { PlusIcon, XIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import moment from 'moment-timezone'
 import { firstBy } from 'thenby'
@@ -551,8 +556,6 @@ import sequenceStore from '@/store/modules/sequences'
 import shotStore from '@/store/modules/shots'
 
 /* eslint-disable no-unused-vars */
-import { PlusIcon, XIcon } from 'lucide-vue-next'
-
 import BuildFilterModal from '@/components/modals/BuildFilterModal.vue'
 import EditPlaylistModal from '@/components/modals/EditPlaylistModal.vue'
 import PlaylistPlayer from '@/components/players/players/PlaylistPlayer.vue'
@@ -628,7 +631,9 @@ const modals = reactive({
   isEditDisplayed: false
 })
 
+let closedPanelPlaylistId = null
 let entitiesAddedWhilePanelOpen = false
+let heldUpdatePlaylistId = null
 let isReloadPending = false
 let isServedScopeStale = false
 let isSilent = false
@@ -669,6 +674,9 @@ const isCurrentUserSupervisor = computed(
   () => store.getters.isCurrentUserProductionSupervisor
 )
 const isEditsLoading = computed(() => store.getters.isEditsLoading)
+const isEpisodeListLoadedWithTasks = computed(
+  () => store.getters.isEpisodeListLoadedWithTasks
+)
 const isEpisodesLoading = computed(() => store.getters.isEpisodesLoading)
 const isShotsLoading = computed(() => store.getters.isShotsLoading)
 const isTVShow = computed(() => store.getters.isTVShow)
@@ -688,15 +696,19 @@ const isAdditionLoading = computed(
   () => loading.addWeekly || loading.addDaily || loading.addEpisode
 )
 
-// The all pseudo-episode is split by entity type: "All assets" (default)
-// and "All shots" (?for_entity=shot). Undefined outside of it.
+// The all pseudo-episode is split by entity type: "All assets" (default),
+// "All shots" and "All episodes" (?for_entity=...). Undefined outside of it.
 const allForEntity = computed(() => {
   if (!isTVShow.value || currentEpisode.value?.id !== 'all') return undefined
-  return route.query.for_entity === 'shot' ? 'shot' : 'asset'
+  return ['shot', 'episode'].includes(route.query.for_entity)
+    ? route.query.for_entity
+    : 'asset'
 })
 
-const allShotsQuery = computed(() =>
-  allForEntity.value === 'shot' ? { for_entity: 'shot' } : {}
+const allEntityQuery = computed(() =>
+  ['shot', 'episode'].includes(allForEntity.value)
+    ? { for_entity: allForEntity.value }
+    : {}
 )
 
 // The entire episode and movie additions add every loaded shot: those of
@@ -706,16 +718,20 @@ const isEntireAdditionOffered = computed(
   () => !isTVShow.value || !['all', 'main'].includes(currentEpisode.value?.id)
 )
 
+// The production, episode, and All shots, All episodes, or All assets list
+// the page shows.
+const listScope = computed(() => ({
+  productionId: currentProduction.value.id,
+  episodeId: isTVShow.value ? currentEpisode.value?.id : undefined,
+  forEntity: allForEntity.value
+}))
+
 // The store keeps the last loaded list across pages: on mount it can
 // belong to another production, episode or all-mode entity type.
 const isPlaylistListStale = computed(() => {
   const [first] = playlists.value
   if (!first) return false
-  return !isPlaylistInScope(first, {
-    productionId: currentProduction.value.id,
-    episodeId: isTVShow.value ? currentEpisode.value?.id : undefined,
-    forEntity: allForEntity.value
-  })
+  return !isPlaylistInScope(first, listScope.value)
 })
 
 const currentEntityType = computed(() => currentPlaylist.value.for_entity)
@@ -756,6 +772,7 @@ const addEntitiesText = computed(() => {
 const episodeName = computed(() => {
   if (!currentEpisode.value) return ''
   if (currentEpisode.value.id === 'all') {
+    if (allForEntity.value === 'episode') return t('main.all_episodes')
     return t(
       allForEntity.value === 'shot' ? 'main.all_shots' : 'main.all_assets'
     )
@@ -828,15 +845,20 @@ const isCurrentProjectEvent = eventData =>
   eventData?.project_id != null &&
   eventData.project_id === currentProduction.value.id
 
-const getPlaylistPath = (playlistId, section) => ({
-  ...buildPlaylistPath(
-    currentProduction.value.id,
-    currentEpisode.value ? currentEpisode.value.id : null,
-    playlistId,
-    section
-  ),
-  query: allShotsQuery.value
-})
+// A getPlaylistPath frozen on the production, episode, and All shots, All
+// episodes, or All assets list shown at the call.
+const freezePlaylistPath = () => {
+  const productionId = currentProduction.value.id
+  const episodeId = currentEpisode.value ? currentEpisode.value.id : null
+  const query = allEntityQuery.value
+  return (playlistId, section) => ({
+    ...buildPlaylistPath(productionId, episodeId, playlistId, section),
+    query
+  })
+}
+
+const getPlaylistPath = (playlistId, section) =>
+  freezePlaylistPath()(playlistId, section)
 
 const playlistElementStyle = playlist => {
   if (isListToggled.value) return
@@ -880,11 +902,11 @@ const loadShotsData = async () => {
     isShotsLoading.value ||
     shotsLoadingKey.value !== `${currentProduction.value.id}/${scope}`
   ) {
-    // The main pack and All assets list no shot: only let the load in
-    // flight refill the map it emptied. All shots loads every episode.
+    // Only All shots needs the production-wide shot dataset. Let an
+    // in-flight load refill the map it emptied.
     const isWithoutShots =
       (isTVShow.value && currentEpisode.value?.id === 'main') ||
-      allForEntity.value === 'asset'
+      ['asset', 'episode'].includes(allForEntity.value)
     if (isWithoutShots) {
       if (isShotsLoading.value) await shotStore.cache.shotsLoadingPromise
     } else {
@@ -917,12 +939,16 @@ const loadEditsData = async () => {
 }
 
 const loadEpisodesData = async () => {
+  // Episode playlists resolve the task of each entry through taskMap and
+  // the status dots through validations: the plain selector list carries
+  // neither, so an episode list lacking its tasks is upgraded.
   if (
     isTVShow.value &&
     (displayedEpisodes.value.length === 0 ||
-      displayedEpisodes.value[0].project_id !== currentProduction.value.id)
+      displayedEpisodes.value[0].project_id !== currentProduction.value.id ||
+      !isEpisodeListLoadedWithTasks.value)
   ) {
-    await store.dispatch('loadEpisodes')
+    await store.dispatch('loadEpisodesWithTasks')
   }
 }
 
@@ -1109,14 +1135,24 @@ const convertEntityToPlaylistFormat = entityInfo => {
   return playlistEntity
 }
 
+const showNoPlaylist = () => {
+  loading.playlist = false
+  currentPlaylist.value = { name: '' }
+}
+
 // Loads the playlist shown and shows the answer with its share links count,
 // unless another playlist opened or a later load of this one started
-// meanwhile. A load can answer after a later one, with an older state.
-const showLoadedPlaylist = async playlist => {
+// meanwhile. A load can answer after a later one, with an older state. An
+// answer isShown refuses shows no playlist.
+const showLoadedPlaylist = async (playlist, isShown = () => true) => {
   loading.playlist = true
   const load = ++playlistLoadCount
   const loadedPlaylist = await store.dispatch('loadPlaylist', playlist)
   if (load !== playlistLoadCount || route.params.playlist_id !== playlist.id) {
+    return null
+  }
+  if (!isShown(loadedPlaylist)) {
+    showNoPlaylist()
     return null
   }
   currentPlaylist.value = loadedPlaylist
@@ -1127,12 +1163,19 @@ const showLoadedPlaylist = async playlist => {
 }
 
 const setCurrentPlaylist = async () => {
-  const playlist = playlistMap.value.get(route.params.playlist_id)
+  const playlistId = route.params.playlist_id
+  const playlist = playlistMap.value.get(playlistId)
   if (playlist) {
     await showLoadedPlaylist(playlist)
+  } else if (playlistId) {
+    // The list holds the pages loaded so far, in the order picked: the
+    // playlist of a link, or of "View created playlist", can come after
+    // them. It loads alone, and opens if it belongs to the list shown.
+    await showLoadedPlaylist({ id: playlistId }, loadedPlaylist =>
+      isPlaylistInScope(loadedPlaylist, listScope.value)
+    )
   } else {
-    loading.playlist = false
-    currentPlaylist.value = { name: '' }
+    showNoPlaylist()
   }
 }
 
@@ -1402,16 +1445,15 @@ const onSearchChange = (searchQuery, isNewSearch = true) => {
 
 // Playlist list
 
-const onForClientChanged = forClient => {
-  store.dispatch('editPlaylist', {
-    data: {
-      id: currentPlaylist.value.id,
-      for_client: forClient
-    }
-  })
-}
-
 const runAddPlaylist = async form => {
+  // Cancel and any form opened next replace this object, while leaving the
+  // page replaces nothing: an answer that arrives after any of them leaves
+  // the modal and the route alone.
+  const shownForm = playlistToEdit.value
+  const isFormShown = () => !isUnmounted && playlistToEdit.value === shownForm
+  // The form stays open when the topbar or Back moves the page to another
+  // production or list: the answer opens the playlist where it was created.
+  const getCreatedPlaylistPath = freezePlaylistPath()
   loading.editPlaylist = true
   errors.editPlaylist = false
   try {
@@ -1424,13 +1466,17 @@ const runAddPlaylist = async form => {
       task_type_id: form.task_type_id,
       ...(isTVShow.value && currentEpisode.value
         ? { episode_id: currentEpisode.value.id }
-        : {})
+        : {}),
+      listForEntity: allForEntity.value
     })
-    router.push(getPlaylistPath(playlist.id))
-    modals.isEditDisplayed = false
+    // Otherwise the new playlist at most joins the list.
+    if (isFormShown()) {
+      router.push(getCreatedPlaylistPath(playlist.id))
+      modals.isEditDisplayed = false
+    }
   } catch (err) {
     console.error(err)
-    errors.editPlaylist = true
+    if (isFormShown()) errors.editPlaylist = true
   } finally {
     loading.editPlaylist = false
   }
@@ -1449,7 +1495,14 @@ const runEditPlaylist = async form => {
         task_type_id: form.task_type_id
       }
     })
-    modals.isEditDisplayed = false
+    // The form may have closed, and another one opened, during the save.
+    const isFormShown = playlistToEdit.value.id === form.id
+    // The action answers null when the save fails, a taken name for one.
+    if (!playlist) {
+      if (isFormShown) errors.editPlaylist = true
+      return
+    }
+    if (isFormShown) modals.isEditDisplayed = false
     // Another playlist may have opened during the save.
     if (currentPlaylist.value.id === form.id) {
       Object.assign(currentPlaylist.value, playlist)
@@ -1471,16 +1524,9 @@ const confirmEditPlaylist = form => {
 
 const goFirstPlaylist = () => {
   if (playlists.value.length > 0) {
-    router.push({
-      name: 'playlist',
-      params: {
-        production_id: currentProduction.value.id,
-        playlist_id: playlists.value[0].id
-      },
-      query: allShotsQuery.value
-    })
+    router.push(getPlaylistPath(playlists.value[0].id))
   } else {
-    router.push({ ...playlistsPath.value, query: allShotsQuery.value })
+    router.push({ ...playlistsPath.value, query: allEntityQuery.value })
   }
 }
 
@@ -1491,13 +1537,19 @@ const onEntityDragStart = (event, entity) => {
 // Changes
 
 const toggleAddEntities = () => {
+  const playlistId = currentPlaylist.value.id
   if (isAddingEntity.value) {
-    // Only rebuild the playlist when entities were actually added:
-    // closing an untouched panel otherwise reloads the whole player.
-    if (entitiesAddedWhilePanelOpen) resetPlaylist()
+    // Only rebuild the playlist when entities were actually added, or when a
+    // change of it waited for the panel to close: closing an untouched panel
+    // otherwise reloads the whole player.
+    if (entitiesAddedWhilePanelOpen || heldUpdatePlaylistId === playlistId) {
+      resetPlaylist()
+    }
     entitiesAddedWhilePanelOpen = false
   }
+  heldUpdatePlaylistId = null
   isAddingEntity.value = !isAddingEntity.value
+  closedPanelPlaylistId = isAddingEntity.value ? null : playlistId
 }
 
 const rebuildAfter = (action, payload) =>
@@ -1660,42 +1712,104 @@ const onBuildJobEvent = update => eventData => {
   }
 }
 
+// A playlist missing from the list joins it if it matches the scope the list
+// was loaded for: the one of isPlaylistListStale, plus the task type filter.
+const refreshUnlistedPlaylist = eventData =>
+  store.dispatch('refreshPlaylist', {
+    id: eventData.playlist_id,
+    forClient: eventData.for_client,
+    scope: {
+      productionId: currentProduction.value.id,
+      episodeId: isTVShow.value ? currentEpisode.value?.id : undefined,
+      forEntity: allForEntity.value,
+      taskTypeId: taskTypeId.value
+    }
+  })
+
 const SOCKET_EVENTS = {
   'playlist:new': eventData => {
     if (
       isCurrentProjectEvent(eventData) &&
       !playlistMap.value.get(eventData.playlist_id)
     ) {
-      store.dispatch('refreshPlaylist', {
-        id: eventData.playlist_id,
-        // The scope the list was loaded for, as in isPlaylistListStale.
-        scope: {
-          productionId: currentProduction.value.id,
-          episodeId: isTVShow.value ? currentEpisode.value?.id : undefined,
-          forEntity: allForEntity.value,
-          taskTypeId: taskTypeId.value
-        }
-      })
+      refreshUnlistedPlaylist(eventData)
     }
   },
 
   'playlist:update': async eventData => {
+    const isShown = eventData.playlist_id === currentPlaylist.value.id
+    // A client lists only the playlists shared with clients: one missing from
+    // the list joins it at its next change, as a new playlist does, whether
+    // shared since the list loaded or past the pages loaded. The store skips
+    // one the event names internal without a fetch, and drops the answer of
+    // an earlier fetch of it.
     if (
       isCurrentProjectEvent(eventData) &&
-      playlistMap.value.get(eventData.playlist_id) &&
-      !isSilent &&
-      !isAddingEntity.value
+      !playlistMap.value.get(eventData.playlist_id) &&
+      !isShown &&
+      typeof eventData.for_client === 'boolean' &&
+      isCurrentUserClient.value
     ) {
-      const playlist = await store.dispatch('refreshPlaylist', {
-        id: eventData.playlist_id
-      })
-      if (eventData.playlist_id !== currentPlaylist.value.id) return
-      if (!playlist) {
-        // Gone from the list once unreadable (made internal for a client, or
-        // deleted); a failed refresh keeps it on screen.
-        if (!playlistMap.value.get(eventData.playlist_id)) goFirstPlaylist()
+      const playlist = await refreshUnlistedPlaylist(eventData)
+      // A link can name it, refused while it was internal: the page then
+      // shows none, and a click on its new list entry repeats the address.
+      // It opens with the latest refresh that lists it, unless the address
+      // opened it since.
+      if (
+        playlist &&
+        eventData.playlist_id === route.params.playlist_id &&
+        eventData.playlist_id !== currentPlaylist.value.id &&
+        playlistMap.value.get(eventData.playlist_id)
+      ) {
+        setCurrentPlaylist()
+      }
+      return
+    }
+    if (
+      isCurrentProjectEvent(eventData) &&
+      // The playlist shown can be past the pages of the list loaded.
+      (playlistMap.value.get(eventData.playlist_id) || isShown) &&
+      !isSilent
+    ) {
+      const refresh = () =>
+        store.dispatch('refreshPlaylist', {
+          id: eventData.playlist_id,
+          forClient: eventData.for_client
+        })
+      // The addition panel keeps the playlist shown as its user edits it,
+      // and reloads it once it closes: only its entry in the list, if listed,
+      // follows at once. Only the users who can add entities see the panel,
+      // while an empty playlist opens it for everyone.
+      if (
+        isShown &&
+        isAddingEntity.value &&
+        (isCurrentUserManager.value || isCurrentUserSupervisor.value)
+      ) {
+        heldUpdatePlaylistId = eventData.playlist_id
+        if (playlistMap.value.get(eventData.playlist_id)) {
+          refresh()
+        }
         return
       }
+      const playlist = await refresh()
+      const isStillShown = eventData.playlist_id === currentPlaylist.value.id
+      if (!playlist) {
+        // Left once unreadable (made internal for a client, or deleted), as on
+        // playlist:delete: once shown or while it loads, if the address still
+        // names it. A click changes the address at once, and the playlist
+        // shown only once the clicked one loads. A failed refresh, or one a
+        // later refresh overtook, keeps it on screen.
+        if (
+          playlist === false &&
+          eventData.playlist_id === route.params.playlist_id &&
+          (isStillShown || loading.playlist)
+        ) {
+          goFirstPlaylist()
+        }
+        return
+      }
+      // A playlist clicked shows as its load answers.
+      if (!isStillShown) return
       currentPlaylist.value = playlist
       nextTick(() => {
         rebuildCurrentEntities()
@@ -1709,6 +1823,16 @@ const SOCKET_EVENTS = {
       playlistMap.value.get(eventData.playlist_id)
     ) {
       store.commit('DELETE_PLAYLIST_END', { id: eventData.playlist_id })
+    }
+    // Left, listed or not, as on an unreadable update, once shown or while it
+    // loads: the address can also name a playlist of another list, which the
+    // page keeps closed. A click changes the address at once, and the
+    // playlist shown only once the clicked one loads.
+    if (
+      eventData.playlist_id === route.params.playlist_id &&
+      (eventData.playlist_id === currentPlaylist.value.id || loading.playlist)
+    ) {
+      goFirstPlaylist()
     }
   },
 
@@ -1749,10 +1873,13 @@ watch(
 
 // Another playlist closes the form editing the playlist shown, which would
 // save its values on the other one. A creation form does not depend on it.
+// The addition panel closed on the playlist left opens again on the next
+// visit of an empty one.
 watch(
   () => route.params.playlist_id,
   () => {
     if (modals.isEditDisplayed && playlistToEdit.value.id) hideEditModal()
+    closedPanelPlaylistId = null
   }
 )
 
@@ -1769,10 +1896,16 @@ watch(searchFieldRef, field => {
   if (additionSearchText.value) onSearchChange(additionSearchText.value, false)
 })
 
+// An empty playlist opens the addition panel, unless its user closed it on
+// that playlist since its address opened: its live changes and the reloads
+// that answer keep the panel closed. A playlist not loaded yet, or whose
+// load failed, opens it.
 watch(currentPlaylist, () => {
   if (currentPlaylist.value.shots) {
     isSilentMore = false
-    isAddingEntity.value = Object.keys(currentPlaylist.value.shots).length === 0
+    const isClosedHere = currentPlaylist.value.id === closedPanelPlaylistId
+    isAddingEntity.value =
+      Object.keys(currentPlaylist.value.shots).length === 0 && !isClosedHere
   } else {
     isAddingEntity.value = true
   }
@@ -1786,7 +1919,7 @@ watch(currentEpisode, () => {
 })
 
 watch(allForEntity, (forEntity, previous) => {
-  // All assets <-> All shots: same episode, different query.
+  // All assets, All shots and All episodes share the same episode id.
   if (forEntity && previous) resetPlaylistsAndReload()
 })
 
@@ -1868,7 +2001,7 @@ useHead({ title: pageTitle })
 
   &:hover {
     transform: scale(1.02);
-    border: 2px solid var(--background-selectable);
+    border: 2px solid var(--selectable-accent);
   }
 }
 

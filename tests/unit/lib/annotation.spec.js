@@ -113,6 +113,14 @@ describe('lib/annotation', () => {
       expect(result.createdBy).toBe('user-1')
     })
 
+    it('keeps the timeline hold, and drops a cleared one', () => {
+      const obj = { holdFrames: 6, toJSON: () => ({ type: 'path' }) }
+      addSerialization(obj)
+      expect(obj.serialize().holdFrames).toBe(6)
+      obj.holdFrames = 0
+      expect(obj.serialize()).not.toHaveProperty('holdFrames')
+    })
+
     it('returns the object so it can be chained', () => {
       const obj = { toJSON: () => ({}) }
       expect(addSerialization(obj)).toBe(obj)
@@ -584,6 +592,23 @@ describe('lib/annotation', () => {
         'new-1',
         'old-1',
         'old-2'
+      ])
+    })
+
+    // Zou finds an entry by the time it stored: an edit of the merged entry
+    // must reach each of them.
+    it('keeps the stored times that are off the frame grid', () => {
+      const annotations = [
+        { time: 0.6, drawing: { objects: [{ id: 'new-1' }] } },
+        { time: 0.616, drawing: { objects: [{ id: 'old-1' }] } },
+        { time: 0.8, drawing: { objects: [{ id: 'new-2' }] } }
+      ]
+      const merged = mergeAnnotationsByFrame(annotations, 25)
+      expect(merged[0].legacyTimes).toEqual([0.616])
+      expect(merged[1].legacyTimes).toBeUndefined()
+      // A second merge, of the list the store got back, keeps them.
+      expect(mergeAnnotationsByFrame(merged, 25)[0].legacyTimes).toEqual([
+        0.616
       ])
     })
 

@@ -16,6 +16,7 @@
     @click="$emit('click', $event)"
   >
     <bell-icon class="icon" v-if="icon === 'bell'" />
+    <briefcase-icon class="icon" v-else-if="icon === 'briefcase'" />
     <chart-line-icon class="icon" v-else-if="icon === 'chart'" />
     <chart-column-icon class="icon" v-else-if="icon === 'chart-column'" />
     <grid-icon class="icon" v-else-if="icon === 'grid'" />
@@ -41,15 +42,10 @@
     <chevron-right-icon class="icon" v-else-if="icon === 'right'" />
     <x-icon class="icon" v-else-if="icon === 'remove'" />
     <edit2-icon class="icon" v-else-if="icon === 'pencil'" />
-    <layers-icon class="icon" v-else-if="icon === 'layers'" />
     <list-icon class="icon" v-else-if="icon === 'list'" />
     <triangle-icon class="icon" v-else-if="icon === 'triangle'" />
-    <music-icon class="icon" v-else-if="icon === 'music'" />
     <eraser-icon class="icon" v-else-if="icon === 'eraser'" />
-    <key-icon class="icon" v-else-if="icon === 'key'" />
     <zoom-in-icon class="icon" v-else-if="icon === 'loupe'" />
-    <globe-icon class="icon" v-else-if="icon === 'globe'" />
-    <codepen-icon class="icon" v-else-if="icon === 'codepen'" />
     <link-icon class="icon" v-else-if="icon === 'link'" />
     <clock-icon class="icon" v-else-if="icon === 'clock'" />
     <scissors-icon class="icon" v-else-if="icon === 'scissors'" />
@@ -89,7 +85,7 @@
     />
     <span
       :class="{
-        'is-hidden-touch': isResponsive
+        'visuallyhidden-touch': isResponsive
       }"
       v-if="text"
     >
@@ -101,6 +97,7 @@
 <script setup>
 import {
   BellIcon,
+  BriefcaseIcon,
   CalendarIcon,
   CalendarPlusIcon,
   ChartColumnIcon,
@@ -109,7 +106,6 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ClockIcon,
-  CodepenIcon,
   CornerLeftDownIcon,
   CornerRightDownIcon,
   DownloadIcon,
@@ -120,17 +116,13 @@ import {
   FileDownIcon,
   FilmIcon,
   FunnelIcon,
-  GlobeIcon,
   GridIcon,
   ImageIcon,
-  KeyIcon,
-  LayersIcon,
   LinkIcon,
   ListIcon,
   MaximizeIcon,
   MessageSquareIcon,
   MinusIcon,
-  MusicIcon,
   PaperclipIcon,
   PauseIcon,
   PlusIcon,
@@ -145,7 +137,7 @@ import {
   TriangleIcon,
   XIcon,
   ZoomInIcon
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 
 import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
 
@@ -206,7 +198,9 @@ defineEmits(['click'])
 </script>
 
 <style lang="scss" scoped>
-.is-primary {
+// Production builds load this CSS before Bulma and App.vue, so the rules
+// that compete with their .button rules take the .button prefix to win.
+.button.is-primary {
   border-radius: 10px;
 }
 
@@ -216,7 +210,7 @@ defineEmits(['click'])
   padding: 0.5em 1em;
 }
 
-.is-medium {
+.button.is-medium {
   font-size: 1rem;
   height: 40px;
 }
@@ -227,7 +221,7 @@ defineEmits(['click'])
   padding: 0.25em 0.5em;
 }
 
-.active {
+.button.active {
   box-shadow: inset 0 0 2px 2px var(--box-shadow);
 }
 

@@ -77,10 +77,14 @@
             <tr class="datatable-row">
               <td
                 class="expander"
+                :title="
+                  expanded[entry.id] ? $t('main.collapse') : $t('main.expand')
+                "
                 role="button"
                 tabindex="0"
                 @click="toggleExpanded(entry.id)"
                 @keydown.enter.prevent="toggleExpanded(entry.id)"
+                @keydown.space.prevent="toggleExpanded(entry.id)"
                 v-if="isRetakes"
               >
                 <chevron-down-icon v-if="expanded[entry.id]" />
@@ -231,7 +235,7 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { ChevronDownIcon, ChevronRightIcon } from 'lucide-vue-next'
+import { ChevronDownIcon, ChevronRightIcon } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 

@@ -61,6 +61,7 @@
         />
         <a
           class="view-icon"
+          :title="$t('main.view_preview')"
           role="button"
           tabindex="0"
           v-if="!noPreview"
@@ -76,9 +77,9 @@
 </template>
 
 <script setup>
+import { EyeIcon } from '@lucide/vue'
 import { ref, computed } from 'vue'
 import { useStore } from 'vuex'
-import { EyeIcon } from 'lucide-vue-next'
 
 import { usePreviewFileStatus } from '@/composables/previewFileStatus'
 

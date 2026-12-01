@@ -91,7 +91,9 @@ export default {
     return client.pput(`/api/data/persons/${personId}`, { active })
   },
 
-  updatePerson(person) {
+  // Zou asks for credentials (current password, 2FA code) to change one's
+  // own email.
+  updatePerson(person, credentials) {
     const data = {
       first_name: person.first_name,
       last_name: person.last_name,
@@ -120,7 +122,8 @@ export default {
       studio_id: person.studio_id,
       country: person.country,
       use_12_hour_clock: toBool(person.use_12_hour_clock),
-      display_date_format: person.display_date_format
+      display_date_format: person.display_date_format,
+      ...credentials
     }
     return client.pput(`/api/data/persons/${person.id}`, data)
   },
@@ -153,7 +156,7 @@ export default {
   postCsv(formData, toUpdate) {
     let path = '/api/import/csv/persons'
     if (toUpdate) path += '?update=true'
-    return client.ppostImport(path, formData)
+    return client.ppost(path, formData)
   },
 
   postAvatar(userId, formData) {
@@ -173,9 +176,10 @@ export default {
     return client.pput('/api/auth/totp', {})
   },
 
-  enableTOTP(totp) {
+  // Zou asks for a factor already enabled to add a method: twoFactorPayload.
+  enableTOTP(totp, twoFactorPayload) {
     return client
-      .ppost('/api/auth/totp', { totp: totp })
+      .ppost('/api/auth/totp', { ...twoFactorPayload, totp })
       .then(body => body.otp_recovery_codes)
   },
 
@@ -184,16 +188,19 @@ export default {
   },
 
   sendEmailOTP(email) {
-    return client.pget(`/api/auth/email-otp?email=${email}`)
+    return client.pget(`/api/auth/email-otp?email=${encodeURIComponent(email)}`)
   },
 
   preEnableEmailOTP() {
     return client.pput('/api/auth/email-otp', {})
   },
 
-  enableEmailOTP(emailOTP) {
+  enableEmailOTP(emailOTP, twoFactorPayload) {
     return client
-      .ppost('/api/auth/email-otp', { email_otp: emailOTP })
+      .ppost('/api/auth/email-otp', {
+        ...twoFactorPayload,
+        email_otp: emailOTP
+      })
       .then(body => body.otp_recovery_codes)
   },
 
@@ -205,9 +212,10 @@ export default {
     return client.pput('/api/auth/fido', {})
   },
 
-  registerFIDO(registrationResponse, deviceName) {
+  registerFIDO(registrationResponse, deviceName, twoFactorPayload) {
     return client
       .ppost('/api/auth/fido', {
+        ...twoFactorPayload,
         registration_response: registrationResponse,
         device_name: deviceName
       })
@@ -215,7 +223,7 @@ export default {
   },
 
   getFIDOChallenge(email) {
-    return client.pget(`/api/auth/fido?email=${email}`)
+    return client.pget(`/api/auth/fido?email=${encodeURIComponent(email)}`)
   },
 
   unregisterFIDO(deviceName, twoFactorPayload) {
@@ -290,7 +298,8 @@ export default {
       color: filterGroup.color,
       is_shared: filterGroup.is_shared,
       project_id: filterGroup.project_id,
-      department_id: filterGroup.department_id
+      department_id: filterGroup.department_id,
+      position: filterGroup.position
     }
     return client.pput(`/api/data/user/filter-groups/${filterGroup.id}`, data)
   },
@@ -310,18 +319,22 @@ export default {
       search_filter_group_id: searchFilter.search_filter_group_id,
       is_shared: searchFilter.is_shared,
       project_id: searchFilter.project_id,
-      department_id: searchFilter.department_id
+      department_id: searchFilter.department_id,
+      position: searchFilter.position
     }
     return client.pput(`/api/data/user/filters/${searchFilter.id}`, data)
   },
 
-  createFilter(listType, name, query, productionId, entityType) {
+  createFilter(listType, searchFilter, productionId, entityType) {
     const data = {
       list_type: listType,
-      name,
-      query,
+      name: searchFilter.name,
+      query: searchFilter.search_query,
       entity_type: entityType,
-      project_id: productionId
+      project_id: productionId,
+      is_shared: searchFilter.is_shared,
+      search_filter_group_id: searchFilter.search_filter_group_id,
+      department_id: searchFilter.department_id
     }
     return client.ppost('/api/data/user/filters', data)
   },

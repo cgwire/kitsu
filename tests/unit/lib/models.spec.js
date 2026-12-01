@@ -1,10 +1,14 @@
 // @vitest-environment node
 
+import { effect, reactive, stop } from 'vue'
+
 import {
   addToIdList,
   arrayMove,
   removeFromIdList,
+  getEntityTasks,
   getFilledColumns,
+  getOwnValue,
   groupEntitiesByParents,
   populateTask,
   remove,
@@ -334,6 +338,38 @@ describe('trackEdit', () => {
     expect(edits[2].undo()).toEqual({ id: 'shot-1', description: 'Wi' })
   })
 
+  // A column named "Constructor" has the field name of a property every
+  // object inherits.
+  it('gives back no value for a Constructor column the entity had none in', () => {
+    const shot = buildShot()
+    const edit = trackEdit(
+      () => shot,
+      () => commitEdit(shot, { data: { constructor: 'Unit 2' } })
+    )
+
+    expect(edit.undo()).toEqual({
+      id: 'shot-1',
+      data: { constructor: undefined }
+    })
+  })
+
+  it('gives back no Constructor value once edits of it are refused in turn', () => {
+    const shot = buildShot()
+    const edits = ['U', 'Un', 'Uni'].map(constructor =>
+      trackEdit(
+        () => shot,
+        () => commitEdit(shot, { data: { constructor } })
+      )
+    )
+
+    expect(edits[0].undo()).toBeNull()
+    expect(edits[1].undo()).toBeNull()
+    expect(edits[2].undo()).toEqual({
+      id: 'shot-1',
+      data: { constructor: undefined }
+    })
+  })
+
   it('gives nothing for an entity the cache no longer holds', () => {
     const shot = buildShot()
     let cached = shot
@@ -360,4 +396,107 @@ describe('trackEdit', () => {
     expect(applyEdit).toHaveBeenCalledTimes(1)
     expect(edit.undo()).toBeNull()
   })
+})
+
+// The task panel asks for the tasks of the entity at each task selected:
+// the walk of the reactive map subscribed it to every task of the production.
+describe('getEntityTasks', () => {
+  const buildTaskMap = () =>
+    reactive(
+      new Map(
+        [
+          { id: 'task-1', entity_id: 'shot-1', task_type_id: 'layout' },
+          { id: 'task-2', entity_id: 'shot-2', task_type_id: 'layout' },
+          { id: 'task-3', entity_id: 'shot-1', task_type_id: 'animation' }
+        ].map(task => [task.id, task])
+      )
+    )
+
+  const watchEntityTasks = taskMap => {
+    const reads = []
+    const runner = effect(() => {
+      reads.push(getEntityTasks(taskMap, 'shot-1').map(task => task.id))
+    })
+    return { reads, stop: () => stop(runner) }
+  }
+
+  it('gives the tasks of the entity', () => {
+    expect(
+      getEntityTasks(buildTaskMap(), 'shot-1').map(task => task.id)
+    ).toEqual(['task-1', 'task-3'])
+  })
+
+  it('does not follow the fields of every task', () => {
+    const taskMap = buildTaskMap()
+    const { reads, stop } = watchEntityTasks(taskMap)
+
+    taskMap.get('task-2').task_type_id = 'compositing'
+    taskMap.get('task-2').entity_id = 'shot-3'
+
+    expect(reads).toHaveLength(1)
+    stop()
+  })
+
+  it('follows the tasks added, replaced and removed', () => {
+    const taskMap = buildTaskMap()
+    const { reads, stop } = watchEntityTasks(taskMap)
+
+    taskMap.set('task-4', { id: 'task-4', entity_id: 'shot-1' })
+    taskMap.set('task-3', { id: 'task-3', entity_id: 'shot-2' })
+    taskMap.delete('task-1')
+
+    expect(reads).toEqual([
+      ['task-1', 'task-3'],
+      ['task-1', 'task-3', 'task-4'],
+      ['task-1', 'task-4'],
+      ['task-4']
+    ])
+    stop()
+  })
+})
+
+// A column named "Constructor" has the field name of a property every object
+// inherits.
+describe('getOwnValue', () => {
+  it('reads a key the object holds', () => {
+    expect(getOwnValue({ family: 'big' }, 'family')).toBe('big')
+    expect(getOwnValue({ family: null }, 'family')).toBeNull()
+    expect(getOwnValue({ constructor: 'Unit 2' }, 'constructor')).toBe(
+      'Unit 2'
+    )
+  })
+
+  it('reads nothing the object only inherits', () => {
+    expect(getOwnValue({}, 'constructor')).toBeUndefined()
+    expect(getOwnValue({}, 'toString')).toBeUndefined()
+  })
+
+  it('reads nothing without an object', () => {
+    expect(getOwnValue(null, 'family')).toBeUndefined()
+    expect(getOwnValue(undefined, 'family')).toBeUndefined()
+    expect(getOwnValue('big', 'family')).toBeUndefined()
+  })
+
+  // A cell or a field read before its value comes must show it once it does.
+  it.each(['constructor', 'family'])(
+    'follows a %s key added later to a reactive object',
+    key => {
+      const data = reactive({})
+      let value
+      const runner = effect(() => {
+        value = getOwnValue(data, key)
+      })
+      try {
+        expect(value).toBeUndefined()
+
+        data[key] = 'big'
+        expect(value).toBe('big')
+
+        delete data[key]
+        expect(value).toBeUndefined()
+      } finally {
+        stop(runner)
+      }
+    }
+  )
 })

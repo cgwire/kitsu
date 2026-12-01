@@ -80,8 +80,8 @@
             }"
             role="button"
             tabindex="0"
-            @click="selectTask($event, i, entry)"
-            @keydown.enter.prevent="selectTask($event, i, entry)"
+            @click="selectTask($event, entry)"
+            @keydown.enter.prevent="selectTask($event, entry)"
             v-for="(entry, i) in tasks"
           >
             <td
@@ -101,7 +101,6 @@
               :production-id="entry.project_id"
               :task-type="getTaskType(entry)"
               :style="{ left: colTypePosX }"
-              :is-link="false"
               :data-label="$t('tasks.fields.task_type')"
             />
             <td
@@ -275,7 +274,7 @@
     <div
       class="has-text-centered empty-list"
       :class="{ 'empty-state': !withIllustration }"
-      v-if="tasks.length === 0 && !isLoading"
+      v-if="tasks.length === 0 && !isLoading && !isError"
     >
       <p v-if="withIllustration">
         <img src="../../assets/illustrations/empty_todo.png" alt="" />
@@ -323,6 +322,7 @@ import {
   getMetadataChecklistValues,
   getMetadataFieldValue
 } from '@/lib/descriptors'
+import { getOwnValue } from '@/lib/models'
 import { getTaskEntityPath } from '@/lib/path'
 import {
   durationToMinutes,
@@ -432,7 +432,7 @@ const metadataDescriptorsMap = computed(() => {
         descriptor.departments.includes(department)
       )
       if (isUserDepartment) {
-        if (!(descriptor.field_name in descriptorsMap)) {
+        if (getOwnValue(descriptorsMap, descriptor.field_name) === undefined) {
           descriptorsMap[descriptor.field_name] = {}
         }
         const descriptorFieldNameEntry = descriptorsMap[descriptor.field_name]
@@ -631,7 +631,7 @@ const updateDueDate = date =>
     )
   })
 
-const selectTask = (event, index, task) => {
+const selectTask = (event, task) => {
   if (
     event &&
     event.target &&
@@ -649,7 +649,7 @@ const selectTask = (event, index, task) => {
       ['cell day selected'].includes(event.target.className))
   )
     return
-  applySelection(event, index, task)
+  applySelection(event, task)
 }
 
 // The parent pages restore the scroll position and trigger header

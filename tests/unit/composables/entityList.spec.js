@@ -21,6 +21,8 @@ import {
   stickColumns,
   taskTypeId
 } from '../fixtures/entity-list'
+import { openModalHost } from '../fixtures/modal-host'
+import { addTextField, onPlatform, pressAltArrow } from '../fixtures/platform'
 
 enableAutoUnmount(afterEach)
 
@@ -155,7 +157,6 @@ describe('entity list sticky offsets', () => {
     }
 
     const sticky = getStickyOffsets(refs, {
-      showInfos: true,
       metadataCount: 0,
       validationCount: 2
     })
@@ -176,7 +177,6 @@ describe('entity list sticky offsets', () => {
     }
 
     const sticky = getStickyOffsets(refs, {
-      showInfos: true,
       metadataCount: 1,
       validationCount: 1
     })
@@ -185,21 +185,6 @@ describe('entity list sticky offsets', () => {
       'editor-0': 280.5,
       'validation-0': 401.5
     })
-  })
-
-  test('skips the metadata columns while the infos are hidden', () => {
-    const refs = {
-      'th-name': header(200),
-      'validation-0': [{ $el: header(150) }]
-    }
-
-    const sticky = getStickyOffsets(refs, {
-      showInfos: false,
-      metadataCount: 1,
-      validationCount: 1
-    })
-
-    expect(sticky.offsets).toEqual({ 'validation-0': 200 })
   })
 })
 
@@ -871,6 +856,116 @@ describe('entity list task range selection', () => {
   })
 })
 
+// One stuck column, then two scrolled ones: the refs number the cells across
+// both, each cell its place in its own group.
+const stuckGrid = [0, 1].map(rowX => [
+  gridCell(rowX, 0, { task: { id: `task-${rowX}-stuck` } }),
+  gridCell(rowX, 0, { task: { id: `task-${rowX}-a` } }),
+  gridCell(rowX, 1, { task: { id: `task-${rowX}-b` } })
+])
+
+describe('entity list selection across a stuck column', () => {
+  beforeEach(() => {
+    stickColumns('shot')
+  })
+
+  afterEach(() => {
+    localStorage.clear()
+  })
+
+  const mountStuckHost = (getters = {}) =>
+    mountHost(getters, {
+      cells: stuckGrid,
+      props: { validationColumns: [taskTypeId] }
+    })
+
+  // The first scrolled cell: the second of the grid, the first of its group.
+  const clickScrolledCell = wrapper =>
+    wrapper.vm.list.onTaskSelected(
+      { x: 0, y: 0, task: stuckGrid[0][1].task, isUserClick: true },
+      false
+    )
+
+  test('moves from a scrolled cell with Alt and an arrow', async () => {
+    const wrapper = await mountStuckHost()
+    const onClick = vi.fn()
+    wrapper.vm.$refs['validation-0-2'][0].$el.addEventListener('click', onClick)
+    clickScrolledCell(wrapper)
+
+    const event = new KeyboardEvent('keydown', { altKey: true })
+    Object.defineProperty(event, 'keyCode', { value: 39 })
+    window.dispatchEvent(event)
+
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
+
+  test('scrolls to a clicked scrolled cell past the list', async () => {
+    const wrapper = await mountStuckHost({ nbSelectedTasks: 1 })
+    const body = wrapper.vm.$refs.body
+    body.getBoundingClientRect = () => ({ x: 0, top: 0, width: 800, height: 300, right: 800, bottom: 300, left: 0 })
+    wrapper.vm.$refs['validation-0-1'][0].$el.getBoundingClientRect = () => ({
+      x: 780,
+      top: 100,
+      width: 100,
+      height: 30,
+      right: 880,
+      bottom: 130,
+      left: 780
+    })
+    clickScrolledCell(wrapper)
+    await nextTick()
+    await nextTick()
+
+    expect(body.scrollLeft).toBe(100)
+  })
+
+  const selectedCells = wrapper =>
+    committed(wrapper, 'ADD_SELECTED_TASKS')[0].map(({ task, x, y }) => [
+      task.id,
+      x,
+      y
+    ])
+
+  const wholeGrid = [
+    ['task-0-stuck', 0, 0],
+    ['task-0-a', 0, 1],
+    ['task-0-b', 0, 2],
+    ['task-1-stuck', 1, 0],
+    ['task-1-a', 1, 1],
+    ['task-1-b', 1, 2]
+  ]
+
+  test('selects the stuck cells from a first click in the stuck column', async () => {
+    const wrapper = await mountStuckHost()
+
+    wrapper.vm.list.onTaskSelected(
+      { x: 0, y: 0, task: stuckGrid[0][0].task, isUserClick: true },
+      true
+    )
+    wrapper.vm.list.onTaskSelected(
+      { x: 1, y: 1, task: stuckGrid[1][2].task, isShiftKey: true },
+      false
+    )
+
+    expect(selectedCells(wrapper)).toEqual(wholeGrid)
+  })
+
+  test('selects the stuck cells from a first click in a scrolled column', async () => {
+    const wrapper = await mountStuckHost()
+
+    wrapper.vm.list.onTaskSelected(
+      { x: 0, y: 1, task: stuckGrid[0][2].task, isUserClick: true },
+      false
+    )
+    wrapper.vm.list.onTaskSelected(
+      { x: 1, y: 0, task: stuckGrid[1][0].task, isShiftKey: true },
+      true
+    )
+
+    expect(selectedCells(wrapper)).toEqual(wholeGrid)
+  })
+})
+
 describe('entity list task unselection', () => {
   const info = { x: 0, y: 0, task: { id: 'task-1' } }
 
@@ -916,6 +1011,92 @@ describe('entity list task unselection', () => {
     wrapper.vm.list.onTaskUnselected(info, true)
     await flushPromises()
     expect(wrapper.vm.route.query.task_id).toBe('task-1')
+  })
+})
+
+// The x of the task panel removes a task from the store selection, and the
+// list finds its cell in its own rows and columns.
+describe('entity list task removed from the task panel', () => {
+  const otherTaskTypeId = 'task-type-2'
+  const shot = (id, fields = {}) => ({ id, ...fields })
+  const taskOf = (entity, columnId) => ({
+    id: `task-${entity.id}-${columnId}`,
+    entity_id: entity.id,
+    task_type_id: columnId
+  })
+
+  afterEach(() => {
+    localStorage.clear()
+    shotStore.cache.result = []
+  })
+
+  const mountRemovalHost = (rows, options = {}) =>
+    mountHost(
+      {},
+      {
+        options: {
+          entities: computed(() => rows),
+          filledColumns: computed(() => ({
+            [taskTypeId]: true,
+            [otherTaskTypeId]: true
+          })),
+          ...options
+        },
+        props: { validationColumns: [taskTypeId, otherTaskTypeId] }
+      }
+    )
+
+  // The stuck columns come first in the grid, whatever the order of the
+  // task types.
+  test('unselects the cell of the task, after a stuck column', async () => {
+    localStorage.setItem(
+      `stick-shots-${production.id}`,
+      JSON.stringify({ [otherTaskTypeId]: true })
+    )
+    const rows = [[shot('shot-1')], [shot('shot-2')]]
+    const wrapper = await mountRemovalHost(rows)
+    const task = taskOf(rows[1][0], taskTypeId)
+
+    wrapper.vm.list.unselectTask(task)
+
+    expect(committed(wrapper, 'REMOVE_SELECTED_TASK')).toEqual([
+      { task, x: 1, y: 1 }
+    ])
+  })
+
+  // Select column selects the cells of the rows not loaded yet too.
+  test('unselects the cell of a row not loaded yet where Select column put it', async () => {
+    const loaded = shot('shot-1')
+    const later = shot('shot-3')
+    shotStore.cache.result = [loaded, shot('shot-2', { hidden: true }), later]
+    const wrapper = await mountRemovalHost([[loaded]], {
+      isEntityShown: entity => !entity.hidden
+    })
+    wrapper.vm.list.showHeaderMenu(otherTaskTypeId, headerClick())
+    wrapper.vm.list.onSelectColumn()
+    await nextTick()
+    const cell = committed(wrapper, 'ADD_SELECTED_TASKS')[0].find(
+      ({ entity }) => entity === later
+    )
+    const task = taskOf(later, otherTaskTypeId)
+
+    wrapper.vm.list.unselectTask(task)
+
+    expect(committed(wrapper, 'REMOVE_SELECTED_TASK')).toEqual([
+      { task, x: cell.x, y: cell.y }
+    ])
+    expect(cell).toMatchObject({ x: 1, y: 1 })
+  })
+
+  test('leaves the grid as it is for a column the list does not show', async () => {
+    const rows = [[shot('shot-1')]]
+    const wrapper = await mountRemovalHost(rows, {
+      filledColumns: computed(() => ({ [taskTypeId]: true }))
+    })
+
+    wrapper.vm.list.unselectTask(taskOf(rows[0][0], otherTaskTypeId))
+
+    expect(committed(wrapper, 'REMOVE_SELECTED_TASK')).toEqual([])
   })
 })
 
@@ -1009,6 +1190,112 @@ describe('entity list keyboard selection', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
   })
 
+  // With no cell selected, Alt+Down went to the second row and Alt+Right to
+  // the second column, and Alt+Up and Alt+Left selected nothing.
+  test.each([
+    ['Left', 37],
+    ['Up', 38],
+    ['Right', 39],
+    ['Down', 40]
+  ])(
+    'selects the first cell on Alt+%s with no cell selected',
+    async (key, keyCode) => {
+      const wrapper = await mountHost({}, { cells: grid })
+      const clicked = []
+      ;['0-0', '0-1', '1-0', '1-1'].forEach(cell => {
+        wrapper.vm.$refs[`validation-${cell}`][0].$el.addEventListener(
+          'click',
+          () => clicked.push(cell)
+        )
+      })
+
+      const event = pressKey('keydown', { altKey: true }, keyCode)
+
+      expect(clicked).toEqual(['0-0'])
+      expect(event.defaultPrevented).toBe(true)
+    }
+  )
+
+  // Confirming in a modal sent the change to the cell Alt and an arrow reached.
+  test('keeps the selection behind a modal', async () => {
+    const wrapper = await mountHost({}, { cells: grid })
+    const onClick = vi.fn()
+    wrapper.vm.$refs['validation-0-1'][0].$el.addEventListener('click', onClick)
+    wrapper.vm.list.onTaskSelected(
+      { x: 0, y: 0, task: grid[0][0].task, isUserClick: true },
+      true
+    )
+    const closeModal = await openModalHost()
+
+    expect(pressKey('keydown', { altKey: true }, 39).defaultPrevented).toBe(
+      true
+    )
+    expect(onClick).not.toHaveBeenCalled()
+
+    closeModal()
+    pressKey('keydown', { altKey: true }, 39)
+
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
+
+  describe('from a text field', () => {
+    const mountFromCell = async (text = 'Shot') => {
+      const wrapper = await mountHost({}, { cells: grid })
+      const onClick = vi.fn()
+      wrapper.vm.$refs['validation-0-1'][0].$el.addEventListener(
+        'click',
+        onClick
+      )
+      wrapper.vm.list.onTaskSelected(
+        { x: 0, y: 0, task: grid[0][0].task, isUserClick: true },
+        true
+      )
+      const field = addTextField('input', text)
+      return { wrapper, onClick, field }
+    }
+
+    // macOS moves the caret of the field by word on Option and an arrow.
+    test('leaves the key to a field out of the list on macOS', async () => {
+      onPlatform('MacIntel')
+      const { onClick, field } = await mountFromCell()
+
+      expect(pressAltArrow(field, 39).defaultPrevented).toBe(false)
+      expect(onClick).not.toHaveBeenCalled()
+    })
+
+    // An empty field has no caret to move.
+    test('walks from an empty field out of the list on macOS', async () => {
+      onPlatform('MacIntel')
+      const { onClick, field } = await mountFromCell('')
+
+      expect(pressAltArrow(field, 39).defaultPrevented).toBe(true)
+      expect(onClick).toHaveBeenCalledTimes(1)
+    })
+
+    test('keeps walking from a field of the list on macOS', async () => {
+      onPlatform('MacIntel')
+      const { wrapper, onClick } = await mountFromCell()
+      // In the page, the keys of the list reach the window.
+      document.body.append(wrapper.element)
+      onTestFinished(() => wrapper.element.remove())
+      const cellField = document.createElement('input')
+      cellField.value = 'Shot'
+      wrapper.vm.$refs.body.append(cellField)
+
+      expect(pressAltArrow(cellField, 39).defaultPrevented).toBe(true)
+      expect(onClick).toHaveBeenCalledTimes(1)
+    })
+
+    // Alt and Left would leave the page there.
+    test('keeps the key from any field on another system', async () => {
+      onPlatform('Win32')
+      const { onClick, field } = await mountFromCell()
+
+      expect(pressAltArrow(field, 39).defaultPrevented).toBe(true)
+      expect(onClick).toHaveBeenCalledTimes(1)
+    })
+  })
+
   test('moves from the row of the last click, moved by a new row', async () => {
     const entities = ref([{ id: 'entity-1' }])
     const wrapper = await mountHost(
@@ -1056,8 +1343,8 @@ describe('entity list column selection', () => {
   })
   const shots = [shot('a'), shot('b', { canceled: true }), shot('c')]
 
-  const selectColumn = async options => {
-    shotStore.cache.result = shots
+  const selectColumn = async (options, rows = shots) => {
+    shotStore.cache.result = rows
     const wrapper = await mountHost(
       {
         taskMap: new Map(shots.map(({ id }) => [`task-${id}`, { id: `task-${id}` }])),
@@ -1073,10 +1360,12 @@ describe('entity list column selection', () => {
     return committed(wrapper, 'ADD_SELECTED_TASKS')[0]
   }
 
-  test('selects the cells of the column for the shots left uncanceled', async () => {
+  // The list shows the canceled rows, which the sequences and the episodes do
+  // not sort last.
+  test('selects the cells of the uncanceled shots at their rows', async () => {
     expect(await selectColumn()).toEqual([
       { entity: shots[0], column, task: { id: 'task-a' }, x: 0, y: 0 },
-      { entity: shots[2], column, task: { id: 'task-c' }, x: 1, y: 0 }
+      { entity: shots[2], column, task: { id: 'task-c' }, x: 2, y: 0 }
     ])
   })
 
@@ -1084,7 +1373,19 @@ describe('entity list column selection', () => {
     const selection = await selectColumn({
       isCellSelectable: entity => entity.id !== 'a'
     })
-    expect(selection.map(({ entity, x }) => [entity.id, x])).toEqual([['c', 1]])
+    expect(selection.map(({ entity, x }) => [entity.id, x])).toEqual([['c', 2]])
+  })
+
+  // An episode or a sequence received live comes without its tasks: the list
+  // shows its cells empty.
+  test('treats the cells of a row without its tasks as empty', async () => {
+    const row = { id: 'd' }
+    const selection = await selectColumn(undefined, [shots[0], row, shots[2]])
+    expect(selection.map(({ entity, task, x }) => [entity.id, task, x])).toEqual([
+      ['a', { id: 'task-a' }, 0],
+      ['d', undefined, 1],
+      ['c', { id: 'task-c' }, 2]
+    ])
   })
 })
 

@@ -2,6 +2,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 
 import { pauseEvent } from '@/composables/dom'
+import { isBehindModal } from '@/composables/modal'
+import { isCaretMoveOnMac } from '@/lib/keyboard'
 import { range } from '@/lib/time'
 
 /*
@@ -21,6 +23,7 @@ export const useTaskListSelection = ({ tasks, body, emit, onSelect }) => {
   // --------------------------------------------------------------------------
   const lastSelection = ref(null)
   const selectionGrid = ref({})
+  let isUnmounted = false
 
   // Computed
   // --------------------------------------------------------------------------
@@ -47,6 +50,16 @@ export const useTaskListSelection = ({ tasks, body, emit, onSelect }) => {
     lastSelection.value = index >= 0 ? index : null
   }
 
+  // The store selection can lose tasks the list did not unselect, as through
+  // the x of the task panel: their rows leave the grid, which the fields typed
+  // in a row apply to.
+  const dropUnselectedRows = () => {
+    const selectedTasks = store.getters.selectedTasks
+    Object.keys(selectionGrid.value).forEach(taskId => {
+      if (!selectedTasks.has(taskId)) delete selectionGrid.value[taskId]
+    })
+  }
+
   const addRow = (index, task) => {
     store.dispatch('addSelectedTask', { task })
     emit('task-selected', task)
@@ -54,7 +67,21 @@ export const useTaskListSelection = ({ tasks, body, emit, onSelect }) => {
     lastSelection.value = index
   }
 
-  const applySelection = (event, index, task) => {
+  // The row of a task in the listed tasks, not a loop index of the caller: a
+  // card grid restarts its index in each group. A task left out, the one of
+  // a link its filters hide, has no row: a Shift+click then starts from the
+  // first row.
+  const findRow = task => {
+    const index = tasks().findIndex(({ id }) => id === task.id)
+    return index >= 0 ? index : null
+  }
+
+  const applySelection = (event, task) => {
+    // The page a link of the row opens can replace the list, and clear the
+    // selection, before the click reaches the row: a task selected then
+    // would stay selected on that page, out of sight.
+    if (isUnmounted) return
+    const index = findRow(task)
     const isSelected = selectionGrid.value[task.id]
     const isManySelection = Object.keys(selectionGrid.value).length > 1
     if (!(event.ctrlKey || event.metaKey) && !event.shiftKey) {
@@ -91,12 +118,24 @@ export const useTaskListSelection = ({ tasks, body, emit, onSelect }) => {
   const onKeyDown = event => {
     const list = tasks()
     if (list.length > 0 && event.altKey) {
-      let index = lastSelection.value || 0
+      // With no row to go on from, Down and Right reach the first row, Up
+      // and Left the last.
+      let index = lastSelection.value ?? -1
       if ([37, 38].includes(event.keyCode)) {
         index = index - 1 < 0 ? list.length - 1 : index - 1
       } else if ([39, 40].includes(event.keyCode)) {
         index = index + 1 >= list.length ? 0 : index + 1
       } else {
+        return
+      }
+      // A field out of the list keeps the caret moves of macOS.
+      if (isCaretMoveOnMac(event) && !body.value?.contains(event.target)) {
+        return
+      }
+      // A modal may be asking about the selection, which stays as it is. The
+      // key stays caught: Alt+Left would leave the page.
+      if (isBehindModal(body.value)) {
+        pauseEvent(event)
         return
       }
       // A field leaves with the selection of its row, and a field removed
@@ -122,8 +161,12 @@ export const useTaskListSelection = ({ tasks, body, emit, onSelect }) => {
   // --------------------------------------------------------------------------
   watch(tasks, followTasks)
 
-  watch(nbSelectedTasks, () => {
-    if (nbSelectedTasks.value === 0) resetSelection()
+  watch(nbSelectedTasks, (count, previousCount) => {
+    if (count === 0) {
+      resetSelection()
+    } else if (count < previousCount) {
+      dropUnselectedRows()
+    }
   })
 
   // Lifecycle
@@ -133,6 +176,7 @@ export const useTaskListSelection = ({ tasks, body, emit, onSelect }) => {
   })
 
   onBeforeUnmount(() => {
+    isUnmounted = true
     window.removeEventListener('keydown', onKeyDown)
   })
 

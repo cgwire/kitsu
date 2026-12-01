@@ -2,10 +2,6 @@
 
 import { vi } from 'vitest'
 
-// The store modules transitively import the root store: stub it so no Vuex
-// store is built.
-vi.mock('@/store', () => ({ default: {} }))
-
 import scheduleStore from '@/store/modules/schedule'
 import scheduleApi from '@/store/api/schedule'
 import { SET_SCHEDULE_VERSION } from '@/store/mutation-types'
@@ -31,6 +27,23 @@ describe('Schedule store', () => {
     )
 
     expect(items).toEqual([{ id: 'item-1' }])
+    expect(commit).not.toHaveBeenCalled()
+  })
+
+  // A schedule puts back a bar whose change Zou refuses, and says so: the
+  // refusal has to reach it.
+  test('rejects a schedule item change Zou refuses, the items untouched', async () => {
+    const refusal = Object.assign(new Error('Forbidden'), { status: 403 })
+    vi.spyOn(scheduleApi, 'updateScheduleItem').mockRejectedValue(refusal)
+    const commit = vi.fn()
+    const state = { currentScheduleItems: [{ id: 'item-1' }] }
+
+    await expect(
+      scheduleStore.actions.saveScheduleItem(
+        { commit, state },
+        { id: 'item-1' }
+      )
+    ).rejects.toBe(refusal)
     expect(commit).not.toHaveBeenCalled()
   })
 

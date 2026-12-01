@@ -25,7 +25,7 @@
 
       <card
         :title="$t('profile.info_title')"
-        :error="errors.info ? $t('profile.save.error') : ''"
+        :error="infoError"
         :save-label="$t('profile.save.button')"
         :loading="loading.info"
         @save="saveInfo"
@@ -47,7 +47,37 @@
             v-model="form.email"
           />
           <text-field :label="$t('people.fields.phone')" v-model="form.phone" />
+          <text-field
+            autocomplete="current-password"
+            :label="$t('people.fields.old_password')"
+            type="password"
+            v-model="currentPassword"
+            v-if="isEmailChanged"
+          />
         </div>
+        <template v-if="emailNeedTwoFA">
+          <two-factor-authentication
+            :preferred-two-fa="user.preferred_two_factor_authentication"
+            :two-fas-enabled="twoFAsEnabled"
+            :is-loading="loading.info"
+            :email="user.email"
+            :text-validate-button="$t('profile.save.button')"
+            :is-wrong-otp="isWrongOTP"
+            :is-profile="true"
+            @validate="saveInfo"
+            @changed-two-fa="isWrongOTP = false"
+          />
+          <div class="two-fa-actions">
+            <button
+              class="button cancel-button"
+              type="button"
+              :disabled="loading.info"
+              @click="closeEmailTwoFA"
+            >
+              {{ $t('main.cancel') }}
+            </button>
+          </div>
+        </template>
         <div class="grid-two">
           <combobox
             :label="$t('profile.timezone')"
@@ -153,6 +183,12 @@
         :disabled="user.is_generated_from_ldap"
         @save="passwordChangeRequested"
       >
+        <input
+          type="email"
+          autocomplete="username"
+          :value="user.email"
+          hidden
+        />
         <text-field
           autocomplete="current-password"
           :label="$t('people.fields.old_password')"
@@ -185,7 +221,6 @@
       :active="changeAvatar.isModalShown"
       :is-loading="changeAvatar.isLoading"
       :is-error="changeAvatar.isLoadingError"
-      :form-data="changeAvatar.formData"
       :title="$t('profile.avatar.title')"
       @fileselected="selectFile"
       @confirm="uploadAvatarFile"
@@ -196,7 +231,7 @@
 
 <script setup>
 import moment from 'moment-timezone'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useHead } from '@unhead/vue'
 import { useStore } from 'vuex'
@@ -211,6 +246,7 @@ import Checkbox from '@/components/widgets/Checkbox.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import TextField from '@/components/widgets/TextField.vue'
+import TwoFactorAuthentication from '@/components/widgets/TwoFactorAuthentication.vue'
 import TwoFactorAuthenticationSetup from '@/components/widgets/TwoFactorAuthenticationSetup.vue'
 
 const { t } = useI18n()
@@ -246,17 +282,38 @@ const passwordForm = ref({
 const changeAvatar = reactive({
   isModalShown: false,
   isLoading: false,
-  isLoadingError: false,
-  formData: null
+  isLoadingError: false
 })
 
 const loading = reactive({ info: false, notifications: false })
 const errors = reactive({ info: false, notifications: false })
 
+// Zou asks for the current password to change one's own email, and for a
+// 2FA code when the account has a method enabled.
+const currentPassword = ref('')
+const emailNeedTwoFA = ref(false)
+const isWrongOTP = ref(false)
+
 // Computed
 
 const user = computed(() => store.getters.user)
 const changePassword = computed(() => store.getters.changePassword)
+
+const isEmailChanged = computed(() => form.value.email !== user.value.email)
+
+const twoFAsEnabled = computed(() => {
+  const enabled = ['fido', 'totp', 'email_otp'].filter(
+    method => user.value[`${method}_enabled`]
+  )
+  return enabled.length ? [...enabled, 'recovery_code'] : []
+})
+
+const infoError = computed(() => {
+  if (!errors.info) return ''
+  return isEmailChanged.value
+    ? t('profile.save.error_email')
+    : t('profile.save.error')
+})
 
 const timezoneOptions = computed(() =>
   moment.tz
@@ -291,23 +348,54 @@ const syncFormFromUser = () => {
   )
 }
 
-const saveSection = async section => {
+const saveSection = async (section, twoFactorPayload) => {
+  // The email is saved with its own card only: the form is shared, and the
+  // other card has no password to send with it.
+  const changesEmail = section === 'info' && isEmailChanged.value
+  if (changesEmail && twoFAsEnabled.value.length && !twoFactorPayload) {
+    emailNeedTwoFA.value = true
+    return
+  }
   loading[section] = true
   errors[section] = false
+  isWrongOTP.value = false
+  // The form stays open during the request: only what was sent counts.
+  const sent = changesEmail
+    ? { ...form.value }
+    : { ...form.value, email: user.value.email }
   try {
-    await store.dispatch('saveProfile', { form: form.value })
-  } catch {
-    errors[section] = true
+    await store.dispatch('saveProfile', {
+      form: sent,
+      currentPassword: changesEmail ? currentPassword.value : undefined,
+      twoFactorPayload
+    })
+    // Not applied: a save leaves the screen as it is, a language tried during
+    // the request included.
+    lang.rememberLocale(sent.locale)
+    if (changesEmail) {
+      currentPassword.value = ''
+      emailNeedTwoFA.value = false
+    }
+  } catch (err) {
+    // The password was right when zou gets to the code: only the code is
+    // asked again.
+    isWrongOTP.value = Boolean(err.body?.data?.wrong_OTP)
+    errors[section] = !isWrongOTP.value
   }
   loading[section] = false
 }
 
-const saveInfo = () => saveSection('info')
+const saveInfo = twoFactorPayload => saveSection('info', twoFactorPayload)
 const saveNotifications = () => saveSection('notifications')
+
+const closeEmailTwoFA = () => {
+  emailNeedTwoFA.value = false
+  isWrongOTP.value = false
+}
 
 const localeChanged = value => {
   form.value.locale = value
-  lang.setLocale(value)
+  lang.applyLocale(value)
 }
 
 const passwordChangeRequested = async () => {
@@ -352,11 +440,16 @@ const removeAvatar = () => {
 
 // Watchers
 
-watch(user, syncFormFromUser)
+// Filled before the first render: an empty form reads as an edited email.
+watch(user, syncFormFromUser, { immediate: true })
 
-// Lifecycle
-
-onMounted(syncFormFromUser)
+// The saved email needs no 2FA code, once Zou answered the one in flight.
+watch(
+  () => !isEmailChanged.value && !loading.info,
+  isSavedEmail => {
+    if (isSavedEmail) closeEmailTwoFA()
+  }
+)
 
 // Head
 
@@ -430,6 +523,24 @@ useHead({ title: computed(() => `${t('profile.title')} - Kitsu`) })
 
   &.muted {
     color: var(--text-alt);
+  }
+}
+
+// Same look as the Cancel button of the 2FA settings.
+.two-fa-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1.5em;
+
+  .cancel-button {
+    background: transparent;
+    border-color: var(--border);
+    border-radius: 8px;
+    color: var(--text);
+
+    &:hover:not([disabled]) {
+      background: var(--background-hover);
+    }
   }
 }
 

@@ -37,7 +37,11 @@
     </div>
 
     <div class="flexrow-item save-search" v-if="canSave">
-      <button class="button save-button" @click="onSaveClicked">
+      <button
+        class="button save-button"
+        :title="$t('main.search_query_add')"
+        @click="onSaveClicked"
+      >
         <save-icon class="icon is-small" />
       </button>
     </div>
@@ -45,9 +49,9 @@
 </template>
 
 <script setup>
+import { SaveIcon, SearchIcon } from '@lucide/vue'
 import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { SaveIcon, SearchIcon } from 'lucide-vue-next'
 
 import func from '@/lib/func'
 

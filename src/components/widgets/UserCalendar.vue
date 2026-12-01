@@ -53,6 +53,11 @@
         </div>
       </div>
     </div>
+    <error-text
+      class="calendar-error has-text-centered"
+      :text="t('main.loading_error')"
+      v-if="isError"
+    />
     <div class="calendar-body" ref="rootRef">
       <div class="week-rail" v-if="weekRows.length">
         <div
@@ -151,11 +156,7 @@ import dayGridPlugin from '@fullcalendar/daygrid'
 import listPlugin from '@fullcalendar/list'
 import multiMonthPlugin from '@fullcalendar/multimonth'
 import FullCalendar from '@fullcalendar/vue3'
-import {
-  BriefcaseIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon
-} from 'lucide-vue-next'
+import { BriefcaseIcon, ChevronLeftIcon, ChevronRightIcon } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
@@ -165,6 +166,7 @@ import { hasPreviewFilePicture } from '@/lib/preview'
 import { getStatusColor } from '@/lib/stats'
 import { formatDayOffLabel, getDayOffRange } from '@/lib/time'
 
+import ErrorText from '@/components/widgets/ErrorText.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 
 const { t } = useI18n()
@@ -184,6 +186,10 @@ const props = defineProps({
   timeSpents: {
     type: Array,
     default: () => []
+  },
+  isError: {
+    type: Boolean,
+    default: false
   },
   isLoading: {
     type: Boolean,
@@ -523,6 +529,10 @@ onBeforeUnmount(() => {
   --calendar-day-off: rgba(255, 200, 80, 0.09);
 }
 
+.calendar-error {
+  margin-bottom: 1em;
+}
+
 // the week totals and the grid share one panel
 .calendar-body {
   background: var(--background-panel);
@@ -836,7 +846,7 @@ onBeforeUnmount(() => {
   }
 
   &:focus-visible {
-    box-shadow: 0 0 0 3px var(--background-selectable);
+    box-shadow: 0 0 0 3px var(--selectable-accent);
     outline: none;
   }
 }

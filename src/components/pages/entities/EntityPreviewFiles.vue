@@ -148,7 +148,7 @@
 </template>
 
 <script setup>
-import { DownloadIcon, FilmIcon } from 'lucide-vue-next'
+import { DownloadIcon, FilmIcon } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 

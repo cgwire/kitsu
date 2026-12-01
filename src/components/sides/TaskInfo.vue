@@ -16,9 +16,12 @@
             nbSelectedTasks > 0 ||
             nbSelectedValidations > 0)
         "
+        :fps="currentFps"
+        :get-frame="getDisplayedFrame"
         :is-movie-preview="isMoviePreview"
         :is-set-frame-thumbnail-loading="loading.setFrameThumbnail"
         :production-id="currentProductionId"
+        :revision="currentRevision"
         :team="currentTeam"
         @export-task="onExportClick"
         @set-frame-thumbnail="onSetCurrentFrameAsThumbnail"
@@ -49,6 +52,7 @@
             <span class="flexrow-item">{{ task.entity_name }}</span>
             <span
               class="flexrow-item pointer"
+              :title="$t('main.remove')"
               role="button"
               tabindex="0"
               @click="removeTaskFromSelection(task)"
@@ -126,10 +130,11 @@
                 >
                   <combobox-styled
                     class="preview-combo flexrow-item"
+                    :aria-label="$t('entities.preview_files.revision')"
                     :options="previewOptions"
                     is-preview
                     thin
-                    :model-value="previewOptions[currentPreviewIndex]?.value"
+                    :model-value="currentPreviewId"
                     @update:model-value="onPreviewChanged"
                   />
                 </div>
@@ -137,6 +142,7 @@
                 <div>
                   <router-link
                     class="history-button flexrow-item"
+                    :title="$t('tasks.open_page')"
                     :to="taskPath"
                   >
                     <corner-right-up-icon :size="12" />
@@ -152,7 +158,7 @@
                     :entity-type="entityType"
                     :extra-wide="isExtraWide"
                     :fps="currentFps"
-                    :is-assigned="isAssigned"
+                    :is-assigned="isAssignedToPreviewsTask"
                     :last-preview-files="taskPreviews"
                     :light="!isWide"
                     :link="currentPreviewComment?.links?.[0]"
@@ -191,6 +197,7 @@
                   :preview-forms="previewForms"
                   :is-error="errors.addComment"
                   :is-max-retakes-error="errors.addCommentMaxRetakes"
+                  :unreadable-picture-name="errors.addCommentUnreadablePicture"
                   :fps="currentFps"
                   :frame="displayedFrame"
                   :revision="currentRevision"
@@ -235,10 +242,12 @@
                         isDepartmentSupervisor ||
                         isCurrentUserManager
                       "
+                      :is-duplicable="isCommentingAllowed"
                       :is-editable="
                         (user && user.id === comment.person?.id) ||
                         isCurrentUserManager
                       "
+                      :is-movie="isMoviePreview"
                       :is-pinnable="
                         isDepartmentSupervisor || isCurrentUserManager
                       "
@@ -299,6 +308,7 @@
             :is-loading="loading.addExtraPreview"
             :is-error="errors.addExtraPreview"
             message=""
+            :unreadable-picture-name="errors.addExtraPreviewUnreadablePicture"
             :upload-progress="uploadProgress"
             @cancel="onCloseExtraPreview"
             @confirm="createExtraPreview"
@@ -322,6 +332,8 @@
           :frame="displayedFrame"
           :is-loading="loading.editComment"
           :is-error="errors.editComment"
+          :is-movie="isMoviePreview"
+          :production-id="currentProductionId"
           :revision="currentRevision"
           :team="currentTeam"
           :task-types="currentTaskTypes"
@@ -389,7 +401,7 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { CornerRightUpIcon, XIcon } from 'lucide-vue-next'
+import { CornerRightUpIcon, XIcon } from '@lucide/vue'
 import moment from 'moment'
 import {
   computed,
@@ -400,6 +412,7 @@ import {
   provide,
   reactive,
   ref,
+  shallowRef,
   useTemplateRef,
   watch
 } from 'vue'
@@ -415,8 +428,9 @@ import { isCommentReplyable } from '@/lib/comments'
 import csv from '@/lib/csv'
 import { isSupervisorInDepartments } from '@/lib/descriptors'
 import drafts from '@/lib/drafts'
-import { logRequestFailure } from '@/lib/errors'
+import { isUnreadablePicture, logRequestFailure } from '@/lib/errors'
 import func from '@/lib/func'
+import { getEntityTasks } from '@/lib/models'
 import {
   getDownloadAttachmentPath,
   getTaskEntityPath,
@@ -521,7 +535,7 @@ if (props.root) {
 const animOn = ref(false)
 const previewForms = ref([])
 const currentFrameRaw = ref(0)
-const currentPreviewIndex = ref(0)
+const pickedPreviewId = ref(null)
 const commentToEdit = ref(null)
 const commentToMove = ref(null)
 const failedActionCommentId = ref(null)
@@ -529,17 +543,28 @@ const isWide = ref(false)
 const isExtraWide = ref(false)
 const taskComments = ref([])
 const taskPreviews = ref([])
+// The previews stay on screen until the comments of the next task load: the
+// right to annotate them is the one of the task they were shown for.
+const previewsTask = shallowRef(null)
 
-let currentExtraPreviewId = null
+// The file the trash of the player removes and the revision its "+" adds a
+// file to, each with the task of the previews shown at the click.
+let removedFile = null
+let extraFileRevision = null
 // Extend-drag bookkeeping, read only inside event handlers
 let lastWidth = 0
 let lastWidthX = 0
 
+let taskLoadCount = 0
+
+// The unreadable picture errors hold the name of the file Zou could not read.
 const errors = reactive({
   addComment: false,
   addCommentMaxRetakes: false,
+  addCommentUnreadablePicture: '',
   addPreview: false,
   addExtraPreview: false,
+  addExtraPreviewUnreadablePicture: '',
   editComment: false,
   deleteComment: false,
   moveComment: false,
@@ -603,7 +628,10 @@ const productionMap = computed(() => store.getters.productionMap)
 const selectedConcepts = computed(() => store.getters.selectedConcepts)
 const selectedTasks = computed(() => store.getters.selectedTasks)
 const shotMap = computed(() => store.getters.shotMap)
-const taskEntityPreviews = computed(() => store.getters.taskEntityPreviews)
+// The previews shown, not the task, name the shot or asset to compare with.
+const taskEntityPreviews = computed(() =>
+  store.getters.getTaskEntityPreviews(previewsTask.value?.entity_id)
+)
 const taskMap = computed(() => store.getters.taskMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
 const uploadProgress = computed(() => store.getters.uploadProgress)
@@ -644,21 +672,23 @@ const currentTeam = computed(() => {
 // Task types of the same project, filtered by the current task entity type
 // (Shot or Asset), each with a url pointing to the matching task.
 const currentTaskTypes = computed(() => {
-  if (!props.task || !currentProduction.value) return []
+  // On My Tasks, the task is not always of the current production.
+  const production = productionMap.value.get(props.task?.project_id)
+  if (!production) return []
 
   const taskType = taskTypeMap.value.get(props.task.task_type_id)
   if (!taskType) return []
   const taskTypeEntity = taskType.for_entity
   const taskTypeEntitySlug = taskTypeEntity.toLowerCase() + 's'
 
-  const entityTasks = {}
-  taskMap.value.forEach(task => {
-    if (task.entity_id === props.task.entity_id) {
-      entityTasks[task.task_type_id] = task
-    }
-  })
+  const entityTasks = Object.fromEntries(
+    getEntityTasks(taskMap.value, props.task.entity_id).map(task => [
+      task.task_type_id,
+      task
+    ])
+  )
 
-  return currentProduction.value.task_types
+  return (production.task_types ?? [])
     .map(taskTypeId => taskTypeMap.value.get(taskTypeId))
     .filter(taskType => taskType?.for_entity === taskTypeEntity)
     .filter(taskType => entityTasks[taskType.id])
@@ -730,14 +760,29 @@ const isDepartmentSupervisor = computed(() =>
   )
 )
 
-const isPreviewPlayerReadOnly = computed(
-  () =>
-    !props.task ||
-    !(
-      isCurrentUserManager.value ||
-      isCurrentUserClient.value ||
-      isDepartmentSupervisor.value
+const isPreviewPlayerReadOnly = computed(() => {
+  const task = previewsTask.value
+  if (!props.task || !task) return true
+  if (store.getters.isCurrentUserAdmin || isCurrentUserClient.value) {
+    return false
+  }
+  const role = store.getters.currentUserRoleForProduction(
+    task.project_id || currentProduction.value?.id
+  )
+  return !(
+    role === 'manager' ||
+    isSupervisorInDepartments(
+      user.value,
+      role === 'supervisor',
+      taskTypeMap.value.get(task.task_type_id)?.department_id
     )
+  )
+})
+
+// The "+" of the player adds a file to a revision shown, which may still be
+// one of the previous task.
+const isAssignedToPreviewsTask = computed(
+  () => previewsTask.value?.assignees?.includes(user.value?.id) ?? false
 )
 
 const currentTaskType = computed(() =>
@@ -764,8 +809,12 @@ const entityFrames = computed(() => {
   return shotMap.value.get(props.task.entity.id)?.nb_frames || 0
 })
 
+// Revisions come and go under the panel: a position in their list would point
+// at another one. Unless a revision is picked, the first one shows.
 const currentPreview = computed(
-  () => taskPreviews.value[currentPreviewIndex.value] ?? null
+  () =>
+    taskPreviews.value.find(({ id }) => id === pickedPreviewId.value) ??
+    taskPreviews.value[0]
 )
 
 const currentPreviewComment = computed(() =>
@@ -819,7 +868,14 @@ const displayedFrame = computed(
   () => props.currentFrame || currentFrameRaw.value
 )
 
-const extension = computed(() => currentPreview.value?.extension ?? '')
+// The playlist and the full screen player show a preview of their own, as for
+// the revision.
+const extension = computed(
+  () =>
+    props.currentParentPreview?.extension ||
+    currentPreview.value?.extension ||
+    ''
+)
 
 const isMoviePreview = computed(() => extension.value === 'mp4')
 
@@ -918,17 +974,24 @@ const loadTaskData = () => {
     store
       .dispatch('loadTeamRolesOnce', props.task.project_id)
       .catch(console.error)
+    taskLoadCount += 1
+    const call = taskLoadCount
     store
       .dispatch('loadTaskComments', {
         taskId: props.task.id,
-        entityId: props.task.entity_id
+        entityId: props.task.entity_id,
+        withEntityPreviews: props.isPreview
       })
       .then(() => {
+        // Answers come in any order: that of an earlier load would show the
+        // task now shown as loaded, or its error on it.
+        if (call !== taskLoadCount) return
         loading.task = false
         reset()
       })
       .catch(err => {
         console.error(err)
+        if (call !== taskLoadCount) return
         loading.task = false
         errors.task = true
       })
@@ -967,6 +1030,7 @@ const postComment = (
     loading.addComment = true
     errors.addComment = false
     errors.addCommentMaxRetakes = false
+    errors.addCommentUnreadablePicture = ''
     store
       .dispatch(action, params)
       .then(() => {
@@ -983,7 +1047,11 @@ const postComment = (
       .catch(err => {
         console.error(err)
         const isRetakeError = err.body?.message?.includes('retake') ?? false
-        errors.addComment = !isRetakeError
+        errors.addCommentUnreadablePicture = isUnreadablePicture(err)
+          ? err.uploadFileName
+          : ''
+        errors.addComment =
+          !isRetakeError && !errors.addCommentUnreadablePicture
         errors.addCommentMaxRetakes = isRetakeError
         loading.addComment = false
       })
@@ -998,6 +1066,17 @@ const resetComments = () => {
   taskComments.value = getCurrentTaskComments()
 }
 
+const showTaskPreviews = () => {
+  taskPreviews.value = store.getters.getTaskPreviews(props.task.id)
+  previewsTask.value = props.task
+}
+
+// The task of the panel may not be the one of the revision shown yet.
+const getShownRevision = () => ({
+  previewId: currentPreviewId.value,
+  task: previewsTask.value
+})
+
 const reset = ({ keepPreviewFiles = false } = {}) => {
   resetModals()
   if (!keepPreviewFiles) {
@@ -1005,7 +1084,7 @@ const reset = ({ keepPreviewFiles = false } = {}) => {
   }
   if (props.task) {
     resetComments()
-    taskPreviews.value = store.getters.getTaskPreviews(props.task.id)
+    showTaskPreviews()
     nextTick(() => {
       previewPlayerRef.value?.focus()
     })
@@ -1034,22 +1113,25 @@ const clearPreviewFiles = () => {
 
 const createExtraPreview = forms => {
   errors.addExtraPreview = false
+  errors.addExtraPreviewUnreadablePicture = ''
   loading.addExtraPreview = true
-  const comment = taskComments.value.find(comment =>
-    comment.previews.some(preview => preview.id === currentPreviewId.value)
-  )
-  const taskId = props.task.id
+  const { previewId, task } = extraFileRevision ?? getShownRevision()
+  const taskId = task.id
+  const comment = store.getters
+    .getTaskComments(taskId)
+    .find(comment => comment.previews.some(preview => preview.id === previewId))
   store
     .dispatch('addCommentExtraPreview', {
       taskId,
       commentId: comment?.id,
-      previewId: currentPreviewId.value,
+      previewId,
       forms
     })
     .then(() => {
       loading.addExtraPreview = false
       addExtraPreviewModalRef.value.reset()
-      reset({ keepPreviewFiles: true })
+      // A file of the previous task leaves the panel as it is.
+      if (props.task?.id === taskId) reset({ keepPreviewFiles: true })
       setTimeout(() => {
         // The panel may have moved on to another task, with or without a
         // player.
@@ -1060,7 +1142,10 @@ const createExtraPreview = forms => {
     .catch(err => {
       console.error(err)
       loading.addExtraPreview = false
-      errors.addExtraPreview = true
+      errors.addExtraPreviewUnreadablePicture = isUnreadablePicture(err)
+        ? err.uploadFileName
+        : ''
+      errors.addExtraPreview = !errors.addExtraPreviewUnreadablePicture
     })
 }
 
@@ -1100,7 +1185,7 @@ const onPreviewAdded = eventData => {
 }
 
 const onPreviewsOrderChange = () => {
-  taskPreviews.value = store.getters.getTaskPreviews(props.task.id)
+  showTaskPreviews()
 }
 
 const onAnnotationChanged = async ({
@@ -1109,7 +1194,9 @@ const onAnnotationChanged = async ({
   deletions,
   updates
 }) => {
-  const taskId = props.task?.id || preview.task_id
+  // The player sends the strokes of the previous preview as it changes, once
+  // the panel shows the next task.
+  const taskId = preview.task_id || props.task?.id
   if (!taskId) return
   try {
     await store.dispatch('updatePreviewAnnotation', {
@@ -1129,12 +1216,17 @@ const onAddPreviewClicked = () => {
   modals.addPreview = true
 }
 
+// The revisions may change behind the modal: the file must join this one.
+// An upload can fail after its window closed: each opening starts clean.
 const onAddExtraPreview = () => {
+  extraFileRevision = getShownRevision()
+  errors.addExtraPreview = false
+  errors.addExtraPreviewUnreadablePicture = ''
   modals.addExtraPreview = true
 }
 
 const onRemoveExtraPreview = preview => {
-  currentExtraPreviewId = preview.id
+  removedFile = { previewId: preview.id, task: previewsTask.value }
   modals.deleteExtraPreview = true
 }
 
@@ -1159,10 +1251,10 @@ const onCloseExtraPreview = () => {
   modals.addExtraPreview = false
 }
 
+// Back on the first revision, the panel takes the next publications again.
 const onPreviewChanged = previewId => {
-  currentPreviewIndex.value = taskPreviews.value.findIndex(
-    p => p.id === previewId
-  )
+  pickedPreviewId.value =
+    previewId === taskPreviews.value[0]?.id ? null : previewId
 }
 
 const changeCurrentPreview = previewFile => onPreviewChanged(previewFile.id)
@@ -1347,15 +1439,16 @@ const confirmDeleteTaskComment = () => {
 const confirmDeleteTaskPreview = () => {
   loading.deleteExtraPreview = true
   errors.deleteExtraPreview = false
-  const previewId = currentExtraPreviewId
-  const comment = getCurrentTaskComments().find(comment =>
-    comment.previews.some(p => p.id === previewId)
-  )
+  const { previewId, task } = removedFile
+  const comment = store.getters
+    .getTaskComments(task.id)
+    .find(comment => comment.previews.some(p => p.id === previewId))
 
-  previewPlayerRef.value.displayFirst()
+  // A colleague may have deleted the only revision, and so the player.
+  previewPlayerRef.value?.displayFirst()
   store
     .dispatch('deleteTaskPreview', {
-      taskId: props.task.id,
+      taskId: task.id,
       commentId: comment?.id,
       previewId
     })
@@ -1414,6 +1507,10 @@ const timeCodeClicked = payload => {
 const onFrameUpdated = frame => {
   currentFrameRaw.value = frame
 }
+
+// The action panel gets this function, not the frame: the function keeps its
+// reference across renders, so the panel stays still while the player plays.
+const getDisplayedFrame = () => displayedFrame.value
 
 const extractAnnotationSnapshots = async (withLabel = false) => {
   const previewPlayer = previewPlayerRef.value || props.player
@@ -1561,13 +1658,9 @@ const refreshPreviewPlay = () => {
   previewPlayerRef.value?.resize()
 }
 
+// An entity page unselects the cell of the task in its list. The task lists
+// follow the store selection on their own.
 const removeTaskFromSelection = task => {
-  const data = {
-    column: { id: task.task_type_id },
-    entity: { id: task.entity_id },
-    task
-  }
-  store.dispatch('removeSelectedTask', { task: data }) // remove list selection
   store.dispatch('removeSelectedTask', { task })
   emit('task-removed', task)
 }
@@ -1621,7 +1714,7 @@ const onRemoteCommentNew = eventData => {
       !loading.task
     ) {
       taskComments.value = comments
-      taskPreviews.value = store.getters.getTaskPreviews(props.task.id)
+      showTaskPreviews()
     }
     animOn.value = false
   }, 1000)
@@ -1674,7 +1767,14 @@ const onRemoteCommentDelete = eventData => {
     if (comment) {
       store.commit('REMOVE_TASK_COMMENT', { task: props.task, comment })
       resetComments()
-      taskPreviews.value = store.getters.getTaskPreviews(props.task.id)
+      showTaskPreviews()
+    } else if (props.isPreview && eventData.task_id !== props.task.id) {
+      store
+        .dispatch('refreshTaskEntityPreviewFiles', {
+          entityId: previewsTask.value?.entity_id,
+          taskId: eventData.task_id
+        })
+        .catch(logRequestFailure)
     }
     animOn.value = false
   }
@@ -1713,7 +1813,7 @@ const onRemoteAnnotationUpdate = eventData => {
           eventData.updated_at
         )
         if (isStillValid) {
-          taskPreviews.value = store.getters.getTaskPreviews(props.task.id)
+          showTaskPreviews()
           // Wait for the refreshed previews prop to propagate to the
           // player before reloading — otherwise reloadAnnotations
           // reads the stale currentPreview and the remote drawing
@@ -1748,8 +1848,11 @@ watch(
   () => props.task,
   () => {
     clearPreviewFiles()
-    currentPreviewIndex.value = 0
+    pickedPreviewId.value = null
     failedActionCommentId.value = null
+    errors.addComment = false
+    errors.addCommentMaxRetakes = false
+    errors.addCommentUnreadablePicture = ''
     if (!props.silent) {
       loadTaskData()
     }

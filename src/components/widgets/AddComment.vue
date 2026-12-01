@@ -41,8 +41,9 @@
       </div>
 
       <at-ta
+        ref="commentSuggestionsRef"
         :ats="['#', '@']"
-        :members="[...membersForAts['@'], ...membersForAts['#']]"
+        :members="mentionMembers"
         name-key="full_name"
         :limit="2"
         :filter-match="atOptionsFilter"
@@ -58,12 +59,13 @@
                 background: item.color,
                 width: '10px',
                 height: '10px',
-                'border-radius': '50%'
+                'border-radius': '50%',
+                'flex-shrink': 0
               }"
             >
               &nbsp;
             </span>
-            {{ item.full_name }}
+            <span>{{ item.full_name }}</span>
           </template>
           <template v-else-if="item.isTaskType">
             <task-type-name
@@ -117,6 +119,7 @@
               link
             )
           "
+          @paste="wrapPastedPath"
           v-autosize
           v-focus
           v-model="text"
@@ -210,7 +213,9 @@
             <input
               id="input-revision"
               class="input flexrow-item column preview-revision"
-              :class="{ 'below-current': isRevisionBelowCurrent }"
+              :class="{
+                'below-current': isRevisionBelowCurrent || isRevisionTaken
+              }"
               type="number"
               :min="0"
               pattern="[0-9]"
@@ -372,6 +377,24 @@
         <div class="error pull-right" v-if="isMaxRetakesError">
           <em>{{ $t('comments.max_retakes_error') }}</em>
         </div>
+        <div class="error pull-right" v-if="unreadablePictureName">
+          <em>
+            {{
+              $t('comments.unreadable_picture_error', {
+                name: unreadablePictureName
+              })
+            }}
+          </em>
+        </div>
+        <div class="error pull-right" v-if="isRevisionTaken">
+          <em>
+            {{
+              $t('comments.revision_taken_error', {
+                revision: Number(nextRevision)
+              })
+            }}
+          </em>
+        </div>
         <div class="error pull-right" v-if="errors.unknownStatus">
           <em>{{ $t('comments.unknown_status_error') }}</em>
         </div>
@@ -419,6 +442,7 @@
 </template>
 
 <script setup>
+import { EyeIcon, EyeOffIcon } from '@lucide/vue'
 import {
   computed,
   inject,
@@ -430,19 +454,22 @@ import {
   ref,
   watch
 } from 'vue'
+import AtTa from 'vue-at/dist/vue-at-textarea'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
-import AtTa from 'vue-at/dist/vue-at-textarea'
-import { EyeIcon, EyeOffIcon } from 'lucide-vue-next'
 
 import drafts from '@/lib/drafts'
 import { remove } from '@/lib/models'
+import { wrapPastedPath } from '@/lib/paste'
 import { replaceTimeWithTimecode } from '@/lib/render'
 import preferences from '@/lib/preferences'
 import strings from '@/lib/string'
 import filesApi from '@/store/api/files'
 
-import { useAtMentionsMembers } from '@/composables/atMentions'
+import {
+  useAtMentionsMembers,
+  useAtSuggestions
+} from '@/composables/atMentions'
 
 import AddAttachmentModal from '@/components/modals/AddAttachmentModal.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
@@ -515,6 +542,10 @@ const props = defineProps({
   previewForms: {
     type: Array,
     default: () => []
+  },
+  unreadablePictureName: {
+    type: String,
+    default: ''
   }
 })
 
@@ -536,10 +567,22 @@ const wrapperRef = ref(null)
 const commentTextareaRef = ref(null)
 const inputLinkRef = ref(null)
 const addAttachmentModalRef = ref(null)
+const commentSuggestionsRef = ref(null)
 
+// On My Tasks, the task is not always of the current production.
 const { membersForAts, atOptionsFilter } = useAtMentionsMembers(
   () => props.team,
-  () => props.taskTypes
+  () => props.taskTypes,
+  () => store.getters.getProductionDepartmentIds(props.task?.project_id)
+)
+// vue-at gets one array of members: the form renders again at each frame
+// of the player. A frame points at a movie: a picture or no preview has none.
+const { members: mentionMembers } = useAtSuggestions(
+  commentSuggestionsRef,
+  () => [
+    ...membersForAts['@'].filter(member => !member.isTime || props.isMovie),
+    ...membersForAts['#']
+  ]
 )
 
 const isFrameAddition = ref(false)
@@ -683,11 +726,22 @@ const isConcept = computed(() => {
   return route.path.includes('concept')
 })
 
+// Zou refuses a revision in use only once the comment is out, with its
+// notifications and its status change. The publication of this box joins the
+// store before its last file is up.
+const isRevisionTaken = computed(() => {
+  const value = nextRevision.value
+  if (mode.value !== 'publish' || props.isLoading) return false
+  if (value === undefined || value === '') return false
+  return store.getters.isTaskRevisionTaken(props.task?.id, Number(value))
+})
+
 const isValidForm = computed(() => {
   return Boolean(
     mode.value === 'status' ||
     (mode.value === 'publish' &&
       props.previewForms.length &&
+      !isRevisionTaken.value &&
       (nextRevision.value === undefined ||
         nextRevision.value === '' ||
         nextRevision.value > -1) &&
@@ -754,7 +808,8 @@ const runAddComment = (
     return
   }
 
-  if (isFrameAddition.value) {
+  // The toggle hides beside a picture, and stays on.
+  if (isFrameAddition.value && props.isMovie) {
     textVal = '@frame \n\n' + textVal
     textVal = replaceTimeWithTimecode(
       textVal,
@@ -953,7 +1008,7 @@ const setValue = async comment => {
 }
 
 const onAtTextChanged = input => {
-  if (input.includes('@frame')) {
+  if (props.isMovie && input.includes('@frame')) {
     text.value = replaceTimeWithTimecode(
       input,
       props.revision,
@@ -1221,11 +1276,6 @@ article.add-comment {
     font-weight: 600;
     // border-bottom: 1px solid $green;
   }
-}
-
-// tag for vue-at
-.tag.thin {
-  line-height: 1.2em;
 }
 
 .attachment-title {

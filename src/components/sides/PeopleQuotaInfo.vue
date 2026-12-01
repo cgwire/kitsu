@@ -1,7 +1,11 @@
 <template>
   <div class="people-quota-info">
     <div class="close">
-      <router-link class="close-button" :to="closeTarget">
+      <router-link
+        class="close-button"
+        :title="$t('main.close')"
+        :to="closeTarget"
+      >
         <x-icon />
       </router-link>
     </div>
@@ -33,7 +37,7 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { XIcon } from 'lucide-vue-next'
+import { XIcon } from '@lucide/vue'
 import moment from 'moment-timezone'
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

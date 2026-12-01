@@ -9,7 +9,6 @@ import assets from '@/assets/icons/fi-assets.svg'
 import assetTypeStats from '@/assets/icons/fi-asset-stats.svg'
 import addThumbnail from '@/assets/icons/fi-add-thumbnail.svg'
 import automations from '@/assets/icons/fi-automations.svg'
-import bot from '@/assets/icons/fi_user-bot.svg'
 import bigThumbnail from '@/assets/icons/fi-big-thumbnail.svg'
 import breakdown from '@/assets/icons/fi-breakdown.svg'
 import concepts from '@/assets/icons/fi-image.svg'
@@ -33,7 +32,6 @@ import productionSettings from '@/assets/icons/fi-settings.svg'
 import quota from '@/assets/icons/fi-quotas.svg'
 import logs from '@/assets/icons/fi-logs.svg'
 import priority from '@/assets/icons/fi-alert-circle.svg'
-import refresh from '@/assets/icons/fi-rotate-ccw.svg'
 import schedule from '@/assets/icons/fi-calendar.svg'
 import search from '@/assets/icons/fi-entity-search.svg'
 import shots from '@/assets/icons/fi-shots.svg'
@@ -45,13 +43,10 @@ import team from '@/assets/icons/fi-users.svg'
 import teamSchedule from '@/assets/icons/fi-team-schedule.svg'
 import timesheets from '@/assets/icons/fi-timesheets.svg'
 import trash from '@/assets/icons/fi-trash-2.svg'
-import user from '@/assets/icons/fi-user.svg'
 import userCheck from '@/assets/icons/fi-user-check.svg'
-import watch from '@/assets/icons/fi-eye.svg'
 
 // Player icons
 
-// import addPreview from '@/assets/icons/fi-add-preview.svg'
 import annotations from '@/assets/icons/fi-annotations.svg'
 import box from '@/assets/icons/fi-box.svg'
 import compare from '@/assets/icons/fi-compare.svg'
@@ -74,7 +69,6 @@ const icons = {
   assetTypes: assetTypeStats,
   'asset-types': assets,
   automations,
-  bot,
   'big-thumbnail': bigThumbnail,
   box,
   breakdown,
@@ -109,8 +103,6 @@ const icons = {
   pen: annotations,
   play,
   priority,
-  refresh,
-  restore: refresh,
   repeat,
   'sequence-stats': sequenceStats,
   search,
@@ -126,10 +118,8 @@ const icons = {
   trash,
   type: textIcon,
   timesheets,
-  user,
   'user-check': userCheck,
   team,
-  watch,
   waveform
 }
 

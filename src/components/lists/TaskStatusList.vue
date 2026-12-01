@@ -4,6 +4,7 @@
       <table class="datatable">
         <thead class="datatable-head">
           <tr>
+            <th scope="col" class="grab"></th>
             <th scope="col" class="short-name">
               {{ $t('task_status.fields.short_name') }}
             </th>
@@ -47,6 +48,9 @@
         >
           <template #item="{ element: status }">
             <tr class="datatable-row task-status">
+              <td class="grab">
+                <grip-vertical-icon />
+              </td>
               <task-status-cell
                 class="short-name"
                 :entry="status"
@@ -120,9 +124,9 @@
 </template>
 
 <script setup>
-import { HelpCircleIcon } from 'lucide-vue-next'
-import draggable from 'vuedraggable'
+import { GripVerticalIcon, HelpCircleIcon } from '@lucide/vue'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import draggable from 'vuedraggable'
 
 import { useDraggableRebuild } from '@/composables/draggableRebuild'
 
@@ -230,11 +234,21 @@ onBeforeUnmount(() => {
   cursor: grabbing;
 }
 
+.grab {
+  color: $grey;
+  width: 30px;
+}
+
 @media screen and (max-width: 768px) {
   // Drag-and-drop is disabled on mobile, so reset the grab cursor.
   .task-status,
   .task-status[draggable='true'] {
     cursor: default;
+  }
+
+  .datatable-row td.grab,
+  th.grab {
+    display: none;
   }
 
   // Stack each row as a card, mirroring the AssetTypeList mobile layout.
@@ -254,8 +268,11 @@ onBeforeUnmount(() => {
     display: none;
   }
 
-  .datatable-row {
-    background: var(--background);
+  // App.vue makes the last row transparent with !important and paints its
+  // cells: the cards override both, as in TaskTypeList.
+  .datatable-row,
+  .datatable-row:last-child {
+    background: var(--background) !important;
     border: 1px solid var(--border);
     border-radius: 12px;
     display: block;
@@ -263,11 +280,13 @@ onBeforeUnmount(() => {
     padding: 0.85em 1em;
   }
 
-  .dark .datatable-row {
-    background: var(--background-alt);
+  .dark .datatable-row,
+  .dark .datatable-row:last-child {
+    background: var(--background-alt) !important;
   }
 
   .datatable-row td {
+    background-color: transparent !important;
     border: 0;
     display: block;
     height: auto;

@@ -115,13 +115,19 @@ export const useComparison = ({
   })
 
   // Actions
+  // The player may show any file of a revision, while the list holds the
+  // first one only: a file of the same task and revision is the one shown.
+  const isRevisionShown = file =>
+    file.task_id === currentPreview.value?.task_id &&
+    file.revision === currentPreview.value?.revision
+
   const setDefaultComparisonPreview = () => {
     const files = entityPreviewFiles.value?.[taskTypeId.value]
     if (!files) {
       previewToCompareId.value = null
       return
     }
-    const otherFiles = files.filter(p => p.id !== currentPreview.value?.id)
+    const otherFiles = files.filter(p => !isRevisionShown(p))
     previewToCompareId.value = otherFiles.length > 0 ? otherFiles[0].id : null
   }
 
@@ -132,15 +138,20 @@ export const useComparison = ({
       previewToCompareId.value = null
       return
     }
-    const previewId = currentPreview.value?.id
+    // A task type that holds only the revision shown has nothing to compare
+    // with.
+    const hasOtherRevision = option =>
+      entityPreviewFiles.value[option.value].some(p => !isRevisionShown(p))
     const matching = taskTypeOptions.value.find(
       option =>
-        entityPreviewFiles.value[option.value].findIndex(
-          p => p.id === previewId
-        ) >= 0
+        entityPreviewFiles.value[option.value].some(isRevisionShown) &&
+        hasOtherRevision(option)
     )
+    const comparable = taskTypeOptions.value.find(hasOtherRevision)
     if (matching) {
       taskTypeId.value = matching.value
+    } else if (comparable) {
+      taskTypeId.value = comparable.value
     } else if (taskTypeOptions.value.length > 0) {
       taskTypeId.value = taskTypeOptions.value[0].value
     }

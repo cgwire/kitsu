@@ -18,7 +18,6 @@
             {{ $t('bots.new_token_warning') }}
           </p>
           <date-field
-            :invalid="!isValidExpirationDate"
             :label="$t('bots.fields.expiration_date')"
             :min-date="today"
             v-model="form.expiration_date"
@@ -87,7 +86,7 @@
 </template>
 
 <script setup>
-import { AlertTriangleIcon, EyeIcon, EyeOffIcon } from 'lucide-vue-next'
+import { AlertTriangleIcon, EyeIcon, EyeOffIcon } from '@lucide/vue'
 import { computed, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 

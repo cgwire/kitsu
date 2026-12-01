@@ -33,6 +33,17 @@
               @resized="refreshOnionSkin"
             />
             <annotation-canvas
+              ref="held-annotation-canvas"
+              :class="{ 'is-ghost': !isPlaying }"
+              :canvas-id="`${canvasId}-held`"
+              :media-element="mainMediaElement"
+              :panzoom-transform="panzoomTransform"
+              :interactive="false"
+              :static="true"
+              v-show="isAnnotationsDisplayed && isMovie && mainMediaElement"
+              @resized="refreshHeldAnnotations(true)"
+            />
+            <annotation-canvas
               ref="main-annotation-canvas"
               :canvas-id="canvasId"
               :cursor="annotationCursor"
@@ -184,16 +195,21 @@
         :is-full-screen="fullScreen"
         :movie-dimensions="movieDimensions"
         :nb-frames="nbFrames"
-        :width="width"
         :handle-in="handleIn"
         :handle-out="handleOut"
         :preview-id="isMovie && currentPreview ? currentPreview.id : ''"
         :read-only="areHandlesReadOnly"
+        :editable-markers="areMarkersEditable"
+        show-holds
+        :current-user-id="userId || ''"
+        :get-annotation-label="getAnnotationAuthorsLabel"
         @start-scrub="$refs['button-bar'].classList.add('unselectable')"
         @end-scrub="$refs['button-bar'].classList.remove('unselectable')"
         @progress-changed="onProgressChanged"
         @handle-in-changed="onHandleInChanged"
         @handle-out-changed="onHandleOutChanged"
+        @annotation-moved="onAnnotationMoved"
+        @annotation-hold-changed="onAnnotationHoldChanged"
         v-show="isMovie"
       />
 
@@ -348,6 +364,7 @@
           >
             <combobox-styled
               class="preview-combo flexrow-item"
+              :aria-label="$t('entities.preview_files.revision')"
               :options="lastPreviewFileOptions"
               is-reversed
               is-preview
@@ -463,7 +480,7 @@
 </template>
 
 <script setup>
-import { ArrowUpRightIcon, DownloadIcon, LinkIcon } from 'lucide-vue-next'
+import { ArrowUpRightIcon, DownloadIcon, LinkIcon } from '@lucide/vue'
 import {
   computed,
   defineAsyncComponent,
@@ -487,10 +504,20 @@ import { useOnionSkin } from '@/composables/players/onionSkin'
 import { usePreviewShortcuts } from '@/composables/players/previewShortcuts'
 import { useTouchNavigation } from '@/composables/players/touchNavigation'
 import { usePlayerTransport } from '@/composables/players/transport'
-import { useTrimmedShot } from '@/composables/players/trimmedShot'
+import { useTrimmedEntity } from '@/composables/players/trimmedEntity'
 import func from '@/lib/func'
 import { getEntityPath } from '@/lib/path'
 import { mergeAnnotationsByFrame } from '@/lib/players/annotation'
+import {
+  applyAnnotationEdits,
+  buildHoldEdits,
+  buildMoveEdits,
+  getAnnotationAuthorIds,
+  getAnnotationFrame,
+  getHeldAnnotationsAtFrame,
+  getOwnObjectHolds
+} from '@/lib/players/annotationMarkers'
+import { pointOnMainMedia } from '@/lib/players/panzoom'
 import localPreferences from '@/lib/preferences'
 import { safeUrl } from '@/lib/render'
 import {
@@ -628,6 +655,7 @@ const comparisonAnnotationCanvas = useTemplateRef(
   'comparison-annotation-canvas'
 )
 const onionAnnotationCanvas = useTemplateRef('onion-annotation-canvas')
+const heldAnnotationCanvas = useTemplateRef('held-annotation-canvas')
 const previewViewer = useTemplateRef('preview-viewer')
 const comparisonViewer = useTemplateRef('comparison-preview-viewer')
 const previewContainer = useTemplateRef('preview-container')
@@ -685,7 +713,6 @@ const pictureBackgroundColor = ref('#000000')
 const soundDuration = ref(0)
 const soundTime = ref(0)
 const videoDuration = ref(0)
-const width = ref(0)
 
 // Vuex getters
 // Declared before `useAnnotation` so the composable can consume them; the
@@ -727,9 +754,10 @@ const annotation = useAnnotation({
   mainCanvasComponent: mainAnnotationCanvas,
   comparisonCanvasComponent: comparisonAnnotationCanvas,
   onionCanvasComponent: onionAnnotationCanvas,
+  heldCanvasComponent: heldAnnotationCanvas,
   canvasWrapper,
   annotations,
-  isCurrentUserArtist,
+  isReadOnly: computed(() => props.readOnly),
   userId,
   store,
   emit,
@@ -774,12 +802,16 @@ const {
   clearComparisonCanvas,
   loadOnionSkin,
   clearOnionCanvas,
+  loadHeldAnnotations,
+  clearHeldCanvas,
   copyAnnotations,
   copyAnnotationCanvas,
   compositeLiveAnnotationsOntoCanvas,
   pasteAnnotations,
   setAnnotationDrawingMode,
   setShapeTool,
+  queueAnnotationEdits,
+  pushHistoryAction,
   startAnnotationSaving,
   endAnnotationSaving,
   confirmAnnotationsSaved,
@@ -800,15 +832,30 @@ const isAnnotationToolOn = computed(
     isTyping.value
 )
 
+// A compared movie or picture follows the main media: the fingers on either
+// side move the main one. A compared model keeps them for its camera, and a
+// movie compared with a picture plays in a plain video, with its controls.
 useTouchNavigation({
   container: previewContainer,
-  surfaces: () => [canvasWrapper.value, mainMediaElement.value?.parentElement],
+  surfaces: () => [
+    canvasWrapper.value,
+    previewViewer.value?.container,
+    comparisonMediaElement.value ? comparisonViewer.value?.container : null
+  ],
   overlay: canvasWrapper,
   isAnnotating: isAnnotationToolOn,
   isEnabled: isTouchNavigationEnabled,
   panBy: (dx, dy) => previewViewer.value?.panBy(dx, dy),
-  zoomAt: (clientX, clientY, ratio) =>
-    previewViewer.value?.zoomAt(clientX, clientY, ratio)
+  zoomAt: (clientX, clientY, ratio) => {
+    const { x, y } = pointOnMainMedia(clientX, clientY, {
+      mainArea: previewViewer.value?.container?.getBoundingClientRect(),
+      comparisonArea:
+        comparisonViewer.value?.container?.getBoundingClientRect(),
+      main: mainMediaElement.value?.getBoundingClientRect(),
+      compared: comparisonMediaElement.value?.getBoundingClientRect()
+    })
+    previewViewer.value?.zoomAt(x, y, ratio)
+  }
 })
 
 // Onion skin: ghost the annotations of nearby frames. Persisted like the
@@ -882,6 +929,7 @@ const {
   overlayOpacity,
   toggleComparison,
   setDefaultComparisonPreview,
+  setDefaultComparisonTaskType,
   goToPreviousComparison,
   goToNextComparison,
   toggleFullOverlay,
@@ -896,12 +944,6 @@ const {
   ),
   t
 })
-
-// Apply the initial task type from props, matching the previous
-// inline ref initializer.
-if (props.entityPreviewFiles) {
-  taskTypeId.value = Object.keys(props.entityPreviewFiles)[0] ?? ''
-}
 
 const currentProduction = computed(() =>
   productionMap.value.get(props.task?.project_id)
@@ -1472,8 +1514,9 @@ const onProgressChanged = frame => {
   }
 }
 
-// Shot trim handles, shown on the progress bar like in PlaylistPlayer.
-const { canEditTrim, getTrimmedShot, saveTrimmedShot } = useTrimmedShot({
+// Shot and asset trim handles, shown on the progress bar like in
+// PlaylistPlayer.
+const { canEditTrim, getTrimmedEntity, saveTrimmedEntity } = useTrimmedEntity({
   entityType: computed(() => props.entityType),
   store,
   task: computed(() => props.task)
@@ -1488,20 +1531,31 @@ const toFrameNumber = value => {
   return Number.isNaN(frame) ? -1 : frame
 }
 
-// Handles describe the trim of the main preview: hide them on
-// sub-previews, whose timelines they don't apply to. Like in
-// PlaylistPlayer, unset handles fall back to the clip bounds so the
-// markers always show on shot movies and dragging them creates the trim.
+// The main preview shows the trim of its shot or asset. The extra previews
+// of the revision have timelines of their own, so each one keeps its own
+// trim on its preview file. Like in PlaylistPlayer, unset handles fall back
+// to the clip bounds so the markers always show on shot and asset movies
+// and dragging them creates the trim.
+const isExtraPreview = computed(() => currentIndex.value > 1)
+
+const getCurrentTrim = () => {
+  const entity = getTrimmedEntity()
+  if (!entity) return null
+  if (isExtraPreview.value) {
+    return currentPreview.value?.id ? currentPreview.value : null
+  }
+  return entity.data || {}
+}
+
 const resetHandles = () => {
-  const shot = currentIndex.value === 1 ? getTrimmedShot() : null
-  if (!shot) {
+  const trim = getCurrentTrim()
+  if (!trim) {
     handleIn.value = -1
     handleOut.value = -1
     return
   }
-  const data = shot.data || {}
-  const inFrame = toFrameNumber(data.handle_in)
-  const outFrame = toFrameNumber(data.handle_out)
+  const inFrame = toFrameNumber(trim.handle_in)
+  const outFrame = toFrameNumber(trim.handle_out)
   handleIn.value = Math.max(inFrame, 0)
   handleOut.value = outFrame > 0 ? outFrame : nbFrames.value
 }
@@ -1509,7 +1563,18 @@ const resetHandles = () => {
 // Only the moved handle is saved: the other one shows either the clip
 // bound of the revision on screen, or a trim set on another revision.
 const saveHandles = handles => {
-  saveTrimmedShot(handles).catch(err => {
+  const preview = currentPreview.value
+  const savePreviewTrim = () =>
+    preview.id
+      ? store.dispatch('updatePreviewTrim', { preview, trim: handles })
+      : Promise.resolve()
+  // The trim of the main preview lives on its shot or asset: its preview
+  // file keeps a copy, saved after the entity so a refused trim never
+  // reaches it.
+  const save = isExtraPreview.value
+    ? savePreviewTrim()
+    : saveTrimmedEntity(handles).then(savePreviewTrim)
+  save.catch(err => {
     console.error(err)
     resetHandles()
   })
@@ -1817,6 +1882,116 @@ const saveAnnotations = () => {
       startAnnotationSaving(preview, newAnnotations)
     }
   }
+}
+
+// Timeline markers
+
+const areMarkersEditable = computed(
+  () => !props.readOnly && !isCurrentUserArtist.value
+)
+
+// personMap is a non-reactive store cache: read it when the marker is
+// hovered, not in a computed.
+const getAnnotationAuthorsLabel = annotation =>
+  getAnnotationAuthorIds(annotation)
+    .map(personId => store.getters.personMap.get(personId)?.full_name)
+    .filter(Boolean)
+    .join(', ')
+
+const applyMarkerEdits = edits => {
+  if (!edits || props.readOnly) return
+  const preview = currentPreview.value
+  if (!preview) return
+  annotations.value = applyAnnotationEdits(annotations.value, edits, fps.value)
+  queueAnnotationEdits(edits)
+  if (!notSaved.value) startAnnotationSaving(preview, annotations.value)
+  endAnnotationSaving()
+  // The playback keeps the editable canvas empty, and loading the drawing
+  // of the frame would pause the movie under a player that shows it playing.
+  if (!isPlaying.value) {
+    clearCanvas()
+    loadAnnotation()
+  }
+}
+
+const getAnnotationAtFrame = frame => getAnnotation(frame * frameDuration.value)
+
+// Drawings of earlier frames held on the current one, on their own
+// read-only canvas. While playing, the editable canvas is cleared, so the
+// held layer also shows the frame's own held drawings. Repainted only when
+// the held objects change: the frame changes at every tick of the playback.
+let heldSignature = ''
+const refreshHeldAnnotations = (force = false) => {
+  const held = isMovie.value
+    ? getHeldAnnotationsAtFrame(
+        annotations.value,
+        currentFrame.value,
+        frameDuration.value,
+        { includeStart: isPlaying.value }
+      )
+    : []
+  const signature = held
+    .map(annotation => annotation.drawing.objects.map(obj => obj.id).join())
+    .join('|')
+  if (!force && signature === heldSignature) return
+  heldSignature = signature
+  if (held.length) loadHeldAnnotations(held)
+  else clearHeldCanvas()
+}
+
+// Undo and redo replay the move on the objects it moved, as they are then:
+// a later edit of the drawing is kept.
+const onAnnotationMoved = ({ annotation, frame }) => {
+  const edits = buildMoveEdits({
+    annotation,
+    toFrame: frame,
+    fps: fps.value,
+    userId: userId.value
+  })
+  if (!edits) return
+  const fromFrame = getAnnotationFrame(annotation, frameDuration.value)
+  const ids = edits.deletions[0].objects
+  const move = (from, to) =>
+    applyMarkerEdits(
+      buildMoveEdits({
+        annotation: getAnnotationAtFrame(from),
+        toFrame: to,
+        fps: fps.value,
+        ids
+      })
+    )
+  applyMarkerEdits(edits)
+  pushHistoryAction({
+    undo: () => move(frame, fromFrame),
+    redo: () => move(fromFrame, frame)
+  })
+}
+
+const onAnnotationHoldChanged = ({ annotation, holdFrames }) => {
+  const previousHolds = getOwnObjectHolds(annotation, userId.value)
+  const edits = buildHoldEdits({
+    annotation,
+    holdFrames,
+    fps: fps.value,
+    userId: userId.value
+  })
+  if (!edits) return
+  const frame = getAnnotationFrame(annotation, frameDuration.value)
+  const ids = Object.keys(previousHolds)
+  const hold = value =>
+    applyMarkerEdits(
+      buildHoldEdits({
+        annotation: getAnnotationAtFrame(frame),
+        holdFrames: value,
+        fps: fps.value,
+        ids
+      })
+    )
+  applyMarkerEdits(edits)
+  pushHistoryAction({
+    undo: () => hold(previousHolds),
+    redo: () => hold(holdFrames)
+  })
 }
 
 const loadAnnotation = annotation => {
@@ -2135,22 +2310,32 @@ const { isAltHeld } = usePreviewShortcuts({
   onPrevAnnotation: () => goPreviousDrawing(),
   onNextAnnotation: () => goNextDrawing(),
   onAnnotate: () => {
+    if (props.readOnly) return
     container.value.focus()
     onPencilAnnotateClicked()
   },
   onErase: () => {
+    if (props.readOnly) return
     container.value.focus()
     onEraseClicked()
   },
-  onUndo: () => undoLastAction(),
-  onRedo: () => redoLastAction(),
+  onUndo: () => {
+    if (props.readOnly) return
+    undoLastAction()
+  },
+  onRedo: () => {
+    if (props.readOnly) return
+    redoLastAction()
+  },
   onPrevPreview: () => onPreviousClicked(),
   onNextPreview: () => onNextClicked(),
   onCopy: () => copyAnnotations(),
   // The canvas shows over movies and pictures only: a paste anywhere else
   // would save annotations that nothing shows again.
   onPaste: () => {
-    if (isMovie.value || isPicture.value) pasteAnnotations()
+    if (!props.readOnly && (isMovie.value || isPicture.value)) {
+      pasteAnnotations()
+    }
   },
   onToggleOverlay: () => toggleFullOverlay()
 })
@@ -2264,7 +2449,9 @@ const removeEvents = () => {
 
 // Browsing
 
+// A click on the version shown closes the list.
 const changeCurrentPreviewFile = previewFileId => {
+  if (previewFileId === currentRevisionPreviewId.value) return
   const previewFile = props.lastPreviewFiles.find(p => p.id === previewFileId)
   changeCurrentPreview(previewFile)
 }
@@ -2566,15 +2753,20 @@ watch(currentIndex, () => {
   lastIndex = currentIndex.value
 })
 
-// isShotsLoading: the shotMap cache is not reactive, re-read it when the
-// shots finish loading. nbFrames: keeps the unset handle-out fallback on
-// the clip end once the real movie duration is known.
+// isAssetsLoading, isShotsLoading: the assetMap and shotMap caches are not
+// reactive, re-read them when their list finishes loading. nbFrames: keeps
+// the unset handle-out fallback on the clip end once the real movie
+// duration is known.
 watch(
   [
     () => props.task,
     currentIndex,
     nbFrames,
-    () => store.getters.isShotsLoading
+    () => store.getters.isAssetsLoading,
+    () => store.getters.isShotsLoading,
+    // An extra preview's trim, saved here or by another user.
+    () => currentPreview.value?.handle_in,
+    () => currentPreview.value?.handle_out
   ],
   () => resetHandles(),
   { immediate: true }
@@ -2630,6 +2822,18 @@ watch(
     resetPreviewFileMap()
     if (previewToCompareId.value) {
       previewToCompare.value = resolvePreviewToCompare(previewToCompareId.value)
+      // A colleague may have deleted the revision compared, or the last one
+      // of its task type. The store also empties the list while the one of
+      // another shot or asset loads.
+      if (!previewToCompare.value) setDefaultComparisonPreview()
+      if (!previewToCompareId.value) setDefaultComparisonTaskType()
+    } else if (isComparing.value) {
+      // On with nothing to compare: the list was empty when the comparison
+      // stayed on or Alt+O turned it on, or its task type holds only the
+      // revision shown. Any new list, a refresh included, picks a revision,
+      // of the same task type when it has another one.
+      if (taskTypeId.value) setDefaultComparisonPreview()
+      if (!previewToCompareId.value) setDefaultComparisonTaskType()
     }
   }
 )
@@ -2692,12 +2896,29 @@ watch(isTyping, () => {
   }
 })
 
+watch([currentFrame, isPlaying, isMovie], () => refreshHeldAnnotations())
+watch(annotations, () => refreshHeldAnnotations(true))
+
 watch(isAnnotationsDisplayed, () => {
   if (!isAnnotationsDisplayed.value) {
     isDrawing.value = false
     if (isEraserModeOn.value) onEraseClicked()
   }
 })
+
+// The right can go while a tool is on, with the previews of another task or
+// a new department or role of the viewer: a tool left on would draw what
+// nothing saves.
+watch(
+  () => props.readOnly,
+  () => {
+    if (!props.readOnly) return
+    if (isDrawing.value) onPencilAnnotateClicked()
+    else if (isTyping.value) onTypeClicked()
+    else if (isEraserModeOn.value) onEraseClicked()
+    else if (isShapeMode.value) onShapeModeClicked()
+  }
+)
 
 watch(isComparisonOverlay, () => {
   nextTick(() => {
@@ -2881,6 +3102,13 @@ defineExpose({
   margin: auto;
 }
 
+// A held drawing belongs to an earlier frame and cannot be selected on the
+// frame shown: dimmed, it does not pass for a drawing of that frame. The
+// playback shows it plain, as the hold is there to leave time to read it.
+.is-ghost {
+  opacity: 0.5;
+}
+
 .annotation-movie {
   margin: auto;
   width: 100%;
@@ -2946,7 +3174,7 @@ defineExpose({
 
 .buttons :deep(.button.active),
 .buttons :deep(.background-combo.active .icon) {
-  color: var(--background-selectable);
+  color: var(--selectable-accent);
 }
 
 .buttons :deep(.button:hover) {
@@ -3128,10 +3356,17 @@ defineExpose({
   // and drop any unsaved comment — issue #1700.
   overscroll-behavior-x: contain;
 
-  // The fingers navigate the media there: the page must not scroll or
-  // zoom under them.
+  // The fingers navigate the media there: the page must not scroll or zoom
+  // under them, and iOS must not select, open its menu, or start a drag
+  // under a held finger.
   &.touch-navigation {
     touch-action: none;
+    -webkit-touch-callout: none;
+    user-select: none;
+
+    :deep(img) {
+      -webkit-user-drag: none;
+    }
   }
 }
 

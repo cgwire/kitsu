@@ -26,6 +26,9 @@
             :playlist="currentPlaylist"
             :entities="currentEntities"
             :is-loading="isLoading"
+            :loading-error="
+              errors.load ? $t('playlists.create_for_selection_error') : ''
+            "
             :temp-mode="true"
             :can-save="isSaveAllowed"
             :current-entity-type="currentEntityType"
@@ -80,6 +83,7 @@ import { useFullScreenTarget } from '@/composables/fullScreen'
 import { useModal } from '@/composables/modal'
 import { usePhoneLayout } from '@/composables/phoneLayout'
 import crisp from '@/lib/crisp'
+import { logRequestFailure } from '@/lib/errors'
 import { getPlaylistPath } from '@/lib/path'
 import { DEFAULT_NB_FRAMES_PICTURE } from '@/lib/playlist'
 
@@ -123,7 +127,7 @@ const currentPlaylist = ref({
   shots: [],
   for_entity: 'shot'
 })
-const errors = ref({ edit: false })
+const errors = ref({ edit: false, load: false })
 const isLoading = ref(false)
 const loading = ref({ edit: false })
 const modals = ref({ edit: false })
@@ -134,6 +138,13 @@ const fullScreenPlayer = useFullScreenTarget(() => playlistPlayer.value?.$el)
 const playlistToEdit = ref({})
 let previewFileMap = new Map()
 let previewFileEntityMap = new Map()
+// A large selection can take the server minutes: an answer that comes once
+// the modal closed, or opened again, belongs to an earlier selection.
+let lastTempLoad = 0
+
+// The playlist a save left empty when its entries failed: a new try from
+// the same form sends them to it instead of creating another one.
+let emptyPlaylist = null
 
 const currentEpisode = computed(() => store.getters.currentEpisode)
 const currentProduction = computed(() => store.getters.currentProduction)
@@ -339,6 +350,13 @@ const onViewCreatedPlaylist = () => {
 }
 
 const savePlaylist = async form => {
+  // Cancel closes this form and Save opens another one: an answer that
+  // arrives after that leaves the modal alone.
+  const shownForm = playlistToEdit.value
+  const isFormShown = () =>
+    modals.value.edit && playlistToEdit.value === shownForm
+  const retried = emptyPlaylist?.form === shownForm ? emptyPlaylist : null
+  emptyPlaylist = null
   const newPlaylist = {
     name: form.name,
     production_id: currentProduction.value.id,
@@ -352,8 +370,15 @@ const savePlaylist = async form => {
   }
   errors.value.edit = false
   loading.value.edit = true
+  // Over an empty list, the Playlist page loads its own once open, as an
+  // All shots, All episodes, or All assets list under All. Emptied now,
+  // while no Playlist page shows the list: a page opened during the save
+  // keeps the list it loads.
+  store.commit('LOAD_PLAYLISTS_END', [])
   try {
-    const playlist = await store.dispatch('newPlaylist', newPlaylist)
+    const playlist = retried
+      ? { ...retried.playlist, ...newPlaylist }
+      : await store.dispatch('newPlaylist', newPlaylist)
     Object.assign(currentPlaylist.value, {
       id: playlist.id,
       name: playlist.name,
@@ -367,14 +392,24 @@ const savePlaylist = async form => {
       entity_id: shot.id,
       preview_file_id: pickPreviewFileId(shot, form.task_type_id)
     }))
-    await store.dispatch('editPlaylist', { data: playlistToSave })
-    createdPlaylist.value = playlist
-    editSuccess.value = true
+    // The action answers null when the save fails: the new playlist is then
+    // there, but without its entries.
+    const saved = await store.dispatch('editPlaylist', { data: playlistToSave })
+    if (saved === null) {
+      emptyPlaylist = { form: shownForm, playlist }
+    }
+    if (isFormShown()) {
+      if (saved === null) {
+        errors.value.edit = true
+      } else {
+        createdPlaylist.value = playlist
+        editSuccess.value = true
+      }
+    }
     loading.value.edit = false
-    store.dispatch('loadPlaylists', {})
   } catch (err) {
     console.error(err)
-    errors.value.edit = true
+    if (isFormShown()) errors.value.edit = true
     loading.value.edit = false
   }
 }
@@ -395,6 +430,7 @@ onBeforeUnmount(() => setChatHidden(false))
 watch(
   () => props.active,
   active => {
+    const tempLoad = ++lastTempLoad
     if (active) {
       currentEntities.value = []
       previewFileMap = new Map()
@@ -402,6 +438,7 @@ watch(
       editSuccess.value = false
       createdPlaylist.value = null
       modals.value.edit = false
+      errors.value.load = false
       isLoading.value = true
       const load = props.entityIds
         ? store.dispatch('loadTempPlaylistFromEntities', {
@@ -414,11 +451,19 @@ watch(
           })
       load
         .then(entities => {
-          currentPlaylist.value.for_entity = currentEntityType.value
-          setupEntities(entities)
-          isLoading.value = false
+          if (tempLoad === lastTempLoad) {
+            currentPlaylist.value.for_entity = currentEntityType.value
+            setupEntities(entities)
+            isLoading.value = false
+          }
         })
-        .catch(console.error)
+        .catch(err => {
+          if (tempLoad === lastTempLoad) {
+            isLoading.value = false
+            errors.value.load = true
+          }
+          logRequestFailure(err)
+        })
     } else {
       playlistPlayer.value?.pause()
       playlistPlayer.value?.clearCanvas()
@@ -427,6 +472,11 @@ watch(
   },
   { immediate: true }
 )
+
+// The parents close the modal by unmounting it.
+onBeforeUnmount(() => {
+  lastTempLoad++
+})
 </script>
 
 <style lang="scss" scoped>

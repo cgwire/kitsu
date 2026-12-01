@@ -14,6 +14,7 @@
       :class="{
         rounded
       }"
+      :style="{ '--task-type-color': color }"
       :title="title"
     >
       {{ taskType.name }}
@@ -27,6 +28,7 @@
       rounded,
       thin: thin
     }"
+    :style="{ '--task-type-color': color }"
     v-else-if="taskType"
   >
     <span :title="title">
@@ -156,7 +158,9 @@ const targetRoute = computed(() => {
 
 <style lang="scss" scoped>
 .tag {
-  border-left: 4px solid v-bind(color);
+  // Not v-bind(color): Vue would scan the whole page for each tag at every
+  // render, and a task panel lists one tag per selected task.
+  border-left: 4px solid var(--task-type-color);
   border-radius: 0;
   color: var(--text);
   font-size: 0.9em;

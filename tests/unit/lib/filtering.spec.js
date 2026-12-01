@@ -323,6 +323,164 @@ describe('lib/filtering', () => {
       })
     })
 
+    describe('empty keyword on a task type', () => {
+      const animTaskTypes = [{ name: 'Anim body', id: 'task-type-anim' }]
+      const withTask = {
+        id: 'shot-with-task',
+        validations: new Map([['task-type-anim', 'task-anim']]),
+        tasks: ['task-anim']
+      }
+      const withoutTask = {
+        id: 'shot-without-task',
+        validations: new Map(),
+        tasks: []
+      }
+      const animTaskMap = new Map([
+        ['task-anim', { id: 'task-anim', task_status_id: 'task-status-1' }]
+      ])
+      const keptBy = query =>
+        applyFilters(
+          [withTask, withoutTask],
+          getFilters({
+            entryIndex,
+            assetTypes,
+            taskTypes: animTaskTypes,
+            taskStatuses,
+            descriptors,
+            persons,
+            query
+          }),
+          animTaskMap
+        ).map(entry => entry.id)
+
+      it('keeps the entries without the task', () => {
+        expect(keptBy('[anim body]=empty')).toEqual(['shot-without-task'])
+      })
+
+      it('keeps the entries with the task when negated', () => {
+        expect(keptBy('[anim body]=-empty')).toEqual(['shot-with-task'])
+        expect(keptBy('[anim body]=[-empty]')).toEqual(['shot-with-task'])
+      })
+
+      it('leaves the entries without the task out of a negated status', () => {
+        expect(keptBy('[anim body]=-done')).toEqual(['shot-with-task'])
+        expect(keptBy('[anim body]=-done [anim body]=-empty')).toEqual([
+          'shot-with-task'
+        ])
+      })
+
+      it('lists the entries without the task too with an or filter', () => {
+        expect(keptBy('+([anim body]=-done [anim body]=empty)')).toEqual([
+          'shot-with-task',
+          'shot-without-task'
+        ])
+      })
+
+      it('filters on a status named empty rather than the keyword', () => {
+        const filters = getFilters({
+          entryIndex,
+          assetTypes,
+          taskTypes: animTaskTypes,
+          taskStatuses: [
+            ...taskStatuses,
+            { id: 'task-status-empty', short_name: 'empty' }
+          ],
+          descriptors,
+          persons,
+          query: '[anim body]=empty'
+        })
+        expect(filters).toHaveLength(1)
+        expect(filters[0].type).toBe('status')
+        expect(filters[0].taskStatuses).toEqual(['task-status-empty'])
+      })
+    })
+
+    describe('negated filters on tasks', () => {
+      const shotTaskTypes = [
+        { name: 'Animation', id: 'task-type-anim' },
+        { name: 'Layout', id: 'task-type-layout' }
+      ]
+      const task = (id, taskTypeId, taskStatusId, assignees = []) => ({
+        id,
+        task_type_id: taskTypeId,
+        task_status_id: taskStatusId,
+        assignees
+      })
+      const animDone = task('anim-1', 'task-type-anim', 'task-status-3')
+      const animWip = task('anim-2', 'task-type-anim', 'task-status-1', [
+        'person-1'
+      ])
+      const layoutWip = task('layout-3', 'task-type-layout', 'task-status-1')
+      const shot = (id, tasks) => ({
+        id,
+        validations: new Map(tasks.map(t => [t.task_type_id, t.id])),
+        tasks: tasks.map(t => t.id)
+      })
+      // shot-3 has no Animation task, shot-4 no task at all.
+      const shots = [
+        shot('shot-1', [animDone]),
+        shot('shot-2', [animWip]),
+        shot('shot-3', [layoutWip]),
+        shot('shot-4', [])
+      ]
+      const shotTaskMap = new Map(
+        [animDone, animWip, layoutWip].map(t => [t.id, t])
+      )
+      const keptBy = query =>
+        applyFilters(
+          shots,
+          getFilters({
+            entryIndex,
+            assetTypes,
+            taskTypes: shotTaskTypes,
+            taskStatuses,
+            descriptors,
+            persons,
+            query
+          }),
+          shotTaskMap
+        ).map(entry => entry.id)
+
+      it('keeps only the entries with the task on a not equal status', () => {
+        expect(keptBy('[Animation]=-done')).toEqual(['shot-2'])
+      })
+
+      it('keeps only the entries with the task on a not in status', () => {
+        expect(keptBy('[Animation]=[-done,wfa]')).toEqual(['shot-2'])
+        expect(keptBy('[Animation]=[-done,wip]')).toEqual([])
+      })
+
+      it('keeps only the entries with a task on a not equal status of any task type', () => {
+        expect(keptBy('status=-done')).toEqual(['shot-2', 'shot-3'])
+      })
+
+      it('keeps only the entries with the task on a not assigned to', () => {
+        expect(keptBy('assignedto[Animation]=[-John Doe]')).toEqual([
+          'shot-1'
+        ])
+      })
+
+      it('keeps only the entries with a task on a not assigned to of any task type', () => {
+        expect(keptBy('assignedto[]=[-John Doe]')).toEqual([
+          'shot-1',
+          'shot-3'
+        ])
+      })
+
+      it('keeps only the entries with the task on a no assignment exists for', () => {
+        expect(keptBy('[Animation]=unassigned')).toEqual(['shot-1'])
+      })
+
+      it('ignores a not assigned to on an unknown task type', () => {
+        expect(keptBy('assignedto[Unknown]=[-John Doe]')).toEqual([
+          'shot-1',
+          'shot-2',
+          'shot-3',
+          'shot-4'
+        ])
+      })
+    })
+
     describe('archived task type sharing a live task type name', () => {
       // A studio archived an old COMPOSITING task type and kept a live one
       // with the same name. The archived twin used to win the name lookup,
@@ -739,6 +897,64 @@ describe('lib/filtering', () => {
       expect(filters[0].excluding).toEqual(false)
     })
 
+    it('assignedto[]=[John Doe] matches every task type', () => {
+      const filters = getFilters({
+        entryIndex,
+        assetTypes,
+        taskTypes,
+        taskStatuses,
+        descriptors,
+        persons,
+        query: 'assignedto[]=[John Doe]'
+      })
+      expect(filters).toHaveLength(1)
+      expect(filters[0].type).toEqual('assignedto')
+      expect(filters[0].taskType).toBeNull()
+    })
+
+    it('ignores assignedto on an unknown task type', () => {
+      const filters = getFilters({
+        entryIndex,
+        assetTypes,
+        taskTypes,
+        taskStatuses,
+        descriptors,
+        persons,
+        query: 'assignedto[Unknown]=[John Doe]'
+      })
+      expect(filters).toHaveLength(0)
+    })
+
+    it.each(['constructor', '__proto__'])(
+      'ignores assignedto on an unknown person named %s',
+      name => {
+        const filters = getFilters({
+          entryIndex,
+          assetTypes,
+          taskTypes,
+          taskStatuses,
+          descriptors,
+          persons,
+          query: `assignedto[Modeling]=[${name}]`
+        })
+        expect(filters).toHaveLength(0)
+      }
+    )
+
+    it('matches assignedto on a person named Constructor', () => {
+      const filters = getFilters({
+        entryIndex,
+        assetTypes,
+        taskTypes,
+        taskStatuses,
+        descriptors,
+        persons: [...persons, { id: 'person-c', name: 'Constructor' }],
+        query: 'assignedto[Modeling]=[Constructor]'
+      })
+      expect(filters).toHaveLength(1)
+      expect(filters[0].personIds).toEqual(['person-c'])
+    })
+
     it('type=[chars] in query case', () => {
       const filters = getFilters({
         entryIndex,
@@ -1147,6 +1363,21 @@ describe('lib/filtering', () => {
       expect(results).toHaveLength(4)
     })
 
+    // A column named "Constructor" has the field name of a property every
+    // object inherits.
+    it('an empty Constructor filter keeps the entries without a value', () => {
+      const descriptor = { field_name: 'constructor', entity_type: 'Shot' }
+      const filters = [{ descriptor, values: [''], type: 'descriptor' }]
+      const constructorEntries = [
+        { id: 'shot-1', data: {} },
+        { id: 'shot-2', data: { constructor: 'Unit 1' } },
+        // A task row: the metadata of its shot comes in entity_data.
+        { id: 'task-1', data: {}, entity_data: {} }
+      ]
+      const results = applyFilters(constructorEntries, filters, taskMap)
+      expect(results.map(entry => entry.id)).toEqual(['shot-1', 'task-1'])
+    })
+
     it('color=blue', () => {
       const filters = [
         {
@@ -1268,7 +1499,37 @@ describe('lib/filtering', () => {
           type: 'status'
         }
       ],
-      ['priority', { taskTypeId: 'task-type-1', type: 'priority', value: 3 }]
+      ['priority', { taskTypeId: 'task-type-1', type: 'priority', value: 3 }],
+      [
+        'not equal status',
+        {
+          taskType: taskTypes[0],
+          taskStatuses: ['task-status-1'],
+          type: 'status',
+          excluding: true
+        }
+      ],
+      [
+        'not equal status of any task type',
+        { taskStatuses: ['task-status-1'], type: 'statusAny', excluding: true }
+      ],
+      [
+        'not assigned to',
+        {
+          taskType: taskTypes[0],
+          personIds: ['person-1'],
+          type: 'assignedto',
+          excluding: true
+        }
+      ],
+      [
+        'not assigned to of any task type',
+        { personIds: ['person-1'], type: 'assignedto', excluding: true }
+      ],
+      [
+        'no assignment exists for',
+        { taskType: taskTypes[0], type: 'assignation', assigned: false }
+      ]
     ])('keeps no entry without tasks on a %s filter', (name, filter) => {
       const episodes = [{ id: 'episode-1', name: 'E01' }]
       expect(applyFilters(episodes, [filter], taskMap)).toEqual([])
@@ -1286,7 +1547,7 @@ describe('lib/filtering', () => {
 
       expect(filterIds()).toEqual(['shot-4', 'shot-5'])
       filters[0].excluding = true
-      expect(filterIds()).toEqual(['shot-1', 'shot-2', 'shot-3', 'asset-1'])
+      expect(filterIds()).toEqual(['shot-1', 'shot-2', 'shot-3'])
     })
 
     it('department=Modeling keeps the people of the department', () => {

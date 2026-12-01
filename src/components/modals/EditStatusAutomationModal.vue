@@ -153,15 +153,17 @@
           </p>
         </template>
 
-        <combobox-boolean
-          class="mt1 field-with-help"
-          :label="$t('status_automations.fields.import_last_revision')"
-          @enter="confirmClicked"
-          v-model="form.importLastRevision"
-        />
-        <p class="help" v-if="isImportHelpShown">
-          {{ $t(importHelpKey) }}
-        </p>
+        <template v-if="form.outFieldType === 'status'">
+          <combobox-boolean
+            class="mt1 field-with-help"
+            :label="$t('status_automations.fields.import_last_revision')"
+            @enter="confirmClicked"
+            v-model="form.importLastRevision"
+          />
+          <p class="help" v-if="form.importLastRevision === 'true'">
+            {{ $t(importHelpKey) }}
+          </p>
+        </template>
       </section>
 
       <combobox-boolean
@@ -174,6 +176,9 @@
     </form>
 
     <modal-footer
+      :confirm-label="
+        isEditing ? $t('main.save_changes') : $t('status_automations.create')
+      "
       :error-details="errorDetails"
       :error-text="errorText"
       :is-disabled="!isValid"
@@ -186,7 +191,7 @@
 </template>
 
 <script setup>
-import { ArrowDownIcon } from 'lucide-vue-next'
+import { ArrowDownIcon } from '@lucide/vue'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
@@ -337,11 +342,6 @@ const isValid = computed(
     isFormValid(form, { isTriggerSent: isTriggerSent.value })
 )
 
-// Zou imports a revision for a status change only.
-const isImportHelpShown = computed(
-  () => form.importLastRevision === 'true' && form.outFieldType === 'status'
-)
-
 const importHelpKey = computed(() =>
   form.operator === 'and' && form.conditions.length > 1
     ? 'status_automations.help.import_and'
@@ -439,8 +439,10 @@ const onEntityTypeChanged = entityType => {
   resetOutput()
 }
 
+// Zou imports a revision for a status change only.
 const onOutFieldTypeChanged = outFieldType => {
   form.outFieldType = outFieldType
+  if (outFieldType !== 'status') form.importLastRevision = 'false'
   resetOutput()
 }
 

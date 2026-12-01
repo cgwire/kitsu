@@ -163,6 +163,7 @@
 
     <confirm-modal
       :active="isDeleteModalActive"
+      :confirm-button-text="$t('productions.clients.delete_button')"
       :is-danger="true"
       :is-error="hasError"
       :error-text="$t('productions.clients.error')"
@@ -175,7 +176,7 @@
 </template>
 
 <script setup>
-import { CopyIcon } from 'lucide-vue-next'
+import { CopyIcon } from '@lucide/vue'
 import moment from 'moment-timezone'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useStore } from 'vuex'

@@ -56,33 +56,29 @@
                 <template #actions>
                   <button-simple
                     class="is-small flexrow"
+                    :title="$t('productions.metadata.title')"
                     icon="plus"
                     :text="''"
                     @click="onAddMetadataClicked"
-                    v-if="
-                      (isCurrentUserManager || isCurrentUserSupervisor) &&
-                      !isLoading
-                    "
+                    v-if="isMetadataAddAllowed"
                   />
                 </template>
               </sortable-field-header>
             </th>
 
-            <template v-if="displaySettings.showInfos">
-              <metadata-header
-                :ref="`editor-${j}`"
-                :key="descriptor.id"
-                :descriptor="descriptor"
-                :left="
-                  offsets['editor-' + j] ? `${offsets['editor-' + j]}px` : '0'
-                "
-                @show-metadata-header-menu="
-                  event => showMetadataHeaderMenu(descriptor.id, event)
-                "
-                is-stick
-                v-for="(descriptor, j) in stickedVisibleMetadataDescriptors"
-              />
-            </template>
+            <metadata-header
+              :ref="`editor-${j}`"
+              :key="descriptor.id"
+              :descriptor="descriptor"
+              :left="
+                offsets['editor-' + j] ? `${offsets['editor-' + j]}px` : '0'
+              "
+              @show-metadata-header-menu="
+                event => showMetadataHeaderMenu(descriptor.id, event)
+              "
+              is-stick
+              v-for="(descriptor, j) in stickedVisibleMetadataDescriptors"
+            />
 
             <template v-if="!isLoading">
               <validation-header
@@ -281,13 +277,18 @@
                   max_retakes: !isMaxRetakes
                 }"
                 :production-id="currentProduction?.id"
+                :is-add-allowed="isMetadataAddAllowed"
                 v-model="metadataDisplayHeaders"
                 v-model:is-open="columnSelectorDisplayed"
+                @add-metadata="onAddMetadataClicked"
                 v-if="displaySettings.showInfos"
               />
 
               <button-simple
                 class="is-small is-pulled-right mr05"
+                :title="$t('main.column_visibility')"
+                :aria-expanded="columnSelectorDisplayed"
+                aria-haspopup="dialog"
                 icon="down"
                 @click="toggleColumnSelector"
                 v-if="displaySettings.showInfos"
@@ -364,31 +365,29 @@
               </th>
 
               <!-- Metadata stick -->
-              <template v-if="displaySettings.showInfos">
-                <td
-                  class="metadata-descriptor datatable-row-header"
-                  @keyup.ctrl="onInputKeyUp"
-                  :title="shot.data ? shot.data[descriptor.field_name] : ''"
-                  :style="{
-                    'z-index':
-                      descriptor.data_type === 'taglist'
-                        ? 1000 - (getIndex(i, k) % 1000) // Needed for combo to be above the next cell
-                        : undefined,
-                    left: offsets['editor-' + j]
-                      ? `${offsets['editor-' + j]}px`
-                      : '0'
-                  }"
-                  :key="shot.id + '-' + descriptor.id"
-                  v-for="(descriptor, j) in stickedVisibleMetadataDescriptors"
-                >
-                  <metadata-input
-                    :entity="shot"
-                    :descriptor="descriptor"
-                    :indexes="{ i, j, k }"
-                    @metadata-changed="$emit('metadata-changed', $event)"
-                  />
-                </td>
-              </template>
+              <td
+                class="metadata-descriptor datatable-row-header"
+                @keyup.ctrl="onInputKeyUp"
+                :title="getOwnValue(shot.data, descriptor.field_name)"
+                :style="{
+                  'z-index':
+                    descriptor.data_type === 'taglist'
+                      ? 1000 - (getIndex(i, k) % 1000) // Needed for combo to be above the next cell
+                      : undefined,
+                  left: offsets['editor-' + j]
+                    ? `${offsets['editor-' + j]}px`
+                    : '0'
+                }"
+                :key="shot.id + '-' + descriptor.id"
+                v-for="(descriptor, j) in stickedVisibleMetadataDescriptors"
+              >
+                <metadata-input
+                  :entity="shot"
+                  :descriptor="descriptor"
+                  :indexes="{ i, j, k }"
+                  @metadata-changed="$emit('metadata-changed', $event)"
+                />
+              </td>
 
               <template v-if="!isLoading">
                 <validation-cell
@@ -407,7 +406,6 @@
                   :entity="shot"
                   :is-assignees="displaySettings.showAssignations"
                   :is-casting-ready="isCastingReady(shot, columnId)"
-                  :is-static="true"
                   :left="
                     offsets['validation-' + j]
                       ? `${offsets['validation-' + j]}px`
@@ -415,7 +413,6 @@
                   "
                   :minimized="hiddenColumns[columnId]"
                   :row-x="getIndex(i, k)"
-                  :selected="isSelected(i, k, j)"
                   :sticked="true"
                   :task-href="taskHref(shot.validations.get(columnId))"
                   :task-test="taskMap.get(shot.validations.get(columnId))"
@@ -695,7 +692,7 @@
                 <td
                   class="metadata-descriptor"
                   @keyup.ctrl="onInputKeyUp"
-                  :title="shot.data ? shot.data[descriptor.field_name] : ''"
+                  :title="getOwnValue(shot.data, descriptor.field_name)"
                   :key="shot.id + '-' + descriptor.id"
                   v-for="(
                     descriptor, j
@@ -731,13 +728,6 @@
                     )
                   "
                   :minimized="hiddenColumns[columnId]"
-                  :selected="
-                    isSelected(
-                      i,
-                      k,
-                      j + stickedDisplayedValidationColumns.length
-                    )
-                  "
                   :row-x="getIndex(i, k)"
                   :column-y="j"
                   :is-assignees="displaySettings.showAssignations"
@@ -821,6 +811,7 @@ import { useEntityList } from '@/composables/entityList'
 import { useFormat } from '@/composables/format'
 import vNumberValue from '@/directives/number-value'
 import { getMetadataFieldValue } from '@/lib/descriptors'
+import { getOwnValue } from '@/lib/models'
 import { readNumberInput } from '@/lib/number'
 import { getTaskHref } from '@/lib/path'
 import { range } from '@/lib/time'
@@ -907,9 +898,6 @@ const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
 const isCurrentUserManager = computed(
   () => store.getters.isCurrentUserProductionManager
 )
-const isCurrentUserSupervisor = computed(
-  () => store.getters.isCurrentUserProductionSupervisor
-)
 const isFps = computed(() => store.getters.isFps)
 const isFrameIn = computed(() => store.getters.isFrameIn)
 const isFrameOut = computed(() => store.getters.isFrameOut)
@@ -927,7 +915,6 @@ const shotMetadataDescriptors = computed(
   () => store.getters.shotMetadataDescriptors
 )
 const shotSearchText = computed(() => store.getters.shotSearchText)
-const shotSelectionGrid = computed(() => store.getters.shotSelectionGrid)
 const taskMap = computed(() => store.getters.taskMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
 
@@ -955,6 +942,7 @@ const {
   getValidationStyle,
   hiddenColumns,
   isEmptyTask,
+  isMetadataAddAllowed,
   isMetadataColumnEditAllowed,
   isValidResolution,
   lastHeaderMenuDisplayed,
@@ -992,6 +980,7 @@ const {
   stickedDisplayedValidationColumns,
   stickedVisibleMetadataDescriptors,
   toggleColumnSelector,
+  unselectTask,
   updateOffsets
 } = useEntityList({
   type: 'shot',
@@ -1028,11 +1017,6 @@ const groupHeader = group => {
 }
 
 const getIndex = (i, k) => getEntityLineNumber(props.displayedShots, i, k)
-
-const isSelected = (indexInGroup, groupIndex, columnIndex) =>
-  shotSelectionGrid.value.has(
-    `${getIndex(indexInGroup, groupIndex)}-${columnIndex}`
-  )
 
 const getCastingTask = (shot, columnId) =>
   shot.nb_entities_out
@@ -1120,7 +1104,7 @@ const onNbFramesChanged = (entry, input) => {
 watch(isBigThumbnails, updateOffsets)
 
 // The pages drive the list through a ref.
-defineExpose({ selectTaskFromQuery, setScrollPosition })
+defineExpose({ selectTaskFromQuery, setScrollPosition, unselectTask })
 </script>
 
 <style lang="scss" scoped>

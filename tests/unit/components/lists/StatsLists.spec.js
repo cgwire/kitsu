@@ -1,8 +1,6 @@
 import { shallowMount } from '@vue/test-utils'
 import { createStore } from 'vuex'
 
-vi.mock('@/store', () => ({ default: {} }))
-
 import EpisodeStatsList from '@/components/lists/EpisodeStatsList.vue'
 import ProductionAssetTypeList from '@/components/lists/ProductionAssetTypeList.vue'
 import SequenceStatsList from '@/components/lists/SequenceStatsList.vue'
@@ -480,6 +478,18 @@ describe('lists/EpisodeStatsList expander', () => {
     expect(takeRows(wrapper)).toHaveLength(2)
 
     await expander.trigger('click')
+    expect(takeRows(wrapper)).toHaveLength(0)
+  })
+
+  // A role="button" answers Space as well as Enter.
+  test.each(['Enter', ' '])('toggles them with the %j key', async key => {
+    const wrapper = mountEpisodes({ dataMode: 'retakes' })
+    const expander = wrapper.find('td.expander[role="button"]')
+
+    await expander.trigger('keydown', { key })
+    expect(takeRows(wrapper)).toHaveLength(2)
+
+    await expander.trigger('keydown', { key })
     expect(takeRows(wrapper)).toHaveLength(0)
   })
 

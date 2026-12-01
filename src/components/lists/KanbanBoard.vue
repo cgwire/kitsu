@@ -1,6 +1,9 @@
 <template>
   <div class="board" ref="board">
-    <div class="board-empty" v-if="!visibleColumns.length && !isLoading">
+    <div
+      class="board-empty"
+      v-if="!visibleColumns.length && !isLoading && !isError"
+    >
       <square-dashed-kanban-icon :size="40" />
       <p>{{ $t('board.empty') }}</p>
     </div>
@@ -134,10 +137,9 @@
     <table-info :is-loading="isLoading" :is-error="isError" variant="kanban" />
     <add-preview-modal
       :active="modals.addPreview"
-      :confirm-label="$t('main.confirmation')"
+      :confirm-label="$t('tasks.publish_files')"
       :is-loading="loading.addPreview"
       :is-error="errors.addPreview"
-      :form-data="addPreviewFormData"
       :title="
         modals.task
           ? `${modals.task.entity_name} / ${taskTypeMap.get(modals.task.task_type_id)?.name || ''}`
@@ -150,7 +152,7 @@
 </template>
 
 <script setup>
-import { ImageIcon, ImageUpIcon, SquareDashedKanbanIcon } from 'lucide-vue-next'
+import { ImageIcon, ImageUpIcon, SquareDashedKanbanIcon } from '@lucide/vue'
 import { computed, onBeforeUnmount, reactive, ref, useTemplateRef } from 'vue'
 import { useStore } from 'vuex'
 
@@ -199,7 +201,6 @@ const props = defineProps({
 
 // State
 // --------------------------------------------------------------------------
-const addPreviewFormData = ref(null)
 const draggedTask = ref(null)
 const dropColumnId = ref(null)
 const initialClientX = ref(null)
@@ -766,7 +767,7 @@ onBeforeUnmount(() => {
   // flash the ring on every hover.
   &:focus-visible .ui-droppable {
     box-shadow:
-      0 0 0 3px var(--background-selectable),
+      0 0 0 3px var(--selectable-accent),
       0 4px 12px rgba(0, 0, 0, 0.05);
   }
 

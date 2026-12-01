@@ -2,9 +2,16 @@ import { nextTick, reactive } from 'vue'
 import { createStore } from 'vuex'
 import { createRouter, createWebHistory } from 'vue-router'
 
+import drafts from '@/lib/drafts'
+import tasksStore from '@/store/modules/tasks'
+
 import AddComment from '@/components/widgets/AddComment.vue'
 
 import { shallowMountWithI18n } from '../fixtures/i18n'
+
+// The tasks module pulls in the root store, which this spec does not need
+// built.
+vi.mock('@/store', () => ({ default: {} }))
 
 const router = createRouter({
   history: createWebHistory(),
@@ -62,12 +69,18 @@ describe('AddComment', () => {
     project_id: 'production-1'
   }
 
-  const mountComment = async (getterOverrides = {}, stubs = {}) => {
+  const mountComment = async (
+    getterOverrides = {},
+    stubs = {},
+    storeOptions = {},
+    mountOptions = {}
+  ) => {
     draftComment = makeDraftComment()
     clearedProgress = []
 
     store = createStore({
       strict: true,
+      state: storeOptions.state,
       getters: {
         isDarkTheme: () => false,
         isCurrentUserAdmin: () => false,
@@ -76,7 +89,8 @@ describe('AddComment', () => {
         isCurrentUserManager: () => false,
         currentUserRoleForProduction: () => () => null,
         departmentMap: () => new Map(),
-        productionDepartmentIds: () => [],
+        getProductionDepartmentIds: () => () => [],
+        isTaskRevisionTaken: () => () => false,
         productionMap: () =>
           new Map([
             [
@@ -99,7 +113,8 @@ describe('AddComment', () => {
         ...getterOverrides
       },
       mutations: {
-        CLEAR_UPLOAD_PROGRESS: (state, names) => clearedProgress.push(names)
+        CLEAR_UPLOAD_PROGRESS: (state, names) => clearedProgress.push(names),
+        ...storeOptions.mutations
       }
     })
 
@@ -107,6 +122,7 @@ describe('AddComment', () => {
     await router.isReady()
 
     wrapper = shallowMountWithI18n(AddComment, {
+      ...mountOptions,
       props: {
         task,
         taskStatus: taskStatusList,
@@ -135,6 +151,13 @@ describe('AddComment', () => {
 
   beforeEach(() => mountComment())
 
+  // A form listens on the document until it is unmounted.
+  afterEach(() => {
+    if (wrapper.exists()) {
+      wrapper.unmount()
+    }
+  })
+
   it('renders the status tab as active by default', () => {
     const tabs = wrapper.findAll('.tab-row span')
     const statusTab = tabs[0]
@@ -154,6 +177,51 @@ describe('AddComment', () => {
     expect(draftComment.mode).toBe('status')
   })
 
+  // Zou names no file in its refusal: the page hands the name over.
+  it('names the file Zou cannot read as a picture', async () => {
+    await wrapper.setProps({ unreadablePictureName: 'sh010.png' })
+
+    expect(wrapper.find('.error em').text()).toBe(
+      '"sh010.png" could not be read as a picture.'
+    )
+  })
+
+  // A client turns the frame on once for every comment, and the toggle hides
+  // beside a picture.
+  describe('frame toggle of a client', () => {
+    const postAsClient = async props => {
+      wrapper.unmount()
+      await mountComment(
+        { isCurrentUserClient: () => true },
+        { AtTextarea: false }
+      )
+      await wrapper.setProps({ fps: 25, frame: 24, revision: 3, ...props })
+      await wrapper.find('textarea').setValue('Nice')
+      await wrapper.find('.post-button').trigger('click')
+      return wrapper.emitted('add-comment')[0][0]
+    }
+
+    beforeEach(() => {
+      localStorage.setItem('comments:add-frame-when-posting', 'true')
+    })
+
+    // The form keeps its text as a draft of the task.
+    afterEach(() => {
+      localStorage.removeItem('comments:add-frame-when-posting')
+      drafts.clearTaskDraft(task.id)
+    })
+
+    it('puts the frame first beside a movie', async () => {
+      expect(await postAsClient({ isMovie: true })).toBe(
+        'v3 00:00:00:24 (25) \n\nNice'
+      )
+    })
+
+    it('leaves the frame out beside a picture', async () => {
+      expect(await postAsClient({ isMovie: false })).toBe('Nice')
+    })
+  })
+
   it('has the comment input area in status mode', () => {
     // at-ta wraps the comment textarea. Verify the comment area exists.
     const html = wrapper.html()
@@ -166,6 +234,18 @@ describe('AddComment', () => {
     const postButton = wrapper.find('.post-button')
     await postButton.trigger('click')
     expect(wrapper.emitted('add-comment')).toBeTruthy()
+  })
+
+  // The stubs name vue-at after its component name, AtTextarea.
+  it('wraps a pasted Windows path in backticks', async () => {
+    wrapper.unmount()
+    await mountComment({}, { AtTextarea: false })
+    const textarea = wrapper.find('textarea')
+    await textarea.trigger('paste', {
+      clipboardData: { files: [], getData: () => 'S:\\8_anim\\_lib' }
+    })
+    await wrapper.find('.post-button').trigger('click')
+    expect(wrapper.emitted('add-comment')[0][0]).toBe('`S:\\8_anim\\_lib`')
   })
 
   // The extra preview modal of the panel may upload at the same time.
@@ -337,6 +417,222 @@ describe('AddComment', () => {
     })
   })
 
+  // Zou refuses such a revision once the comment is out with its notifications
+  // and its status change: nothing may leave the comment box.
+  describe('revision the task already has', () => {
+    const {
+      ADD_PREVIEW_END,
+      DELETE_PREVIEW_END,
+      LOAD_TASK_COMMENTS_END,
+      NEW_TASK_COMMENT_END,
+      REMOVE_TASK_COMMENT
+    } = tasksStore.mutations
+
+    const takenMessage = () => wrapper.find('.error em')
+    const selectFile = name =>
+      wrapper.setProps({ previewForms: [makeFormWithFile(name)] })
+    const publish = () => wrapper.find('.post-button').trigger('click')
+    const publishedRevision = () => wrapper.emitted('add-comment')[0][4]
+
+    const makeComment = (id, previews = []) => ({
+      id,
+      person: { id: 'person-1', first_name: 'Ann', last_name: 'Lee' },
+      person_id: 'person-1',
+      previews,
+      task_status: {}
+    })
+
+    const storedComment = id =>
+      store.state.taskComments[task.id].find(comment => comment.id === id)
+
+    const loadRevision = (revision, taskId = task.id) =>
+      store.commit('LOAD_TASK_COMMENTS_END', {
+        taskId,
+        comments: [
+          makeComment(`comment-${revision}`, [
+            { id: `preview-${revision}`, revision }
+          ])
+        ]
+      })
+
+    const receiveRevision = revision => {
+      const commentId = `comment-${revision}`
+      store.commit('NEW_TASK_COMMENT_END', {
+        comment: makeComment(commentId),
+        taskId: task.id
+      })
+      store.commit('ADD_PREVIEW_END', {
+        preview: { id: `preview-${revision}`, revision },
+        taskId: task.id,
+        commentId,
+        comment: storedComment(commentId)
+      })
+    }
+
+    beforeEach(async () => {
+      wrapper.unmount()
+      await mountComment(
+        { isTaskRevisionTaken: tasksStore.getters.isTaskRevisionTaken },
+        {},
+        {
+          state: {
+            taskComments: {},
+            taskEntityPreviews: {},
+            taskMap: new Map(),
+            taskPreviews: {}
+          },
+          mutations: {
+            ADD_PREVIEW_END,
+            DELETE_PREVIEW_END,
+            LOAD_TASK_COMMENTS_END,
+            NEW_TASK_COMMENT_END,
+            REMOVE_TASK_COMMENT
+          }
+        }
+      )
+      loadRevision(3)
+      draftComment.mode = 'publish'
+      await nextTick()
+    })
+
+    it('refuses the number read from the file name', async () => {
+      await selectFile('sh010_v003.mov')
+
+      expect(takenMessage().text()).toBe(
+        'Revision 3 already exists. Choose another number.'
+      )
+      expect(wrapper.find('#input-revision').classes()).toContain(
+        'below-current'
+      )
+      expect(wrapper.find('.post-button').attributes('disabled')).toBe('true')
+
+      await publish()
+
+      expect(wrapper.emitted('add-comment')).toBeUndefined()
+    })
+
+    it('refuses a number typed in the field', async () => {
+      await selectFile('sh010_v004.mov')
+      expect(takenMessage().exists()).toBe(false)
+
+      await wrapper.find('#input-revision').setValue(3)
+
+      expect(takenMessage().text()).toContain('Revision 3 ')
+      await publish()
+      expect(wrapper.emitted('add-comment')).toBeUndefined()
+    })
+
+    it('takes revision 0 for a revision', async () => {
+      loadRevision(0)
+
+      await selectFile('sh010_v000.mov')
+      expect(takenMessage().text()).toContain('Revision 0 ')
+
+      await wrapper.find('#input-revision').setValue(4)
+      expect(takenMessage().exists()).toBe(false)
+
+      await wrapper.find('#input-revision').setValue(0)
+      expect(takenMessage().text()).toContain('Revision 0 ')
+    })
+
+    it('publishes a number the task does not have', async () => {
+      await selectFile('sh010_v004.mov')
+
+      expect(takenMessage().exists()).toBe(false)
+      await publish()
+      expect(publishedRevision()).toBe(4)
+    })
+
+    it('publishes under the next number once the field is cleared', async () => {
+      await selectFile('sh010_v003.mov')
+
+      await wrapper.find('.preview-delete-revision').trigger('click')
+
+      expect(takenMessage().exists()).toBe(false)
+      await publish()
+      expect(publishedRevision()).toBeUndefined()
+    })
+
+    // Number('') is 0, a revision like any other.
+    it('reads an emptied field as the next number', async () => {
+      loadRevision(0)
+      await selectFile('sh010_v004.mov')
+
+      await wrapper.find('#input-revision').setValue('')
+
+      expect(takenMessage().exists()).toBe(false)
+      await publish()
+      expect(publishedRevision()).toBeUndefined()
+    })
+
+    it('ignores the revisions of another task', async () => {
+      loadRevision(7, 'task-2')
+
+      await selectFile('sh010_v007.mov')
+
+      expect(takenMessage().exists()).toBe(false)
+    })
+
+    it('follows a revision published by someone else meanwhile', async () => {
+      await selectFile('sh010_v004.mov')
+
+      receiveRevision(4)
+      await nextTick()
+
+      expect(takenMessage().text()).toContain('Revision 4 ')
+    })
+
+    it('gives back the revision of a comment deleted meanwhile', async () => {
+      await selectFile('sh010_v003.mov')
+
+      store.commit('REMOVE_TASK_COMMENT', {
+        task,
+        comment: storedComment('comment-3')
+      })
+      await nextTick()
+
+      expect(takenMessage().exists()).toBe(false)
+      await publish()
+      expect(publishedRevision()).toBe(3)
+    })
+
+    // The trash of the player leaves the entry of the revision in the store.
+    it('gives back a revision whose files were all deleted', async () => {
+      await selectFile('sh010_v003.mov')
+
+      store.commit('DELETE_PREVIEW_END', {
+        taskId: task.id,
+        previewId: 'preview-3'
+      })
+      await nextTick()
+
+      expect(takenMessage().exists()).toBe(false)
+      await publish()
+      expect(publishedRevision()).toBe(3)
+    })
+
+    // Its first file joins the store while the next ones still upload.
+    it('stays quiet during its own publication', async () => {
+      await selectFile('sh010_v004.mov')
+      await wrapper.setProps({ isLoading: true })
+
+      receiveRevision(4)
+      await nextTick()
+
+      expect(takenMessage().exists()).toBe(false)
+    })
+
+    it('leaves a plain comment alone', async () => {
+      draftComment.mode = 'status'
+      draftComment.nextRevision = '3'
+      await nextTick()
+
+      expect(takenMessage().exists()).toBe(false)
+      await publish()
+      expect(wrapper.emitted('add-comment')).toHaveLength(1)
+    })
+  })
+
   describe('mode switching', () => {
     it('clears checklist and attachments when switching to publish', async () => {
       draftComment.checklist = [{ text: 'task', checked: false }]
@@ -393,6 +689,240 @@ describe('AddComment', () => {
       wrapper.element.appendChild(modalBox)
       dropFileOn(dropMask)
       expect(draftComment.attachments).toHaveLength(0)
+    })
+  })
+
+  describe('suggestion list', () => {
+    // vue-at opens its list 10 ms after the keystroke.
+    const typeComment = async text => {
+      await wrapper.find('textarea').setValue(text)
+      await vi.advanceTimersByTimeAsync(20)
+    }
+    const isListOpen = () => wrapper.find('.atwho-panel').exists()
+    const pressOn = async element => {
+      element.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+      await vi.advanceTimersByTimeAsync(20)
+    }
+
+    beforeEach(async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      wrapper.unmount()
+      await mountComment(
+        {},
+        { AtTextarea: false },
+        {},
+        { attachTo: document.body }
+      )
+      await wrapper.setProps({ isMovie: true })
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    // My Tasks shows tasks of any production, whatever the current one.
+    it('offers the departments of the production of its task', async () => {
+      wrapper.unmount()
+      await mountComment(
+        {
+          departmentMap: () =>
+            new Map([
+              ['department-layout', { id: 'department-layout', name: 'Layout' }],
+              ['department-model', { id: 'department-model', name: 'Modeling' }]
+            ]),
+          getProductionDepartmentIds: () => productionId =>
+            productionId === 'production-1'
+              ? ['department-model']
+              : ['department-layout']
+        },
+        { AtTextarea: false },
+        {},
+        { attachTo: document.body }
+      )
+
+      await typeComment('Ready @')
+
+      expect(wrapper.find('.atwho-view').text()).toContain('Modeling')
+      expect(wrapper.find('.atwho-view').text()).not.toContain('Layout')
+    })
+
+    // A frame points at a movie: a picture or no preview has none.
+    it('leaves the frame out beside a picture', async () => {
+      await wrapper.setProps({ isMovie: false })
+
+      await typeComment('Ready @fra')
+      expect(isListOpen()).toBe(false)
+
+      await typeComment('Ready @frame ')
+      expect(wrapper.find('textarea').element.value).toBe('Ready @frame ')
+    })
+
+    it('closes its list on a press elsewhere, not on the list', async () => {
+      await typeComment('Ready @')
+      expect(isListOpen()).toBe(true)
+
+      await pressOn(wrapper.find('.atwho-li').element)
+      expect(isListOpen()).toBe(true)
+
+      await pressOn(document.body)
+      expect(isListOpen()).toBe(false)
+    })
+
+    // In a player, a press on the list moves the focus to the player, the
+    // closest focusable container of the field.
+    it('keeps its list open while an entry is picked in a player', async () => {
+      await typeComment('Ready @')
+      const player = wrapper.element.parentElement
+      player.tabIndex = -1
+
+      const entry = wrapper.find('.atwho-li')
+      entry.element.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+      player.focus()
+      await vi.advanceTimersByTimeAsync(20)
+      expect(isListOpen()).toBe(true)
+
+      // The frame entry gives the time of the frame.
+      await entry.trigger('click')
+      expect(wrapper.find('textarea').element.value).toBe(
+        'Ready v1 00:00:00:00 (1) '
+      )
+    })
+
+    // Shift+Tab in a player gives the focus to the player.
+    it('closes its list once a player takes the focus from the field', async () => {
+      await typeComment('Ready @')
+      const player = wrapper.element.parentElement
+      player.tabIndex = -1
+      const field = wrapper.find('textarea').element
+      field.focus()
+      // A press in the field moves the caret.
+      await pressOn(field)
+      expect(isListOpen()).toBe(true)
+
+      player.focus()
+      await vi.advanceTimersByTimeAsync(20)
+      expect(isListOpen()).toBe(false)
+    })
+
+    it('keeps its list open for the one focus a press on the list gives to a player', async () => {
+      await typeComment('Ready @')
+      const player = wrapper.element.parentElement
+      player.tabIndex = -1
+      await pressOn(wrapper.find('.atwho-li').element)
+      player.focus()
+      wrapper.find('textarea').element.focus()
+      await vi.advanceTimersByTimeAsync(20)
+      expect(isListOpen()).toBe(true)
+
+      player.focus()
+      await vi.advanceTimersByTimeAsync(20)
+      expect(isListOpen()).toBe(false)
+    })
+
+    // A press on the scroll bar of the list moves no focus. A player listens
+    // to the keys on the document, and takes the focus on Shift+Tab.
+    it('closes its list once a key gives the focus to a player', async () => {
+      let player = null
+      const onFocusToggle = () => player.focus()
+      document.addEventListener('keydown', onFocusToggle, true)
+      onTestFinished(() => {
+        document.removeEventListener('keydown', onFocusToggle, true)
+      })
+      wrapper.unmount()
+      await mountComment(
+        {},
+        { AtTextarea: false },
+        {},
+        { attachTo: document.body }
+      )
+      await wrapper.setProps({ isMovie: true })
+      player = wrapper.element.parentElement
+      player.tabIndex = -1
+      await typeComment('Ready @')
+      await pressOn(wrapper.find('.atwho-view').element)
+      expect(isListOpen()).toBe(true)
+
+      await wrapper
+        .find('textarea')
+        .trigger('keydown', { key: 'Tab', shiftKey: true })
+      await vi.advanceTimersByTimeAsync(20)
+      expect(document.activeElement).toBe(player)
+      expect(isListOpen()).toBe(false)
+    })
+
+    it('closes its list once the focus leaves the field', async () => {
+      await typeComment('Ready @')
+      // A focus on the field keeps the list: vue-at focuses it again when an
+      // entry is picked.
+      wrapper.find('textarea').element.focus()
+      await vi.advanceTimersByTimeAsync(20)
+      expect(isListOpen()).toBe(true)
+
+      const nextField = document.createElement('button')
+      document.body.appendChild(nextField)
+      nextField.focus()
+      await vi.advanceTimersByTimeAsync(20)
+      nextField.remove()
+      expect(isListOpen()).toBe(false)
+    })
+
+    // vue-at reopens its list at each new array of members, and the form
+    // renders again at each frame of the player.
+    it('keeps its list closed while the frame changes', async () => {
+      await typeComment('Ready @')
+      await pressOn(document.body)
+
+      await wrapper.setProps({ frame: 12 })
+      await vi.advanceTimersByTimeAsync(20)
+      expect(isListOpen()).toBe(false)
+    })
+
+    // vue-at picks its highlighted entry on Enter, whatever the modifiers.
+    it.each([
+      ['Ctrl', 'ctrlKey'],
+      ['Cmd', 'metaKey']
+    ])(
+      'posts the text as typed on %s+Enter, its list open',
+      async (key, modifier) => {
+        await typeComment('Ready @')
+        expect(isListOpen()).toBe(true)
+
+        const field = wrapper.find('textarea')
+        await field.trigger('keydown.enter', { [modifier]: true })
+        await field.trigger('keyup.enter', { [modifier]: true })
+
+        expect(isListOpen()).toBe(false)
+        expect(wrapper.emitted('add-comment')[0][0]).toBe('Ready @')
+      }
+    )
+
+    // vue-at reads the field again 50 ms after a keystroke: a send within that
+    // delay got its list back over the text sent.
+    it('keeps its list closed after a send right after a keystroke', async () => {
+      await typeComment('Ready @')
+      const field = wrapper.find('textarea')
+      await field.trigger('keydown', { keyCode: 50 })
+      await field.trigger('keydown.enter', { ctrlKey: true })
+      await field.trigger('keyup.enter', { ctrlKey: true })
+
+      await vi.advanceTimersByTimeAsync(200)
+      expect(isListOpen()).toBe(false)
+    })
+
+    // On a busy page, that read of vue-at comes later still.
+    it('keeps its list closed after a send until the next input', async () => {
+      await typeComment('Ready @')
+      const field = wrapper.find('textarea')
+      await field.trigger('keydown.enter', { ctrlKey: true })
+      await field.trigger('keyup.enter', { ctrlKey: true })
+      await vi.advanceTimersByTimeAsync(200)
+
+      await field.trigger('keydown', { keyCode: 50 })
+      await vi.advanceTimersByTimeAsync(60)
+      expect(isListOpen()).toBe(false)
+
+      await typeComment('Ready @')
+      expect(isListOpen()).toBe(true)
     })
   })
 })

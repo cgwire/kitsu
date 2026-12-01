@@ -1,9 +1,6 @@
 import { shallowMount } from '@vue/test-utils'
-import { vi } from 'vitest'
 import { markRaw } from 'vue'
 import { createStore } from 'vuex'
-
-vi.mock('@/store', () => ({ default: {} }))
 
 import { ASSET_DRAG_TYPE } from '@/lib/casting'
 
@@ -249,6 +246,21 @@ describe('ShotLine, number cells', () => {
       await wrapper.findAll('.metadata-descriptor input')[1].setValue('Run')
 
       expect(savedValues(wrapper)).toEqual(['Run'])
+    })
+
+    // A column named "Constructor" has the field name of a property every
+    // object inherits.
+    test('titles a Constructor cell with the value of the shot only', () => {
+      const titleOf = data =>
+        mountNumberLine({
+          entity: markRaw({ id: 'shot-b', nb_frames: null, data }),
+          metadataDescriptors: [descriptor('constructor', 'string')]
+        })
+          .find('.metadata-descriptor')
+          .attributes('title')
+
+      expect(titleOf({})).toBeUndefined()
+      expect(titleOf({ constructor: 'Unit 2' })).toBe('Unit 2')
     })
   })
 })

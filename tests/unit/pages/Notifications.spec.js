@@ -20,15 +20,39 @@ vi.mock('@/lib/render', () => ({ renderComment: () => '' }))
 import '@/lib/auth'
 
 import { useDesktopNotifications } from '@/composables/desktopNotifications'
+import notificationsApi from '@/store/api/notifications'
+import notificationsStore from '@/store/modules/notifications'
 import NotificationsPage from '@/components/pages/Notifications.vue'
 import TaskInfo from '@/components/sides/TaskInfo.vue'
 import BooleanField from '@/components/widgets/BooleanField.vue'
+import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
+import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
+import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 
 const ButtonSimpleStub = {
   template: '<button v-bind="$attrs"><slot /></button>',
   inheritAttrs: true
+}
+
+const savedSearch = {
+  id: 'search-1',
+  name: 'Unread mentions',
+  search_query: 'typeMode=mention&statusMode=unread'
+}
+
+const contextGetters = {
+  departmentMap: () => new Map(),
+  notificationsSearchFilterGroups: () => [],
+  notificationsSearchQueries: () => [savedSearch],
+  organisation: () => ({ name: 'My Studio' }),
+  personMap: () => new Map(),
+  productionMap: () => new Map(),
+  taskStatus: () => [],
+  taskTypes: () => [],
+  taskTypeMap: () => new Map(),
+  user: () => ({ id: 'user-1' })
 }
 
 const makeStore = (getterOverrides = {}) => {
@@ -45,14 +69,7 @@ const makeStore = (getterOverrides = {}) => {
     state: () => ({}),
     getters: {
       notifications: () => [],
-      departmentMap: () => new Map(),
-      organisation: () => ({ name: 'My Studio' }),
-      personMap: () => new Map(),
-      productionMap: () => new Map(),
-      taskStatus: () => [],
-      taskTypes: () => [],
-      taskTypeMap: () => new Map(),
-      user: () => ({ id: 'user-1' }),
+      ...contextGetters,
       ...getterOverrides
     },
     actions
@@ -65,8 +82,9 @@ describe('Notifications.vue', () => {
   let dismissBannerMock, setPreferenceEnabledMock, showNotificationMock
   let shouldShowBanner, permission, isActive, preferenceEnabled
 
+  // The handler of the page mounted last: a test may mount its own.
   const getSocketHandler = event =>
-    socketMock.on.mock.calls.find(([e]) => e === event)?.[1]
+    socketMock.on.mock.calls.findLast(([e]) => e === event)?.[1]
 
   const mountPage = store => {
     const router = createRouter({
@@ -84,7 +102,7 @@ describe('Notifications.vue', () => {
             }
           }
         ],
-        stubs: { ButtonSimple: ButtonSimpleStub }
+        stubs: { ButtonSimple: ButtonSimpleStub, PanelLayout: false }
       }
     })
   }
@@ -118,6 +136,89 @@ describe('Notifications.vue', () => {
   afterEach(() => {
     wrapper.unmount()
     vi.clearAllMocks()
+  })
+
+  describe('panel layout', () => {
+    const toggle = () => wrapper.findComponent(FiltersToggle)
+
+    it('lays the page out in panels, the task on the side', () => {
+      const filters = wrapper.find('.filters-panel')
+
+      expect(filters.findComponent(ComboboxTaskType).exists()).toBe(true)
+      expect(wrapper.find('.list-panel .notifications').exists()).toBe(true)
+      expect(wrapper.find('.side-column').findComponent(TaskInfo).exists()).toBe(
+        true
+      )
+    })
+
+    it('folds the filters of its second row, closed at first', async () => {
+      const folded = wrapper.find('.filters.collapsible')
+
+      expect(folded.findAllComponents(ComboboxStyled)).toHaveLength(3)
+      expect(wrapper.classes()).toContain('collapsed')
+
+      await toggle().vm.$emit('update:modelValue', true)
+
+      expect(wrapper.classes()).not.toContain('collapsed')
+    })
+
+    it('counts the folded filters that are set, and clears them all', async () => {
+      const taskType = () => wrapper.findComponent(ComboboxTaskType)
+      const type = () => wrapper.findComponent(ComboboxStyled)
+      expect(toggle().props()).toMatchObject({ count: 0, resettable: false })
+
+      taskType().vm.$emit('update:modelValue', 'task-type-1')
+      type().vm.$emit('update:modelValue', 'mention')
+      await flushPromises()
+
+      expect(toggle().props()).toMatchObject({ count: 1, resettable: true })
+
+      toggle().vm.$emit('reset')
+      await flushPromises()
+
+      expect(toggle().props()).toMatchObject({ count: 0, resettable: false })
+      expect(taskType().props('modelValue')).toBe('')
+      expect(type().props('modelValue')).toBe('')
+    })
+  })
+
+  describe('saved searches', () => {
+    const type = () => wrapper.findAllComponents(ComboboxStyled)[0]
+    const status = () => wrapper.findAllComponents(ComboboxStyled)[1]
+
+    it('saves its searches as the query of the page', () => {
+      const list = wrapper.find('.list-panel').findComponent(SearchQueryList)
+
+      expect(list.props()).toMatchObject({
+        isGroupEnabled: true,
+        queries: [savedSearch],
+        type: 'notifications',
+        withRouteQuery: true
+      })
+    })
+
+    it('takes the filters of a search, and clears the others', async () => {
+      type().vm.$emit('update:modelValue', 'comment')
+      wrapper
+        .findComponent(ComboboxTaskType)
+        .vm.$emit('update:modelValue', 'task-type-1')
+      await flushPromises()
+
+      await wrapper.vm.$router.push({
+        query: { typeMode: 'mention', statusMode: 'unread' }
+      })
+      await flushPromises()
+
+      expect(type().props('modelValue')).toBe('mention')
+      expect(status().props('modelValue')).toBe('unread')
+      expect(wrapper.findComponent(ComboboxTaskType).props('modelValue')).toBe(
+        ''
+      )
+      expect(wrapper.vm.$route.query).toEqual({
+        typeMode: 'mention',
+        statusMode: 'unread'
+      })
+    })
   })
 
   describe('task type tag', () => {
@@ -197,6 +298,128 @@ describe('Notifications.vue', () => {
       await flushPromises()
 
       expect(actions.toggleNotificationReadStatus).toHaveBeenCalled()
+      expect(consoleError).toHaveBeenCalledWith(error)
+    })
+  })
+
+  // Zou deletes a notification with its comment or its reply, and no event
+  // names it. Only the API is simulated here: the store module is the real one.
+  describe('notifications deleted on the server', () => {
+    const rowOf = (id, commentId) => ({
+      id,
+      author_id: 'person-1',
+      comment_id: commentId,
+      created_at: '2026-09-21T10:00:00',
+      notification_type: 'comment',
+      project_id: 'production-1',
+      read: false,
+      task_id: 'task-1',
+      task_type_id: 'task-type-1'
+    })
+
+    const mountWithRows = async rows => {
+      wrapper.unmount()
+      vi.spyOn(notificationsApi, 'getNotifications').mockResolvedValue(rows)
+      store = createStore({
+        getters: contextGetters,
+        actions: { loadTask: () => Promise.resolve({ id: 'task-1' }) },
+        modules: { notifications: notificationsStore }
+      })
+      store.commit('RESET_ALL')
+      wrapper = mountPage(store)
+      await flushPromises()
+    }
+
+    const listedIds = () => store.getters.notifications.map(({ id }) => id)
+
+    const clickRead = async rowIndex => {
+      wrapper.findAllComponents(BooleanField)[rowIndex].vm.$emit('click', 'true')
+      await flushPromises()
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('removes the rows of a comment deleted meanwhile', async () => {
+      await mountWithRows([
+        rowOf('comment', 'comment-1'),
+        rowOf('mention', 'comment-1'),
+        rowOf('other', 'comment-2'),
+        rowOf('assignation', null)
+      ])
+      expect(wrapper.findAll('.notification')).toHaveLength(4)
+
+      getSocketHandler('comment:delete')?.({
+        comment_id: 'comment-1',
+        task_id: 'task-1'
+      })
+      await nextTick()
+
+      expect(listedIds()).toEqual(['other', 'assignation'])
+      expect(wrapper.findAll('.notification')).toHaveLength(2)
+    })
+
+    it('keeps the task in the panel when its row goes away', async () => {
+      await mountWithRows([rowOf('comment', 'comment-1')])
+      await wrapper.find('.notification').trigger('click')
+      await flushPromises()
+      expect(wrapper.findComponent(TaskInfo).props('task')?.id).toBe('task-1')
+
+      getSocketHandler('comment:delete')?.({ comment_id: 'comment-1' })
+      await nextTick()
+
+      expect(listedIds()).toEqual([])
+      expect(wrapper.findComponent(TaskInfo).props('task')?.id).toBe('task-1')
+    })
+
+    it('stops following deleted comments once the page is gone', async () => {
+      const handler = getSocketHandler('comment:delete')
+      expect(handler).toBeInstanceOf(Function)
+
+      wrapper.unmount()
+
+      expect(socketMock.off).toHaveBeenCalledWith('comment:delete', handler)
+      wrapper = mountPage(store)
+    })
+
+    it('removes a row the server no longer knows on a click on read', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      vi.spyOn(
+        notificationsApi,
+        'updateNotificationReadStatus'
+      ).mockRejectedValueOnce(
+        Object.assign(new Error('NOT FOUND'), { status: 404 })
+      )
+      await mountWithRows([
+        rowOf('gone', 'comment-1'),
+        rowOf('kept', 'comment-2')
+      ])
+
+      await clickRead(0)
+
+      expect(listedIds()).toEqual(['kept'])
+      expect(wrapper.findAll('.notification')).toHaveLength(1)
+      expect(consoleError).not.toHaveBeenCalled()
+    })
+
+    it('keeps the row unread and logs when the save fails otherwise', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const error = Object.assign(new Error('Server error'), { status: 500 })
+      vi.spyOn(
+        notificationsApi,
+        'updateNotificationReadStatus'
+      ).mockRejectedValueOnce(error)
+      await mountWithRows([rowOf('kept', 'comment-1')])
+
+      await clickRead(0)
+
+      expect(listedIds()).toEqual(['kept'])
+      expect(wrapper.find('.notification').classes()).toContain('unread')
       expect(consoleError).toHaveBeenCalledWith(error)
     })
   })

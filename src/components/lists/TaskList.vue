@@ -124,6 +124,9 @@
             <th class="column-selector">
               <button-simple
                 class="is-small"
+                :title="$t('main.column_visibility')"
+                :aria-expanded="columnSelectorDisplayed"
+                aria-haspopup="dialog"
                 icon="down"
                 @click="toggleColumnSelector"
               />
@@ -132,8 +135,10 @@
                 :exclude="{ frames: !isShots }"
                 namespace="task-type"
                 :production-id="currentProduction?.id"
+                :is-add-allowed="isMetadataAddAllowed"
                 v-model="metadataDisplayHeaders"
                 v-model:is-open="columnSelectorDisplayed"
+                @add-metadata="$emit('add-metadata')"
               />
             </th>
           </tr>
@@ -154,9 +159,9 @@
             }"
             role="button"
             tabindex="0"
-            @click="selectTask($event, index, task)"
-            @keydown.enter.prevent="selectTask($event, index, task)"
-            v-for="(task, index) in tasks"
+            @click="selectTask($event, task)"
+            @keydown.enter.prevent="selectTask($event, task)"
+            v-for="task in tasks"
           >
             <td class="thumbnail flexrow">
               <entity-thumbnail
@@ -193,7 +198,6 @@
               :is-border="false"
               :is-assignees="false"
               :selectable="false"
-              :is-static="true"
             />
             <td class="assignees">
               <div class="flexrow">
@@ -314,6 +318,7 @@
             >
               <date-field
                 class="flexrow-item"
+                lazy
                 :with-margin="false"
                 :min-date="disabledDates.to"
                 :model-value="getDate(task.start_date)"
@@ -330,6 +335,7 @@
             >
               <date-field
                 class="flexrow-item"
+                lazy
                 :with-margin="false"
                 :model-value="getDate(task.due_date)"
                 :max-date="disabledDates.from"
@@ -344,19 +350,57 @@
               class="real-start-date"
               v-if="!withSchedule && isColumnVisible('realStartDate')"
             >
-              {{ formatDisplayDate(task.real_start_date) }}
+              <date-field
+                class="flexrow-item"
+                lazy
+                :with-margin="false"
+                :min-date="getRealDateBounds(task, 'real_start_date').min"
+                :max-date="getRealDateBounds(task, 'real_start_date').max"
+                :model-value="getDate(task.real_start_date)"
+                @update:model-value="
+                  date => updateRealDate('real_start_date', date)
+                "
+                v-if="isRealDateEditable(task, 'real_start_date')"
+              />
+              <template v-else>
+                {{ formatDisplayDate(task.real_start_date) }}
+              </template>
             </td>
             <td
               class="real-end-date"
               v-if="!withSchedule && isColumnVisible('realEndDate')"
             >
-              {{ formatDisplayDate(task.end_date) }}
+              <date-field
+                class="flexrow-item"
+                lazy
+                :with-margin="false"
+                :min-date="getRealDateBounds(task, 'end_date').min"
+                :max-date="getRealDateBounds(task, 'end_date').max"
+                :model-value="getDate(task.end_date)"
+                @update:model-value="date => updateRealDate('end_date', date)"
+                v-if="isRealDateEditable(task, 'end_date')"
+              />
+              <template v-else>
+                {{ formatDisplayDate(task.end_date) }}
+              </template>
             </td>
             <td
               class="done-date"
               v-if="!withSchedule && isColumnVisible('doneDate')"
             >
-              {{ formatDisplayDate(task.done_date) }}
+              <date-field
+                class="flexrow-item"
+                lazy
+                :with-margin="false"
+                :min-date="getRealDateBounds(task, 'done_date').min"
+                :max-date="getRealDateBounds(task, 'done_date').max"
+                :model-value="getDate(task.done_date)"
+                @update:model-value="date => updateRealDate('done_date', date)"
+                v-if="isRealDateEditable(task, 'done_date')"
+              />
+              <template v-else>
+                {{ formatDisplayDate(task.done_date) }}
+              </template>
             </td>
             <td
               class="last-comment-date"
@@ -389,9 +433,9 @@
             :key="task.id"
             role="button"
             tabindex="0"
-            @click="selectTaskFromCard($event, index, task)"
-            @keydown.enter.prevent="selectTaskFromCard($event, index, task)"
-            v-for="(task, index) in taskGroup.tasks"
+            @click="selectTaskFromCard($event, task)"
+            @keydown.enter.prevent="selectTaskFromCard($event, task)"
+            v-for="task in taskGroup.tasks"
           >
             <entity-preview
               class="flexrow-item"
@@ -459,14 +503,14 @@ import {
   getMetadataFieldValue,
   isSupervisorInDepartments
 } from '@/lib/descriptors'
+import { logRequestFailure } from '@/lib/errors'
 import { getTaskHref } from '@/lib/path'
 import {
   durationToMinutes,
   formatSimpleDate,
-  getDatesFromStartDate,
-  getDatesFromEndDate,
-  parseSimpleDate,
-  minutesToDays
+  getTaskDueDateEdit,
+  getTaskEstimationEdit,
+  getTaskStartDateEdit
 } from '@/lib/time'
 
 import MetadataHeader from '@/components/cells/MetadataHeader.vue'
@@ -519,6 +563,11 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
+  // The page decides who may add a metadata column.
+  isMetadataAddAllowed: {
+    type: Boolean,
+    default: false
+  },
   metadataDescriptors: {
     type: Array,
     default: () => []
@@ -534,6 +583,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits([
+  'add-metadata',
   'delete-metadata',
   'edit-metadata',
   'scroll',
@@ -549,6 +599,11 @@ const difficultyOptions = [
   { label: '••••', value: 4 },
   { label: '•••••', value: 5 }
 ]
+
+// As the import of Zou: a mistyped year would spread a task over decades of
+// quota days.
+const realDateMin = new Date(2000, 0, 1)
+const realDateMax = new Date(2100, 11, 31)
 
 const page = ref(1)
 
@@ -624,6 +679,7 @@ const { applySelection, resetSelection, selectionGrid } = useTaskListSelection({
 })
 
 // Computed
+const canEditRealDates = computed(() => store.getters.canEditRealDates)
 const currentEpisode = computed(() => store.getters.currentEpisode)
 const currentProduction = computed(() => store.getters.currentProduction)
 const isTVShow = computed(() => store.getters.isTVShow)
@@ -740,7 +796,13 @@ const isTaskChanged = (task, data) => {
     (data.due_date !== undefined && taskDue !== data.due_date) ||
     (data.estimation !== undefined && task.estimation !== data.estimation) ||
     (data.difficulty !== undefined && task.difficulty !== data.difficulty) ||
-    (data.nb_drawings !== undefined && task.nb_drawings !== data.nb_drawings)
+    (data.nb_drawings !== undefined && task.nb_drawings !== data.nb_drawings) ||
+    ['real_start_date', 'end_date', 'done_date'].some(
+      field =>
+        data[field] !== undefined &&
+        (task[field]?.substring(0, 10) ?? null) !==
+          (data[field]?.substring(0, 10) ?? null)
+    )
   )
 }
 
@@ -776,70 +838,83 @@ const onUnassign = (task, person) => {
   if (!selectedTasks.value.has(task.id)) {
     tasks.push(task)
   }
-  store.dispatch('unassignPersonFromTasks', { tasks, person })
+  store
+    .dispatch('unassignPersonFromTasks', { tasks, person })
+    .catch(logRequestFailure)
 }
 
 const updateStartDate = date => {
   applyToSelection(task => {
-    if (!date) {
-      const data = { start_date: null, due_date: task.due_date }
-      if (task.difficulty) data.difficulty = task.difficulty
-      return data
-    }
-    const startDate = moment(date)
-    if (
-      task.start_date &&
-      task.start_date.substring(0, 10) === formatSimpleDate(startDate)
-    ) {
-      return null
-    }
-    const dueDate = task.due_date ? parseSimpleDate(task.due_date) : null
-    const data = getDatesFromStartDate(
-      organisation.value,
-      startDate,
-      dueDate,
-      minutesToDays(organisation.value, task.estimation)
-    )
-    if (task.difficulty) data.difficulty = task.difficulty
-    return data
+    const data = getTaskStartDateEdit(organisation.value, task, date)
+    return data && task.difficulty
+      ? { ...data, difficulty: task.difficulty }
+      : data
   })
 }
 
 const updateDueDate = date => {
-  applyToSelection(task => {
-    if (!date) {
-      return { start_date: task.start_date, due_date: null }
-    }
-    const dueDate = moment(date)
-    if (
-      task.due_date &&
-      task.due_date.substring(0, 10) === formatSimpleDate(dueDate)
-    ) {
-      return null
-    }
-    const startDate = task.start_date ? parseSimpleDate(task.start_date) : null
-    return getDatesFromEndDate(
-      organisation.value,
-      startDate,
-      dueDate,
-      minutesToDays(organisation.value, task.estimation)
-    )
-  })
+  applyToSelection(task => getTaskDueDateEdit(organisation.value, task, date))
 }
 
 const updateTasksEstimation = ({ estimation }) => {
+  applyToSelection(task =>
+    getTaskEstimationEdit(organisation.value, task, estimation)
+  )
+}
+
+// The rules of the import of Zou, which the task PUT does not check: a
+// Feedback date needs a feedback or done status, an Approval date a done
+// status, and the dates follow the order of these fields.
+const REAL_DATE_FIELDS = ['real_start_date', 'end_date', 'done_date']
+
+const isRealDateAllowed = (task, field) => {
+  const status = store.getters.taskStatusMap.get(task.task_status_id)
+  if (field === 'end_date') {
+    return Boolean(status?.is_feedback_request || status?.is_done)
+  }
+  if (field === 'done_date') return Boolean(status?.is_done)
+  return true
+}
+
+const getRealDays = (task, field) => {
+  const index = REAL_DATE_FIELDS.indexOf(field)
+  const daysOf = fields =>
+    fields.map(other => task[other]?.substring(0, 10)).filter(Boolean)
+  return {
+    before: daysOf(REAL_DATE_FIELDS.slice(0, index)),
+    after: daysOf(REAL_DATE_FIELDS.slice(index + 1))
+  }
+}
+
+const getRealDateBounds = (task, field) => {
+  const { before, after } = getRealDays(task, field)
+  return {
+    min: before.length ? getDate(before.sort().reverse()[0]) : realDateMin,
+    max: after.length ? getDate(after.sort()[0]) : realDateMax
+  }
+}
+
+const isRealDateEditable = (task, field) =>
+  canEditRealDates.value &&
+  Boolean(selectionGrid.value[task.id]) &&
+  isRealDateAllowed(task, field)
+
+// Zou counts a real date on the calendar day of each user: 10:00 UTC is the
+// same day from UTC-10 to UTC+13, where midnight is the day before west of
+// UTC.
+const updateRealDate = (field, date) => {
+  if (!date) {
+    updateTasksData({ [field]: null })
+    return
+  }
+  const day = formatSimpleDate(date)
   applyToSelection(task => {
-    if (!task.start_date) return { estimation }
-    const startDate = moment(task.start_date)
-    const dueDate = task.due_date ? moment(task.due_date) : null
-    const data = getDatesFromStartDate(
-      organisation.value,
-      startDate,
-      dueDate,
-      minutesToDays(organisation.value, estimation)
-    )
-    data.estimation = estimation
-    return data
+    const { before, after } = getRealDays(task, field)
+    const isInOrder =
+      before.every(other => other <= day) && after.every(other => other >= day)
+    return isRealDateAllowed(task, field) && isInOrder
+      ? { [field]: `${day}T10:00:00` }
+      : null
   })
 }
 
@@ -869,7 +944,7 @@ const onBodyScroll = event => {
   emit('scroll', { top: position.scrollTop })
 }
 
-const selectTask = (event, index, task) => {
+const selectTask = (event, task) => {
   if (
     event &&
     event.target &&
@@ -891,15 +966,15 @@ const selectTask = (event, index, task) => {
       ['cell day selected'].includes(event.target.className))
   )
     return
-  applySelection(event, index, task)
+  applySelection(event, task)
 }
 
 // Card clicks skip the table-oriented guard above (it swallows most of
 // the card surface); only the avatar and its unassign menu must not
 // select.
-const selectTaskFromCard = (event, index, task) => {
+const selectTaskFromCard = (event, task) => {
   if (event.target?.closest?.('.avatar-wrapper')) return
-  applySelection(event, index, task)
+  applySelection(event, task)
 }
 
 const setScrollPosition = top => {
@@ -1161,7 +1236,10 @@ th.due-date {
 }
 
 td.start-date,
-td.due-date {
+td.due-date,
+td.real-start-date,
+td.real-end-date,
+td.done-date {
   text-align: center;
   margin: 0;
   padding: 0;

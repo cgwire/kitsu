@@ -1,52 +1,55 @@
 <template>
-  <div class="productions page fixed-page">
-    <div class="flexrow page-header">
-      <search-field
-        class="search flexrow-item"
-        placeholder="ex: Big Buck Bunny"
-        @change="searchQuery = $event"
+  <panel-layout class="productions">
+    <template #filters>
+      <div class="flexrow page-header">
+        <search-field
+          class="search flexrow-item"
+          placeholder="ex: Big Buck Bunny"
+          @change="searchQuery = $event"
+        />
+        <combobox
+          class="flexrow-item group-by"
+          :label="$t('main.grouped_by')"
+          :options="groupByOptions"
+          :with-margin="false"
+          v-model="groupBy"
+        />
+        <div class="filler"></div>
+        <button-simple
+          class="flexrow-item"
+          :text="
+            isStatsDisplayed
+              ? $t('productions.hide_stats')
+              : $t('productions.show_stats')
+          "
+          :is-loading="loading.stats"
+          @click="toggleStats"
+        />
+        <button-link
+          class="flexrow-item"
+          :text="$t('productions.new_production')"
+          icon="plus"
+          :path="{ name: 'new-production' }"
+        />
+      </div>
+    </template>
+    <template #list>
+      <production-list
+        v-model:metadata-display-headers="metadataDisplayHeaders"
+        :entries="productions"
+        :production-stats="productionStats"
+        :group-by="groupBy"
+        :search="searchQuery"
+        :is-loading="isProductionsLoading"
+        :is-error="isProductionsLoadingError"
+        @add-metadata="onAddProjectMetadata"
+        @delete-clicked="onDeleteClicked"
+        @delete-metadata="onDeleteProjectMetadataField"
+        @edit-clicked="onEditClicked"
+        @edit-metadata="onEditProjectMetadata"
+        @metadata-changed="onProjectMetadataChanged"
       />
-      <combobox
-        class="flexrow-item group-by"
-        :label="$t('main.grouped_by')"
-        :options="groupByOptions"
-        :with-margin="false"
-        v-model="groupBy"
-      />
-      <div class="filler"></div>
-      <button-simple
-        class="flexrow-item"
-        :text="
-          isStatsDisplayed
-            ? $t('productions.hide_stats')
-            : $t('productions.show_stats')
-        "
-        :is-loading="loading.stats"
-        @click="toggleStats"
-      />
-      <button-link
-        class="flexrow-item"
-        :text="$t('productions.new_production')"
-        icon="plus"
-        :path="{ name: 'new-production' }"
-      />
-    </div>
-
-    <production-list
-      v-model:metadata-display-headers="metadataDisplayHeaders"
-      :entries="productions"
-      :production-stats="productionStats"
-      :group-by="groupBy"
-      :search="searchQuery"
-      :is-loading="isProductionsLoading"
-      :is-error="isProductionsLoadingError"
-      @add-metadata="onAddProjectMetadata"
-      @delete-clicked="onDeleteClicked"
-      @delete-metadata="onDeleteProjectMetadataField"
-      @edit-clicked="onEditClicked"
-      @edit-metadata="onEditProjectMetadata"
-      @metadata-changed="onProjectMetadataChanged"
-    />
+    </template>
 
     <edit-production-modal
       active
@@ -76,6 +79,7 @@
       :descriptor-to-edit="descriptorToEdit"
       :is-loading="loading.addMetadata"
       :is-error="errors.addMetadata"
+      :taken-name="errors.takenMetadataName"
       entity-type="Project"
       @cancel="onCancelAddProjectMetadata"
       @confirm="confirmAddProjectMetadata"
@@ -90,15 +94,26 @@
       @cancel="onCancelDeleteProjectMetadata"
       @confirm="confirmDeleteProjectMetadata"
     />
-  </div>
+  </panel-layout>
 </template>
 
 <script setup>
 import { useHead } from '@unhead/vue'
-import { computed, reactive, ref } from 'vue'
+import {
+  computed,
+  getCurrentInstance,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  ref
+} from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
+import { isTakenDescriptorNameError } from '@/lib/descriptors'
+import { logRequestFailure } from '@/lib/errors'
+
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import ProductionList from '@/components/lists/ProductionList.vue'
 import AddMetadataModal from '@/components/modals/AddMetadataModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
@@ -111,8 +126,16 @@ import SearchField from '@/components/widgets/SearchField.vue'
 
 const { t } = useI18n()
 const store = useStore()
+const socket = getCurrentInstance().appContext.config.globalProperties.$socket
 
 // State
+
+// Zou sends a column event per production for a column of all of them: one
+// listing follows them.
+const RELIST_DELAY = 500
+// The listing sent last, or the next one, which waits for it.
+let productionsListing = null
+let relistTimer = null
 
 const metadataDisplayHeaders = ref({})
 const descriptorToEdit = ref(null)
@@ -127,7 +150,8 @@ const errors = reactive({
   addMetadata: false,
   deleteProjectMetadata: false,
   del: false,
-  edit: false
+  edit: false,
+  takenMetadataName: ''
 })
 
 const loading = reactive({
@@ -261,14 +285,18 @@ const confirmDeleteProduction = () => {
     })
 }
 
+// A save or a deletion can still fail after Cancel: its error is cleared on
+// opening, not on closing.
 const onEditClicked = production => {
   store.dispatch('storeProductionPicture', null)
   productionToEdit.value = production
+  errors.edit = false
   modals.isEditDisplayed = true
 }
 
 const onDeleteClicked = production => {
   productionToDelete.value = production
+  errors.del = false
   modals.isDeleteDisplayed = true
 }
 
@@ -280,22 +308,24 @@ const onProjectMetadataChanged = async ({ entry, descriptor, value }) => {
   try {
     // Productions created after the column was added don't own their copy of
     // the descriptor row yet (Zou stores one per project): create it first.
-    await store.dispatch('ensureProjectMetadataDescriptor', {
+    // A rename made elsewhere may have given that copy another field name.
+    const owned = await store.dispatch('ensureProjectMetadataDescriptor', {
       production: entry,
       descriptor
     })
     await store.dispatch('editProduction', {
       id: entry.id,
-      data: { [descriptor.field_name]: value }
+      data: { [(owned || descriptor).field_name]: value }
     })
   } catch (err) {
-    console.error(err)
+    logRequestFailure(err)
   }
 }
 
 // Close leaves the error of the last save: opening drops it.
 const onAddProjectMetadata = () => {
   errors.addMetadata = false
+  errors.takenMetadataName = ''
   descriptorToEdit.value = null
   modals.isAddProjectMetadata = true
 }
@@ -304,12 +334,14 @@ const onEditProjectMetadata = fieldName => {
   const d = findFirstProjectDescriptorByFieldName(fieldName)
   if (!d) return
   errors.addMetadata = false
+  errors.takenMetadataName = ''
   descriptorToEdit.value = { ...d }
   modals.isAddProjectMetadata = true
 }
 
 const onDeleteProjectMetadataField = fieldName => {
   fieldNameForDeleteMetadata.value = fieldName
+  errors.deleteProjectMetadata = false
   modals.isDeleteProjectMetadata = true
 }
 
@@ -323,7 +355,10 @@ const onCancelDeleteProjectMetadata = () => {
   fieldNameForDeleteMetadata.value = null
 }
 
+// Zou refuses the name sent, which the modal may have closed on since.
 const confirmAddProjectMetadata = form => {
+  const { name } = form
+  const opening = descriptorToEdit.value
   loading.addMetadata = true
   errors.addMetadata = false
   const payload = { ...form, entity_type: 'Project' }
@@ -339,8 +374,14 @@ const confirmAddProjectMetadata = form => {
       descriptorToEdit.value = null
     })
     .catch(err => {
-      console.error(err)
-      errors.addMetadata = true
+      if (isTakenDescriptorNameError(err)) {
+        if (descriptorToEdit.value === opening) {
+          errors.takenMetadataName = name
+        }
+      } else {
+        console.error(err)
+        errors.addMetadata = true
+      }
     })
     .finally(() => {
       loading.addMetadata = false
@@ -376,13 +417,57 @@ const toggleStats = async () => {
     return
   }
   loading.stats = true
-  productionStats.value = await store.dispatch('loadProductionStats')
-  loading.stats = false
+  try {
+    productionStats.value = await store.dispatch('loadProductionStats')
+  } finally {
+    loading.stats = false
+  }
+}
+
+// A column created or changed, by this tab too (Zou names no author), marks
+// a production off screen without reading its columns, while the current one
+// reads it at once: the productions are listed again, with their Project
+// columns and values, the rows shown kept until the answer.
+const listProductionsAgain = () => {
+  clearTimeout(relistTimer)
+  relistTimer = setTimeout(() => {
+    productionsListing = productionsListing
+      .catch(() => {})
+      .then(() => store.dispatch('loadProductions', { isQuiet: true }))
+      .catch(logRequestFailure)
+  }, RELIST_DELAY)
+}
+
+const socketEvents = {
+  'metadata-descriptor:new': listProductionsAgain,
+  'metadata-descriptor:update': listProductionsAgain
 }
 
 // Lifecycle
 
-store.dispatch('loadProductions')
+productionsListing = store.dispatch('loadProductions')
+
+// the stats show from the start: the button hides them
+toggleStats().catch(logRequestFailure)
+
+// Zou sends no event again for the changes made while the socket was down.
+// The manager of the socket announces each reconnection, a drop that began
+// before the page opened included, and a first connection only when it took
+// several tries.
+onMounted(() => {
+  Object.entries(socketEvents).forEach(([event, handler]) =>
+    socket.on(event, handler)
+  )
+  socket.io.on('reconnect', listProductionsAgain)
+})
+
+onBeforeUnmount(() => {
+  clearTimeout(relistTimer)
+  Object.entries(socketEvents).forEach(([event, handler]) =>
+    socket.off(event, handler)
+  )
+  socket.io.off('reconnect', listProductionsAgain)
+})
 
 // Head
 
@@ -394,6 +479,8 @@ useHead({ title: computed(() => `${t('productions.title')} - Kitsu`) })
 // only line up on their bottom edge, as in the People search row.
 .page-header {
   align-items: flex-end;
+  // the global margin sets a header apart from a page top: the panel does
+  margin: 0;
 
   // One height for the whole row: buttons, select and the search pill are all
   // sized differently by default.

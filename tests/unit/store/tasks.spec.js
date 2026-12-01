@@ -2,15 +2,24 @@
 
 import { vi } from 'vitest'
 
-// Importing the tasks module transitively pulls in the root store
-// (lib/models → timezone → @/store); stub it so no Vuex store is built.
+// Importing the tasks module transitively pulls in the root store: stub it so
+// no Vuex store is built.
 vi.mock('@/store', () => ({ default: {} }))
 vi.mock('@sentry/vue', () => ({ captureException: vi.fn() }))
 vi.mock('@/store/api/tasks', () => ({
   default: {
     addExtraPreview: vi.fn(),
     addPreview: vi.fn(),
+    assignTasks: vi.fn(),
     commentTask: vi.fn(),
+    commentTasks: vi.fn((projectId, comments) =>
+      Promise.resolve(
+        comments.map(comment => ({
+          id: `comment-${comment.object_id}`,
+          ...comment
+        }))
+      )
+    ),
     copyLastClientComments: vi.fn((projectId, taskIds) =>
       Promise.resolve(
         taskIds
@@ -20,18 +29,23 @@ vi.mock('@/store/api/tasks', () => ({
     ),
     deletePreview: vi.fn(),
     deleteTaskComment: vi.fn(),
+    getTask: vi.fn(),
     getTaskComment: vi.fn(),
+    getPreviewFile: vi.fn(),
     getTaskComments: vi.fn(),
     uploadPreview: vi.fn(),
     setLastTaskPreviewAsEntityThumbnail: vi.fn(),
     setPreview: vi.fn(),
     pinComment: vi.fn(),
     updatePreviewAnnotation: vi.fn(),
+    updatePreviewTrim: vi.fn(),
     updateTask: vi.fn(),
-    unassignPersonFromTasks: vi.fn(() => Promise.resolve()),
+    // Zou answers with the tasks it cleared.
+    unassignPersonFromTasks: vi.fn(taskIds => Promise.resolve(taskIds)),
     createEntityTasks: vi.fn(() =>
       Promise.resolve([{ id: 'task-1' }, { id: 'task-2' }])
     ),
+    createTasks: vi.fn(),
     setTasksPriority: vi.fn(() =>
       Promise.resolve([{ id: 'task-1', priority: 2, task_type_id: 'type-1' }])
     ),
@@ -42,16 +56,25 @@ vi.mock('@/store/api/tasks', () => ({
     )
   }
 }))
+vi.mock('@/store/api/playlists', () => ({
+  default: { getEntityPreviewFiles: vi.fn() }
+}))
 
 import * as Sentry from '@sentry/vue'
+import { computed, effectScope } from 'vue'
 import { createStore } from 'vuex'
 
 import errors from '@/lib/errors'
+import playlistsApi from '@/store/api/playlists'
 import tasksApi from '@/store/api/tasks'
 import tasksStore from '@/store/modules/tasks'
 import peopleStore from '@/store/modules/people'
+import previewsStore from '@/store/modules/previews'
+import sequencesStore from '@/store/modules/sequences'
 import taskStatusStore from '@/store/modules/taskstatus'
 import userStore from '@/store/modules/user'
+
+import { recordUnhandledRejections } from '../fixtures/unhandled-rejections'
 
 describe('Tasks store', () => {
   describe('Comment author resolution', () => {
@@ -248,6 +271,65 @@ describe('Tasks store', () => {
       })
     })
 
+    // A schedule puts back a reassignment Zou refuses, and says so.
+    test('unassignPersonFromTasks rejects a refusal and commits nothing', async () => {
+      const refusal = Object.assign(new Error('Forbidden'), { status: 403 })
+      tasksApi.unassignPersonFromTasks.mockRejectedValueOnce(refusal)
+      const commit = vi.fn()
+
+      await expect(
+        tasksStore.actions.unassignPersonFromTasks(
+          { commit },
+          { tasks: [{ id: 'task-1' }], person: { id: 'person-1' } }
+        )
+      ).rejects.toBe(refusal)
+      expect(commit).not.toHaveBeenCalled()
+    })
+
+    // Zou answers a refused unassignment, a task out of the departments of a
+    // supervisor or deleted meanwhile, with the tasks it cleared only.
+    test('unassignPersonFromTasks keeps the tasks Zou leaves out, as a refusal', async () => {
+      tasksApi.unassignPersonFromTasks.mockResolvedValueOnce(['task-1'])
+      const commit = vi.fn()
+      const person = { id: 'person-1' }
+      const tasks = [{ id: 'task-1' }, { id: 'task-2' }]
+
+      const error = await tasksStore.actions
+        .unassignPersonFromTasks({ commit }, { tasks, person })
+        .catch(err => err)
+
+      expect(errors.isRequestFailure(error)).toBe(true)
+      expect(error.failedTaskIds).toEqual(['task-2'])
+      expect(commit.mock.calls).toEqual([
+        ['UNASSIGN_TASK', { task: tasks[0], person }]
+      ])
+    })
+
+    // The same for an assignment: Zou answers with the tasks it assigned.
+    test('assignSelectedTasks rejects the tasks Zou leaves out as a refusal', async () => {
+      tasksApi.assignTasks.mockResolvedValueOnce([{ id: 'task-1' }])
+      const state = {
+        selectedTasks: new Map(),
+        taskMap: new Map(
+          ['task-1', 'task-2'].map(id => [id, { id, assignees: [] }])
+        )
+      }
+      const commit = (type, payload) =>
+        tasksStore.mutations[type](state, payload)
+
+      const error = await tasksStore.actions
+        .assignSelectedTasks(
+          { commit, state },
+          { personId: 'person-1', taskIds: ['task-1', 'task-2'] }
+        )
+        .catch(err => err)
+
+      expect(errors.isRequestFailure(error)).toBe(true)
+      expect(error.failedTaskIds).toEqual(['task-2'])
+      expect(state.taskMap.get('task-1').assignees).toEqual(['person-1'])
+      expect(state.taskMap.get('task-2').assignees).toEqual([])
+    })
+
     test('unassignPersonFromTasks skips the request on an empty selection', async () => {
       const commit = vi.fn()
       await tasksStore.actions.unassignPersonFromTasks(
@@ -256,6 +338,92 @@ describe('Tasks store', () => {
       )
       expect(tasksApi.unassignPersonFromTasks).not.toHaveBeenCalled()
       expect(commit).not.toHaveBeenCalled()
+    })
+
+    describe('changeSelectedTaskStatus', () => {
+      const context = () => ({
+        commit: vi.fn(),
+        rootGetters: { currentProduction: { id: 'production-1' } },
+        state: {
+          selectedTasks: new Map([
+            ['task-1', true],
+            ['task-2', true]
+          ]),
+          taskMap: new Map([
+            ['task-1', { id: 'task-1', task_status_id: 'status-wip' }],
+            ['task-2', { id: 'task-2', task_status_id: 'status-retake' }]
+          ])
+        }
+      })
+      const sentComments = () =>
+        tasksApi.commentTasks.mock.calls.flatMap(([, comments]) => comments)
+
+      test('leaves out the tasks already on the chosen status', async () => {
+        await tasksStore.actions.changeSelectedTaskStatus(context(), {
+          taskStatusId: 'status-retake',
+          comment: ''
+        })
+
+        expect(sentComments()).toEqual([
+          {
+            object_id: 'task-1',
+            task_status_id: 'status-retake',
+            comment: '',
+            checklist: []
+          }
+        ])
+      })
+
+      test('posts the comment on the tasks already on the chosen status', async () => {
+        await tasksStore.actions.changeSelectedTaskStatus(context(), {
+          taskStatusId: 'status-retake',
+          comment: 'Check the timing'
+        })
+
+        expect(sentComments().map(comment => comment.object_id)).toEqual([
+          'task-1',
+          'task-2'
+        ])
+      })
+
+      test('keeps the status of each task without a chosen one', async () => {
+        const { commit, rootGetters, state } = context()
+
+        await tasksStore.actions.changeSelectedTaskStatus(
+          { commit, rootGetters, state },
+          { taskStatusId: '', comment: 'Check the timing' }
+        )
+
+        expect(sentComments()).toEqual([
+          {
+            object_id: 'task-1',
+            task_status_id: 'status-wip',
+            comment: 'Check the timing',
+            checklist: []
+          },
+          {
+            object_id: 'task-2',
+            task_status_id: 'status-retake',
+            comment: 'Check the timing',
+            checklist: []
+          }
+        ])
+        // Besides the comments shown while Zou saved them.
+        const savedComments = commit.mock.calls.filter(
+          ([type, { comment }]) =>
+            type === 'NEW_TASK_COMMENT_END' && !comment.isPending
+        )
+        expect(savedComments).toHaveLength(2)
+      })
+
+      test('sends no task without a chosen status nor a comment', async () => {
+        await tasksStore.actions.changeSelectedTaskStatus(context(), {
+          taskStatusId: '',
+          comment: ''
+        })
+
+        expect(sentComments()).toEqual([])
+      })
     })
 
     test('changeSelectedPriorities updates the selection in one request', async () => {
@@ -393,6 +561,259 @@ describe('Tasks store', () => {
     })
   })
 
+  describe('createTasks action', () => {
+    const rootGetters = { currentProduction: { id: 'production-1' } }
+    const payload = {
+      type: 'sequences',
+      task_type_id: 'type-1',
+      project_id: 'production-1',
+      selectionOnly: false
+    }
+
+    test('commits and returns the created tasks', async () => {
+      const commit = vi.fn()
+      tasksApi.createTasks.mockResolvedValueOnce([{ id: 'task-1' }])
+
+      const tasks = await tasksStore.actions.createTasks(
+        { commit, rootGetters },
+        payload
+      )
+
+      expect(tasks).toEqual([{ id: 'task-1' }])
+      expect(commit.mock.calls.map(([type]) => type)).toEqual([
+        'CREATE_TASKS_END'
+      ])
+    })
+
+    // The Add tasks modal shows the failure and stays open.
+    test('rethrows a failed creation', async () => {
+      const commit = vi.fn()
+      const error = Object.assign(new Error('HTTP 404'), { status: 404 })
+      tasksApi.createTasks.mockRejectedValueOnce(error)
+
+      await expect(
+        tasksStore.actions.createTasks({ commit, rootGetters }, payload)
+      ).rejects.toBe(error)
+      expect(commit).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('createSelectedTasks action', () => {
+    const payload = { type: 'sequences', projectId: 'production-1' }
+    // A cell of the list carries its place in the list grid.
+    const emptyCell = (entityId, taskTypeId, x, y) => ({
+      entity: { id: entityId },
+      column: { id: taskTypeId },
+      x,
+      y
+    })
+    const createdTask = (entityId, taskTypeId) => ({
+      id: `task-${entityId}`,
+      entity_id: entityId,
+      task_type_id: taskTypeId
+    })
+    let vuexStore
+
+    const selection = () => ({
+      cells: [...vuexStore.state.tasks.selectedValidations.keys()],
+      tasks: [...vuexStore.state.tasks.selectedTasks.keys()]
+    })
+    // The highlighted cells of the Sequences list.
+    const highlight = () =>
+      [...vuexStore.state.sequences.sequenceSelectionGrid].sort()
+
+    beforeEach(() => {
+      tasksApi.createTasks.mockReset()
+      vuexStore = createStore({
+        modules: {
+          sequences: {
+            ...sequencesStore,
+            state: {
+              ...sequencesStore.state,
+              selectedSequences: new Map(),
+              sequenceSelectionGrid: new Set()
+            }
+          },
+          tasks: {
+            ...tasksStore,
+            state: {
+              ...tasksStore.state,
+              selectedTasks: new Map(),
+              selectedValidations: new Map(),
+              taskMap: new Map()
+            }
+          }
+        }
+      })
+      vuexStore.commit(
+        'ADD_SELECTED_TASK',
+        emptyCell('sequence-1', 'type-1', 0, 1)
+      )
+      vuexStore.commit(
+        'ADD_SELECTED_TASK',
+        emptyCell('sequence-2', 'type-2', 1, 0)
+      )
+    })
+
+    test('selects the created tasks in place of their cells', async () => {
+      tasksApi.createTasks
+        .mockResolvedValueOnce([createdTask('sequence-1', 'type-1')])
+        .mockResolvedValueOnce([createdTask('sequence-2', 'type-2')])
+
+      await vuexStore.dispatch('createSelectedTasks', payload)
+
+      expect(selection()).toEqual({
+        cells: [],
+        tasks: ['task-sequence-1', 'task-sequence-2']
+      })
+      expect(highlight()).toEqual(['0-1', '1-0'])
+    })
+
+    // The action panel gets the first failure.
+    test('rethrows the first failure and keeps the failed cells', async () => {
+      const error = new Error('HTTP 500')
+      tasksApi.createTasks
+        .mockRejectedValueOnce(error)
+        .mockRejectedValueOnce(new Error('HTTP 404'))
+
+      await expect(
+        vuexStore.dispatch('createSelectedTasks', payload)
+      ).rejects.toBe(error)
+      expect(tasksApi.createTasks).toHaveBeenCalledTimes(2)
+      expect(selection()).toEqual({
+        cells: ['sequence-1-type-1', 'sequence-2-type-2'],
+        tasks: []
+      })
+      expect(highlight()).toEqual(['0-1', '1-0'])
+    })
+
+    // A task type that keeps failing must not block the others.
+    test('creates the other task types after a failed one', async () => {
+      const error = new Error('HTTP 404')
+      tasksApi.createTasks
+        .mockRejectedValueOnce(error)
+        .mockResolvedValueOnce([createdTask('sequence-2', 'type-2')])
+
+      await expect(
+        vuexStore.dispatch('createSelectedTasks', payload)
+      ).rejects.toBe(error)
+      expect(tasksApi.createTasks).toHaveBeenCalledTimes(2)
+      expect(tasksApi.createTasks).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          task_type_id: 'type-2',
+          entityIds: ['sequence-2']
+        })
+      )
+      expect(vuexStore.state.tasks.taskMap.has('task-sequence-2')).toBe(true)
+      expect(selection()).toEqual({ cells: ['sequence-1-type-1'], tasks: [] })
+      expect(highlight()).toEqual(['0-1'])
+    })
+
+    // A selected task would close the task creation bar, and its error with
+    // it: the selection keeps the cells still to create.
+    test('keeps only the cells still empty selected after a failure', async () => {
+      const error = new Error('HTTP 500')
+      tasksApi.createTasks
+        .mockResolvedValueOnce([createdTask('sequence-1', 'type-1')])
+        .mockRejectedValueOnce(error)
+
+      await expect(
+        vuexStore.dispatch('createSelectedTasks', payload)
+      ).rejects.toBe(error)
+      expect(selection()).toEqual({ cells: ['sequence-2-type-2'], tasks: [] })
+      expect(highlight()).toEqual(['1-0'])
+      expect(vuexStore.state.tasks.taskMap.has('task-sequence-1')).toBe(true)
+    })
+
+    // An answer the store cannot read stands for an error while storing.
+    test('unselects the created cells when storing fails', async () => {
+      tasksApi.createTasks
+        .mockResolvedValueOnce([createdTask('sequence-1', 'type-1')])
+        .mockResolvedValueOnce(null)
+
+      await expect(
+        vuexStore.dispatch('createSelectedTasks', payload)
+      ).rejects.toThrow(TypeError)
+      expect(selection()).toEqual({ cells: ['sequence-2-type-2'], tasks: [] })
+      expect(highlight()).toEqual(['1-0'])
+    })
+
+    test('leaves a selection cleared during the creation alone', async () => {
+      let answer
+      tasksApi.createTasks
+        .mockReturnValueOnce(
+          new Promise(resolve => {
+            answer = resolve
+          })
+        )
+        .mockResolvedValueOnce([createdTask('sequence-2', 'type-2')])
+
+      const creation = vuexStore.dispatch('createSelectedTasks', payload)
+      vuexStore.commit('CLEAR_SELECTED_TASKS')
+      answer([createdTask('sequence-1', 'type-1')])
+      await creation
+
+      expect(selection()).toEqual({ cells: [], tasks: [] })
+      expect(highlight()).toEqual([])
+    })
+
+    // The list shows a created task before the other types are created, and
+    // a Ctrl+click on its cell unselects it.
+    test('does not select again a task unselected during the creation', async () => {
+      let answer
+      let isSecondTypeSent
+      const secondTypeSent = new Promise(resolve => {
+        isSecondTypeSent = resolve
+      })
+      tasksApi.createTasks
+        .mockResolvedValueOnce([createdTask('sequence-1', 'type-1')])
+        .mockImplementationOnce(() => {
+          isSecondTypeSent()
+          return new Promise(resolve => {
+            answer = resolve
+          })
+        })
+
+      const creation = vuexStore.dispatch('createSelectedTasks', payload)
+      await secondTypeSent
+      vuexStore.commit('REMOVE_SELECTED_TASK', {
+        ...emptyCell('sequence-1', 'type-1', 0, 1),
+        task: vuexStore.state.tasks.taskMap.get('task-sequence-1'),
+        isCtrlKey: true
+      })
+      const countAfterClick = vuexStore.getters.nbSelectedValidations
+      answer([createdTask('sequence-2', 'type-2')])
+      await creation
+
+      expect(countAfterClick).toBe(1)
+      expect(selection()).toEqual({ cells: [], tasks: ['task-sequence-2'] })
+      expect(highlight()).toEqual(['1-0'])
+    })
+
+    // The action panel hides a failure once the selected cells change.
+    test('lets a computed over the selected cells follow a new selection', () => {
+      const scope = effectScope()
+      const cells = scope.run(() =>
+        computed(() => [...vuexStore.getters.selectedValidations.keys()])
+      )
+      const cellsBefore = cells.value
+      vuexStore.commit('CLEAR_SELECTED_TASKS')
+      const cellsCleared = cells.value
+      vuexStore.commit(
+        'ADD_SELECTED_TASK',
+        emptyCell('sequence-3', 'type-1', 0, 2)
+      )
+      const cellsAfter = cells.value
+      scope.stop()
+
+      expect([cellsBefore, cellsCleared, cellsAfter]).toEqual([
+        ['sequence-1-type-1', 'sequence-2-type-2'],
+        [],
+        ['sequence-3-type-1']
+      ])
+    })
+  })
+
   describe('updatePreviewAnnotation action', () => {
     const preview = { id: 'preview-1', task_id: 'task-1' }
     const payload = {
@@ -463,6 +884,38 @@ describe('Tasks store', () => {
       await expect(pinAndSave(comment)).rejects.toBe(error)
 
       expect(comment.pinned).toBe(false)
+    })
+  })
+
+  describe('loadTask action', () => {
+    // A press on a schedule bar marked its task with the time of the press,
+    // and a reload older than that mark lost its dates.
+    test('keeps the dates of the reloaded task', async () => {
+      const task = {
+        id: 'task-1',
+        start_date: '2026-08-03',
+        due_date: '2026-08-05',
+        updated_at: '2026-08-10 09:00:00'
+      }
+      const state = { taskMap: new Map([[task.id, task]]) }
+      const commit = (type, payload) =>
+        tasksStore.mutations[type](state, payload)
+      tasksApi.getTask.mockResolvedValueOnce({
+        id: 'task-1',
+        start_date: '2026-08-17',
+        due_date: '2026-08-19',
+        updated_at: '2026-08-09T18:00:00',
+        project: { name: 'Mushroom' },
+        entity: { name: 'Chair' },
+        entity_type: { name: 'Asset' }
+      })
+
+      await tasksStore.actions.loadTask({ commit, state }, { taskId: 'task-1' })
+
+      expect(task).toMatchObject({
+        start_date: '2026-08-17',
+        due_date: '2026-08-19'
+      })
     })
   })
 
@@ -677,7 +1130,7 @@ describe('Tasks store, preview file statuses', () => {
     const dispatch = vi.fn(() => Promise.resolve())
 
     await tasksStore.actions.loadTaskComments(
-      { commit, dispatch },
+      { commit, dispatch, state: { taskCommentsTaskId: 'task-1' } },
       { taskId: 'task-1', entityId: 'entity-1' }
     )
 
@@ -686,6 +1139,315 @@ describe('Tasks store, preview file statuses', () => {
     expect(registers[0][2]).toBeGreaterThan(
       commitOrders(commit, 'LOAD_TASK_COMMENTS_END')[0]
     )
+  })
+})
+
+// Only the comparison of the player reads the preview files of the entity,
+// which carry the annotations of every revision and can take long to come.
+describe('Tasks store, comments of a task', () => {
+  let vuexStore
+
+  const comment = id => ({ id, previews: [] })
+  const listOf = entityId => ({
+    'task-type-1': [{ id: `preview-of-${entityId}`, task_id: 'task-1' }]
+  })
+  const deferred = () => {
+    let settle
+    const promise = new Promise(resolve => {
+      settle = resolve
+    })
+    return { promise, resolve: settle }
+  }
+  const load = (taskId, entityId) =>
+    vuexStore.dispatch('loadTaskComments', { taskId, entityId })
+  const settles = promise =>
+    Promise.race([
+      promise.then(() => true),
+      new Promise(resolve => setTimeout(() => resolve(false)))
+    ])
+  const flush = () => new Promise(resolve => setTimeout(resolve))
+  const comparedList = () => vuexStore.state.tasks.taskEntityPreviews
+  const commentsOf = taskId => vuexStore.getters.getTaskComments(taskId)
+
+  beforeEach(() => {
+    tasksApi.getTaskComments.mockReset()
+    playlistsApi.getEntityPreviewFiles.mockReset()
+    vuexStore = createStore({
+      modules: {
+        previews: { ...previewsStore, state: { ...previewsStore.state } },
+        tasks: {
+          ...tasksStore,
+          state: {
+            ...tasksStore.state,
+            taskComments: {},
+            taskPreviews: {},
+            taskEntityPreviews: {}
+          }
+        }
+      }
+    })
+  })
+
+  afterEach(() => {
+    tasksApi.getTaskComments.mockReset()
+    playlistsApi.getEntityPreviewFiles.mockReset()
+    vi.restoreAllMocks()
+  })
+
+  test('shows the comments while the revisions to compare load', async () => {
+    const list = deferred()
+    tasksApi.getTaskComments.mockResolvedValueOnce([comment('comment-1')])
+    playlistsApi.getEntityPreviewFiles.mockReturnValueOnce(list.promise)
+
+    expect(await settles(load('task-1', 'shot-1'))).toBe(true)
+    expect(commentsOf('task-1')).toHaveLength(1)
+
+    list.resolve(listOf('shot-1'))
+    await flush()
+    expect(comparedList()).toEqual(listOf('shot-1'))
+  })
+
+  test('keeps the comments when the revisions to compare fail to load', async () => {
+    const failure = new Error('Response timeout of 60000ms exceeded')
+    errors.markRequestFailure(failure)
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    tasksApi.getTaskComments.mockResolvedValueOnce([comment('comment-1')])
+    playlistsApi.getEntityPreviewFiles.mockRejectedValueOnce(failure)
+
+    const rejections = await recordUnhandledRejections(() =>
+      load('task-1', 'shot-1')
+    )
+
+    expect(rejections).toEqual([])
+    expect(consoleError).toHaveBeenCalledWith(failure)
+    expect(commentsOf('task-1')).toHaveLength(1)
+  })
+
+  test('leaves a bug in the load of the revisions to compare to Sentry', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const bug = new TypeError('Cannot convert undefined or null to object')
+    tasksApi.getTaskComments.mockResolvedValueOnce([comment('comment-1')])
+    playlistsApi.getEntityPreviewFiles.mockRejectedValueOnce(bug)
+
+    const rejections = await recordUnhandledRejections(() =>
+      load('task-1', 'shot-1')
+    )
+
+    expect(rejections).toEqual([bug])
+    expect(consoleError).not.toHaveBeenCalledWith(bug)
+  })
+
+  test('never offers the revisions of the entity shown before', async () => {
+    tasksApi.getTaskComments
+      .mockResolvedValueOnce([comment('comment-1')])
+      .mockResolvedValueOnce([comment('comment-2')])
+    playlistsApi.getEntityPreviewFiles
+      .mockResolvedValueOnce(listOf('shot-1'))
+      .mockReturnValueOnce(new Promise(() => {}))
+    await load('task-1', 'shot-1')
+    await flush()
+    expect(comparedList()).toEqual(listOf('shot-1'))
+
+    await load('task-2', 'shot-2')
+
+    expect(comparedList()).toEqual({})
+  })
+
+  describe('of an entity left before they come', () => {
+    let answers
+
+    beforeEach(async () => {
+      answers = { 'shot-1': deferred(), 'shot-2': deferred() }
+      tasksApi.getTaskComments
+        .mockResolvedValueOnce([comment('comment-1')])
+        .mockResolvedValueOnce([comment('comment-2')])
+      playlistsApi.getEntityPreviewFiles.mockImplementation(
+        ({ id }) => answers[id].promise
+      )
+      await load('task-1', 'shot-1')
+      await load('task-2', 'shot-2')
+    })
+
+    test('drops the revisions that come first', async () => {
+      answers['shot-1'].resolve(listOf('shot-1'))
+      await flush()
+      expect(comparedList()).toEqual({})
+
+      answers['shot-2'].resolve(listOf('shot-2'))
+      await flush()
+      expect(comparedList()).toEqual(listOf('shot-2'))
+    })
+
+    test('drops the revisions that come last', async () => {
+      answers['shot-2'].resolve(listOf('shot-2'))
+      await flush()
+      answers['shot-1'].resolve(listOf('shot-1'))
+      await flush()
+
+      expect(comparedList()).toEqual(listOf('shot-2'))
+    })
+  })
+
+  describe('of a task left before its comments come', () => {
+    let comments
+    let loads
+
+    beforeEach(() => {
+      comments = { 'task-1': deferred(), 'task-2': deferred() }
+      tasksApi.getTaskComments.mockImplementation(
+        taskId => comments[taskId].promise
+      )
+      playlistsApi.getEntityPreviewFiles.mockImplementation(({ id }) =>
+        Promise.resolve(listOf(id))
+      )
+      loads = [load('task-1', 'shot-1'), load('task-2', 'shot-2')]
+    })
+
+    test.each([
+      ['after', ['task-2', 'task-1']],
+      ['before', ['task-1', 'task-2']]
+    ])(
+      'loads no revisions to compare when its comments come %s those of the next task',
+      async (_, answerOrder) => {
+        comments[answerOrder[0]].resolve([comment(`comment-${answerOrder[0]}`)])
+        await flush()
+        comments[answerOrder[1]].resolve([comment(`comment-${answerOrder[1]}`)])
+        await Promise.all(loads)
+        await flush()
+
+        expect(comparedList()).toEqual(listOf('shot-2'))
+        expect(playlistsApi.getEntityPreviewFiles).not.toHaveBeenCalledWith({
+          id: 'shot-1'
+        })
+      }
+    )
+  })
+
+  // The panel still shows the previews of the task before them.
+  test('loads no revisions to compare for a task left for another of the same entity', async () => {
+    const comments = { 'task-1': deferred(), 'task-2': deferred() }
+    tasksApi.getTaskComments
+      .mockResolvedValueOnce([comment('comment-0')])
+      .mockImplementationOnce(() => comments['task-1'].promise)
+      .mockImplementationOnce(() => comments['task-2'].promise)
+    playlistsApi.getEntityPreviewFiles.mockImplementation(({ id }) =>
+      Promise.resolve(listOf(id))
+    )
+    await load('task-0', 'shot-0')
+    await flush()
+    const loads = [load('task-1', 'shot-1'), load('task-2', 'shot-1')]
+
+    comments['task-1'].resolve([comment('comment-1')])
+    await flush()
+    expect(comparedList()).toEqual(listOf('shot-0'))
+
+    comments['task-2'].resolve([comment('comment-2')])
+    await Promise.all(loads)
+    await flush()
+    expect(comparedList()).toEqual(listOf('shot-1'))
+  })
+
+  // The comments beside a playlist show no player.
+  test('leaves the revisions to compare to the panel with a player', async () => {
+    const panelComments = deferred()
+    tasksApi.getTaskComments
+      .mockImplementationOnce(() => panelComments.promise)
+      .mockResolvedValueOnce([comment('comment-9')])
+    playlistsApi.getEntityPreviewFiles.mockImplementation(({ id }) =>
+      Promise.resolve(listOf(id))
+    )
+    const panelLoad = load('task-1', 'shot-1')
+    await vuexStore.dispatch('loadTaskComments', {
+      taskId: 'task-9',
+      entityId: 'shot-9',
+      withEntityPreviews: false
+    })
+    expect(commentsOf('task-9')).toHaveLength(1)
+
+    panelComments.resolve([comment('comment-1')])
+    await panelLoad
+    await flush()
+
+    expect(playlistsApi.getEntityPreviewFiles).toHaveBeenCalledTimes(1)
+    expect(comparedList()).toEqual(listOf('shot-1'))
+  })
+
+  // They are the comments of the panel around the player.
+  test('reloads no revisions to compare for the comments of a player in full screen', async () => {
+    tasksApi.getTaskComments
+      .mockResolvedValueOnce([comment('comment-1')])
+      .mockResolvedValueOnce([comment('comment-1')])
+    playlistsApi.getEntityPreviewFiles.mockResolvedValue(listOf('shot-1'))
+    await load('task-1', 'shot-1')
+    await flush()
+
+    await vuexStore.dispatch('loadTaskComments', {
+      taskId: 'task-1',
+      entityId: 'shot-1',
+      withEntityPreviews: false
+    })
+    await flush()
+
+    expect(playlistsApi.getEntityPreviewFiles).toHaveBeenCalledTimes(1)
+    expect(comparedList()).toEqual(listOf('shot-1'))
+  })
+
+  // The panel loads the list of its new entity once its comments come.
+  test('reloads no revisions to compare of an entity other than the one listed', async () => {
+    tasksApi.getTaskComments.mockResolvedValueOnce([comment('comment-1')])
+    playlistsApi.getEntityPreviewFiles.mockResolvedValue(listOf('shot-1'))
+    await load('task-1', 'shot-1')
+    await flush()
+
+    await vuexStore.dispatch('refreshTaskEntityPreviewFiles', {
+      entityId: 'shot-2',
+      taskId: 'task-1'
+    })
+
+    expect(playlistsApi.getEntityPreviewFiles).toHaveBeenCalledTimes(1)
+    expect(comparedList()).toEqual(listOf('shot-1'))
+  })
+
+  // A comment deleted on another task of the entity reloads them.
+  test('keeps the revisions of the entity shown while they reload', async () => {
+    const reload = deferred()
+    const reloaded = { 'task-type-1': [{ id: 'preview-new', task_id: 'task-1' }] }
+    tasksApi.getTaskComments.mockResolvedValueOnce([comment('comment-1')])
+    playlistsApi.getEntityPreviewFiles
+      .mockResolvedValueOnce(listOf('shot-1'))
+      .mockReturnValueOnce(reload.promise)
+    await load('task-1', 'shot-1')
+    await flush()
+
+    const reloading = vuexStore.dispatch('refreshTaskEntityPreviewFiles', {
+      entityId: 'shot-1',
+      taskId: 'task-1'
+    })
+    expect(comparedList()).toEqual(listOf('shot-1'))
+    reload.resolve(reloaded)
+    await reloading
+
+    expect(comparedList()).toEqual(reloaded)
+  })
+
+  // A player may still show the previews of a task of another entity.
+  test('gives the revisions to compare of their own entity only', async () => {
+    tasksApi.getTaskComments.mockResolvedValueOnce([comment('comment-1')])
+    playlistsApi.getEntityPreviewFiles.mockResolvedValueOnce(listOf('shot-1'))
+    const offeredFor = entityId =>
+      computed(() => vuexStore.getters.getTaskEntityPreviews(entityId))
+    const ofShot1 = offeredFor('shot-1')
+    const ofShot2 = offeredFor('shot-2')
+    expect(ofShot1.value).toEqual({})
+    const noneOfShot2 = ofShot2.value
+
+    await load('task-1', 'shot-1')
+    await flush()
+
+    expect(ofShot1.value).toEqual(listOf('shot-1'))
+    expect(ofShot2.value).toEqual({})
+    // A player of shot-2 gets no new object to react to.
+    expect(ofShot2.value).toBe(noneOfShot2)
   })
 })
 
@@ -947,7 +1709,12 @@ describe('Tasks store, rolled back preview publications', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    state = { isSavingCommentPreview: false, taskComments: {}, taskPreviews: {} }
+    state = {
+      isSavingCommentPreview: false,
+      taskComments: {},
+      taskEntityPreviews: {},
+      taskPreviews: {}
+    }
     tasksApi.commentTask.mockResolvedValue({ id: 'comment-1', previews: [] })
     tasksApi.addPreview.mockResolvedValue({ id: 'preview-1' })
     tasksApi.deleteTaskComment.mockResolvedValue('')
@@ -1026,6 +1793,26 @@ describe('Tasks store, rolled back preview publications', () => {
     ])
   })
 
+  // Zou names no file in its refusal, and the comment box may hold several.
+  test('commentTaskWithPreview names the file Zou refused', async () => {
+    const err = refusal(400)
+    tasksApi.uploadPreview.mockImplementationOnce(failedUpload(err))
+
+    await expect(publish([form('a.png'), form('b.png')])).rejects.toBe(err)
+    expect(err.uploadFileName).toBe('a.png')
+  })
+
+  test('commentTaskWithPreview names the extra file Zou refused', async () => {
+    const err = refusal(400)
+    tasksApi.addExtraPreview.mockResolvedValueOnce({ id: 'preview-2' })
+    tasksApi.uploadPreview
+      .mockImplementationOnce(upload({ id: 'preview-1', revision: 3 }))
+      .mockImplementationOnce(failedUpload(err))
+
+    await expect(publish([form('a.png'), form('b.png')])).rejects.toBe(err)
+    expect(err.uploadFileName).toBe('b.png')
+  })
+
   test('commentTaskWithPreview drops the comment and the revision Zou removed', async () => {
     const earlierComment = { id: 'comment-0', previews: [{ id: 'preview-0' }] }
     const earlierRevision = { id: 'preview-0', revision: 2, previews: [] }
@@ -1098,7 +1885,7 @@ describe('Tasks store, rolled back preview publications', () => {
         { taskId: 'task-1', commentId: 'comment-1', previewId: 'preview-1', forms }
       )
 
-    test('removes the preview whose file Zou refused, not the comment', async () => {
+    test('removes the preview whose file the proxy refused, not the comment', async () => {
       const err = refusal(413)
       tasksApi.addExtraPreview
         .mockResolvedValueOnce({ id: 'preview-2' })
@@ -1121,6 +1908,29 @@ describe('Tasks store, rolled back preview publications', () => {
 
       await expect(addExtras([form('b.png')])).rejects.toBe(err)
       expect(tasksApi.deletePreview).not.toHaveBeenCalled()
+    })
+
+    // A second deletion would answer 404.
+    test('leaves to Zou the preview of a file it refuses', async () => {
+      const err = refusal(400)
+      tasksApi.addExtraPreview.mockResolvedValueOnce({ id: 'preview-2' })
+      tasksApi.uploadPreview.mockImplementationOnce(failedUpload(err))
+
+      await expect(addExtras([form('b.png')])).rejects.toBe(err)
+      expect(tasksApi.deletePreview).not.toHaveBeenCalled()
+    })
+
+    test('names the file Zou refused', async () => {
+      const err = refusal(400)
+      tasksApi.addExtraPreview
+        .mockResolvedValueOnce({ id: 'preview-2' })
+        .mockResolvedValueOnce({ id: 'preview-3' })
+      tasksApi.uploadPreview
+        .mockImplementationOnce(upload({ id: 'preview-2', revision: 1 }))
+        .mockImplementationOnce(failedUpload(err))
+
+      await expect(addExtras([form('b.png'), form('c.png')])).rejects.toBe(err)
+      expect(err.uploadFileName).toBe('c.png')
     })
   })
 })
@@ -1876,6 +2686,521 @@ describe('Tasks store, comments of other users', () => {
   })
 })
 
+describe('Tasks store, revisions of a task', () => {
+  const { getters, mutations } = tasksStore
+  const taskId = 'task-1'
+  const task = { id: taskId }
+  let state
+
+  const isTaken = (revision, id = taskId) =>
+    getters.isTaskRevisionTaken(state)(id, revision)
+
+  const makeComment = (id, previews = []) => ({
+    id,
+    person: { id: 'person-1', first_name: 'Ann', last_name: 'Lee' },
+    person_id: 'person-1',
+    previews,
+    task_status: {}
+  })
+
+  // The way a comment and its revision reach the store on a live publication.
+  const publish = (commentId, preview) => {
+    const comment = makeComment(commentId)
+    mutations.NEW_TASK_COMMENT_END(state, { comment, taskId })
+    mutations.ADD_PREVIEW_END(state, {
+      preview,
+      taskId,
+      commentId,
+      comment: state.taskComments[taskId].find(({ id }) => id === commentId)
+    })
+    return comment
+  }
+
+  const deleteComment = commentId =>
+    mutations.DELETE_COMMENT_END(state, {
+      taskId,
+      commentId,
+      taskStatusMap: new Map(),
+      todoStatus: {}
+    })
+
+  const trash = previewId =>
+    mutations.DELETE_PREVIEW_END(state, { taskId, previewId })
+
+  beforeEach(() => {
+    state = {
+      taskComments: {},
+      taskEntityPreviews: {},
+      taskMap: new Map(),
+      taskPreviews: {}
+    }
+    mutations.LOAD_TASK_COMMENTS_END(state, {
+      taskId,
+      comments: [
+        makeComment('comment-3', [{ id: 'preview-3', revision: 3 }]),
+        makeComment('comment-4', [
+          { id: 'preview-4a', position: 1, revision: 4 },
+          { id: 'preview-4b', position: 2, revision: 4 }
+        ])
+      ]
+    })
+  })
+
+  test('holds the revisions of the loaded comments', () => {
+    expect(isTaken(3)).toBe(true)
+    expect(isTaken(4)).toBe(true)
+    expect(isTaken(5)).toBe(false)
+  })
+
+  test('holds nothing for another task, or before its comments load', () => {
+    expect(isTaken(3, 'task-2')).toBe(false)
+    expect(getters.isTaskRevisionTaken(state)(undefined, 3)).toBe(false)
+  })
+
+  test('holds revision 0 like any other', () => {
+    publish('comment-0', { id: 'preview-0', revision: 0 })
+
+    expect(isTaken(0)).toBe(true)
+  })
+
+  test('holds a revision published since', () => {
+    publish('comment-5', { id: 'preview-5', revision: 5 })
+
+    expect(isTaken(5)).toBe(true)
+  })
+
+  test('holds a revision whose comment was reloaded with bare ids', () => {
+    mutations.NEW_TASK_COMMENT_END(state, {
+      comment: makeComment('comment-3', [{ id: 'preview-3' }]),
+      taskId
+    })
+
+    expect(isTaken(3)).toBe(true)
+  })
+
+  test('frees the revision of a comment deleted elsewhere', () => {
+    const comment = state.taskComments[taskId][0]
+    const revision = comment.previews[0].revision
+
+    mutations.REMOVE_TASK_COMMENT(state, { task, comment })
+
+    expect(isTaken(revision)).toBe(false)
+  })
+
+  // Zou sends the event before it answers the request.
+  test('frees it when the event of a deletion comes before the answer', () => {
+    const comment = state.taskComments[taskId][0]
+    const revision = comment.previews[0].revision
+
+    mutations.REMOVE_TASK_COMMENT(state, { task, comment })
+    deleteComment(comment.id)
+
+    expect(isTaken(revision)).toBe(false)
+  })
+
+  test('frees it when the answer of a deletion comes before the event', () => {
+    const comment = state.taskComments[taskId][0]
+    const revision = comment.previews[0].revision
+
+    deleteComment(comment.id)
+
+    expect(isTaken(revision)).toBe(false)
+  })
+
+  test('keeps a revision until the trash took its last file', () => {
+    trash('preview-4a')
+    expect(isTaken(4)).toBe(true)
+
+    trash('preview-4b')
+    expect(isTaken(4)).toBe(false)
+  })
+
+  // A file added live leaves its comment as it was.
+  test('keeps a revision whose first file went to the trash before its other one', () => {
+    const comment = state.taskComments[taskId].find(
+      ({ id }) => id === 'comment-3'
+    )
+    mutations.ADD_PREVIEW_END(state, {
+      preview: { id: 'preview-3-extra', position: 2, revision: 3 },
+      taskId,
+      commentId: comment.id,
+      comment
+    })
+
+    trash('preview-3')
+
+    expect(isTaken(3)).toBe(true)
+  })
+
+  // After a proxy error, Zou may still hold the publication: its comment never
+  // joined the store, and the comment box keeps the number.
+  test('holds the number of a publication whose comment never joined', () => {
+    const comment = makeComment('comment-5')
+
+    mutations.ADD_PREVIEW_END(state, {
+      preview: { id: 'preview-5', revision: 5 },
+      taskId,
+      commentId: comment.id,
+      comment
+    })
+
+    expect(isTaken(5)).toBe(true)
+  })
+
+  // A number freed can be published again: in the entry the trash left, or in
+  // a new one.
+  describe.each([
+    ['the trash emptied it', () => trash('preview-3')],
+    [
+      'its comment was deleted elsewhere',
+      () =>
+        mutations.REMOVE_TASK_COMMENT(state, {
+          task,
+          comment: state.taskComments[taskId].find(
+            ({ id }) => id === 'comment-3'
+          )
+        })
+    ]
+  ])('a number published again after %s', (_, freeNumber) => {
+    beforeEach(() => {
+      freeNumber()
+      expect(isTaken(3)).toBe(false)
+      publish('comment-3b', { id: 'preview-3b', revision: 3 })
+    })
+
+    test('is taken again', () => {
+      expect(isTaken(3)).toBe(true)
+    })
+
+    test('is free once the publication is rolled back', () => {
+      mutations.REMOVE_FAILED_COMMENT(state, {
+        taskId,
+        commentId: 'comment-3b',
+        previewId: 'preview-3b'
+      })
+
+      expect(isTaken(3)).toBe(false)
+    })
+
+    test('is free once the publication is deleted', () => {
+      deleteComment('comment-3b')
+
+      expect(isTaken(3)).toBe(false)
+    })
+  })
+
+  // The entry names a file gone, which a player would ask for, and its old
+  // comment still names too.
+  test('starts over a revision the trash emptied', () => {
+    trash('preview-4a')
+    trash('preview-4b')
+
+    publish('comment-4c', { id: 'preview-4c', revision: 4 })
+
+    const [entry, otherEntry] = state.taskPreviews[taskId]
+    expect(entry.id).toBe('preview-4c')
+    expect(entry.previews.map(({ id }) => id)).toEqual(['preview-4c'])
+    expect(otherEntry.revision).toBe(3)
+    expect(state.taskPreviews[taskId]).toHaveLength(2)
+  })
+
+  test('adds the next file of a revision published again', () => {
+    trash('preview-3')
+    const comment = publish('comment-3b', { id: 'preview-3b', revision: 3 })
+
+    mutations.ADD_PREVIEW_END(state, {
+      preview: { id: 'preview-3c', position: 2, revision: 3 },
+      taskId,
+      commentId: comment.id,
+      comment
+    })
+
+    const entry = state.taskPreviews[taskId].find(
+      ({ revision }) => revision === 3
+    )
+    expect(entry.id).toBe('preview-3b')
+    expect(entry.previews.map(({ id }) => id)).toEqual([
+      'preview-3b',
+      'preview-3c'
+    ])
+  })
+
+  // Without the event, the store still holds the revision of a comment gone.
+  test('gives the next publication its file after a deletion the socket missed', () => {
+    const comment = publish('comment-3b', { id: 'preview-3b', revision: 3 })
+
+    expect(comment.previews.map(({ id }) => id)).toEqual(['preview-3b'])
+  })
+
+  test('takes a file whose comment the store does not hold', () => {
+    mutations.ADD_PREVIEW_END(state, {
+      preview: { id: 'preview-3-extra', position: 2, revision: 3 },
+      taskId,
+      commentId: 'comment-elsewhere'
+    })
+
+    const [entry] = state.taskPreviews[taskId].filter(
+      ({ revision }) => revision === 3
+    )
+    expect(entry.previews.map(({ id }) => id)).toContain('preview-3-extra')
+  })
+
+  test('leaves the comment of an extra file as it was', () => {
+    const comment = state.taskComments[taskId].find(
+      ({ id }) => id === 'comment-3'
+    )
+    const [mainPreview] = comment.previews
+
+    mutations.ADD_PREVIEW_END(state, {
+      preview: { id: 'preview-3-extra', position: 2, revision: 3 },
+      taskId,
+      commentId: comment.id,
+      comment
+    })
+
+    expect(comment.previews).toEqual([mainPreview])
+  })
+
+  // Zou deletes the files of a comment along with it.
+  describe('once a comment is deleted', () => {
+    const listed = () =>
+      state.taskPreviews[taskId].map(({ revision }) => revision)
+
+    const storedComment = commentId =>
+      state.taskComments[taskId].find(({ id }) => id === commentId)
+
+    const removeElsewhere = commentId =>
+      mutations.REMOVE_TASK_COMMENT(state, {
+        task,
+        comment: storedComment(commentId)
+      })
+
+    test('lists the other revisions', () => {
+      removeElsewhere('comment-3')
+
+      expect(listed()).toEqual([4])
+    })
+
+    test('lists them when the event comes before the answer', () => {
+      const comment = storedComment('comment-4')
+
+      mutations.REMOVE_TASK_COMMENT(state, { task, comment })
+      deleteComment(comment.id)
+
+      expect(listed()).toEqual([3])
+    })
+
+    test('lists them when the answer comes before the event', () => {
+      const comment = storedComment('comment-4')
+
+      deleteComment(comment.id)
+      mutations.REMOVE_TASK_COMMENT(state, { task, comment })
+
+      expect(listed()).toEqual([3])
+    })
+
+    test.each([
+      ['no file', []],
+      ['no list of files', undefined]
+    ])('lists them all for a comment with %s', (_, previews) => {
+      const comment = { ...makeComment('comment-text'), previews }
+      mutations.NEW_TASK_COMMENT_END(state, { comment, taskId })
+
+      removeElsewhere('comment-text')
+
+      expect(listed()).toEqual([3, 4])
+    })
+
+    test.each([
+      ['an event', commentId => removeElsewhere(commentId)],
+      ['an answer', commentId => deleteComment(commentId)]
+    ])('asks for no list when %s comes before the revisions', (_, remove) => {
+      state.taskPreviews = {}
+
+      expect(() => remove('comment-3')).not.toThrow()
+      expect(state.taskComments[taskId].map(({ id }) => id)).toEqual([
+        'comment-4'
+      ])
+    })
+
+    test('drops a revision the trash emptied', () => {
+      trash('preview-3')
+
+      removeElsewhere('comment-3')
+
+      expect(listed()).toEqual([4])
+    })
+
+    // Emptied by the trash, the entry takes the next publication of its number.
+    test('drops a revision published again after the trash', () => {
+      trash('preview-3')
+      publish('comment-3b', { id: 'preview-3b', revision: 3 })
+
+      removeElsewhere('comment-3b')
+
+      expect(listed()).toEqual([4])
+    })
+
+    test('drops a publication rolled back after the trash', () => {
+      trash('preview-3')
+      publish('comment-3b', { id: 'preview-3b', revision: 3 })
+
+      mutations.REMOVE_FAILED_COMMENT(state, {
+        taskId,
+        commentId: 'comment-3b',
+        previewId: 'preview-3b'
+      })
+
+      expect(listed()).toEqual([4])
+    })
+
+    // Reloaded, the comment lists what the trash left.
+    test('drops a revision whose first file went to the trash', () => {
+      trash('preview-4a')
+      mutations.NEW_TASK_COMMENT_END(state, {
+        comment: makeComment('comment-4', [{ id: 'preview-4b', revision: 4 }]),
+        taskId
+      })
+
+      removeElsewhere('comment-4')
+
+      expect(listed()).toEqual([3])
+    })
+
+    // The comparison of the player lists the revisions of the entity by task
+    // type, its first file by date.
+    describe('with the revisions the player compares', () => {
+      const compared = () =>
+        Object.fromEntries(
+          Object.entries(state.taskEntityPreviews).map(
+            ([taskTypeId, previews]) => [taskTypeId, previews.map(({ id }) => id)]
+          )
+        )
+
+      beforeEach(() => {
+        // Zou lists the other files of a revision under its first one.
+        state.taskEntityPreviews = {
+          'task-type-1': [
+            { id: 'preview-4a', revision: 4, previews: [{ id: 'preview-4b' }] },
+            { id: 'preview-3', revision: 3, previews: [] }
+          ],
+          'task-type-2': [{ id: 'preview-layout', revision: 1, previews: [] }]
+        }
+      })
+
+      test.each([
+        ['an event', commentId => removeElsewhere(commentId)],
+        ['an answer', commentId => deleteComment(commentId)]
+      ])('drops the revision on %s', (_, remove) => {
+        remove('comment-3')
+
+        expect(compared()).toEqual({
+          'task-type-1': ['preview-4a'],
+          'task-type-2': ['preview-layout']
+        })
+      })
+
+      // Reloaded after the trash took its first file, the comment lists the
+      // others only.
+      test('drops a revision named by another of its files', () => {
+        mutations.NEW_TASK_COMMENT_END(state, {
+          comment: makeComment('comment-4', [{ id: 'preview-4b', revision: 4 }]),
+          taskId
+        })
+
+        removeElsewhere('comment-4')
+
+        expect(compared()).toEqual({
+          'task-type-1': ['preview-3'],
+          'task-type-2': ['preview-layout']
+        })
+      })
+
+      // The player rebuilds its lookup only when the whole list changes.
+      test('gives the player a new list', () => {
+        const before = state.taskEntityPreviews
+
+        removeElsewhere('comment-3')
+
+        expect(state.taskEntityPreviews).not.toBe(before)
+      })
+    })
+
+    // An upload that ended just before the deletion answers just after it.
+    test('keeps out a file whose comment and revision went', () => {
+      removeElsewhere('comment-3')
+
+      mutations.ADD_PREVIEW_END(state, {
+        preview: { id: 'preview-3-extra', position: 2, revision: 3 },
+        taskId,
+        commentId: 'comment-3'
+      })
+
+      expect(listed()).toEqual([4])
+    })
+
+    // The comment of a file sent to the trash still names it until a reload.
+    describe.each([
+      ['an event', commentId => removeElsewhere(commentId)],
+      ['an answer', commentId => deleteComment(commentId)]
+    ])('the comment of a number published since, by %s', (_, remove) => {
+      test('leaves the revision alone', () => {
+        trash('preview-3')
+        publish('comment-3b', { id: 'preview-3b', revision: 3 })
+
+        remove('comment-3')
+
+        expect(listed()).toEqual([3, 4])
+        expect(isTaken(3)).toBe(true)
+      })
+    })
+
+    test('starts a revision over when its number is published again', () => {
+      removeElsewhere('comment-3')
+
+      publish('comment-3b', { id: 'preview-3b', revision: 3 })
+
+      const entry = state.taskPreviews[taskId].find(
+        ({ revision }) => revision === 3
+      )
+      expect(entry.id).toBe('preview-3b')
+      expect(entry.previews.map(({ id }) => id)).toEqual(['preview-3b'])
+    })
+  })
+})
+
+// The comparison of the player lists the revisions of every task of the
+// entity: a comment deleted on another task may take one of them.
+describe('Tasks store, revisions compared after a deletion elsewhere', () => {
+  const taskEntityPreviews = {
+    'task-type-1': [{ id: 'preview-1', task_id: 'task-1', previews: [] }],
+    'task-type-2': [{ id: 'preview-2', task_id: 'task-2', previews: [] }]
+  }
+
+  const refresh = taskId => {
+    const dispatch = vi.fn(() => Promise.resolve())
+    tasksStore.actions.refreshTaskEntityPreviewFiles(
+      {
+        dispatch,
+        state: { taskEntityPreviews, taskEntityPreviewsEntityId: 'entity-1' }
+      },
+      { entityId: 'entity-1', taskId }
+    )
+    return dispatch
+  }
+
+  test('reloads them for a task they list', () => {
+    expect(refresh('task-2')).toHaveBeenCalledWith(
+      'loadTaskEntityPreviewFiles',
+      'entity-1'
+    )
+  })
+
+  test('leaves them for a task they do not list', () => {
+    expect(refresh('task-3')).not.toHaveBeenCalled()
+  })
+})
+
 // The cells of the task lists save each change at once, a keystroke for a
 // metadata: a save Zou refuses puts back the values it replaced.
 describe('Tasks store, refused task edits', () => {
@@ -1946,5 +3271,221 @@ describe('Tasks store, refused task edits', () => {
     await Promise.all([first, second])
 
     expect(task.estimation).toBe(720)
+  })
+})
+
+// The person page keeps the done tasks of a person in the people module, out
+// of the tasks module map.
+describe('Tasks store, dates of a done task of the person page', () => {
+  let vuexStore
+  let answer
+
+  const doneTask = () =>
+    vuexStore.state.people.displayedPersonDoneTasks.find(
+      task => task.id === 'task-done'
+    )
+  const moveDoneTask = () =>
+    vuexStore.dispatch('updateTask', {
+      taskId: 'task-done',
+      data: { start_date: '2026-08-10', due_date: '2026-08-12' }
+    })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vuexStore = createStore({
+      modules: {
+        people: { ...peopleStore, state: { ...peopleStore.state } },
+        tasks: {
+          ...tasksStore,
+          state: { ...tasksStore.state, taskMap: new Map() }
+        }
+      }
+    })
+    vuexStore.commit('LOAD_PERSON_DONE_TASKS_END', [
+      {
+        id: 'task-done',
+        entity_id: 'asset-1',
+        entity_name: 'Chair',
+        entity_type_name: 'Asset',
+        project_id: 'production-1',
+        start_date: '2026-08-03',
+        due_date: '2026-08-05'
+      }
+    ])
+    tasksApi.updateTask.mockImplementation(
+      () =>
+        new Promise((resolve, reject) => {
+          answer = { resolve, reject }
+        })
+    )
+  })
+
+  test('keeps the dates of a save', async () => {
+    const save = moveDoneTask()
+    answer.resolve({})
+    await save
+
+    expect(doneTask()).toMatchObject({
+      start_date: '2026-08-10',
+      due_date: '2026-08-12'
+    })
+  })
+
+  test('puts back the dates of a refused save', async () => {
+    const save = moveDoneTask().catch(() => {})
+    const datesDuringSave = { ...doneTask() }
+    answer.reject(new Error('Bad Request'))
+    await save
+
+    expect(datesDuringSave).toMatchObject({ start_date: '2026-08-10' })
+    expect(doneTask()).toMatchObject({
+      start_date: '2026-08-03',
+      due_date: '2026-08-05'
+    })
+  })
+
+  // The person page builds its rows in a computed over the displayed list:
+  // the move and its undo have to reach it.
+  test('lets a computed over the done list follow a refused save', async () => {
+    const scope = effectScope()
+    const startDate = scope.run(() => computed(() => doneTask().start_date))
+    const dateBefore = startDate.value
+    const save = moveDoneTask().catch(() => {})
+    const dateDuringSave = startDate.value
+    answer.reject(new Error('Bad Request'))
+    await save
+    const dateAfterRefusal = startDate.value
+    scope.stop()
+
+    expect([dateBefore, dateDuringSave, dateAfterRefusal]).toEqual([
+      '2026-08-03',
+      '2026-08-10',
+      '2026-08-03'
+    ])
+  })
+
+  // The search of the person page lists the matching done tasks only.
+  test('puts back the dates of a refused save a search hides', async () => {
+    const save = moveDoneTask().catch(() => {})
+    const datesDuringSave = { ...doneTask() }
+    vuexStore.commit('SET_PERSON_TASKS_SEARCH', 'table')
+    const isHidden = !doneTask()
+    answer.reject(new Error('Bad Request'))
+    await save
+    vuexStore.commit('SET_PERSON_TASKS_SEARCH', '')
+
+    expect(datesDuringSave).toMatchObject({ start_date: '2026-08-10' })
+    expect(isHidden).toBe(true)
+    expect(doneTask()).toMatchObject({
+      start_date: '2026-08-03',
+      due_date: '2026-08-05'
+    })
+  })
+})
+
+// The extra previews of a revision keep their own in/out handles, and the
+// same preview file shows in the comments and in the revision previews.
+describe('Tasks store, extra preview trims', () => {
+  const buildStore = () => {
+    const store = createStore({
+      modules: { tasks: { ...tasksStore, state: { ...tasksStore.state } } }
+    })
+    store.commit('LOAD_TASK_COMMENTS_END', {
+      taskId: 'task-1',
+      comments: [
+        {
+          id: 'comment-1',
+          object_id: 'task-1',
+          person: {},
+          previews: [
+            { id: 'preview-1', task_id: 'task-1', revision: 1, position: 1 },
+            {
+              id: 'preview-2',
+              task_id: 'task-1',
+              revision: 1,
+              position: 2,
+              handle_in: 4,
+              handle_out: 40
+            }
+          ]
+        }
+      ]
+    })
+    return store
+  }
+
+  const subPreviews = store => [
+    ...store.state.tasks.taskComments['task-1'].flatMap(c => c.previews),
+    ...store.state.tasks.taskPreviews['task-1'].flatMap(p => p.previews)
+  ]
+  const trimsOf = (store, id) =>
+    subPreviews(store)
+      .filter(p => p.id === id)
+      .map(p => [p.handle_in, p.handle_out])
+
+  test('loads the trim of each revision preview', () => {
+    const store = buildStore()
+    const [revision] = store.state.tasks.taskPreviews['task-1']
+    expect(revision.previews.map(p => [p.handle_in, p.handle_out])).toEqual([
+      [null, null],
+      [4, 40]
+    ])
+  })
+
+  test('updatePreviewTrim sets the trim on every copy of the preview', async () => {
+    const store = buildStore()
+    tasksApi.updatePreviewTrim.mockResolvedValueOnce({})
+    const [revision] = store.state.tasks.taskPreviews['task-1']
+
+    await store.dispatch('updatePreviewTrim', {
+      preview: revision.previews[1],
+      trim: { handle_in: 8 }
+    })
+
+    expect(tasksApi.updatePreviewTrim).toHaveBeenCalledWith('preview-2', {
+      handle_in: 8
+    })
+    expect(trimsOf(store, 'preview-2').every(([i, o]) => i === 8 && o === 40)).toBe(
+      true
+    )
+  })
+
+  test('updatePreviewTrim puts the trim back when the save fails', async () => {
+    const store = buildStore()
+    const error = new Error('HTTP 403')
+    tasksApi.updatePreviewTrim.mockRejectedValueOnce(error)
+    const [revision] = store.state.tasks.taskPreviews['task-1']
+
+    await expect(
+      store.dispatch('updatePreviewTrim', {
+        preview: revision.previews[1],
+        trim: { handle_out: null }
+      })
+    ).rejects.toBe(error)
+
+    expect(trimsOf(store, 'preview-2').every(([i, o]) => i === 4 && o === 40)).toBe(
+      true
+    )
+  })
+
+  // Another user moved the handles.
+  test('refreshPreview takes the trim stored in the preview data', async () => {
+    const store = buildStore()
+    tasksApi.getPreviewFile.mockResolvedValueOnce({
+      id: 'preview-2',
+      task_id: 'task-1',
+      annotations: [],
+      status: 'ready',
+      data: { movie_prefixes: ['previews'], handle_in: 12 }
+    })
+
+    await store.dispatch('refreshPreview', {
+      taskId: 'task-1',
+      previewId: 'preview-2'
+    })
+
+    expect(
+      trimsOf(store, 'preview-2').every(([i, o]) => i === 12 && o === null)
+    ).toBe(true)
   })
 })

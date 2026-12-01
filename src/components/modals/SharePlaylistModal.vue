@@ -167,6 +167,7 @@
           <div class="create-form">
             <date-field
               can-delete
+              is-dark
               :label="$t('playlists.share_modal.expiration')"
               :min-date="tomorrow"
               v-model="expirationDate"
@@ -212,7 +213,7 @@
 </template>
 
 <script setup>
-import { CopyIcon, ExternalLinkIcon, SendIcon, XIcon } from 'lucide-vue-next'
+import { CopyIcon, ExternalLinkIcon, SendIcon, XIcon } from '@lucide/vue'
 import moment from 'moment-timezone'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -537,7 +538,7 @@ onMounted(() => {
   }
 
   .invite-button.active {
-    background: var(--background-selectable);
+    background: var(--selectable-accent);
   }
 }
 
@@ -679,8 +680,8 @@ onMounted(() => {
   font-size: 0.9em;
 
   // Theme the chips, the "Add this email" hint and the option hover with
-  // Kitsu's selectable accent so the picker matches the rest of the UI
-  // rather than vue-multiselect's default red/orange.
+  // the background of Kitsu's selectable items, so the picker matches the
+  // rest of the UI rather than vue-multiselect's default red/orange.
   :deep(.multiselect__tag) {
     background: var(--background-selectable);
     color: var(--text);

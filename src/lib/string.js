@@ -43,6 +43,11 @@ export default {
     return result
   },
 
+  // In characters, as Zou counts them: an emoji stays whole.
+  cutToLength(text, maxLength) {
+    return Array.from(text).slice(0, maxLength).join('')
+  },
+
   slugify(str) {
     str = str.replace(/^\s+|\s+$/g, '').toLowerCase()
 
@@ -60,14 +65,6 @@ export default {
 
   capitalize(str) {
     return str.charAt(0).toUpperCase() + str.slice(1)
-  },
-
-  snakeToCamel(str) {
-    return str.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())
-  },
-
-  snakeToPascal(str) {
-    return this.capitalize(this.snakeToCamel(str))
   },
 
   filenameWithoutExtension(filename) {
