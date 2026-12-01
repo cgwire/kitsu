@@ -23,6 +23,16 @@
     <div
       role="button"
       tabindex="0"
+      @click="$emit('toggle-draft-clicked')"
+      @keydown.enter.prevent="$emit('toggle-draft-clicked')"
+      @keydown.space.prevent="$emit('toggle-draft-clicked')"
+      v-if="canToggleDraft && isDraft"
+    >
+      {{ $t('comments.publish_comment') }}
+    </div>
+    <div
+      role="button"
+      tabindex="0"
       @click="$emit('edit-clicked')"
       @keydown.enter.prevent="$emit('edit-clicked')"
       @keydown.space.prevent="$emit('edit-clicked')"
@@ -76,6 +86,14 @@ defineProps({
     type: Boolean,
     default: false
   },
+  canToggleDraft: {
+    type: Boolean,
+    default: false
+  },
+  isDraft: {
+    type: Boolean,
+    default: false
+  },
   canMove: {
     type: Boolean,
     default: false
@@ -87,6 +105,7 @@ defineEmits([
   'edit-clicked',
   'move-clicked',
   'pin-clicked',
+  'toggle-draft-clicked',
   'toggle-for-client-clicked'
 ])
 </script>

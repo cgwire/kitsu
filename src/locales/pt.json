@@ -180,6 +180,10 @@
       "save": "Salvar o comentário",
       "title": "Comentários",
       "toggle_for_client": "Visibilidade para o cliente",
+      "draft_off": "Texto visível para a equipe. Clique para manter o texto não publicado",
+      "draft_on": "Texto não publicado, visível apenas para a gerência. Clique para tornar o texto visível para a equipe",
+      "unpublished_badge": "Não publicado",
+      "publish_comment": "Publicar",
       "player": {
         "audio_unavailable": "Áudio indisponível",
         "image_unavailable": "Imagem indisponível",

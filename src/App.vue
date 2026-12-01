@@ -186,13 +186,15 @@ const retryColumnCatchUp = (productionId, attempt, series) => err => {
 // As Zou's check_comment_access: an admin, a supervisor or a manager of the
 // production reads every comment; a client, the comments flagged for it and
 // those of clients, only its own on a production that isolates them; anyone
-// else, every comment but those of clients. Older Zou versions leave the
-// author and the flag out of the events, and Zou reads a null flag as false.
+// else, every comment but drafts and those of clients. Older Zou versions
+// leave the author and the flag out of the events, and Zou reads a null
+// flag as false.
 const isUnreadableComment = eventData => {
   if (!('person_id' in eventData) || user.value.role === 'admin') return false
   const projectId = eventData.project_id
   const role = store.getters.currentUserRoleForProduction(projectId)
   if (['manager', 'supervisor'].includes(role)) return false
+  if (eventData.is_draft) return true
   const author = personMap.value.get(eventData.person_id)
   const isClientAuthor = author
     ? getProductionRole(

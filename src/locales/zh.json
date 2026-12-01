@@ -180,6 +180,10 @@
       "save": "保存评论",
       "title": "评论",
       "toggle_for_client": "客户可见性",
+      "draft_off": "文本对团队可见。点击以保持文本不发布",
+      "draft_on": "文本未发布，仅管理层可见。点击以使文本对团队可见",
+      "unpublished_badge": "未发布",
+      "publish_comment": "发布",
       "player": {
         "audio_unavailable": "音频不可用",
         "image_unavailable": "图像不可用",
