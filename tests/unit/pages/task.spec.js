@@ -2241,6 +2241,22 @@ describe('Task.vue revisions to compare', () => {
       .vm.$emit('confirm')
     return flushPromises()
   }
+  // Sends a change on task-1 and holds its answer, then goes to task-2, of
+  // entity-2, until its comments come, and back to task-1 before the
+  // comments of task-1 come again. Returns the held answer.
+  const sendBeforeBackAndForth = async (action, send) => {
+    const answer = {}
+    actions[action] = () =>
+      new Promise((resolve, reject) => Object.assign(answer, { resolve, reject }))
+    await send()
+    await goTo('task-2')
+    await flushPromises()
+    listed.value = { entityId: 'entity-2', list: listOf('entity-2') }
+    await settle(1)
+    await goTo(TASK_ID)
+    await flushPromises()
+    return answer
+  }
   // task-2 has one comment more than task-1: a new comment shows.
   const comments = {
     [TASK_ID]: [{ id: 'comment-0', previews: [] }],
@@ -2312,33 +2328,35 @@ describe('Task.vue revisions to compare', () => {
     }
   )
 
-  // The page goes to task-2, of entity-2, then back to task-1 before the
-  // file sent on task-1 is saved, and before the comments of task-1 come
-  // again.
   it.each([
     ['addition', 'addCommentExtraPreview', addFile],
     ['removal', 'deleteTaskPreview', removeFile]
   ])(
     'offers no revisions of the shot left once the %s of a file sent before a back and forth ends',
     async (_, action, sendFile) => {
-      let save
-      actions[action] = () => new Promise(resolve => (save = resolve))
-      await sendFile()
-      await goTo('task-2')
-      await flushPromises()
-      listed.value = { entityId: 'entity-2', list: listOf('entity-2') }
-      await settle(1)
-      await goTo(TASK_ID)
-      await flushPromises()
+      const answer = await sendBeforeBackAndForth(action, sendFile)
       expect(player().props('entityPreviewFiles')).toEqual(listOf('entity-2'))
 
-      save()
+      answer.resolve()
       await flushPromises()
 
       expect(player().props('lastPreviewFiles')).toEqual([previewOf(TASK_ID)])
       expect(player().props('entityPreviewFiles')).toEqual({})
     }
   )
+
+  // The page still showed the revisions of task-2.
+  it('opens a revision of the task shown once the removal of a file sent before a back and forth ends', async () => {
+    const answer = await sendBeforeBackAndForth('deleteTaskPreview', removeFile)
+
+    answer.resolve()
+    await flushPromises()
+
+    expect(page.router.currentRoute.value.params).toMatchObject({
+      task_id: TASK_ID,
+      preview_id: previewOf(TASK_ID).id
+    })
+  })
 
   // The previews of task-1 stay until the comments of task-2 come, with the
   // revisions of their shot.
@@ -2834,6 +2852,23 @@ describe('Task.vue preview selection', () => {
           commentId: 'comment-2',
           previewId: 'preview-2'
         })
+      })
+
+      // The revision keeps its first file.
+      it('opens the first revision once the trash of a file answers', async () => {
+        const page = await mountOnRevisions([2, 1], { stubs: trashStubs })
+        page.wrapper
+          .findComponent(PreviewPlayer)
+          .vm.$emit('remove-extra-preview', { id: 'file-2' })
+        await flushPromises()
+
+        page.wrapper
+          .findAllComponents(DeleteModal)
+          .find(modal => modal.props('active'))
+          .vm.$emit('confirm')
+        await flushPromises()
+
+        expect(page.router.currentRoute.value.params.preview_id).toBe('preview-2')
       })
 
       it('adds a file to no other revision once its own goes', async () => {

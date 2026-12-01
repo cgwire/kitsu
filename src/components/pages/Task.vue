@@ -1241,10 +1241,11 @@ const resetModals = () => {
 }
 
 const resetPreview = (changeRoute = true) => {
-  const previews = taskPreviews.value || []
-  const preview = previews.length > 0 ? previews[0] : null
   taskComments.value = getCurrentTaskComments()
   showTaskPreviews()
+  // Read after the refresh: the revisions shown may still be those of a
+  // task left meanwhile.
+  const preview = taskPreviews.value[0]
   if (preview && changeRoute) {
     router.push(previewPath(preview.id))
   }
