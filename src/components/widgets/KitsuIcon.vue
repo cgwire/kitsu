@@ -1,5 +1,5 @@
 <template>
-  <img :class="{ active }" :src="imgUrl" :title="title" :alt="alt" />
+  <img :class="{ active }" :src="imgUrl" :title="title" />
 </template>
 
 <script setup>
@@ -67,9 +67,6 @@ const props = defineProps({
     type: String
   },
   title: {
-    type: String
-  },
-  alt: {
     type: String
   },
   active: {
