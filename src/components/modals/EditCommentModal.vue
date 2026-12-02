@@ -109,6 +109,9 @@
                 ? form.checklist
                 : [{ checked: false, text: '' }]
             "
+            :frame="frame + 1"
+            :revision="revision"
+            :is-movie-preview="isMovie"
             @add-item="onAddChecklistItem"
             @insert-item="onInsertChecklistItem"
             @remove-task="removeTask"
@@ -343,7 +346,11 @@ const reset = () => {
     form.value = {
       text: props.commentToEdit.text,
       task_status_id: props.commentToEdit.task_status_id,
-      checklist: [...(props.commentToEdit.checklist || [])],
+      // Copy the items: the checklist widget edits them in place, a
+      // cancelled edit must not change the displayed comment.
+      checklist: (props.commentToEdit.checklist || []).map(item => ({
+        ...item
+      })),
       attachment_files: [...props.commentToEdit.attachment_files],
       link: props.commentToEdit.links?.[0]
     }

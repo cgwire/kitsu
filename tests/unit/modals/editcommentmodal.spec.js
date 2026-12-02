@@ -7,6 +7,7 @@ import { createStore } from 'vuex'
 
 import EditCommentModal from '@/components/modals/EditCommentModal.vue'
 import ModalFooter from '@/components/modals/ModalFooter.vue'
+import Checklist from '@/components/widgets/Checklist.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 
 import { shallowMountWithI18n } from '../fixtures/i18n'
@@ -84,6 +85,28 @@ describe('modals/EditCommentModal', () => {
       text: 'Text of comment-1',
       checklist
     })
+  })
+
+  // Without them the clock of each item stayed hidden: items added while
+  // editing could get no timecode.
+  it('lets the checklist set the frame of the movie', async () => {
+    await wrapper.setProps({ frame: 58, isMovie: true, revision: 2 })
+    await openOn(wrapper, buildComment('comment-1', []))
+    expect(wrapper.findComponent(Checklist).props()).toMatchObject({
+      frame: 59,
+      isMoviePreview: true,
+      revision: 2
+    })
+  })
+
+  // The checklist widget sets the frame of an item in place.
+  it('keeps the posted items when an edit is cancelled', async () => {
+    const item = { checked: false, text: 'Fix the arm', frame: 1, revision: 1 }
+    await openOn(wrapper, buildComment('comment-1', [item]))
+    const entry = wrapper.findComponent(Checklist).props('checklist')[0]
+    entry.frame = 59
+    entry.revision = 2
+    expect(item).toMatchObject({ frame: 1, revision: 1 })
   })
 
   // Comments older than Zou's checklist column keep a null checklist.
