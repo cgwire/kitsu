@@ -1077,7 +1077,7 @@ const daysAvailable = computed(() => {
     day.newWeek = day.isoWeekday() === 1
     day.newMonth = day.date() === 1
     day.weekend = [6, 7].includes(day.isoWeekday())
-    day.weekNumber = day.week()
+    day.weekNumber = day.isoWeek()
     day.text = day.format('YYYY-MM-DD')
     day.monthText = day.format('MMMM YY')
     day.dayNumber = day.format('DD')
@@ -1116,7 +1116,7 @@ const weeksAvailable = computed(() => {
       .clone()
       .add(6, 'days')
       .format('YYYY-MM-DD')}`
-    week.weekNumber = week.week()
+    week.weekNumber = week.isoWeek()
     week.newMonth =
       weeks.length === 0 || week.month() !== weeks[weeks.length - 1].month()
     week.monthText = week.format('MMMM YY')

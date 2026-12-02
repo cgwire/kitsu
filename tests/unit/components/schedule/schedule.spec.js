@@ -1513,6 +1513,44 @@ describe('Schedule widget - week zoom columns', () => {
   })
 })
 
+// The header weeks start on Monday, as ISO weeks do. The week of the English
+// locale starts on Sunday and holds 1 January: it numbered Monday
+// 28 December 2026 1 instead of 53, and most weeks of 2027 one too high.
+describe('Schedule widget - week numbers', () => {
+  const range = {
+    startDate: moment.utc('2026-12-21'),
+    endDate: moment.utc('2027-01-17')
+  }
+
+  it('numbers the weeks of the day columns as ISO weeks', () => {
+    expect(moment.locale()).toBe('en')
+    const wrapper = mountSchedule({ ...range, zoomLevel: 1 })
+
+    const numbers = wrapper
+      .findAll('.day.new-week .week-number')
+      .map(number => number.text())
+    expect(numbers).toEqual(['52', '53', '1', '2'])
+    wrapper.unmount()
+  })
+
+  it('numbers the week columns as ISO weeks', () => {
+    expect(moment.locale()).toBe('en')
+    const wrapper = mountSchedule({ ...range, zoomLevel: 0 })
+
+    const numbers = Object.fromEntries(
+      wrapper
+        .findAll('.day.week')
+        .map(week => [
+          week.attributes('title').slice(0, 10),
+          week.find('.day-number').text()
+        ])
+    )
+    expect(numbers['2026-12-28']).toBe('53')
+    expect(numbers['2027-01-04']).toBe('1')
+    wrapper.unmount()
+  })
+})
+
 describe('Schedule widget - person rows', () => {
   let rafSpy
 
