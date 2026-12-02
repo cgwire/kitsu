@@ -1,4 +1,3 @@
-import moment from 'moment-timezone'
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { nextTick, reactive, ref } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
@@ -84,6 +83,7 @@ const mountPage = async ({
       canReadDaysOff: () => () => true,
       displayedPersonDoneTasks: () => [],
       displayedPersonTasks: () => tasks,
+      firstDayOfWeek: () => 1,
       getProductionTaskStatuses: () => () => [],
       isCurrentUserAdmin: () => false,
       isCurrentUserClient: () => false,
@@ -408,12 +408,20 @@ describe('Person page', () => {
   })
 
   describe('due date filter', () => {
-    const dueOn = (id, date) => ({ id, due_date: date.format('YYYY-MM-DD') })
-    const thisWeekTask = dueOn('task-3', moment().startOf('week').add(1, 'day'))
-    const lastWeekTask = dueOn(
-      'task-4',
-      moment().startOf('week').subtract(1, 'week').add(1, 'day')
-    )
+    // Thursday 3 December, in weeks from Monday: the Sunday before is last
+    // week. A week from Sunday would leave it out, one from today would add
+    // the Tuesday.
+    const thisWeekTask = { id: 'task-3', due_date: '2026-12-01' }
+    const lastWeekTask = { id: 'task-4', due_date: '2026-11-29' }
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 11, 3, 12))
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
 
     it('keeps the tasks due last week', async () => {
       const wrapper = await mountPage({ tasks: [thisWeekTask, lastWeekTask] })

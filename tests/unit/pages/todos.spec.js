@@ -3,7 +3,7 @@ import { nextTick } from 'vue'
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { createStore } from 'vuex'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 vi.mock('vue-i18n', async importOriginal => ({
@@ -122,6 +122,7 @@ const mountPage = async (
       displayedDoneTasks: () => [],
       displayedTodos: () => todos,
       doneSelectionGrid: () => ({}),
+      firstDayOfWeek: () => 1,
       getProductionTaskStatuses: () => () => [],
       isTodosLoading: () => false,
       isTodosLoadingError: () => false,
@@ -434,16 +435,20 @@ describe('Todos page', () => {
   })
 
   describe('due date filter', () => {
-    const dueOn = (id, date) => ({
-      ...wipTask,
-      id,
-      due_date: date.format('YYYY-MM-DD')
+    // Thursday 3 December, in weeks from Monday: the Sunday before is last
+    // week. A week from Sunday would leave it out, one from today would add
+    // the Tuesday.
+    const thisWeekTask = { ...wipTask, id: 'task-6', due_date: '2026-12-01' }
+    const lastWeekTask = { ...wipTask, id: 'task-7', due_date: '2026-11-29' }
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 11, 3, 12))
     })
-    const thisWeekTask = dueOn('task-6', moment().startOf('week').add(1, 'day'))
-    const lastWeekTask = dueOn(
-      'task-7',
-      moment().startOf('week').subtract(1, 'week').add(1, 'day')
-    )
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
 
     it('keeps the tasks due last week', async () => {
       const wrapper = await mountPage([thisWeekTask, lastWeekTask])

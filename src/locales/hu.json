@@ -1362,6 +1362,8 @@
     "profile": {
       "change_avatar": "Avatár cseréje",
       "date_format": "Dátumformátum",
+      "first_day_of_week": "A hét első napja",
+      "first_day_of_week_automatic": "Automatikus ({day})",
       "info_title": "Információ",
       "language": "Nyelv",
       "notifications_enabled": "E-mail értesítések bekapcsolva",

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import moment from 'moment-timezone'
-import { afterEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { computed, effectScope, nextTick, reactive, ref } from 'vue'
 
 import { useTaskFilters } from '@/composables/taskFilters'
@@ -12,6 +12,7 @@ const taskTypeMap = new Map([
   ['type-2', { id: 'type-2', name: 'Animation' }],
   ['type-3', { id: 'type-3', name: 'Layout' }]
 ])
+const userWeek = { firstDay: 0 }
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
 vi.mock('vue-router', () => ({
@@ -23,7 +24,8 @@ vi.mock('vuex', () => ({
     getters: {
       productionMap: new Map(),
       taskStatusMap: new Map(),
-      taskTypeMap
+      taskTypeMap,
+      firstDayOfWeek: userWeek.firstDay
     }
   })
 }))
@@ -173,6 +175,77 @@ describe('useTaskFilters', () => {
     test('keeps the tasks due the previous week', () => {
       const { filters } = setup({ query: { due: 'due_previous_week' } })
       expect(ids(filters.filterAndSortTasks(tasks))).toEqual(['before'])
+    })
+
+    // Sunday 29 November 2026, at noon
+    describe('in the week of the user', () => {
+      const weekTasks = [
+        '2026-11-21',
+        '2026-11-22',
+        '2026-11-23',
+        '2026-11-28',
+        '2026-11-29',
+        '2026-11-30',
+        '2026-12-05'
+      ].map(day => ({
+        id: day,
+        project_id: 'p1',
+        task_type_id: 'type-1',
+        due_date: `${day}T12:00:00`
+      }))
+      const dueIn = (firstDay, due) => {
+        userWeek.firstDay = firstDay
+        const { filters } = setup({ query: { due } })
+        return ids(filters.filterAndSortTasks(weekTasks))
+      }
+
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'] })
+        vi.setSystemTime(new Date(2026, 10, 29, 12))
+      })
+
+      afterEach(() => {
+        vi.useRealTimers()
+        userWeek.firstDay = 0
+      })
+
+      test('from Monday', () => {
+        expect(dueIn(1, 'due_this_week')).toEqual([
+          '2026-11-23',
+          '2026-11-28',
+          '2026-11-29'
+        ])
+        expect(dueIn(1, 'due_previous_week')).toEqual([
+          '2026-11-21',
+          '2026-11-22'
+        ])
+      })
+
+      test('from Sunday', () => {
+        expect(dueIn(0, 'due_this_week')).toEqual([
+          '2026-11-29',
+          '2026-11-30',
+          '2026-12-05'
+        ])
+        expect(dueIn(0, 'due_previous_week')).toEqual([
+          '2026-11-22',
+          '2026-11-23',
+          '2026-11-28'
+        ])
+      })
+
+      test('from Saturday', () => {
+        expect(dueIn(6, 'due_this_week')).toEqual([
+          '2026-11-28',
+          '2026-11-29',
+          '2026-11-30'
+        ])
+        expect(dueIn(6, 'due_previous_week')).toEqual([
+          '2026-11-21',
+          '2026-11-22',
+          '2026-11-23'
+        ])
+      })
     })
 
     test('keeps the tasks of the task type and the production', () => {

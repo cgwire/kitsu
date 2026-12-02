@@ -1448,6 +1448,8 @@
       },
       "notifications_title": "通知",
       "date_format": "日付形式",
+      "first_day_of_week": "週の始まり",
+      "first_day_of_week_automatic": "自動（{day}）",
       "use_12_hour_clock": "12時間表示（AM/PM）"
     },
     "settings": {

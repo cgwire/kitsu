@@ -1362,6 +1362,8 @@
     "profile": {
       "change_avatar": "تغییر آواتار",
       "date_format": "قالب تاریخ",
+      "first_day_of_week": "اولین روز هفته",
+      "first_day_of_week_automatic": "خودکار ({day})",
       "info_title": "اطلاعات",
       "language": "زبان",
       "notifications_enabled": "اطلاعیه های ایمیل فعال",

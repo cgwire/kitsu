@@ -231,6 +231,19 @@ describe('store/api endpoints', () => {
     })
   })
 
+  // No day sent means the automatic one: it goes as null to clear a picked
+  // day.
+  describe('people first day of the week', () => {
+    test.each([6, 0, null])('updatePerson sends %s', day => {
+      peopleApi.updatePerson({ id: 'person-1', first_day_of_week: day })
+
+      expect(client.pput).toHaveBeenCalledWith(
+        '/api/data/persons/person-1',
+        expect.objectContaining({ first_day_of_week: day })
+      )
+    })
+  })
+
   // Zou asks for the current password to change one's own email, and for a
   // factor already enabled to add a 2FA method.
   describe('people credentials', () => {

@@ -1362,6 +1362,8 @@
     "profile": {
       "change_avatar": "Avatar ändern",
       "date_format": "Datumsformat",
+      "first_day_of_week": "Erster Wochentag",
+      "first_day_of_week_automatic": "Automatisch ({day})",
       "info_title": "Informationen",
       "language": "Sprache",
       "notifications_enabled": "E-Mail-Benachrichtigungen aktiviert",

@@ -8,7 +8,7 @@ import { useStore } from 'vuex'
 import preferences from '@/lib/preferences'
 import { getTaskStatusPriorityOfProd } from '@/lib/productions'
 import { sortByName } from '@/lib/sorting'
-import { parseDate } from '@/lib/time'
+import { getStartOfWeek, isDayInWeek } from '@/lib/week'
 
 const toOptions = names => names.map(name => ({ label: name, value: name }))
 
@@ -34,10 +34,10 @@ const byDate = field => (a, b) => {
   return a[field].localeCompare(b[field])
 }
 
-const isDueInWeek = (task, filter) => {
-  const week = moment().startOf('week')
-  if (filter === 'due_previous_week') week.subtract(1, 'week')
-  return week.isSame(parseDate(task.due_date), 'week')
+const isDueInWeek = (task, filter, firstDay) => {
+  const start = getStartOfWeek(moment(), firstDay)
+  if (filter === 'due_previous_week') start.subtract(1, 'week')
+  return isDayInWeek(task.due_date, start)
 }
 
 /*
@@ -146,7 +146,8 @@ export const useTaskFilters = ({
       task =>
         isInProduction(task) &&
         (!taskTypeId.value || task.task_type_id === taskTypeId.value) &&
-        (filter === 'all_tasks' || isDueInWeek(task, filter))
+        (filter === 'all_tasks' ||
+          isDueInWeek(task, filter, store.getters.firstDayOfWeek))
     )
     return sortTasks(filtered, currentSort.value)
   }

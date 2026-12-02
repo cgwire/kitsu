@@ -472,6 +472,40 @@ describe('User store', () => {
     })
   })
 
+  describe('firstDayOfWeek', () => {
+    test('starts on Monday without a user', () => {
+      expect(store.getters.firstDayOfWeek({ user: null })).toBe(1)
+    })
+
+    test('follows the saved profile', () => {
+      const realStore = createStore({
+        modules: {
+          user: {
+            state: {
+              user: { id: 'person-1', locale: 'en_US', country: null }
+            },
+            getters: store.getters,
+            mutations: store.mutations
+          }
+        }
+      })
+      const firstDay = computed(() => realStore.getters.firstDayOfWeek)
+      expect(firstDay.value).toBe(0)
+
+      realStore.commit('USER_SAVE_PROFILE_SUCCESS', {
+        id: 'person-1',
+        country: 'FR'
+      })
+      expect(firstDay.value).toBe(1)
+
+      realStore.commit('USER_SAVE_PROFILE_SUCCESS', {
+        id: 'person-1',
+        first_day_of_week: 6
+      })
+      expect(firstDay.value).toBe(6)
+    })
+  })
+
   describe('Mutations', () => {
     test('SET_USER_PROJECT_ROLES', () => {
       const state = { projectRoles: {} }

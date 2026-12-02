@@ -1448,6 +1448,8 @@
       },
       "notifications_title": "알림",
       "date_format": "날짜 형식",
+      "first_day_of_week": "주의 시작 요일",
+      "first_day_of_week_automatic": "자동 ({day})",
       "use_12_hour_clock": "12시간제 (오전/오후)"
     },
     "settings": {

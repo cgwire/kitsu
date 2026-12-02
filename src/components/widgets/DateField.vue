@@ -20,6 +20,7 @@
       :range="range ? { partialRange: false } : false"
       :teleport="!fullScreenContainer"
       :time-config="{ enableTimePicker: false }"
+      :week-start="firstDayOfWeek"
       ref="pickerRef"
       v-model="localValue"
       v-if="isPickerLoaded"
@@ -148,6 +149,7 @@ const rootRef = ref(null)
 // once, so a new one comes as the full screen starts or ends.
 const fullScreenContainer = useFullScreenContainer(() => rootRef.value)
 
+const firstDayOfWeek = computed(() => store.getters.firstDayOfWeek)
 const isDarkTheme = computed(() => store.getters.isDarkTheme)
 const user = computed(() => store.getters.user)
 
