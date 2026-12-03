@@ -45,7 +45,7 @@ import {
 } from '@/lib/time'
 
 describe('time', () => {
-  // Several helpers read the real clock (moment().week(), moment().date());
+  // Several helpers read the real clock (moment().isoWeek(), moment().date());
   // freeze it so expectations are literals instead of clock-dependent.
   beforeAll(() => {
     vi.useFakeTimers()
