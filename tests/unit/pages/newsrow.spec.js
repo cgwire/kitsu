@@ -25,16 +25,23 @@ const news = {
 
 // jsdom has no IntersectionObserver: the test tells the row when it shows.
 let showRow = null
-vi.stubGlobal(
-  'IntersectionObserver',
-  class {
-    constructor(callback) {
-      showRow = isIntersecting => callback([{ isIntersecting }])
+beforeEach(() => {
+  showRow = null
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(callback) {
+        showRow = isIntersecting => callback([{ isIntersecting }])
+      }
+      observe() {}
+      disconnect() {}
     }
-    observe() {}
-    disconnect() {}
-  }
-)
+  )
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 const mountRow = (
   taskTypeMap,
