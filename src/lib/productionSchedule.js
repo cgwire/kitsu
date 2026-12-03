@@ -9,8 +9,11 @@ import moment from 'moment'
 
 export const DEFAULT_MODE = 'prev'
 export const DEFAULT_VERSION = 'ref'
-// the week view, see zoomOptions in the page
-export const DEFAULT_ZOOM = 0
+// Zoom levels: the whole schedule fit in the width, a column per week, then
+// a day column wider at each level (see getZoomOptions).
+export const ZOOM_FULL = 0
+export const ZOOM_WEEKS = 1
+export const DEFAULT_ZOOM = ZOOM_WEEKS
 
 // Query params
 // --------------------------------------------------------------------------
@@ -63,16 +66,19 @@ export const getScheduleRouteChange = (
 
 const ZOOM_DAY_SIZES = ['S', 'M', 'L', 'XL']
 
-// Level 0 draws a column per week, the next ones a day column wider at
-// each level.
+const getZoomLabel = (t, level) => {
+  if (level === ZOOM_FULL) return t('schedule.zoom_full_project')
+  if (level === ZOOM_WEEKS) return t('schedule.zoom_weeks')
+  return t('schedule.zoom_days', {
+    size: ZOOM_DAY_SIZES[level - ZOOM_WEEKS - 1]
+  })
+}
+
+// Level 0 fits the whole schedule in the width with a column per week,
+// level 1 draws a 20px column per week, the next ones a day column wider
+// at each level.
 export const getZoomOptions = (t, levels) =>
-  levels.map(level => ({
-    label:
-      level === 0
-        ? t('schedule.zoom_weeks')
-        : t('schedule.zoom_days', { size: ZOOM_DAY_SIZES[level - 1] }),
-    value: level
-  }))
+  levels.map(level => ({ label: getZoomLabel(t, level), value: level }))
 
 // Task type filter
 // --------------------------------------------------------------------------

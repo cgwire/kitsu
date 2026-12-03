@@ -921,7 +921,7 @@ describe('Person page', () => {
       wrapper.unmount()
     })
 
-    // zoom level 1 is 20px a day: a 60px drag is 3 days
+    // zoom level 2 is 20px a day: a 60px drag is 3 days
     it('moves the dragged bar along with the mouse', async () => {
       const wrapper = await mountSchedule()
       expect(taskBar(wrapper).attributes('title')).toContain('(2026-08-03 - ')

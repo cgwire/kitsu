@@ -945,9 +945,9 @@ describe('TaskType page', () => {
 
       const zoom = styledCombo('schedule.zoom_level')()
       expect(zoom.props('options').map(option => option.value)).toEqual([
-        0, 1, 2, 3
+        1, 2, 3, 4
       ])
-      expect(zoom.props('modelValue')).toBe(1)
+      expect(zoom.props('modelValue')).toBe(2)
     })
 
     it('marks the editing a phone hides', async () => {

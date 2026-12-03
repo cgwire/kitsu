@@ -370,7 +370,7 @@ const isPhone = ref(Boolean(phoneQuery?.matches))
 const areFiltersFolded = ref(true)
 const productionId = ref(undefined)
 const selectedDate = ref(moment().format('YYYY-MM-DD'))
-const zoomLevel = ref(1)
+const zoomLevel = ref(2)
 
 // The end of a load left since, for another person, an earlier load of the
 // same one, or a page left, says nothing of the person shown.
@@ -432,7 +432,7 @@ const {
   defaultSort: 'entity_name'
 })
 
-const zoomOptions = computed(() => getZoomOptions(t, [0, 1, 2, 3]))
+const zoomOptions = computed(() => getZoomOptions(t, [1, 2, 3, 4]))
 
 const isCurrentUserAllowed = computed(
   () =>

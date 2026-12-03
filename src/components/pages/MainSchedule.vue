@@ -128,6 +128,7 @@ import {
   getFilterTitle,
   getVisibilityMap,
   getZoomOptions,
+  ZOOM_WEEKS,
   parseHiddenIds,
   setVisibility
 } from '@/lib/productionSchedule'
@@ -187,7 +188,7 @@ const selectedEndDate = ref(null)
 const selectedStartDate = ref(null)
 const showMoreFilters = ref(false)
 const startDate = ref(moment())
-const zoomLevel = ref(0)
+const zoomLevel = ref(ZOOM_WEEKS)
 
 const scheduleRef = useTemplateRef('schedule')
 
@@ -303,12 +304,12 @@ const periodUnitOptions = computed(() =>
     { label: 'step_day', value: 'days' },
     { label: 'step_week', value: 'weeks' },
     { label: 'step_month', value: 'months' }
-  ].filter(option => zoomLevel.value > 0 || option.value !== 'days')
+  ].filter(option => zoomLevel.value > ZOOM_WEEKS || option.value !== 'days')
 )
 
 const periodTitleKeys = computed(() => PERIOD_TITLE_KEYS[periodUnit.value])
 
-const zoomOptions = computed(() => getZoomOptions(t, [0, 1, 2, 3]))
+const zoomOptions = computed(() => getZoomOptions(t, [1, 2, 3, 4]))
 
 // Functions
 // --------------------------------------------------------------------------
@@ -403,7 +404,7 @@ const resetFilters = () => {
 
 const applyRouteQuery = () => {
   const zoom = parseInt(route.query.zoom)
-  zoomLevel.value = Math.min(Math.max(isNaN(zoom) ? 1 : zoom, 0), 3)
+  zoomLevel.value = Math.min(Math.max(isNaN(zoom) ? 2 : zoom, 1), 4)
   const knownIds = options => new Set(options.map(option => option.value))
   hiddenProductionIds.value = parseHiddenIds(
     route.query.hiddenProductions,
@@ -463,7 +464,8 @@ const scrollScheduleToToday = () => {
 // Watchers
 // --------------------------------------------------------------------------
 watch(zoomLevel, zoom => {
-  if (zoom === 0 && periodUnit.value === 'days') periodUnit.value = 'weeks'
+  if (zoom === ZOOM_WEEKS && periodUnit.value === 'days')
+    periodUnit.value = 'weeks'
   const query = { ...route.query, zoom: String(zoom) }
   if (JSON.stringify(query) !== JSON.stringify(route.query)) {
     // A query without zoom is completed in place: going back to it would

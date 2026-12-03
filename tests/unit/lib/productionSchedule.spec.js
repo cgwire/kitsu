@@ -362,13 +362,14 @@ describe('lib/productionSchedule', () => {
 describe('getZoomOptions', () => {
   const t = (key, params) => (params ? `${key}:${params.size}` : key)
 
-  it('names the week level and sizes the day levels', () => {
-    expect(getZoomOptions(t, [0, 1, 2, 3, 4])).toEqual([
-      { label: 'schedule.zoom_weeks', value: 0 },
-      { label: 'schedule.zoom_days:S', value: 1 },
-      { label: 'schedule.zoom_days:M', value: 2 },
-      { label: 'schedule.zoom_days:L', value: 3 },
-      { label: 'schedule.zoom_days:XL', value: 4 }
+  it('names the full project and week levels and sizes the day levels', () => {
+    expect(getZoomOptions(t, [0, 1, 2, 3, 4, 5])).toEqual([
+      { label: 'schedule.zoom_full_project', value: 0 },
+      { label: 'schedule.zoom_weeks', value: 1 },
+      { label: 'schedule.zoom_days:S', value: 2 },
+      { label: 'schedule.zoom_days:M', value: 3 },
+      { label: 'schedule.zoom_days:L', value: 4 },
+      { label: 'schedule.zoom_days:XL', value: 5 }
     ])
   })
 })

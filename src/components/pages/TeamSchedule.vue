@@ -332,7 +332,7 @@ import Spinner from '@/components/widgets/Spinner.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 
-const DEFAULT_ZOOM = 1
+const DEFAULT_ZOOM = 2
 const childrenOrder = firstBy('startDate').thenBy('project_name').thenBy('name')
 
 const { t } = useI18n()
@@ -378,7 +378,7 @@ const loading = reactive({
   unassignedTasks: false
 })
 
-const zoomOptions = computed(() => getZoomOptions(t, [1, 2, 3, 4]))
+const zoomOptions = computed(() => getZoomOptions(t, [2, 3, 4, 5]))
 
 // non-reactive: person id -> raw tasks, so re-expanding a row is instant.
 // Entries are dropped whenever the row's assignments or dates change.

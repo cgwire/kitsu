@@ -1688,6 +1688,7 @@
         "canceled": "已取消"
       },
       "zoom_days": "天 ({size})",
+      "zoom_full_project": "整个项目",
       "zoom_level": "缩放等级",
       "zoom_weeks": "周"
     },
