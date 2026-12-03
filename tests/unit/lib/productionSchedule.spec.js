@@ -4,6 +4,7 @@ import moment from 'moment-timezone'
 import { describe, expect, it } from 'vitest'
 
 import {
+  fitParentsToChildren,
   formatHiddenIds,
   getFilterTitle,
   getMaxDate,
@@ -15,6 +16,7 @@ import {
   getVisibilityMap,
   getZoomOptions,
   isTaskTypeFilterShown,
+  movedRangeOf,
   parseHiddenIds,
   refreshRawDates,
   removeHiddenTaskTypes,
@@ -262,6 +264,227 @@ describe('lib/productionSchedule', () => {
           start_date: '2026-09-21',
           due_date: '2026-09-22'
         }
+      })
+    })
+  })
+
+  // The bars above a moved one follow the edge it was dragged towards, and
+  // only outwards. A department drafted wider than its tasks has to stay
+  // that way: lengthening one is a manual edit, so nothing may quietly
+  // collapse it back onto the work inside it.
+  describe('parent fit', () => {
+    // a task type row holding one entity type row, which holds the tasks
+    const buildHierarchy = (tasks, { start, end } = {}) => {
+      const childElement = {
+        id: 'shot-type',
+        startDate: day(start || '2026-08-01'),
+        endDate: day(end || '2026-10-01'),
+        children: new Map([['person-1', tasks]])
+      }
+      const rootElement = {
+        id: 'task-type-1',
+        startDate: day(start || '2026-08-01'),
+        endDate: day(end || '2026-10-01'),
+        children: [childElement]
+      }
+      childElement.parentElement = rootElement
+      tasks.forEach(task => {
+        task.parentElement = childElement
+      })
+      return { rootElement, childElement }
+    }
+
+    // a bar as it looks after a drag: where it sits, and where it sat
+    const buildTask = (start, end, wasStart, wasEnd) => ({
+      startDate: day(start),
+      endDate: day(end),
+      _dragOrigStartDate: day(wasStart || start),
+      _dragOrigEndDate: day(wasEnd || end),
+      segments: []
+    })
+
+    const cutInto = (bar, ranges) => {
+      bar.segments = ranges.map(([start, end]) => ({
+        start_date: start,
+        end_date: end,
+        startDate: day(start),
+        endDate: day(end),
+        owner: bar
+      }))
+      bar.startDate = day(ranges[0][0])
+      bar.endDate = day(ranges[ranges.length - 1][1])
+      return bar
+    }
+
+    const fit = item => fitParentsToChildren(item, movedRangeOf(item))
+
+    it('leaves a drafted start alone while a move stays inside it', () => {
+      // 08-19 is earlier than it was, and still inside the drafted 08-01
+      const task = buildTask('2026-08-19', '2026-09-14', '2026-08-25')
+      const { rootElement, childElement } = buildHierarchy([task])
+
+      const changed = fit(task)
+
+      expect(format(childElement.startDate)).toBe('2026-08-01')
+      expect(format(rootElement.startDate)).toBe('2026-08-01')
+      expect(changed.items).toEqual([])
+    })
+
+    it('pulls the drafted start out once a move crosses it', () => {
+      const task = buildTask('2026-07-26', '2026-08-21', '2026-08-25')
+      const { rootElement, childElement } = buildHierarchy([task])
+
+      const changed = fit(task)
+
+      expect(format(childElement.startDate)).toBe('2026-07-26')
+      expect(format(rootElement.startDate)).toBe('2026-07-26')
+      // the far edge of the draft is left where it was
+      expect(format(rootElement.endDate)).toBe('2026-10-01')
+      expect(changed.items).toHaveLength(2)
+    })
+
+    it('leaves a drafted end alone while a move stays inside it', () => {
+      const task = buildTask('2026-08-31', '2026-09-26', null, '2026-09-20')
+      const { rootElement, childElement } = buildHierarchy([task])
+
+      const changed = fit(task)
+
+      expect(format(childElement.endDate)).toBe('2026-10-01')
+      expect(format(rootElement.endDate)).toBe('2026-10-01')
+      expect(changed.items).toEqual([])
+    })
+
+    it('pushes the drafted end out once a move crosses it', () => {
+      const task = buildTask('2026-09-09', '2026-10-05', null, '2026-09-20')
+      const { rootElement, childElement } = buildHierarchy([task])
+
+      fit(task)
+
+      expect(format(childElement.endDate)).toBe('2026-10-05')
+      expect(format(rootElement.endDate)).toBe('2026-10-05')
+      expect(format(rootElement.startDate)).toBe('2026-08-01')
+    })
+
+    it('fits a crossed start to the earliest sibling, not just the moved bar', () => {
+      const early = buildTask('2026-07-20', '2026-07-24')
+      const moved = buildTask('2026-07-28', '2026-08-23', '2026-08-25')
+      const { rootElement } = buildHierarchy([early, moved])
+
+      fit(moved)
+
+      expect(format(rootElement.startDate)).toBe('2026-07-20')
+    })
+
+    describe('a cut parent', () => {
+      // three blocks of work; the first has no task under it
+      const buildCutDepartment = task => {
+        const hierarchy = buildHierarchy([task])
+        const { rootElement, childElement } = hierarchy
+        childElement.startDate = day('2026-08-20')
+        childElement.endDate = day('2026-09-15')
+        cutInto(rootElement, [
+          ['2026-07-06', '2026-07-10'],
+          ['2026-08-20', '2026-09-15'],
+          ['2026-10-05', '2026-10-15']
+        ])
+        return hierarchy
+      }
+
+      it('leaves the piece a task works in alone while the move stays inside it', () => {
+        const task = buildTask('2026-08-22', '2026-09-02', '2026-08-25')
+        const { rootElement } = buildCutDepartment(task)
+        const [leading, working, trailing] = rootElement.segments
+
+        const changed = fit(task)
+
+        expect(format(working.startDate)).toBe('2026-08-20')
+        expect(changed.segments).toEqual([])
+        // the block with no task under it is never touched
+        expect(format(leading.startDate)).toBe('2026-07-06')
+        expect(format(trailing.startDate)).toBe('2026-10-05')
+      })
+
+      it('pulls a piece start out once the move crosses it', () => {
+        const task = buildTask('2026-08-10', '2026-08-21', '2026-08-25')
+        const { rootElement } = buildCutDepartment(task)
+        const [leading, working, trailing] = rootElement.segments
+
+        const changed = fit(task)
+
+        expect(format(working.startDate)).toBe('2026-08-10')
+        expect(changed.segments).toEqual([working])
+        expect(format(leading.startDate)).toBe('2026-07-06')
+        expect(format(trailing.startDate)).toBe('2026-10-05')
+      })
+
+      it('holds a piece clear of its neighbour when the task runs into it', () => {
+        const task = buildTask('2026-09-25', '2026-10-10', null, '2026-09-05')
+        const { rootElement } = buildCutDepartment(task)
+        const [, working, trailing] = rootElement.segments
+
+        fit(task)
+
+        // one day short of the next block rather than merged into it
+        expect(format(working.endDate)).toBe('2026-10-04')
+        expect(format(trailing.startDate)).toBe('2026-10-05')
+      })
+    })
+
+    describe('a cut task under a cut parent', () => {
+      // the state that misbehaved in the app: a task whose two pieces sit in
+      // two different blocks of the department above it
+      const buildCutTaskInCutDepartment = () => {
+        const task = cutInto(buildTask('2026-08-10', '2026-09-10'), [
+          ['2026-08-10', '2026-08-16'],
+          ['2026-09-02', '2026-09-10']
+        ])
+        const hierarchy = buildHierarchy([task])
+        const { rootElement, childElement } = hierarchy
+        childElement.startDate = day('2026-08-10')
+        childElement.endDate = day('2026-10-12')
+        cutInto(rootElement, [
+          ['2026-07-21', '2026-07-31'],
+          ['2026-08-10', '2026-08-26'],
+          ['2026-08-31', '2026-09-10'],
+          ['2026-09-21', '2026-10-18']
+        ])
+        return { ...hierarchy, task }
+      }
+
+      // dragging a piece about inside its own block leaves the task's whole
+      // span alone, which is what used to read as "no move at all"
+      const movePiece = (piece, start, end) => {
+        piece._dragOrigStartDate = piece.startDate.clone()
+        piece._dragOrigEndDate = piece.endDate.clone()
+        piece.startDate = day(start)
+        piece.endDate = day(end)
+        return fitParentsToChildren(piece.owner, movedRangeOf(piece))
+      }
+
+      it('leaves the block a piece belongs to alone while the move stays inside it', () => {
+        const { rootElement, task } = buildCutTaskInCutDepartment()
+        const [early, working, third, last] = rootElement.segments
+
+        const changed = movePiece(task.segments[0], '2026-08-13', '2026-08-19')
+
+        expect(format(working.endDate)).toBe('2026-08-26')
+        expect(changed.segments).toEqual([])
+        expect(format(early.endDate)).toBe('2026-07-31')
+        expect(format(third.startDate)).toBe('2026-08-31')
+        expect(format(last.endDate)).toBe('2026-10-18')
+      })
+
+      it('pushes that block out once the move crosses it', () => {
+        const { rootElement, task } = buildCutTaskInCutDepartment()
+        const [early, working, third, last] = rootElement.segments
+
+        const changed = movePiece(task.segments[0], '2026-08-23', '2026-08-29')
+
+        expect(format(working.endDate)).toBe('2026-08-29')
+        expect(changed.segments).toEqual([working])
+        expect(format(early.endDate)).toBe('2026-07-31')
+        expect(format(third.startDate)).toBe('2026-08-31')
+        expect(format(last.endDate)).toBe('2026-10-18')
       })
     })
   })

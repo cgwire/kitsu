@@ -2159,6 +2159,9 @@ export default {
       'Moving this bar also changes the dates of {count} sub-item. Continue? | Moving this bar also changes the dates of {count} sub-items. Continue?',
     clear_daily_quota: 'Clear the typed value',
     create_version: 'Create schedule version',
+    cut_tool: 'Cut',
+    cut_tool_description:
+      'Click a bar to cut it in two, click a gap to close it again',
     daily_quota: 'Tasks per assignee per day',
     daily_quota_estimated:
       'Every task has an estimation: the dates follow them, {quota} per assignee per day. A typed value applies to every task, estimations included.',

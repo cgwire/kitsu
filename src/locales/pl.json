@@ -2067,6 +2067,8 @@
       "confirm_move_children": "Przesunięcie tego paska zmieni także daty {count} podelementu. Kontynuować? | Przesunięcie tego paska zmieni także daty podelementów ({count}). Kontynuować?",
       "clear_daily_quota": "Wyczyść wpisaną wartość",
       "create_version": "Utwórz wersję harmonogramu",
+      "cut_tool": "Przetnij",
+      "cut_tool_description": "Kliknij pasek, aby przeciąć go na dwie części, kliknij przerwę, aby ją ponownie zamknąć",
       "daily_quota": "Zadania na osobę dziennie",
       "daily_quota_estimated": "Każde zadanie ma estymację: daty z niej wynikają, {quota} na osobę dziennie. Wpisana wartość dotyczy wszystkich zadań, także oszacowanych.",
       "daily_quota_help": "Puste: zadanie bez estymacji otrzymuje czas pozostawiony przez zadania oszacowane, {quota} na osobę dziennie. Wpisana wartość dotyczy wszystkich zadań, także oszacowanych: niższa pozostawia zadania poza okresem, wyższa kończy wcześniej. | Puste: zadania bez estymacji ({count}) dzielą czas pozostawiony przez zadania oszacowane, {quota} na osobę dziennie. Wpisana wartość dotyczy wszystkich zadań, także oszacowanych: niższa pozostawia zadania poza okresem, wyższa kończy wcześniej.",
