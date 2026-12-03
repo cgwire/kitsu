@@ -227,8 +227,8 @@
             <schedule
               ref="schedule-widget"
               :days-off="daysOff"
-              :start-date="scheduleRange.start.clone()"
-              :end-date="scheduleRange.end.clone()"
+              :start-date="scheduleStartDate"
+              :end-date="scheduleEndDate"
               :hierarchy="scheduleItems"
               :zoom-level="zoomLevel"
               :is-loading="isTasksLoading"
@@ -542,6 +542,11 @@ const scheduleRange = computed(previous => {
     end: isEndKept ? previous.end : range.end
   }
 })
+
+// Copies for the widget, made once per range: a copy made in the template
+// changed on each render of the page, and the widget laid its days out again.
+const scheduleStartDate = computed(() => scheduleRange.value.start.clone())
+const scheduleEndDate = computed(() => scheduleRange.value.end.clone())
 
 // read raw: a drag changes the dates of the rows, and the range would
 // slide the timeline under the mouse
