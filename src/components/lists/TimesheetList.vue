@@ -269,8 +269,8 @@
       :delete-button-text="$t('main.remove')"
       :text="
         $t('days_off.confirm_unset_day_offs', {
-          start: personDayOff?.date,
-          end: personDayOff?.end_date
+          start: formatDayOffDate(personDayOff?.date),
+          end: formatDayOffDate(personDayOff?.end_date)
         })
       "
       :is-error="isDayOffError"
@@ -298,7 +298,7 @@ import { useStore } from 'vuex'
 import { localeCode } from '@/lib/lang'
 import { PAGE_SIZE } from '@/lib/pagination'
 import { getTaskEntityPath } from '@/lib/path'
-import { formatDayOffLabel, getUserDay } from '@/lib/time'
+import { formatDayOffLabel, formatDisplayDate, getUserDay } from '@/lib/time'
 
 import ProductionNameCell from '@/components/cells/ProductionNameCell.vue'
 import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
@@ -471,7 +471,11 @@ const weekTimeSpentTotal = computed(() =>
 )
 
 const dayOffInfo = computed(() =>
-  formatDayOffLabel(personDayOff.value, t('timesheets.day_off'))
+  formatDayOffLabel(
+    personDayOff.value,
+    t('timesheets.day_off'),
+    store.getters.dateFormat
+  )
 )
 
 const isDayOffError = computed(() => Boolean(props.dayOffError))
@@ -487,6 +491,9 @@ const dayOffTextError = computed(() =>
 const HOURS_MARK = '\u0000'
 
 const splitAtHours = text => text.split(HOURS_MARK)
+
+const formatDayOffDate = date =>
+  formatDisplayDate(date, store.getters.dateFormat)
 
 // Two decimals at most: the rounded hours also pick the singular or plural
 const roundHours = hours => Math.round(hours * 100) / 100

@@ -117,6 +117,7 @@ import { useFullScreenContainer } from '@/composables/fullScreen'
 import {
   getWeekDaysOff,
   localDayToUtcDate,
+  toPickerDateFormat,
   utcDayToLocalDate
 } from '@/lib/time'
 
@@ -170,8 +171,9 @@ const props = defineProps({
     default: false,
     type: Boolean
   },
+  // date-fns tokens; null writes the date in the format of the user
   format: {
-    default: 'yyyy-MM-dd',
+    default: null,
     type: String
   },
   isDark: {
@@ -232,11 +234,15 @@ const props = defineProps({
 
 const emit = defineEmits(['update:model-value', 'change'])
 
+const displayFormat = computed(
+  () => props.format || toPickerDateFormat(store.getters.dateFormat)
+)
+
 // In range mode, formats.input receives [start, end]: a same-day range is collapsed to a single date in the input.
 const inputFormat = computed(() => {
-  if (!props.range) return props.format
+  if (!props.range) return displayFormat.value
   return ([start, end]) => {
-    const fmt = date => formatDate(date, props.format)
+    const fmt = date => formatDate(date, displayFormat.value)
     if (fmt(start) === fmt(end)) return fmt(start)
     return `${fmt(start)} - ${fmt(end)}`
   }
@@ -321,7 +327,9 @@ const inputText = computed(() => {
     return ''
   }
   if (props.range) return inputFormat.value(dates)
-  return formatDate(dates[0], props.format, { locale: dateFnsLocale.value })
+  return formatDate(dates[0], displayFormat.value, {
+    locale: dateFnsLocale.value
+  })
 })
 
 // The picker input keeps its clicks and Enter away from the page, a list row

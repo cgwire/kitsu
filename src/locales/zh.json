@@ -1688,6 +1688,7 @@
         "locked": "已锁定",
         "canceled": "已取消"
       },
+      "week_range": "{start} 至 {end}",
       "zoom_days": "天 ({size})",
       "zoom_full_project": "整个项目",
       "zoom_level": "缩放等级",

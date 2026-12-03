@@ -64,7 +64,6 @@
       class="date-editor"
       model-type="yyyy-MM-dd"
       :disabled="!isEditable"
-      :format="dateInputFormat"
       :model-value="getMetadataFieldValue(descriptor, entity) || null"
       :placeholder="''"
       :with-margin="false"
@@ -208,7 +207,7 @@ const props = defineProps({
 const emit = defineEmits(['metadata-changed'])
 
 const store = useStore()
-const { dateFormat, formatDisplayDate } = useFormat()
+const { formatDisplayDate } = useFormat()
 
 // State
 
@@ -337,12 +336,6 @@ const displayValue = computed(() => {
 // The input accepts any absolute URL, javascript: included.
 const linkUrl = computed(() =>
   props.descriptor.data_type === 'url' ? safeUrl(displayValue.value) : null
-)
-
-// VueDatePicker's input format uses date-fns tokens; the stored date format
-// option (dateFormat) uses moment tokens. Only YYYY/MM/DD tokens are in play.
-const dateInputFormat = computed(() =>
-  dateFormat.value.replace(/YYYY/g, 'yyyy').replace(/DD/g, 'dd')
 )
 
 // Functions

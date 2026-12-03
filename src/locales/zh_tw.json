@@ -1688,6 +1688,7 @@
         "locked": "鎖定",
         "canceled": "已取消"
       },
+      "week_range": "{start} 至 {end}",
       "zoom_days": "天 ({size})",
       "zoom_full_project": "整個專案",
       "zoom_level": "縮放等級",

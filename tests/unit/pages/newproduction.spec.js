@@ -1,4 +1,5 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
+import moment from 'moment-timezone'
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }))
 
@@ -12,13 +13,20 @@ import EditTaskStatusModal from '@/components/modals/EditTaskStatusModal.vue'
 import EditTaskTypeModal from '@/components/modals/EditTaskTypeModal.vue'
 import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import NewProduction from '@/components/pages/production/NewProduction.vue'
+import DateField from '@/components/widgets/DateField.vue'
 
 import { BrokenFileReader, GoneFileReader } from '../fixtures/file-reader'
 
-const mountPage = async ({ config = {}, actions = {}, stubs = {} } = {}) => {
+const mountPage = async ({
+  config = {},
+  actions = {},
+  dateFormat,
+  stubs = {}
+} = {}) => {
   const store = {
     getters: {
       assetsCsvFormData: {},
+      dateFormat,
       assetTaskTypes: [],
       assetTypes: [],
       productionStatus: [{ id: 'status-open' }],
@@ -79,6 +87,17 @@ describe('New production page, creation', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     push.mockClear()
+  })
+
+  test('shows example dates in the date format of the user', async () => {
+    const wrapper = await mountPage({ dateFormat: 'DD/MM/YYYY' })
+
+    expect(
+      wrapper.findAllComponents(DateField).map(field => field.props('placeholder'))
+    ).toEqual([
+      moment().format('DD/MM/YYYY'),
+      moment().add(3, 'month').format('DD/MM/YYYY')
+    ])
   })
 
   test('opens the production once created', async () => {

@@ -41,7 +41,8 @@ const mountCalendar = async (
     task: taskOverrides = {},
     previewFileStatusMap,
     props = {},
-    firstDayOfWeek = 1
+    firstDayOfWeek = 1,
+    dateFormat = 'YYYY-MM-DD'
   } = {}
 ) => {
   const today = toDateKey(new Date())
@@ -64,6 +65,7 @@ const mountCalendar = async (
       }
     },
     getters: {
+      dateFormat: () => dateFormat,
       firstDayOfWeek: state => state.firstDayOfWeek,
       previewFileStatusMap: () => previewFileStatusMap,
       productionMap: () => new Map(),
@@ -173,6 +175,25 @@ describe('UserCalendar', () => {
     await flushPromises()
     expect(wrapper.find('.event-thumbnail img').attributes('src')).toBe(
       `${previewPath}?ready`
+    )
+    wrapper.unmount()
+  })
+
+  it('writes the period of a day off in the date format of the user', async () => {
+    const day = new Date()
+    const date = toDateKey(day)
+    const wrapper = await mountCalendar(todoStatus, {
+      dateFormat: 'DD/MM/YYYY',
+      props: { daysOff: [{ id: 'day-off-1', date, end_date: date }] }
+    })
+    const shownDate = [
+      String(day.getDate()).padStart(2, '0'),
+      String(day.getMonth() + 1).padStart(2, '0'),
+      day.getFullYear()
+    ].join('/')
+
+    expect(wrapper.find('.calendar-day-off').attributes('title')).toBe(
+      `timesheets.day_off (${shownDate})`
     )
     wrapper.unmount()
   })

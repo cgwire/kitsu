@@ -105,8 +105,8 @@ describe('time', () => {
   })
 
   test('formatShortDate', () => {
-    expect(formatShortDate('2019-09-01')).toEqual('09/01')
-    expect(formatShortDate('2019-09-01', 'YYYY-MM-DD')).toEqual('09/01')
+    expect(formatShortDate('2019-09-01')).toEqual('09-01')
+    expect(formatShortDate('2019-09-01', 'YYYY-MM-DD')).toEqual('09-01')
     expect(formatShortDate('2019-09-01', 'MM/DD/YYYY')).toEqual('09/01')
     expect(formatShortDate('2019-09-01', 'DD/MM/YYYY')).toEqual('01/09')
     expect(formatShortDate(null)).toEqual('')
@@ -653,6 +653,19 @@ describe('formatDayOffLabel', () => {
     expect(formatDayOffLabel({ date: '2026-10-09' }, 'Day off')).toBe(
       'Day off (2026-10-09)'
     )
+  })
+
+  it('writes the period in the date format of the user', () => {
+    expect(
+      formatDayOffLabel(
+        { description: 'Holidays', date: '2026-10-09', end_date: '2026-10-13' },
+        'Day off',
+        'DD/MM/YYYY'
+      )
+    ).toBe('Holidays (09/10/2026 - 13/10/2026)')
+    expect(
+      formatDayOffLabel({ date: '2026-10-09' }, 'Day off', 'MM/DD/YYYY')
+    ).toBe('Day off (10/09/2026)')
   })
 })
 

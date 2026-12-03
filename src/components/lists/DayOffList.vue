@@ -103,13 +103,16 @@
 <script setup>
 import moment from 'moment-timezone'
 import { computed, reactive, ref } from 'vue'
+import { useStore } from 'vuex'
 
-import { getBusinessDays, getUserDay } from '@/lib/time'
+import { formatDisplayDate, getBusinessDays, getUserDay } from '@/lib/time'
 
 import DayOffModal from '@/components/modals/DayOffModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
+
+const store = useStore()
 
 // Props / Emits
 // --------------------------------------------------------------------------
@@ -196,7 +199,8 @@ const groups = computed(() => {
 // --------------------------------------------------------------------------
 // The rows hold their days at UTC midnight, as the utc date fields of the
 // form do: the user time zone would name the day before west of UTC.
-const formatUtcDay = date => (date ? moment.utc(date).format('YYYY-MM-DD') : '')
+const formatUtcDay = date =>
+  date ? formatDisplayDate(moment.utc(date), store.getters.dateFormat) : ''
 
 const formatCardDay = date => {
   const day = moment.utc(date)

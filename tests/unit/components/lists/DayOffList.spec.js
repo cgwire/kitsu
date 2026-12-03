@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import moment from 'moment-timezone'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createStore } from 'vuex'
 
 vi.mock('vue-i18n', async importOriginal => ({
   ...(await importOriginal()),
@@ -12,17 +13,26 @@ import DayOffModal from '@/components/modals/DayOffModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import DateField from '@/components/widgets/DateField.vue'
 
+const createListStore = (dateFormat = 'YYYY-MM-DD') =>
+  createStore({ getters: { dateFormat: () => dateFormat } })
+
 const mountList = props =>
   mount(DayOffList, {
     props,
-    global: { stubs: { DayOffModal: true, DeleteModal: true } }
+    global: {
+      plugins: [createListStore()],
+      stubs: { DayOffModal: true, DeleteModal: true }
+    }
   })
 
 // The real form, its fields stubbed
 const mountListWithForm = props =>
   mount(DayOffList, {
     props,
-    global: { stubs: { DateField: true, DeleteModal: true, TextField: true } }
+    global: {
+      plugins: [createListStore()],
+      stubs: { DateField: true, DeleteModal: true, TextField: true }
+    }
   })
 
 const clickAdd = wrapper => wrapper.find('.header button').trigger('click')
@@ -170,6 +180,7 @@ describe('DayOffList', () => {
               $t: (key, params = {}) =>
                 [key, ...Object.values(params)].join(' ')
             },
+            plugins: [createListStore()],
             stubs: { DayOffModal: true, DeleteModal: true }
           }
         })
@@ -183,6 +194,29 @@ describe('DayOffList', () => {
         )
       }
     )
+
+    it('names the days in the date format of the user', async () => {
+      const wrapper = mount(DayOffList, {
+        props: {
+          daysOff: [
+            { id: 'day-off-1', date: '2026-10-12', end_date: '2026-10-13' }
+          ]
+        },
+        global: {
+          mocks: {
+            $t: (key, params = {}) => [key, ...Object.values(params)].join(' ')
+          },
+          plugins: [createListStore('DD/MM/YYYY')],
+          stubs: { DayOffModal: true, DeleteModal: true }
+        }
+      })
+
+      await wrapper.findAll('.actions button')[1].trigger('click')
+
+      expect(wrapper.findComponent(DeleteModal).props('text')).toBe(
+        'days_off.confirm_unset_day_offs 12/10/2026 13/10/2026'
+      )
+    })
   })
 
   // The form has utc date fields: they hold a day at UTC midnight. Kitsu
@@ -300,6 +334,7 @@ describe('DayOffList', () => {
           },
           global: {
             mocks: { $t: (key, params) => `${key}:${params?.count}` },
+            plugins: [createListStore()],
             stubs: { DayOffModal: true, DeleteModal: true }
           }
         })

@@ -1688,6 +1688,7 @@
         "locked": "vergrendeld",
         "canceled": "geannuleerd"
       },
+      "week_range": "{start} tot {end}",
       "zoom_days": "Dagen ({size})",
       "zoom_full_project": "Hele project",
       "zoom_level": "Zoomniveau",

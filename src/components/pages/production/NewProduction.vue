@@ -523,7 +523,7 @@ import { useStore } from 'vuex'
 import csv from '@/lib/csv'
 import { logRequestFailure } from '@/lib/errors'
 import { removeModelFromList } from '@/lib/models'
-import { formatSimpleDate } from '@/lib/time'
+import { formatDisplayDate } from '@/lib/time'
 import { sortByName } from '@/lib/sorting'
 import {
   PRODUCTION_STYLE_OPTIONS,
@@ -816,9 +816,11 @@ const nbShotsToImport = computed(() => {
   return 0
 })
 
-const startDatePlaceholder = computed(() => formatSimpleDate(moment()))
+const startDatePlaceholder = computed(() =>
+  formatDisplayDate(moment(), store.getters.dateFormat)
+)
 const endDatePlaceholder = computed(() =>
-  formatSimpleDate(moment().add(3, 'month'))
+  formatDisplayDate(moment().add(3, 'month'), store.getters.dateFormat)
 )
 
 const deleteFromList = (object, listName) => {

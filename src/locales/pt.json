@@ -1688,6 +1688,7 @@
         "locked": "bloqueada",
         "canceled": "cancelado"
       },
+      "week_range": "De {start} a {end}",
       "zoom_days": "Dias ({size})",
       "zoom_full_project": "Projeto inteiro",
       "zoom_level": "Nível de zoom",

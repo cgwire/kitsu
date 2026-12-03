@@ -1688,6 +1688,7 @@
         "locked": "ロック済み",
         "canceled": "キャンセル"
       },
+      "week_range": "{start}～{end}",
       "zoom_days": "日 ({size})",
       "zoom_full_project": "プロジェクト全体",
       "zoom_level": "ズームレベル",

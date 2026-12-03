@@ -128,9 +128,24 @@ export const formatDisplayDate = (date, dateFormat = 'YYYY-MM-DD') => {
   return moment(date).format(format)
 }
 
+// The date format of the user in the date-fns tokens of the date picker
+export const toPickerDateFormat = dateFormat => {
+  const format = DATE_DISPLAY_FORMATS.includes(dateFormat)
+    ? dateFormat
+    : 'YYYY-MM-DD'
+  return format.replace('YYYY', 'yyyy').replace('DD', 'dd')
+}
+
+const SHORT_DATE_FORMATS = {
+  'DD/MM/YYYY': 'DD/MM',
+  'MM/DD/YYYY': 'MM/DD'
+}
+
+// The day and the month in the order and with the separator of the user
+// format
 export const formatShortDate = (date, dateFormat = 'YYYY-MM-DD') => {
   if (!date) return ''
-  return moment(date).format(dateFormat === 'DD/MM/YYYY' ? 'DD/MM' : 'MM/DD')
+  return moment(date).format(SHORT_DATE_FORMATS[dateFormat] ?? 'MM-DD')
 }
 
 export const formatVerboseDate = (date, dateFormat = 'YYYY-MM-DD') => {
@@ -381,9 +396,14 @@ export const removeBusinessDays = (
 
 export const formatDayOffLabel = (
   { description, date, end_date },
-  defaultText
+  defaultText,
+  dateFormat = 'YYYY-MM-DD'
 ) => {
-  const period = end_date && date !== end_date ? `${date} - ${end_date}` : date
+  const start = formatDisplayDate(date, dateFormat)
+  const period =
+    end_date && date !== end_date
+      ? `${start} - ${formatDisplayDate(end_date, dateFormat)}`
+      : start
   return `${description || defaultText} (${period})`
 }
 

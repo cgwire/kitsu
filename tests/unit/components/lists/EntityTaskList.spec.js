@@ -129,6 +129,18 @@ describe('EntityTaskList, planning edit', () => {
     expect(row(wrapper, 1).findComponent(DateField).exists()).toBe(false)
   })
 
+  it('writes the dates of the tasks and of their total in the format of the user', () => {
+    const wrapper = mountSelected({
+      getters: { dateFormat: () => 'DD/MM/YYYY' }
+    })
+    const total = wrapper.find('tr.total-row')
+
+    expect(row(wrapper).find('td.startdate .value').text()).toBe('12/01/2026')
+    expect(row(wrapper, 1).find('td.duedate .value').text()).toBe('14/01/2026')
+    expect(total.find('td.startdate').text()).toBe('12/01/2026')
+    expect(total.find('td.duedate').text()).toBe('14/01/2026')
+  })
+
   it('keeps the values under the fields, for the cards of a phone', () => {
     const wrapper = mountSelected()
 

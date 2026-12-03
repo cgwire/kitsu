@@ -1688,6 +1688,7 @@
         "locked": "заблокировано",
         "canceled": "отменено"
       },
+      "week_range": "С {start} по {end}",
       "zoom_days": "Дни ({size})",
       "zoom_full_project": "Весь проект",
       "zoom_level": "Уровень масштабирования",
