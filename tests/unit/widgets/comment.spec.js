@@ -586,6 +586,39 @@ describe('Comment', () => {
         expect.objectContaining({ text: '`S:\\8_anim\\_lib`' })
       )
     })
+
+    test.each(['ctrl', 'meta'])('sends the reply on %s+Enter', async key => {
+      const replyToComment = vi.fn()
+      const wrapper = mountComment({
+        isReplyable: true,
+        storeOptions: { actions: { replyToComment } },
+        stubs: { AtTextarea: false }
+      })
+      await wrapper.find('span.reply-button').trigger('click')
+      const textarea = wrapper.find('textarea.reply')
+      await textarea.setValue('Thanks')
+      await textarea.trigger(`keyup.${key}.enter`)
+      expect(replyToComment).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ text: 'Thanks' })
+      )
+    })
+
+    // Both shortcuts answer a key press made with Ctrl and Cmd held
+    it('sends the reply once on Ctrl+Cmd+Enter', async () => {
+      const replyToComment = vi.fn()
+      const wrapper = mountComment({
+        isReplyable: true,
+        storeOptions: { actions: { replyToComment } },
+        stubs: { AtTextarea: false }
+      })
+      await wrapper.find('span.reply-button').trigger('click')
+      const textarea = wrapper.find('textarea.reply')
+      await textarea.setValue('Thanks')
+      await textarea.trigger('keyup.enter', { ctrlKey: true, metaKey: true })
+
+      expect(replyToComment).toHaveBeenCalledTimes(1)
+    })
   })
 
   describe('reply suggestions', () => {
