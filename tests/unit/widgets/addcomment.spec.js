@@ -151,11 +151,13 @@ describe('AddComment', () => {
 
   beforeEach(() => mountComment())
 
-  // A form listens on the document until it is unmounted.
+  // A form listens on the document until it is unmounted, and keeps its text
+  // as the draft of its task, which the next form would open with.
   afterEach(() => {
     if (wrapper.exists()) {
       wrapper.unmount()
     }
+    localStorage.clear()
   })
 
   it('renders the status tab as active by default', () => {
