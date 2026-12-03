@@ -499,7 +499,6 @@ import { getOwnValue } from '@/lib/models'
 import { getTaskHref } from '@/lib/path'
 import { range } from '@/lib/time'
 
-/* eslint-disable no-unused-vars */
 import DescriptionCell from '@/components/cells/DescriptionCell.vue'
 import MetadataHeader from '@/components/cells/MetadataHeader.vue'
 import MetadataInput from '@/components/cells/MetadataInput.vue'
@@ -513,7 +512,6 @@ import TableHeaderMenu from '@/components/widgets/TableHeaderMenu.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 import TableMetadataHeaderMenu from '@/components/widgets/TableMetadataHeaderMenu.vue'
 import TableMetadataSelectorMenu from '@/components/widgets/TableMetadataSelectorMenu.vue'
-/* eslint-enable no-unused-vars */
 
 const router = useRouter()
 const store = useStore()

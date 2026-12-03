@@ -719,6 +719,25 @@ describe('Person page', () => {
         .props('endDate')
         .format('YYYY-MM-DD')
 
+    // New dates make the schedule lay out its days and size its timeline
+    // again: a render of the page that keeps the range keeps its dates.
+    it('hands the schedule the same dates while the range stays', async () => {
+      const tasks = twoPlannedTasks()
+      const wrapper = await mountSchedule({ tasks })
+      const schedule = wrapper.findComponent({ name: 'Schedule' })
+      const startDate = schedule.props('startDate')
+      const endDate = schedule.props('endDate')
+
+      tasks[0].start_date = '2026-08-04'
+      tasks[0].due_date = '2026-08-06'
+      await flushPromises()
+
+      expect(taskBar(wrapper, 'SH01').exists()).toBe(true)
+      expect(schedule.props('startDate')).toBe(startDate)
+      expect(schedule.props('endDate')).toBe(endDate)
+      wrapper.unmount()
+    })
+
     it('keeps the start of the schedule when the first bar moves earlier within it', async () => {
       const tasks = twoPlannedTasks()
       const wrapper = await mountSchedule({ tasks })

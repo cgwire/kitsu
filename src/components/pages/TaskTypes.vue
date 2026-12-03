@@ -61,7 +61,6 @@ import csv from '@/lib/csv'
 import func from '@/lib/func'
 import stringHelpers from '@/lib/string'
 
-// eslint-disable-next-line no-unused-vars
 import TaskTypeList from '@/components/lists/TaskTypeList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditTaskTypeModal from '@/components/modals/EditTaskTypeModal.vue'

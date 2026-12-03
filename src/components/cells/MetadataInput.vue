@@ -199,7 +199,6 @@ import DateField from '@/components/widgets/DateField.vue'
 const props = defineProps({
   descriptor: { type: Object, required: true },
   entity: { type: Object, required: true },
-  // eslint-disable-next-line vue/no-unused-properties
   indexes: { type: Object, default: () => ({}) },
   // null: always editable (assets/shots lists). true/false: gate the editor
   // on row selection (task list), showing a read-only value until selected.

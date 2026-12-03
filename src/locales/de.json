@@ -585,6 +585,7 @@
       "search_query_add_error": "Beim Speichern dieses Suchfilters ist ein Fehler aufgetreten.",
       "search_query_edit": "Suchfilter bearbeiten",
       "search_query_edit_error": "Beim Aktualisieren dieses Suchfilters ist ein Fehler aufgetreten.",
+      "search_query_group_deleted_error": "Die Filtergruppe wurde inzwischen gelöscht. Wenn Sie erneut speichern, gehört der Suchfilter zu keiner Gruppe, es sei denn, Sie wählen eine andere.",
       "search_query_move_hint": "Zum Umsortieren ziehen oder Umschalt und eine Pfeiltaste drücken",
       "search_query_moved": "{name} auf Position {position} von {count} verschoben",
       "search_query_too_long": "Diese Suchanfrage ist zu lang. Die Grenze liegt bei {count} Zeichen. | Diese Suchanfrage ist zu lang. Die Grenze liegt bei {count} Zeichen.",

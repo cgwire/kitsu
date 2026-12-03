@@ -128,6 +128,122 @@ export const renderMarkdown = (input, options = {}) => {
   return sanitize(html, options)
 }
 
+const removeFollowingNodes = (node, root) => {
+  let current = node
+  while (current !== root) {
+    while (current.nextSibling) {
+      current.nextSibling.remove()
+    }
+    current = current.parentNode
+  }
+}
+
+// Images and table rows hold little or no text: without a weight, a comment
+// made of them would show all of them.
+const TAG_WEIGHTS = { IMG: 20, TR: 20 }
+// Each new line after the first counts like the "- " and the line break of
+// its Markdown: a comment of short or empty lines stays short. The lists and
+// tables count their items and rows instead.
+const LINE_TAGS = (
+  'ADDRESS ARTICLE ASIDE BLOCKQUOTE BR CAPTION DD DIV DT FIGCAPTION FIGURE ' +
+  'FOOTER H1 H2 H3 H4 H5 H6 HEADER HGROUP HR LI MAIN NAV P PRE SECTION'
+).split(' ')
+const LINE_WEIGHT = 3
+
+const cutAfter = (node, root) => {
+  if (node.nodeType === Node.TEXT_NODE) {
+    node.data = node.data.trimEnd() + '...'
+    removeFollowingNodes(node, root)
+  } else {
+    const dots = document.createTextNode('...')
+    node.after(dots)
+    removeFollowingNodes(dots, root)
+  }
+}
+
+const cutBefore = (element, root) => {
+  // Text right inside a table would leave it when v-html parses the output.
+  const anchor = element.closest('table') || element
+  const dots = document.createTextNode('...')
+  anchor.before(dots)
+  removeFollowingNodes(dots, root)
+}
+
+/**
+ * Cut rendered HTML after maxLength characters of text and add "...". The
+ * tags keep their attributes, so a link cut in its text keeps its address.
+ * The white space between tags does not count, a new line after the first
+ * counts as 3 characters, an image or a table row as 20 on top of its text.
+ * Parsed in a template, where images do not load.
+ * @param {string} html - sanitized HTML
+ * @param {number} maxLength - characters of text to keep
+ * @returns {string} - the HTML, cut if its text is longer
+ */
+export const truncateHtml = (html, maxLength) => {
+  const template = document.createElement('template')
+  template.innerHTML = html
+  const root = template.content
+  const walker = document.createTreeWalker(
+    root,
+    NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT
+  )
+  let remaining = maxLength
+  let lastKept = null
+  let isFirstLine = true
+  const cutAt = element => {
+    if (lastKept) {
+      cutAfter(lastKept, root)
+    } else {
+      cutBefore(element, root)
+    }
+    return template.innerHTML
+  }
+  let node = walker.nextNode()
+  while (node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      // HTML white space only: a non-breaking space shows.
+      if (/[^ \t\n\f\r]/.test(node.data)) {
+        const chars = Array.from(node.data)
+        if (chars.length > remaining) {
+          const kept = chars.slice(0, remaining).join('').trimEnd()
+          if (!kept && lastKept) {
+            cutAfter(lastKept, root)
+          } else {
+            node.data = kept + '...'
+            removeFollowingNodes(node, root)
+          }
+          return template.innerHTML
+        }
+        remaining -= chars.length
+        lastKept = node
+      } else if (node.parentElement?.closest('pre')) {
+        // Blank lines of a code block have no text to count: each is a line.
+        const weight = (node.data.match(/\n/g) || []).length * LINE_WEIGHT
+        if (weight > remaining) {
+          return cutAt(node.parentElement.closest('pre'))
+        }
+        remaining -= weight
+      }
+    } else {
+      let weight = TAG_WEIGHTS[node.nodeName] || 0
+      if (LINE_TAGS.includes(node.nodeName)) {
+        weight = isFirstLine ? 0 : LINE_WEIGHT
+        isFirstLine = false
+      }
+      if (weight > remaining) {
+        return cutAt(node)
+      }
+      remaining -= weight
+      // Dots after a row would sit right inside the table: never after a TR.
+      if (node.nodeName === 'IMG') {
+        lastKept = node
+      }
+    }
+    node = walker.nextNode()
+  }
+  return html
+}
+
 /**
  * Encode HTML entities in JavaScript
  * example attribute value: "/tasks?a=1&b=2" => "/tasks?a=1&amp;b=2"

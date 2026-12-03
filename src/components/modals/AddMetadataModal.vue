@@ -183,7 +183,6 @@ import { logRequestFailure } from '@/lib/errors'
 import { remove } from '@/lib/models'
 
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
-// eslint-disable-next-line no-unused-vars
 import Checklist from '@/components/widgets/Checklist.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxBoolean from '@/components/widgets/ComboboxBoolean.vue'

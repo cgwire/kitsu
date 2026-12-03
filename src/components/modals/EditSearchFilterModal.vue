@@ -63,12 +63,8 @@
           ? $t('main.save_changes')
           : $t('main.search_query_create')
       "
-      :error-text="
-        searchQueryToEdit?.id
-          ? $t('main.search_query_edit_error')
-          : $t('main.search_query_add_error')
-      "
-      :is-disabled="isInvalid"
+      :error-text="errorText"
+      :is-disabled="isInvalid || isDeleted"
       :is-error="isError"
       :is-loading="isLoading"
       @confirm="runConfirmation"
@@ -108,7 +104,9 @@ const store = useStore()
 const props = defineProps({
   active: { type: Boolean, default: false },
   groupOptions: { type: Array, default: () => [] },
+  isDeleted: { type: Boolean, default: false },
   isError: { type: Boolean, default: false },
+  isGroupDeleted: { type: Boolean, default: false },
   isGroupEnabled: { type: Boolean, default: false },
   isLoading: { type: Boolean, default: false },
   // Off for a query the page builds, such as its whole URL query.
@@ -161,6 +159,16 @@ const isNameTaken = computed(() => {
 
 const isInvalid = computed(() => isNameTaken.value || isQueryTooLong.value)
 
+const errorText = computed(() => {
+  if (props.isDeleted) {
+    return t('main.edit_deleted_error', { name: props.searchQueryToEdit.name })
+  }
+  if (props.isGroupDeleted) return t('main.search_query_group_deleted_error')
+  return props.searchQueryToEdit?.id
+    ? t('main.search_query_edit_error')
+    : t('main.search_query_add_error')
+})
+
 const allowedGroups = computed(() =>
   props.groupOptions.filter(
     group =>
@@ -174,7 +182,7 @@ const allowedGroups = computed(() =>
 // The Enter key of a field does not go through the footer, which stops a
 // confirmation during a save.
 const runConfirmation = event => {
-  if (props.isLoading || isInvalid.value) return
+  if (props.isLoading || isInvalid.value || props.isDeleted) return
   if (!form.value.name.length) {
     nameField.value?.focus()
     return
@@ -222,6 +230,14 @@ watch(
     }
   },
   { immediate: true }
+)
+
+// The list no longer offers the group: the search leaves it.
+watch(
+  () => props.isGroupDeleted,
+  isGroupDeleted => {
+    if (isGroupDeleted) form.value.search_filter_group_id = null
+  }
 )
 
 watch(

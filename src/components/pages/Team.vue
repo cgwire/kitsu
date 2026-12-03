@@ -139,7 +139,6 @@ import { useCellSave } from '@/composables/cellSave'
 import { filterPeople, roleOptions } from '@/lib/people'
 import { sortPeople } from '@/lib/sorting'
 
-/* eslint-disable no-unused-vars */
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import ProductionTeamList from '@/components/lists/ProductionTeamList.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
@@ -152,7 +151,6 @@ import PeopleField from '@/components/widgets/PeopleField.vue'
 import PeopleName from '@/components/widgets/PeopleName.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import TransferListItem from '@/components/widgets/TransferListItem.vue'
-/* eslint-enable no-unused-vars */
 
 // Composables
 const { t } = useI18n()

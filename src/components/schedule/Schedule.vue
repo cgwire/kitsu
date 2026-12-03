@@ -1071,17 +1071,35 @@ const daysAvailable = computed(() => {
   const daysOff = new Set(
     getDayOffRange(props.daysOff).map(dayOff => dayOff.date)
   )
+  // A production spans years of days, and a moment format or isoWeek costs
+  // about a microsecond: format each day once, the rest once per week,
+  // month, or weekday.
+  const monthTexts = new Map()
+  const dayTexts = new Map()
+  let weekNumber = day.isoWeek()
 
   while (day.isSameOrBefore(endDate)) {
-    day.off = daysOff.has(day.toISOString().slice(0, 10))
-    day.newWeek = day.isoWeekday() === 1
+    const isoWeekday = day.isoWeekday()
+    const text = day.format('YYYY-MM-DD')
+    const month = text.slice(0, 7)
+    if (!monthTexts.has(month)) {
+      monthTexts.set(month, day.format('MMMM YY'))
+    }
+    if (!dayTexts.has(isoWeekday)) {
+      dayTexts.set(isoWeekday, day.format('ddd')[0])
+    }
+    if (isoWeekday === 1) {
+      weekNumber = day.isoWeek()
+    }
+    day.off = daysOff.has(text)
+    day.newWeek = isoWeekday === 1
     day.newMonth = day.date() === 1
-    day.weekend = [6, 7].includes(day.isoWeekday())
-    day.weekNumber = day.week()
-    day.text = day.format('YYYY-MM-DD')
-    day.monthText = day.format('MMMM YY')
-    day.dayNumber = day.format('DD')
-    day.dayText = day.format('ddd')[0]
+    day.weekend = isoWeekday === 6 || isoWeekday === 7
+    day.weekNumber = weekNumber
+    day.text = text
+    day.monthText = monthTexts.get(month)
+    day.dayNumber = text.slice(8)
+    day.dayText = dayTexts.get(isoWeekday)
     days.push(day)
     day = day.clone().add(1, 'days')
   }
@@ -1116,7 +1134,7 @@ const weeksAvailable = computed(() => {
       .clone()
       .add(6, 'days')
       .format('YYYY-MM-DD')}`
-    week.weekNumber = week.week()
+    week.weekNumber = week.isoWeek()
     week.newMonth =
       weeks.length === 0 || week.month() !== weeks[weeks.length - 1].month()
     week.monthText = week.format('MMMM YY')

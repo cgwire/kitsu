@@ -25,7 +25,6 @@ import { getTaskTypePriorityOfProd } from '@/lib/productions'
 import {
   insertShotInPage,
   insertSortedShot,
-  sortByName,
   sortByPersonName,
   sortShotResult,
   sortShots,
@@ -53,6 +52,7 @@ import {
   updateEntryInIndex
 } from '@/lib/indexing'
 import { applyFilters, getFilters, getKeyWords } from '@/lib/filtering'
+import { addSavedRow, getSavedList } from '@/lib/searchfilters'
 
 import {
   CLEAR_SHOTS,
@@ -1098,8 +1098,12 @@ const mutations = {
     state.shotSelectionGrid = buildSelectionGrid()
     helpers.setListStats(state, shots)
 
-    state.shotSearchQueries = userFilters.shot?.[production.id] || []
-    state.shotSearchFilterGroups = userFilterGroups?.shot?.[production.id] || []
+    state.shotSearchQueries = getSavedList(userFilters, 'shot', production.id)
+    state.shotSearchFilterGroups = getSavedList(
+      userFilterGroups,
+      'shot',
+      production.id
+    )
   },
 
   [END_SHOTS_LOADING](state) {
@@ -1120,15 +1124,11 @@ const mutations = {
   },
 
   [SAVE_SHOT_SEARCH_END](state, { searchQuery }) {
-    state.shotSearchQueries.push(searchQuery)
-    state.shotSearchQueries = sortByName(state.shotSearchQueries)
+    addSavedRow(state.shotSearchQueries, searchQuery)
   },
 
   [SAVE_SHOT_SEARCH_FILTER_GROUP_END](state, { filterGroup }) {
-    if (!state.shotSearchFilterGroups.includes(filterGroup)) {
-      state.shotSearchFilterGroups.push(filterGroup)
-      state.shotSearchFilterGroups = sortByName(state.shotSearchFilterGroups)
-    }
+    addSavedRow(state.shotSearchFilterGroups, filterGroup)
   },
 
   [REMOVE_SHOT_SEARCH_END](state, { searchQuery }) {

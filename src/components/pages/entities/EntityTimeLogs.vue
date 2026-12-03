@@ -62,12 +62,10 @@ import { useStore } from 'vuex'
 
 import { useFormat } from '@/composables/format'
 
-/* eslint-disable no-unused-vars */
 import PeopleNameCell from '@/components/cells/PeopleNameCell.vue'
 import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
 import EmptySection from '@/components/widgets/EmptySection.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
-/* eslint-enable no-unused-vars */
 
 const store = useStore()
 const { formatDisplayDate, formatDuration } = useFormat()

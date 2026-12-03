@@ -7,6 +7,7 @@ let errorReporter = null
 // Hears of the API answers that took over 2 minutes: a write may take up to
 // 10 minutes and still go through, and no failure would tell of it. File
 // uploads and downloads stay out: their time follows the size of the files.
+// The answers a timer should have cut stay out too (see reportSlowAnswer).
 let slowReporter = null
 const SLOW_ANSWER_MS = 120000
 
@@ -25,9 +26,22 @@ function reportError(err, request) {
     .catch(console.error)
 }
 
-function reportSlowAnswer(method, path, startedAt) {
+// An answer that one of its request's timers should have cut is left out: it
+// almost always comes from a computer in sleep mode or a frozen tab, where
+// the timers stopped while the clock went on. A request is cut at its
+// deadline, and a superagent read also once its response timeout passes with
+// no headers (writes set no response timeout). On an awake computer, the
+// browser can run a timer late (busy main thread, hidden tab): a real answer
+// handled between its due time and its run is left out too. Any other answer
+// over 2 minutes is still reported, with any sleep counted in its duration.
+function reportSlowAnswer(method, path, startedAt, timeout, headersAt = null) {
   const duration = Date.now() - startedAt
-  if (duration <= SLOW_ANSWER_MS) return
+  if (duration <= SLOW_ANSWER_MS || duration > timeout.deadline) return
+  const isHeadersPastTimeout =
+    headersAt !== null &&
+    timeout.response !== undefined &&
+    headersAt - startedAt > timeout.response
+  if (isHeadersPastTimeout) return
   Promise.resolve()
     .then(() => slowReporter?.({ method, path, duration }))
     .catch(console.error)
@@ -148,17 +162,24 @@ async function handleNdjsonResponse(response, onReadFailure) {
 const client = {
   request(method, path, data, timeout = REQUEST_TIMEOUT) {
     const startedAt = Date.now()
-    return superagent(method, path)
-      .timeout(timeout)
-      .send(data)
-      .then(res => {
-        const body = handleResponse(res)
-        if (!(data instanceof FormData)) {
-          reportSlowAnswer(method, path, startedAt)
-        }
-        return body
-      })
-      .catch(err => handleError(err, method, path, startedAt))
+    let headersAt = null
+    const request = superagent(method, path).timeout(timeout).send(data)
+    const answer = request.then(res => {
+      const body = handleResponse(res)
+      if (!(data instanceof FormData)) {
+        reportSlowAnswer(method, path, startedAt, timeout, headersAt)
+      }
+      return body
+    })
+    // request.then() sent the request and created its XHR: the listener can
+    // only be added after it. Superagent stops its response timer once the
+    // headers are received (readyState 2).
+    request.xhr?.addEventListener('readystatechange', () => {
+      if (headersAt === null && request.xhr.readyState >= 2) {
+        headersAt = Date.now()
+      }
+    })
+    return answer.catch(err => handleError(err, method, path, startedAt))
   },
 
   pget(path) {
@@ -207,7 +228,9 @@ const client = {
           }
           return handleNdjsonResponse(response, onReadFailure).then(
             entities => {
-              reportSlowAnswer('GET', streamPath, startedAt)
+              reportSlowAnswer('GET', streamPath, startedAt, {
+                deadline: REQUEST_TIMEOUT.deadline
+              })
               return entities
             }
           )

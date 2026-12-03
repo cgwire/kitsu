@@ -296,7 +296,6 @@
 </template>
 
 <script setup>
-/* eslint-disable no-unused-vars */
 import { CopyIcon } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useStore } from 'vuex'
@@ -316,7 +315,6 @@ import { renderMarkdown } from '@/lib/render'
 
 import AssetBlock from '@/components/pages/breakdown/AssetBlock.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
-/* eslint-enable no-unused-vars */
 
 const store = useStore()
 

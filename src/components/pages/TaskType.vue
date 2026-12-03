@@ -483,8 +483,6 @@ import DeleteModal from '@/components/modals/DeleteModal.vue'
 import ImportModal from '@/components/modals/ImportModal.vue'
 import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import EstimationHelper from '@/components/pages/tasktype/EstimationHelper.vue'
-// ESLint reads the lowercase <schedule> tag as a native element.
-// eslint-disable-next-line no-unused-vars
 import Schedule from '@/components/schedule/Schedule.vue'
 import TaskInfo from '@/components/sides/TaskInfo.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
@@ -502,9 +500,11 @@ import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import TaskListNumbers from '@/components/widgets/TaskListNumbers.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 
-const dueIn = (offset, unit, period) => tasks => {
-  const target = moment().add(offset, unit)[period]()
-  return tasks.filter(t => parseDate(t.due_date)[period]() === target)
+// Zou sends a due date as a day at midnight UTC: compare the month of that
+// day, as isDayInWeek does for the week.
+const dueInMonth = offset => tasks => {
+  const month = moment().add(offset, 'months').format('YYYY-MM')
+  return tasks.filter(t => t.due_date?.slice(0, 7) === month)
 }
 
 const dueInWeek = offset => (tasks, firstDay) => {
@@ -517,9 +517,9 @@ const filters = {
   dueweek: dueInWeek(0),
   duepreviousweek: dueInWeek(-1),
   duenextweek: dueInWeek(1),
-  duemonth: dueIn(0, 'months', 'month'),
-  duepreviousmonth: dueIn(-1, 'months', 'month'),
-  duenextmonth: dueIn(1, 'months', 'month'),
+  duemonth: dueInMonth(0),
+  duepreviousmonth: dueInMonth(-1),
+  duenextmonth: dueInMonth(1),
 
   duebeforetoday: tasks => {
     const today = moment()

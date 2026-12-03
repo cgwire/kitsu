@@ -1,8 +1,16 @@
 import client from '@/store/api/client'
+import { isNotFound } from '@/lib/errors'
 import { buildQueryString } from '@/lib/query'
 import { hoursToMinutes } from '@/lib/time'
 
 const toBool = value => value === true || value === 'true'
+
+// Zou sends no event for the saved searches: a list can still show a search
+// or a group deleted from another tab or browser since its load. Zou answers
+// 404 to its removal, which is then done.
+const ignoreNotFound = err => {
+  if (!isNotFound(err)) throw err
+}
 
 export default {
   getOrganisations() {
@@ -310,11 +318,17 @@ export default {
   },
 
   removeFilterGroup(filterGroup) {
-    return client.pdel(`/api/data/user/filter-groups/${filterGroup.id}`)
+    return client
+      .pdel(`/api/data/user/filter-groups/${filterGroup.id}`)
+      .catch(ignoreNotFound)
   },
 
   getUserSearchFilters() {
     return client.pget('/api/data/user/filters')
+  },
+
+  getUserSearchFilterGroups() {
+    return client.pget('/api/data/user/filter-groups')
   },
 
   updateFilter(searchFilter) {
@@ -345,7 +359,9 @@ export default {
   },
 
   removeFilter(searchFilter) {
-    return client.pdel(`/api/data/user/filters/${searchFilter.id}`)
+    return client
+      .pdel(`/api/data/user/filters/${searchFilter.id}`)
+      .catch(ignoreNotFound)
   },
 
   getTimeSpents(personId, date) {

@@ -1510,6 +1510,32 @@ describe('User store', () => {
           ['c', 0]
         ])
       })
+
+      // The list loads again on a 404: a row deleted from another tab.
+      // The rows c then a move, and their saves fail in that order.
+      test.each([
+        ['first', 'c'],
+        ['last', 'a']
+      ])(
+        'fails on a 404 that comes %s rather than on another refusal',
+        async (place, deletedId) => {
+          const forbidden = Object.assign(new Error('Forbidden'), {
+            status: 403
+          })
+          const notFound = Object.assign(new Error('Not Found'), {
+            status: 404
+          })
+          peopleApi.updateFilter.mockImplementation(({ id }) =>
+            Promise.reject(id === deletedId ? notFound : forbidden)
+          )
+          const { commit, rows } = context('userFilters')
+          const [a, b, c] = rows
+
+          await expect(
+            store.actions.saveSearchPositions({ commit }, { rows: [c, b, a] })
+          ).rejects.toBe(notFound)
+        }
+      )
     })
 
     describe('saveUserLocale', () => {

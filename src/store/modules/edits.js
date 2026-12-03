@@ -20,7 +20,6 @@ import { isEpisodeInLoadedScope } from '@/lib/episodes'
 import { PAGE_SIZE } from '@/lib/pagination'
 import { getTaskTypePriorityOfProd } from '@/lib/productions'
 import {
-  sortByName,
   sortByPersonName,
   sortEditResult,
   sortEdits,
@@ -35,6 +34,7 @@ import {
 } from '@/lib/models'
 import { buildEditIndex, indexSearch } from '@/lib/indexing'
 import { applyFilters, getFilters, getKeyWords } from '@/lib/filtering'
+import { addSavedRow, getSavedList } from '@/lib/searchfilters'
 
 import {
   LOAD_EDITS_START,
@@ -744,16 +744,11 @@ const mutations = {
     state.editSelectionGrid = buildSelectionGrid()
     helpers.setListStats(state, edits)
 
-    if (userFilters.edit && userFilters.edit[production.id]) {
-      state.editSearchQueries = userFilters.edit[production.id]
-    } else {
-      state.editSearchQueries = []
-    }
+    state.editSearchQueries = getSavedList(userFilters, 'edit', production.id)
   },
 
   [SAVE_EDIT_SEARCH_END](state, { searchQuery }) {
-    state.editSearchQueries.push(searchQuery)
-    state.editSearchQueries = sortByName(state.editSearchQueries)
+    addSavedRow(state.editSearchQueries, searchQuery)
   },
 
   [REMOVE_EDIT_SEARCH_END](state, { searchQuery }) {

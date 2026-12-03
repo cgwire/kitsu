@@ -28,6 +28,7 @@ import {
   removeRowFromSelectionGrid
 } from '@/lib/selection'
 import { applyFilters, getFilters, getKeyWords } from '@/lib/filtering'
+import { addSavedRow, getSavedList } from '@/lib/searchfilters'
 import { getFilledColumns, removeModelFromList, trackEdit } from '@/lib/models'
 import { computeStats } from '@/lib/stats'
 import {
@@ -648,8 +649,7 @@ const mutations = {
   },
 
   [ADD_EPISODE_SEARCH](state, searchQuery) {
-    state.episodeSearchQueries.push(searchQuery)
-    state.episodeSearchQueries = sortByName(state.episodeSearchQueries)
+    addSavedRow(state.episodeSearchQueries, searchQuery)
   },
 
   [REMOVE_EPISODE_SEARCH](state, searchQuery) {
@@ -802,11 +802,11 @@ const mutations = {
     state.episodeSelectionGrid = buildSelectionGrid()
     helpers.setListStats(state, episodes)
 
-    if (userFilters.episode && userFilters.episode[production.id]) {
-      state.episodeSearchQueries = userFilters.episode[production.id]
-    } else {
-      state.episodeSearchQueries = []
-    }
+    state.episodeSearchQueries = getSavedList(
+      userFilters,
+      'episode',
+      production.id
+    )
   },
 
   [ADD_EPISODE](state, episode) {

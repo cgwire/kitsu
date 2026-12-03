@@ -330,7 +330,6 @@ export class EraserBrush extends PencilBrush {
     try {
       return super.onMouseUp(ev)
     } catch (err) {
-      // eslint-disable-next-line no-console
       console.error('[EraserBrush] onMouseUp threw:', err)
       return false
     }

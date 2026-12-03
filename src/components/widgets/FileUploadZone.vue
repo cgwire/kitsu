@@ -17,7 +17,6 @@ import { ref } from 'vue'
 
 import files from '@/lib/files'
 
-// eslint-disable-next-line no-unused-vars
 import FileUpload from '@/components/widgets/FileUpload.vue'
 
 defineProps({

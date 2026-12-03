@@ -3,9 +3,11 @@ import peopleStore from '@/store/modules/people'
 import taskStatusStore from '@/store/modules/taskstatus'
 import auth from '@/lib/auth'
 import { isLatestTaskComment, isPostedSince } from '@/lib/comments'
-import { sortTasks, sortByName } from '@/lib/sorting'
+import { sortTasks } from '@/lib/sorting'
 import { indexSearch, buildTaskIndex } from '@/lib/indexing'
 import { getKeyWords } from '@/lib/filtering'
+import { addSavedRow, getSavedList } from '@/lib/searchfilters'
+import { isNotFound } from '@/lib/errors'
 import { populateTask } from '@/lib/models'
 import stringHelpers from '@/lib/string'
 import { getFirstDayOfWeek } from '@/lib/week'
@@ -43,7 +45,6 @@ import {
   REGISTER_USER_TASKS,
   SET_TODOS_SEARCH,
   LOAD_USER_FILTERS_END,
-  LOAD_USER_FILTERS_ERROR,
   UPDATE_USER_FILTER,
   LOAD_USER_FILTER_GROUPS_END,
   LOAD_USER_FILTER_GROUPS_ERROR,
@@ -150,18 +151,11 @@ const preferNextTwoFactor = (user, method) => {
     TWO_FACTOR_FALLBACKS[method].find(next => user[`${next}_enabled`]) ?? null
 }
 
-// The lists take their saved searches and groups from userFilters and
-// userFilterGroups when they load, and keep an array of their own while their
-// production has none there: what they save or remove must land here too, or
-// their next load undoes it.
+// The page lists hold the arrays of userFilters and userFilterGroups from
+// their load, and the other lists read them: what a list saves or removes
+// lands here too, or its next load undoes it.
 const addToFilters = (filters, listType, key, entry) => {
-  if (!filters[listType]) filters[listType] = {}
-  if (!filters[listType][key]) filters[listType][key] = []
-  const entries = filters[listType][key]
-  if (!entries.includes(entry)) {
-    entries.push(entry)
-    sortByName(entries)
-  }
+  addSavedRow(getSavedList(filters, listType, key), entry)
 }
 
 const removeFromFilters = (filters, listType, entry) => {
@@ -171,9 +165,11 @@ const removeFromFilters = (filters, listType, entry) => {
   })
 }
 
-// A list keeps the rows of its last load until the next one, which a page with
-// its data in cache does not make: a new context updates these rows rather than
-// replacing them, or the list would miss the later edits.
+// A list keeps the rows and the arrays of its last load until the next one,
+// which a page with its data in cache does not make: a new load updates them
+// rather than replacing them, or the list would miss the later edits, and the
+// rows added or deleted from another tab. The object that holds them stays
+// too: a list load reads it before its requests, and adds its array there.
 const reuseRows = (previousLists, lists) => {
   const listsOf = filters =>
     Object.values(filters).flatMap(projectLists => Object.values(projectLists))
@@ -187,7 +183,15 @@ const reuseRows = (previousLists, lists) => {
       if (rows.has(row.id)) list[index] = Object.assign(rows.get(row.id), row)
     })
   })
-  return lists
+  // Zou leaves out a list that has no row left.
+  Object.entries(previousLists).forEach(([listType, projectLists]) => {
+    if (!lists[listType]) lists[listType] = {}
+    Object.entries(projectLists).forEach(([key, list]) => {
+      list.splice(0, list.length, ...(lists[listType][key] || []))
+      lists[listType][key] = list
+    })
+  })
+  return Object.assign(previousLists, lists)
 }
 
 const initialState = {
@@ -233,9 +237,14 @@ const initialState = {
   plugins: []
 }
 
-const state = {
-  ...initialState
-}
+// A new load fills the lists in place: each session gets lists of its own.
+const freshState = () => ({
+  ...initialState,
+  userFilters: {},
+  userFilterGroups: {}
+})
+
+const state = freshState()
 
 // The role of the user on a production: the role of their team link when one
 // is set, their global role otherwise. Admin is a global-only role, as in Zou:
@@ -735,19 +744,24 @@ const actions = {
     if (refused.length) {
       // the others are saved: the list shows what Zou holds
       place(refused, 'former')
-      throw results.find(({ status }) => status === 'rejected').reason
+      const reasons = results
+        .filter(({ status }) => status === 'rejected')
+        .map(({ reason }) => reason)
+      // A 404 makes the list load again, to drop a row deleted elsewhere.
+      throw reasons.find(isNotFound) || reasons[0]
     }
   },
 
+  // The saved filters and groups as Zou holds them now, for a list that met
+  // one deleted from another tab.
   async loadUserSearchFilters({ commit }) {
-    try {
-      const searchFilters = await peopleApi.getUserSearchFilters()
-      commit(LOAD_USER_FILTERS_END, searchFilters)
-      return searchFilters
-    } catch (err) {
-      commit(LOAD_USER_FILTERS_ERROR)
-      throw err
-    }
+    const [searchFilters, searchFilterGroups] = await Promise.all([
+      peopleApi.getUserSearchFilters(),
+      peopleApi.getUserSearchFilterGroups()
+    ])
+    commit(LOAD_USER_FILTERS_END, searchFilters)
+    commit(LOAD_USER_FILTER_GROUPS_END, searchFilterGroups)
+    return { searchFilters, searchFilterGroups }
   },
 
   saveTodoSearch({ commit }, searchFilter) {
@@ -1010,11 +1024,7 @@ const mutations = {
     state.displayedTodos = (searchResult || state.todos).filter(
       t => !t.entity_canceled
     )
-    if (userFilters.todos && userFilters.todos.all) {
-      state.todoSearchQueries = userFilters.todos.all
-    } else {
-      state.todoSearchQueries = []
-    }
+    state.todoSearchQueries = getSavedList(userFilters, 'todos', 'all')
   },
 
   [USER_LOAD_DONE_TASKS_END](state, tasks) {
@@ -1102,8 +1112,7 @@ const mutations = {
   },
 
   [SAVE_TODO_SEARCH_END](state, { searchQuery }) {
-    state.todoSearchQueries.push(searchQuery)
-    state.todoSearchQueries = sortByName(state.todoSearchQueries)
+    addSavedRow(state.todoSearchQueries, searchQuery)
     addToFilters(state.userFilters, 'todos', 'all', searchQuery)
   },
 
@@ -1177,7 +1186,6 @@ const mutations = {
     state.todoListScrollPosition = scrollPosition
   },
 
-  [LOAD_USER_FILTERS_ERROR](state) {},
   [LOAD_USER_FILTERS_END](state, userFilters) {
     state.userFilters = reuseRows(state.userFilters, userFilters)
   },
@@ -1379,7 +1387,7 @@ const mutations = {
   },
 
   [RESET_ALL](state) {
-    Object.assign(state, { ...initialState })
+    Object.assign(state, freshState())
     cache.doneIndex = {}
     cache.todosIndex = {}
     cache.doneTasks = []
