@@ -1551,6 +1551,96 @@ describe('Schedule widget - week numbers', () => {
   })
 })
 
+describe('Schedule widget - day columns', () => {
+  const dayColumns = wrapper =>
+    wrapper.findAll('.date-name').map(column => {
+      const dayName = column.find('.day-name')
+      return {
+        month: column.find('.month-name').exists()
+          ? column.find('.month-name').text()
+          : null,
+        week: column.find('.week-number').exists()
+          ? column.find('.week-number').text()
+          : null,
+        day: dayName.text().replace(/\s+/g, ' '),
+        off: column.find('.day-off-icon').exists(),
+        classes: dayName.classes().filter(name => name !== 'day-name')
+      }
+    })
+
+  it('labels each day of the range', () => {
+    expect(moment.locale()).toBe('en')
+    const wrapper = mountSchedule({
+      startDate: moment.utc('2026-10-28'),
+      endDate: moment.utc('2026-11-03'),
+      daysOff: [{ date: '2026-10-30' }],
+      zoomLevel: 3
+    })
+
+    expect(dayColumns(wrapper)).toEqual([
+      {
+        month: null,
+        week: null,
+        day: 'W / 28',
+        off: false,
+        classes: ['new-month']
+      },
+      { month: null, week: null, day: 'T / 29', off: false, classes: [] },
+      {
+        month: null,
+        week: null,
+        day: 'F / 30',
+        off: true,
+        classes: ['day-name-off']
+      },
+      {
+        month: null,
+        week: null,
+        day: 'S / 31',
+        off: false,
+        classes: ['weekend']
+      },
+      {
+        month: 'November 26',
+        week: null,
+        day: 'S / 01',
+        off: false,
+        classes: ['new-month', 'weekend']
+      },
+      {
+        month: null,
+        week: '45',
+        day: 'M / 02',
+        off: false,
+        classes: ['new-week']
+      },
+      { month: null, week: null, day: 'T / 03', off: false, classes: [] }
+    ])
+    wrapper.unmount()
+  })
+
+  it('names the month and the week on the first day without a start of either', () => {
+    const wrapper = mountSchedule({
+      startDate: moment.utc('2026-10-20'),
+      endDate: moment.utc('2026-10-22'),
+      zoomLevel: 1
+    })
+
+    expect(dayColumns(wrapper)).toEqual([
+      {
+        month: 'October 26',
+        week: '43',
+        day: '20',
+        off: false,
+        classes: ['new-week', 'new-month']
+      },
+      { month: null, week: null, day: '21', off: false, classes: [] },
+      { month: null, week: null, day: '22', off: false, classes: [] }
+    ])
+    wrapper.unmount()
+  })
+})
+
 describe('Schedule widget - person rows', () => {
   let rafSpy
 
