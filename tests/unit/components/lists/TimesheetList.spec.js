@@ -13,6 +13,7 @@ import DayOffModal from '@/components/modals/DayOffModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import DateField from '@/components/widgets/DateField.vue'
+import InfoQuestionMark from '@/components/widgets/InfoQuestionMark.vue'
 
 vi.mock('vue-i18n', async importOriginal => ({
   ...(await importOriginal()),
@@ -107,6 +108,38 @@ describe('lists/TimesheetList', () => {
       .find(button => button.props('text') === 'timesheets.day_off')
 
     expect(dayOffButton.classes('is-day-off')).toBe(isOff)
+  })
+
+  it('writes the period of the day off in the date format of the user', () => {
+    const wrapper = mountList(
+      {
+        initialDate: '2026-08-05',
+        daysOff: [{ id: 'day-off-1', date: '2026-08-05', end_date: '2026-08-05' }]
+      },
+      { dateFormat: () => 'DD/MM/YYYY' }
+    )
+
+    expect(wrapper.findComponent(InfoQuestionMark).props('text')).toBe(
+      'timesheets.day_off (05/08/2026)'
+    )
+  })
+
+  it('writes the period of the day off to remove in the date format of the user', () => {
+    const wrapper = shallowMountWithI18n(TimesheetList, {
+      global: {
+        plugins: [createListStore({}, { dateFormat: () => 'DD/MM/YYYY' })],
+        stubs: { RouterLink: true }
+      },
+      props: {
+        hideDayOff: false,
+        initialDate: '2026-08-05',
+        daysOff: [{ id: 'day-off-1', date: '2026-08-05', end_date: '2026-08-06' }]
+      }
+    })
+
+    expect(wrapper.findComponent(DeleteModal).props('text')).toBe(
+      'Days off are currently applied from 05/08/2026 to 06/08/2026. Are you sure you want to remove this period?'
+    )
   })
 
   it('marks the day off button with the briefcase of the schedules', () => {

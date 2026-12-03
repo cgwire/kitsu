@@ -1687,6 +1687,7 @@
         "locked": "قفل شده",
         "canceled": "لغو شده"
       },
+      "week_range": "از {start} تا {end}",
       "zoom_days": "روزها ({size})",
       "zoom_full_project": "کل پروژه",
       "zoom_level": "سطح بزرگنمایی",

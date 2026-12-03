@@ -236,7 +236,7 @@ import TableInfo from '@/components/widgets/TableInfo.vue'
 import ValidationTag from '@/components/widgets/ValidationTag.vue'
 
 const store = useStore()
-const { formatDuration, organisation } = useFormat()
+const { formatDisplayDate, formatDuration, organisation } = useFormat()
 const { cellSaveErrorText, saveCell } = useCellSave(
   task => store.getters.taskTypeMap.get(task.task_type_id)?.name,
   { rowsAreTasks: true }
@@ -314,7 +314,7 @@ const entityStartDate = computed(() => {
     (min, task) => (task.start_date < min ? task.start_date : min),
     props.entries[0].start_date
   )
-  return startDate ? startDate.substring(0, 10) : ''
+  return startDate ? formatDisplayDate(startDate.substring(0, 10)) : ''
 })
 
 const entityDueDate = computed(() => {
@@ -323,7 +323,7 @@ const entityDueDate = computed(() => {
     (max, task) => (task.due_date > max ? task.due_date : max),
     props.entries[0].due_date
   )
-  return dueDate ? dueDate.substring(0, 10) : ''
+  return dueDate ? formatDisplayDate(dueDate.substring(0, 10)) : ''
 })
 
 const entityAssignees = computed(() => [
@@ -341,10 +341,10 @@ const getTask = task =>
   typeof task === 'string' ? taskMap.value.get(task) : task
 
 const getTaskStartDate = task =>
-  task?.start_date ? task.start_date.substring(0, 10) : ''
+  task?.start_date ? formatDisplayDate(task.start_date.substring(0, 10)) : ''
 
 const getTaskDueDate = task =>
-  task?.due_date ? task.due_date.substring(0, 10) : ''
+  task?.due_date ? formatDisplayDate(task.due_date.substring(0, 10)) : ''
 
 const getTaskEstimation = task =>
   task?.estimation ? formatDuration(task.estimation) : ''

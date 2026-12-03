@@ -1687,6 +1687,7 @@
         "locked": "zárolt",
         "reference": "Referencia-előrejelzés"
       },
+      "week_range": "{start} és {end} között",
       "zoom_days": "Napok ({size})",
       "zoom_full_project": "Teljes projekt",
       "zoom_level": "Zoom szint",
