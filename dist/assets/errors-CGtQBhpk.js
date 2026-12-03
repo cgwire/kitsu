@@ -1,0 +1,2 @@
+var e=new WeakSet,t=t=>{Object(t)===t&&e.add(t)},n=t=>e.has(t),r=e=>{if(!n(e))throw e;console.error(e)},i=e=>e?.status===404,a=e=>[400,403,404].includes(e?.status),o=e=>e?.status===400&&(e.body?.message?.includes(`not a readable picture`)??!1),s={backToLogin(){window.location.pathname!==`/login`&&window.location.replace(`/login`)},markRequestFailure:t,isRequestFailure:n,logRequestFailure:r};export{o as a,n as i,a as n,r as o,i as r,s as t};
+//# sourceMappingURL=errors-CGtQBhpk.js.map
