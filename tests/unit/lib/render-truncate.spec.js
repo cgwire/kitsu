@@ -93,6 +93,27 @@ describe('truncateHtml', () => {
     expect(truncateHtml(html, 140)).toBe('<p>...</p>')
   })
 
+  test('counts a non-breaking space between inline tags', () => {
+    const html = '<p><strong>abc</strong>\u00a0<em>def</em></p>'
+
+    expect(truncateHtml(html, 7)).toBe(html)
+    expect(truncateHtml(html, 6)).toBe(
+      '<p><strong>abc</strong>&nbsp;<em>de...</em></p>'
+    )
+  })
+
+  test('puts the dots after the last text, not after a spacer', () => {
+    const html = '<p>abc</p><p>\u00a0</p><p>def</p>'
+
+    expect(truncateHtml(html, 8)).toBe('<p>abc...</p>')
+    expect(truncateHtml(html, 10)).toBe('<p>abc...</p>')
+  })
+
+  test('puts the dots in a spacer when no text comes before it', () => {
+    expect(truncateHtml('<p>\u00a0</p><p>def</p>', 3)).toBe('<p>...</p>')
+    expect(truncateHtml('<p>\u00a0</p><p>abcdef</p>', 4)).toBe('<p>...</p>')
+  })
+
   test('bounds a comment of empty lines', () => {
     expect(truncateHtml('<hr>'.repeat(100), 140)).toBe(
       `${'<hr>'.repeat(47)}...`
