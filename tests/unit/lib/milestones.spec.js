@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { getMilestoneColor, MILESTONE_TYPE_COLORS } from '@/lib/milestones'
 
 describe('lib/milestones', () => {

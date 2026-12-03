@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { sep } from 'node:path'
+
 import { parse } from '@vue/compiler-sfc'
 import { mount, RouterLinkStub } from '@vue/test-utils'
 import { vi } from 'vitest'
@@ -29,11 +32,14 @@ const ICON_PROPS = {
 const kebabCase = tag => tag.replace(/\B([A-Z])/g, '-$1').toLowerCase()
 
 // The source of every component, by its path: /src/App.vue.
-const SOURCES = import.meta.glob('/src/**/*.vue', {
-  eager: true,
-  import: 'default',
-  query: '?raw'
-})
+const SOURCES = Object.fromEntries(
+  readdirSync('src', { recursive: true })
+    .filter(file => file.endsWith('.vue'))
+    .map(file => [
+      `/src/${file.split(sep).join('/')}`,
+      readFileSync(`src/${file}`, 'utf8')
+    ])
+)
 
 // The names a template gives in full: `icon="trash"`, or the strings of a
 // bound one, `:icon="isMuted ? 'soundoff' : 'soundon'"`.
