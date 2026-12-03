@@ -492,6 +492,17 @@ describe('useEntity', () => {
   })
 
   describe('schedule', () => {
+    it('offers the weeks zoom before the day ones, and opens on days', async () => {
+      const { api } = await mountEntity()
+      expect(api.zoomOptions.value.map(({ label }) => label)).toEqual([
+        'schedule.zoom_weeks',
+        'schedule.zoom_days {"size":"S"}',
+        'schedule.zoom_days {"size":"M"}',
+        'schedule.zoom_days {"size":"L"}'
+      ])
+      expect(api.zoomLevel.value).toBe(1)
+    })
+
     it('draws a bar for each dated task of a known task type', async () => {
       const { api } = await mountEntity({
         ...withTasks([
