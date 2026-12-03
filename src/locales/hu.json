@@ -2244,10 +2244,8 @@
         "description": "Leírás",
         "episode": "Ep.",
         "name": "Név",
-        "person": "Módosító",
         "time_spent": "Idő"
       },
-      "history": "Vágás értéknapló",
       "multiple_delete_error": "Hiba történt egy vágás törlésekor. Valószínűleg adat hivatkozik rá. Biztosan nincs feladat rendelve a kijelölt vágáshoz?",
       "new_edit": "Új vágás",
       "new_edits": "Vágások létrehozása",

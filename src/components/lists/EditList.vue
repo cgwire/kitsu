@@ -434,10 +434,8 @@
               </template>
               <row-actions-cell
                 :entry="edit"
-                :hide-history="false"
                 @delete-clicked="$emit('delete-clicked', edit)"
                 @edit-clicked="$emit('edit-clicked', edit)"
-                @history-clicked="$emit('edit-history', edit)"
                 @restore-clicked="$emit('restore-clicked', edit)"
                 v-if="isCurrentUserManager"
               />
@@ -538,7 +536,6 @@ const emit = defineEmits([
   'delete-clicked',
   'delete-metadata',
   'edit-clicked',
-  'edit-history',
   'edit-metadata',
   'field-changed',
   'keep-task-panel-open',

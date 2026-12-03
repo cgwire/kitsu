@@ -1956,16 +1956,6 @@ describe('Edits store, through a store', () => {
 
       expect(store.getters.editsCsvFormData).toBe(null)
     })
-
-    test('loads the history of an edit', async () => {
-      const store = buildStore()
-      client.pget.mockResolvedValueOnce([{ id: 'v1' }])
-
-      const history = await store.dispatch('loadEditHistory', 'e1')
-
-      expect(client.pget).toHaveBeenCalledWith('/api/data/edits/e1/versions')
-      expect(history).toEqual([{ id: 'v1' }])
-    })
   })
 
   describe('tasks', () => {

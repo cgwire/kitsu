@@ -2119,12 +2119,10 @@
         "name": "名前",
         "episode": "EP",
         "description": "説明",
-        "person": "修正者",
         "time_spent": "作業時間"
       },
       "tasks": "タスク",
       "cancel_text": "{name} をアーカイブしてもよろしいですか？",
-      "history": "エディットの値の履歴",
       "restore_error": "このエディットの復元中にエラーが発生しました。",
       "edit_success": "変更が正常に保存されました。",
       "restore_text": "アーカイブから {name} を復元してもよろしいですか？",

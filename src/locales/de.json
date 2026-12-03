@@ -2119,12 +2119,10 @@
         "name": "Name",
         "episode": "Ep.",
         "description": "Beschreibung",
-        "person": "Geändert von",
         "time_spent": "Zeit"
       },
       "tasks": "Aufgaben",
       "cancel_text": "Sind Sie sicher, dass Sie {name} archivieren möchten?",
-      "history": "Werteverlauf der Montage",
       "restore_error": "Beim Wiederherstellen dieser Montage ist ein Fehler aufgetreten.",
       "edit_success": "Die Änderungen wurden erfolgreich gespeichert.",
       "restore_text": "Sind Sie sicher, dass Sie {name} aus Ihrem Archiv wiederherstellen möchten?",

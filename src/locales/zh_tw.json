@@ -2119,12 +2119,10 @@
         "name": "名稱",
         "episode": "集數",
         "description": "說明",
-        "person": "修改者",
         "time_spent": "時間"
       },
       "tasks": "任務",
       "cancel_text": "您確定要將 {name} 封存嗎？",
-      "history": "剪輯數值歷史",
       "restore_error": "還原此剪輯時發生錯誤。",
       "edit_success": "修改已成功儲存。",
       "restore_text": "您確定要從封存還原 {name} 嗎？",

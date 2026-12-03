@@ -2119,12 +2119,10 @@
         "name": "Nombre",
         "episode": "Ep.",
         "description": "Descripción",
-        "person": "Modificado por",
         "time_spent": "Tiempo"
       },
       "tasks": "Tareas",
       "cancel_text": "¿Está seguro de que desea archivar {name}?",
-      "history": "Historial de valores del montaje",
       "restore_error": "Se ha producido un error al restaurar este montaje.",
       "edit_success": "Las modificaciones se han guardado correctamente.",
       "restore_text": "¿Está seguro de que desea restaurar {name} de su archivo?",
