@@ -514,19 +514,30 @@
                 v-show="!hideRoot"
               >
                 <div
+                  class="cut-gap-catcher"
+                  :style="cutGapCatcherStyle(rootElement)"
+                  @click="onBarCutClick(rootElement, $event)"
+                  v-if="cutMode && rootElement.editable"
+                ></div>
+                <div
                   class="timebar-wrapper"
                   :class="{
                     thinner: multiline
                   }"
-                  :title="`${rootElement.name} (${displayDate(rootElement.startDate)} - ${displayDate(rootElement.endDate)})`"
-                  :style="timebarStyle(rootElement, true)"
+                  :title="`${rootElement.name} (${displayDate(bar.startDate)} - ${displayDate(bar.endDate)})`"
+                  :style="timebarStyle(bar, true, rootElement)"
+                  :key="`root-bar-${barIndex}`"
+                  v-for="(bar, barIndex) in getBars(rootElement)"
                 >
                   <div
                     class="timebar"
-                    v-show="isVisible(rootElement)"
+                    :class="{
+                      'timebar-cut': isCut(rootElement)
+                    }"
+                    v-show="isVisible(bar)"
                     role="button"
                     tabindex="0"
-                    @click="onRootBarClick(rootElement)"
+                    @click="onRootBarClick(rootElement, $event)"
                     @keydown.enter.prevent="
                       $emit('root-element-selected', rootElement)
                     "
@@ -534,19 +545,19 @@
                   >
                     <div
                       class="timebar-left-hand"
-                      @mousedown="moveTimebarLeftSide(rootElement, $event)"
-                      @touchstart="moveTimebarLeftSide(rootElement, $event)"
+                      @mousedown="moveTimebarLeftSide(bar, $event)"
+                      @touchstart="moveTimebarLeftSide(bar, $event)"
                       v-if="canMove(rootElement)"
                     ></div>
                     <div
                       class="timebar-center"
-                      @mousedown="moveTimebar(rootElement, $event)"
-                      @touchstart="moveTimebar(rootElement, $event)"
+                      @mousedown="moveTimebar(bar, $event)"
+                      @touchstart="moveTimebar(bar, $event)"
                     ></div>
                     <div
                       class="timebar-right-hand"
-                      @mousedown="moveTimebarRightSide(rootElement, $event)"
-                      @touchstart="moveTimebarRightSide(rootElement, $event)"
+                      @mousedown="moveTimebarRightSide(bar, $event)"
+                      @touchstart="moveTimebarRightSide(bar, $event)"
                       v-if="canMove(rootElement)"
                     ></div>
                   </div>
@@ -625,14 +636,19 @@
                   :with-ghosts="withGhosts"
                   :with-statuses="withStatuses"
                   :with-timesheets="withTimesheets"
+                  :cut-mode="cutMode"
                   v-bind="rowSelection(childElement)"
                   @bar-down="moveTimebar"
                   @left-handle-down="moveTimebarLeftSide"
                   @right-handle-down="moveTimebarRightSide"
-                  @bar-click="onChildBarClick(rootElement, childElement)"
+                  @bar-click="
+                    event => onChildBarClick(rootElement, childElement, event)
+                  "
+                  @bar-cut="(item, event) => onBarCutClick(item, event)"
                   @bar-enter="$emit('item-selected', rootElement, childElement)"
                   @task-click="
-                    task => onTaskBarClick(rootElement, childElement, task)
+                    (task, event) =>
+                      onTaskBarClick(rootElement, childElement, task, event)
                   "
                   @task-enter="
                     task =>
@@ -735,6 +751,10 @@ const props = defineProps({
     default: null
   },
   clipChildren: {
+    type: Boolean,
+    default: false
+  },
+  cutMode: {
     type: Boolean,
     default: false
   },
@@ -857,6 +877,7 @@ const emit = defineEmits([
   'plan-entity',
   'root-element-expanded',
   'root-element-selected',
+  'bar-cut',
   'scroll',
   'task-selected',
   'task-unselected'
@@ -1310,6 +1331,11 @@ const refreshAllItemPositions = () => {
 // stalls fast drags on large sections. During a drag a ~100ms cadence is
 // enough for live feedback; the drop (stopBrowsing) still runs the exact
 // relayout on every moved item.
+// A dragged bar is either a time element or one piece of a cut one. The row
+// it sits on, and the man-day total of that row, belong to the element that
+// owns the piece: a piece itself has no place in the hierarchy.
+const layoutOwnerOf = item => item.owner ?? item
+
 const refreshItemPositionsDuringDrag = rootElements => {
   const now = performance.now()
   if (now - lastDragRelayoutAt < 100) return
@@ -1530,7 +1556,12 @@ const changeDates = event => {
   const change = getClientX(event) - initialClientX - cellWidth.value / 2
   const dayChange = Math.ceil(change / cellWidth.value)
 
-  if (props.reassignable) {
+  // A piece of a cut bar only ever moves in time: reassigning half a task to
+  // another person means nothing, and the checks below read `assignees` and
+  // `entity_type_id`, which a piece does not carry. Reading them off a piece
+  // makes the entity-type comparison fail against undefined, which aborted
+  // every drag whose cursor sat over a person row - that is, all of them.
+  if (props.reassignable && !currentElement.value.owner) {
     let target = event.target
     while (target && !target.classList?.contains('drop-item-target')) {
       target = target.parentNode
@@ -1661,7 +1692,9 @@ const changeDates = event => {
         })
         if (props.multiline || props.subchildren) {
           const parentElements = [
-            ...new Set(selection.value.map(item => item.parentElement))
+            ...new Set(
+              selection.value.map(item => layoutOwnerOf(item).parentElement)
+            )
           ]
           refreshItemPositionsDuringDrag(parentElements)
         }
@@ -1707,7 +1740,9 @@ const changeStartDate = event => {
     currentElement.value.startDate = newStartDate.clone()
     updateItemEstimation(currentElement.value)
     propagateClipToChildren(currentElement.value)
-    refreshItemPositionsDuringDrag([currentElement.value.parentElement])
+    refreshItemPositionsDuringDrag([
+      layoutOwnerOf(currentElement.value).parentElement
+    ])
     selectAlone(currentElement.value)
   }
 }
@@ -1744,7 +1779,9 @@ const changeEndDate = event => {
     currentElement.value.endDate = newEndDate.clone()
     updateItemEstimation(currentElement.value)
     propagateClipToChildren(currentElement.value)
-    refreshItemPositionsDuringDrag([currentElement.value.parentElement])
+    refreshItemPositionsDuringDrag([
+      layoutOwnerOf(currentElement.value).parentElement
+    ])
     selectAlone(currentElement.value)
   }
 }
@@ -1775,9 +1812,95 @@ const stampSubItems = item => {
     child._dragOrigStartDate = child.startDate.clone()
     child._dragOrigEndDate = child.endDate.clone()
     child._dragOrigEstimation = child.estimation
+    stampPieces(child)
     stampSubItems(child)
   })
 }
+
+// A cut bar is drawn as its pieces, so carrying the bar has to carry them:
+// a bar whose own dates moved while its pieces stayed behind renders where
+// it was and contradicts its own dates after a reload.
+const stampPieces = item => {
+  if (!item.segments?.length) return
+  item._dragOrigSegments = [...item.segments]
+  item.segments.forEach(piece => {
+    piece._dragOrigStartDate = piece.startDate.clone()
+    piece._dragOrigEndDate = piece.endDate.clone()
+  })
+}
+
+// A trim leaves a row fewer days than it had. Its slack goes first: each
+// piece is pushed into the new window keeping its length, eating the gap in
+// front of it, and only once the gaps are spent is work cut. A move can
+// always absorb itself this way, so it never destroys work; only resizing a
+// bar below what is under it does.
+const fitPiecesIntoWindow = (item, newStart, newEnd) => {
+  if (!item._dragOrigSegments?.length) return
+
+  const pieces = item._dragOrigSegments.map(piece => ({
+    piece,
+    start: piece._dragOrigStartDate.clone(),
+    end: piece._dragOrigEndDate.clone()
+  }))
+
+  let limit = newStart.clone()
+  pieces.forEach(entry => {
+    if (entry.start.isBefore(limit)) {
+      const shift = limit.diff(entry.start, 'days')
+      entry.start.add(shift, 'days')
+      entry.end.add(shift, 'days')
+    }
+    limit = entry.end.clone().add(1, 'days')
+  })
+
+  limit = newEnd.clone()
+  ;[...pieces].reverse().forEach(entry => {
+    if (entry.end.isAfter(limit)) {
+      const shift = entry.end.diff(limit, 'days')
+      entry.start.subtract(shift, 'days')
+      entry.end.subtract(shift, 'days')
+    }
+    limit = entry.start.clone().subtract(1, 'days')
+  })
+
+  const kept = pieces.filter(entry => {
+    entry.start = moment.max(entry.start, newStart).clone()
+    entry.end = moment.min(entry.end, newEnd).clone()
+    return !entry.end.isBefore(entry.start)
+  })
+
+  // a gap squeezed to nothing leaves two pieces touching: that is one piece
+  const merged = kept.reduce((acc, entry) => {
+    const previous = acc[acc.length - 1]
+    if (
+      previous &&
+      entry.start.isSameOrBefore(previous.end.clone().add(1, 'days'))
+    ) {
+      previous.end = moment.max(previous.end, entry.end).clone()
+      return acc
+    }
+    acc.push(entry)
+    return acc
+  }, [])
+
+  merged.forEach(entry => {
+    entry.piece.startDate = entry.start.clone()
+    entry.piece.endDate = entry.end.clone()
+  })
+  if (merged.length) {
+    item.startDate = merged[0].start.clone()
+    item.endDate = merged[merged.length - 1].end.clone()
+  }
+  item.segments = merged.length > 1 ? merged.map(entry => entry.piece) : []
+}
+
+const shiftPieces = (item, shift) =>
+  item.segments?.forEach(piece => {
+    if (piece._dragOrigStartDate) {
+      piece.startDate = piece._dragOrigStartDate.clone().add(shift, 'days')
+      piece.endDate = piece._dragOrigEndDate.clone().add(shift, 'days')
+    }
+  })
 
 // Moved without shift: everything under the bar moves by the same whole days,
 // recomputed from the stamped origin so a back-drag never drifts (a
@@ -1787,6 +1910,7 @@ const shiftSubItems = (item, shift) => {
     if (!child._dragOrigStartDate) return
     child.startDate = child._dragOrigStartDate.clone().add(shift, 'days')
     child.endDate = child._dragOrigEndDate.clone().add(shift, 'days')
+    shiftPieces(child, shift)
     shiftSubItems(child, shift)
   })
 }
@@ -1825,6 +1949,8 @@ const propagateClipToChildren = item => {
       child.endDate = newEnd.clone()
     }
     // else: child fully inside new bounds — already restored, leave untouched
+
+    fitPiecesIntoWindow(child, newStart, newEnd)
   })
   if (props.multiline) refreshItemPositionsDuringDrag([item])
 }
@@ -1892,10 +2018,15 @@ const rowHasHandles = tasks =>
   !isChangeDates.value && selection.value.length === 1 && tasks.some(isSelected)
 
 // the entity and, per person, its tasks
-const rowItems = childElement =>
-  childElement.children instanceof Map
-    ? [childElement, ...Array.from(childElement.children.values()).flat()]
-    : [childElement]
+const rowItems = childElement => {
+  const items =
+    childElement.children instanceof Map
+      ? [childElement, ...Array.from(childElement.children.values()).flat()]
+      : [childElement]
+  // a cut item is dragged and selected one piece at a time, so the row needs
+  // the ids of the pieces, not only of the items that own them
+  return items.flatMap(getBars)
+}
 
 // one flattening per row and render for both props
 const rowSelection = childElement => {
@@ -1965,6 +2096,8 @@ const canMove = timeElement => timeElement.editable && !props.readonly
 
 const moveTimebar = (timeElement, event) => {
   event.preventDefault() // avoid scroll of schedule on touch
+  // the cut tool turns a press into a cut, dragging would fight it
+  if (props.cutMode) return
   if (
     !isChangeStartDate.value &&
     !isChangeEndDate.value &&
@@ -2226,9 +2359,10 @@ const stopBrowsing = event => {
       // on moving or resizing selected items
       selection.value.forEach(item => {
         emit('item-changed', item)
+        const owner = layoutOwnerOf(item)
         // a root bar has no parent: its clip changed the lines of its rows
-        refreshItemPositions(item.parentElement ?? item)
-        refreshManDays(item.parentElement)
+        refreshItemPositions(owner.parentElement ?? owner)
+        refreshManDays(owner.parentElement)
       })
       // clear selection after moving a single item
       if (isChangeDates.value && selection.value.length === 1) {
@@ -2386,18 +2520,37 @@ const entityLineStyle = (timeElement, root = false, header = false) => {
   return style
 }
 
-const timebarStyle = (timeElement, root = false) => {
+// Mirrors the toolbar's lucide Scissors icon, with a white halo so the
+// blades stay visible over both light and dark bar colors. Encoded as a
+// literal (not base64) so the markup stays diffable.
+const cutCursor = `url('data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24">' +
+    '<g fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' +
+    '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/>' +
+    '<circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></g>' +
+    '<g fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/>' +
+    '<circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></g></svg>'
+)}') 2 2, pointer`
+
+const timebarStyle = (
+  timeElement,
+  root = false,
+  ownerElement = timeElement
+) => {
   const style = {
     left: `${getTimebarLeft(timeElement)}px`,
     width: `${getTimebarWidth(timeElement)}px`,
-    cursor: canMove(timeElement)
-      ? !root && props.reassignable
-        ? 'all-scroll'
-        : 'ew-resize'
-      : 'default'
+    cursor: props.cutMode
+      ? cutCursor
+      : canMove(ownerElement)
+        ? !root && props.reassignable
+          ? 'all-scroll'
+          : 'ew-resize'
+        : 'default'
   }
   if (root) {
-    style['background-color'] = timeElement.color
+    style['background-color'] = timeElement.color || ownerElement.color
   }
   return style
 }
@@ -2427,17 +2580,20 @@ const timebarChildStyle = (
   rootElement,
   multiline = false,
   opacityPercentage = 0,
-  opacityColor = 'transparent'
+  opacityColor = 'transparent',
+  ownerElement = timeElement
 ) => {
   const elementColor = timeElement.color || rootElement.color
   return {
     left: !multiline && `${getTimebarLeft(timeElement)}px`,
     width: `${getTimebarWidth(timeElement)}px`,
-    cursor: canMove(timeElement)
-      ? props.reassignable
-        ? 'all-scroll'
-        : 'ew-resize'
-      : 'default',
+    cursor: props.cutMode
+      ? cutCursor
+      : canMove(ownerElement)
+        ? props.reassignable
+          ? 'all-scroll'
+          : 'ew-resize'
+        : 'default',
     background: opacityPercentage
       ? `color-mix(in srgb, ${elementColor}, ${opacityColor} ${opacityPercentage}%)` // lighter color
       : elementColor
@@ -2458,38 +2614,93 @@ const timesheetStyle = (
   }
 }
 
+// `bar` is the piece being drawn and `timeElement` the task it belongs to:
+// they are the same object until the task is cut. The line comes from the
+// task so every piece of it stays on one row.
 const timebarSubchildStyle = (
-  timeElement,
+  bar,
   rootElement,
-  selected = isSelected(timeElement),
+  timeElement = bar,
+  selected = isSelected(bar),
   line = timeElement.line
 ) => {
   const color = timeElement.color || rootElement.color
   return {
-    left: `${getTimebarLeft(timeElement)}px`,
-    width: `${getTimebarWidth(timeElement)}px`,
-    cursor: canMove(timeElement)
-      ? props.reassignable
-        ? 'all-scroll'
-        : 'ew-resize'
-      : 'default',
+    left: `${getTimebarLeft(bar)}px`,
+    width: `${getTimebarWidth(bar)}px`,
+    cursor: props.cutMode
+      ? cutCursor
+      : canMove(timeElement)
+        ? props.reassignable
+          ? 'all-scroll'
+          : 'ew-resize'
+        : 'default',
     top: `${5 + 38 * line}px`,
     background: `color-mix(in srgb, ${color} ${selected ? 80 : 40}%, transparent)`,
     'box-shadow': `inset 0 0 1px 2px ${selected ? 'var(--background-selected)' : color}`
   }
 }
 
+// `bar` is the piece under the cursor and can be one of several once the
+// task is cut, so the title shows its own dates rather than the task's
+// full span - otherwise every piece would claim the same whole-task range.
+//
 // Reads the raw task: formatting a moment through the reactive proxy pays a
 // trap per internal property access, on every bar at every render.
-const timebarSubchildTitle = reactiveTask => {
+const timebarSubchildTitle = (reactiveTask, reactiveBar = reactiveTask) => {
   const task = toRaw(reactiveTask)
+  const bar = toRaw(reactiveBar)
   const name = task.entity.name
-  const startDate = task.startDate.format('YYYY-MM-DD')
-  const endDate = task.endDate.format('YYYY-MM-DD')
+  const startDate = bar.startDate.format('YYYY-MM-DD')
+  const endDate = bar.endDate.format('YYYY-MM-DD')
   const duration = isRealSchedule.value
     ? formatDuration(task.duration)
     : formatDuration(task.estimation)
   return `${name} (${startDate} - ${endDate}) ${duration} ${durationUnit.value}`
+}
+
+// A bar carrying no segment spans its own dates, which is the uncut case
+// and by far the common one. Once it has been cut, each segment is drawn
+// and dragged on its own, so the pieces move independently while still
+// belonging to the same task or schedule item. Everything downstream keeps
+// working because a segment carries startDate and endDate like any other
+// time element.
+const getBars = timeElement => {
+  return timeElement?.segments?.length ? timeElement.segments : [timeElement]
+}
+
+const isCut = timeElement => timeElement?.segments?.length > 0
+
+// A cut bar only paints a `.timebar` where a segment actually sits, so the
+// gap between two pieces has no element to click on. This sits behind the
+// segments (earlier in the DOM, so a segment always wins the hit test on
+// its own area) and spans the owner's own overall dates so a click anywhere
+// in one of its gaps still resolves to a day and can heal it.
+//
+// Bounded to the owner's own left/width rather than the full row: on a
+// person's row, several non-overlapping tasks can share the same visual
+// line, and a full-width catcher for a later task would sit in front of an
+// earlier task's own bars for the entire row, stealing its clicks too.
+const cutGapCatcherStyle = (timeElement, top = 0, height = '100%') => ({
+  position: 'absolute',
+  top: typeof top === 'number' ? `${top}px` : top,
+  left: `${getTimebarLeft(timeElement)}px`,
+  width: `${getTimebarWidth(timeElement)}px`,
+  height: typeof height === 'number' ? `${height}px` : height,
+  cursor: cutCursor
+})
+
+// The cut lands on the day under the cursor and the page decides what it
+// means for that bar: opening a gap, widening one, or closing it again.
+const onBarCutClick = (timeElement, event) => {
+  if (!timelineContentWrapperRef.value) return
+  const rect = timelineContentWrapperRef.value.getBoundingClientRect()
+  const cursorX = getClientX(event) - rect.left
+  const index = Math.floor(
+    (timelineContentWrapperRef.value.scrollLeft + cursorX) / cellWidth.value
+  )
+  const day = displayedDays.value[index]
+  if (day) emit('bar-cut', timeElement, day.format('YYYY-MM-DD'))
 }
 
 // True the first time it's called after a drag, then resets, so it skips
@@ -2500,7 +2711,20 @@ const consumeDragClick = () => {
   return true
 }
 
-const onRootBarClick = rootElement => {
+// While the cut tool is armed a click cuts the bar rather than selecting it.
+// It runs before the drag-click guard, which has nothing to swallow here:
+// moveTimebar refuses to drag in cut mode, so no trailing click of its own
+// is coming. The guard's flag is cleared by the press regardless, since the
+// timeline's own mousedown handler opens an interaction either way - this
+// order just keeps the cut from depending on that.
+const cutsInsteadOfSelecting = (timeElement, event) => {
+  if (!props.cutMode) return false
+  onBarCutClick(timeElement, event)
+  return true
+}
+
+const onRootBarClick = (rootElement, event) => {
+  if (cutsInsteadOfSelecting(rootElement, event)) return
   if (consumeDragClick()) return
   emit('root-element-selected', rootElement)
 }
@@ -2510,12 +2734,14 @@ const onRootToggleClick = rootElement => {
   expandRootElement(rootElement)
 }
 
-const onChildBarClick = (rootElement, childElement) => {
+const onChildBarClick = (rootElement, childElement, event) => {
+  if (cutsInsteadOfSelecting(childElement, event)) return
   if (consumeDragClick()) return
   emit('item-selected', rootElement, childElement)
 }
 
-const onTaskBarClick = (rootElement, childElement, task) => {
+const onTaskBarClick = (rootElement, childElement, task, event) => {
+  if (cutsInsteadOfSelecting(task, event)) return
   if (consumeDragClick()) return
   emit('task-selected', rootElement, childElement, task, selection.value)
 }
@@ -2907,6 +3133,18 @@ const exportData = () => {
  * @param {Array<Object>} items - The list of items to position.
  * @param {Moment.unitOfTime} unitOfTime - A unit of time (eg. 'days', 'weeks', 'months', ...).
  */
+// A cut item occupies its pieces, not the whole stretch between the first and
+// the last one: the gaps are exactly where something else may sit. Measuring it
+// by one aggregate range pushed anything that fits inside a gap down onto a
+// second line, where it read as a bar stranded below its own row's label.
+const itemRanges = (item, period, unitOfTime, minDate) => {
+  const bars = item.segments?.length ? item.segments : [item]
+  return bars.map(bar => [
+    toRaw(bar.startDate).clone().startOf(period).diff(minDate, unitOfTime),
+    toRaw(bar.endDate).clone().endOf(period).diff(minDate, unitOfTime)
+  ])
+}
+
 const setItemPositions = (items, unitOfTime = 'days') => {
   if (!items?.length) {
     return
@@ -2922,22 +3160,19 @@ const setItemPositions = (items, unitOfTime = 'days') => {
   const lines = []
   const lineByItemId = new Map()
   items.forEach(item => {
-    const start = toRaw(item.startDate)
-      .clone()
-      .startOf(period)
-      .diff(minDate, unitOfTime)
-    const end = toRaw(item.endDate)
-      .clone()
-      .endOf(period)
-      .diff(minDate, unitOfTime)
+    const ranges = itemRanges(item, period, unitOfTime, minDate)
     let line = 0
-    while (lines[line]?.some(([s, e]) => start <= e && end >= s)) {
+    while (
+      lines[line]?.some(([s, e]) =>
+        ranges.some(([start, end]) => start <= e && end >= s)
+      )
+    ) {
       line++
     }
     if (!lines[line]) {
       lines[line] = []
     }
-    lines[line].push([start, end])
+    lines[line].push(...ranges)
     item.line = line
     lineByItemId.set(item.id, line)
   })
@@ -3025,11 +3260,14 @@ onBeforeUnmount(() => {
 // these helpers rather than through a dozen function props.
 provide('scheduleRowHelpers', {
   cachedDayOffRange,
+  cutGapCatcherStyle,
   dateStatusStyle,
   dayOffStyle,
   displayDate,
   formatDuration,
+  getBars,
   getNbLines,
+  isCut,
   isDarkTheme,
   isDurationInHours,
   isOverlapping,
@@ -3406,6 +3644,21 @@ defineExpose({
           font-size: 12px;
           padding: 0 5px;
           white-space: nowrap;
+
+          // A cut bar is drawn as one piece per segment, and a piece can be
+          // a single day wide. The 5px padding above is sized for a normal
+          // multi-day bar's label; on a single-day piece it eats most of the
+          // width, leaving next to nothing to grab with the mouse.
+          &.timebar-cut {
+            padding: 0 1px;
+          }
+        }
+
+        // A cut bar is drawn as one piece per segment. Squaring the inner
+        // edges keeps the pieces reading as parts of one interrupted bar
+        // rather than as separate tasks sitting on the same row.
+        .timebar.timebar-cut {
+          border-radius: 2px;
         }
 
         .timebar-wrapper {
@@ -3416,6 +3669,20 @@ defineExpose({
         }
         &.child-line {
           padding: 0;
+
+          // A child bar is drawn as one piece per segment once it is cut, and
+          // the pieces below are in the flow, so each extra one would claim
+          // another line of its own and shove the person rows underneath out
+          // of line with their names. This holds the one line they share, no
+          // matter how many pieces there are.
+          :deep(.child-bars) {
+            position: relative;
+            height: 20px;
+
+            .timebar {
+              position: absolute;
+            }
+          }
 
           &.multiline :deep(.timebar) {
             top: 0;
@@ -3865,6 +4132,13 @@ defineExpose({
     height: 14px;
     top: 14px;
   }
+}
+
+// Sits behind the actual bars (earlier in the DOM, so a bar always wins the
+// hit test over its own area) and only exists while cutting, so it never
+// changes normal appearance or interaction.
+.schedule-wrapper :deep(.cut-gap-catcher) {
+  z-index: 0;
 }
 
 .schedule-wrapper :deep(.day-off) {

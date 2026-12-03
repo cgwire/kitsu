@@ -1603,6 +1603,8 @@
       "confirm_move_children": "Mover esta barra también cambia las fechas de {count} subelemento. ¿Continuar? | Mover esta barra también cambia las fechas de {count} subelementos. ¿Continuar?",
       "clear_daily_quota": "Borrar el valor introducido",
       "create_version": "Crear versión del calendario",
+      "cut_tool": "Cortar",
+      "cut_tool_description": "Haz clic en una barra para cortarla en dos, haz clic en un hueco para cerrarlo de nuevo",
       "daily_quota": "Tareas por persona y día",
       "daily_quota_estimated": "Todas las tareas tienen una estimación: las fechas la siguen, {quota} por persona y día. Un valor escrito se aplica a todas las tareas, estimaciones incluidas.",
       "daily_quota_help": "Vacío: la tarea sin estimación recibe el tiempo que dejan las tareas estimadas, {quota} por persona y día. Un valor escrito se aplica a todas las tareas, estimaciones incluidas: uno menor deja tareas fuera del periodo, uno mayor termina antes. | Vacío: las {count} tareas sin estimación se reparten el tiempo que dejan las tareas estimadas, {quota} por persona y día. Un valor escrito se aplica a todas las tareas, estimaciones incluidas: uno menor deja tareas fuera del periodo, uno mayor termina antes.",

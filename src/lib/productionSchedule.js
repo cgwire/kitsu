@@ -2,7 +2,7 @@
  * Helpers of the production schedule page: the query params it reads and
  * writes, the task type filter, the bar dates and the task save payloads.
  * refreshRawDates, widenParents and the parent fit update the bars they are
- * given.
+ * given; the fit returns the bars and pieces to save.
  */
 
 import moment from 'moment'
@@ -195,8 +195,47 @@ export const widenParents = item => {
   return widenedParents
 }
 
-// Where the bar that moved sat before, and where it sits now. The widget
-// stamps the origin when a drag starts.
+// Fitting parents to a moved child
+// --------------------------------------------------------------------------
+
+// Child rows are either an array (a task type's entity types) or a map of
+// assignee to tasks (an entity type's own row), so a parent has to be asked
+// for its children rather than read directly.
+export const childElementsOf = element => {
+  const children = element.children
+  if (Array.isArray(children)) return children
+  if (children instanceof Map) return [...children.values()].flat()
+  return []
+}
+
+// Every dated bar at the bottom of the tree. A cut bar is fitted to the work
+// inside one of its pieces, and the rows in between span all of their tasks
+// at once, so the tasks have to be read from the leaves rather than from the
+// immediate children.
+export const leafElementsOf = element =>
+  childElementsOf(element).flatMap(child => {
+    const leaves = leafElementsOf(child)
+    return leaves.length ? leaves : [child]
+  })
+
+// The blocks of work under a bar, one per piece rather than one per task. A
+// cut task's envelope spans its own break, so measuring it whole would credit
+// a piece of the parent with work that happens weeks away from it.
+export const leafRangesOf = element =>
+  leafElementsOf(element).flatMap(leaf => {
+    if (!leaf.startDate || !leaf.endDate) return []
+    const pieces = leaf.segments?.length ? leaf.segments : [leaf]
+    return pieces.map(piece => ({
+      start: piece.startDate,
+      end: piece.endDate
+    }))
+  })
+
+// Where the bar that moved sat before, and where it sits now. For a cut bar
+// this is the piece that was dragged, not the task it belongs to: reading the
+// task's envelope instead makes any move that keeps the envelope the same -
+// dragging an inner piece about - look like no move at all, and nothing above
+// it then follows.
 export const movedRangeOf = item => ({
   wasStart: item._dragOrigStartDate || item.startDate,
   wasEnd: item._dragOrigEndDate || item.endDate,
@@ -211,13 +250,34 @@ export const clearDragOrigin = item => {
   delete item._dragOrigEndDate
 }
 
-export const childElementsOf = element => {
-  const children = element.children
-  if (Array.isArray(children)) return children
-  if (children instanceof Map) return [...children.values()].flat()
-  return []
+// The piece a bar was working inside before it moved. A bar that sat in a
+// break belongs to the piece it is nearest to, so a fit always has somewhere
+// to land.
+export const segmentAround = (parent, start, end) => {
+  const overlap = segment =>
+    Math.min(segment.endDate.valueOf(), end.valueOf()) -
+    Math.max(segment.startDate.valueOf(), start.valueOf())
+  const touching = parent.segments.filter(
+    segment =>
+      segment.startDate.isSameOrBefore(end) &&
+      segment.endDate.isSameOrAfter(start)
+  )
+  // widest overlap wins, for a bar lying across a break
+  if (touching.length) {
+    return touching.reduce((best, segment) =>
+      overlap(segment) > overlap(best) ? segment : best
+    )
+  }
+  const distance = segment =>
+    segment.startDate.isAfter(end)
+      ? segment.startDate.diff(end)
+      : start.diff(segment.endDate)
+  return parent.segments.reduce((best, segment) =>
+    distance(segment) < distance(best) ? segment : best
+  )
 }
 
+// Undated tasks have no bar to fit a parent around.
 export const childDateRange = element => {
   const children = childElementsOf(element).filter(
     child => child.startDate && child.endDate
@@ -229,51 +289,140 @@ export const childDateRange = element => {
   }
 }
 
-/*
- * Fit the bars above the one that moved. Each edge follows only the
- * direction the child moved, and only outwards: a bar drafted wider than the
- * work inside it collapsed onto that work the moment any child was nudged,
- * and the episode view shrank a task type bar that spans the whole
- * production to the rows one episode happens to hold. Only a resize of the
- * bar itself shortens it, through the confirmation it already asks for.
- *
- * Returns the bars that changed.
- */
+// Only the piece the moved bar belongs to follows it, and only to the work
+// that piece covers. Fitting a cut bar to everything underneath it would edit
+// pieces that stand for unrelated blocks of work - a piece drafted ahead of
+// any task, most visibly - because a piece is only a date range and nothing
+// records which tasks belong to it. Return the pieces that changed.
+export const fitSegmentToItsWork = (parent, moved, pulledStart, pushedEnd) => {
+  const changedSegments = []
+  const segment = segmentAround(parent, moved.wasStart, moved.wasEnd)
+  const index = parent.segments.indexOf(segment)
+  const before = parent.segments[index - 1]
+  const after = parent.segments[index + 1]
+
+  // what this piece covers: the blocks of work already inside it, plus the
+  // one that just moved out of or across it
+  const members = [
+    ...leafRangesOf(parent).filter(
+      range =>
+        range.start.isSameOrBefore(segment.endDate) &&
+        range.end.isSameOrAfter(segment.startDate)
+    ),
+    { start: moved.start, end: moved.end }
+  ]
+
+  if (pulledStart) {
+    // never later than the piece's own current start - a fit only ever
+    // extends a piece, the same as the plain-parent branch below, so a piece
+    // drafted ahead of its work does not collapse onto it the moment any task
+    // inside it is nudged
+    let start = moment
+      .min([segment.startDate, ...members.map(range => range.start)])
+      .clone()
+    // a piece stays clear of its neighbour and never crosses its own end
+    if (before) {
+      const floor = before.endDate.clone().add(1, 'days')
+      if (start.isBefore(floor)) start = floor
+    }
+    const ceiling = segment.endDate.clone().subtract(1, 'days')
+    if (start.isAfter(ceiling)) start = ceiling
+    if (!start.isSame(segment.startDate)) {
+      segment.startDate = start
+      segment.start_date = start.format('YYYY-MM-DD')
+      changedSegments.push(segment)
+    }
+  }
+
+  if (pushedEnd) {
+    // never earlier than the piece's own current end - see pulledStart
+    let end = moment
+      .max([segment.endDate, ...members.map(range => range.end)])
+      .clone()
+    if (after) {
+      const ceiling = after.startDate.clone().subtract(1, 'days')
+      if (end.isAfter(ceiling)) end = ceiling
+    }
+    const floor = segment.startDate.clone().add(1, 'days')
+    if (end.isBefore(floor)) end = floor
+    if (!end.isSame(segment.endDate)) {
+      segment.endDate = end
+      segment.end_date = end.format('YYYY-MM-DD')
+      changedSegments.push(segment)
+    }
+  }
+
+  // the bar itself still spans its pieces
+  parent.startDate = moment
+    .min(parent.segments.map(piece => piece.startDate))
+    .clone()
+  parent.endDate = moment
+    .max(parent.segments.map(piece => piece.endDate))
+    .clone()
+
+  return changedSegments
+}
+
+// A parent bar follows the edge its children were pushed towards: drag a task
+// earlier and its department starts with it, drag one later and the
+// department ends with it. Only that edge moves, and only outwards. A move
+// changes both of the child's dates, so refitting both would drag the far end
+// of a rough draft along with every small nudge, and refitting an edge inwards
+// would collapse a drafted bar onto its tasks the moment one is nudged.
+//
+// The opposite direction is deliberately not symmetric. Lengthening a
+// department cannot tell which task should absorb the extra room - one task,
+// several, or none - so it leaves its children alone and stays a manual edit.
+// Shortening one clips them, which the user confirms first.
+//
+// Without the drag origin (a side panel edit, or a bar in a multi-select that
+// was never stamped) nothing moved as far as this can tell, so it falls back
+// to growing only, which is what keeps a child from being drawn outside its
+// parent.
+//
+// Return the bars and the pieces that changed, to be saved by the caller.
 export const fitParentsToChildren = (item, moved) => {
-  const changed = []
+  const changedItems = []
+  const changedSegments = []
   const pulledStart = moved.start.isBefore(moved.wasStart)
   const pushedEnd = moved.end.isAfter(moved.wasEnd)
   let child = item
   let parent = child.parentElement
   while (parent) {
-    const range = childDateRange(parent)
-    // never later/earlier than the parent's own current bound
-    const nextStart =
-      pulledStart && range
-        ? moment.min(parent.startDate, range.start).clone()
-        : child.startDate.isBefore(parent.startDate)
-          ? child.startDate.clone()
-          : parent.startDate.clone()
-    const nextEnd =
-      pushedEnd && range
-        ? moment.max(parent.endDate, range.end).clone()
-        : child.endDate.isAfter(parent.endDate)
-          ? child.endDate.clone()
-          : parent.endDate.clone()
+    if (parent.segments?.length) {
+      changedSegments.push(
+        ...fitSegmentToItsWork(parent, moved, pulledStart, pushedEnd)
+      )
+    } else {
+      const range = childDateRange(parent)
+      // never later/earlier than the parent's own current bound
+      const nextStart =
+        pulledStart && range
+          ? moment.min(parent.startDate, range.start).clone()
+          : child.startDate.isBefore(parent.startDate)
+            ? child.startDate.clone()
+            : parent.startDate.clone()
+      const nextEnd =
+        pushedEnd && range
+          ? moment.max(parent.endDate, range.end).clone()
+          : child.endDate.isAfter(parent.endDate)
+            ? child.endDate.clone()
+            : parent.endDate.clone()
 
-    const settled =
-      nextStart.isSame(parent.startDate) && nextEnd.isSame(parent.endDate)
-    // Refusing rather than drawing a backwards bar: only reachable if a
-    // child sits outside the edge that is not being refitted.
-    if (!settled && nextStart.isBefore(nextEnd)) {
-      parent.startDate = nextStart
-      parent.endDate = nextEnd
-      changed.push(parent)
+      const settled =
+        nextStart.isSame(parent.startDate) && nextEnd.isSame(parent.endDate)
+      // Refusing rather than drawing a backwards bar: only reachable if a
+      // child sits outside the edge that is not being refitted.
+      if (!settled && nextStart.isBefore(nextEnd)) {
+        parent.startDate = nextStart
+        parent.endDate = nextEnd
+        changedItems.push(parent)
+      }
     }
     child = parent
     parent = parent.parentElement
   }
-  return changed
+  return { items: changedItems, segments: changedSegments }
 }
 
 // Task saves

@@ -193,6 +193,7 @@ const mountPage = async ({
     loadEpisodeScheduleItems: vi.fn(() => []),
     loadProductionDaysOff: vi.fn(() => ({})),
     loadScheduleItems: vi.fn(() => buildTaskTypeBars()),
+    loadScheduleSegments: vi.fn(() => []),
     loadScheduleVersions: vi.fn(({ state }) => state.scheduleVersions),
     loadSequenceScheduleItems: vi.fn(() => []),
     loadShots: vi.fn(),
@@ -2075,7 +2076,9 @@ describe('ProductionSchedule page', () => {
       expect(wrapper.findComponent(ConfirmModal).exists()).toBe(false)
       // the row and the task type bar the fit grew to hold it again: two
       // refusals, so the message counts them rather than naming one
-      expect(findSaveError(wrapper).props('text')).toBe('main.cells_save_error')
+      expect(findSaveError(wrapper).props('text')).toBe(
+        'main.cells_save_error'
+      )
     })
 
     // A confirmed move saves its tasks in batches of ten: a refusal in the
@@ -3798,6 +3801,210 @@ describe('ProductionSchedule page', () => {
         expect(panelText(wrapper)).not.toContain('schedule.assign_no_fit')
       }
     )
+  })
+
+  // A cut that takes the first or last day off a bar trims it: the pieces no
+  // longer span the dates the task itself carries, and the task list reads
+  // those dates rather than the pieces.
+  describe('cut tool', () => {
+    const segmentActions = () => ({
+      loadScheduleSegments: vi.fn(() => []),
+      createScheduleSegment: vi.fn((context, range) => ({
+        id: `segment-${range.start_date}`,
+        ...range
+      })),
+      deleteScheduleSegment: vi.fn(),
+      updateScheduleSegment: vi.fn()
+    })
+
+    const buildCuttableTask = () => ({
+      type: 'Task',
+      id: 'task-1',
+      entity: { id: 'shot-1', name: 'sh020' },
+      estimation: 8 * 60,
+      assignees: [],
+      startDate: day('2026-10-06'),
+      endDate: day('2026-11-02'),
+      segments: []
+    })
+
+    const cutBar = async (wrapper, owner, cutDay) => {
+      findSchedule(wrapper).vm.$emit('bar-cut', owner, cutDay)
+      await flushPromises()
+    }
+
+    // A bar moved without shift carries its rows and tasks along, pieces
+    // included. The pieces are what the row draws, so leaving them at their
+    // old dates in the database puts the row back where it was on reload.
+    const buildCarriedCutTask = parentElement => {
+      const task = {
+        type: 'Task',
+        id: 'task-1',
+        assignees: ['person-1'],
+        estimation: 2 * 8 * 60,
+        startDate: day('2026-02-19'),
+        endDate: day('2026-02-21'),
+        _dragOrigStartDate: day('2026-02-09'),
+        _dragOrigEndDate: day('2026-02-11'),
+        parentElement
+      }
+      task.segments = [
+        {
+          id: 'segment-1',
+          start_date: '2026-02-09',
+          end_date: '2026-02-10',
+          startDate: day('2026-02-19'),
+          endDate: day('2026-02-20'),
+          _dragOrigStartDate: day('2026-02-09'),
+          _dragOrigEndDate: day('2026-02-10'),
+          owner: task
+        }
+      ]
+      return task
+    }
+
+    // A trim pushes the pieces into the bar's new window, spending the gaps
+    // first, so the row can come back with fewer pieces than it had: the
+    // ones it lost have to go from the database too.
+    it('rewrites the pieces a trimmed row came back with', async () => {
+      const { storeActions, wrapper } = await mountPage({
+        actions: segmentActions()
+      })
+      const taskTypeBar = rowsOf(wrapper)[0]
+      const row = {
+        id: 'row-1',
+        start_date: '2026-02-09',
+        end_date: '2026-02-20',
+        startDate: day('2026-02-16'),
+        endDate: day('2026-02-20'),
+        _dragOrigStartDate: day('2026-02-09'),
+        _dragOrigEndDate: day('2026-02-20'),
+        parentElement: taskTypeBar
+      }
+      const dropped = {
+        id: 'segment-1',
+        start_date: '2026-02-09',
+        end_date: '2026-02-11',
+        startDate: day('2026-02-09'),
+        endDate: day('2026-02-11'),
+        _dragOrigStartDate: day('2026-02-09'),
+        _dragOrigEndDate: day('2026-02-11'),
+        owner: row
+      }
+      const kept = {
+        id: 'segment-2',
+        start_date: '2026-02-16',
+        end_date: '2026-02-20',
+        startDate: day('2026-02-16'),
+        endDate: day('2026-02-20'),
+        _dragOrigStartDate: day('2026-02-16'),
+        _dragOrigEndDate: day('2026-02-20'),
+        owner: row
+      }
+      // what the widget left behind: both pieces stamped, one survived
+      row._dragOrigSegments = [dropped, kept]
+      row.segments = [kept]
+      taskTypeBar.children = [row]
+
+      await changeItem(wrapper, taskTypeBar)
+      wrapper.findComponent(ConfirmModal).vm.$emit('confirm')
+      await flushPromises()
+
+      expect(storeActions.deleteScheduleSegment).toHaveBeenCalledTimes(2)
+      expect(payloadsOf(storeActions.createScheduleSegment)).toEqual([
+        expect.objectContaining({
+          start_date: '2026-02-16',
+          end_date: '2026-02-20'
+        })
+      ])
+    })
+
+    it('saves the pieces a carried cut task brought along', async () => {
+      const { storeActions, wrapper } = await mountPage({
+        actions: segmentActions()
+      })
+      const taskTypeBar = rowsOf(wrapper)[0]
+      const movedBar = {
+        start_date: '2026-03-01',
+        end_date: '2026-03-02',
+        startDate: day('2026-02-11'),
+        endDate: day('2026-02-20'),
+        parentElement: taskTypeBar
+      }
+      taskTypeBar.children = [movedBar]
+      const task = buildCarriedCutTask(movedBar)
+      movedBar.children = new Map([['person-1', [task]]])
+
+      await changeItem(wrapper, movedBar)
+      wrapper.findComponent(ConfirmModal).vm.$emit('confirm')
+      await flushPromises()
+
+      expect(payloadsOf(storeActions.updateScheduleSegment)).toHaveLength(1)
+      expect(payloadsOf(storeActions.updateScheduleSegment)[0]).toMatchObject({
+        start_date: '2026-02-19',
+        end_date: '2026-02-20'
+      })
+    })
+
+    it('saves the task dates a cut trimmed off its end', async () => {
+      const { storeActions, wrapper } = await mountPage({
+        actions: segmentActions()
+      })
+      const task = buildCuttableTask()
+
+      await cutBar(wrapper, task, '2026-11-02')
+
+      expect(format(task.endDate)).toBe('2026-11-01')
+      expect(payloadsOf(storeActions.updateTask)[0].data).toMatchObject({
+        start_date: '2026-10-06',
+        due_date: '2026-11-01'
+      })
+    })
+
+    it('saves the task dates a cut trimmed off its start', async () => {
+      const { storeActions, wrapper } = await mountPage({
+        actions: segmentActions()
+      })
+      const task = buildCuttableTask()
+
+      await cutBar(wrapper, task, '2026-10-06')
+
+      expect(format(task.startDate)).toBe('2026-10-07')
+      expect(payloadsOf(storeActions.updateTask)[0].data).toMatchObject({
+        start_date: '2026-10-07',
+        due_date: '2026-11-02'
+      })
+    })
+
+    it('leaves the task dates alone when a cut only opens a gap', async () => {
+      const { storeActions, wrapper } = await mountPage({
+        actions: segmentActions()
+      })
+      const task = buildCuttableTask()
+
+      await cutBar(wrapper, task, '2026-10-20')
+
+      expect(format(task.startDate)).toBe('2026-10-06')
+      expect(format(task.endDate)).toBe('2026-11-02')
+      expect(storeActions.updateTask).not.toHaveBeenCalled()
+    })
+
+    it('saves the bar dates a cut trimmed off a schedule item', async () => {
+      const { storeActions, wrapper } = await mountPage({
+        actions: segmentActions()
+      })
+      const bar = rowsOf(wrapper)[0]
+      bar.startDate = day('2026-10-06')
+      bar.endDate = day('2026-11-02')
+      bar.segments = []
+
+      await cutBar(wrapper, bar, '2026-11-02')
+
+      expect(format(bar.endDate)).toBe('2026-11-01')
+      expect(payloadsOf(storeActions.saveScheduleItem)[0].end_date).toBe(
+        '2026-11-01'
+      )
+    })
   })
 
   // The export used to expand every row on screen, hidden ones included,
