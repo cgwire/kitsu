@@ -134,6 +134,10 @@ const annotationCanvasStub = canvas => ({
   setup: () => ({ canvas: markRaw(canvas), overlay: ref(null) })
 })
 
+// Every player a test mounts, unmounted after it: a player left in the page
+// keeps answering the keys of the next tests.
+const mountedPlayers = []
+
 const mountPlayer = ({
   props = {},
   getterOverrides = {},
@@ -162,7 +166,7 @@ const mountPlayer = ({
 
   // Attached: isVisible() reads the computed style, which a detached tree
   // lacks.
-  return shallowMount(PreviewPlayer, {
+  const player = shallowMount(PreviewPlayer, {
     attachTo: document.body,
     props: { previews: [preview], task, readOnly: true, ...props },
     global: {
@@ -189,6 +193,8 @@ const mountPlayer = ({
       plugins: [store]
     }
   })
+  mountedPlayers.push(player)
+  return player
 }
 
 // Finger 1 lands first, so it is the primary one.
@@ -241,7 +247,11 @@ describe('PreviewPlayer.vue', () => {
   })
 
   afterEach(() => {
-    wrapper?.unmount()
+    mountedPlayers.splice(0).forEach(player => {
+      if (player.exists()) {
+        player.unmount()
+      }
+    })
     wrapper = null
     vi.restoreAllMocks()
     Object.values(viewer).forEach(spy => spy.mockClear())

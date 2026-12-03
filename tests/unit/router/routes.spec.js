@@ -179,6 +179,9 @@ describe('router/routes', () => {
     h.isSupervisor = false
     taskTypeStore.state.taskTypes = [{ id: 'task-type-1' }]
     vi.clearAllMocks()
+    // The guard tests make the initial load answer for good: a later guard
+    // would get their answer.
+    init.mockReset()
   })
 
   describe('admin route table', () => {

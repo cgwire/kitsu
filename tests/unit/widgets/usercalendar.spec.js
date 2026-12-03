@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { createStore } from 'vuex'
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('vue-i18n', async importOriginal => ({
   ...(await importOriginal()),
@@ -81,7 +81,7 @@ const mountCalendar = async (
 }
 
 describe('UserCalendar', () => {
-  beforeAll(() => {
+  beforeEach(() => {
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -91,7 +91,7 @@ describe('UserCalendar', () => {
     )
   })
 
-  afterAll(() => {
+  afterEach(() => {
     vi.unstubAllGlobals()
   })
 
@@ -316,8 +316,6 @@ describe('UserCalendar', () => {
   })
 
   describe('on a phone', () => {
-    afterEach(() => vi.unstubAllGlobals())
-
     it('opens on the list view', async () => {
       vi.stubGlobal(
         'matchMedia',
