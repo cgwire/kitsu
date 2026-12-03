@@ -124,9 +124,15 @@ export default {
   },
 
   schedule: {
-    assign_help_task_type: 'Pick a task type to list the sequences, NFTs or assets with a task of that type that nobody is assigned to yet.'
+    assign_help_task_type: 'Pick a task type to list the sequences, NFTs or assets with a task of that type that nobody is assigned to yet.',
+    create_task: {
+      kinds: {
+        shot: 'A new NFT'
+      },
+      shot: 'NFT',
+      untracked_hint: 'An untracked item only shows in the schedule, not in the asset, NFT or edit lists. Link it to a sequence or an NFT later, once they exist.'
+    }
   },
-
   shots: {
     casting: 'NFT casting',
     create: 'Create an NFT',
