@@ -176,9 +176,13 @@
         </div>
         <modal-footer
           :confirm-label="$t('comments.save')"
-          :error-text="$t('comments.edit_error')"
-          :is-disabled="!isValidForm"
-          :is-error="isError"
+          :error-text="
+            isDeleted
+              ? $t('comments.edit_deleted_error')
+              : $t('comments.edit_error')
+          "
+          :is-disabled="!canSave"
+          :is-error="isError || isDeleted"
           :is-loading="isLoading"
           @confirm="runConfirmation"
           @cancel="$emit('cancel')"
@@ -211,7 +215,6 @@ import ComboboxStatus from '@/components/widgets/ComboboxStatus.vue'
 import FileUpload from '@/components/widgets/FileUpload.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
-// eslint-disable-next-line no-unused-vars
 import TextField from '@/components/widgets/TextField.vue'
 
 const route = useRoute()
@@ -222,6 +225,9 @@ const props = defineProps({
   commentToEdit: { type: Object, default: () => ({}) },
   fps: { type: Number, default: 25 },
   frame: { type: Number, default: 0 },
+  // Deleted in another session, or moved to another task, since the window
+  // opened.
+  isDeleted: { type: Boolean, default: false },
   isError: { type: Boolean, default: false },
   isLoading: { type: Boolean, default: false },
   isMovie: { type: Boolean, default: false },
@@ -293,9 +299,12 @@ const isValidForm = computed(() =>
   )
 )
 
+const canSave = computed(() => isValidForm.value && !props.isDeleted)
+
 const runConfirmation = event => {
-  // Enter in a field lands here too, past the grayed confirm button.
-  if (!isValidForm.value) return
+  // Enter in a field lands here too, past the grayed or loading confirm
+  // button.
+  if (!canSave.value || props.isLoading) return
   if (!event || event.keyCode === 13 || !event.keyCode) {
     emit('confirm', {
       id: props.commentToEdit.id,

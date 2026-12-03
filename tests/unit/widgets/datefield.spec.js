@@ -56,6 +56,26 @@ describe('DateField', () => {
     })
   })
 
+  describe('first day of the week', () => {
+    it('starts the calendar on the first day of the user', () => {
+      const wrapper = shallowMount(DateField, {
+        global: {
+          plugins: [
+            createStore({
+              getters: {
+                firstDayOfWeek: () => 6,
+                isDarkTheme: () => false,
+                user: () => ({ locale: 'en_US' })
+              }
+            })
+          ]
+        }
+      })
+
+      expect(findPicker(wrapper).props('weekStart')).toBe(6)
+    })
+  })
+
   // The browser shows the element in full screen alone, like a player
   // holding the share modal: the calendar opens in place there, fixed on the
   // screen, instead of in <body>.

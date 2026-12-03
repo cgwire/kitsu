@@ -1130,7 +1130,7 @@ describe('Tasks store, preview file statuses', () => {
     const dispatch = vi.fn(() => Promise.resolve())
 
     await tasksStore.actions.loadTaskComments(
-      { commit, dispatch, state: { taskCommentsTaskId: 'task-1' } },
+      { commit, dispatch, state: { entityPreviewsTaskId: 'task-1' } },
       { taskId: 'task-1', entityId: 'entity-1' }
     )
 
@@ -2061,6 +2061,96 @@ describe('Tasks store, comment reloads', () => {
 
     expect(comment.previews[0]).toBe(head)
     expect(comment.previews[1]).toBe(copy)
+  })
+})
+
+// Zou can save an edit before another session deletes the comment, and the
+// event of the deletion can come before the answer of the edit.
+describe('Tasks store, EDIT_COMMENT_END', () => {
+  const edited = {
+    id: 'comment-1',
+    text: 'v2',
+    task_status_id: 'status-1',
+    checklist: []
+  }
+
+  test('updates the comment in the list of its task', () => {
+    const comment = { id: 'comment-1', text: 'v1', checklist: [] }
+    const state = { taskComments: { 'task-1': [comment] } }
+
+    tasksStore.mutations.EDIT_COMMENT_END(state, {
+      taskId: 'task-1',
+      comment: edited
+    })
+
+    expect(comment).toMatchObject({ text: 'v2', task_status_id: 'status-1' })
+  })
+
+  test('leaves alone a list that no longer holds the comment', () => {
+    const other = { id: 'comment-2', text: 'v1' }
+    const state = { taskComments: { 'task-1': [other] } }
+
+    tasksStore.mutations.EDIT_COMMENT_END(state, {
+      taskId: 'task-1',
+      comment: edited
+    })
+
+    expect(state.taskComments['task-1']).toEqual([
+      { id: 'comment-2', text: 'v1' }
+    ])
+  })
+
+  test('leaves alone a task whose comments are not loaded', () => {
+    const state = { taskComments: {} }
+
+    tasksStore.mutations.EDIT_COMMENT_END(state, {
+      taskId: 'task-1',
+      comment: edited
+    })
+
+    expect(state.taskComments).toEqual({})
+  })
+})
+
+describe('Tasks store, REMOVE_ATTACHMENT_FROM_COMMENT', () => {
+  const comment = { id: 'comment-1', object_id: 'task-1' }
+  const attachment = { id: 'attachment-1' }
+
+  test('removes the file from the comment in the list of its task', () => {
+    const listed = {
+      id: 'comment-1',
+      attachment_files: [attachment, { id: 'attachment-2' }]
+    }
+    const state = { taskComments: { 'task-1': [listed] } }
+
+    tasksStore.mutations.REMOVE_ATTACHMENT_FROM_COMMENT(state, {
+      comment,
+      attachment
+    })
+
+    expect(listed.attachment_files).toEqual([{ id: 'attachment-2' }])
+  })
+
+  test('leaves alone a list that no longer holds the comment', () => {
+    const state = { taskComments: { 'task-1': [{ id: 'comment-2' }] } }
+
+    tasksStore.mutations.REMOVE_ATTACHMENT_FROM_COMMENT(state, {
+      comment,
+      attachment
+    })
+
+    expect(state.taskComments['task-1']).toEqual([{ id: 'comment-2' }])
+  })
+
+  test('leaves alone a task whose comments are not loaded', () => {
+    const state = { taskComments: {} }
+
+    tasksStore.mutations.REMOVE_ATTACHMENT_FROM_COMMENT(state, {
+      comment,
+      attachment
+    })
+
+    expect(state.taskComments).toEqual({})
   })
 })
 

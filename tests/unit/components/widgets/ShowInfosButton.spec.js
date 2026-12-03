@@ -53,4 +53,10 @@ describe('ShowInfosButton', () => {
 
     expect(errorHandler).not.toHaveBeenCalled()
   })
+
+  test('draws the Lucide info icon', () => {
+    const wrapper = mountButton()
+
+    expect(wrapper.find('svg.lucide-info').exists()).toBe(true)
+  })
 })

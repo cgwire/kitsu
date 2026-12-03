@@ -20,6 +20,7 @@
       :range="range ? { partialRange: false } : false"
       :teleport="!fullScreenContainer"
       :time-config="{ enableTimePicker: false }"
+      :week-start="firstDayOfWeek"
       ref="pickerRef"
       v-model="localValue"
       v-if="isPickerLoaded"
@@ -87,9 +88,7 @@
 </template>
 
 <script setup>
-/* eslint-disable no-unused-vars */
 import { VueDatePicker } from '@vuepic/vue-datepicker'
-/* eslint-enable no-unused-vars */
 import '@vuepic/vue-datepicker/dist/main.css'
 
 import { format as formatDate, isValid, parse as parseDate } from 'date-fns'
@@ -148,6 +147,7 @@ const rootRef = ref(null)
 // once, so a new one comes as the full screen starts or ends.
 const fullScreenContainer = useFullScreenContainer(() => rootRef.value)
 
+const firstDayOfWeek = computed(() => store.getters.firstDayOfWeek)
 const isDarkTheme = computed(() => store.getters.isDarkTheme)
 const user = computed(() => store.getters.user)
 

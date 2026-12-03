@@ -66,13 +66,11 @@ import { useStore } from 'vuex'
 import { useFormat } from '@/composables/format'
 import { logRequestFailure } from '@/lib/errors'
 
-/* eslint-disable no-unused-vars */
 import EmptySection from '@/components/widgets/EmptySection.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 import ValidationTag from '@/components/widgets/ValidationTag.vue'
-/* eslint-enable no-unused-vars */
 
 const store = useStore()
 const { formatDisplayDate } = useFormat()

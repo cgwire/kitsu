@@ -1,4 +1,3 @@
-import moment from 'moment-timezone'
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { nextTick, reactive, ref } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
@@ -84,6 +83,7 @@ const mountPage = async ({
       canReadDaysOff: () => () => true,
       displayedPersonDoneTasks: () => [],
       displayedPersonTasks: () => tasks,
+      firstDayOfWeek: () => 1,
       getProductionTaskStatuses: () => () => [],
       isCurrentUserAdmin: () => false,
       isCurrentUserClient: () => false,
@@ -408,12 +408,20 @@ describe('Person page', () => {
   })
 
   describe('due date filter', () => {
-    const dueOn = (id, date) => ({ id, due_date: date.format('YYYY-MM-DD') })
-    const thisWeekTask = dueOn('task-3', moment().startOf('week').add(1, 'day'))
-    const lastWeekTask = dueOn(
-      'task-4',
-      moment().startOf('week').subtract(1, 'week').add(1, 'day')
-    )
+    // Thursday 3 December, in weeks from Monday: the Sunday before is last
+    // week. A week from Sunday would leave it out, one from today would add
+    // the Tuesday.
+    const thisWeekTask = { id: 'task-3', due_date: '2026-12-01' }
+    const lastWeekTask = { id: 'task-4', due_date: '2026-11-29' }
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 11, 3, 12))
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
 
     it('keeps the tasks due last week', async () => {
       const wrapper = await mountPage({ tasks: [thisWeekTask, lastWeekTask] })
@@ -710,6 +718,25 @@ describe('Person page', () => {
         .findComponent({ name: 'Schedule' })
         .props('endDate')
         .format('YYYY-MM-DD')
+
+    // New dates make the schedule lay out its days and size its timeline
+    // again: a render of the page that keeps the range keeps its dates.
+    it('hands the schedule the same dates while the range stays', async () => {
+      const tasks = twoPlannedTasks()
+      const wrapper = await mountSchedule({ tasks })
+      const schedule = wrapper.findComponent({ name: 'Schedule' })
+      const startDate = schedule.props('startDate')
+      const endDate = schedule.props('endDate')
+
+      tasks[0].start_date = '2026-08-04'
+      tasks[0].due_date = '2026-08-06'
+      await flushPromises()
+
+      expect(taskBar(wrapper, 'SH01').exists()).toBe(true)
+      expect(schedule.props('startDate')).toBe(startDate)
+      expect(schedule.props('endDate')).toBe(endDate)
+      wrapper.unmount()
+    })
 
     it('keeps the start of the schedule when the first bar moves earlier within it', async () => {
       const tasks = twoPlannedTasks()

@@ -302,6 +302,7 @@
                   <span class="name">{{ entity.name }}</span>
                   <user-check-icon
                     class="assigned-icon"
+                    role="img"
                     :size="14"
                     v-if="entity.assigned"
                   >

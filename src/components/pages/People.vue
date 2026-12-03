@@ -132,6 +132,8 @@
       :is-create-invite-loading="loading.createAndInvite"
       :is-error="errors.edit"
       :is-email-domain-error="errors.invalidEmailDomain"
+      :is-email-format-error="errors.invalidEmailFormat"
+      :is-email-in-use-error="errors.emailInUse"
       :is-invite-loading="loading.invite"
       :is-invitation-success="success.invite"
       :is-invitation-error="errors.invite"
@@ -141,6 +143,7 @@
       :is-invite-link-refused="errors.inviteLinkRefused"
       :is-loading="loading.edit"
       :is-user-limit-error="errors.userLimit"
+      :is-user-limit-reached="seatsRemaining === 0"
       :person-to-edit="personToEdit"
       @cancel="modals.edit = false"
       @confirm="confirmEditPeople"
@@ -202,6 +205,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import csv from '@/lib/csv'
+import { getEmailRefusal } from '@/lib/people'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import PeopleList from '@/components/lists/PeopleList.vue'
@@ -275,12 +279,14 @@ const errors = reactive({
   avatar: false,
   del: false,
   edit: false,
+  emailInUse: false,
   importing: false,
   importingError: null,
   invite: false,
   inviteLink: false,
   inviteLinkRefused: false,
   invalidEmailDomain: false,
+  invalidEmailFormat: false,
   userLimit: false
 })
 const loading = reactive({
@@ -638,6 +644,8 @@ const savePerson = async (loadingKey, action, form) => {
   loading[loadingKey] = true
   errors.edit = false
   errors.invalidEmailDomain = false
+  errors.invalidEmailFormat = false
+  errors.emailInUse = false
   errors.userLimit = false
   try {
     await store.dispatch(action, form)
@@ -646,13 +654,13 @@ const savePerson = async (loadingKey, action, form) => {
   } catch (err) {
     console.error(err)
     const message = err.body?.message ?? ''
-    // A dotless domain, refused where deliverability is checked, gets a
-    // message about the part after the @-sign.
-    if (
-      message.includes('domain name') ||
-      message.includes('after the @-sign')
-    ) {
+    const emailRefusal = getEmailRefusal(message)
+    if (emailRefusal === 'domain') {
       errors.invalidEmailDomain = true
+    } else if (emailRefusal === 'format') {
+      errors.invalidEmailFormat = true
+    } else if (emailRefusal === 'taken') {
+      errors.emailInUse = true
     } else if (message.includes('limit reached')) {
       errors.userLimit = true
     } else {
@@ -728,6 +736,8 @@ const confirmCopyInviteLink = async form => {
 const resetError = error => {
   if (error === 'email') {
     errors.invalidEmailDomain = false
+    errors.invalidEmailFormat = false
+    errors.emailInUse = false
   }
 }
 
@@ -817,10 +827,12 @@ watch(
       })
       Object.assign(errors, {
         edit: false,
+        emailInUse: false,
         invite: false,
         inviteLink: false,
         inviteLinkRefused: false,
         invalidEmailDomain: false,
+        invalidEmailFormat: false,
         userLimit: false
       })
       Object.assign(success, { invite: false, inviteLinkCopied: false })

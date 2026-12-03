@@ -77,11 +77,9 @@
 import { computed } from 'vue'
 import { useStore } from 'vuex'
 
-/* eslint-disable no-unused-vars */
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
-/* eslint-enable no-unused-vars */
 
 // Composables
 // --------------------------------------------------------------------------

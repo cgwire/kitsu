@@ -15,7 +15,7 @@
             <button-simple
               class="flexrow-item"
               :title="$t('entities.build_filter.title')"
-              icon="filter"
+              icon="funnel"
               @click="() => (modals.isBuildFilterDisplayed = true)"
             />
             <info-question-mark
@@ -326,7 +326,6 @@ import { getExportDescriptors } from '@/lib/descriptors'
 import { isNotFound } from '@/lib/errors'
 import shotStore from '@/store/modules/shots'
 
-/* eslint-disable no-unused-vars */
 import ShotList from '@/components/lists/ShotList.vue'
 import AddMetadataModal from '@/components/modals/AddMetadataModal.vue'
 import AddThumbnailsModal from '@/components/modals/AddThumbnailsModal.vue'
@@ -351,7 +350,6 @@ import InfoQuestionMark from '@/components/widgets/InfoQuestionMark.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import SortingInfo from '@/components/widgets/SortingInfo.vue'
-/* eslint-enable no-unused-vars */
 
 const { t } = useI18n()
 const store = useStore()

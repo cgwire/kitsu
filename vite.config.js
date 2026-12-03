@@ -101,13 +101,15 @@ export default defineConfig({
     }
   },
   css: {
-    devSourcemap: true,
     preprocessorOptions: {
       scss: {
         additionalData: `@use "@/variables.scss" as *;`,
         api: 'modern'
       }
     }
+  },
+  dev: {
+    sourcemap: { css: true }
   },
   server: {
     host: '127.0.0.1',
@@ -180,10 +182,10 @@ export default defineConfig({
       // Floors set just under the measured baseline (2026-11): raise them
       // as coverage grows, never lower them.
       thresholds: {
-        statements: 77,
-        branches: 73,
-        functions: 70,
-        lines: 78
+        statements: 85,
+        branches: 81,
+        functions: 80,
+        lines: 86
       }
     }
   }

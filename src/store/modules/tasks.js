@@ -210,7 +210,7 @@ const initialState = {
   taskPreviews: {},
   taskEntityPreviews: {},
   taskEntityPreviewsEntityId: null,
-  taskCommentsTaskId: null,
+  entityPreviewsTaskId: null,
   selectedTasks: new Map(),
   selectedValidations: new Map(),
 
@@ -439,7 +439,7 @@ const actions = {
       // Only the comparison of the player reads them, and their annotations
       // can take long to arrive: the comments do not wait for them. Those of
       // a task left meanwhile load none.
-      if (withEntityPreviews && state.taskCommentsTaskId === taskId) {
+      if (withEntityPreviews && state.entityPreviewsTaskId === taskId) {
         dispatch('loadTaskEntityPreviewFiles', entityId).catch(
           errors.logRequestFailure
         )
@@ -1541,7 +1541,7 @@ const mutations = {
   },
 
   [LOAD_TASK_COMMENTS_START](state, { taskId }) {
-    state.taskCommentsTaskId = taskId
+    state.entityPreviewsTaskId = taskId
   },
 
   [LOAD_TASK_COMMENTS_END](state, { taskId, comments }) {
@@ -1678,7 +1678,10 @@ const mutations = {
   },
 
   [EDIT_COMMENT_END](state, { taskId, comment }) {
-    const oldComment = state.taskComments[taskId].find(c => c.id === comment.id)
+    const oldComment = state.taskComments[taskId]?.find(
+      c => c.id === comment.id
+    )
+    if (!oldComment) return
     Object.assign(oldComment, {
       text: comment.text,
       task_status_id: comment.task_status_id,
@@ -2151,9 +2154,10 @@ const mutations = {
   },
 
   [REMOVE_ATTACHMENT_FROM_COMMENT](state, { comment, attachment }) {
-    const oldComment = state.taskComments[comment.object_id].find(
+    const oldComment = state.taskComments[comment.object_id]?.find(
       c => c.id === comment.id
     )
+    if (!oldComment) return
     oldComment.attachment_files = removeModelFromList(
       oldComment.attachment_files,
       attachment

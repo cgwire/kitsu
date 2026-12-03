@@ -164,14 +164,7 @@ export const useComparison = ({
       return
     }
     isComparing.value = true
-    const firstTaskType = taskTypeOptions.value[0]
-    taskTypeId.value = firstTaskType?.value ?? ''
-    // Clear then set on next tick so previewFileOptions recomputes
-    // between the two assignments and watchers see a real change.
-    previewToCompareId.value = ''
-    nextTick(() => {
-      previewToCompareId.value = previewFileOptions.value[0]?.value ?? null
-    })
+    setDefaultComparisonTaskType()
   }
 
   const goToPreviousComparison = () => {

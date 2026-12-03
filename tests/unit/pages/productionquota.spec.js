@@ -1,4 +1,5 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
+import moment from 'moment'
 import { ref } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { createStore } from 'vuex'
@@ -562,5 +563,20 @@ describe('ProductionQuota', () => {
     await flushPromises()
 
     expect(wrapper.findComponent(PeopleQuotaInfo).exists()).toBe(false)
+  })
+
+  // The quotas count ISO weeks. The week of the English locale starts on
+  // Sunday and holds 1 January: on Monday 28 December 2026 it gave 1.
+  it('opens on the ISO week of today', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 28, 12) })
+    expect(moment.locale()).toBe('en')
+    personStore.cache.personMap.set(jane.id, jane)
+
+    const { wrapper } = await mountPage(
+      {},
+      { path: '/productions/production-1/quota/day/2026/12/28/persons/person-1' }
+    )
+
+    expect(wrapper.findComponent(PeopleQuotaInfo).props('week')).toBe(53)
   })
 })

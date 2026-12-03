@@ -1,9 +1,14 @@
 <template>
   <a class="button" :title="title" :href="path" :target="target" download>
+    <file-down-icon
+      class="icon is-small"
+      :stroke-width="1.5"
+      v-if="icon === 'export'"
+    />
     <kitsu-icon
       class="icon is-small"
       :name="icon"
-      v-if="['export', 'export-lines'].includes(icon)"
+      v-else-if="icon === 'export-lines'"
     />
     <span class="visuallyhidden-touch" v-if="text">
       {{ text }}
@@ -12,6 +17,8 @@
 </template>
 
 <script setup>
+import { FileDownIcon } from '@lucide/vue'
+
 import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
 
 // Every caller links to a Zou export sent as an attachment: the download

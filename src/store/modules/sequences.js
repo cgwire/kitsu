@@ -30,6 +30,7 @@ import {
   removeRowFromSelectionGrid
 } from '@/lib/selection'
 import { applyFilters, getFilters, getKeyWords } from '@/lib/filtering'
+import { addSavedRow, getSavedList } from '@/lib/searchfilters'
 import { getFilledColumns, removeModelFromList, trackEdit } from '@/lib/models'
 import { computeStats, countEntities } from '@/lib/stats'
 import {
@@ -833,11 +834,11 @@ const mutations = {
     state.sequenceSelectionGrid = buildSelectionGrid()
     helpers.setListStats(state, sequences)
 
-    if (userFilters.sequence && userFilters.sequence[production.id]) {
-      state.sequenceSearchQueries = userFilters.sequence[production.id]
-    } else {
-      state.sequenceSearchQueries = []
-    }
+    state.sequenceSearchQueries = getSavedList(
+      userFilters,
+      'sequence',
+      production.id
+    )
   },
 
   [SET_SEQUENCE_SEARCH](state, payload) {
@@ -872,8 +873,7 @@ const mutations = {
   },
 
   [SAVE_SEQUENCE_SEARCH_END](state, { searchQuery }) {
-    state.sequenceSearchQueries.push(searchQuery)
-    state.sequenceSearchQueries = sortByName(state.sequenceSearchQueries)
+    addSavedRow(state.sequenceSearchQueries, searchQuery)
   },
 
   [SET_PREVIEW](state, { entityId, previewId, taskMap }) {
@@ -962,15 +962,9 @@ const mutations = {
     }
   ) {
     cache.sequenceMap.clear()
-    if (
-      production &&
-      userFilters.sequence &&
-      userFilters.sequence[production.id]
-    ) {
-      state.sequenceSearchQueries = userFilters.sequence[production.id]
-    } else {
-      state.sequenceSearchQueries = []
-    }
+    state.sequenceSearchQueries = production
+      ? getSavedList(userFilters, 'sequence', production.id)
+      : []
     if (!sequences) sequences = []
     // A column deleted or renamed during the load: the response may predate it.
     replayColumnChanges(

@@ -598,6 +598,7 @@ const socketEvents = {
       .catch(errors.logRequestFailure)
     if (isSocketDropped) {
       isSocketDropped = false
+      store.dispatch('reloadUser').catch(errors.logRequestFailure)
       clearTimeout(columnCatchUpRetry)
       columnCatchUpSeries += 1
       store
@@ -715,7 +716,14 @@ const socketEvents = {
     }
   },
 
+  // A person read gives the 2FA methods to managers and admins only, and the
+  // security keys to nobody, and guests, preview accounts, and a client with
+  // no open production are not in personMap: the user is read on its own
+  // route.
   'person:update': eventData => {
+    if (eventData.person_id === user.value?.id) {
+      store.dispatch('reloadUser').catch(errors.logRequestFailure)
+    }
     if (personMap.value.get(eventData.person_id)) {
       store
         .dispatch('loadPerson', eventData.person_id)

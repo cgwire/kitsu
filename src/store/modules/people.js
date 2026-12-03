@@ -7,9 +7,10 @@ import {
   populateTask,
   setTasksEntityPreview
 } from '@/lib/models'
-import { sortTasks, sortPeople, sortByName } from '@/lib/sorting'
+import { sortTasks, sortPeople } from '@/lib/sorting'
 import { indexSearch, buildTaskIndex, buildPeopleIndex } from '@/lib/indexing'
 import { applyFilters, getFilters, getKeyWords } from '@/lib/filtering'
+import { addSavedRow, getSavedList } from '@/lib/searchfilters'
 import { getDayOffRange, getMonthsBetween, range } from '@/lib/time'
 import auth from '@/lib/auth'
 
@@ -30,6 +31,7 @@ import {
   UPLOAD_AVATAR_END,
   CLEAR_AVATAR,
   USER_SAVE_PROFILE_SUCCESS,
+  LOAD_PERSON_END,
   LOAD_PERSON_TASKS_END,
   LOAD_PERSON_DONE_TASKS_END,
   EDIT_PEOPLE_END,
@@ -383,7 +385,7 @@ const actions = {
 
   async loadPerson({ commit }, personId) {
     const person = await peopleApi.getPerson(personId)
-    commit(EDIT_PEOPLE_END, person)
+    commit(LOAD_PERSON_END, person)
   },
 
   async newPerson({ commit }, data) {
@@ -816,7 +818,7 @@ const mutations = {
     state.displayedPeople = cache.people
     cache.peopleIndex = buildPeopleIndex(cache.people)
 
-    state.peopleSearchQueries = userFilters.people?.all || []
+    state.peopleSearchQueries = getSavedList(userFilters, 'people', 'all')
   },
 
   [LOAD_GUESTS_START](state) {
@@ -900,6 +902,12 @@ const mutations = {
     }
   },
 
+  // The user module leaves it out: it reads the user on its own route, and
+  // a person read older than a change of the user would undo it.
+  [LOAD_PERSON_END](state, person) {
+    mutations[EDIT_PEOPLE_END](state, person)
+  },
+
   // Written through the state for Vue to see it: the rows of the People page
   // are copies that a write on the cached person alone leaves stale.
   [DISABLE_TWO_FACTOR_AUTHENTICATION_END](state, personId) {
@@ -969,11 +977,11 @@ const mutations = {
     const searchResult = indexSearch(cache.personTasksIndex, keywords)
 
     state.displayedPersonTasks = searchResult || state.personTasks
-    if (userFilters.persontasks && userFilters.persontasks.all) {
-      state.personTaskSearchQueries = userFilters.persontasks.all
-    } else {
-      state.personTaskSearchQueries = []
-    }
+    state.personTaskSearchQueries = getSavedList(
+      userFilters,
+      'persontasks',
+      'all'
+    )
   },
 
   [LOAD_PERSON_DONE_TASKS_END](state, tasks) {
@@ -1012,8 +1020,7 @@ const mutations = {
   },
 
   [SAVE_PERSON_TASKS_SEARCH_END](state, { searchQuery }) {
-    state.personTaskSearchQueries.push(searchQuery)
-    state.personTaskSearchQueries = sortByName(state.personTaskSearchQueries)
+    addSavedRow(state.personTaskSearchQueries, searchQuery)
   },
 
   [REMOVE_PERSON_TASKS_SEARCH_END](state, { searchQuery }) {
@@ -1175,8 +1182,7 @@ const mutations = {
   },
 
   [SAVE_PEOPLE_SEARCH_END](state, { searchQuery }) {
-    state.peopleSearchQueries.push(searchQuery)
-    state.peopleSearchQueries = sortByName(state.peopleSearchQueries)
+    addSavedRow(state.peopleSearchQueries, searchQuery)
   },
 
   [REMOVE_PEOPLE_SEARCH_END](state, { searchQuery }) {

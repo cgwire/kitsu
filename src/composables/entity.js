@@ -128,7 +128,7 @@ export const useEntity = ({
   const zoomLevel = ref(1)
   const scheduleItems = ref([])
   let scheduleItemsSignature = null
-  const zoomOptions = computed(() => getZoomOptions(t, [1, 2, 3]))
+  const zoomOptions = computed(() => getZoomOptions(t, [0, 1, 2, 3]))
 
   // Why the entity of the URL is not shown: 'missing' or 'failed'.
   const loadError = ref(null)

@@ -5,13 +5,16 @@ import { vi } from 'vitest'
 
 // Fake superagent: every call returns a thenable request that resolves with
 // h.response or rejects with h.error, while recording what was requested.
+// With h.clock set, sending the request gives it an XHR, as superagent does,
+// and moves the clock to the time its headers come, then its whole answer.
 const h = vi.hoisted(() => ({
   response: null,
   error: null,
   calls: [],
   sent: null,
   responseType: null,
-  timeout: null
+  timeout: null,
+  clock: null
 }))
 
 vi.mock('superagent', () => {
@@ -31,6 +34,23 @@ vi.mock('superagent', () => {
     })
     request.on = vi.fn(() => request)
     request.then = (onFulfilled, onRejected) => {
+      if (h.clock) {
+        const { clock } = h
+        const sentAt = clock.now
+        const xhr = new EventTarget()
+        xhr.readyState = 1
+        request.xhr = xhr
+        return Promise.resolve()
+          .then(() => {
+            clock.now = sentAt + clock.headersAfter
+            xhr.readyState = 2
+            xhr.dispatchEvent(new Event('readystatechange'))
+            clock.now = sentAt + clock.answerAfter
+            if (h.error) throw h.error
+            return h.response
+          })
+          .then(onFulfilled, onRejected)
+      }
       const settled = h.error
         ? Promise.reject(h.error)
         : Promise.resolve(h.response)
@@ -69,6 +89,7 @@ describe('store/api/client', () => {
     h.sent = null
     h.responseType = null
     h.timeout = null
+    h.clock = null
     vi.clearAllMocks()
   })
 
@@ -383,6 +404,27 @@ describe('store/api/client', () => {
       })
     })
 
+    test('says nothing of a list read past the deadline of the stream', async () => {
+      const reporter = vi.fn()
+      setSlowReporter(reporter)
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () =>
+          ndjsonResponse([
+            { compact: true, asset_fields: ['id'], task_fields: [] },
+            ['asset-1']
+          ])
+        )
+      )
+      let now = 0
+      vi.spyOn(Date, 'now').mockImplementation(() => (now += 300001))
+      await expect(
+        client.pgetNdjson('/api/data/assets/with-tasks')
+      ).resolves.toEqual([{ id: 'asset-1' }])
+      await new Promise(resolve => setTimeout(resolve))
+      expect(reporter).not.toHaveBeenCalled()
+    })
+
     test('a 401 redirects to login and never settles the promise', async () => {
       vi.stubGlobal('fetch', vi.fn(async () => ({ status: 401 })))
       const outcome = await Promise.race([
@@ -604,6 +646,12 @@ describe('store/api/client', () => {
       let now = 0
       return vi.spyOn(Date, 'now').mockImplementation(() => (now += duration))
     }
+    // Every request gets its headers, then its whole answer, after the given
+    // times.
+    const respondAfter = (headersAfter, answerAfter) => {
+      h.clock = { now: 0, headersAfter, answerAfter }
+      vi.spyOn(Date, 'now').mockImplementation(() => h.clock.now)
+    }
 
     afterEach(() => {
       setSlowReporter(null)
@@ -632,6 +680,78 @@ describe('store/api/client', () => {
       await client.ppost('/api/data/a', {})
       await settle()
       expect(reporter).not.toHaveBeenCalled()
+    })
+
+    test('hears of an answer that came by the deadline of its request', async () => {
+      const reporter = vi.fn()
+      setSlowReporter(reporter)
+      h.response = { body: {} }
+      runFor(300000)
+      await client.pget('/api/data/a')
+      runFor(600000)
+      await client.pput('/api/data/b', {})
+      await settle()
+      expect(reporter.mock.calls).toEqual([
+        [{ method: 'GET', path: '/api/data/a', duration: 300000 }],
+        [{ method: 'PUT', path: '/api/data/b', duration: 600000 }]
+      ])
+    })
+
+    // The computer went into sleep mode: the timers that would have cut the
+    // request stopped, and the clock went on.
+    test('says nothing of an answer read past the deadline of its request', async () => {
+      const reporter = vi.fn()
+      setSlowReporter(reporter)
+      h.response = { body: {} }
+      runFor(300001)
+      await client.pget('/api/data/a')
+      runFor(600001)
+      await client.pput('/api/data/b', {})
+      await settle()
+      expect(reporter).not.toHaveBeenCalled()
+    })
+
+    // Awake, superagent cuts a read whose headers take over a minute: they
+    // came on waking from sleep mode, along with the rest of the answer.
+    test('says nothing of a read whose headers came past the response timeout', async () => {
+      const reporter = vi.fn()
+      setSlowReporter(reporter)
+      h.response = { body: {} }
+      respondAfter(224532, 224533)
+      await client.pget('/api/data/a')
+      await client.searchData('a', 10, 0, ['assets'])
+      await settle()
+      expect(reporter).not.toHaveBeenCalled()
+    })
+
+    // A long list may take far longer to come than its headers, on a slow
+    // network for one.
+    test('hears of a read whose headers came by the response timeout', async () => {
+      const reporter = vi.fn()
+      setSlowReporter(reporter)
+      h.response = { body: {} }
+      respondAfter(60000, 200000)
+      await client.pget('/api/data/a')
+      await settle()
+      expect(reporter).toHaveBeenCalledWith({
+        method: 'GET',
+        path: '/api/data/a',
+        duration: 200000
+      })
+    })
+
+    test('hears of a write whatever the time of its headers', async () => {
+      const reporter = vi.fn()
+      setSlowReporter(reporter)
+      h.response = { body: {} }
+      respondAfter(224532, 224533)
+      await client.pput('/api/data/b', {})
+      await settle()
+      expect(reporter).toHaveBeenCalledWith({
+        method: 'PUT',
+        path: '/api/data/b',
+        duration: 224533
+      })
     })
 
     test('leaves a failure to the error reporter', async () => {

@@ -29,6 +29,7 @@ const mountPage = async ({ query = {}, getters = {} } = {}) => {
   const store = createStore({
     getters: {
       activePeopleWithoutBot: () => [],
+      firstDayOfWeek: () => 1,
       getProductionTaskStatuses: () => () => [],
       getProductionTaskTypes: () => () => [],
       myChecksSearchFilterGroups: () => [],
@@ -118,6 +119,35 @@ describe('pages/MyChecks', () => {
       expect(
         wrapper.find('.side-column').findComponent({ name: 'TaskInfo' }).exists()
       ).toBe(true)
+    })
+  })
+
+  // Sunday 29 November 2026, at noon
+  describe('tasks due this week', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 10, 29, 12))
+    })
+
+    afterEach(() => vi.useRealTimers())
+
+    test.each([
+      [1, '2026-11-23', '2026-11-29'],
+      [0, '2026-11-29', '2026-12-05'],
+      [6, '2026-11-28', '2026-12-04']
+    ])('asks for the week starting on day %i', async (day, since, until) => {
+      const wrapper = await mountPage({
+        query: { filter: 'due_this_week' },
+        getters: { firstDayOfWeek: () => day }
+      })
+
+      expect(wrapper.vm.$store.dispatch).toHaveBeenCalledWith(
+        'loadTasksToCheck',
+        expect.objectContaining({
+          due_date_since: since,
+          due_date_until: until
+        })
+      )
     })
   })
 

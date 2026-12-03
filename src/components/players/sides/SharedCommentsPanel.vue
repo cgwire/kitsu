@@ -165,6 +165,7 @@
           :frame="currentFrame || 0"
           :is-loading="isEditing"
           :is-movie="isMovie"
+          :is-deleted="isCommentToEditDeleted"
           :is-error="editError"
           @confirm="confirmEditComment"
           @cancel="modals.edit = false"
@@ -243,6 +244,8 @@ const TAB_RELOAD_DELAY = 10 * 1000
 const checklistItems = ref([])
 const commentText = ref('')
 const commentToEdit = ref(null)
+// The comment of the edit window found deleted at its save.
+const deletedCommentId = ref(null)
 const comments = ref([])
 const pendingAttachments = ref([])
 const selectedStatusId = ref('')
@@ -302,6 +305,12 @@ const canSubmit = computed(
 // comment, or for the same one again.
 const isDeleting = computed(() =>
   deletingCommentIds.has(commentToEdit.value?.id)
+)
+
+const isCommentToEditDeleted = computed(
+  () =>
+    deletedCommentId.value !== null &&
+    commentToEdit.value?.id === deletedCommentId.value
 )
 
 const taskComments = computed(() =>
@@ -614,10 +623,24 @@ const confirmEditComment = async updatedComment => {
       saved.task_status_id
     )
     modals.edit = false
-  } catch {
-    editError.value = true
+  } catch (err) {
+    let isDeleted = false
+    try {
+      isDeleted = await isDeletedElsewhere(err, commentId)
+    } finally {
+      // The window may show another comment by now.
+      if (commentToEdit.value?.id === commentId) {
+        if (isDeleted) {
+          deletedCommentId.value = commentId
+        } else {
+          editError.value = true
+        }
+      }
+    }
+    if (!isDeleted && !isRequestFailure(err)) throw err
+  } finally {
+    isEditing.value = false
   }
-  isEditing.value = false
 }
 
 // Zou answers 404 for a comment deleted since the comments were last loaded

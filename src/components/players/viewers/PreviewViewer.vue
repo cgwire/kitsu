@@ -133,7 +133,6 @@ import { ref, computed, watch } from 'vue'
 
 import { useMediaKind } from '@/composables/players/mediaKind'
 
-/* eslint-disable no-unused-vars */
 import DiffViewer from '@/components/players/viewers/DiffViewer.vue'
 import MarkdownViewer from '@/components/players/viewers/MarkdownViewer.vue'
 import ObjectViewer from '@/components/players/viewers/ObjectViewer.vue'
@@ -142,7 +141,6 @@ import PictureViewer from '@/components/players/viewers/PictureViewer.vue'
 import SoundViewer from '@/components/players/viewers/SoundViewer.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import VideoViewer from '@/components/players/viewers/VideoViewer.vue'
-/* eslint-enable no-unused-vars */
 
 const props = defineProps({
   pictureBackgroundColor: {

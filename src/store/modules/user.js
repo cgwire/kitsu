@@ -3,11 +3,14 @@ import peopleStore from '@/store/modules/people'
 import taskStatusStore from '@/store/modules/taskstatus'
 import auth from '@/lib/auth'
 import { isLatestTaskComment, isPostedSince } from '@/lib/comments'
-import { sortTasks, sortByName } from '@/lib/sorting'
+import { sortTasks } from '@/lib/sorting'
 import { indexSearch, buildTaskIndex } from '@/lib/indexing'
 import { getKeyWords } from '@/lib/filtering'
+import { addSavedRow, getSavedList } from '@/lib/searchfilters'
+import { isNotFound } from '@/lib/errors'
 import { populateTask } from '@/lib/models'
 import stringHelpers from '@/lib/string'
+import { getFirstDayOfWeek } from '@/lib/week'
 
 import {
   coercePublicKeyFromJSON,
@@ -19,6 +22,7 @@ import {
   USER_LOGIN,
   USER_LOGOUT,
   USER_LOGIN_FAIL,
+  USER_RELOAD_END,
   USER_SAVE_PROFILE_LOADING,
   USER_SAVE_PROFILE_ERROR,
   USER_SAVE_PROFILE_SUCCESS,
@@ -41,7 +45,6 @@ import {
   REGISTER_USER_TASKS,
   SET_TODOS_SEARCH,
   LOAD_USER_FILTERS_END,
-  LOAD_USER_FILTERS_ERROR,
   UPDATE_USER_FILTER,
   LOAD_USER_FILTER_GROUPS_END,
   LOAD_USER_FILTER_GROUPS_ERROR,
@@ -61,6 +64,7 @@ import {
   CHANGE_AVATAR_FILE,
   CLEAR_AVATAR,
   EDIT_PEOPLE_END,
+  DISABLE_TWO_FACTOR_AUTHENTICATION_END,
   LOAD_TASK_END,
   NEW_TASK_COMMENT_END,
   SET_TASK_LAST_COMMENT,
@@ -126,6 +130,13 @@ const cache = {
 // replace the time spents shown.
 let timeSpentsRead = null
 
+// A read of the user can answer after a newer one, or after a change made in
+// this tab, with older values: put back, they would turn a 2FA method on
+// again, and the Profile form would send them to Zou.
+let userReads = 0
+let appliedUserRead = 0
+let userChanges = 0
+
 // Zou's order (TWO_FACTOR_FALLBACKS), so the page agrees with it until a
 // reload.
 const TWO_FACTOR_FALLBACKS = {
@@ -140,18 +151,11 @@ const preferNextTwoFactor = (user, method) => {
     TWO_FACTOR_FALLBACKS[method].find(next => user[`${next}_enabled`]) ?? null
 }
 
-// The lists take their saved searches and groups from userFilters and
-// userFilterGroups when they load, and keep an array of their own while their
-// production has none there: what they save or remove must land here too, or
-// their next load undoes it.
+// The page lists hold the arrays of userFilters and userFilterGroups from
+// their load, and the other lists read them: what a list saves or removes
+// lands here too, or its next load undoes it.
 const addToFilters = (filters, listType, key, entry) => {
-  if (!filters[listType]) filters[listType] = {}
-  if (!filters[listType][key]) filters[listType][key] = []
-  const entries = filters[listType][key]
-  if (!entries.includes(entry)) {
-    entries.push(entry)
-    sortByName(entries)
-  }
+  addSavedRow(getSavedList(filters, listType, key), entry)
 }
 
 const removeFromFilters = (filters, listType, entry) => {
@@ -161,9 +165,11 @@ const removeFromFilters = (filters, listType, entry) => {
   })
 }
 
-// A list keeps the rows of its last load until the next one, which a page with
-// its data in cache does not make: a new context updates these rows rather than
-// replacing them, or the list would miss the later edits.
+// A list keeps the rows and the arrays of its last load until the next one,
+// which a page with its data in cache does not make: a new load updates them
+// rather than replacing them, or the list would miss the later edits, and the
+// rows added or deleted from another tab. The object that holds them stays
+// too: a list load reads it before its requests, and adds its array there.
 const reuseRows = (previousLists, lists) => {
   const listsOf = filters =>
     Object.values(filters).flatMap(projectLists => Object.values(projectLists))
@@ -177,7 +183,15 @@ const reuseRows = (previousLists, lists) => {
       if (rows.has(row.id)) list[index] = Object.assign(rows.get(row.id), row)
     })
   })
-  return lists
+  // Zou leaves out a list that has no row left.
+  Object.entries(previousLists).forEach(([listType, projectLists]) => {
+    if (!lists[listType]) lists[listType] = {}
+    Object.entries(projectLists).forEach(([key, list]) => {
+      list.splice(0, list.length, ...(lists[listType][key] || []))
+      lists[listType][key] = list
+    })
+  })
+  return Object.assign(previousLists, lists)
 }
 
 const initialState = {
@@ -223,9 +237,14 @@ const initialState = {
   plugins: []
 }
 
-const state = {
-  ...initialState
-}
+// A new load fills the lists in place: each session gets lists of its own.
+const freshState = () => ({
+  ...initialState,
+  userFilters: {},
+  userFilterGroups: {}
+})
+
+const state = freshState()
 
 // The role of the user on a production: the role of their team link when one
 // is set, their global role otherwise. Admin is a global-only role, as in Zou:
@@ -447,6 +466,7 @@ const getters = {
   isSaveProfileLoadingError: state => state.isSaveProfileLoadingError,
   changePassword: state => state.changePassword,
   dateFormat: state => state.user?.display_date_format || 'YYYY-MM-DD',
+  firstDayOfWeek: state => getFirstDayOfWeek(state.user),
 
   todoMap: state => state.todoMap,
   displayedTodos: state => state.displayedTodos,
@@ -485,6 +505,17 @@ const countEmailOTPSent = (request, commit, email) =>
   )
 
 const actions = {
+  async reloadUser({ commit, dispatch }) {
+    const read = ++userReads
+    const changes = userChanges
+    const { user } = await peopleApi.getAuthenticatedUser()
+    // Only a newer answer already taken wins: a newer read can still fail.
+    if (read < appliedUserRead) return
+    if (changes !== userChanges) return dispatch('reloadUser')
+    appliedUserRead = read
+    commit(USER_RELOAD_END, user)
+  },
+
   async saveUserLocale({ commit, state }, locale) {
     await peopleApi.updatePersonLocale(state.user.id, locale)
     commit(USER_SAVE_PROFILE_SUCCESS, { id: state.user.id, locale })
@@ -492,6 +523,7 @@ const actions = {
 
   saveProfile({ commit, state }, payload) {
     commit(USER_SAVE_PROFILE_LOADING)
+    payload.form.id = state.user.id
     const credentials = payload.currentPassword
       ? {
           current_password: payload.currentPassword,
@@ -501,7 +533,6 @@ const actions = {
     return peopleApi
       .updatePerson(payload.form, credentials)
       .then(() => {
-        payload.form.id = state.user.id
         commit(USER_SAVE_PROFILE_SUCCESS, payload.form)
       })
       .catch(err => {
@@ -713,19 +744,24 @@ const actions = {
     if (refused.length) {
       // the others are saved: the list shows what Zou holds
       place(refused, 'former')
-      throw results.find(({ status }) => status === 'rejected').reason
+      const reasons = results
+        .filter(({ status }) => status === 'rejected')
+        .map(({ reason }) => reason)
+      // A 404 makes the list load again, to drop a row deleted elsewhere.
+      throw reasons.find(isNotFound) || reasons[0]
     }
   },
 
+  // The saved filters and groups as Zou holds them now, for a list that met
+  // one deleted from another tab.
   async loadUserSearchFilters({ commit }) {
-    try {
-      const searchFilters = await peopleApi.getUserSearchFilters()
-      commit(LOAD_USER_FILTERS_END, searchFilters)
-      return searchFilters
-    } catch (err) {
-      commit(LOAD_USER_FILTERS_ERROR)
-      throw err
-    }
+    const [searchFilters, searchFilterGroups] = await Promise.all([
+      peopleApi.getUserSearchFilters(),
+      peopleApi.getUserSearchFilterGroups()
+    ])
+    commit(LOAD_USER_FILTERS_END, searchFilters)
+    commit(LOAD_USER_FILTER_GROUPS_END, searchFilterGroups)
+    return { searchFilters, searchFilterGroups }
   },
 
   saveTodoSearch({ commit }, searchFilter) {
@@ -797,6 +833,17 @@ const mutations = {
     state.projectRoles = {}
   },
 
+  // The user alone: EDIT_PEOPLE_END would add a client with no open
+  // production to the people list.
+  [USER_RELOAD_END](state, user) {
+    if (state.user && user && state.user.id === user.id) {
+      Object.assign(
+        state.user,
+        peopleStore.helpers.addAdditionalInformation(user)
+      )
+    }
+  },
+
   [SET_USER_PROJECT_ROLES](state, projectRoles) {
     state.projectRoles = projectRoles || {}
   },
@@ -825,6 +872,7 @@ const mutations = {
   },
 
   [USER_SAVE_PROFILE_SUCCESS](state, form) {
+    userChanges += 1
     Object.assign(state.user, form)
     Object.assign(
       state.user,
@@ -836,6 +884,7 @@ const mutations = {
 
   [EDIT_PEOPLE_END](state, form) {
     if (state.user && form && state.user.id === form.id) {
+      userChanges += 1
       Object.assign(state.user, form)
       Object.assign(
         state.user,
@@ -878,6 +927,7 @@ const mutations = {
   },
 
   [USER_ENABLE_TOTP_SUCCESS](state) {
+    userChanges += 1
     state.user.totp_enabled = true
     if (!state.user.preferred_two_factor_authentication) {
       state.user.preferred_two_factor_authentication = 'totp'
@@ -885,11 +935,13 @@ const mutations = {
   },
 
   [USER_DISABLE_TOTP_SUCCESS](state) {
+    userChanges += 1
     state.user.totp_enabled = false
     preferNextTwoFactor(state.user, 'totp')
   },
 
   [USER_ENABLE_EMAIL_OTP_SUCCESS](state) {
+    userChanges += 1
     state.user.email_otp_enabled = true
     if (!state.user.preferred_two_factor_authentication) {
       state.user.preferred_two_factor_authentication = 'email_otp'
@@ -897,6 +949,7 @@ const mutations = {
   },
 
   [USER_DISABLE_EMAIL_OTP_SUCCESS](state) {
+    userChanges += 1
     state.user.email_otp_enabled = false
     preferNextTwoFactor(state.user, 'email_otp')
   },
@@ -911,6 +964,7 @@ const mutations = {
   },
 
   [USER_REGISTER_FIDO_SUCCESS](state, deviceName) {
+    userChanges += 1
     state.user.fido_enabled = true
     if (!state.user.preferred_two_factor_authentication) {
       state.user.preferred_two_factor_authentication = 'fido'
@@ -922,6 +976,7 @@ const mutations = {
   },
 
   [USER_UNREGISTER_FIDO_SUCCESS](state, deviceName) {
+    userChanges += 1
     const index = state.user.fido_devices.indexOf(deviceName)
     if (index > -1) {
       state.user.fido_devices.splice(index, 1)
@@ -929,6 +984,20 @@ const mutations = {
     if (state.user.fido_devices.length === 0) {
       state.user.fido_enabled = false
       preferNextTwoFactor(state.user, 'fido')
+    }
+  },
+
+  // An admin disabling their own 2FA on the People page.
+  [DISABLE_TWO_FACTOR_AUTHENTICATION_END](state, personId) {
+    if (state.user && state.user.id === personId) {
+      userChanges += 1
+      Object.assign(state.user, {
+        totp_enabled: false,
+        email_otp_enabled: false,
+        fido_enabled: false,
+        fido_devices: [],
+        preferred_two_factor_authentication: null
+      })
     }
   },
 
@@ -955,11 +1024,7 @@ const mutations = {
     state.displayedTodos = (searchResult || state.todos).filter(
       t => !t.entity_canceled
     )
-    if (userFilters.todos && userFilters.todos.all) {
-      state.todoSearchQueries = userFilters.todos.all
-    } else {
-      state.todoSearchQueries = []
-    }
+    state.todoSearchQueries = getSavedList(userFilters, 'todos', 'all')
   },
 
   [USER_LOAD_DONE_TASKS_END](state, tasks) {
@@ -982,8 +1047,9 @@ const mutations = {
     state.avatarFormData = formData
   },
 
-  [UPLOAD_AVATAR_END](state) {
-    if (state.user) {
+  [UPLOAD_AVATAR_END](state, personId) {
+    if (state.user && state.user.id === personId) {
+      userChanges += 1
       const timestamp = Date.now()
       state.user.avatarPath = `/api/pictures/thumbnails/persons/${state.user.id}.png?t=${timestamp}`
       state.user.has_avatar = true
@@ -1046,8 +1112,7 @@ const mutations = {
   },
 
   [SAVE_TODO_SEARCH_END](state, { searchQuery }) {
-    state.todoSearchQueries.push(searchQuery)
-    state.todoSearchQueries = sortByName(state.todoSearchQueries)
+    addSavedRow(state.todoSearchQueries, searchQuery)
     addToFilters(state.userFilters, 'todos', 'all', searchQuery)
   },
 
@@ -1121,7 +1186,6 @@ const mutations = {
     state.todoListScrollPosition = scrollPosition
   },
 
-  [LOAD_USER_FILTERS_ERROR](state) {},
   [LOAD_USER_FILTERS_END](state, userFilters) {
     state.userFilters = reuseRows(state.userFilters, userFilters)
   },
@@ -1317,12 +1381,13 @@ const mutations = {
 
   [CLEAR_AVATAR](state, userId) {
     if (state.user.id === userId) {
+      userChanges += 1
       state.user.has_avatar = false
     }
   },
 
   [RESET_ALL](state) {
-    Object.assign(state, { ...initialState })
+    Object.assign(state, freshState())
     cache.doneIndex = {}
     cache.todosIndex = {}
     cache.doneTasks = []

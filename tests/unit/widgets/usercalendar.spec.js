@@ -35,7 +35,12 @@ const previewPath = '/api/pictures/previews/preview-files/preview-1.png'
 
 const mountCalendar = async (
   taskStatus,
-  { task: taskOverrides = {}, previewFileStatusMap, props = {} } = {}
+  {
+    task: taskOverrides = {},
+    previewFileStatusMap,
+    props = {},
+    firstDayOfWeek = 1
+  } = {}
 ) => {
   const today = toDateKey(new Date())
   const task = {
@@ -50,7 +55,14 @@ const mountCalendar = async (
     ...taskOverrides
   }
   const store = createStore({
+    state: { firstDayOfWeek },
+    mutations: {
+      SET_FIRST_DAY_OF_WEEK(state, day) {
+        state.firstDayOfWeek = day
+      }
+    },
     getters: {
+      firstDayOfWeek: state => state.firstDayOfWeek,
       previewFileStatusMap: () => previewFileStatusMap,
       productionMap: () => new Map(),
       taskMap: () => new Map([[task.id, task]]),
@@ -79,6 +91,27 @@ describe('UserCalendar', () => {
 
   afterAll(() => {
     vi.unstubAllGlobals()
+  })
+
+  it.each([
+    [0, 'fc-day-sun'],
+    [1, 'fc-day-mon'],
+    [6, 'fc-day-sat']
+  ])('starts the weeks on day %i, the first day of the user', async (day, dayClass) => {
+    const wrapper = await mountCalendar(todoStatus, { firstDayOfWeek: day })
+    expect(wrapper.find('.fc-col-header-cell').classes()).toContain(dayClass)
+    wrapper.unmount()
+  })
+
+  // A change saved in another tab reaches the user while the page is open.
+  it('follows a change of the first day of the user', async () => {
+    const wrapper = await mountCalendar(todoStatus, { firstDayOfWeek: 1 })
+
+    wrapper.vm.$store.commit('SET_FIRST_DAY_OF_WEEK', 0)
+    await flushPromises()
+
+    expect(wrapper.find('.fc-col-header-cell').classes()).toContain('fc-day-sun')
+    wrapper.unmount()
   })
 
   // Out of the box the default status is near white, unreadable on the light

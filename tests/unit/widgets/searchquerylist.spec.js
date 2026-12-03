@@ -9,6 +9,8 @@ import { createI18n } from 'vue-i18n'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createStore } from 'vuex'
 
+import { markRequestFailure } from '@/lib/errors'
+
 import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import EditSearchFilterGroupModal from '@/components/modals/EditSearchFilterGroupModal.vue'
 import EditSearchFilterModal from '@/components/modals/EditSearchFilterModal.vue'
@@ -46,6 +48,7 @@ const mountList = async ({
   actions = {},
   attachTo,
   entityType,
+  errorHandler,
   groups = [group],
   isAdmin = false,
   isClient = false,
@@ -100,7 +103,11 @@ const mountList = async ({
   return shallowMount(SearchQueryList, {
     attachTo,
     props,
-    global: { plugins: [store, router, i18n], stubs }
+    global: {
+      config: errorHandler ? { errorHandler } : {},
+      plugins: [store, router, i18n],
+      stubs
+    }
   })
 }
 
@@ -1060,6 +1067,319 @@ describe('SearchQueryList, edits', () => {
   })
 })
 
+// Zou sends no event for the saved searches: a save can name a search or a
+// group deleted from another tab, and Zou answers 404.
+describe('SearchQueryList, a save meeting a row deleted elsewhere', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  const refusal = Object.assign(new Error('Not Found'), { status: 404 })
+  // What Zou lists once the list loads again.
+  const listed = ({ filters = [search], groups = [group] } = {}) => ({
+    searchFilters: { shot: { 'production-1': filters } },
+    searchFilterGroups: { shot: { 'production-1': groups } }
+  })
+  const editSearch = async wrapper => {
+    await wrapper
+      .find('.tag:not(.folder):not(.group) button.edit')
+      .trigger('click')
+    return wrapper.findComponent(EditSearchFilterModal)
+  }
+  const editGroup = async wrapper => {
+    await wrapper.find('.tag.group button.edit').trigger('click')
+    return wrapper.findComponent(EditSearchFilterGroupModal)
+  }
+  const saveSearch = async (wrapper, form) => {
+    const modal = await editSearch(wrapper)
+    modal.vm.$emit('confirm', { id: search.id, name: 'renamed', ...form })
+    await flushPromises()
+    return modal
+  }
+
+  test('says the search it saves was deleted', async () => {
+    const loadUserSearchFilters = vi.fn(() => listed({ filters: [] }))
+    const wrapper = await mountList({
+      actions: {
+        loadUserSearchFilters,
+        updateSearchFilter: () => Promise.reject(refusal)
+      }
+    })
+
+    const modal = await saveSearch(wrapper)
+
+    expect(loadUserSearchFilters).toHaveBeenCalledTimes(1)
+    expect(modal.props()).toMatchObject({
+      isError: true,
+      isDeleted: true,
+      isGroupDeleted: false,
+      isLoading: false
+    })
+    expect(console.error).toHaveBeenCalledWith(refusal)
+  })
+
+  // Zou deletes the searches a group holds of its owner with the group.
+  test('says the search it saves was deleted with its group', async () => {
+    const wrapper = await mountList({
+      actions: {
+        loadUserSearchFilters: () => listed({ filters: [], groups: [] }),
+        updateSearchFilter: () => Promise.reject(refusal)
+      }
+    })
+
+    const modal = await saveSearch(wrapper, {
+      search_filter_group_id: group.id
+    })
+
+    expect(modal.props()).toMatchObject({
+      isDeleted: true,
+      isGroupDeleted: false
+    })
+    expect(console.error).toHaveBeenCalledWith(refusal)
+  })
+
+  // The bug still reaches the error handler of the app, which reports it.
+  test('shows the error of a save whose reload breaks', async () => {
+    const bug = new TypeError('broken reload')
+    const errorHandler = vi.fn()
+    const wrapper = await mountList({
+      actions: {
+        loadUserSearchFilters: () => Promise.reject(bug),
+        updateSearchFilter: () => Promise.reject(refusal)
+      },
+      errorHandler
+    })
+
+    const modal = await saveSearch(wrapper)
+
+    expect(modal.props()).toMatchObject({ isError: true, isDeleted: false })
+    expect(errorHandler.mock.calls[0][0]).toBe(bug)
+    expect(console.error).toHaveBeenCalledWith(refusal)
+  })
+
+  test('says the group chosen for a search was deleted', async () => {
+    const wrapper = await mountList({
+      actions: {
+        loadUserSearchFilters: () => listed({ groups: [] }),
+        updateSearchFilter: () => Promise.reject(refusal)
+      }
+    })
+
+    const modal = await saveSearch(wrapper, {
+      search_filter_group_id: group.id
+    })
+
+    expect(modal.props()).toMatchObject({
+      isError: true,
+      isDeleted: false,
+      isGroupDeleted: true
+    })
+    expect(console.error).toHaveBeenCalledWith(refusal)
+  })
+
+  test('says the group chosen for a new search was deleted', async () => {
+    const wrapper = await mountList({
+      actions: {
+        loadUserSearchFilters: () => listed({ groups: [] }),
+        saveShotSearch: () => Promise.reject(refusal)
+      }
+    })
+    wrapper.vm.addSearch('anim=wip')
+    await nextTick()
+    const modal = wrapper.findComponent(EditSearchFilterModal)
+
+    modal.vm.$emit('confirm', {
+      name: 'mine',
+      search_query: 'anim=wip',
+      search_filter_group_id: group.id
+    })
+    await flushPromises()
+
+    expect(modal.props()).toMatchObject({
+      isError: true,
+      isDeleted: false,
+      isGroupDeleted: true
+    })
+    expect(console.error).toHaveBeenCalledWith(refusal)
+  })
+
+  test('says the group it saves was deleted', async () => {
+    const wrapper = await mountList({
+      actions: {
+        loadUserSearchFilters: () => listed({ groups: [] }),
+        updateSearchFilterGroup: () => Promise.reject(refusal)
+      }
+    })
+
+    const modal = await editGroup(wrapper)
+    modal.vm.$emit('confirm', { id: group.id, name: 'renamed' })
+    await flushPromises()
+
+    expect(modal.props()).toMatchObject({ isError: true, isDeleted: true })
+    expect(console.error).toHaveBeenCalledWith(refusal)
+  })
+
+  // A department deleted meanwhile also gets a 404.
+  test('keeps the plain error when Zou still lists the rows', async () => {
+    const wrapper = await mountList({
+      actions: {
+        loadUserSearchFilters: () => listed(),
+        updateSearchFilter: () => Promise.reject(refusal),
+        updateSearchFilterGroup: () => Promise.reject(refusal)
+      }
+    })
+
+    const searchModal = await saveSearch(wrapper, {
+      search_filter_group_id: group.id
+    })
+    expect(searchModal.props()).toMatchObject({
+      isError: true,
+      isDeleted: false,
+      isGroupDeleted: false
+    })
+    await searchModal.vm.$emit('cancel')
+
+    const groupModal = await editGroup(wrapper)
+    groupModal.vm.$emit('confirm', { id: group.id, name: 'renamed' })
+    await flushPromises()
+    expect(groupModal.props()).toMatchObject({ isError: true, isDeleted: false })
+    expect(console.error.mock.calls).toEqual([[refusal], [refusal]])
+  })
+
+  test('keeps the plain error of a search out of any group', async () => {
+    const wrapper = await mountList({
+      actions: {
+        loadUserSearchFilters: () => listed(),
+        updateSearchFilter: () => Promise.reject(refusal)
+      }
+    })
+
+    const modal = await saveSearch(wrapper, { search_filter_group_id: null })
+
+    expect(modal.props()).toMatchObject({
+      isError: true,
+      isDeleted: false,
+      isGroupDeleted: false
+    })
+    expect(console.error).toHaveBeenCalledWith(refusal)
+  })
+
+  test('keeps the plain error when the list cannot load again', async () => {
+    const offline = new Error('Request has been terminated')
+    markRequestFailure(offline)
+    const errorHandler = vi.fn()
+    const wrapper = await mountList({
+      actions: {
+        loadUserSearchFilters: () => Promise.reject(offline),
+        updateSearchFilter: () => Promise.reject(refusal)
+      },
+      errorHandler
+    })
+
+    const modal = await saveSearch(wrapper)
+
+    expect(modal.props()).toMatchObject({ isError: true, isDeleted: false })
+    expect(console.error.mock.calls).toEqual([[refusal], [offline]])
+    expect(errorHandler).not.toHaveBeenCalled()
+  })
+
+  test('loads nothing again on another failure', async () => {
+    const loadUserSearchFilters = vi.fn(() => listed({ filters: [] }))
+    const forbidden = Object.assign(new Error('Forbidden'), { status: 403 })
+    const wrapper = await mountList({
+      actions: {
+        loadUserSearchFilters,
+        updateSearchFilter: () => Promise.reject(forbidden)
+      }
+    })
+
+    const modal = await saveSearch(wrapper)
+
+    expect(loadUserSearchFilters).not.toHaveBeenCalled()
+    expect(modal.props()).toMatchObject({ isError: true, isDeleted: false })
+    expect(console.error).toHaveBeenCalledWith(forbidden)
+  })
+
+  // Its production or its department went.
+  test('keeps the plain error of a new group', async () => {
+    const loadUserSearchFilters = vi.fn(() => listed({ groups: [] }))
+    const wrapper = await mountList({
+      actions: {
+        loadUserSearchFilters,
+        saveShotSearchFilterGroup: () => Promise.reject(refusal)
+      }
+    })
+    await wrapper.find('.tag.folder').trigger('click')
+    const modal = wrapper.findComponent(EditSearchFilterGroupModal)
+
+    modal.vm.$emit('confirm', { name: 'Lighting' })
+    await flushPromises()
+
+    expect(loadUserSearchFilters).not.toHaveBeenCalled()
+    expect(modal.props()).toMatchObject({ isError: true, isDeleted: false })
+    expect(console.error).toHaveBeenCalledWith(refusal)
+  })
+
+  test('opens again without the mark of a deleted row', async () => {
+    const wrapper = await mountList({
+      actions: {
+        loadUserSearchFilters: () => listed({ filters: [], groups: [] }),
+        updateSearchFilter: () => Promise.reject(refusal),
+        updateSearchFilterGroup: () => Promise.reject(refusal)
+      }
+    })
+    const searchModal = await saveSearch(wrapper)
+    await searchModal.vm.$emit('cancel')
+    const groupModal = await editGroup(wrapper)
+    groupModal.vm.$emit('confirm', { id: group.id, name: 'renamed' })
+    await flushPromises()
+    await groupModal.vm.$emit('cancel')
+
+    expect((await editSearch(wrapper)).props('isDeleted')).toBe(false)
+    expect((await editGroup(wrapper)).props('isDeleted')).toBe(false)
+    expect(console.error.mock.calls).toEqual([[refusal], [refusal]])
+  })
+
+  // The modal takes the filter out of the group each time the mark comes.
+  test('marks again a second group found deleted', async () => {
+    let endSecondSave
+    const saves = [
+      () => Promise.reject(refusal),
+      () =>
+        new Promise((resolve, reject) => {
+          endSecondSave = () => reject(refusal)
+        })
+    ]
+    const wrapper = await mountList({
+      actions: {
+        loadUserSearchFilters: () => listed({ groups: [] }),
+        updateSearchFilter: () => saves.shift()()
+      }
+    })
+    const modal = await saveSearch(wrapper, {
+      search_filter_group_id: group.id
+    })
+    expect(modal.props('isGroupDeleted')).toBe(true)
+
+    modal.vm.$emit('confirm', {
+      id: search.id,
+      name: 'renamed',
+      search_filter_group_id: 'group-2'
+    })
+    await nextTick()
+    expect(modal.props('isGroupDeleted')).toBe(false)
+    endSecondSave()
+    await flushPromises()
+
+    expect(modal.props('isGroupDeleted')).toBe(true)
+    expect(console.error.mock.calls).toEqual([[refusal], [refusal]])
+  })
+})
+
 describe('SearchQueryList, a request ending after its modal closed', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -1601,6 +1921,75 @@ describe('SearchQueryList, order', () => {
     await move(c, 'ArrowLeft')
 
     expect(saveSearchPositions).toHaveBeenCalledTimes(2)
+  })
+
+  // Zou sends no event for the saved searches: a move can meet one deleted
+  // from another tab.
+  describe('on a refused move', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    test.each([
+      [404, 1],
+      [403, 0]
+    ])('loads the list again after a %i only', async (status, loads) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const refusal = Object.assign(new Error('Refused'), { status })
+      const loadUserSearchFilters = vi.fn(() => ({
+        searchFilters: {},
+        searchFilterGroups: {}
+      }))
+      const { wrapper } = await mountOrdered({
+        actions: {
+          loadUserSearchFilters,
+          saveSearchPositions: () => Promise.reject(refusal)
+        }
+      })
+
+      await searchTags(wrapper)[0].trigger('keydown', {
+        key: 'ArrowRight',
+        shiftKey: true
+      })
+      await flushPromises()
+
+      expect(loadUserSearchFilters).toHaveBeenCalledTimes(loads)
+      expect(console.error).toHaveBeenCalledWith(refusal)
+    })
+
+    test('ignores a move until the list loaded again', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const refusal = Object.assign(new Error('Not Found'), { status: 404 })
+      const saveSearchPositions = vi.fn(() => Promise.reject(refusal))
+      let endLoad
+      const { wrapper } = await mountOrdered({
+        actions: {
+          loadUserSearchFilters: () =>
+            new Promise(resolve => {
+              endLoad = () =>
+                resolve({ searchFilters: {}, searchFilterGroups: {} })
+            }),
+          saveSearchPositions
+        }
+      })
+      const move = async () => {
+        await searchTags(wrapper)[0].trigger('keydown', {
+          key: 'ArrowRight',
+          shiftKey: true
+        })
+        await flushPromises()
+      }
+
+      await move()
+      await move()
+      expect(saveSearchPositions).toHaveBeenCalledTimes(1)
+      endLoad()
+      await flushPromises()
+      await move()
+
+      expect(saveSearchPositions).toHaveBeenCalledTimes(2)
+      expect(console.error).toHaveBeenCalledWith(refusal)
+    })
   })
 
   // In a tag that moves, the link would be dragged in its place.

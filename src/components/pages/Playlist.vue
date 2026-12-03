@@ -254,7 +254,7 @@
               <button-simple
                 class="flexrow-item"
                 :title="$t('entities.build_filter.title')"
-                icon="filter"
+                icon="funnel"
                 @click="modals.isBuildFilterDisplayed = true"
               />
               <button
@@ -555,7 +555,6 @@ import episodeStore from '@/store/modules/episodes'
 import sequenceStore from '@/store/modules/sequences'
 import shotStore from '@/store/modules/shots'
 
-/* eslint-disable no-unused-vars */
 import BuildFilterModal from '@/components/modals/BuildFilterModal.vue'
 import EditPlaylistModal from '@/components/modals/EditPlaylistModal.vue'
 import PlaylistPlayer from '@/components/players/players/PlaylistPlayer.vue'
@@ -568,7 +567,6 @@ import PageSubtitle from '@/components/widgets/PageSubtitle.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
-/* eslint-enable no-unused-vars */
 
 const { t } = useI18n()
 const route = useRoute()

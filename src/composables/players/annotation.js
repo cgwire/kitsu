@@ -583,7 +583,6 @@ export const useAnnotation = ({
         try {
           return serializer(obj)
         } catch (err) {
-          // eslint-disable-next-line no-console
           console.error(
             `[annotations] Object ${obj?.id} failed to serialize, skipped`,
             err
@@ -715,7 +714,6 @@ export const useAnnotation = ({
     try {
       return await addObjectToCanvas(annotation, obj, canvas)
     } catch (err) {
-      // eslint-disable-next-line no-console
       console.error(`[annotations] Object ${obj?.id} failed to load`, err)
       return null
     }

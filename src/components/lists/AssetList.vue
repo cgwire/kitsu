@@ -619,7 +619,6 @@ import { range } from '@/lib/time'
 import assetStore from '@/store/modules/assets'
 import episodeStore from '@/store/modules/episodes'
 
-/* eslint-disable no-unused-vars */
 import DescriptionCell from '@/components/cells/DescriptionCell.vue'
 import MetadataHeader from '@/components/cells/MetadataHeader.vue'
 import MetadataInput from '@/components/cells/MetadataInput.vue'
@@ -636,7 +635,6 @@ import TableHeaderMenu from '@/components/widgets/TableHeaderMenu.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 import TableMetadataHeaderMenu from '@/components/widgets/TableMetadataHeaderMenu.vue'
 import TableMetadataSelectorMenu from '@/components/widgets/TableMetadataSelectorMenu.vue'
-/* eslint-enable no-unused-vars */
 
 const { t } = useI18n()
 const router = useRouter()

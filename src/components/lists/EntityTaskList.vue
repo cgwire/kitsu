@@ -228,14 +228,12 @@ import {
   getTaskStartDateEdit
 } from '@/lib/time'
 
-/* eslint-disable no-unused-vars */
 import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
 import DateField from '@/components/widgets/DateField.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 import ValidationTag from '@/components/widgets/ValidationTag.vue'
-/* eslint-enable no-unused-vars */
 
 const store = useStore()
 const { formatDuration, organisation } = useFormat()

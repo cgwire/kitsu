@@ -52,7 +52,6 @@ import { useStore } from 'vuex'
 import BaseModal from '@/components/modals/BaseModal.vue'
 import ModalFooter from '@/components/modals/ModalFooter.vue'
 import Checkbox from '@/components/widgets/Checkbox.vue'
-// eslint-disable-next-line no-unused-vars
 import FileUpload from '@/components/widgets/FileUpload.vue'
 import TextField from '@/components/widgets/TextField.vue'
 

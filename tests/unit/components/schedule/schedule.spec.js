@@ -1513,6 +1513,134 @@ describe('Schedule widget - week zoom columns', () => {
   })
 })
 
+// The header weeks start on Monday, as ISO weeks do. The week of the English
+// locale starts on Sunday and holds 1 January: it numbered Monday
+// 28 December 2026 1 instead of 53, and most weeks of 2027 one too high.
+describe('Schedule widget - week numbers', () => {
+  const range = {
+    startDate: moment.utc('2026-12-21'),
+    endDate: moment.utc('2027-01-17')
+  }
+
+  it('numbers the weeks of the day columns as ISO weeks', () => {
+    expect(moment.locale()).toBe('en')
+    const wrapper = mountSchedule({ ...range, zoomLevel: 1 })
+
+    const numbers = wrapper
+      .findAll('.day.new-week .week-number')
+      .map(number => number.text())
+    expect(numbers).toEqual(['52', '53', '1', '2'])
+    wrapper.unmount()
+  })
+
+  it('numbers the week columns as ISO weeks', () => {
+    expect(moment.locale()).toBe('en')
+    const wrapper = mountSchedule({ ...range, zoomLevel: 0 })
+
+    const numbers = Object.fromEntries(
+      wrapper
+        .findAll('.day.week')
+        .map(week => [
+          week.attributes('title').slice(0, 10),
+          week.find('.day-number').text()
+        ])
+    )
+    expect(numbers['2026-12-28']).toBe('53')
+    expect(numbers['2027-01-04']).toBe('1')
+    wrapper.unmount()
+  })
+})
+
+describe('Schedule widget - day columns', () => {
+  const dayColumns = wrapper =>
+    wrapper.findAll('.date-name').map(column => {
+      const dayName = column.find('.day-name')
+      return {
+        month: column.find('.month-name').exists()
+          ? column.find('.month-name').text()
+          : null,
+        week: column.find('.week-number').exists()
+          ? column.find('.week-number').text()
+          : null,
+        day: dayName.text().replace(/\s+/g, ' '),
+        off: column.find('.day-off-icon').exists(),
+        classes: dayName.classes().filter(name => name !== 'day-name')
+      }
+    })
+
+  it('labels each day of the range', () => {
+    expect(moment.locale()).toBe('en')
+    const wrapper = mountSchedule({
+      startDate: moment.utc('2026-10-28'),
+      endDate: moment.utc('2026-11-03'),
+      daysOff: [{ date: '2026-10-30' }],
+      zoomLevel: 3
+    })
+
+    expect(dayColumns(wrapper)).toEqual([
+      {
+        month: null,
+        week: null,
+        day: 'W / 28',
+        off: false,
+        classes: ['new-month']
+      },
+      { month: null, week: null, day: 'T / 29', off: false, classes: [] },
+      {
+        month: null,
+        week: null,
+        day: 'F / 30',
+        off: true,
+        classes: ['day-name-off']
+      },
+      {
+        month: null,
+        week: null,
+        day: 'S / 31',
+        off: false,
+        classes: ['weekend']
+      },
+      {
+        month: 'November 26',
+        week: null,
+        day: 'S / 01',
+        off: false,
+        classes: ['new-month', 'weekend']
+      },
+      {
+        month: null,
+        week: '45',
+        day: 'M / 02',
+        off: false,
+        classes: ['new-week']
+      },
+      { month: null, week: null, day: 'T / 03', off: false, classes: [] }
+    ])
+    wrapper.unmount()
+  })
+
+  it('names the month and the week on the first day without a start of either', () => {
+    const wrapper = mountSchedule({
+      startDate: moment.utc('2026-10-20'),
+      endDate: moment.utc('2026-10-22'),
+      zoomLevel: 1
+    })
+
+    expect(dayColumns(wrapper)).toEqual([
+      {
+        month: 'October 26',
+        week: '43',
+        day: '20',
+        off: false,
+        classes: ['new-week', 'new-month']
+      },
+      { month: null, week: null, day: '21', off: false, classes: [] },
+      { month: null, week: null, day: '22', off: false, classes: [] }
+    ])
+    wrapper.unmount()
+  })
+})
+
 describe('Schedule widget - person rows', () => {
   let rafSpy
 

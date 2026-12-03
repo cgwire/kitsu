@@ -208,7 +208,8 @@
                 @click="toggleColumnSelector"
                 v-if="
                   (sequenceMetadataDescriptors.length > 0 ||
-                    isMetadataAddAllowed) &&
+                    isMetadataAddAllowed ||
+                    hasHideableColumn) &&
                   displaySettings.showInfos
                 "
               />
@@ -507,7 +508,6 @@ import { getMetadataFieldValue } from '@/lib/descriptors'
 import { getOwnValue } from '@/lib/models'
 import { getEntityPath, getTaskHref } from '@/lib/path'
 
-/* eslint-disable no-unused-vars */
 import DescriptionCell from '@/components/cells/DescriptionCell.vue'
 import MetadataHeader from '@/components/cells/MetadataHeader.vue'
 import MetadataInput from '@/components/cells/MetadataInput.vue'
@@ -522,7 +522,6 @@ import TableHeaderMenu from '@/components/widgets/TableHeaderMenu.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 import TableMetadataHeaderMenu from '@/components/widgets/TableMetadataHeaderMenu.vue'
 import TableMetadataSelectorMenu from '@/components/widgets/TableMetadataSelectorMenu.vue'
-/* eslint-enable no-unused-vars */
 
 const router = useRouter()
 const store = useStore()
@@ -582,6 +581,13 @@ const isSequenceDescription = computed(
 const isSequenceEstimation = computed(() => store.getters.isSequenceEstimation)
 const isSequenceResolution = computed(() => store.getters.isSequenceResolution)
 const isSequenceTime = computed(() => store.getters.isSequenceTime)
+// The menu hides these columns in every production: one hidden here keeps
+// its toggle, metadata column or not.
+const hasHideableColumn = computed(
+  () =>
+    !isCurrentUserClient.value &&
+    (isSequenceTime.value || isSequenceEstimation.value)
+)
 const isTVShow = computed(() => store.getters.isTVShow)
 const sequenceFilledColumns = computed(
   () => store.getters.sequenceFilledColumns

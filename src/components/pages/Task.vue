@@ -49,9 +49,9 @@
             <entity-thumbnail
               class="entity-thumbnail"
               :entity="currentEntity"
-              :empty-width="100"
-              :empty-height="60"
-              :width="100"
+              :empty-width="80"
+              :empty-height="48"
+              :width="80"
               with-link
             />
           </span>
@@ -92,8 +92,8 @@
                 <people-avatar
                   class="flexrow-item"
                   :person="person"
-                  :size="30"
-                  :font-size="16"
+                  :size="28"
+                  :font-size="14"
                 />
               </span>
             </template>
@@ -471,6 +471,7 @@
       :active="modals.editComment"
       :frame="currentFrame"
       :is-loading="loading.editComment"
+      :is-deleted="isCommentToEditDeleted"
       :is-error="errors.editComment"
       :is-movie="isMovie"
       :comment-to-edit="commentToEdit"
@@ -527,6 +528,7 @@ import { isCommentReplyable } from '@/lib/comments'
 import drafts from '@/lib/drafts'
 import {
   isMissingEntity,
+  isNotFound,
   isRequestFailure,
   isUnreadablePicture,
   logRequestFailure
@@ -597,6 +599,9 @@ const taskPreviews = ref([])
 // one come.
 const previewsEntityId = ref(null)
 const commentToEdit = ref(null)
+// The comment of the edit window deleted, or moved to another task, since
+// the window opened.
+const deletedCommentId = ref(null)
 const failedActionCommentId = ref(null)
 // The revision of the URL shows from the first render, not after the latest.
 const selectedPreviewId = ref(route.params.preview_id || null)
@@ -890,6 +895,12 @@ const isPreviewPlayerReadOnly = computed(() => {
   }
   return true
 })
+
+const isCommentToEditDeleted = computed(
+  () =>
+    deletedCommentId.value !== null &&
+    commentToEdit.value?.id === deletedCommentId.value
+)
 
 // Computed (navigation)
 // --------------------------------------------------------------------------
@@ -1230,10 +1241,11 @@ const resetModals = () => {
 }
 
 const resetPreview = (changeRoute = true) => {
-  const previews = taskPreviews.value || []
-  const preview = previews.length > 0 ? previews[0] : null
   taskComments.value = getCurrentTaskComments()
   showTaskPreviews()
+  // Read after the refresh: the revisions shown may still be those of a
+  // task left meanwhile.
+  const preview = taskPreviews.value[0]
   if (preview && changeRoute) {
     router.push(previewPath(preview.id))
   }
@@ -1448,6 +1460,7 @@ const postComment = (
     .catch(err => {
       console.error(err)
       loading.value.addComment = false
+      dropRefusedComment(taskId)
       const isRetakeError = err.body?.message?.includes('retake') ?? false
       errors.value.addCommentUnreadablePicture = isUnreadablePicture(err)
         ? err.uploadFileName
@@ -1458,14 +1471,60 @@ const postComment = (
     })
 }
 
+// A refusal takes the comment shown meanwhile out of the list of the store.
+// The page holds an older list once the task panel of the player in full
+// screen read the comments again: it keeps that list, whose comments share
+// their revisions with the player.
+const dropRefusedComment = taskId => {
+  const listed = getTaskComments.value(taskId)
+  if (task.value?.id === taskId && taskComments.value !== listed) {
+    taskComments.value = taskComments.value.filter(
+      comment =>
+        !comment.isPending || listed.some(({ id }) => id === comment.id)
+    )
+  }
+}
+
 const resetComments = () => {
   // The page may show no task since, after a failed move.
   if (task.value) taskComments.value = getTaskComments.value(task.value.id)
 }
 
+// Zou answers 404 for a comment deleted since the comments loaded, whether or
+// not the event of the deletion reached the page, and for a file of the
+// comment removed meanwhile: only a new load tells them apart.
+const isDeletedElsewhere = async (err, { taskId, entityId }, commentId) => {
+  if (!isNotFound(err)) return false
+  try {
+    // The revisions to compare are those of the task shown, maybe another
+    // one by now: the comments only.
+    await store.dispatch('loadTaskComments', {
+      taskId,
+      entityId,
+      withEntityPreviews: false
+    })
+  } catch (reloadError) {
+    logRequestFailure(reloadError)
+    // Zou deletes the comments of a deleted task without their events.
+    return isNotFound(reloadError)
+  }
+  // The page may show another task by now. Its URL can already name the
+  // next one, while `task` keeps this one: read the revisions of this task.
+  if (task.value?.id === taskId) {
+    taskComments.value = getTaskComments.value(taskId)
+    taskPreviews.value = getTaskPreviews.value(taskId)
+    previewsEntityId.value = entityId
+    store
+      .dispatch('refreshTaskEntityPreviewFiles', { entityId, taskId })
+      .catch(logRequestFailure)
+  }
+  return !getTaskComments.value(taskId).some(({ id }) => id === commentId)
+}
+
 // Ported from taskMixin.
 const confirmEditTaskComment = comment => {
   const taskId = task.value.id
+  const entityId = task.value.entity_id
   // The window of another comment can open while this one saves.
   const editedComment = commentToEdit.value
   loading.value.editComment = true
@@ -1495,10 +1554,26 @@ const confirmEditTaskComment = comment => {
       loading.value.editComment = false
       modals.value.editComment = false
     })
-    .catch(err => {
+    .catch(async err => {
       console.error(err)
-      loading.value.editComment = false
-      errors.value.editComment = true
+      let isDeleted = false
+      try {
+        isDeleted = await isDeletedElsewhere(
+          err,
+          { taskId, entityId },
+          comment.id
+        )
+      } finally {
+        loading.value.editComment = false
+        // The window may show another comment by now.
+        if (commentToEdit.value?.id === comment.id) {
+          if (isDeleted) {
+            deletedCommentId.value = comment.id
+          } else {
+            errors.value.editComment = true
+          }
+        }
+      }
     })
 }
 
@@ -1518,22 +1593,37 @@ const confirmDeleteTaskComment = () => {
   loading.value.deleteComment = true
   errors.value.deleteComment = false
   const commentId = commentToEdit.value.id
+  const taskId = task.value.id
+  const entityId = task.value.entity_id
 
   store
-    .dispatch('deleteTaskComment', {
-      taskId: task.value.id,
-      commentId
-    })
+    .dispatch('deleteTaskComment', { taskId, commentId })
     .then(() => {
       loading.value.deleteComment = false
       // The files picked for a new comment stay.
       reset({ keepPreviewFiles: true })
       modals.value.deleteComment = false
     })
-    .catch(err => {
+    .catch(async err => {
       console.error(err)
-      loading.value.deleteComment = false
-      errors.value.deleteComment = true
+      let isDeleted = false
+      try {
+        isDeleted = await isDeletedElsewhere(
+          err,
+          { taskId, entityId },
+          commentId
+        )
+      } finally {
+        loading.value.deleteComment = false
+        // The window may show another comment by now.
+        if (commentToEdit.value?.id === commentId) {
+          if (isDeleted) {
+            modals.value.deleteComment = false
+          } else {
+            errors.value.deleteComment = true
+          }
+        }
+      }
     })
 }
 
@@ -1578,6 +1668,7 @@ const onToggleForClient = comment =>
 const onEditComment = comment => {
   commentToEdit.value = comment
   errors.value.editComment = false
+  deletedCommentId.value = null
   modals.value.editComment = true
 }
 
@@ -2044,6 +2135,10 @@ const onCommentReply = eventData => {
 }
 
 const onCommentDelete = eventData => {
+  // The edit window keeps the text typed, with no way to save it here.
+  if (eventData.comment_id === commentToEdit.value?.id) {
+    deletedCommentId.value = eventData.comment_id
+  }
   if (!task.value) return
   const comment = taskComments.value.find(c => c.id === eventData.comment_id)
   if (comment) {
@@ -2195,16 +2290,27 @@ useHead({
 // The controls of the bar are as tall as the combobox of the revisions,
 // which carries a top margin the buttons lack. Its chevron keeps a margin on
 // its right: the revision gets as much room on its left.
-.preview-header :deep(.combo) {
+// .preview-combo, not .preview-header: the hookup playlist modal, mounted in
+// the header, has combos of its own.
+.preview-combo :deep(.combo) {
+  align-items: center;
+  box-sizing: border-box;
+  display: flex;
+  height: 32px;
   margin-top: 0;
-  padding-left: 14px;
+  padding: 0 0.5em 0 14px;
+}
+
+// ComboboxStyled opens its list under a combo of its own height
+.preview-combo :deep(.select-input) {
+  top: 30px;
 }
 
 .preview-header .button {
   // Bulma's near-black button text outweighs the text of the combobox
   color: var(--text);
-  height: 40px;
-  padding: 0 14px;
+  height: 32px;
+  padding: 0 12px;
 }
 
 .set-main-preview {
@@ -2241,7 +2347,7 @@ useHead({
   background: var(--background-panel);
   border-radius: 12px;
   margin: 0;
-  padding: 14px;
+  padding: 10px 14px;
 }
 
 // .comments-column outweighs the colors the comment box gives itself
@@ -2304,7 +2410,6 @@ useHead({
 
 .entity-thumbnail {
   margin-right: 0.3em;
-  margin-top: 5px;
 }
 
 .pull-right {

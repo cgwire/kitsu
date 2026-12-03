@@ -323,7 +323,7 @@
           <button-simple
             class="flexrow-item"
             :title="$t('entities.build_filter.title')"
-            icon="filter"
+            icon="funnel"
             @click="modals.isBuildFilterDisplayed = true"
           />
         </div>
@@ -433,7 +433,6 @@
 </template>
 
 <script setup>
-/* eslint-disable no-unused-vars */
 import { useHead } from '@unhead/vue'
 import moment from 'moment'
 import {
@@ -481,7 +480,6 @@ import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import ShowInfosButton from '@/components/widgets/ShowInfosButton.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import TableMetadataSelectorMenu from '@/components/widgets/TableMetadataSelectorMenu.vue'
-/* eslint-enable no-unused-vars */
 
 const SHOT_DISPLAY_HEADERS = {
   stdby: true,

@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { vi } from 'vitest'
+import { computed } from 'vue'
 import { createStore } from 'vuex'
 
 vi.mock('@/store', () => ({ default: {} }))
@@ -32,6 +33,7 @@ import {
   LOAD_SHOTS_END,
   LOAD_USER_FILTER_GROUPS_END,
   LOAD_USER_FILTERS_END,
+  RESET_ALL,
   SET_EPISODES_WITH_TASKS,
   USER_LOAD_TODOS_END
 } from '@/store/mutation-types'
@@ -40,12 +42,14 @@ const production = { id: 'p1' }
 const names = list => list.map(({ name }) => name)
 const search = (name, fields) => ({ name, search_query: name, ...fields })
 
-const loadShots = store =>
+// A list load reads the lists of the user store before its requests:
+// readLists stands for that early read.
+const loadShots = (store, readLists = store.getters) =>
   store.commit(LOAD_SHOTS_END, {
     production,
     shots: [],
-    userFilters: store.getters.userFilters,
-    userFilterGroups: store.getters.userFilterGroups,
+    userFilters: readLists.userFilters,
+    userFilterGroups: readLists.userFilterGroups,
     taskMap: new Map(),
     taskTypeMap: new Map(),
     personMap: new Map(),
@@ -356,9 +360,251 @@ describe.each(lists)(
 
         expect(names(store.getters[queries])).toEqual(['renamed elsewhere'])
       })
+
+      test('drops a search deleted from another tab', () => {
+        const store = buildStore(modules)
+        load(store)
+
+        store.commit(LOAD_USER_FILTERS_END, { [listType]: { [key]: [] } })
+
+        expect(store.getters[queries]).toEqual([])
+      })
+
+      // Zou leaves out a list that has no search left.
+      test('drops the last search of a list the reload leaves out', () => {
+        const store = buildStore(modules)
+        load(store)
+
+        store.commit(LOAD_USER_FILTERS_END, {})
+
+        expect(store.getters[queries]).toEqual([])
+      })
+
+      test('lists a search saved from another tab', () => {
+        const store = buildStore(modules)
+        load(store)
+
+        store.commit(LOAD_USER_FILTERS_END, {
+          [listType]: {
+            [key]: [savedSearch('f1', 'wip'), savedSearch('f2', 'retake')]
+          }
+        })
+
+        expect(names(store.getters[queries])).toEqual(['wip', 'retake'])
+      })
+
+      test('follows a second reload', () => {
+        const store = buildStore(modules)
+        load(store)
+
+        store.commit(LOAD_USER_FILTERS_END, {})
+        store.commit(LOAD_USER_FILTERS_END, {
+          [listType]: { [key]: [savedSearch('f2', 'retake')] }
+        })
+
+        expect(names(store.getters[queries])).toEqual(['retake'])
+      })
+
+      // A page shows its list through a computed, which a change made out of
+      // reach of the reactivity would leave on its first value.
+      test('updates a computed over the list', () => {
+        const store = buildStore(modules)
+        load(store)
+        const shown = computed(() => names(store.getters[queries]))
+        expect(shown.value).toEqual(['wip'])
+
+        store.commit(LOAD_USER_FILTERS_END, {})
+        expect(shown.value).toEqual([])
+
+        store.commit(LOAD_USER_FILTERS_END, {
+          [listType]: { [key]: [savedSearch('f2', 'retake')] }
+        })
+        expect(shown.value).toEqual(['retake'])
+      })
+    })
+
+    // The list holds the array the user store adds for that production.
+    describe('from a production without searches at its load', () => {
+      test('drops a search saved then deleted from another tab', async () => {
+        const store = buildStore(modules)
+        load(store)
+        client.ppost.mockResolvedValueOnce(savedSearch('f1', 'wip'))
+        await save(store, 'wip')
+
+        store.commit(LOAD_USER_FILTERS_END, {})
+
+        expect(store.getters[queries]).toEqual([])
+      })
+
+      test('lists a search saved from another tab', () => {
+        const store = buildStore(modules)
+        load(store)
+
+        store.commit(LOAD_USER_FILTERS_END, {
+          [listType]: { [key]: [savedSearch('f2', 'retake')] }
+        })
+
+        expect(names(store.getters[queries])).toEqual(['retake'])
+      })
+    })
+
+    test('lists once a search a reload listed before its save answered', async () => {
+      const store = buildStore(modules)
+      load(store)
+      let answer
+      client.ppost.mockReturnValueOnce(
+        new Promise(resolve => {
+          answer = resolve
+        })
+      )
+
+      const saving = save(store, 'wip')
+      store.commit(LOAD_USER_FILTERS_END, {
+        [listType]: { [key]: [savedSearch('f1', 'wip')] }
+      })
+      answer(savedSearch('f1', 'wip'))
+      await saving
+
+      expect(names(store.getters[queries])).toEqual(['wip'])
     })
   }
 )
+
+describe.each([
+  {
+    name: 'Shots',
+    modules: { shots: shotsStore },
+    listType: 'shot',
+    groups: 'shotSearchFilterGroups',
+    saveGroup: 'saveShotSearchFilterGroup',
+    load: loadShots
+  },
+  {
+    name: 'Breakdown',
+    modules: { breakdown: breakdownStore },
+    listType: 'breakdown',
+    groups: 'breakdownSearchFilterGroups',
+    saveGroup: 'saveBreakdownSearchFilterGroup',
+    load: loadBreakdown
+  }
+])('$name list, filter groups', ({
+  groups,
+  listType,
+  load,
+  modules,
+  saveGroup
+}) => {
+  const group = (id, name) => ({ id, name, list_type: listType })
+
+  beforeEach(() => {
+    userStore.state.userFilterGroups = {
+      [listType]: { [production.id]: [group('g1', 'Layout')] }
+    }
+  })
+
+  test('drops a group deleted from another tab', () => {
+    const store = buildStore(modules)
+    load(store)
+
+    store.commit(LOAD_USER_FILTER_GROUPS_END, {})
+
+    expect(store.getters[groups]).toEqual([])
+  })
+
+  test('lists a group added from another tab', () => {
+    const store = buildStore(modules)
+    load(store)
+
+    store.commit(LOAD_USER_FILTER_GROUPS_END, {
+      [listType]: {
+        [production.id]: [group('g1', 'Layout'), group('g2', 'Lighting')]
+      }
+    })
+
+    expect(names(store.getters[groups])).toEqual(['Layout', 'Lighting'])
+  })
+
+  test('updates a computed over the groups', () => {
+    const store = buildStore(modules)
+    load(store)
+    const shown = computed(() => names(store.getters[groups]))
+    expect(shown.value).toEqual(['Layout'])
+
+    store.commit(LOAD_USER_FILTER_GROUPS_END, {})
+    expect(shown.value).toEqual([])
+
+    store.commit(LOAD_USER_FILTER_GROUPS_END, {
+      [listType]: { [production.id]: [group('g2', 'Lighting')] }
+    })
+    expect(shown.value).toEqual(['Lighting'])
+  })
+
+  test('lists a group added from another tab to a production without groups at its load', () => {
+    userStore.state.userFilterGroups = {}
+    const store = buildStore(modules)
+    load(store)
+
+    store.commit(LOAD_USER_FILTER_GROUPS_END, {
+      [listType]: { [production.id]: [group('g2', 'Lighting')] }
+    })
+
+    expect(names(store.getters[groups])).toEqual(['Lighting'])
+  })
+
+  test('lists once a group a reload listed before its save answered', async () => {
+    const store = buildStore(modules)
+    load(store)
+    let answer
+    client.ppost.mockReturnValueOnce(
+      new Promise(resolve => {
+        answer = resolve
+      })
+    )
+
+    const saving = store.dispatch(saveGroup, {
+      name: 'Lighting',
+      color: '#000000',
+      is_shared: false
+    })
+    store.commit(LOAD_USER_FILTER_GROUPS_END, {
+      [listType]: {
+        [production.id]: [group('g1', 'Layout'), group('g2', 'Lighting')]
+      }
+    })
+    answer(group('g2', 'Lighting'))
+    await saving
+
+    expect(names(store.getters[groups])).toEqual(['Layout', 'Lighting'])
+  })
+})
+
+// A save that met a row deleted from another tab loads the list again.
+test('loads the saved filters and groups again into the lists', async () => {
+  userStore.state.userFilters = {
+    shot: { p1: [{ id: 'f1', name: 'wip' }, { id: 'f2', name: 'gone' }] }
+  }
+  userStore.state.userFilterGroups = {
+    shot: { p1: [{ id: 'g1', name: 'Layout' }] }
+  }
+  const store = buildStore({ shots: shotsStore })
+  loadShots(store)
+  const searchFilters = { shot: { p1: [{ id: 'f1', name: 'wip' }] } }
+  const searchFilterGroups = {}
+  client.pget.mockImplementation(path =>
+    Promise.resolve(
+      {
+        '/api/data/user/filters': searchFilters,
+        '/api/data/user/filter-groups': searchFilterGroups
+      }[path]
+    )
+  )
+
+  const loaded = await store.dispatch('loadUserSearchFilters')
+
+  expect(loaded).toEqual({ searchFilters, searchFilterGroups })
+  expect(names(store.getters.shotSearchQueries)).toEqual(['wip'])
+  expect(store.getters.shotSearchFilterGroups).toEqual([])
+})
 
 // A task type of sequences, episodes or edits loads no asset and no shot.
 test('lists the task type searches of the current production only', () => {
@@ -542,3 +788,41 @@ describe.each(groupLists)(
     })
   }
 )
+
+// A new load of the filters can land while a list loads.
+test('reaches a list whose load read the lists before a new load', () => {
+  const store = buildStore({ shots: shotsStore })
+  const readLists = {
+    userFilters: store.getters.userFilters,
+    userFilterGroups: store.getters.userFilterGroups
+  }
+  store.commit(LOAD_USER_FILTERS_END, {})
+  store.commit(LOAD_USER_FILTER_GROUPS_END, {})
+  loadShots(store, readLists)
+
+  store.commit(LOAD_USER_FILTERS_END, {
+    shot: { p1: [{ id: 'f1', name: 'retake' }] }
+  })
+  store.commit(LOAD_USER_FILTER_GROUPS_END, {
+    shot: { p1: [{ id: 'g1', name: 'Layout' }] }
+  })
+
+  expect(names(store.getters.shotSearchQueries)).toEqual(['retake'])
+  expect(names(store.getters.shotSearchFilterGroups)).toEqual(['Layout'])
+})
+
+test('starts each session on empty lists', () => {
+  const store = buildStore({})
+  store.commit(RESET_ALL)
+  store.commit(LOAD_USER_FILTERS_END, {
+    shot: { p1: [{ id: 'f1', name: 'wip' }] }
+  })
+  store.commit(LOAD_USER_FILTER_GROUPS_END, {
+    shot: { p1: [{ id: 'g1', name: 'Layout' }] }
+  })
+
+  store.commit(RESET_ALL)
+
+  expect(store.getters.userFilters).toEqual({})
+  expect(store.getters.userFilterGroups).toEqual({})
+})

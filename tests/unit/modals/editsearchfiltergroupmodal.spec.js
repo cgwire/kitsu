@@ -8,6 +8,8 @@ import BooleanField from '@/components/widgets/BooleanField.vue'
 import ComboboxDepartment from '@/components/widgets/ComboboxDepartment.vue'
 import TextField from '@/components/widgets/TextField.vue'
 
+import { shallowMountWithI18n } from '../fixtures/i18n'
+
 // Labels render as their locale keys.
 const i18n = createI18n({
   legacy: false,
@@ -27,7 +29,8 @@ const group = {
 
 const toEdit = filterGroup => ({ ...filterGroup, person_id: 'person-1' })
 
-const mountModal = (props = {}) => {
+// realI18n renders the English messages of the app.
+const mountModal = ({ realI18n = false, ...props } = {}) => {
   const store = createStore({
     getters: {
       currentProduction: () => ({ id: 'production-1' }),
@@ -35,10 +38,11 @@ const mountModal = (props = {}) => {
       personMap: () => new Map([['person-1', { id: 'person-1' }]])
     }
   })
-  return shallowMount(EditSearchFilterGroupModal, {
+  const mountComponent = realI18n ? shallowMountWithI18n : shallowMount
+  return mountComponent(EditSearchFilterGroupModal, {
     props: { active: true, ...props },
     global: {
-      plugins: [store, i18n],
+      plugins: realI18n ? [store] : [store, i18n],
       stubs: {
         BaseModal: { template: '<div><slot /></div>' },
         TextField: {
@@ -77,6 +81,36 @@ describe('EditSearchFilterGroupModal', () => {
 
     wrapper.findComponent(TextField).vm.$emit('enter', 'Mine')
 
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+  })
+
+  test('names the group deleted from another tab', () => {
+    const wrapper = mountModal({
+      groupToEdit: toEdit(group),
+      isDeleted: true,
+      isError: true,
+      realI18n: true
+    })
+
+    expect(wrapper.findComponent(ModalFooter).props('errorText')).toBe(
+      '"Mine" could not be saved: it was deleted in the meantime.'
+    )
+  })
+
+  test('tells a group deleted from another tab and keeps it unsaved', () => {
+    const wrapper = mountModal({
+      groupToEdit: toEdit(group),
+      isDeleted: true,
+      isError: true
+    })
+
+    wrapper.findComponent(TextField).vm.$emit('enter', 'Mine')
+
+    expect(wrapper.findComponent(ModalFooter).props()).toMatchObject({
+      errorText: 'main.edit_deleted_error',
+      isDisabled: true,
+      isError: true
+    })
     expect(wrapper.emitted('confirm')).toBeUndefined()
   })
 

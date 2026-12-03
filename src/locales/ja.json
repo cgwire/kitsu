@@ -126,6 +126,7 @@
       "edit_title": "コメントを編集",
       "action_error": "保存できませんでした。もう一度お試しください。",
       "edit_error": "コメント編集中にエラーが発生しました。サポートチームまでお問い合わせください。",
+      "edit_deleted_error": "このコメントはその間に削除されたか、別のタスクに移動されました。",
       "error": "コメント投稿中にエラーが発生しました",
       "pin": "ピン留め",
       "pinned": "ピン留め済み",
@@ -417,7 +418,7 @@
       "too_many_failed_login_attemps": "ログイン失敗が多すぎます。1分後にお試しください。",
       "verify": "検証",
       "wrong_totp": "TOTP の検証に失敗しました。",
-      "wrong_email_otp": "メールの OTP の検証に失敗しました。",
+      "wrong_email_otp": "メールの OTP の検証に失敗しました。最新のメールのコードのみ、送信から5分間有効です。",
       "wrong_recovery_code": "リカバリーコードの検証に失敗しました。",
       "information_totp": "モバイル端末の TOTP アプリを開き、認証コードを確認してください。",
       "information_email_otp": "メールに送信された認証コードを確認してください。",
@@ -584,6 +585,7 @@
       "search_query_add_error": "検索フィルターの保存中にエラーが発生しました。",
       "search_query_edit": "検索フィルターを編集",
       "search_query_edit_error": "検索フィルターの更新中にエラーが発生しました。",
+      "search_query_group_deleted_error": "フィルターグループはその間に削除されました。別のグループを選ばずにもう一度保存すると、検索フィルターはグループなしになります。",
       "search_query_move_hint": "ドラッグして並べ替えるか、Shiftキーと矢印キーを押します",
       "search_query_moved": "{name}を{count}件中{position}番目に移動しました",
       "search_query_too_long": "この検索クエリは長すぎます。上限は{count}文字です。 | この検索クエリは長すぎます。上限は{count}文字です。",
@@ -927,7 +929,7 @@
         "mid": "ミドル",
         "senior": "シニア"
       },
-      "email_domain_error": "このメールドメインは許可されていません。",
+      "email_domain_error": "このメールドメインは存在しないか、メールを受信できません。",
       "archive_guest_confirm": "このゲストをアーカイブしますか？コメントはそのまま残りますが、アクティブなゲスト一覧には表示されなくなります。",
       "archive_guest_error": "このゲストをアーカイブできませんでした。もう一度お試しください。",
       "archived_guests": "アーカイブされたゲスト",
@@ -1447,6 +1449,8 @@
       },
       "notifications_title": "通知",
       "date_format": "日付形式",
+      "first_day_of_week": "週の始まり",
+      "first_day_of_week_automatic": "自動（{day}）",
       "use_12_hour_clock": "12時間表示（AM/PM）"
     },
     "settings": {

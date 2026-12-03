@@ -197,7 +197,8 @@
                 @click="toggleColumnSelector"
                 v-if="
                   (editMetadataDescriptors.length > 0 ||
-                    isMetadataAddAllowed) &&
+                    isMetadataAddAllowed ||
+                    hasHideableColumn) &&
                   displaySettings.showInfos
                 "
               />
@@ -498,7 +499,6 @@ import { getOwnValue } from '@/lib/models'
 import { getTaskHref } from '@/lib/path'
 import { range } from '@/lib/time'
 
-/* eslint-disable no-unused-vars */
 import DescriptionCell from '@/components/cells/DescriptionCell.vue'
 import MetadataHeader from '@/components/cells/MetadataHeader.vue'
 import MetadataInput from '@/components/cells/MetadataInput.vue'
@@ -512,7 +512,6 @@ import TableHeaderMenu from '@/components/widgets/TableHeaderMenu.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 import TableMetadataHeaderMenu from '@/components/widgets/TableMetadataHeaderMenu.vue'
 import TableMetadataSelectorMenu from '@/components/widgets/TableMetadataSelectorMenu.vue'
-/* eslint-enable no-unused-vars */
 
 const router = useRouter()
 const store = useStore()
@@ -581,6 +580,12 @@ const isCurrentUserManager = computed(
 const isEditDescription = computed(() => store.getters.isEditDescription)
 const isEditEstimation = computed(() => store.getters.isEditEstimation)
 const isEditTime = computed(() => store.getters.isEditTime)
+// The menu hides these columns in every production: one hidden here keeps
+// its toggle, metadata column or not.
+const hasHideableColumn = computed(
+  () =>
+    !isCurrentUserClient.value && (isEditTime.value || isEditEstimation.value)
+)
 const isTVShow = computed(() => store.getters.isTVShow)
 const selectedEdits = computed(() => store.getters.selectedEdits)
 const taskMap = computed(() => store.getters.taskMap)

@@ -1,6 +1,6 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import process from 'node:process'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, defineAsyncComponent, h, markRaw, reactive, ref } from 'vue'
 import { createStore } from 'vuex'
 
@@ -3246,6 +3246,162 @@ describe('PlaylistPlayer.vue', () => {
       await wrapper.setProps({ isLoading: true })
 
       expect(isMenuOpen()).toBe(false)
+    })
+  })
+
+  // Full screen with the comparison open overflows a 1440 px screen.
+  describe('room in the footer', () => {
+    let observed = []
+    let resize = null
+
+    beforeEach(() => {
+      observed = []
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback) {
+            resize = callback
+          }
+
+          observe(target) {
+            observed.push(target)
+          }
+
+          disconnect() {}
+        }
+      )
+      vi.stubGlobal('requestAnimationFrame', callback => callback())
+    })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      delete document.fullscreen
+      resetFullScreen()
+    })
+
+    // jsdom lays nothing out.
+    const setContentWidth = (footer, content) => {
+      Object.defineProperty(footer, 'clientWidth', { value: 1440 })
+      Object.defineProperty(footer, 'scrollWidth', {
+        get: () => content.width
+      })
+    }
+
+    it('marks the footer as lacking room while its content overflows', async () => {
+      wrapper = mountPlayer()
+      await flushPromises()
+      const footer = wrapper.get('.playlist-footer').element
+      expect(observed).toEqual([
+        footer,
+        wrapper.get('.playlist-footer > .filler').element
+      ])
+
+      setContentWidth(footer, { width: 1548 })
+      resize([])
+
+      expect(footer.classList).toContain('lacks-room')
+    })
+
+    // Full screen adds or removes the duration, hidden in a crowded footer,
+    // and for an artist nothing else: the footer and its filler keep their
+    // size.
+    it('checks the room again when the full screen changes', async () => {
+      wrapper = mountPlayer()
+      await flushPromises()
+      const footer = wrapper.get('.playlist-footer').element
+      const content = { width: 1548 }
+      setContentWidth(footer, content)
+      resize([])
+      expect(footer.classList).toContain('lacks-room')
+
+      content.width = 1440
+      Object.defineProperty(document, 'fullscreen', {
+        configurable: true,
+        value: true
+      })
+      setFullScreenElement(wrapper.element)
+      wrapper.element.dispatchEvent(new Event('fullscreenchange'))
+      await flushPromises()
+
+      expect(footer.classList).not.toContain('lacks-room')
+    })
+
+    // The parts of the position, each with whether a crowded footer hides it.
+    const positionParts = async extension => {
+      wrapper = mountPlayer({
+        entities: [{ ...entity, preview_file_extension: extension }],
+        props: { tempMode: true }
+      })
+      await flushPromises()
+      return wrapper
+        .findAll('.comparison-buttons .time-indicator')
+        .map(part => [part.text(), part.classes('narrow-hidden')])
+    }
+
+    // Next to a time, the arrows are enough.
+    it.each([
+      ['a movie', 'mp4'],
+      ['a sound', 'mp3']
+    ])(
+      'lets a crowded footer hide the position next to the time of %s (%s)',
+      async (_, extension) => {
+        expect(await positionParts(extension)).toEqual([
+          ['1', true],
+          ['/', true],
+          ['1', true]
+        ])
+      }
+    )
+
+    it.each([
+      ['a picture', 'png'],
+      ['a 3D model', 'glb'],
+      ['a file no viewer plays', 'blend']
+    ])(
+      'keeps the position of %s (%s), which has no time',
+      async (_, extension) => {
+        expect(await positionParts(extension)).toEqual([
+          ['1', false],
+          ['/', false],
+          ['1', false]
+        ])
+      }
+    )
+
+    // A hidden position that loses a digit, 10 / 12 to 9 / 12, may fit
+    // again: neither the footer nor its filler resizes.
+    it('checks the room again when the position changes', async () => {
+      const shots = ['shot-1', 'shot-2', 'shot-3'].map(id => ({ ...entity, id }))
+      wrapper = mountPlayer({
+        entities: shots.slice(0, 2),
+        props: { tempMode: true }
+      })
+      await flushPromises()
+      const footer = wrapper.get('.playlist-footer').element
+      const content = { width: 1548 }
+      setContentWidth(footer, content)
+      const isCrowded = () => footer.classList.contains('lacks-room')
+      resize([])
+      expect(isCrowded()).toBe(true)
+
+      content.width = 1440
+      wrapper
+        .findAllComponents({ name: 'ButtonSimple' })
+        .find(
+          button => button.attributes('title') === 'playlists.actions.next_shot'
+        )
+        .vm.$emit('click')
+      await flushPromises()
+      expect(wrapper.vm.playingEntityIndex).toBe(1)
+      expect(isCrowded()).toBe(false)
+
+      content.width = 1548
+      resize([])
+      expect(isCrowded()).toBe(true)
+      content.width = 1440
+      await wrapper.setProps({ entities: shots })
+      await flushPromises()
+      expect(isCrowded()).toBe(false)
     })
   })
 

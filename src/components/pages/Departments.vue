@@ -61,7 +61,6 @@ import { useStore } from 'vuex'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
-// eslint-disable-next-line no-unused-vars
 import DepartmentList from '@/components/lists/DepartmentList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditDepartmentsModal from '@/components/modals/EditDepartmentsModal.vue'

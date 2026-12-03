@@ -2857,7 +2857,8 @@ describe('ProductionSchedule page', () => {
 
       const rows = wrapper.findAll('.side-list.entities li')
       expect(rows.map(row => row.classes('assigned'))).toEqual([true, false])
-      expect(rows[0].find('.assigned-icon').exists()).toBe(true)
+      // Lucide hides an icon from screen readers unless it gets a role
+      expect(rows[0].find('.assigned-icon').attributes('role')).toBe('img')
       assetStore.cache.assetMap.clear()
     })
 

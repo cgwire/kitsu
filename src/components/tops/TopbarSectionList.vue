@@ -26,12 +26,18 @@
             :stroke-width="1.5"
             v-if="currentSection.type === 'plugin'"
           />
+          <component
+            :is="LUCIDE_SECTION_ICONS.get(currentSection.value)"
+            class="section-icon"
+            :size="20"
+            :stroke-width="1.5"
+            v-else-if="LUCIDE_SECTION_ICONS.has(currentSection.value)"
+          />
           <kitsu-icon
             class="section-icon"
             :name="currentSection.value"
-            v-else-if="currentSection.value !== 'budget'"
+            v-else
           />
-          <hand-coins-icon class="section-icon" :stroke-width="1.5" v-else />
           <span class="section-label">{{ currentSection.label }}</span>
         </div>
         <chevron-down-icon class="down-icon flexrow-item" />
@@ -61,12 +67,14 @@
             :to="getSectionPath(section)"
             v-else-if="section.value !== 'separator'"
           >
-            <kitsu-icon
+            <component
+              :is="LUCIDE_SECTION_ICONS.get(section.value)"
               class="section-icon"
-              :name="section.value"
-              v-if="section.value !== 'budget'"
+              :size="20"
+              :stroke-width="1.5"
+              v-if="LUCIDE_SECTION_ICONS.has(section.value)"
             />
-            <hand-coins-icon class="section-icon" :stroke-width="1.5" v-else />
+            <kitsu-icon class="section-icon" :name="section.value" v-else />
             <span class="flexrow-item">
               {{ section.label }}
             </span>
@@ -82,7 +90,16 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { ChevronDownIcon, HandCoinsIcon } from '@lucide/vue'
+import {
+  BoxesIcon,
+  CalendarIcon,
+  ChevronDownIcon,
+  HandCoinsIcon,
+  ImageIcon,
+  InfoIcon,
+  SettingsIcon,
+  UsersIcon
+} from '@lucide/vue'
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
@@ -93,6 +110,16 @@ import ComboboxMask from '@/components/widgets/ComboboxMask.vue'
 import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
 
 const Icon = defineAsyncComponent(() => import('@/components/widgets/Icon.vue'))
+
+const LUCIDE_SECTION_ICONS = new Map([
+  ['assets', BoxesIcon],
+  ['brief', InfoIcon],
+  ['budget', HandCoinsIcon],
+  ['concepts', ImageIcon],
+  ['production-settings', SettingsIcon],
+  ['schedule', CalendarIcon],
+  ['team', UsersIcon]
+])
 
 const route = useRoute()
 const store = useStore()

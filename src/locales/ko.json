@@ -126,6 +126,7 @@
       "edit_title": "댓글 수정",
       "action_error": "저장할 수 없습니다. 다시 시도해 주세요.",
       "edit_error": "댓글을 수정하는 도중 오류가 발생했습니다. 지원팀에 문의하세요.",
+      "edit_deleted_error": "이 댓글은 그 사이에 삭제되었거나 다른 작업으로 이동되었습니다.",
       "error": "댓글을 게시하는 도중 오류가 발생했습니다",
       "pin": "핀 고정",
       "pinned": "핀 고정됨",
@@ -417,7 +418,7 @@
       "too_many_failed_login_attemps": "로그인 실패 횟수가 너무 많습니다. 1분 후에 다시 시도해 주세요.",
       "verify": "확인하기",
       "wrong_totp": "TOTP 확인이 실패했습니다.",
-      "wrong_email_otp": "이메일을 통한 OTP 확인이 실패했습니다.",
+      "wrong_email_otp": "이메일을 통한 OTP 확인이 실패했습니다. 가장 최근 이메일의 코드만 발송 후 5분 동안 유효합니다.",
       "wrong_recovery_code": "복구 코드 확인이 실패했습니다.",
       "information_totp": "인증 코드를 보려면 모바일 기기에서 2단계 인증(TOTP) 앱을 여세요.",
       "information_email_otp": "인증 코드를 보려면 이메일을 확인하세요.",
@@ -584,6 +585,7 @@
       "search_query_add_error": "이 검색 필터를 저장하는 동안 오류가 발생했습니다.",
       "search_query_edit": "검색 필터 편집",
       "search_query_edit_error": "이 검색 필터를 업데이트하는 도중 오류가 발생했습니다.",
+      "search_query_group_deleted_error": "필터 그룹이 그 사이에 삭제되었습니다. 다른 그룹을 선택하지 않고 다시 저장하면 검색 필터는 그룹 없이 저장됩니다.",
       "search_query_move_hint": "드래그하여 순서를 바꾸거나 Shift와 화살표 키를 누르세요",
       "search_query_moved": "{name}: {count}개 중 {position}번째로 이동됨",
       "search_query_too_long": "이 검색 쿼리가 너무 깁니다. 최대 {count}자까지 입력할 수 있습니다. | 이 검색 쿼리가 너무 깁니다. 최대 {count}자까지 입력할 수 있습니다.",
@@ -927,7 +929,7 @@
         "mid": "미들",
         "senior": "시니어"
       },
-      "email_domain_error": "이 이메일 도메인은 허용되지 않습니다.",
+      "email_domain_error": "이 이메일 도메인은 존재하지 않거나 이메일을 받을 수 없습니다.",
       "archive_guest_confirm": "이 게스트를 보관하시겠습니까? 댓글은 그대로 유지되지만, 활성 게스트 목록에는 더 이상 표시되지 않습니다.",
       "archive_guest_error": "이 게스트를 보관할 수 없습니다. 다시 시도해 주세요.",
       "archived_guests": "보관된 게스트",
@@ -1447,6 +1449,8 @@
       },
       "notifications_title": "알림",
       "date_format": "날짜 형식",
+      "first_day_of_week": "주의 시작 요일",
+      "first_day_of_week_automatic": "자동 ({day})",
       "use_12_hour_clock": "12시간제 (오전/오후)"
     },
     "settings": {

@@ -563,6 +563,181 @@ describe('players/SharedCommentsPanel', () => {
     })
   })
 
+  // The same 404 as for a deletion, on the save of an edit.
+  describe('edit of a comment deleted meanwhile', () => {
+    const otherOwnComment = {
+      ...ownComment,
+      id: 'comment-3',
+      created_at: '2026-11-19T18:20:00'
+    }
+
+    const saveOwnComment = async config => {
+      const wrapper = await mountGuestPanel(config)
+      const comment = findComment(wrapper, ownComment.id)
+      comment.vm.$emit('edit-comment', comment.props('comment'))
+      await flushPromises()
+      wrapper
+        .findComponent(EditCommentModal)
+        .vm.$emit('confirm', { text: 'Retake the arm', checklist: [] })
+      await flushPromises()
+      return wrapper
+    }
+
+    const modalProps = wrapper =>
+      wrapper.findComponent(EditCommentModal).props()
+
+    beforeEach(() => {
+      Object.values(actions).forEach(action => action.mockReset())
+      actions.loadSharedPlaylistContext.mockResolvedValue({ task_statuses: [] })
+      actions.loadSharedPlaylistComments.mockResolvedValue([
+        staffComment,
+        ownComment
+      ])
+    })
+
+    it('keeps the window open and says the comment left', async () => {
+      actions.editSharedPlaylistComment.mockRejectedValue(httpError(404))
+      actions.loadSharedPlaylistComments
+        .mockResolvedValueOnce([staffComment, ownComment])
+        .mockResolvedValueOnce([staffComment])
+      const wrapper = await saveOwnComment()
+
+      expect(modalProps(wrapper)).toMatchObject({
+        active: true,
+        isDeleted: true,
+        isError: false,
+        isLoading: false
+      })
+      expect(shownCommentIds(wrapper)).toEqual(['comment-1'])
+    })
+
+    it('keeps its error when the reload still lists the comment', async () => {
+      actions.editSharedPlaylistComment.mockRejectedValue(httpError(404))
+      const wrapper = await saveOwnComment()
+
+      expect(actions.loadSharedPlaylistComments).toHaveBeenCalledTimes(2)
+      expect(modalProps(wrapper)).toMatchObject({
+        isDeleted: false,
+        isError: true,
+        isLoading: false
+      })
+    })
+
+    it('keeps its error when the link is gone', async () => {
+      actions.editSharedPlaylistComment.mockRejectedValue(httpError(404))
+      actions.loadSharedPlaylistComments
+        .mockResolvedValueOnce([staffComment, ownComment])
+        .mockRejectedValueOnce(httpError(404))
+      const wrapper = await saveOwnComment()
+
+      expect(modalProps(wrapper)).toMatchObject({
+        isDeleted: false,
+        isError: true,
+        isLoading: false
+      })
+    })
+
+    it('lets a bug of the reload through and shows the error', async () => {
+      const bug = new TypeError('people is undefined')
+      const errorHandler = vi.fn()
+      actions.editSharedPlaylistComment.mockRejectedValue(httpError(404))
+      actions.loadSharedPlaylistComments
+        .mockResolvedValueOnce([staffComment, ownComment])
+        .mockRejectedValueOnce(bug)
+      const wrapper = await saveOwnComment({ errorHandler })
+
+      expect(errorHandler).toHaveBeenCalledWith(
+        bug,
+        expect.anything(),
+        expect.anything()
+      )
+      expect(modalProps(wrapper)).toMatchObject({
+        isDeleted: false,
+        isError: true,
+        isLoading: false
+      })
+    })
+
+    it('keeps its error on another refusal, with no reload', async () => {
+      actions.editSharedPlaylistComment.mockRejectedValue(httpError(500))
+      const wrapper = await saveOwnComment()
+
+      expect(actions.loadSharedPlaylistComments).toHaveBeenCalledTimes(1)
+      expect(modalProps(wrapper)).toMatchObject({
+        isDeleted: false,
+        isError: true,
+        isLoading: false
+      })
+    })
+
+    it('lets a bug of the save through and shows the error', async () => {
+      const bug = new TypeError('saved is undefined')
+      const errorHandler = vi.fn()
+      actions.editSharedPlaylistComment.mockRejectedValue(bug)
+      const wrapper = await saveOwnComment({ errorHandler })
+
+      expect(errorHandler).toHaveBeenCalledWith(
+        bug,
+        expect.anything(),
+        expect.anything()
+      )
+      expect(actions.loadSharedPlaylistComments).toHaveBeenCalledTimes(1)
+      expect(modalProps(wrapper)).toMatchObject({
+        isDeleted: false,
+        isError: true,
+        isLoading: false
+      })
+    })
+
+    it('opens the window of another comment without the message', async () => {
+      actions.editSharedPlaylistComment.mockRejectedValue(httpError(404))
+      actions.loadSharedPlaylistComments
+        .mockResolvedValueOnce([staffComment, ownComment, otherOwnComment])
+        .mockResolvedValueOnce([staffComment, otherOwnComment])
+      const wrapper = await saveOwnComment()
+      wrapper.findComponent(EditCommentModal).vm.$emit('cancel')
+
+      const comment = findComment(wrapper, 'comment-3')
+      comment.vm.$emit('edit-comment', comment.props('comment'))
+      await flushPromises()
+
+      expect(modalProps(wrapper)).toMatchObject({
+        active: true,
+        isDeleted: false,
+        isError: false
+      })
+    })
+
+    it('leaves its failure out of the window open when Zou answers', async () => {
+      let failSave = null
+      actions.editSharedPlaylistComment.mockImplementation(
+        () =>
+          new Promise((resolve, reject) => {
+            failSave = reject
+          })
+      )
+      actions.loadSharedPlaylistComments.mockResolvedValue([
+        staffComment,
+        ownComment,
+        otherOwnComment
+      ])
+      const wrapper = await saveOwnComment()
+      wrapper.findComponent(EditCommentModal).vm.$emit('cancel')
+      const comment = findComment(wrapper, 'comment-3')
+      comment.vm.$emit('edit-comment', comment.props('comment'))
+      await flushPromises()
+
+      failSave(httpError(500))
+      await flushPromises()
+
+      expect(modalProps(wrapper)).toMatchObject({
+        active: true,
+        isError: false,
+        isLoading: false
+      })
+    })
+  })
+
   describe('checklist box', () => {
     beforeEach(() => {
       Object.values(actions).forEach(action => action.mockReset())

@@ -134,6 +134,7 @@ import { useStore } from 'vuex'
 
 import { toSortedQueryString } from '@/lib/query'
 import { sortPeople } from '@/lib/sorting'
+import { getStartOfWeek } from '@/lib/week'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import ToCheckList from '@/components/lists/ToCheckList.vue'
@@ -322,18 +323,18 @@ const buildPlaylistText = computed(() =>
 
 const params = computed(() => {
   const dueThisWeek = filters.currentFilter === 'due_this_week'
+  const weekStart = dueThisWeek
+    ? getStartOfWeek(moment(), store.getters.firstDayOfWeek)
+    : null
   return {
     project_id: filters.productionId,
     episode_id: filters.episodeId,
     task_type_id: filters.taskTypeId,
     task_status_id: filters.taskStatusId,
     person_id: filters.person?.id,
-    due_date_since: dueThisWeek
-      ? moment().startOf('week').format('YYYY-MM-DD')
-      : null,
-    due_date_until: dueThisWeek
-      ? moment().endOf('week').format('YYYY-MM-DD')
-      : null,
+    due_date_since: weekStart?.format('YYYY-MM-DD') ?? null,
+    due_date_until:
+      weekStart?.clone().add(6, 'days').format('YYYY-MM-DD') ?? null,
     order_by: filters.currentSort
   }
 })

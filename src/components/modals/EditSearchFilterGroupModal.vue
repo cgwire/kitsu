@@ -40,8 +40,12 @@
           ? $t('main.save_changes')
           : $t('main.filter_group_create')
       "
-      :error-text="$t('main.filter_group_error')"
-      :is-disabled="isNameTaken"
+      :error-text="
+        isDeleted
+          ? $t('main.edit_deleted_error', { name: groupToEdit.name })
+          : $t('main.filter_group_error')
+      "
+      :is-disabled="isNameTaken || isDeleted"
       :is-error="isError"
       :is-loading="isLoading"
       @confirm="runConfirmation"
@@ -78,6 +82,7 @@ const props = defineProps({
   active: { type: Boolean, default: false },
   groups: { type: Array, default: () => [] },
   groupToEdit: { type: Object, default: () => ({}) },
+  isDeleted: { type: Boolean, default: false },
   isError: { type: Boolean, default: false },
   isLoading: { type: Boolean, default: false }
 })
@@ -113,7 +118,7 @@ const modalTitle = computed(() =>
 // The Enter key of the field does not go through the footer, which stops a
 // confirmation during a save.
 const runConfirmation = event => {
-  if (props.isLoading || isNameTaken.value) return
+  if (props.isLoading || isNameTaken.value || props.isDeleted) return
   if (!form.value.name.length) {
     nameField.value?.focus()
     return
