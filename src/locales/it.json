@@ -2120,12 +2120,10 @@
         "name": "Nome",
         "episode": "Ep.",
         "description": "Descrizione",
-        "person": "Modificato da",
         "time_spent": "Tempo"
       },
       "tasks": "Task",
       "cancel_text": "Sei sicuro di voler archiviare {name}?",
-      "history": "Cronologia dei valori del montaggio",
       "restore_error": "Si è verificato un errore durante il ripristino di questo montaggio.",
       "edit_success": "Le modifiche sono state salvate correttamente.",
       "restore_text": "Sei sicuro di voler ripristinare {name} dall'archivio?",

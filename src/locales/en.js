@@ -2124,7 +2124,6 @@ export default {
     empty_list_read_only: 'There are no edits in this production.',
     new_edit: 'New edit',
     new_edits: 'Create edits',
-    history: 'Edit values history',
     number: 'edit | edits',
     multiple_delete_error: 'An error occurred while deleting an edit. There may be existing data currently linked to it. Are you sure there are no tasks linked to a selected edit?',
     restore_text: 'Are you sure you want to restore {name} from your archive?',
@@ -2135,7 +2134,6 @@ export default {
       name: 'Name',
       episode: 'Ep.',
       description: 'Description',
-      person: 'Modifier',
       time_spent: 'Time'
     }
   },

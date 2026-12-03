@@ -2120,12 +2120,10 @@
         "name": "Nome",
         "episode": "Ep.",
         "description": "Descrição",
-        "person": "Modificado por",
         "time_spent": "Tempo"
       },
       "tasks": "Tarefas",
       "cancel_text": "Tem certeza de que deseja arquivar {name}?",
-      "history": "Histórico de valores da montagem",
       "restore_error": "Ocorreu um erro ao restaurar essa montagem.",
       "edit_success": "As modificações foram salvas com sucesso.",
       "restore_text": "Tem certeza de que deseja restaurar {name} de seu arquivo?",

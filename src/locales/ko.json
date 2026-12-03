@@ -2120,12 +2120,10 @@
         "name": "이름",
         "episode": "에피소드",
         "description": "설명",
-        "person": "수정자",
         "time_spent": "시간"
       },
       "tasks": "작업",
       "cancel_text": "정말 {name}을(를) 보관하시겠습니까?",
-      "history": "편집본 값 기록",
       "restore_error": "이 편집본을 복원하는 동안 오류가 발생했습니다.",
       "edit_success": "수정 사항이 성공적으로 저장되었습니다.",
       "restore_text": "정말로 아카이브에서 {name}을(를) 복원하시겠습니까?",

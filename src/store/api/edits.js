@@ -54,9 +54,5 @@ export default {
     let path = `/api/import/csv/projects/${production.id}/edits`
     if (toUpdate) path += '?update=true'
     return client.ppost(path, formData)
-  },
-
-  loadEditHistory(editId) {
-    return client.pget(`/api/data/edits/${editId}/versions`)
   }
 }

@@ -2120,12 +2120,10 @@
         "name": "Naam",
         "episode": "Afl.",
         "description": "Omschrijving",
-        "person": "Gewijzigd door",
         "time_spent": "Tijd"
       },
       "tasks": "Taken",
       "cancel_text": "Weet je zeker dat je {name} wilt archiveren?",
-      "history": "Geschiedenis van montagewaarden",
       "restore_error": "Er is een fout opgetreden tijdens het herstellen van deze montage.",
       "edit_success": "Wijzigingen zijn succesvol opgeslagen.",
       "restore_text": "Weet je zeker dat je {name} uit je archief wilt herstellen?",

@@ -2120,12 +2120,10 @@
         "name": "名称",
         "episode": "集",
         "description": "说明",
-        "person": "修改者",
         "time_spent": "时间"
       },
       "tasks": "任务",
       "cancel_text": "您确定要归档 {name} 吗？",
-      "history": "剪辑数值历史",
       "restore_error": "恢复此剪辑时发生错误。",
       "edit_success": "修改已成功保存。",
       "restore_text": "您确定要从存档中恢复 {name} 吗？",
