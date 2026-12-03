@@ -300,7 +300,6 @@
 </template>
 
 <script setup>
-/* eslint-disable no-unused-vars */
 import {
   BotIcon,
   BoxesIcon,
@@ -331,7 +330,6 @@ import { localeCode } from '@/lib/lang'
 import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
 
 const Icon = defineAsyncComponent(() => import('@/components/widgets/Icon.vue'))
-/* eslint-enable no-unused-vars */
 
 const store = useStore()
 

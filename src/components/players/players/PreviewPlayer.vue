@@ -548,7 +548,6 @@ import BrowsingBar from '@/components/players/bars/BrowsingBar.vue'
 import PlayerAnnotationBar from '@/components/players/bars/PlayerAnnotationBar.vue'
 import PlayerComparisonBar from '@/components/players/bars/PlayerComparisonBar.vue'
 import PlayerPlaybackBar from '@/components/players/bars/PlayerPlaybackBar.vue'
-// eslint-disable-next-line no-unused-vars
 import PreviewViewer from '@/components/players/viewers/PreviewViewer.vue'
 import RevisionPreview from '@/components/players/headers/RevisionPreview.vue'
 import VideoProgress from '@/components/players/progress/VideoProgress.vue'

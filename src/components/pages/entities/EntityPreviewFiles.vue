@@ -157,7 +157,6 @@ import preferences from '@/lib/preferences'
 import { getTaskTypePriorityOfProd } from '@/lib/productions'
 import { renderFileSize } from '@/lib/render'
 
-/* eslint-disable no-unused-vars */
 import PeopleNameCell from '@/components/cells/PeopleNameCell.vue'
 import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
 import EntityPreviewFileCard from '@/components/pages/entities/EntityPreviewFileCard.vue'
@@ -166,7 +165,6 @@ import EmptySection from '@/components/widgets/EmptySection.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
-/* eslint-enable no-unused-vars */
 
 const store = useStore()
 const { formatDate } = useFormat()

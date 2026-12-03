@@ -250,7 +250,6 @@ import {
 } from '@/composables/entityPage'
 import { isNotFound, logRequestFailure } from '@/lib/errors'
 
-/* eslint-disable no-unused-vars */
 import EpisodeList from '@/components/lists/EpisodeList.vue'
 import AddMetadataModal from '@/components/modals/AddMetadataModal.vue'
 import AddThumbnailsModal from '@/components/modals/AddThumbnailsModal.vue'
@@ -269,7 +268,6 @@ import ErrorText from '@/components/widgets/ErrorText.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import SortingInfo from '@/components/widgets/SortingInfo.vue'
-/* eslint-enable no-unused-vars */
 
 const { t } = useI18n()
 const store = useStore()

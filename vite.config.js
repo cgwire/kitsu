@@ -101,13 +101,15 @@ export default defineConfig({
     }
   },
   css: {
-    devSourcemap: true,
     preprocessorOptions: {
       scss: {
         additionalData: `@use "@/variables.scss" as *;`,
         api: 'modern'
       }
     }
+  },
+  dev: {
+    sourcemap: { css: true }
   },
   server: {
     host: '127.0.0.1',

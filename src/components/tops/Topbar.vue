@@ -307,7 +307,6 @@
 </template>
 
 <script setup>
-/* eslint-disable no-unused-vars */
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -346,7 +345,6 @@ import TopbarProductionList from '@/components/tops/TopbarProductionList.vue'
 import TopbarSectionList from '@/components/tops/TopbarSectionList.vue'
 import NotificationBell from '@/components/widgets/NotificationBell.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
-/* eslint-enable no-unused-vars */
 
 // Pages about one episode: no other episode can stand in for a missing one.
 const EPISODE_PAGE_ROUTES = [

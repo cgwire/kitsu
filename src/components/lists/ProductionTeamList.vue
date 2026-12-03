@@ -102,11 +102,9 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
-/* eslint-disable no-unused-vars */
 import DepartmentNamesCell from '@/components/cells/DepartmentNamesCell.vue'
 import PeopleNameCell from '@/components/cells/PeopleNameCell.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
-/* eslint-enable no-unused-vars */
 
 // Composables
 const { t } = useI18n()

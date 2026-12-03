@@ -101,7 +101,6 @@ import shotStore from '@/store/modules/shots'
 import BaseModal from '@/components/modals/BaseModal.vue'
 import ModalFooter from '@/components/modals/ModalFooter.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
-// eslint-disable-next-line no-unused-vars
 import FileUpload from '@/components/widgets/FileUpload.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 

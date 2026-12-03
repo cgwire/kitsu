@@ -1051,7 +1051,6 @@ import PlayerAnnotationBar from '@/components/players/bars/PlayerAnnotationBar.v
 import PlayerComparisonBar from '@/components/players/bars/PlayerComparisonBar.vue'
 import PlayerPlaybackBar from '@/components/players/bars/PlayerPlaybackBar.vue'
 import PlaylistedEntity from '@/components/players/players/PlaylistedEntity.vue'
-// eslint-disable-next-line no-unused-vars -- shadowed by setPlaylistProgress / playlistProgressRef in script
 import PlaylistProgress from '@/components/players/progress/PlaylistProgress.vue'
 import VideoProgress from '@/components/players/progress/VideoProgress.vue'
 import DiffViewer from '@/components/players/viewers/DiffViewer.vue'
@@ -1064,11 +1063,9 @@ import PictureViewer from '@/components/players/viewers/PictureViewer.vue'
 import SoundViewer from '@/components/players/viewers/SoundViewer.vue'
 
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
-// eslint-disable-next-line no-unused-vars -- shadowed by const previewRoom in script
 import PreviewRoom from '@/components/widgets/PreviewRoom.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 
-// eslint-disable-next-line no-unused-vars
 const TaskInfo = defineAsyncComponent(
   () => import('@/components/sides/TaskInfo.vue')
 )

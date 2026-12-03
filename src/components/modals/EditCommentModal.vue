@@ -215,7 +215,6 @@ import ComboboxStatus from '@/components/widgets/ComboboxStatus.vue'
 import FileUpload from '@/components/widgets/FileUpload.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
-// eslint-disable-next-line no-unused-vars
 import TextField from '@/components/widgets/TextField.vue'
 
 const route = useRoute()

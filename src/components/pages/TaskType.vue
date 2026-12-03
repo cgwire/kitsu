@@ -483,8 +483,6 @@ import DeleteModal from '@/components/modals/DeleteModal.vue'
 import ImportModal from '@/components/modals/ImportModal.vue'
 import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import EstimationHelper from '@/components/pages/tasktype/EstimationHelper.vue'
-// ESLint reads the lowercase <schedule> tag as a native element.
-// eslint-disable-next-line no-unused-vars
 import Schedule from '@/components/schedule/Schedule.vue'
 import TaskInfo from '@/components/sides/TaskInfo.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'

@@ -77,7 +77,6 @@ import { useI18n } from 'vue-i18n'
 
 import BaseModal from '@/components/modals/BaseModal.vue'
 import ModalFooter from '@/components/modals/ModalFooter.vue'
-// eslint-disable-next-line no-unused-vars
 import FileUploadZone from '@/components/widgets/FileUploadZone.vue'
 
 const { t } = useI18n()

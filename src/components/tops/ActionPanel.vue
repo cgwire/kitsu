@@ -962,7 +962,6 @@
 </template>
 
 <script setup>
-/* eslint-disable no-unused-vars */
 import {
   AlertCircleIcon,
   CheckSquareIcon,
@@ -1020,7 +1019,6 @@ import PeopleField from '@/components/widgets/PeopleField.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
-/* eslint-enable no-unused-vars */
 
 // The playlist player weighs more than the rest of the panel, which every
 // task panel shows: it loads after the first page (see Main.vue).
