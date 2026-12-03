@@ -25,16 +25,53 @@
           @click="shiftSelectedDate(1)"
         />
       </div>
-      <div class="time-spent-total" v-if="isDayRead">
-        <strong>{{ timeSpentTotal }}</strong>
-        {{ $t('timesheets.hours') }}
+      <div class="time-spent-total" v-if="!isError">
+        <template v-if="personIsDayOff">
+          {{ $t('timesheets.day_total_off', { day: dayName }) }}
+        </template>
+        <template v-else>
+          <template
+            :key="index"
+            v-for="(text, index) in splitAtHours(
+              $t('timesheets.day_total', {
+                count: roundHours(timeSpentTotal),
+                day: dayName,
+                hours: HOURS_MARK
+              })
+            )"
+          >
+            <span
+              class="hours"
+              :class="{ 'is-loading': !isDayRead }"
+              v-if="index > 0"
+              >{{ formatHours(timeSpentTotal) }}</span>{{ text }}
+          </template>
+        </template>
       </div>
       <div class="filler"></div>
-      <div class="week-time-spent-total" v-if="weekTimeSpentTotal !== null">
-        {{ $t('timesheets.week_total', { hours: weekTimeSpentTotal }) }}
+      <div
+        class="week-time-spent-total"
+        v-if="shownWeekTotal !== null && !isError"
+      >
+        <template
+          :key="index"
+          v-for="(text, index) in splitAtHours(
+            $t('timesheets.week_total', {
+              count: roundHours(shownWeekTotal),
+              hours: HOURS_MARK
+            })
+          )"
+        >
+          <span
+            class="hours"
+            :class="{ 'is-loading': weekTimeSpentTotal === null }"
+            v-if="index > 0"
+            >{{ formatHours(shownWeekTotal) }}</span>{{ text }}
+        </template>
       </div>
       <button-simple
         class="day-off-button"
+        :class="{ 'is-day-off': personIsDayOff }"
         icon="briefcase"
         :text="$t('timesheets.day_off')"
         :active="personIsDayOff"
@@ -258,6 +295,7 @@ import {
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
+import { localeCode } from '@/lib/lang'
 import { PAGE_SIZE } from '@/lib/pagination'
 import { getTaskEntityPath } from '@/lib/path'
 import { formatDayOffLabel, getUserDay } from '@/lib/time'
@@ -345,6 +383,8 @@ const colTypePosX = ref('')
 const dayOffToEdit = ref(null)
 const filledTaskIds = ref(new Set())
 const otherDaysDuration = ref(null)
+// The week total read last, shown faded while the next one is read
+const shownWeekTotal = ref(null)
 const page = ref(1)
 const selectedDate = ref(
   props.initialDate
@@ -377,6 +417,19 @@ const minDate = computed(() =>
     : undefined
 )
 const maxDate = computed(() => now.value)
+
+// Today and yesterday by their names, the days before by their weekday
+const dayName = computed(() => {
+  const day = moment(selectedDate.value).startOf('day')
+  const daysAgo = moment(now.value).startOf('day').diff(day, 'days')
+  const name =
+    daysAgo === 0 || daysAgo === 1
+      ? new Intl.RelativeTimeFormat(localeCode.value, {
+          numeric: 'auto'
+        }).format(-daysAgo, 'day')
+      : day.locale(localeCode.value).format('dddd')
+  return name.charAt(0).toLocaleUpperCase(localeCode.value) + name.slice(1)
+})
 
 const isFirstDay = computed(
   () =>
@@ -429,6 +482,21 @@ const dayOffTextError = computed(() =>
 
 // Functions
 // --------------------------------------------------------------------------
+// Stands for the hours in the total sentences, so that they get their own
+// element to fade
+const HOURS_MARK = '\u0000'
+
+const splitAtHours = text => text.split(HOURS_MARK)
+
+// Two decimals at most: the rounded hours also pick the singular or plural
+const roundHours = hours => Math.round(hours * 100) / 100
+
+// The digits stay Latin, as everywhere else in the app, Persian included
+const formatHours = hours =>
+  roundHours(hours).toLocaleString(`${localeCode.value}-u-nu-latn`, {
+    maximumFractionDigits: 2
+  })
+
 const onBodyScroll = event => {
   if (!bodyRef.value) return
   const maxHeight = bodyRef.value.scrollHeight - bodyRef.value.offsetHeight
@@ -450,19 +518,23 @@ const loadWeekTimeSpents = async () => {
   if (props.personId) {
     const personId = props.personId
     const day = moment(selectedDate.value).format('YYYY-MM-DD')
-    const timeSpents = await store.dispatch('loadPersonTimeSpentsByPeriod', {
-      personId,
-      startDate: moment(day).startOf('isoWeek').format('YYYY-MM-DD'),
-      endDate: moment(day).endOf('isoWeek').format('YYYY-MM-DD')
-    })
     // A quicker answer for a later day, or for the next person of the
     // person page, may have landed first.
-    if (
+    const isStale = () =>
       day !== moment(selectedDate.value).format('YYYY-MM-DD') ||
       personId !== props.personId
-    ) {
-      return
-    }
+    const timeSpents = await store
+      .dispatch('loadPersonTimeSpentsByPeriod', {
+        personId,
+        startDate: moment(day).startOf('isoWeek').format('YYYY-MM-DD'),
+        endDate: moment(day).endOf('isoWeek').format('YYYY-MM-DD')
+      })
+      .catch(err => {
+        // The total of the week read before would stand for this one
+        if (!isStale()) shownWeekTotal.value = null
+        throw err
+      })
+    if (isStale()) return
     otherDaysDuration.value = (timeSpents || [])
       .filter(timeSpent => timeSpent.date.slice(0, 10) !== day)
       .reduce((total, timeSpent) => total + timeSpent.duration, 0)
@@ -495,6 +567,10 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
 
 // Watchers
 // --------------------------------------------------------------------------
+watch(weekTimeSpentTotal, total => {
+  if (total !== null) shownWeekTotal.value = total
+})
+
 // The stores replace the map on each load and mutate it on each edit: the
 // filled rows move up on a load only, never under the cursor.
 watch(
@@ -682,18 +758,8 @@ onBeforeUnmount(() => clearInterval(clock))
   border-radius: 0;
 }
 
-.time-spent-total {
-  color: var(--text);
-  white-space: nowrap;
-
-  strong {
-    color: var(--text-strong);
-    font-size: 1.6em;
-    font-variant-numeric: tabular-nums;
-    margin-right: 0.15em;
-  }
-}
-
+// the day total echoes the week one, a size up
+.time-spent-total,
 .week-time-spent-total {
   background: rgba(var(--skeleton-rgb), 0.25);
   border-radius: 999px;
@@ -702,6 +768,45 @@ onBeforeUnmount(() => clearInterval(clock))
   font-weight: 600;
   padding: 0.25em 0.9em;
   white-space: nowrap;
+}
+
+.time-spent-total {
+  font-size: 1.15em;
+}
+
+// ButtonSimple marks an active button with a faint inner shadow only
+.button.day-off-button.is-day-off {
+  &,
+  &:hover,
+  &:focus {
+    background: var(--day-off-background);
+    border-color: var(--day-off-border);
+    box-shadow: none;
+    color: var(--day-off-text);
+    font-weight: 600;
+  }
+
+  :deep(.icon) {
+    color: var(--day-off-icon);
+  }
+}
+
+// The hours read last fade out while the next ones are read, and keep their
+// place: the pill changes its width once. A quick read keeps them as they are.
+.hours {
+  transition: opacity 0.3s ease-out;
+
+  &.is-loading {
+    opacity: 0;
+    transition-delay: 0.15s;
+  }
+}
+
+// No fade, but the delay stays: a quick read still keeps the hours
+@media (prefers-reduced-motion: reduce) {
+  .hours {
+    transition-duration: 0s;
+  }
 }
 
 @media screen and (max-width: 768px) {
