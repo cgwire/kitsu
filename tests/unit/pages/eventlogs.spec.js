@@ -94,6 +94,26 @@ describe('pages/logs/EventLogs', () => {
       })
     })
 
+    // a phone folds the users and the production too
+    test('counts the filters a phone folds on its toggle', () => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({
+          matches: true,
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const wrapper = mountPage({
+        objects: ['task'],
+        person_ids: ['person-1'],
+        project_id: 'production-1'
+      })
+
+      expect(findToggle(wrapper).props('count')).toBe(3)
+      vi.unstubAllGlobals()
+    })
+
     test('offers no reset without a filter', () => {
       const wrapper = mountPage({ tab: 'events' })
 

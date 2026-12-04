@@ -203,6 +203,28 @@ describe('pages/MyChecks', () => {
       })
     })
 
+    // a phone folds the task type, the status and the person too
+    test('counts the filters a phone folds on its toggle', async () => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({
+          matches: true,
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const wrapper = await mountPage({
+        query: {
+          task_type_id: 'type-1',
+          task_status_id: 'status-1',
+          sort: 'due_date'
+        }
+      })
+
+      expect(findToggle(wrapper).props('count')).toBe(3)
+      vi.unstubAllGlobals()
+    })
+
     test('offers no reset without a filter', async () => {
       const wrapper = await mountPage()
 

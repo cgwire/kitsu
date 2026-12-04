@@ -437,6 +437,7 @@ import {
   isReply,
   isReplyMention
 } from '@/lib/notifications'
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import preferences from '@/lib/preferences'
 import { renderComment } from '@/lib/render'
 
@@ -468,6 +469,7 @@ const FOLDED_FILTER_KEYS = ['typeMode', 'statusMode', 'watchingMode']
 const SKELETON_ROWS = 6
 
 const { t } = useI18n()
+const { isPhoneWidth } = usePhoneLayout()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
@@ -560,8 +562,11 @@ const canMarkAllAsRead = computed(
 )
 
 // The toggle shows how many filters its folded row holds.
+// (a phone folds the task status too)
 const foldedFilterCount = computed(
-  () => FOLDED_FILTER_KEYS.filter(key => parameters[key]).length
+  () =>
+    FOLDED_FILTER_KEYS.filter(key => parameters[key]).length +
+    (isPhoneWidth.value && parameters.taskStatusId ? 1 : 0)
 )
 
 const hasFilters = computed(() => FILTER_KEYS.some(key => parameters[key]))

@@ -132,6 +132,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import { toSortedQueryString } from '@/lib/query'
 import { sortPeople } from '@/lib/sorting'
 import { getStartOfWeek } from '@/lib/week'
@@ -154,6 +155,7 @@ const ViewPlaylistModal = defineAsyncComponent(
 
 // Composables
 const { t } = useI18n()
+const { isPhoneWidth } = usePhoneLayout()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
@@ -295,9 +297,15 @@ const episodeOptions = computed(() => [
     }))
 ])
 
+// The toggle shows how many settings it folds: its second row and, on a
+// phone, every filter but the production.
 const secondRowFilterCount = computed(
   () =>
     [
+      isPhoneWidth.value && filters.episodeId,
+      isPhoneWidth.value && filters.taskTypeId,
+      isPhoneWidth.value && filters.taskStatusId,
+      isPhoneWidth.value && filters.person,
       filters.currentFilter !== DEFAULT_FILTER,
       filters.currentSort !== DEFAULT_SORT
     ].filter(Boolean).length

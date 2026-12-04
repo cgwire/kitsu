@@ -189,6 +189,22 @@ describe('Timesheets', () => {
       expect(panel.classes()).toContain('phone-unfolded')
     })
 
+    // a phone folds the choice of people with the second row
+    test('counts the people filter on the toggle of a phone', async () => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({
+          matches: true,
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      await mountPage('/timesheets/day/2026/10?people=all')
+
+      expect(toggleOf().props('count')).toBe(1)
+      vi.unstubAllGlobals()
+    })
+
     // the unit and the chart are how the page shows the time, not filters
     test('counts no filter and offers no reset on a bare view', async () => {
       await mountPage('/timesheets/day/2026/10?unit=day&view=chart')

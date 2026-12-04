@@ -162,6 +162,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import csv from '@/lib/csv'
 import { sortByName } from '@/lib/sorting'
 import stringHelpers from '@/lib/string'
@@ -184,6 +185,7 @@ import TimesheetChart from '@/components/widgets/TimesheetChart.vue'
 // Composables
 // --------------------------------------------------------------------------
 const { t } = useI18n()
+const { isPhoneWidth } = usePhoneLayout()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
@@ -297,9 +299,12 @@ const showChart = computed({
 
 const showInfo = computed(() => Boolean(route.params.person_id))
 
+// The toggle shows how many filters it folds: its second row and, on a
+// phone, the choice of people.
 const secondRowFilterCount = computed(
   () =>
     [
+      isPhoneWidth.value && peopleFilter.value !== 'logged',
       productionId.value,
       studioId.value,
       departmentId.value,

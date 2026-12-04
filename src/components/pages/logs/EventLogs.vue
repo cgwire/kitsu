@@ -168,6 +168,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import { useTime } from '@/composables/time'
 import csv from '@/lib/csv'
 import {
@@ -207,6 +208,7 @@ const ENTITY_LINK_KEYS = {
 }
 
 const { t } = useI18n()
+const { isPhoneWidth } = usePhoneLayout()
 const { today, timezone, formatDate } = useTime()
 const route = useRoute()
 const router = useRouter()
@@ -246,9 +248,13 @@ const people = computed(() => store.getters.people)
 const personMap = computed(() => store.getters.personMap)
 const productionMap = computed(() => store.getters.productionMap)
 
+// The toggle shows how many filters it folds: its second row and, on a
+// phone, the users and the production.
 const secondRowFilterCount = computed(
   () =>
     [
+      isPhoneWidth.value && asArray(route.query.person_ids).length,
+      isPhoneWidth.value && selectedProductionId.value,
       selectedObjects.value.length,
       selectedActions.value.length,
       onlyFiles.value

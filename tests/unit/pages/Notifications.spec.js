@@ -182,6 +182,29 @@ describe('Notifications.vue', () => {
       expect(panel.classes()).toContain('phone-unfolded')
     })
 
+    // a phone folds the task status too
+    it('counts the task status on the toggle of a phone', async () => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({
+          matches: true,
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      wrapper.unmount()
+      wrapper = mountPage(store)
+      await nextTick()
+
+      wrapper
+        .findComponent({ name: 'ComboboxStatus' })
+        .vm.$emit('update:modelValue', 'status-1')
+      await flushPromises()
+
+      expect(toggle().props('count')).toBe(1)
+      vi.unstubAllGlobals()
+    })
+
     it('counts the folded filters that are set, and clears them all', async () => {
       const taskType = () => wrapper.findComponent(ComboboxTaskType)
       const type = () => wrapper.findComponent(ComboboxStyled)
