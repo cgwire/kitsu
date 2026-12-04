@@ -96,7 +96,9 @@ defineEmits(['export-clicked', 'new-clicked'])
   }
 
   .export-button,
-  .new-button {
+  .new-button,
+  // with its buttons hidden, the filler took half the line from the tabs
+  .header-tabs + .filler {
     display: none;
   }
 }
