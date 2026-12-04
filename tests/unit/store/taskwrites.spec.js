@@ -91,6 +91,7 @@ describe('Tasks store, writes shown before Zou answers', () => {
                 id,
                 {
                   id,
+                  project_id: 'production-1',
                   task_status_id: 'status-todo',
                   assignees: ['person-9'],
                   last_comment_date: '2026-01-01T10:00:00'
@@ -192,6 +193,29 @@ describe('Tasks store, writes shown before Zou answers', () => {
         'status-wip',
         'status-todo'
       ])
+    })
+
+    test('keeps what one production saved when another refuses its batch', async () => {
+      task('task-2').project_id = 'production-2'
+      const refusal = new Error('400')
+      tasksApi.commentTasks.mockImplementation(projectId =>
+        projectId === 'production-1'
+          ? Promise.resolve([buildComment('task-1', 'wip')])
+          : Promise.reject(refusal)
+      )
+      onTestFinished(() => tasksApi.commentTasks.mockReset())
+      select('task-1', 'task-2')
+
+      await expect(changeStatus('wip')).rejects.toBe(refusal)
+
+      expect([statusOf('task-1'), statusOf('task-2')]).toEqual([
+        'status-wip',
+        'status-todo'
+      ])
+      expect(comments('task-1')).toEqual(['comment-task-1'])
+      expect(comments('task-2')).toEqual([])
+      await settle()
+      expect(reloadedIds()).toEqual(['task-1', 'task-2'])
     })
 
     test('keeps the status of a later change when the first one fails', async () => {
