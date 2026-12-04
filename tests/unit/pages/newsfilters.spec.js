@@ -56,6 +56,45 @@ describe('NewsFilters', () => {
     expect(wrapper.findAll('.filters')).toHaveLength(2)
   })
 
+  // the phone header of the layout: the status and the task type before
+  // the funnel, the person with the folded filters, where it counts
+  it('marks its rows and its first line for the fold of a phone', async () => {
+    const wrapper = mountFilters()
+
+    expect(wrapper.find('.filters').classes()).toContain('phone-row')
+    expect(
+      wrapper.findComponent({ name: 'ComboboxStatus' }).classes()
+    ).toContain('phone-keep')
+    expect(
+      wrapper.findComponent({ name: 'ComboboxTaskType' }).classes()
+    ).toContain('phone-lead')
+    expect(wrapper.find('.filter-person').classes()).not.toContain(
+      'phone-lead'
+    )
+
+    await toggleOf(wrapper).vm.$emit('update:modelValue', true)
+
+    expect(wrapper.emitted('update:filtersDisplayed')).toEqual([[true]])
+    expect(
+      wrapper.findAll('.filters').every(row => row.classes('phone-row'))
+    ).toBe(true)
+  })
+
+  it('counts the person on the funnel of a phone', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: true,
+        addEventListener: () => {},
+        removeEventListener: () => {}
+      }))
+    )
+    const wrapper = mountFilters({ after: afterDate, person: ada })
+
+    expect(toggleOf(wrapper).props('count')).toBe(2)
+    vi.unstubAllGlobals()
+  })
+
   it('offers no reset without a filter', () => {
     const wrapper = mountFilters({ episodeId: 'all' })
 

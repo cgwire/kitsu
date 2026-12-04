@@ -2,12 +2,15 @@
   <panel-layout
     class="news-feed"
     :class="{ 'drawer-open': isDrawerOpen }"
+    :filters-shown="showFilters"
     :max-width="FEED_WIDTH"
+    phone-fold
     side
   >
     <template #filters>
       <news-filters
         :is-studio="isStudio"
+        v-model:filters-displayed="showFilters"
         v-model:episode-id="episodeId"
         v-model:task-status-id="taskStatusId"
         v-model:task-type-id="taskTypeId"
@@ -153,6 +156,7 @@ const episodeId = ref('')
 const person = ref(null)
 const previewMode = ref('comments')
 const recentNewsIds = ref(new Set())
+const showFilters = ref(false)
 const taskStatusId = ref('')
 const taskTypeId = ref('')
 

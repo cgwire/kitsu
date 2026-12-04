@@ -184,6 +184,24 @@ describe('pages/ProductionNewsFeed', () => {
 
   // The end date takes in its whole day: Zou keeps the news created before
   // the start of the next one, at midnight in Paris.
+  // the phone header of the layout follows the funnel of the filters
+  it('folds its filters behind their funnel on a phone', async () => {
+    const { wrapper } = await mountPage(
+      '/productions/production-1/news-feed'
+    )
+    const panel = wrapper.find('.filters-panel')
+
+    expect(panel.classes()).toContain('phone-fold')
+    expect(panel.find('.phone-toggle').exists()).toBe(false)
+    expect(panel.classes()).not.toContain('phone-unfolded')
+
+    await wrapper
+      .findComponent({ name: 'NewsFilters' })
+      .vm.$emit('update:filtersDisplayed', true)
+
+    expect(panel.classes()).toContain('phone-unfolded')
+  })
+
   it('asks for the news up to the end of the end date', async () => {
     const { router } = await mountPage(
       `/productions/${production.id}/news-feed?before=2026-09-16`
