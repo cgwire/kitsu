@@ -201,6 +201,23 @@ const helpers = {
   }
 }
 
+// Mirrors Zou's rename check: once the name or the episode changes, a name
+// another edit of the same episode holds, canceled ones included, is refused.
+// The edits without an episode share one scope.
+const isEditNameTaken = data => {
+  const edit = cache.editMap.get(data.id)
+  if (!edit) return false
+  const name = data.name ?? edit.name
+  const parentId = data.parent_id ?? edit.parent_id
+  if (name === edit.name && parentId === edit.parent_id) return false
+  return cache.edits.some(
+    other =>
+      other.id !== edit.id &&
+      other.name === name &&
+      other.parent_id === parentId
+  )
+}
+
 const initialState = {
   editSearchText: '',
   editSearchQueries: [],
@@ -422,6 +439,9 @@ const actions = {
   },
 
   editEdit({ commit, state }, data) {
+    if (isEditNameTaken(data)) {
+      return Promise.reject(new Error('Edit already exists'))
+    }
     commit(LOCK_EDIT, data)
     const trackedEdit = trackEdit(
       () => cache.editMap.get(data.id),
