@@ -308,6 +308,13 @@ defineProps({
     background: transparent;
   }
 
+  // The wrapper scrolls the stacked page. Left to scroll, a tab kept 14px
+  // on the right, 2px on the left, and cut the shadow of its blocks.
+  :deep(.tab) {
+    overflow: visible;
+    padding: 0;
+  }
+
   :deep(.tab .section) {
     padding: 1.5em;
   }

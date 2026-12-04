@@ -2485,6 +2485,11 @@ useHead({
 }
 
 @media screen and (max-width: 768px) {
+  // the margin of a phone, on the right as on the left
+  .task-page.panel-layout.with-side :deep(.main-column) {
+    padding-right: 0.5em;
+  }
+
   .action-button {
     display: none;
   }
