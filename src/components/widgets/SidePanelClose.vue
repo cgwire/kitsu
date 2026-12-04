@@ -37,7 +37,6 @@ import { XIcon } from '@lucide/vue'
   padding: 6px;
   position: absolute;
   right: 8px;
-  // level with the icons of the action bar
   top: 10px;
   width: 36px;
   z-index: 2;
@@ -52,6 +51,8 @@ import { XIcon } from '@lucide/vue'
 .side-panel-close:has(~ .side-wrapper .action-topbar) {
   background: transparent;
   box-shadow: none;
+  // the icons of the bar sit above the middle of their box
+  top: 7px;
 }
 
 @media screen and (max-width: 768px) {
