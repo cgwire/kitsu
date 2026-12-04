@@ -170,6 +170,26 @@ describe('Productions store', () => {
         ])
     })
 
+    // A production without a status list, or missing from the map, uses the
+    // statuses of the studio: the archived ones stay out.
+    test('a production without a status list leaves out the archived statuses', () => {
+      const productions = rootState.productions
+      rootState.taskStatus.taskStatuses[1] = {
+        ...rootState.taskStatus.taskStatuses[1],
+        archived: true
+      }
+      const studioStatuses = [
+        { id: 'task-status-1', name: 'Task status 1' },
+        { id: 'task-status-3', name: 'Task status 3' }
+      ]
+      expect(store.getters.productionTaskStatuses(productions, null, rootState))
+        .toEqual(studioStatuses)
+      expect(store.getters.getProductionTaskStatuses(
+        productions, null, rootState
+      )('production-unknown'))
+        .toEqual(studioStatuses)
+    })
+
     test('productionTaskTypes', () => {
       const productions = rootState.productions
       expect(store.getters.productionTaskTypes(productions, null, rootState))

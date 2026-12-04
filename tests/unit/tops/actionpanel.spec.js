@@ -175,7 +175,8 @@ const mountPanel = async (
       // No production of these tests lists its task types: the store then
       // gives them all.
       getProductionTaskTypes: () => () => taskTypes,
-      // A production without a status list uses them all, as in the store.
+      // A production without a status list uses the statuses of the studio,
+      // as in the store.
       getTaskStatusForCurrentUser: () => productionId => {
         const statusIds = toSelection(productions).get(productionId)
           ?.task_statuses

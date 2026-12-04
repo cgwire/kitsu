@@ -136,6 +136,10 @@ const helpers = {
   }
 }
 
+// What a production without a status list uses, as the taskStatuses getter.
+const studioTaskStatuses = rootState =>
+  rootState.taskStatus.taskStatuses.filter(status => !status.archived)
+
 const productionEntityTaskTypeIds = entityType => (state, getters) => {
   return getters.productionTaskTypes
     .filter(taskType => taskType.for_entity === entityType)
@@ -590,7 +594,7 @@ const getters = {
 
   productionTaskStatuses: (state, getters, rootState) => {
     if (helpers.isEmptyArray(state.currentProduction, 'task_statuses')) {
-      return rootState.taskStatus.taskStatuses
+      return studioTaskStatuses(rootState)
     } else {
       return sortByName(
         state.currentProduction.task_statuses
@@ -603,7 +607,7 @@ const getters = {
   getProductionTaskStatuses: (state, getters, rootState) => id => {
     const production = state.productionMap.get(id)
     if (helpers.isEmptyArray(production, 'task_statuses')) {
-      return rootState.taskStatus.taskStatuses
+      return studioTaskStatuses(rootState)
     } else {
       return sortByName(
         production.task_statuses
