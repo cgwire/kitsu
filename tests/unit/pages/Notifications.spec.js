@@ -162,8 +162,8 @@ describe('Notifications.vue', () => {
       expect(wrapper.classes()).not.toContain('collapsed')
     })
 
-    // on a phone the task type and the funnel take the first line and the
-    // buttons the second one: the other filters unfold under them
+    // on a phone the task type and the funnel take the first line: the
+    // buttons unfold under it with the other filters, one control each
     it('folds its filters behind the same toggle on a phone', async () => {
       const panel = wrapper.find('.filters-panel')
 
@@ -173,7 +173,8 @@ describe('Notifications.vue', () => {
       expect(panel.findComponent(ComboboxTaskType).classes()).toContain(
         'phone-lead'
       )
-      expect(panel.find('.actions').classes()).toContain('phone-keep')
+      expect(panel.find('.actions').classes()).toContain('phone-row')
+      expect(panel.find('.phone-keep').exists()).toBe(false)
       expect(panel.classes()).not.toContain('phone-unfolded')
 
       await toggle().vm.$emit('update:modelValue', true)

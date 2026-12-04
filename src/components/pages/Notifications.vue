@@ -20,7 +20,7 @@
           :task-status-list="taskStatusList"
           v-model="parameters.taskStatusId"
         />
-        <div class="actions flexrow phone-keep">
+        <div class="actions flexrow phone-row">
           <button-simple
             class="flexrow-item"
             :text="$t('notifications.show_comments')"
@@ -1259,22 +1259,6 @@ a {
 }
 
 @media screen and (max-width: 768px) {
-  // The layout keeps the task type and the funnel on the first line. The
-  // buttons stay in sight on a line of their own, before the filters that
-  // unfold. (.filters: one class more than the selectors of the layout)
-  .notifications-page.panel-layout :deep(.filters-panel.phone-fold) {
-    .filters > .actions {
-      flex: 0 0 calc(100% - 14px);
-      margin: 14px 0 0 14px;
-      order: 1;
-    }
-
-    .filters > .collapsible,
-    .filters.collapsible > * {
-      order: 2;
-    }
-  }
-
   // Strip non-essential elements on narrow screens (date, entity
   // thumbnail, read toggle) and breathe the remaining content with
   // more padding.
