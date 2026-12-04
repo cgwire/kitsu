@@ -577,6 +577,14 @@ useHead({ title: computed(() => `${t('tasks.my_checks')} - Kitsu`) })
       flex: 0 0 100%;
       margin-bottom: 0.5em;
     }
+
+    // its label and its count are wider than a 320px phone
+    .playlist-button {
+      height: auto;
+      max-width: 100%;
+      min-height: 2.25em;
+      white-space: normal;
+    }
   }
 }
 
