@@ -1,5 +1,10 @@
 <template>
-  <panel-layout class="breakdown" phone-fold :side="isCurrentUserManager">
+  <panel-layout
+    class="breakdown"
+    phone-fold
+    :phone-fold-count="foldedFilterCount"
+    :side="isCurrentUserManager"
+  >
     <template #filters>
       <div class="flexrow casting-toolbar">
         <combobox-styled
@@ -651,6 +656,12 @@ const shotMetadataDescriptors = computed(
 )
 
 const isEpisodeCasting = computed(() => currentEpisode.value?.id === 'all')
+
+// the line filter leads the header of an episode casting: a phone folds it
+// on the other ones
+const foldedFilterCount = computed(() =>
+  !isEpisodeCasting.value && lineFilter.value !== 'all' ? 1 : 0
+)
 
 const isAssetCasting = computed(
   () => !isEpisodeCasting.value && castingType.value === 'asset'

@@ -1,5 +1,9 @@
 <template>
-  <panel-layout class="sequence-stats" phone-fold>
+  <panel-layout
+    class="sequence-stats"
+    phone-fold
+    :phone-fold-count="foldedFilterCount"
+  >
     <template #filters>
       <div class="sequence-list-header flexrow">
         <search-field
@@ -181,6 +185,16 @@ const {
   rows: searchedSequences,
   columnIds: shotValidationColumns
 })
+
+// the filters a phone folds behind its funnel: the rows lead the header of a
+// client, who has no search
+const foldedFilterCount = computed(
+  () =>
+    [
+      !isCurrentUserClient.value && hiddenSequenceIds.value.length,
+      hiddenTaskTypeIds.value.length
+    ].filter(Boolean).length
+)
 
 const displayedStats = computed(() => getDisplayedStats(sequenceStats.value))
 

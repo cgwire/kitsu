@@ -1,5 +1,9 @@
 <template>
-  <panel-layout class="asset-type-stats" phone-fold>
+  <panel-layout
+    class="asset-type-stats"
+    phone-fold
+    :phone-fold-count="hiddenTaskTypeIds.length ? 1 : 0"
+  >
     <template #filters>
       <div class="asset-type-list-header flexrow">
         <combobox-visible-options

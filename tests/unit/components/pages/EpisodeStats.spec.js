@@ -174,6 +174,14 @@ describe('EpisodeStats page', () => {
 
     // on a phone the first line keeps one stretched control, the reload
     // button and the funnel
+    test('counts the hidden rows and columns on the funnel of a phone', async () => {
+      await mountPage({
+        query: { hiddenEpisodes: 'episode-1', hiddenTaskTypes: 'task-type-1' }
+      })
+
+      expect(wrapper.findComponent({ name: 'PanelLayout' }).props('phoneFoldCount')).toBe(2)
+    })
+
     test('leads the filters of a phone with the search', async () => {
       await mountPage()
 

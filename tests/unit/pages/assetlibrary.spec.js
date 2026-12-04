@@ -111,6 +111,12 @@ describe('AssetLibrary page', () => {
       )
     })
 
+    it('counts the production on the funnel of a phone', async () => {
+      wrapper = await mountPage({ production: 'production-1' })
+
+      expect(wrapper.findComponent({ name: 'PanelLayout' }).props('phoneFoldCount')).toBe(1)
+    })
+
     it('keeps the library panel for the managers', async () => {
       wrapper = await mountPage()
       expect(

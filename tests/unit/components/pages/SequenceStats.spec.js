@@ -194,6 +194,24 @@ describe('SequenceStats page', () => {
       expect(panel.findAll('.phone-keep')).toHaveLength(1)
     })
 
+    test('counts the hidden rows and columns on the funnel of a phone', async () => {
+      await mountPage({
+        query: { hiddenSequences: 'sequence-1', hiddenTaskTypes: 'task-type-1' }
+      })
+
+      expect(wrapper.findComponent({ name: 'PanelLayout' }).props('phoneFoldCount')).toBe(2)
+    })
+
+    // the sequences of a client are on the first line
+    test('counts the folded filters only', async () => {
+      await mountPage({
+        getters: { isCurrentUserClient: () => true },
+        query: { hiddenSequences: 'sequence-1', hiddenTaskTypes: 'task-type-1' }
+      })
+
+      expect(wrapper.findComponent({ name: 'PanelLayout' }).props('phoneFoldCount')).toBe(1)
+    })
+
     test('leads them with the first filter for a client', async () => {
       await mountPage({ getters: { isCurrentUserClient: () => true } })
 

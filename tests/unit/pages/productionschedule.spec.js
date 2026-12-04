@@ -617,6 +617,30 @@ describe('ProductionSchedule page', () => {
       expect(panel.classes()).toContain('phone-unfolded')
     })
 
+    // a phone folds the entities and the task types behind the toggle
+    it('counts the filters a phone folds', async () => {
+      const desktop = await mountPage({
+        query: { type: 'Shot', hiddenTypes: 'tt-animation' }
+      })
+      expect(toggle(desktop.wrapper).props('count')).toBe(0)
+      desktop.wrapper.unmount()
+
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({
+          matches: true,
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const phone = await mountPage({
+        query: { type: 'Shot', hiddenTypes: 'tt-animation' }
+      })
+      expect(toggle(phone.wrapper).props('count')).toBe(2)
+      phone.wrapper.unmount()
+      vi.unstubAllGlobals()
+    })
+
     it('shows only when a filter is set', async () => {
       const { wrapper } = await mountPage()
       expect(toggle(wrapper).props('resettable')).toBe(false)

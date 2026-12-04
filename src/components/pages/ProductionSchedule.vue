@@ -94,6 +94,7 @@
           </div>
           <filters-toggle
             class="flexrow-item"
+            :count="foldedFilterCount"
             :resettable="hasFilters"
             v-model="showMoreFilters"
             @reset="resetFilters"
@@ -597,6 +598,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useFormat } from '@/composables/format'
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import {
   getBarDates,
   getBarOrigin,
@@ -684,6 +686,7 @@ import TextField from '@/components/widgets/TextField.vue'
 // Composables
 // --------------------------------------------------------------------------
 const { t } = useI18n()
+const { isPhoneWidth } = usePhoneLayout()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
@@ -1091,6 +1094,15 @@ const filteredScheduleItems = computed(() => {
 // the mode, the version and the zoom choose a view: they are no filters
 const hasFilters = computed(
   () => Boolean(entityType.value) || hiddenTaskTypeIds.value.length > 0
+)
+
+// a phone folds both behind the toggle, which then counts them
+const foldedFilterCount = computed(
+  () =>
+    [
+      isPhoneWidth.value && entityType.value,
+      isPhoneWidth.value && hiddenTaskTypeIds.value.length
+    ].filter(Boolean).length
 )
 
 // the batch panel plans the task types the schedule shows, named like

@@ -1,5 +1,10 @@
 <template>
-  <panel-layout class="asset-library" phone-fold :side="showSidePanel">
+  <panel-layout
+    class="asset-library"
+    phone-fold
+    :phone-fold-count="filters.productionId ? 1 : 0"
+    :side="showSidePanel"
+  >
     <template #filters>
       <div class="filters flexrow">
         <search-field

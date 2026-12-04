@@ -1,5 +1,9 @@
 <template>
-  <panel-layout class="episode-stats" phone-fold>
+  <panel-layout
+    class="episode-stats"
+    phone-fold
+    :phone-fold-count="foldedFilterCount"
+  >
     <template #filters>
       <div class="episode-list-header flexrow">
         <search-field
@@ -222,6 +226,16 @@ const {
   rows: episodeEntries,
   columnIds: episodeStatColumns
 })
+
+// the filters a phone folds behind its funnel: the rows lead the header of a
+// client, who has no search
+const foldedFilterCount = computed(
+  () =>
+    [
+      !isCurrentUserClient.value && hiddenEpisodeIds.value.length,
+      hiddenTaskTypeIds.value.length
+    ].filter(Boolean).length
+)
 
 const displayedStats = computed(() => getDisplayedStats(episodeStats.value))
 

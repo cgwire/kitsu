@@ -181,6 +181,16 @@ describe('Breakdown page, panel layout', () => {
     expect(panel.find('.phone-toggle').exists()).toBe(true)
     expect(panel.findAll('.phone-keep')).toHaveLength(1)
     expect(panel.findAll('.phone-lead')).toHaveLength(1)
+    expect(wrapper.findComponent({ name: 'PanelLayout' }).props('phoneFoldCount')).toBe(0)
+    wrapper.unmount()
+  })
+
+  test('counts the line filter on the funnel of a phone', async () => {
+    routeHolder.route.query = { lines: 'empty' }
+    const { wrapper } = mountPage()
+    await flushPromises()
+
+    expect(wrapper.findComponent({ name: 'PanelLayout' }).props('phoneFoldCount')).toBe(1)
     wrapper.unmount()
   })
 
