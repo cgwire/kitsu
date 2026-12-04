@@ -92,6 +92,65 @@ describe('EstimationHelper', () => {
   )
 
   // A valid number, it saved -480 minutes for every selected task.
+  // on a phone both tables turn into cards, through the global rule
+  describe('phone cards', () => {
+    it('heads a task card with its entity and labels its values', () => {
+      const wrapper = mountHelper(false, { tasks: [task, assignedTasks[0]] })
+
+      expect(wrapper.findAll('table.datatable--cards')).toHaveLength(2)
+      const [assigned, unassigned] = wrapper.findAll('.task-list tr.task-line')
+      expect(assigned.find('td.name').classes()).toContain('card-head')
+      expect(assigned.find('td.assignees').attributes('data-label')).toBe(
+        'tasks.fields.assignees'
+      )
+      expect(assigned.find('td.asset-type').attributes('data-label')).toBe(
+        'tasks.fields.asset_type'
+      )
+      expect(assigned.find('td.estimation').attributes('data-label')).toBe(
+        'tasks.fields.estimation'
+      )
+      // no empty line on the card of a task nobody has
+      expect(
+        unassigned.find('td.assignees').attributes('data-label')
+      ).toBeUndefined()
+    })
+
+    it('closes the card of a person with what remains', () => {
+      const wrapper = mountHelper(false, { tasks: [assignedTasks[0]] })
+
+      const [total, remaining] = wrapper.findAll('.person-list tr.task-line')
+      expect(total.classes()).toContain('with-remaining')
+      expect(remaining.classes()).toContain('remaining-row')
+      expect(total.find('td.person').classes()).toContain('card-head')
+      expect(remaining.find('td.person').classes()).toContain('card-head')
+      const labels = row =>
+        row.findAll('td[data-label]').map(cell => cell.attributes('data-label'))
+      expect(labels(total)).toEqual([
+        'tasks.fields.count',
+        'tasks.fields.frames',
+        'tasks.fields.seconds',
+        'tasks.fields.estimation',
+        'tasks.fields.estimated_quota tas.',
+        'tasks.fields.estimated_quota tas.',
+        'tasks.fields.estimated_quota tasks.fields.count.'
+      ])
+      expect(labels(remaining)).toEqual(labels(total))
+      // the head of the table keeps its short titles
+      expect(
+        wrapper.findAll('.person-list th').map(cell => cell.text())
+      ).toEqual([
+        'tasks.fields.assignees',
+        'tasks.fields.count',
+        'tasks.fields.frames',
+        'tas.',
+        'tas.',
+        'tasks.fields.estimated_quota tas.',
+        'tasks.fields.estimated_quota tas.',
+        'tasks.fields.estimated_quota tasks.fields.count.'
+      ])
+    })
+  })
+
   it('ignores a negative entry', async () => {
     const wrapper = mountHelper(false)
     const input = wrapper.find('td.estimation input')
