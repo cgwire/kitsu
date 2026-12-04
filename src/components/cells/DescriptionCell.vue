@@ -3,7 +3,7 @@
     class="description-cell"
     role="button"
     tabindex="0"
-    @keyup.esc="onClick"
+    @keyup.esc="onEscape"
     @click="onClick"
     @keydown.enter.prevent="onClick"
   >
@@ -29,13 +29,12 @@
           class="tooltip"
           :class="{ dark: isDarkTheme }"
           @dblclick="onDoubleClick"
-          @keyup.esc="onClick"
+          @keyup.esc="onEscape"
           v-if="isOpen"
           :style="tooltipStyle"
         >
           <div
             class="tooltip-text"
-            @keyup.esc="onClick"
             v-html="renderMarkdown(entry.description)"
             v-if="!isEditing"
           ></div>
@@ -43,7 +42,6 @@
             class="tooltip-editor"
             ref="text"
             :value="entry.description"
-            @keyup.esc="onClick"
             @keyup.ctrl.enter="onDoubleClick"
             v-else
           >
@@ -84,9 +82,8 @@ const tooltipStyle = computed(() => ({
 
 const onClick = event => {
   if (
-    (event.currentTarget.classList.contains('description-cell') &&
-      !event.target.closest('.description-cell .tooltip')) ||
-    event.keyCode === 27
+    event.currentTarget.classList.contains('description-cell') &&
+    !event.target.closest('.description-cell .tooltip')
   ) {
     isOpen.value = !isOpen.value
     if (isOpen.value) {
@@ -103,6 +100,15 @@ const onClick = event => {
       isEditing.value = false
       emit('description-changed', text.value.value)
     }
+  }
+}
+
+const onEscape = () => {
+  if (!isOpen.value) return
+  isOpen.value = false
+  if (isEditing.value) {
+    isEditing.value = false
+    emit('description-changed', text.value.value)
   }
 }
 

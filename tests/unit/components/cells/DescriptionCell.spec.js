@@ -61,6 +61,27 @@ describe('DescriptionCell', () => {
     expect(wrapper.emitted('description-changed')).toEqual([['Final cut']])
   })
 
+  test('closes the tooltip of an edit ended with Escape', async () => {
+    const { editor, wrapper } = await typeInEditor('Final cut')
+
+    await editor.trigger('keyup', { key: 'Escape', keyCode: 27 })
+
+    expect(wrapper.emitted('description-changed')).toEqual([['Final cut']])
+    expect(document.querySelector('.tooltip')).toBeNull()
+    expect(wrapper.find('.c-mask').exists()).toBe(false)
+  })
+
+  test('leaves the edit mode when Escape ends an edit', async () => {
+    const { editor, wrapper } = await typeInEditor('Final cut')
+    await editor.trigger('keyup', { key: 'Escape', keyCode: 27 })
+
+    await wrapper.trigger('click')
+    expect(document.querySelector('.tooltip textarea')).toBeNull()
+    await wrapper.find('.c-mask').trigger('click')
+
+    expect(wrapper.emitted('description-changed')).toEqual([['Final cut']])
+  })
+
   // The tooltip closes on the keyup: on the keydown, the page must see it
   // open, or the action panel clears the task selection too.
   test('holds the Escape back from the page while its tooltip is open', async () => {
@@ -88,5 +109,36 @@ describe('DescriptionCell', () => {
     await wrapper.trigger('keyup', { key: 'Escape', keyCode: 27 })
     expect(document.querySelector('.tooltip')).toBeNull()
     expect(isFreeOnKeyDown()).toBe(true)
+  })
+
+  // The cell keeps the focus once Escape has closed its tooltip.
+  test('keeps the tooltip closed on a second Escape', async () => {
+    const wrapper = mount(DescriptionCell, {
+      attachTo: document.body,
+      global: { plugins: [store] },
+      props: { entry: { description: 'A long description' } }
+    })
+    await wrapper.trigger('click')
+    await wrapper.trigger('keyup', { key: 'Escape', keyCode: 27 })
+    expect(document.querySelector('.tooltip')).toBeNull()
+
+    await wrapper.trigger('keyup', { key: 'Escape', keyCode: 27 })
+
+    expect(document.querySelector('.tooltip')).toBeNull()
+  })
+
+  // A link of the description can hold the focus inside the tooltip.
+  test('closes the tooltip on Escape from one of its links', async () => {
+    const wrapper = mount(DescriptionCell, {
+      attachTo: document.body,
+      global: { plugins: [store] },
+      props: { entry: { description: 'See [docs](https://example.com)' } }
+    })
+    await wrapper.trigger('click')
+    const link = new DOMWrapper(document.querySelector('.tooltip-text a'))
+
+    await link.trigger('keyup', { key: 'Escape', keyCode: 27 })
+
+    expect(document.querySelector('.tooltip')).toBeNull()
   })
 })
