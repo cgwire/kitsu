@@ -259,6 +259,18 @@ onBeforeUnmount(() => {
     overflow-x: visible;
   }
 
+  // a header cell does not wrap: the message ran from edge to edge. As
+  // blocks, the row and its cell take the width of the cards.
+  .empty,
+  .empty th {
+    display: block;
+  }
+
+  .empty th {
+    font-size: 1rem;
+    white-space: normal;
+  }
+
   // Drag-and-drop is disabled on mobile, so reset the grab cursor.
   .tasktype-item,
   .tasktype-item[draggable='true'] {
