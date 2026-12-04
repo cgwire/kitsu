@@ -17,8 +17,21 @@
         class="panels"
         :style="maxWidth ? { maxWidth: `${maxWidth}px` } : null"
       >
-        <div class="page-panel filters-panel" v-if="$slots.filters">
+        <div
+          class="page-panel filters-panel"
+          :class="{
+            'phone-fold': phoneFold,
+            'phone-unfolded': filtersShown ?? isUnfolded
+          }"
+          v-if="$slots.filters"
+        >
           <slot name="filters" />
+          <filters-toggle
+            class="phone-toggle"
+            :count="phoneFoldCount"
+            v-model="isUnfolded"
+            v-if="phoneFold && filtersShown === undefined"
+          />
         </div>
         <div class="page-panel list-panel">
           <slot name="list" />
@@ -37,10 +50,25 @@
  * The panel layout of a page: its filters in a panel, its saved searches and
  * its list in a second one, and a side panel when it has one. The tabs of a
  * page go above them all.
+ *
+ * With phone-fold, a phone shows the header of All Tasks: the controls
+ * marked phone-lead (stretched) or phone-keep on a line that a funnel ends,
+ * the others folded under it. The slot holds rows of controls: a row nested
+ * in one is marked phone-row.
  */
+import { ref } from 'vue'
+
+import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
+
 defineProps({
+  // the state of the funnel of the page, which then replaces the one of the
+  // layout (always false: a phone header of one line, with nothing to unfold)
+  filtersShown: { type: Boolean, default: undefined },
   // the width the two panels stop growing at, in pixels
   maxWidth: { type: Number, default: 0 },
+  phoneFold: { type: Boolean, default: false },
+  // the number of filters set among the folded ones, for the funnel
+  phoneFoldCount: { type: Number, default: 0 },
   // the side keeps the look it has on the other pages: a full-height column
   plainSide: { type: Boolean, default: false },
   side: { type: Boolean, default: false },
@@ -49,6 +77,8 @@ defineProps({
   // on phones the side panel shows in place of the list, never beside it
   sideFocused: { type: Boolean, default: false }
 })
+
+const isUnfolded = ref(false)
 </script>
 
 <style lang="scss" scoped>
@@ -93,6 +123,11 @@ defineProps({
 
 .with-tabs .side-column {
   margin-top: 0;
+}
+
+// the funnel of the layout is for phones
+.phone-toggle {
+  display: none;
 }
 
 // not .panel: Bulma gives that one a bottom margin and a font size
@@ -266,6 +301,98 @@ defineProps({
   // the cards of a list carry their own padding
   .list-panel {
     padding: 0.5em;
+  }
+
+  // The rows of the page hand their controls over to the panel, which lays
+  // them out: the first line ends on the funnel, of the page or of the
+  // layout, and the folded controls wrap under it. A row is a root of the
+  // slot, or any element marked phone-row under one.
+  // (the left padding of the panel and the gaps between the lines are margins
+  // of the controls: any of them can start a line, and Safari 14.0 has no
+  // flex gap)
+  .panel-layout .filters-panel.phone-fold {
+    align-items: flex-end;
+    flex-flow: row wrap;
+    gap: 0;
+    padding-left: 0;
+
+    > :deep(:not(.phone-toggle)),
+    :deep(.phone-row) {
+      display: contents;
+    }
+
+    > .phone-toggle,
+    > :deep(:not(.phone-toggle) > :not(.phone-row)),
+    :deep(.phone-row > :not(.phone-row)) {
+      // (in pixels: a control with a font size of its own keeps the grid)
+      margin: 14px 0 0 14px;
+      max-width: calc(100% - 14px);
+      order: 1;
+    }
+
+    > :deep(* > .filler),
+    :deep(.phone-row > .filler) {
+      display: none;
+    }
+
+    // ends the first line: the folded controls start on the next one
+    &::after {
+      content: '';
+      flex: 0 0 100%;
+    }
+  }
+
+  // the first line (.panels: as many classes as the selectors above)
+  .panel-layout .panels .filters-panel.phone-fold {
+    > .phone-toggle,
+    :deep(.phone-lead),
+    :deep(.phone-keep),
+    :deep(.filters-buttons) {
+      margin-top: 0;
+      order: 0;
+    }
+
+    > .phone-toggle,
+    :deep(.filters-buttons) {
+      display: flex;
+    }
+
+    :deep(.phone-lead) {
+      flex: 1;
+      min-width: 0;
+
+      // its control follows, whatever width it was given
+      .combo,
+      .datepicker,
+      .department-combo,
+      .people-field,
+      .production-combo,
+      .select,
+      .select-input,
+      .studio-combo,
+      .task-type-combo,
+      select {
+        min-width: 0 !important;
+        width: 100% !important;
+      }
+    }
+  }
+
+  .panel-layout .filters-panel.phone-fold:not(.phone-unfolded) {
+    > :deep(
+      :not(.phone-toggle)
+        > :not(.phone-row):not(.phone-lead):not(.phone-keep):not(
+          .filters-buttons
+        )
+    ),
+    :deep(
+      .phone-row
+        > :not(.phone-row):not(.phone-lead):not(.phone-keep):not(
+          .filters-buttons
+        )
+    ) {
+      display: none;
+    }
   }
 
   // read-only: the saved searches stay, without their editing

@@ -6,6 +6,7 @@ import PanelLayout from '@/components/layouts/PanelLayout.vue'
 const mountLayout = (props = {}, slots = {}) =>
   mount(PanelLayout, {
     props,
+    global: { mocks: { $t: key => key } },
     slots: {
       filters: '<p class="my-filters" />',
       list: '<p class="my-list" />',
@@ -79,6 +80,45 @@ describe('PanelLayout', () => {
     const wrapper = mountLayout({ maxWidth: 940 })
 
     expect(wrapper.find('.panels').element.style.maxWidth).toBe('940px')
+  })
+
+  describe('filters folded on phones', () => {
+    it('leaves the filters panel alone unless asked', () => {
+      const panel = mountLayout().find('.filters-panel')
+
+      expect(panel.classes()).not.toContain('phone-fold')
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+    })
+
+    it('folds the filters behind a funnel of its own', async () => {
+      const panel = mountLayout({ phoneFold: true }).find('.filters-panel')
+
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.classes()).not.toContain('phone-unfolded')
+
+      await panel.find('.phone-toggle .filters-toggle').trigger('click')
+
+      expect(panel.classes()).toContain('phone-unfolded')
+    })
+
+    it('shows on its funnel the number of filters it hides', () => {
+      const wrapper = mountLayout({ phoneFold: true, phoneFoldCount: 2 })
+
+      expect(wrapper.find('.phone-toggle .filters-toggle').text()).toBe('2')
+    })
+
+    it('follows the funnel of the page when it has one', async () => {
+      const wrapper = mountLayout({ filtersShown: false, phoneFold: true })
+      const panel = wrapper.find('.filters-panel')
+
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.classes()).not.toContain('phone-unfolded')
+
+      await wrapper.setProps({ filtersShown: true })
+
+      expect(panel.classes()).toContain('phone-unfolded')
+    })
   })
 
   it('renders what a page adds beside its columns', () => {
