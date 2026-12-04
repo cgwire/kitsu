@@ -3206,5 +3206,10 @@ th.validation-cell {
   .dark .datatable.datatable--cards .datatable-row:last-child {
     background: var(--background-alt) !important;
   }
+
+  // the message of an empty list has the size of the text
+  .empty-list {
+    font-size: 1em;
+  }
 }
 </style>

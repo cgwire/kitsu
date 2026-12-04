@@ -652,6 +652,11 @@ th.today {
 // one card per person with a chip per column, seven chips a line,
 // following the admin lists' mobile layout (TaskTypeList)
 @media screen and (max-width: 768px) {
+  // the message has the size of the text
+  .empty {
+    font-size: 1rem;
+  }
+
   .datatable-wrapper {
     background: transparent;
     border: 0;

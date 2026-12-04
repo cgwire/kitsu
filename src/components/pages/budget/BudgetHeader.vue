@@ -153,4 +153,11 @@ defineEmits([
   color: var(--text);
   height: 42px;
 }
+
+// on a phone the message has the size of the text
+@media screen and (max-width: 768px) {
+  .no-budget p {
+    font-size: 1rem;
+  }
+}
 </style>
