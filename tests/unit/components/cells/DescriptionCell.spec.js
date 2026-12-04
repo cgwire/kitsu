@@ -1,9 +1,14 @@
-import { mount } from '@vue/test-utils'
+import { DOMWrapper, enableAutoUnmount, mount } from '@vue/test-utils'
 import { createStore } from 'vuex'
 
 import { isFreeEscape } from '@/lib/keyboard'
 
 import DescriptionCell from '@/components/cells/DescriptionCell.vue'
+
+// The Ctrl+Enter test ends with its tooltip open, and a failed test can too:
+// a cell left mounted would hand the next test its tooltip and a click mask
+// that isFreeEscape takes for an open layer.
+enableAutoUnmount(afterEach)
 
 describe('DescriptionCell', () => {
   const store = createStore({
@@ -20,6 +25,40 @@ describe('DescriptionCell', () => {
     })
 
     expect(wrapper.find('.description-shorten-text').text()).toBe(description)
+  })
+
+  const typeInEditor = async text => {
+    const wrapper = mount(DescriptionCell, {
+      attachTo: document.body,
+      global: { plugins: [store] },
+      props: { editable: true, entry: { description: 'Rough cut' } }
+    })
+    await wrapper.trigger('click')
+    const tooltip = new DOMWrapper(document.querySelector('.tooltip'))
+    await tooltip.trigger('dblclick')
+    const editor = tooltip.find('textarea')
+    await editor.setValue(text)
+    return { editor, wrapper }
+  }
+
+  // The list specs stub this cell: only this spec checks the name of its
+  // event.
+  test('sends the text of an edit ended with Ctrl+Enter', async () => {
+    const { editor, wrapper } = await typeInEditor('Final cut')
+
+    await editor.trigger('keyup', { key: 'Enter', ctrlKey: true })
+
+    expect(wrapper.emitted('description-changed')).toEqual([['Final cut']])
+  })
+
+  // The mask of the open tooltip covers the page under the top bar: a click
+  // outside lands on it.
+  test('sends the text of an edit ended with a click outside', async () => {
+    const { wrapper } = await typeInEditor('Final cut')
+
+    await wrapper.find('.c-mask').trigger('click')
+
+    expect(wrapper.emitted('description-changed')).toEqual([['Final cut']])
   })
 
   // The tooltip closes on the keyup: on the keydown, the page must see it
@@ -49,7 +88,5 @@ describe('DescriptionCell', () => {
     await wrapper.trigger('keyup', { key: 'Escape', keyCode: 27 })
     expect(document.querySelector('.tooltip')).toBeNull()
     expect(isFreeOnKeyDown()).toBe(true)
-
-    wrapper.unmount()
   })
 })
