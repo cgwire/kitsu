@@ -11,12 +11,62 @@ let errorReporter = null
 let slowReporter = null
 const SLOW_ANSWER_MS = 120000
 
+// Told along with a timeout, a request left without an answer, or a slow
+// answer: the number of requests still running, and the time the last
+// answers took to send their headers, oldest first. An answer from before a
+// sleep or a long pause tells nothing of the network now: those older than
+// 10 minutes are left out.
+let nbRequestsInFlight = 0
+const recentHeadersTimes = []
+const NB_RECENT_HEADERS_TIMES = 10
+const RECENT_HEADERS_MAX_AGE = 600000
+
 export function setErrorReporter(reporter) {
   errorReporter = reporter
 }
 
 export function setSlowReporter(reporter) {
   slowReporter = reporter
+}
+
+export function getRequestStats() {
+  const since = Date.now() - RECENT_HEADERS_MAX_AGE
+  return {
+    inFlight: nbRequestsInFlight,
+    recentHeadersMs: recentHeadersTimes
+      .filter(({ at }) => at >= since)
+      .map(({ time }) => time)
+  }
+}
+
+// Counts a request in. The function returned counts it out, once whatever
+// the number of calls.
+function startRequest() {
+  nbRequestsInFlight += 1
+  let isRunning = true
+  return () => {
+    if (isRunning) {
+      isRunning = false
+      nbRequestsInFlight -= 1
+    }
+  }
+}
+
+function recordHeadersTime(startedAt, headersAt) {
+  recentHeadersTimes.push({ time: headersAt - startedAt, at: headersAt })
+  if (recentHeadersTimes.length > NB_RECENT_HEADERS_TIMES) {
+    recentHeadersTimes.shift()
+  }
+}
+
+// Awake, a timer cuts a request at its deadline, and a superagent read also
+// once its response timeout passes with no headers (writes set none): headers
+// that came later almost always came across a sleep or a frozen tab, whose
+// timers stopped while the clock went on. A sleep shorter than these timeouts
+// goes unseen: it counts in the time of the headers.
+const isPastTimeout = ({ response, deadline }, startedAt, headersAt) => {
+  const time = headersAt - startedAt
+  return time > deadline || (response !== undefined && time > response)
 }
 
 function reportError(err, request) {
@@ -26,24 +76,25 @@ function reportError(err, request) {
     .catch(console.error)
 }
 
-// An answer that one of its request's timers should have cut is left out: it
-// almost always comes from a computer in sleep mode or a frozen tab, where
-// the timers stopped while the clock went on. A request is cut at its
-// deadline, and a superagent read also once its response timeout passes with
-// no headers (writes set no response timeout). On an awake computer, the
-// browser can run a timer late (busy main thread, hidden tab): a real answer
-// handled between its due time and its run is left out too. Any other answer
-// over 2 minutes is still reported, with any sleep counted in its duration.
+// An answer that one of its request's timers should have cut is left out
+// (see isPastTimeout). On an awake computer, the browser can run a timer late
+// (busy main thread, hidden tab): a real answer handled between its due time
+// and its run is left out too. Any other answer over 2 minutes is still
+// reported, with any sleep counted in its duration.
 function reportSlowAnswer(method, path, startedAt, timeout, headersAt = null) {
   const duration = Date.now() - startedAt
   if (duration <= SLOW_ANSWER_MS || duration > timeout.deadline) return
   const isHeadersPastTimeout =
-    headersAt !== null &&
-    timeout.response !== undefined &&
-    headersAt - startedAt > timeout.response
+    headersAt !== null && isPastTimeout(timeout, startedAt, headersAt)
   if (isHeadersPastTimeout) return
+  const answer = {
+    method,
+    path,
+    duration,
+    ...(headersAt !== null && { headersMs: headersAt - startedAt })
+  }
   Promise.resolve()
-    .then(() => slowReporter?.({ method, path, duration }))
+    .then(() => slowReporter?.(answer))
     .catch(console.error)
 }
 
@@ -61,7 +112,9 @@ function handleResponse(res) {
   return res?.body
 }
 
-function handleError(err, method, path, startedAt) {
+// headersAt is when the headers of the answer came, null when none came, and
+// undefined when the request does not time them.
+function handleError(err, method, path, startedAt, headersAt) {
   if (err?.response?.status === 401) {
     errors.backToLogin()
     // Return a pending promise to freeze the chain until the redirect happens.
@@ -71,7 +124,14 @@ function handleError(err, method, path, startedAt) {
   // No answer in time: the server may still be processing the request.
   err.isTimeout = Boolean(err.timeout) || err.status === 504
   errors.markRequestFailure(err)
-  reportError(err, { method, path, duration: Date.now() - startedAt })
+  reportError(err, {
+    method,
+    path,
+    duration: Date.now() - startedAt,
+    ...(headersAt !== undefined && {
+      headersMs: headersAt === null ? null : headersAt - startedAt
+    })
+  })
   throw err
 }
 
@@ -162,24 +222,43 @@ async function handleNdjsonResponse(response, onReadFailure) {
 const client = {
   request(method, path, data, timeout = REQUEST_TIMEOUT) {
     const startedAt = Date.now()
+    const finish = startRequest()
+    // The headers of an upload come once its whole body is sent: their time
+    // tells of the upload, not of the server.
+    const isUpload = data instanceof FormData
     let headersAt = null
     const request = superagent(method, path).timeout(timeout).send(data)
     const answer = request.then(res => {
+      finish()
       const body = handleResponse(res)
-      if (!(data instanceof FormData)) {
+      if (!isUpload) {
         reportSlowAnswer(method, path, startedAt, timeout, headersAt)
       }
       return body
     })
     // request.then() sent the request and created its XHR: the listener can
-    // only be added after it. Superagent stops its response timer once the
-    // headers are received (readyState 2).
-    request.xhr?.addEventListener('readystatechange', () => {
-      if (headersAt === null && request.xhr.readyState >= 2) {
-        headersAt = Date.now()
-      }
+    // only be added after it. Without an XHR, the time of the headers is
+    // unknown.
+    const isTimed = Boolean(request.xhr) && !isUpload
+    if (isTimed) {
+      // Superagent stops its response timer once the headers are received
+      // (readyState 2). An aborted or cut request turns done with no status:
+      // that change brings no headers.
+      request.xhr.addEventListener('readystatechange', () => {
+        const { readyState, status } = request.xhr
+        if (headersAt === null && readyState >= 2 && status !== 0) {
+          headersAt = Date.now()
+          if (!isPastTimeout(timeout, startedAt, headersAt)) {
+            recordHeadersTime(startedAt, headersAt)
+          }
+        }
+      })
+    }
+    return answer.catch(err => {
+      finish()
+      const headersTime = isTimed ? headersAt : undefined
+      return handleError(err, method, path, startedAt, headersTime)
     })
-    return answer.catch(err => handleError(err, method, path, startedAt))
   },
 
   pget(path) {
@@ -194,6 +273,9 @@ const client = {
   // legacy plain JSON request.
   pgetNdjson(path) {
     const startedAt = Date.now()
+    const finish = startRequest()
+    const timeout = { deadline: REQUEST_TIMEOUT.deadline }
+    let headersAt = null
     const separator = path.includes('?') ? '&' : '?'
     const streamPath = `${path}${separator}stream=true&compact=true`
     // Not AbortSignal.timeout(): it needs Safari 15.4+ (above the browser
@@ -207,37 +289,46 @@ const client = {
     // decode stays a bug.
     const onReadFailure = err => {
       if (controller.signal.aborted) err.timeout = REQUEST_TIMEOUT.deadline
-      return handleError(err, 'GET', streamPath, startedAt)
+      finish()
+      return handleError(err, 'GET', streamPath, startedAt, headersAt)
+    }
+    // The legacy request counts itself.
+    const readLegacy = () => {
+      finish()
+      return client.pget(path)
     }
     return fetch(streamPath, {
       headers: { Accept: 'application/x-ndjson' },
       signal: controller.signal
     })
-      .then(
-        response => {
-          if (response.status === 401) {
-            errors.backToLogin()
-            // Freeze the chain until the redirect happens.
-            return new Promise(() => {})
-          }
-          const contentType = response.headers.get('Content-Type') || ''
-          if (!response.ok || !contentType.includes('ndjson')) {
-            // Real HTTP errors (403…) are re-raised by the legacy request
-            // with the error shape the stores already handle.
-            return client.pget(path)
-          }
-          return handleNdjsonResponse(response, onReadFailure).then(
-            entities => {
-              reportSlowAnswer('GET', streamPath, startedAt, {
-                deadline: REQUEST_TIMEOUT.deadline
-              })
-              return entities
-            }
-          )
-        },
-        () => client.pget(path)
-      )
-      .finally(() => clearTimeout(deadlineTimer))
+      .then(response => {
+        headersAt = Date.now()
+        if (!isPastTimeout(timeout, startedAt, headersAt)) {
+          recordHeadersTime(startedAt, headersAt)
+        }
+        if (response.status === 401) {
+          finish()
+          errors.backToLogin()
+          // Freeze the chain until the redirect happens.
+          return new Promise(() => {})
+        }
+        const contentType = response.headers.get('Content-Type') || ''
+        if (!response.ok || !contentType.includes('ndjson')) {
+          // Real HTTP errors (403…) are re-raised by the legacy request
+          // with the error shape the stores already handle.
+          return readLegacy()
+        }
+        return handleNdjsonResponse(response, onReadFailure).then(entities => {
+          finish()
+          reportSlowAnswer('GET', streamPath, startedAt, timeout, headersAt)
+          return entities
+        })
+      }, readLegacy)
+      .finally(() => {
+        clearTimeout(deadlineTimer)
+        // A line that does not decode ends the request too.
+        finish()
+      })
   },
 
   ppost(path, data) {
@@ -246,6 +337,7 @@ const client = {
 
   ppostFile(path, data) {
     const startedAt = Date.now()
+    const finish = startRequest()
     let isBodySent = false
     const request = superagent
       .post(path)
@@ -253,12 +345,15 @@ const client = {
       .on('progress', e => {
         if (e.direction === 'upload' && e.percent === 100) isBodySent = true
       })
-    const promise = request.then(handleResponse).catch(err => {
-      // Without an answer, only a file the server got whole may still be
-      // processed there.
-      err.isBodySent = isBodySent
-      return handleError(err, 'POST', path, startedAt)
-    })
+    const promise = request
+      .then(handleResponse)
+      .finally(finish)
+      .catch(err => {
+        // Without an answer, only a file the server got whole may still be
+        // processed there.
+        err.isBodySent = isBodySent
+        return handleError(err, 'POST', path, startedAt)
+      })
     return { request, promise }
   },
 
@@ -272,17 +367,21 @@ const client = {
 
   getText(path) {
     const startedAt = Date.now()
+    const finish = startRequest()
     return superagent('GET', path)
       .timeout(REQUEST_TIMEOUT)
       .then(res => res.text)
+      .finally(finish)
       .catch(err => handleError(err, 'GET', path, startedAt))
   },
 
   getBlob(path) {
     const startedAt = Date.now()
+    const finish = startRequest()
     return superagent('GET', path)
       .responseType('blob')
       .then(res => res.body)
+      .finally(finish)
       .catch(err => handleError(err, 'GET', path, startedAt))
   },
 

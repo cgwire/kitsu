@@ -7,7 +7,8 @@ const h = vi.hoisted(() => ({
   captureMessage: null,
   setErrorReporter: null,
   setSlowReporter: null,
-  authenticated: null
+  authenticated: null,
+  requestStats: null
 }))
 
 vi.mock('@sentry/vue', () => {
@@ -34,6 +35,7 @@ vi.mock('@/store/api/client', () => {
   h.setErrorReporter = vi.fn()
   h.setSlowReporter = vi.fn()
   return {
+    getRequestStats: () => h.requestStats,
     setErrorReporter: h.setErrorReporter,
     setSlowReporter: h.setSlowReporter
   }
@@ -62,6 +64,7 @@ describe('lib/sentry', () => {
       }
     })
     h.authenticated = async () => ({ body: { user: { id: OWN_ID } } })
+    h.requestStats = { inFlight: 0, recentHeadersMs: [] }
     sentry.setContext({ name: 'Studio' }, { id: OWN_ID, role: 'user' })
   })
 
@@ -580,6 +583,12 @@ describe('lib/sentry', () => {
         'Request has been terminated\nPossible causes: the network is offline'
     }
 
+    // A browser with no estimate of the connection, as Safari and Firefox:
+    // the tests that need one stub their own.
+    beforeEach(() => {
+      vi.stubGlobal('navigator', { onLine: true })
+    })
+
     // Sentry records the breadcrumb of a request once the microtasks of its
     // response have run: a capture among them would leave it out.
     test('captures in a later task, after the breadcrumb of the request', async () => {
@@ -773,10 +782,175 @@ describe('lib/sentry', () => {
               path: route,
               message: 'Response timeout of 60000ms exceeded',
               duration_ms: 60004
-            }
+            },
+            network: { api_requests_in_flight: 0, recent_api_headers_ms: [] }
           }
         }
       )
+    })
+
+    // The longer part decides, as for a slow answer: the wait for headers,
+    // which points at the server or the way to it, or the download.
+    test('tells where the time of a request cut short went', async () => {
+      const routes = [nextRoute(), nextRoute(), nextRoute(), nextRoute()]
+      const timeout = { timeout: 300000, body: '', message: 'Timeout' }
+      await reportApiError(timeout, {
+        method: 'GET',
+        path: routes[0],
+        duration: 300000,
+        headersMs: 2000
+      })
+      await reportApiError(
+        { timeout: 60000, body: '', message: 'Timeout' },
+        { method: 'GET', path: routes[1], duration: 60001, headersMs: null }
+      )
+      await reportApiError(noAnswer, {
+        method: 'GET',
+        path: routes[2],
+        duration: 15000,
+        headersMs: 900
+      })
+      await reportApiError(timeout, {
+        method: 'GET',
+        path: routes[3],
+        duration: 300000,
+        headersMs: 280000
+      })
+      const contexts = h.captureMessage.mock.calls.map(([, context]) => context)
+      expect(contexts.map(({ tags }) => tags['api.phase'])).toEqual([
+        'downloading',
+        'waiting',
+        'downloading',
+        'waiting'
+      ])
+      expect(contexts.map(({ contexts }) => contexts.api.headers_ms)).toEqual([
+        2000,
+        null,
+        900,
+        280000
+      ])
+    })
+
+    // Other requests start and end while the capture waits for the
+    // breadcrumb of the failed one.
+    test('tells the requests as they were at the failure', async () => {
+      h.requestStats = { inFlight: 2, recentHeadersMs: [300] }
+      const reported = reportApiError(
+        { timeout: 60000, body: '', message: 'Timeout' },
+        { method: 'GET', path: nextRoute(), duration: 60001, headersMs: null }
+      )
+      h.requestStats = { inFlight: 0, recentHeadersMs: [300, 40] }
+      await reported
+      expect(h.captureMessage.mock.calls[0][1].contexts.network).toEqual({
+        api_requests_in_flight: 2,
+        recent_api_headers_ms: [300]
+      })
+    })
+
+    test('tells how many requests ran and how fast the last answers came', async () => {
+      h.requestStats = { inFlight: 14, recentHeadersMs: [320, 410, 58000] }
+      await reportApiError(
+        { timeout: 60000, body: '', message: 'Timeout' },
+        { method: 'GET', path: nextRoute(), duration: 60001, headersMs: null }
+      )
+      expect(h.captureMessage.mock.calls[0][1].contexts.network).toEqual({
+        api_requests_in_flight: 14,
+        recent_api_headers_ms: [320, 410, 58000]
+      })
+    })
+
+    // The last answers may still hold the failed request, once its headers
+    // came, and headers_ms already tells it. The same time of another request
+    // would read the same.
+    test('leaves the failed request out of the last answers', async () => {
+      h.requestStats = { inFlight: 0, recentHeadersMs: [180, 900, 240, 900] }
+      await reportApiError(noAnswer, {
+        method: 'GET',
+        path: nextRoute(),
+        duration: 15000,
+        headersMs: 900
+      })
+      expect(
+        h.captureMessage.mock.calls[0][1].contexts.network.recent_api_headers_ms
+      ).toEqual([180, 900, 240])
+    })
+
+    // Chromium browsers alone estimate the connection.
+    test('tells what the browser estimates of the connection', async () => {
+      vi.stubGlobal('navigator', {
+        onLine: true,
+        connection: {
+          effectiveType: '3g',
+          rtt: 450,
+          downlink: 0.7,
+          saveData: false
+        }
+      })
+      await reportApiError(
+        { timeout: 60000, body: '', message: 'Timeout' },
+        { method: 'GET', path: nextRoute(), duration: 60001, headersMs: null }
+      )
+      const [, context] = h.captureMessage.mock.calls[0]
+      expect(context.tags['network.effective_type']).toBe('3g')
+      expect(context.contexts.network).toStrictEqual({
+        api_requests_in_flight: 0,
+        recent_api_headers_ms: [],
+        effective_type: '3g',
+        rtt_ms: 450,
+        downlink_mbps: 0.7,
+        save_data: false
+      })
+    })
+
+    // Chrome gives the kind of connection on Android and ChromeOS only. Sentry
+    // reads the type key of a context as the kind of that context.
+    test('tells the kind of connection when the browser gives it', async () => {
+      vi.stubGlobal('navigator', {
+        onLine: true,
+        connection: {
+          type: 'cellular',
+          effectiveType: '4g',
+          rtt: 100,
+          downlink: 10,
+          saveData: true
+        }
+      })
+      await reportApiError(noAnswer, {
+        method: 'GET',
+        path: nextRoute(),
+        duration: 35
+      })
+      const { network } = h.captureMessage.mock.calls[0][1].contexts
+      expect(network).toMatchObject({
+        connection_type: 'cellular',
+        effective_type: '4g'
+      })
+      expect(network).not.toHaveProperty('type')
+    })
+
+    // The server answered a refusal or an error: the network did its part.
+    test('leaves the network out of a failure the server answered', async () => {
+      vi.stubGlobal('navigator', {
+        onLine: true,
+        connection: { effectiveType: '2g', rtt: 1800, downlink: 0.05 }
+      })
+      const route = nextRoute()
+      await reportApiError(
+        { status: 500, body: { message: 'Nope' } },
+        { method: 'GET', path: route, duration: 120, headersMs: 110 }
+      )
+      expect(h.captureMessage).toHaveBeenCalledWith(`API 500 on GET ${route}`, {
+        level: 'warning',
+        fingerprint: ['api-error', `500 GET ${route}`],
+        tags: {
+          'api.status': 500,
+          'api.method': 'GET',
+          'api.route': route
+        },
+        contexts: {
+          api: { path: route, message: 'Nope', duration_ms: 120 }
+        }
+      })
     })
 
     // A browser that knows it is offline tells a lost connection apart from
@@ -918,6 +1092,12 @@ describe('lib/sentry', () => {
     const report = (method, path, duration = 150000) =>
       reportApiSlowAnswer({ method, path, duration })
 
+    // A browser with no estimate of the connection, as Safari and Firefox:
+    // the tests that need one stub their own.
+    beforeEach(() => {
+      vi.stubGlobal('navigator', { onLine: true })
+    })
+
     test('captures in a later task, after the breadcrumb of the request', async () => {
       const reported = report('PUT', nextRoute())
       for (let tick = 0; tick < 10; tick++) await Promise.resolve()
@@ -943,10 +1123,92 @@ describe('lib/sentry', () => {
             api: {
               path: `${route}/${OTHER_ID}/comment`,
               duration_ms: 150000
-            }
+            },
+            network: { api_requests_in_flight: 0, recent_api_headers_ms: [] }
           }
         }
       )
+    })
+
+    // The longer part decides: the wait for the headers, or the download. A
+    // tie goes to the wait.
+    test('tells where the time of a slow answer went', async () => {
+      const routes = [nextRoute(), nextRoute(), nextRoute()]
+      await reportApiSlowAnswer({
+        method: 'GET',
+        path: routes[0],
+        duration: 150000,
+        headersMs: 140000
+      })
+      await reportApiSlowAnswer({
+        method: 'GET',
+        path: routes[1],
+        duration: 150000,
+        headersMs: 1000
+      })
+      await reportApiSlowAnswer({
+        method: 'GET',
+        path: routes[2],
+        duration: 150000,
+        headersMs: 75000
+      })
+      const contexts = h.captureMessage.mock.calls.map(([, context]) => context)
+      expect(contexts.map(({ tags }) => tags['api.phase'])).toEqual([
+        'waiting',
+        'downloading',
+        'waiting'
+      ])
+      expect(contexts.map(({ contexts }) => contexts.api.headers_ms)).toEqual([
+        140000, 1000, 75000
+      ])
+    })
+
+    test('tells the requests as they were at the answer', async () => {
+      h.requestStats = { inFlight: 1, recentHeadersMs: [500] }
+      const reported = report('GET', nextRoute())
+      h.requestStats = { inFlight: 6, recentHeadersMs: [500, 20] }
+      await reported
+      expect(h.captureMessage.mock.calls[0][1].contexts.network).toEqual({
+        api_requests_in_flight: 1,
+        recent_api_headers_ms: [500]
+      })
+    })
+
+    test('leaves the slow answer out of the last answers', async () => {
+      h.requestStats = { inFlight: 0, recentHeadersMs: [180, 224532, 240] }
+      await reportApiSlowAnswer({
+        method: 'PUT',
+        path: nextRoute(),
+        duration: 224600,
+        headersMs: 224532
+      })
+      expect(
+        h.captureMessage.mock.calls[0][1].contexts.network.recent_api_headers_ms
+      ).toEqual([180, 240])
+    })
+
+    test('tells how the network was doing', async () => {
+      h.requestStats = { inFlight: 3, recentHeadersMs: [250, 260] }
+      vi.stubGlobal('navigator', {
+        onLine: true,
+        connection: {
+          effectiveType: 'slow-2g',
+          rtt: 2100,
+          downlink: 0.05,
+          saveData: false
+        }
+      })
+      await report('GET', nextRoute())
+      const [, context] = h.captureMessage.mock.calls[0]
+      expect(context.tags['network.effective_type']).toBe('slow-2g')
+      expect(context.contexts.network).toStrictEqual({
+        api_requests_in_flight: 3,
+        recent_api_headers_ms: [250, 260],
+        effective_type: 'slow-2g',
+        rtt_ms: 2100,
+        downlink_mbps: 0.05,
+        save_data: false
+      })
     })
 
     test('reports a route once per session', async () => {
