@@ -375,6 +375,14 @@ const isUnfolded = ref(false)
         min-width: 0 !important;
         width: 100% !important;
       }
+
+      // on two lines the field grew taller than the controls beside it
+      .multiselect__placeholder {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
     }
   }
 
