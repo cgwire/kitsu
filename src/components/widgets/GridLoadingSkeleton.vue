@@ -100,6 +100,55 @@ const peakOpacity = i => {
   }
 }
 
+// Where the grids turn into cards (the query of datatable--cards in
+// App.vue), so does their skeleton: a head, then the chips of a week.
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
+  .skeleton-row {
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 0.5em;
+    padding: 0.75em;
+
+    .dark & {
+      background: var(--background-alt);
+    }
+
+    // three cards are about as tall as the eight rows they replace
+    &:nth-child(n + 4) {
+      display: none;
+    }
+  }
+
+  .row-header {
+    margin-bottom: 0.5em;
+    width: 100%;
+  }
+
+  .skeleton-block {
+    &.daytime {
+      flex: 1 1 calc((100% - 24px) / 7);
+      height: 40px;
+      width: auto;
+    }
+
+    &.daytime
+      ~ .daytime
+      ~ .daytime
+      ~ .daytime
+      ~ .daytime
+      ~ .daytime
+      ~ .daytime
+      ~ .daytime,
+    &.actions {
+      display: none;
+    }
+  }
+}
+
 @keyframes skeleton-row-in {
   from {
     opacity: 0;
