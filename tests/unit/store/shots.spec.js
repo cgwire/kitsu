@@ -1293,6 +1293,95 @@ describe('Shots store, editShot', () => {
       description: ''
     })
   })
+
+  // Zou refuses a name another shot of the target sequence holds, canceled
+  // ones included.
+  describe('taken name', () => {
+    const buildContext = () => {
+      const shots = [
+        { id: 'sh-1', name: 'SH01', sequence_id: 'sq-1', data: {} },
+        { id: 'sh-2', name: 'SH02', sequence_id: 'sq-1', data: {} },
+        {
+          id: 'sh-4',
+          name: 'SH04',
+          sequence_id: 'sq-1',
+          canceled: true,
+          data: {}
+        },
+        { id: 'sh-3', name: 'SH03', sequence_id: 'sq-2', data: {} },
+        { id: 'sh-5', name: 'SH01', sequence_id: 'sq-2', data: {} }
+      ]
+      shotsStore.cache.shots = shots
+      shotsStore.cache.shotMap = new Map(shots.map(shot => [shot.id, shot]))
+      shotsStore.cache.shotIndex = buildShotIndex(shots)
+      const state = { displayedShots: [...shots], shotSearchText: '' }
+      const commit = (type, payload) =>
+        shotsStore.mutations[type](state, payload)
+      return {
+        shot: shots[0],
+        context: { commit, rootGetters: { displayedSequences: [] } }
+      }
+    }
+
+    test.each([
+      [
+        'another shot of its sequence holds',
+        { name: 'SH02', sequence_id: 'sq-1' }
+      ],
+      ['another shot of its sequence holds, sent alone', { name: 'SH02' }],
+      [
+        'a canceled shot of its sequence holds',
+        { name: 'SH04', sequence_id: 'sq-1' }
+      ],
+      [
+        'a shot of the sequence it moves to holds',
+        { name: 'SH01', sequence_id: 'sq-2' }
+      ],
+      [
+        'a shot of the sequence it moves to holds, moved alone',
+        { sequence_id: 'sq-2' }
+      ]
+    ])('refuses a name %s, before any request', async (_, edit) => {
+      const { shot, context } = buildContext()
+      vi.spyOn(shotsApi, 'updateShot').mockResolvedValue({})
+
+      await expect(
+        shotsStore.actions.editShot(context, { id: 'sh-1', ...edit })
+      ).rejects.toThrow('Shot already exists')
+
+      expect(shotsApi.updateShot).not.toHaveBeenCalled()
+      expect(shot.name).toBe('SH01')
+      expect(shot.sequence_id).toBe('sq-1')
+      expect(shot.lock).toBeUndefined()
+    })
+
+    test.each([
+      ['a name only another sequence holds', { name: 'SH03' }],
+      [
+        'a name only the sequence it leaves holds',
+        { name: 'SH02', sequence_id: 'sq-2' }
+      ],
+      ['another case of a taken name', { name: 'sh02' }],
+      // A shot's own name, shown on another shot by a list loaded before a
+      // rename made elsewhere, is no reason to refuse its other changes.
+      ['the name the shot keeps', { name: 'SH01', description: 'Wide' }],
+      ['an edit without a name', { is_casting_standby: true }]
+    ])('saves %s', async (_, edit) => {
+      const { context } = buildContext()
+      shotsStore.cache.shots.push({
+        id: 'sh-6',
+        name: 'SH01',
+        sequence_id: 'sq-1',
+        data: {}
+      })
+      vi.spyOn(shotsApi, 'updateShot').mockResolvedValue({})
+      const data = { id: 'sh-1', ...edit }
+
+      await shotsStore.actions.editShot(context, data)
+
+      expect(shotsApi.updateShot).toHaveBeenCalledWith(data)
+    })
+  })
 })
 
 // The inline cells of the shots list save on every keystroke: the edits of a

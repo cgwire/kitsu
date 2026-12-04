@@ -217,6 +217,18 @@ const cache = {
   columnChanges: createColumnChangeLog()
 }
 
+// Mirrors Zou's rename check: a name another episode of the production
+// holds, canceled ones included, is refused.
+const isEpisodeNameTaken = data => {
+  const episode = cache.episodeMap.get(data.id)
+  if (!episode) return false
+  const name = data.name ?? episode.name
+  if (name === episode.name) return false
+  return cache.episodes.some(
+    other => other.id !== episode.id && other.name === name
+  )
+}
+
 const initialState = {
   currentEpisode: null,
   episodes: [],
@@ -501,6 +513,9 @@ const actions = {
   },
 
   editEpisode({ commit, state }, data) {
+    if (isEpisodeNameTaken(data)) {
+      return Promise.reject(new Error('Episode already exists'))
+    }
     commit(LOCK_EPISODE, data)
     const trackedEdit = trackEdit(
       () => cache.episodeMap.get(data.id),

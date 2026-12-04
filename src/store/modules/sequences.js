@@ -239,6 +239,21 @@ const cache = {
   sequenceMap: new Map()
 }
 
+// Mirrors Zou's rename check: a name another sequence of the episode holds,
+// canceled ones included, is refused. A film has a single scope.
+const isSequenceNameTaken = (data, isTVShow) => {
+  const sequence = cache.sequenceMap.get(data.id)
+  if (!sequence) return false
+  const name = data.name ?? sequence.name
+  if (name === sequence.name) return false
+  return cache.sequences.some(
+    other =>
+      other.id !== sequence.id &&
+      other.name === name &&
+      (!isTVShow || other.episode_id === sequence.episode_id)
+  )
+}
+
 const initialState = {
   displayedSequences: [],
   displayedSequencesLength: 0,
@@ -558,7 +573,10 @@ const actions = {
     })
   },
 
-  editSequence({ commit, state }, data) {
+  editSequence({ commit, rootGetters }, data) {
+    if (isSequenceNameTaken(data, rootGetters.isTVShow)) {
+      return Promise.reject(new Error('Sequence already exists'))
+    }
     commit(LOCK_SEQUENCE, data)
     const trackedEdit = trackEdit(
       () => cache.sequenceMap.get(data.id),

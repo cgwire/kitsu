@@ -141,6 +141,22 @@ const applyShotEdit = ({ commit, rootGetters }, data) => {
   )
 }
 
+// Mirrors Zou's rename check: once the name or the sequence changes, a name
+// another shot of the sequence holds, canceled ones included, is refused.
+const isShotNameTaken = data => {
+  const shot = cache.shotMap.get(data.id)
+  if (!shot) return false
+  const name = data.name ?? shot.name
+  const sequenceId = data.sequence_id ?? shot.sequence_id
+  if (name === shot.name && sequenceId === shot.sequence_id) return false
+  return cache.shots.some(
+    other =>
+      other.id !== shot.id &&
+      other.name === name &&
+      other.sequence_id === sequenceId
+  )
+}
+
 // A save Zou refuses puts back the values the changes replaced.
 const undoShotEdit = ({ commit, rootGetters }, trackedEdit) => {
   const undoEdit = trackedEdit.undo()
@@ -577,6 +593,9 @@ const actions = {
   },
 
   editShot(context, data) {
+    if (isShotNameTaken(data)) {
+      return Promise.reject(new Error('Shot already exists'))
+    }
     const trackedEdit = applyShotEdit(context, data)
     return shotsApi
       .updateShot(data)

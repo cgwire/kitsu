@@ -1224,6 +1224,69 @@ describe('Sequences store, through a store', () => {
     expect(names(store.getters.displayedSequences)).toEqual(['SQ01'])
   })
 
+  // Zou refuses a name another sequence of the episode holds, canceled ones
+  // included; on a film, every sequence of the production. A film sequence
+  // created live has no episode_id, a listed one has 'None'.
+  test.each([
+    [
+      'another sequence of its episode',
+      true,
+      { episode_id: 'ep1' },
+      { episode_id: 'ep1' }
+    ],
+    [
+      'a canceled sequence of the film',
+      false,
+      {},
+      { episode_id: 'None', canceled: true }
+    ]
+  ])(
+    'refuses a name %s holds, before any request',
+    async (_, isTVShow, edited, holder) => {
+      const { store } = await buildStore({ isTVShow: () => isTVShow })
+      loadSequences(store, [
+        { ...buildSequence('sq1', 'SQ01'), ...edited },
+        { ...buildSequence('sq2', 'SQ02'), ...holder }
+      ])
+      const sequence = store.getters.sequenceMap.get('sq1')
+      const form = { id: 'sq1', name: 'SQ02', description: '', data: {} }
+
+      await expect(store.dispatch('editSequence', form)).rejects.toThrow(
+        'Sequence already exists'
+      )
+
+      expect(client.pput).not.toHaveBeenCalled()
+      expect(sequence.name).toBe('SQ01')
+      expect(sequence.lock).toBeFalsy()
+      expect(names(store.getters.displayedSequences)).toEqual(['SQ01', 'SQ02'])
+    }
+  )
+
+  test.each([
+    ['a name only another episode holds', { name: 'SQ03' }],
+    ['another case of a taken name', { name: 'sq02' }],
+    // A sequence's own name, shown on another sequence by a list loaded
+    // before a rename made elsewhere, is no reason to refuse its other changes.
+    ['the name the sequence keeps', { name: 'SQ01', description: 'Intro' }],
+    ['an edit without a name', { description: 'Intro' }]
+  ])('saves %s', async (_, edit) => {
+    const { store } = await buildStore({ isTVShow: () => true })
+    loadSequences(store, [
+      { ...buildSequence('sq1', 'SQ01'), episode_id: 'ep1' },
+      { ...buildSequence('sq2', 'SQ02'), episode_id: 'ep1' },
+      { ...buildSequence('sq3', 'SQ03'), episode_id: 'ep2' },
+      { ...buildSequence('sq4', 'SQ01'), episode_id: 'ep1' }
+    ])
+    client.pput.mockResolvedValueOnce({})
+
+    await store.dispatch('editSequence', { id: 'sq1', ...edit })
+
+    expect(client.pput).toHaveBeenCalledWith(
+      '/api/data/entities/sq1',
+      expect.any(Object)
+    )
+  })
+
   test('creates a sequence at its place in the list', async () => {
     const { store } = await buildStore()
     loadSequences(store, [
