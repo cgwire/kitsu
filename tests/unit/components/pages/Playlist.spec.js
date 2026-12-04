@@ -818,16 +818,27 @@ describe('Playlist page, phone view', () => {
   })
 
   it('shows the playlist in place of the list, with a way back', async () => {
-    const { wrapper } = await openPlaylist()
+    // the way back leads the header of the player
+    const { wrapper } = await openPlaylist(
+      {},
+      {
+        stubs: {
+          PlaylistPlayer: {
+            template: '<div><slot name="header-start" /></div>'
+          }
+        }
+      }
+    )
     await flushPromises()
 
     expect(wrapper.find('.playlist-list-column').classes()).toContain(
       'playlist-open'
     )
+    const back = wrapper.findComponent('.playlist-column .back-to-list')
     // (the stub of the link has no props: its target is an attribute)
-    expect(wrapper.findComponent('.back-to-list').vm.$attrs.to).toMatchObject({
-      name: 'playlists'
-    })
+    expect(back.vm.$attrs.to).toMatchObject({ name: 'playlists' })
+    // an icon alone: its name is the label
+    expect(back.attributes('aria-label')).toBe('main.back')
   })
 })
 

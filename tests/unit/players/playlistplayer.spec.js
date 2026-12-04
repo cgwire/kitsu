@@ -135,6 +135,7 @@ const mountPlayer = ({
   taskMap = new Map(),
   taskTypeMap = new Map(),
   user = { id: 'user-1', timezone: 'Europe/Paris', departments: [] },
+  slots = {},
   stubs = {}
 } = {}) => {
   const store = createStore({
@@ -178,6 +179,7 @@ const mountPlayer = ({
   return shallowMount(PlaylistPlayer, {
     attachTo: document.body,
     props: { playlist: playlistProp, entities, ...props },
+    slots,
     global: {
       plugins: [store],
       stubs: {
@@ -3125,6 +3127,31 @@ describe('PlaylistPlayer.vue', () => {
             button.props('icon') === 'plus'
         )
         .props('active')
+
+    // A phone reads a playlist: the header keeps one line, with the way
+    // back the page hands over, and none of the manager actions.
+    it('leads with the slot of the page and marks what a phone hides', async () => {
+      wrapper = mountPlayer({
+        playlistProp: clientPlaylist,
+        slots: { 'header-start': '<a class="way-back">back</a>' }
+      })
+      await flushPromises()
+      const header = wrapper.get('.playlist-header')
+
+      expect(header.element.firstElementChild.classList).toContain('way-back')
+      const buttons = wrapper
+        .findAllComponents({ name: 'ButtonSimple' })
+        .filter(button => button.element.closest('.playlist-header'))
+      const hidden = buttons
+        .filter(button => button.classes('is-hidden-mobile'))
+        .map(button => button.props('icon'))
+      expect(hidden).toEqual(['bell', 'link', 'plus', 'edit', 'trash'])
+      expect(
+        buttons
+          .filter(button => !button.classes('is-hidden-mobile'))
+          .map(button => button.props('icon'))
+      ).toEqual(['back', 'forward'])
+    })
 
     it('enables them once the playlist is loaded', async () => {
       wrapper = mountPlayer({ playlistProp: clientPlaylist })

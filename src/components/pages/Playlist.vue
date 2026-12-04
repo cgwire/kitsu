@@ -197,13 +197,6 @@
       </div>
 
       <div class="playlist-column column" v-else>
-        <router-link
-          class="back-to-list"
-          :to="{ ...playlistsPath, query: allEntityQuery }"
-        >
-          <chevron-left-icon :size="16" />
-          {{ $t('main.back') }}
-        </router-link>
         <playlist-player
           ref="playlist-player"
           :playlist="currentPlaylist"
@@ -223,7 +216,18 @@
           @annotation-changed="onAnnotationChanged"
           @annotations-refreshed="onAnnotationsRefreshed"
           @new-entity-dropped="onNewEntityDropped"
-        />
+        >
+          <template #header-start>
+            <router-link
+              class="back-to-list"
+              :aria-label="$t('main.back')"
+              :title="$t('main.back')"
+              :to="{ ...playlistsPath, query: allEntityQuery }"
+            >
+              <chevron-left-icon :size="20" />
+            </router-link>
+          </template>
+        </playlist-player>
 
         <div
           v-if="
@@ -2282,9 +2286,10 @@ h2 {
 
   .back-to-list {
     align-items: center;
+    align-self: stretch;
     color: $white-grey;
     display: flex;
-    padding: 0.5em;
+    padding: 0 0.5em;
   }
 }
 

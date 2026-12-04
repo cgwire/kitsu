@@ -13,6 +13,7 @@
     tabindex="-1"
   >
     <div ref="header" class="playlist-header flexrow" v-if="!tempMode">
+      <slot name="header-start"></slot>
       <div
         class="flexrow-item for-client"
         v-if="playlist && playlist.for_client && !isCurrentUserClient"
@@ -83,7 +84,7 @@
       <!-- During a load, the playlist is still the one shown before, or an
            empty one: these buttons would act on it. -->
       <button-simple
-        class="playlist-button topbar-button flexrow-item full-button"
+        class="playlist-button topbar-button flexrow-item full-button is-hidden-mobile"
         icon="bell"
         :text="$t('playlists.notify_clients')"
         @click="onNotifyClientsClicked"
@@ -91,7 +92,7 @@
         v-if="isCurrentUserManager && playlist.for_client"
       />
       <button-simple
-        class="playlist-button topbar-button flexrow-item full-button"
+        class="playlist-button topbar-button flexrow-item full-button is-hidden-mobile"
         :class="{ 'has-active-links': hasActiveShareLinks }"
         icon="link"
         :text="$t('playlists.share')"
@@ -102,7 +103,7 @@
 
       <template v-if="isAllowToEdit">
         <button-simple
-          class="playlist-button topbar-button flexrow-item full-button"
+          class="playlist-button topbar-button flexrow-item full-button is-hidden-mobile"
           icon="plus"
           :text="addEntitiesText"
           @click="onAddEntitiesClicked"
@@ -111,14 +112,14 @@
         />
         <button-simple
           @click="$emit('edit-clicked')"
-          class="edit-button playlist-button flexrow-item"
+          class="edit-button playlist-button flexrow-item is-hidden-mobile"
           :title="$t('playlists.actions.edit')"
           icon="edit"
           :disabled="isLoading"
         />
         <button-simple
           @click="showDeleteModal"
-          class="delete-button playlist-button flexrow-item"
+          class="delete-button playlist-button flexrow-item is-hidden-mobile"
           :title="$t('playlists.actions.delete')"
           icon="trash"
           :disabled="isLoading"
@@ -5906,6 +5907,46 @@ const playerProxy = {
       border: 1px solid var(--border);
       border-radius: 10px;
       margin-right: 0.5em;
+    }
+  }
+}
+
+// A phone reads a playlist: its name and the move between the entities hold
+// on one line, what else stays goes under it.
+@media screen and (max-width: 768px) {
+  .playlist-header {
+    flex-wrap: wrap;
+
+    .playlist-name {
+      flex: 1;
+      font-size: 1.2em;
+      min-width: 0;
+      overflow: hidden;
+      padding-left: 0;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    // the filler breaks the line, the client mark follows the name down
+    .filler {
+      flex-basis: 100%;
+      order: 1;
+    }
+
+    .for-client {
+      margin: 0 0 0.5em 0.5em;
+      order: 2;
+    }
+
+    .filler ~ * {
+      margin: 0 0 0.5em 0.5em;
+      order: 3;
+    }
+
+    // (its own font size would make its margin half as wide again)
+    .preview-room {
+      flex-wrap: wrap;
+      font-size: 1em;
     }
   }
 }
