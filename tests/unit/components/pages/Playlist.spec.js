@@ -796,6 +796,41 @@ describe('Playlist page, deletion navigation', () => {
   })
 })
 
+// A phone shows one column at a time: the list, then the playlist it opens.
+describe('Playlist page, phone view', () => {
+  it('keeps the list alone without a playlist', async () => {
+    const { wrapper } = await mountPage({
+      state: { playlists: [{ id: 'pl-1', name: 'Dailies' }] }
+    })
+    await flushPromises()
+
+    expect(wrapper.find('.playlist-list-column').classes()).not.toContain(
+      'playlist-open'
+    )
+    // the recent playlists repeat the list
+    expect(wrapper.find('.playlist-column').classes()).toContain(
+      'recent-playlists'
+    )
+    expect(wrapper.find('.back-to-list').exists()).toBe(false)
+    // read-only: no creation, and nothing to fold the list for
+    expect(wrapper.find('.new-playlist-button').exists()).toBe(true)
+    expect(wrapper.find('.list-toggle').exists()).toBe(true)
+  })
+
+  it('shows the playlist in place of the list, with a way back', async () => {
+    const { wrapper } = await openPlaylist()
+    await flushPromises()
+
+    expect(wrapper.find('.playlist-list-column').classes()).toContain(
+      'playlist-open'
+    )
+    // (the stub of the link has no props: its target is an attribute)
+    expect(wrapper.findComponent('.back-to-list').vm.$attrs.to).toMatchObject({
+      name: 'playlists'
+    })
+  })
+})
+
 describe('Playlist page, addition buttons', () => {
   it('does not offer shot builds for an episode playlist', async () => {
     const { wrapper } = await openPlaylist({ for_entity: 'episode' })

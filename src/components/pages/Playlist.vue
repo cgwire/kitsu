@@ -4,7 +4,7 @@
       <div
         ref="playlistList"
         class="playlist-list-column column"
-        :class="{ toggled: isListToggled }"
+        :class="{ toggled: isListToggled, 'playlist-open': isPlaylistOpen }"
         @scroll.passive="onPlaylistListScroll"
       >
         <div class="flexrow top-section">
@@ -17,7 +17,7 @@
           />
           <span class="filler" v-if="!isListToggled"></span>
           <button-simple
-            class="flexrow-item"
+            class="flexrow-item list-toggle"
             :title="$t('playlists.actions.playlist_list')"
             style="flex: 0"
             :icon="isListToggled ? 'right' : 'left'"
@@ -38,7 +38,7 @@
         </div>
 
         <button
-          class="button"
+          class="button new-playlist-button"
           @click="showAddModal"
           key="new-playlist-button"
           v-if="
@@ -123,7 +123,7 @@
       </div>
 
       <div
-        class="playlist-column no-selection"
+        class="playlist-column no-selection recent-playlists"
         v-if="playlists.length > 0 && !currentPlaylist.id && !loading.playlist"
       >
         <div
@@ -197,6 +197,13 @@
       </div>
 
       <div class="playlist-column column" v-else>
+        <router-link
+          class="back-to-list"
+          :to="{ ...playlistsPath, query: allEntityQuery }"
+        >
+          <chevron-left-icon :size="16" />
+          {{ $t('main.back') }}
+        </router-link>
         <playlist-player
           ref="playlist-player"
           :playlist="currentPlaylist"
@@ -523,7 +530,7 @@
   </div>
 </template>
 <script setup>
-import { PlusIcon, XIcon } from '@lucide/vue'
+import { ChevronLeftIcon, PlusIcon, XIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import moment from 'moment-timezone'
 import { firstBy } from 'thenby'
@@ -707,6 +714,11 @@ const allEntityQuery = computed(() =>
   ['shot', 'episode'].includes(allForEntity.value)
     ? { for_entity: allForEntity.value }
     : {}
+)
+
+// a phone then shows the playlist in place of the list
+const isPlaylistOpen = computed(
+  () => Boolean(currentPlaylist.value.id) || loading.playlist
 )
 
 // The entire episode and movie additions add every loaded shot: those of
@@ -2217,6 +2229,62 @@ h2 {
     .thumbnail-picture {
       margin-top: 1px;
     }
+  }
+}
+
+// the way back to the list, for the phones that show one column at a time
+.back-to-list {
+  display: none;
+}
+
+// A phone shows one column at a time: the list, read-only, then the playlist
+// it opens.
+@media screen and (max-width: 768px) {
+  .page .columns {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+  }
+
+  .playlist-list-column {
+    border-right: 0;
+    flex: 1 1 auto;
+    max-width: none;
+    padding: 0.5em;
+
+    &.playlist-open {
+      display: none;
+    }
+
+    .list-toggle,
+    .new-playlist-button {
+      display: none;
+    }
+  }
+
+  // the recent playlists repeat the list
+  .playlist-column.recent-playlists {
+    display: none;
+  }
+
+  .playlist-column.no-selection {
+    padding: 1em 0.5em;
+
+    .empty-explanation {
+      font-size: 1rem;
+      margin-top: 0;
+    }
+
+    .big {
+      display: none;
+    }
+  }
+
+  .back-to-list {
+    align-items: center;
+    color: $white-grey;
+    display: flex;
+    padding: 0.5em;
   }
 }
 
