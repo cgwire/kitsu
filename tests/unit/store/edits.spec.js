@@ -1288,6 +1288,64 @@ describe('Edits store, through a store', () => {
       }
     })
 
+    // The edit modal offers "-" as the episode, and its save sends none: Zou
+    // keeps the edit's own.
+    test('keeps the episode of an edit saved with no episode chosen', async () => {
+      vi.useFakeTimers()
+      try {
+        const store = buildStore({ isTVShow: true })
+        load(store, [
+          buildEdit('e1', 'E01', { parent_id: 'ep-1' }),
+          buildEdit('e2', 'E02', { parent_id: null })
+        ])
+        client.pput.mockResolvedValueOnce({}).mockResolvedValueOnce({})
+
+        await store.dispatch('editEdit', {
+          id: 'e1',
+          name: 'E01',
+          parent_id: null
+        })
+
+        expect(client.pput.mock.calls[0][1]).not.toHaveProperty('parent_id')
+        expect(store.getters.editMap.get('e1').parent_id).toBe('ep-1')
+        expect(
+          store.getters.displayedEdits.find(({ id }) => id === 'e1')
+        ).toMatchObject({ parent_id: 'ep-1' })
+
+        // A name only an edit without an episode holds stays free for it.
+        await store.dispatch('editEdit', {
+          id: 'e1',
+          name: 'E02',
+          parent_id: null
+        })
+
+        expect(client.pput).toHaveBeenCalledTimes(2)
+        vi.advanceTimersByTime(2000)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    test('moves an edit to the episode its save sends', async () => {
+      vi.useFakeTimers()
+      try {
+        const store = buildStore({ isTVShow: true })
+        load(store, [buildEdit('e1', 'E01', { parent_id: 'ep-1' })])
+        client.pput.mockResolvedValueOnce({})
+
+        await store.dispatch('editEdit', {
+          id: 'e1',
+          name: 'E01',
+          parent_id: 'ep-2'
+        })
+
+        expect(store.getters.editMap.get('e1').parent_id).toBe('ep-2')
+        vi.advanceTimersByTime(2000)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     // Zou refuses a name another edit of the same episode holds, canceled ones
     // included. The edits without an episode, every edit of a film, share one.
     describe('taken name', () => {
