@@ -1140,8 +1140,8 @@ const taskTypeMap = computed(() => store.getters.taskTypeMap)
 const user = computed(() => store.getters.user)
 
 // Role gating follows the production of the displayed tasks, not the
-// globally selected one: this panel also serves cross-production views
-// (Todos, All Tasks, checks, notifications).
+// globally selected one: this panel also serves My Tasks, which spans
+// productions.
 const currentUserProductionRole = computed(() =>
   store.getters.currentUserRoleForProduction(props.productionId)
 )
@@ -1186,11 +1186,7 @@ const isCurrentViewEdit = computed(
 
 const isCurrentViewConcept = computed(() => route.path.includes('concept'))
 
-const isCurrentViewPerson = computed(() => route.path.includes('people/'))
-
-const isCurrentViewTodos = computed(
-  () => route.path.includes('my-tasks') || isCurrentViewPerson.value
-)
+const isCurrentViewTodos = computed(() => route.path.includes('my-tasks'))
 
 const isCurrentViewTaskType = computed(() => route.path.includes('task-type'))
 
@@ -1533,9 +1529,7 @@ const availableBars = computed(() => {
       isTaskSelection.value &&
       !isCurrentUserArtist.value,
     priorities:
-      (isCurrentViewSingleEntity.value ||
-        isCurrentViewEntity.value ||
-        isCurrentViewPerson.value) &&
+      (isCurrentViewSingleEntity.value || isCurrentViewEntity.value) &&
       (isCurrentUserManager.value || isSupervisorInDepartment.value) &&
       !isEntitySelection.value &&
       isTaskSelection.value,
