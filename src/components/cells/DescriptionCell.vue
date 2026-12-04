@@ -1,6 +1,7 @@
 <template>
   <td
     class="description-cell"
+    ref="cellRef"
     role="button"
     tabindex="0"
     @keyup.esc="onEscape"
@@ -72,6 +73,7 @@ const isDarkTheme = computed(() => store.getters.isDarkTheme)
 
 const isEditing = ref(false)
 const isOpen = ref(false)
+const cellRef = ref(null)
 const text = ref(null)
 const tooltipPosition = ref({ top: 0, left: 0 })
 
@@ -103,9 +105,14 @@ const onClick = event => {
   }
 }
 
+// Once the textarea or the tooltip goes, the focus would fall to the page,
+// out of reach of Escape and of the next Tab.
+const focusCell = () => cellRef.value?.focus({ preventScroll: true })
+
 const onEscape = () => {
   if (!isOpen.value) return
   isOpen.value = false
+  focusCell()
   if (isEditing.value) {
     isEditing.value = false
     emit('description-changed', text.value.value)
@@ -115,6 +122,7 @@ const onEscape = () => {
 const onDoubleClick = () => {
   if (!props.editable) return
   if (isEditing.value) {
+    focusCell()
     emit('description-changed', text.value.value)
   }
   isEditing.value = !isEditing.value
