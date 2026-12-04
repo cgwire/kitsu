@@ -9,6 +9,7 @@ import EditEpisodeModal from '@/components/modals/EditEpisodeModal.vue'
 import EditSequenceModal from '@/components/modals/EditSequenceModal.vue'
 import EditShotModal from '@/components/modals/EditShotModal.vue'
 import ModalFooter from '@/components/modals/ModalFooter.vue'
+import Combobox from '@/components/widgets/Combobox.vue'
 import MetadataField from '@/components/widgets/MetadataField.vue'
 import TextField from '@/components/widgets/TextField.vue'
 
@@ -27,10 +28,13 @@ const noColumns = () => ({ asset: [], edit: [], episode: [], sequence: [], shot:
 
 // The columns of the production, one list per entity type.
 const store = createStore({
-  state: { descriptors: noColumns() },
+  state: { assetTypeOptions: [], descriptors: noColumns() },
   mutations: {
     clearColumns: state => {
       state.descriptors = noColumns()
+    },
+    setAssetTypeOptions: (state, options) => {
+      state.assetTypeOptions = options
     },
     setColumns: (state, { type, fieldNames }) => {
       state.descriptors[type] = fieldNames.map(column)
@@ -62,7 +66,7 @@ const store = createStore({
     isPaperProduction: () => false,
     isTVShow: () => false,
     openProductions: () => [{ id: 'p1' }],
-    productionAssetTypeOptions: () => [],
+    productionAssetTypeOptions: state => state.assetTypeOptions,
     sequenceMetadataDescriptors: state => state.descriptors.sequence,
     sequenceOptions: () => [],
     shotMetadataDescriptors: state => state.descriptors.shot
@@ -389,3 +393,94 @@ describe.each(modals.filter(({ name }) => name !== 'EditShotModal'))(
     })
   }
 )
+
+// A production that lists its asset types offers only those in the form. An
+// asset can still have another type: one taken out of the list since, or one
+// a script gave it.
+describe('modals/EditAssetModal, asset type', () => {
+  const offered = [
+    { label: 'Character', value: 'type-character' },
+    { label: 'Prop', value: 'type-prop' }
+  ]
+  const crate = {
+    id: 'asset-1',
+    name: 'Crate',
+    asset_type_id: 'type-environment',
+    asset_type_name: 'Environment',
+    data: {}
+  }
+
+  const typeField = wrapper =>
+    wrapper.findAllComponents(Combobox).find(field => field.props('label') === 'Type')
+
+  const mountWith = async asset => {
+    const wrapper = shallowMountWithI18n(EditAssetModal, {
+      global: { plugins: [store], renderStubDefaultSlot: true },
+      props: { active: true, assetToEdit: asset }
+    })
+    await nextTick()
+    return wrapper
+  }
+
+  const sentType = async wrapper => {
+    await wrapper.find('a.button.is-primary').trigger('click')
+    return (wrapper.emitted('confirm') ?? wrapper.emitted('confirm-and-stay')).at(-1)[0]
+      .entity_type_id
+  }
+
+  beforeEach(() => store.commit('setAssetTypeOptions', offered))
+  afterEach(() => store.commit('setAssetTypeOptions', []))
+
+  test('opens on the type of an asset the production does not offer, and sends it', async () => {
+    const wrapper = await mountWith(crate)
+
+    expect(typeField(wrapper).props('modelValue')).toBe('type-environment')
+    expect(typeField(wrapper).props('options')).toEqual([
+      ...offered,
+      { label: 'Environment', value: 'type-environment' }
+    ])
+    expect(await sentType(wrapper)).toBe('type-environment')
+  })
+
+  test('sends an offered type picked for such an asset', async () => {
+    const wrapper = await mountWith(crate)
+
+    typeField(wrapper).vm.$emit('update:modelValue', 'type-prop')
+    await nextTick()
+
+    expect(await sentType(wrapper)).toBe('type-prop')
+  })
+
+  test('offers only the production types for an asset of an offered type', async () => {
+    const wrapper = await mountWith({
+      id: 'asset-2',
+      name: 'Barrel',
+      asset_type_id: 'type-prop',
+      asset_type_name: 'Prop',
+      data: {}
+    })
+
+    expect(typeField(wrapper).props('options')).toEqual(offered)
+    expect(typeField(wrapper).props('modelValue')).toBe('type-prop')
+  })
+
+  // The page opens its creations in the modal of its edits.
+  test('opens a creation made after such an edit on an offered type', async () => {
+    const wrapper = await mountWith(crate)
+
+    await wrapper.setProps({ assetToEdit: { name: '' } })
+
+    expect(typeField(wrapper).props('options')).toEqual(offered)
+    expect(typeField(wrapper).props('modelValue')).toBe('type-character')
+  })
+
+  test('opens a creation made after another one on the type it used', async () => {
+    const wrapper = await mountWith({ name: '' })
+    typeField(wrapper).vm.$emit('update:modelValue', 'type-prop')
+    await nextTick()
+
+    await wrapper.setProps({ assetToEdit: { name: '' } })
+
+    expect(typeField(wrapper).props('modelValue')).toBe('type-prop')
+  })
+})

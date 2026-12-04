@@ -3,7 +3,7 @@
     <form @submit.prevent>
       <combobox
         :label="$t('assets.fields.type')"
-        :options="productionAssetTypeOptions"
+        :options="assetTypeOptions"
         v-model="form.entity_type_id"
       />
       <combobox
@@ -158,6 +158,20 @@ const productionAssetTypeOptions = computed(
 
 const isEditing = computed(() => Boolean(props.assetToEdit?.id))
 
+// An asset can have a type its production does not offer: the form keeps it,
+// or a save would move the asset to the first type offered.
+const assetTypeOptions = computed(() => {
+  const options = productionAssetTypeOptions.value
+  const typeId = props.assetToEdit?.asset_type_id
+  if (!typeId || options.some(option => option.value === typeId)) {
+    return options
+  }
+  return [
+    ...options,
+    { label: props.assetToEdit.asset_type_name, value: typeId }
+  ]
+})
+
 const modalTitle = computed(() =>
   isEditing.value
     ? `${t('assets.edit_title')} ${props.assetToEdit.name}`
@@ -221,13 +235,8 @@ const runConfirmation = () => {
   else confirmAndStayClicked()
 }
 
-const getEntityTypeIdDefaultValue = () => {
-  const options = productionAssetTypeOptions.value
-  let entityTypeId = props.assetToEdit.asset_type_id || options[0]?.value
-  const isInOptions = options.some(option => option.value === entityTypeId)
-  if (!isInOptions) entityTypeId = options[0]?.value
-  return entityTypeId
-}
+const getEntityTypeIdDefaultValue = () =>
+  props.assetToEdit.asset_type_id || assetTypeOptions.value[0]?.value
 
 const resetForm = () => {
   if (isEditing.value) {
@@ -247,8 +256,10 @@ const resetForm = () => {
     }
   } else {
     openedDataKeys = []
-    if (!form.value.entity_type_id && productionAssetTypeOptions.value[0]) {
-      form.value.entity_type_id = productionAssetTypeOptions.value[0].value
+    const options = productionAssetTypeOptions.value
+    // The type of the previous form stays when the production offers it.
+    if (!options.some(option => option.value === form.value.entity_type_id)) {
+      form.value.entity_type_id = options[0]?.value
     }
     if (openProductions.value.length > 0) {
       form.value.project_id = currentProduction.value?.id || ''
