@@ -1587,19 +1587,29 @@ const availableBars = computed(() => {
   ])
 })
 
-// Zou refuses an artist a status they cannot use, even the one a task holds:
-// a comment of theirs cannot leave it on such a task. An artist there is the
-// role user on the production of each task: neither a vendor nor an admin.
+// Zou refuses an artist or a client a status they cannot use, even the one a
+// task holds: a comment of theirs cannot leave it on such a task. The role is
+// the one on the production of each task, user for an artist: Zou restricts
+// neither a vendor nor an admin.
 const canKeepStatus = computed(() => {
-  const { currentUserRoleForProduction, isCurrentUserAdmin } = store.getters
+  const {
+    currentUserRoleForProduction,
+    isCurrentUserAdmin,
+    isTaskStatusAllowedForCurrentUser
+  } = store.getters
   return (
     isCurrentUserAdmin ||
     selectedTaskIds.value.every(taskId => {
       const task = taskMap.value.get(taskId)
       return (
         !task ||
-        currentUserRoleForProduction(task.project_id) !== 'user' ||
-        taskStatusMap.value.get(task.task_status_id)?.is_artist_allowed
+        !['user', 'client'].includes(
+          currentUserRoleForProduction(task.project_id)
+        ) ||
+        isTaskStatusAllowedForCurrentUser(
+          task.project_id,
+          taskStatusMap.value.get(task.task_status_id)
+        )
       )
     })
   )
