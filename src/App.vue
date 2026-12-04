@@ -73,7 +73,7 @@ const sequenceMap = sequenceStore.cache.sequenceMap
 const shotMap = shotsStore.cache.shotMap
 
 // Set by a socket drop or a failed connection. The first connection needs
-// no catch-up of the columns: it follows the load of the context.
+// no catch-up: it follows the load of the context.
 let isSocketDropped = false
 // The socket may come back before the API: a catch-up of the columns that
 // fails is made again, a little later each time, while the production stays
@@ -90,7 +90,6 @@ let columnCatchUpSeries = 0
 const assetTypeMap = computed(() => store.getters.assetTypeMap)
 const currentProduction = computed(() => store.getters.currentProduction)
 const departmentMap = computed(() => store.getters.departmentMap)
-const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
 const isDarkTheme = computed(() => store.getters.isDarkTheme)
 const isDataLoading = computed(() => store.getters.isDataLoading)
 const isSavingCommentPreview = computed(
@@ -599,6 +598,7 @@ const socketEvents = {
     if (isSocketDropped) {
       isSocketDropped = false
       store.dispatch('reloadUser').catch(errors.logRequestFailure)
+      store.dispatch('getOrganisation').catch(errors.logRequestFailure)
       clearTimeout(columnCatchUpRetry)
       columnCatchUpSeries += 1
       store
@@ -848,9 +848,7 @@ const socketEvents = {
   },
 
   'organisation:update': () => {
-    if (isCurrentUserAdmin.value) {
-      store.dispatch('getOrganisation').catch(errors.logRequestFailure)
-    }
+    store.dispatch('getOrganisation').catch(errors.logRequestFailure)
   }
 }
 

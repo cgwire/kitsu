@@ -690,6 +690,44 @@ describe('People store working days', () => {
     expect(getWorkingDays()).toEqual([1, 1, 1, 1, 0, 0, 1])
   })
 
+  // A read that changes nothing, such as the one after a socket drop, keeps
+  // the object: the form of the settings page follows it. No read carries the
+  // logoTimestamp that the logo actions add.
+  test('SET_ORGANISATION keeps the organisation when a read changes nothing', () => {
+    const state = { organisation: { name: 'Studio', logoTimestamp: 1234 } }
+    const read = () => ({ name: 'Studio', working_days: [1, 1, 1, 1, 0, 0, 1] })
+    store.mutations.SET_ORGANISATION(state, read())
+    expect(state.organisation.working_days).toEqual([1, 1, 1, 1, 0, 0, 1])
+    const organisation = state.organisation
+
+    store.mutations.SET_ORGANISATION(state, read())
+    expect(state.organisation).toBe(organisation)
+
+    store.mutations.SET_ORGANISATION(state, { name: 'Other name' })
+    expect(state.organisation).not.toBe(organisation)
+    expect(state.organisation.name).toBe('Other name')
+  })
+
+  test('SET_ORGANISATION applies a change of the week alone', () => {
+    const state = {
+      organisation: { name: 'Studio', working_days: [1, 1, 1, 1, 1, 0, 0] }
+    }
+    store.mutations.SET_ORGANISATION(state, {
+      name: 'Studio',
+      working_days: [1, 1, 1, 1, 0, 0, 1]
+    })
+    expect(state.organisation.working_days).toEqual([1, 1, 1, 1, 0, 0, 1])
+    expect(getWorkingDays()).toEqual([1, 1, 1, 1, 0, 0, 1])
+  })
+
+  // getOrganisation commits the first organisation of the list.
+  test('SET_ORGANISATION ignores a missing organisation', () => {
+    const state = { organisation: { name: 'Studio' } }
+    const organisation = state.organisation
+    store.mutations.SET_ORGANISATION(state, undefined)
+    expect(state.organisation).toBe(organisation)
+  })
+
   test('RESET_ALL restores the week from Monday to Friday', () => {
     const state = { organisation: { name: 'Studio' } }
     store.mutations.SET_ORGANISATION(state, {

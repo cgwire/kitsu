@@ -800,6 +800,12 @@ const actions = {
   }
 }
 
+// The working days come as a new array at each read.
+const isSameValue = (a, b) =>
+  Array.isArray(a) && Array.isArray(b)
+    ? a.length === b.length && a.every((item, index) => item === b[index])
+    : a === b
+
 const mutations = {
   [LOAD_PEOPLE_START](state) {
     state.isPeopleLoading = true
@@ -1171,9 +1177,16 @@ const mutations = {
     }
   },
 
+  // A read that changes nothing keeps the object: the form of the settings
+  // page, which follows it, keeps the edits not saved yet.
   [SET_ORGANISATION](state, organisation) {
-    state.organisation = { ...state.organisation, ...organisation }
-    setWorkingDays(state.organisation.working_days)
+    const isChanged = Object.entries(organisation ?? {}).some(
+      ([key, value]) => !isSameValue(state.organisation[key], value)
+    )
+    if (isChanged) {
+      state.organisation = { ...state.organisation, ...organisation }
+      setWorkingDays(state.organisation.working_days)
+    }
   },
 
   [SET_USER_LIMIT](state, userLimit) {
