@@ -5,9 +5,9 @@ import { isFreeEscape } from '@/lib/keyboard'
 
 import DescriptionCell from '@/components/cells/DescriptionCell.vue'
 
-// The Ctrl+Enter test ends with its tooltip open, and a failed test can too:
-// a cell left mounted would hand the next test its tooltip and a click mask
-// that isFreeEscape takes for an open layer.
+// Ctrl+Enter keeps the tooltip open, so a test can end with it open, and a
+// failed test can too: a cell left mounted would hand the next test its
+// tooltip and a click mask that isFreeEscape takes for an open layer.
 enableAutoUnmount(afterEach)
 
 describe('DescriptionCell', () => {
@@ -128,7 +128,7 @@ describe('DescriptionCell', () => {
   })
 
   // A link of the description can hold the focus inside the tooltip.
-  test('closes the tooltip on Escape from one of its links', async () => {
+  test('closes the tooltip and focuses the cell on Escape from one of its links', async () => {
     const wrapper = mount(DescriptionCell, {
       attachTo: document.body,
       global: { plugins: [store] },
@@ -136,9 +136,36 @@ describe('DescriptionCell', () => {
     })
     await wrapper.trigger('click')
     const link = new DOMWrapper(document.querySelector('.tooltip-text a'))
+    link.element.focus()
 
     await link.trigger('keyup', { key: 'Escape', keyCode: 27 })
 
     expect(document.querySelector('.tooltip')).toBeNull()
+    expect(document.activeElement).toBe(wrapper.element)
+  })
+
+  // A key goes to the focused element.
+  const pressEscape = () =>
+    new DOMWrapper(document.activeElement).trigger('keyup', {
+      key: 'Escape',
+      keyCode: 27
+    })
+
+  test('closes its tooltip on Escape after Ctrl+Enter', async () => {
+    const { editor } = await typeInEditor('Final cut')
+    await editor.trigger('keyup', { key: 'Enter', ctrlKey: true })
+    expect(document.querySelector('.tooltip')).not.toBeNull()
+
+    await pressEscape()
+
+    expect(document.querySelector('.tooltip')).toBeNull()
+  })
+
+  test('focuses the cell when Escape ends an edit', async () => {
+    const { wrapper } = await typeInEditor('Final cut')
+
+    await pressEscape()
+
+    expect(document.activeElement).toBe(wrapper.element)
   })
 })
