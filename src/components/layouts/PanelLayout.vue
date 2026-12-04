@@ -357,6 +357,14 @@ const isUnfolded = ref(false)
       display: flex;
     }
 
+    // the status and task type comboboxes pad their label for the rows of a
+    // desktop: here it made the header taller than the one of All Tasks
+    :deep(.phone-lead .label),
+    :deep(.phone-keep .label) {
+      margin-bottom: 5px;
+      padding-top: 0;
+    }
+
     :deep(.phone-lead) {
       flex: 1;
       min-width: 0;
@@ -377,7 +385,9 @@ const isUnfolded = ref(false)
       }
 
       // on two lines the field grew taller than the controls beside it
+      // (block: an inline block that clips sits above the room of a descender)
       .multiselect__placeholder {
+        display: block;
         max-width: 100%;
         overflow: hidden;
         text-overflow: ellipsis;
