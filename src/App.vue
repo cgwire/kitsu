@@ -3168,6 +3168,12 @@ th.validation-cell {
       margin-right: 0;
     }
 
+    // the priority mark ends the status line: its margin left it 3px short
+    // of the edge the values share
+    .datatable-body td .priority {
+      margin-right: 0;
+    }
+
     .datatable-body td .department-name {
       padding-left: 0;
       padding-right: 0;
@@ -3188,6 +3194,9 @@ th.validation-cell {
       gap: 1em;
       justify-content: space-between;
       text-align: right;
+      // a long email wraps instead of running past the edge of the values
+      // (not overflow-wrap: anywhere, which Safari 14 lacks)
+      word-break: break-word;
 
       // the label must not inherit the bold of a header cell
       &::before {
