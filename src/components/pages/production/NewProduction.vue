@@ -1266,7 +1266,7 @@ span.input-separator {
 
 @media screen and (max-width: 768px) {
   .new-production.page {
-    padding: 0.5em 1em;
+    padding: 0.5em;
     padding-top: 50px;
   }
 

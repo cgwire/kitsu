@@ -265,10 +265,11 @@ defineProps({
 }
 
 @media screen and (max-width: 768px) {
+  // room is short on a phone: the margins of the panel layout there
   .wrapper {
     flex-direction: column;
-    gap: 1em;
-    padding: 1em;
+    gap: 0.5em;
+    padding: 0.5em;
   }
 
   // The tabs scroll sideways in a panel of their own: what a page puts

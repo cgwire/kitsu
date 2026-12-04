@@ -1,5 +1,5 @@
 <template>
-  <div :class="{ flexrow: true, 'has-tabs': tabs.length }">
+  <div class="flexrow list-page-header" :class="{ 'has-tabs': tabs.length }">
     <route-tabs
       class="filler header-tabs"
       :active-tab="activeTab"
@@ -17,7 +17,7 @@
       v-if="isExportable"
     />
     <button-simple
-      class="flexrow-item mr0"
+      class="flexrow-item mr0 new-button"
       icon="plus"
       :text="newEntryLabel"
       :is-responsive="true"
@@ -80,8 +80,23 @@ defineEmits(['export-clicked', 'new-clicked'])
   }
 }
 
+// Read-only on a phone: no button, so a header without tabs has nothing left
+// to show. The header, or the list after it, sits 0.5em under the topbar.
 @media screen and (max-width: 768px) {
-  .export-button {
+  .list-page-header {
+    margin-top: 0.5em;
+
+    &:not(.has-tabs) {
+      display: none;
+
+      + :deep(.data-list) {
+        margin-top: 0.5em;
+      }
+    }
+  }
+
+  .export-button,
+  .new-button {
     display: none;
   }
 }

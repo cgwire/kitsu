@@ -246,6 +246,23 @@ defineProps({
 }
 
 @media screen and (max-width: 768px) {
+  // room is short on a phone: half the margins around the panels
+  .main-column {
+    padding: calc(60px + 0.5em) 0.5em 0.5em;
+  }
+
+  .panels {
+    gap: 0.5em;
+  }
+
+  .page-tabs {
+    padding: calc(60px + 0.5em) 0.5em 0;
+  }
+
+  .with-tabs .main-column {
+    padding-top: 0.5em;
+  }
+
   // the cards of a list carry their own padding
   .list-panel {
     padding: 0.5em;

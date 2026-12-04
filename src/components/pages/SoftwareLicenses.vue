@@ -222,11 +222,4 @@ useHead({ title: computed(() => `${t('software_licenses.title')} - Kitsu`) })
 .software-license-list {
   margin-top: 0;
 }
-
-@media screen and (max-width: 768px) {
-  .software-licenses {
-    padding-left: 0.5em;
-    padding-right: 0.5em;
-  }
-}
 </style>

@@ -1184,10 +1184,18 @@ body {
   height: 100vh;
 }
 
+// The margins of the panel layout on a phone, where room is short: 0.5em on
+// the sides and under the topbar.
+// (a .fixed-page keeps its top padding, set further down: what it holds
+// first brings the 0.5em)
 @media screen and (max-width: 768px) {
   .page {
-    padding-left: 0.5em;
-    padding-right: 0.5em;
+    padding: calc(60px + 0.5em) 0.5em 0.5em;
+  }
+
+  // the header of the list above it carries the gap
+  .page.fixed-page > .data-list {
+    margin-top: 0;
   }
 }
 

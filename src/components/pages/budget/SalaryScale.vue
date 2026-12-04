@@ -265,7 +265,6 @@ input[type='number'] {
 
   .mobile-list {
     display: block;
-    padding: 0 0.5em;
   }
 
   .page :deep(.title) {

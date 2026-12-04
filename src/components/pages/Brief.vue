@@ -55,4 +55,10 @@ useHead({
   display: flex;
   flex-direction: column;
 }
+
+@media screen and (max-width: 768px) {
+  .wrapper {
+    padding: 0.5em;
+  }
+}
 </style>
