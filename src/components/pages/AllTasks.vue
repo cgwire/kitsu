@@ -135,6 +135,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import { toSortedQueryString } from '@/lib/query'
 import { sortPeople } from '@/lib/sorting'
 import { getStatusColor } from '@/lib/stats'
@@ -160,6 +161,7 @@ import TasksStatsLine from '@/components/widgets/TasksStatsLine.vue'
 // Composables
 // --------------------------------------------------------------------------
 const { t } = useI18n()
+const { isPhoneWidth } = usePhoneLayout()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
@@ -286,10 +288,13 @@ const params = computed(() => ({
   due_date: filters.dueDate
 }))
 
-// The toggle shows how many filters its folded row holds.
+// The toggle shows how many filters it folds: its second row and, on a
+// phone, the status and the task type.
 const secondRowFilterCount = computed(
   () =>
     [
+      isPhoneWidth.value && filters.taskStatusId,
+      isPhoneWidth.value && filters.taskTypeId,
       filters.studioId,
       filters.departmentId,
       filters.person?.length,

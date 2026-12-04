@@ -310,6 +310,25 @@ describe('AllTasks page', () => {
     wrapper.unmount()
   })
 
+  // a phone folds the status and the task type too
+  it('counts the status and the task type on the toggle of a phone', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: true,
+        addEventListener: () => {},
+        removeEventListener: () => {}
+      }))
+    )
+    const wrapper = await mountPage({
+      url: `/?project_id=production-1&task_status_id=status-1&task_type_id=type-1&person_id=${ada.id}`
+    })
+
+    expect(wrapper.findComponent(FiltersToggle).props('count')).toBe(3)
+    wrapper.unmount()
+    vi.unstubAllGlobals()
+  })
+
   it('resets its filters and keeps its view', async () => {
     const loadOpenTasks = vi.fn(() => openTasks)
     const wrapper = await mountPage({

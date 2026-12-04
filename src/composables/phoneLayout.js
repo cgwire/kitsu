@@ -8,13 +8,16 @@ const LANDSCAPE_QUERY = '(max-height: 500px) and (orientation: landscape)'
 export const usePhoneLayout = () => {
   const isPhone = ref(false)
   const isPhoneLandscape = ref(false)
+  // what the styles written for 768px and less follow
+  const isPhoneWidth = ref(false)
 
   const portraitQuery = globalThis.matchMedia?.(PORTRAIT_QUERY)
   const landscapeQuery = globalThis.matchMedia?.(LANDSCAPE_QUERY)
 
   const update = () => {
     isPhoneLandscape.value = Boolean(landscapeQuery?.matches)
-    isPhone.value = Boolean(portraitQuery?.matches) || isPhoneLandscape.value
+    isPhoneWidth.value = Boolean(portraitQuery?.matches)
+    isPhone.value = isPhoneWidth.value || isPhoneLandscape.value
   }
 
   update()
@@ -26,5 +29,5 @@ export const usePhoneLayout = () => {
     landscapeQuery?.removeEventListener?.('change', update)
   })
 
-  return { isPhone, isPhoneLandscape }
+  return { isPhone, isPhoneLandscape, isPhoneWidth }
 }

@@ -56,6 +56,20 @@ describe('composables/phoneLayout', () => {
     scope.stop()
   })
 
+  // what the styles written for 768px and less follow: a wide phone lying
+  // down keeps the desktop ones
+  test('tells a narrow screen from a wide phone lying down', () => {
+    stubMatchMedia({ [PORTRAIT]: true })
+    const narrow = runInScope()
+    expect(narrow.isPhoneWidth.value).toBe(true)
+    narrow.scope.stop()
+
+    stubMatchMedia({ [LANDSCAPE]: true })
+    const lyingDown = runInScope()
+    expect(lyingDown.isPhoneWidth.value).toBe(false)
+    lyingDown.scope.stop()
+  })
+
   test('follows a rotation', () => {
     const lists = stubMatchMedia({ [PORTRAIT]: true })
     const { isPhone, isPhoneLandscape, scope } = runInScope()
