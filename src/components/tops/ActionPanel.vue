@@ -1957,11 +1957,15 @@ const getAvailableStatuses = () => {
   if (!isCurrentViewTodos.value) {
     return taskStatusForCurrentUser.value.filter(isForCurrentView)
   }
-  const statusLists = Array.from(selectedTasks.value.values())
-    .map(task => productionMap.value.get(task.project_id)?.task_statuses)
-    .filter(Boolean)
-  const availableStatus = new Set(intersection(statusLists))
-  return taskStatusForCurrentUser.value.filter(
+  // Each production of the selection has its own statuses, and the role of
+  // the user there decides which ones they may use.
+  const statusLists = selectionProductionIds.value.map(productionId =>
+    store.getters.getTaskStatusForCurrentUser(productionId)
+  )
+  const availableStatus = new Set(
+    intersection(statusLists.map(statuses => statuses.map(({ id }) => id)))
+  )
+  return statusLists[0].filter(
     status => availableStatus.has(status.id) && isForCurrentView(status)
   )
 }
