@@ -2,19 +2,21 @@
   <panel-layout
     class="timesheets"
     :class="{ collapsed: !showFilters }"
+    :filters-shown="showFilters"
+    phone-fold
     :side="showInfo"
     :side-focused="showInfo"
   >
     <template #filters>
       <div class="filters flexrow">
         <combobox
-          class="flexrow-item nowrap"
+          class="flexrow-item nowrap phone-lead"
           :label="$t('timesheets.detail_level')"
           :options="detailOptions"
           v-model="detailLevel"
         />
         <combobox
-          class="flexrow-item"
+          class="flexrow-item phone-lead"
           :label="$t('timesheets.year')"
           :options="yearOptions"
           v-model="currentYear"
@@ -28,7 +30,7 @@
           v-if="detailLevel === 'day'"
         />
         <combobox
-          class="flexrow-item"
+          class="flexrow-item phone-lead"
           :label="$t('timesheets.unit')"
           :options="unitOptions"
           v-model="unit"
@@ -609,44 +611,11 @@ useHead({ title: computed(() => `${t('timesheets.title')} - Kitsu`) })
     }
   }
 
-  // The toggle wraps alone to a second line for 8px: it gets as narrow as
-  // the funnel it replaces, and the fields come 4px closer.
-  .filters :deep(.filters-toggle) {
-    padding: 0 10px;
-  }
-
-  .filters > .flexrow-item:not(:last-child) {
-    margin-right: 10px;
-  }
-
-  // Folded, the row holds on one line: a narrower phone or a longer
-  // language takes the pixels the toggle lacks from the fields.
-  .collapsed .filters {
-    flex-wrap: nowrap;
-
-    > :not(.filters-buttons) {
-      min-width: 0;
-    }
-
-    :deep(.label) {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    :deep(.select),
-    :deep(select) {
-      max-width: 100%;
-    }
-  }
-
-  .collapsed .collapsible {
-    display: none;
-  }
-
-  .people-filter {
-    flex: 0 0 calc(100% - 1rem);
-    order: 1;
+  // a narrow phone or a long language: the label follows its column
+  .phone-lead :deep(.label) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 </style>

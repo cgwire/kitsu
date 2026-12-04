@@ -172,6 +172,23 @@ describe('Timesheets', () => {
       )
     })
 
+    // the phone header: the period and the unit share the first line with
+    // the funnel, in both states of the toggle
+    test('keeps its period, its unit and its toggle on one line on phones', async () => {
+      await mountPage('/timesheets/day/2026/10')
+      const panel = wrapper.find('.filters-panel')
+
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+      expect(panel.findAll('.phone-lead')).toHaveLength(3)
+      expect(panel.find('.collapsible.phone-lead').exists()).toBe(false)
+      expect(panel.classes()).not.toContain('phone-unfolded')
+
+      await toggleOf().vm.$emit('update:modelValue', true)
+
+      expect(panel.classes()).toContain('phone-unfolded')
+    })
+
     // the unit and the chart are how the page shows the time, not filters
     test('counts no filter and offers no reset on a bare view', async () => {
       await mountPage('/timesheets/day/2026/10?unit=day&view=chart')
