@@ -48,6 +48,18 @@ describe('Budget page', () => {
     ).toBe(true)
   })
 
+  // on a phone the version and a funnel take the first line, the views
+  // unfold under them
+  test('folds the header of a budget on a phone', async () => {
+    const { wrapper } = await mountBudget([
+      { id: 'budget-1', name: 'First', revision: 1 }
+    ])
+
+    const panel = wrapper.find('.filters-panel')
+    expect(panel.classes()).toContain('phone-fold')
+    expect(panel.find('.phone-toggle').exists()).toBe(true)
+  })
+
   // Without a budget the header is a message and a button: an empty list
   // panel under it would take the page.
   test('shows the header in place of the list without a budget', async () => {

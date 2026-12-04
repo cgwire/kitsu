@@ -1,14 +1,16 @@
 <template>
   <panel-layout
     class="production-schedule"
+    :filters-shown="showMoreFilters"
+    phone-fold
     :side="isSideShown"
     :side-focused="isSideShown"
   >
     <template #filters>
       <div class="schedule-toolbar">
-        <div class="toolbar-row">
+        <div class="toolbar-row phone-row">
           <combobox
-            class="flexrow-item"
+            class="flexrow-item phone-lead"
             :label="$t('schedule.mode')"
             v-model="mode"
             :options="modeOptions"
@@ -97,7 +99,7 @@
             @reset="resetFilters"
           />
         </div>
-        <div class="toolbar-row" v-show="showMoreFilters">
+        <div class="toolbar-row phone-row" v-show="showMoreFilters">
           <div class="flexrow-item">
             <date-field
               :can-delete="false"

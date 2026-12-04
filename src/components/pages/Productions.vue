@@ -1,9 +1,9 @@
 <template>
-  <panel-layout class="productions">
+  <panel-layout class="productions" phone-fold :filters-shown="false">
     <template #filters>
       <div class="flexrow page-header">
         <search-field
-          class="search flexrow-item"
+          class="search flexrow-item phone-lead"
           placeholder="ex: Big Buck Bunny"
           @change="searchQuery = $event"
         />
@@ -488,12 +488,6 @@ useHead({ title: computed(() => `${t('productions.title')} - Kitsu`) })
   :deep(.select select),
   :deep(.search-field-wrapper) {
     height: 2.5em;
-  }
-}
-
-@media screen and (max-width: 768px) {
-  .page-header .flexrow-item:not(.search) {
-    display: none;
   }
 }
 </style>

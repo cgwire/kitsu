@@ -146,6 +146,18 @@ describe('Team page', () => {
       expect(teamList(list).exists()).toBe(true)
     })
 
+    // a phone gets these two on one line, and nothing to unfold
+    test('keeps one line of filters on a phone, without a funnel', async () => {
+      const { wrapper } = await mountTeam()
+      const panel = wrapper.find('.filters-panel')
+
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.classes()).not.toContain('phone-unfolded')
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
+      expect(panel.findComponent({ name: 'ComboboxStyled' }).classes()).toContain('phone-keep')
+    })
+
     test('keeps the import panel for the production managers', async () => {
       const { wrapper } = await mountTeam()
       expect(wrapper.find('.side-column').exists()).toBe(false)

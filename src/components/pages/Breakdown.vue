@@ -1,21 +1,23 @@
 <template>
-  <panel-layout class="breakdown" :side="isCurrentUserManager">
+  <panel-layout class="breakdown" phone-fold :side="isCurrentUserManager">
     <template #filters>
       <div class="flexrow casting-toolbar">
         <combobox-styled
-          class="mr1"
+          class="mr1 phone-keep"
           :label="$t('main.for')"
           :options="castingTypeOptions"
           v-model="castingType"
           v-if="!isEpisodeCasting"
         />
         <combobox-styled
+          class="phone-lead"
           :label="$t('shots.fields.sequence')"
           :options="castingSequencesOptions"
           v-model="sequenceId"
           v-if="isShotCasting"
         />
         <combobox-styled
+          class="phone-lead"
           :label="$t('tasks.fields.asset_type')"
           :options="castingAssetTypesOptions"
           v-model="assetTypeId"
@@ -23,6 +25,7 @@
         />
         <combobox-styled
           class="ml1"
+          :class="{ 'phone-lead': isEpisodeCasting }"
           :label="$t('breakdown.filters.label')"
           :options="lineFilterOptions"
           v-model="lineFilter"
@@ -2004,17 +2007,7 @@ useHead({
 // Mobile is read-only: the casting alone, as one card per entity (see
 // ShotLine), without the asset picker, the exports and the info columns.
 @media screen and (max-width: 768px) {
-  .casting-toolbar {
-    flex-wrap: wrap;
-    gap: 0.5em;
-
-    // The gap spaces the buttons: the last one displayed is not the last
-    // child, so it would keep its right margin.
-    .flexrow-item {
-      margin-right: 0;
-    }
-  }
-
+  // (the layout folds the toolbar behind a funnel)
   .list-options,
   .desktop-only,
   .casting-header {

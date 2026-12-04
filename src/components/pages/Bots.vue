@@ -1,10 +1,10 @@
 <template>
-  <panel-layout class="bots">
+  <panel-layout class="bots" phone-fold :filters-shown="false">
     <template #filters>
       <div class="flexrow filters">
         <search-field
           ref="searchFieldRef"
-          class="search flexrow-item"
+          class="search flexrow-item phone-lead"
           @change="onSearchChange"
           placeholder="ex: gazu bot"
         />
@@ -15,7 +15,7 @@
           v-model="selectedDepartment"
         />
         <combobox-styled
-          class="flexrow-item"
+          class="flexrow-item phone-keep"
           :label="$t('people.fields.role')"
           locale-key-prefix="people.role."
           :options="roleOptions"
@@ -501,8 +501,8 @@ useHead({ title: computed(() => `${t('bots.title')} - Kitsu`) })
 }
 
 @media screen and (max-width: 768px) {
-  // Mobile is read-only: no creation.
-  .filter-actions,
+  // Mobile is read-only: no creation. (the layout keeps the search and the
+  // role of the filters)
   .new-button {
     display: none;
   }

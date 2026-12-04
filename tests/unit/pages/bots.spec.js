@@ -144,6 +144,18 @@ describe('Bots page', () => {
       expect(list.findComponent(PeopleList).exists()).toBe(true)
     })
 
+    // a phone gets these two on one line, and nothing to unfold
+    it('keeps one line of filters on a phone, without a funnel', async () => {
+      wrapper = await mountPage()
+      const panel = wrapper.find('.filters-panel')
+
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.classes()).not.toContain('phone-unfolded')
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
+      expect(panel.findComponent(ComboboxStyled).classes()).toContain('phone-keep')
+    })
+
     it('saves the filters of the URL, whatever the tab', async () => {
       wrapper = await mountPage()
 

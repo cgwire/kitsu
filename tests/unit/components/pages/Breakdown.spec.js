@@ -170,6 +170,20 @@ describe('Breakdown page, panel layout', () => {
     wrapper.unmount()
   })
 
+  // on a phone the casting type, the sequence and a funnel take the first
+  // line, the line filter and the view buttons unfold under them
+  test('folds its toolbar behind a funnel on a phone', async () => {
+    const { wrapper } = mountPage()
+    await flushPromises()
+
+    const panel = wrapper.find('.filters-panel')
+    expect(panel.classes()).toContain('phone-fold')
+    expect(panel.find('.phone-toggle').exists()).toBe(true)
+    expect(panel.findAll('.phone-keep')).toHaveLength(1)
+    expect(panel.findAll('.phone-lead')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
   test('keeps the asset picker for the managers', async () => {
     const { wrapper } = mountPage({
       getters: { isCurrentUserProductionManager: () => false }

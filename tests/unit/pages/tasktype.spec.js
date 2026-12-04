@@ -832,6 +832,27 @@ describe('TaskType page', () => {
       expect(window.history.length).toBe(historyLength)
     })
 
+    // on a phone: the way back and the name, then the search and the funnel,
+    // and the views and the actions unfold with the filters
+    it('folds its header behind the toggle of the filters on a phone', async () => {
+      await mountSelectable('')
+      const panel = wrapper.find('.filters-panel')
+
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+      expect(panel.find('.back-link').classes()).toContain('phone-keep')
+      expect(panel.find('.task-type-name').classes()).toContain('phone-keep')
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
+      expect(panel.find('.search-field').classes()).toContain('phone-lead')
+      expect(panel.find('.actions').classes()).toContain('phone-row')
+      expect(panel.classes()).not.toContain('phone-unfolded')
+
+      wrapper.findComponent(FiltersToggle).vm.$emit('update:modelValue', true)
+      await flushPromises()
+
+      expect(panel.classes()).toContain('phone-unfolded')
+    })
+
     it('lays the page out in panels, the task picked on the side', async () => {
       await mountSelectable('')
       const layout = wrapper.findComponent(PanelLayout)

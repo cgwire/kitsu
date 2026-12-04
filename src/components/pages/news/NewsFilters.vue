@@ -194,14 +194,15 @@ const resetFilters = () => {
 @media screen and (max-width: 768px) {
   // the two fields left each have an "all" choice: no reset button either
   :deep(.filters-buttons),
+  .filler,
   .filter-episode,
   .filter-person {
     display: none;
   }
 
-  // 200px wide by default: it passed the edge of the panel under 384px
+  // 200px wide by default: it takes the width the status leaves
   .filter-task-type {
-    flex: 0 1 200px;
+    flex: 1 1 200px;
     margin-right: 0;
     min-width: 0;
 

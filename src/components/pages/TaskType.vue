@@ -2,6 +2,8 @@
   <panel-layout
     class="task-type-page"
     :class="{ collapsed: !showFilters }"
+    :filters-shown="showFilters"
+    phone-fold
     :side="nbSelectedTasks >= 1"
     side-beside-tabs
     :side-focused="nbSelectedTasks >= 1"
@@ -31,19 +33,19 @@
     <template #filters>
       <div class="filters flexrow">
         <router-link
-          class="back-link flexrow-item"
+          class="back-link flexrow-item phone-keep"
           :title="$t('main.back')"
           :to="backPath"
         >
           <corner-left-up-icon />
         </router-link>
         <task-type-name
-          class="task-type-name flexrow-item"
+          class="task-type-name flexrow-item phone-keep"
           :task-type="currentTaskType"
         />
         <search-field
           ref="task-search-field"
-          class="search-field flexrow-item"
+          class="search-field flexrow-item phone-lead"
           :focus-options="{ preventScroll: true }"
           @change="onSearchChange"
           :placeholder="$t('main.search_example', { example: 'retake chara' })"
@@ -55,7 +57,7 @@
           v-model="showFilters"
           @reset="resetFilters"
         />
-        <div class="actions flexrow">
+        <div class="actions flexrow phone-row">
           <combobox-display-options
             class="flexrow-item"
             :has-linked-assets="isTVShow"
@@ -2695,10 +2697,22 @@ useHead({ title: computed(() => `${title.value} - Kitsu`) })
     display: none;
   }
 
-  // the view and the actions wrap with the filters, one by one: as a block
-  // they left half a line empty before them
-  .actions {
-    display: contents;
+  // The name ends the first line of the header: too wide to follow it, the
+  // search takes the second one with the funnel. (one class more than the
+  // selectors of the layout)
+  .task-type-page.panel-layout :deep(.filters-panel.phone-fold) .filters {
+    > .task-type-name {
+      flex: 1;
+    }
+
+    > .search-field {
+      min-width: 60%;
+    }
+
+    > .search-field,
+    > .filters-buttons {
+      margin-top: 0.75em;
+    }
   }
 
   .search-field {

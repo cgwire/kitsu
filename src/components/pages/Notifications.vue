@@ -2,12 +2,14 @@
   <panel-layout
     class="notifications-page"
     :class="{ collapsed: !showFilters }"
+    :filters-shown="showFilters"
+    phone-fold
     side
   >
     <template #filters>
       <div class="filters flexrow">
         <combobox-task-type
-          class="flexrow-item task-type-filter"
+          class="flexrow-item task-type-filter phone-lead"
           :label="$t('news.task_type')"
           :task-type-list="taskTypeList"
           v-model="parameters.taskTypeId"
@@ -18,7 +20,7 @@
           :task-status-list="taskStatusList"
           v-model="parameters.taskStatusId"
         />
-        <div class="actions flexrow">
+        <div class="actions flexrow phone-keep">
           <button-simple
             class="flexrow-item"
             :text="$t('notifications.show_comments')"
@@ -1257,35 +1259,20 @@ a {
 }
 
 @media screen and (max-width: 768px) {
-  .collapsed .collapsible {
-    display: none;
-  }
-
-  // The task type and the funnel lead the row: the status, then the buttons,
-  // follow them, on the lines they need.
-  .actions {
-    margin: 0;
-    order: 3;
-  }
-
-  .task-type-filter {
-    flex: 1 1 150px;
-    min-width: 0;
-
-    // the combobox pins itself to 200px
-    :deep(.task-type-combo) {
-      min-width: 0;
-      width: 100%;
+  // The layout keeps the task type and the funnel on the first line. The
+  // buttons stay in sight on a line of their own, before the filters that
+  // unfold. (.filters: one class more than the selectors of the layout)
+  .notifications-page.panel-layout :deep(.filters-panel.phone-fold) {
+    .filters > .actions {
+      flex: 0 0 calc(100% - 14px);
+      margin: 14px 0 0 14px;
+      order: 1;
     }
-  }
 
-  .filters > .filters-buttons {
-    margin-right: 1rem;
-    order: 1;
-  }
-
-  .filters > .collapsible {
-    order: 2;
+    .filters > .collapsible,
+    .filters.collapsible > * {
+      order: 2;
+    }
   }
 
   // Strip non-essential elements on narrow screens (date, entity

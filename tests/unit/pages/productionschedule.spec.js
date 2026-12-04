@@ -599,6 +599,24 @@ describe('ProductionSchedule page', () => {
   describe('filters reset', () => {
     const toggle = wrapper => wrapper.findComponent({ name: 'FiltersToggle' })
 
+    // on a phone the view mode and the funnel take the first line, the rest
+    // of the toolbar unfolds with the filters
+    it('folds its toolbar behind the same toggle on a phone', async () => {
+      const { wrapper } = await mountPage()
+      const panel = wrapper.find('.filters-panel')
+
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+      expect(panel.findAll('.toolbar-row.phone-row')).toHaveLength(2)
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
+      expect(panel.classes()).not.toContain('phone-unfolded')
+
+      toggle(wrapper).vm.$emit('update:modelValue', true)
+      await wrapper.vm.$nextTick()
+
+      expect(panel.classes()).toContain('phone-unfolded')
+    })
+
     it('shows only when a filter is set', async () => {
       const { wrapper } = await mountPage()
       expect(toggle(wrapper).props('resettable')).toBe(false)

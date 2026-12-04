@@ -1,9 +1,9 @@
 <template>
-  <panel-layout class="sequence-stats">
+  <panel-layout class="sequence-stats" phone-fold>
     <template #filters>
       <div class="sequence-list-header flexrow">
         <search-field
-          class="flexrow-item search-field"
+          class="flexrow-item search-field phone-lead"
           ref="sequence-search-field"
           @change="onSearchChange"
           placeholder="ex: e01 s01"
@@ -11,6 +11,7 @@
         />
         <combobox-visible-options
           class="flexrow-item options-filter"
+          :class="{ 'phone-lead': isCurrentUserClient }"
           :label="$t('sequences.title')"
           :options="sequenceOptions"
           v-model:hidden="hiddenSequenceIds"
@@ -37,7 +38,7 @@
         />
         <span class="filler"></span>
         <button-simple
-          class="flexrow-item"
+          class="flexrow-item phone-keep"
           icon="refresh"
           :title="$t('main.reload')"
           @click="reloadData"

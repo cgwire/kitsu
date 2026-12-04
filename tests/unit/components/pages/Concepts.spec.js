@@ -849,6 +849,27 @@ describe('Concepts page', () => {
 
     const toggleOf = wrapper => wrapper.findComponent({ name: 'FiltersToggle' })
 
+    // on a phone the status, the publisher and the funnel take the first
+    // line, the extra filters unfold under them
+    test('folds its filters behind the same toggle on a phone', async () => {
+      const { wrapper } = await mountPage({
+        concepts: [buildConcept('concept-1')]
+      })
+      const panel = wrapper.find('.filters-panel')
+
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+      expect(panel.findAll('.phone-keep')).toHaveLength(1)
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
+      expect(panel.findAll('.extra-filter.phone-lead')).toHaveLength(0)
+      expect(panel.classes()).not.toContain('phone-unfolded')
+
+      toggleOf(wrapper).vm.$emit('update:modelValue', true)
+      await wrapper.vm.$nextTick()
+
+      expect(panel.classes()).toContain('phone-unfolded')
+    })
+
     // The sort is how the page shows the concepts, not a filter.
     test('counts the extra filters set and offers a reset', async () => {
       const bare = await mountPage({

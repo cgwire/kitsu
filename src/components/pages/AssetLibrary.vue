@@ -1,10 +1,10 @@
 <template>
-  <panel-layout class="asset-library" :side="showSidePanel">
+  <panel-layout class="asset-library" phone-fold :side="showSidePanel">
     <template #filters>
       <div class="filters flexrow">
         <search-field
           ref="searchFieldRef"
-          class="flexrow-item"
+          class="flexrow-item phone-lead"
           @change="onSearchChange"
           :can-save="false"
           v-focus

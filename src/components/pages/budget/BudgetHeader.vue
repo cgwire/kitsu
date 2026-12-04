@@ -26,8 +26,8 @@
       </p>
     </div>
 
-    <div class="flexrow budget-actions" v-else>
-      <h3 class="selected-budget flexrow-item">
+    <div class="flexrow budget-actions phone-row" v-else>
+      <h3 class="selected-budget flexrow-item phone-lead">
         <combobox-styled
           :aria-label="$t('budget.title')"
           :options="budgetOptions"
@@ -36,13 +36,13 @@
         />
       </h3>
       <button-simple
-        class="mr05"
+        class="mr05 is-hidden-mobile"
         :title="$t('budget.edit_budget')"
         icon="pencil"
         @click="$emit('edit-budget')"
       />
       <button-simple
-        class="mr05"
+        class="mr05 is-hidden-mobile"
         :title="$t('budget.delete_budget')"
         icon="trash"
         @click="$emit('delete-budget')"
@@ -65,12 +65,13 @@
       </span>
       <div class="filler"></div>
       <button-simple
-        class="flexrow-item"
+        class="flexrow-item is-hidden-mobile"
         icon="export"
         :title="$t('main.csv.export_file')"
         @click="$emit('export-budget')"
       />
       <button-simple
+        class="is-hidden-mobile"
         :text="$t('budget.new_version')"
         icon="plus"
         @click="$emit('new-version')"

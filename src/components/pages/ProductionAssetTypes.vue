@@ -1,9 +1,9 @@
 <template>
-  <panel-layout class="asset-type-stats">
+  <panel-layout class="asset-type-stats" phone-fold>
     <template #filters>
       <div class="asset-type-list-header flexrow">
         <combobox-visible-options
-          class="flexrow-item options-filter"
+          class="flexrow-item options-filter phone-lead"
           :label="$t('asset_types.title')"
           :options="assetTypeOptions"
           v-model:hidden="hiddenAssetTypeIds"
@@ -23,7 +23,7 @@
         />
         <span class="filler"></span>
         <button-simple
-          class="flexrow-item"
+          class="flexrow-item phone-keep"
           icon="refresh"
           :title="$t('main.reload')"
           @click="reset"

@@ -1,10 +1,10 @@
 <template>
-  <panel-layout class="people">
+  <panel-layout class="people" phone-fold :filters-shown="false">
     <template #filters>
       <div class="flexrow filters">
         <search-field
           ref="people-search-field"
-          class="search flexrow-item"
+          class="search flexrow-item phone-lead"
           @change="onSearchChange"
           placeholder="ex: John Doe"
         />
@@ -21,7 +21,7 @@
           v-model="selectedDepartment"
         />
         <combobox-styled
-          class="flexrow-item"
+          class="flexrow-item phone-keep"
           :label="$t('people.fields.role')"
           locale-key-prefix="people.role."
           :options="roleOptions"
@@ -946,12 +946,8 @@ useHead({ title: computed(() => `${t('people.title')} - Kitsu`) })
   margin-bottom: 0;
 }
 
+// (a phone keeps the search and the role of the filters: read-only)
 @media screen and (max-width: 768px) {
-  // Mobile is read-only: no import, export or creation.
-  .filter-actions {
-    display: none;
-  }
-
   // the tabs scroll sideways, without the bar
   .people .tabs {
     scrollbar-width: none;

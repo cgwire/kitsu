@@ -162,6 +162,25 @@ describe('Notifications.vue', () => {
       expect(wrapper.classes()).not.toContain('collapsed')
     })
 
+    // on a phone the task type and the funnel take the first line and the
+    // buttons the second one: the other filters unfold under them
+    it('folds its filters behind the same toggle on a phone', async () => {
+      const panel = wrapper.find('.filters-panel')
+
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
+      expect(panel.findComponent(ComboboxTaskType).classes()).toContain(
+        'phone-lead'
+      )
+      expect(panel.find('.actions').classes()).toContain('phone-keep')
+      expect(panel.classes()).not.toContain('phone-unfolded')
+
+      await toggle().vm.$emit('update:modelValue', true)
+
+      expect(panel.classes()).toContain('phone-unfolded')
+    })
+
     it('counts the folded filters that are set, and clears them all', async () => {
       const taskType = () => wrapper.findComponent(ComboboxTaskType)
       const type = () => wrapper.findComponent(ComboboxStyled)

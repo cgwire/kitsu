@@ -112,6 +112,18 @@ describe('Productions page, layout', () => {
       wrapper.find('.list-panel').findComponent({ name: 'ProductionList' }).exists()
     ).toBe(true)
   })
+
+  // a phone keeps the search alone, as wide as its panel
+  test('keeps one line of filters on a phone, without a funnel', async () => {
+    const { wrapper } = await mountPage()
+    const panel = wrapper.find('.filters-panel')
+
+    expect(panel.classes()).toContain('phone-fold')
+    expect(panel.classes()).not.toContain('phone-unfolded')
+    expect(panel.find('.phone-toggle').exists()).toBe(false)
+    expect(panel.findAll('.phone-lead')).toHaveLength(1)
+    expect(panel.find('.search').classes()).toContain('phone-lead')
+  })
 })
 
 describe('Productions page, stats', () => {

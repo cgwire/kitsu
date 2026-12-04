@@ -534,6 +534,25 @@ const toggleOf = wrapper =>
       wrapper.findComponent({ name: 'FiltersToggle' })
     const filterCountOf = wrapper => toggleOf(wrapper).props('count')
 
+    // on a phone the dates and the funnel take the first line, the rest of the
+    // toolbar unfolds with the filters
+    it('folds its toolbar behind the same toggle on a phone', async () => {
+      const { wrapper } = await mountPage()
+      const panel = wrapper.find('.filters-panel')
+
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+      expect(panel.findAll('.toolbar-row.phone-row')).toHaveLength(2)
+      expect(panel.findAll('.phone-lead')).toHaveLength(2)
+      expect(panel.classes()).not.toContain('phone-unfolded')
+
+      toggleOf(wrapper).vm.$emit('update:modelValue', true)
+      await wrapper.vm.$nextTick()
+
+      expect(panel.classes()).toContain('phone-unfolded')
+      wrapper.unmount()
+    })
+
     it('stays folded without a filter', async () => {
       const { wrapper } = await mountPage()
 

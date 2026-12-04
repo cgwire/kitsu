@@ -100,6 +100,17 @@ describe('AssetLibrary page', () => {
       expect(wrapper.find('.list-panel .entities').exists()).toBe(true)
     })
 
+    it('keeps its search and a funnel on the first line of a phone', async () => {
+      wrapper = await mountPage()
+
+      const panel = wrapper.find('.filters-panel')
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
+      expect(panel.findComponent(ComboboxProduction).classes()).not.toContain(
+        'phone-lead'
+      )
+    })
+
     it('keeps the library panel for the managers', async () => {
       wrapper = await mountPage()
       expect(

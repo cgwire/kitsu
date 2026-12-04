@@ -1,9 +1,9 @@
 <template>
-  <panel-layout class="episode-stats">
+  <panel-layout class="episode-stats" phone-fold>
     <template #filters>
       <div class="episode-list-header flexrow">
         <search-field
-          class="flexrow-item search-field"
+          class="flexrow-item search-field phone-lead"
           ref="episode-search-field"
           placeholder="ex: e01"
           @change="onSearchChange"
@@ -11,6 +11,7 @@
         />
         <combobox-visible-options
           class="flexrow-item options-filter"
+          :class="{ 'phone-lead': isCurrentUserClient }"
           :label="$t('episodes.title')"
           :options="episodeOptions"
           v-model:hidden="hiddenEpisodeIds"
@@ -53,7 +54,7 @@
 
         <span class="filler"></span>
         <button-simple
-          class="flexrow-item"
+          class="flexrow-item phone-keep"
           icon="refresh"
           :title="$t('main.reload')"
           @click="reset"

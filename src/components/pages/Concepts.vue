@@ -2,6 +2,8 @@
   <panel-layout
     class="concepts"
     :class="{ 'drawer-open': isDrawerOpen }"
+    :filters-shown="showExtraFilters"
+    phone-fold
     plain-side
     side
     @dragover="onFileDragover"
@@ -9,11 +11,12 @@
     <template #filters>
       <div class="filters" :class="{ folded: !showExtraFilters }">
         <combobox-status
+          class="phone-keep"
           :label="$t('main.status')"
           :task-status-list="taskStatusList"
           v-model="filters.taskStatusId"
         />
-        <span class="field">
+        <span class="field phone-lead">
           <label class="label">
             {{ $t('concepts.fields.publisher') }}
           </label>

@@ -181,6 +181,26 @@ describe('SequenceStats page', () => {
       expect(wrapper.findComponent(SearchField).exists()).toBe(false)
       expect(wrapper.findComponent(SearchQueryList).exists()).toBe(false)
     })
+
+    // on a phone the first line keeps one stretched control, the reload
+    // button and the funnel
+    test('leads the filters of a phone with the search', async () => {
+      await mountPage()
+
+      const panel = wrapper.find('.filters-panel')
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
+      expect(panel.find('.search-field.phone-lead').exists()).toBe(true)
+      expect(panel.findAll('.phone-keep')).toHaveLength(1)
+    })
+
+    test('leads them with the first filter for a client', async () => {
+      await mountPage({ getters: { isCurrentUserClient: () => true } })
+
+      const leads = wrapper.findAll('.filters-panel .phone-lead')
+      expect(leads).toHaveLength(1)
+      expect(leads[0].classes()).toContain('options-filter')
+    })
   })
 
   beforeEach(() => {

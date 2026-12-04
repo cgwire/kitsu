@@ -2,6 +2,8 @@
   <panel-layout
     class="quotas"
     :class="{ collapsed: !showFilters }"
+    :filters-shown="showFilters"
+    phone-fold
     :side="showInfo && Boolean(currentPerson)"
     :side-focused="showInfo && Boolean(currentPerson)"
   >
@@ -11,14 +13,14 @@
     <template #filters>
       <div class="flexrow filters">
         <combobox-task-type
-          class="flexrow-item"
+          class="flexrow-item phone-lead"
           :label="$t('quota.type_label')"
           :task-type-list="taskTypeList"
           v-model="params.taskTypeId"
           v-if="activeTab === 'tasktypes'"
         />
         <people-field
-          class="person-field flexrow-item"
+          class="person-field flexrow-item phone-lead"
           :clearable="false"
           :disabled="isCurrentUserArtist"
           :label="$t('main.person')"
