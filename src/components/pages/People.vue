@@ -1,5 +1,5 @@
 <template>
-  <panel-layout class="people" phone-fold :filters-shown="false">
+  <panel-layout class="people" phone-fold :phone-fold-count="foldedFilterCount">
     <template #filters>
       <div class="flexrow filters">
         <search-field
@@ -9,27 +9,27 @@
           placeholder="ex: John Doe"
         />
         <combobox-studio
-          class="flexrow-item is-hidden-mobile"
+          class="flexrow-item"
           all-studios-label
           :label="$t('main.studio')"
           v-model="selectedStudio"
         />
         <combobox-department
-          class="flexrow-item is-hidden-mobile"
+          class="flexrow-item"
           all-departments-label
           :label="$t('main.department')"
           v-model="selectedDepartment"
         />
         <combobox-styled
-          class="flexrow-item phone-keep"
+          class="flexrow-item"
           :label="$t('people.fields.role')"
           locale-key-prefix="people.role."
           :options="roleOptions"
           v-model="role"
         />
-        <div class="flexrow filter-actions">
+        <div class="flexrow filter-actions phone-row">
           <button-simple
-            class="flexrow-item"
+            class="flexrow-item is-hidden-mobile"
             :title="$t('main.csv.import_file')"
             :is-responsive="true"
             icon="import"
@@ -37,13 +37,13 @@
             v-if="isCurrentUserAdmin"
           />
           <button-href-link
-            class="flexrow-item"
+            class="flexrow-item is-hidden-mobile"
             :title="$t('main.csv.export_file')"
             icon="export"
             path="/api/export/csv/persons.csv"
           />
           <button-simple
-            class="flexrow-item"
+            class="flexrow-item is-hidden-mobile"
             :text="$t('people.new_person')"
             :is-responsive="true"
             icon="plus"
@@ -352,6 +352,16 @@ const savedSearches = computed(() =>
           search_query: `${new URLSearchParams({ search: query.search_query })}`
         }
   })
+)
+
+// the filters a phone folds behind its funnel
+const foldedFilterCount = computed(
+  () =>
+    [
+      selectedStudio.value,
+      selectedDepartment.value,
+      role.value !== 'all'
+    ].filter(Boolean).length
 )
 
 const hasFilters = computed(() =>

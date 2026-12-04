@@ -1,5 +1,5 @@
 <template>
-  <panel-layout class="bots" phone-fold :filters-shown="false">
+  <panel-layout class="bots" phone-fold :phone-fold-count="foldedFilterCount">
     <template #filters>
       <div class="flexrow filters">
         <search-field
@@ -9,21 +9,21 @@
           placeholder="ex: gazu bot"
         />
         <combobox-department
-          class="flexrow-item is-hidden-mobile"
+          class="flexrow-item"
           all-departments-label
           :label="$t('main.department')"
           v-model="selectedDepartment"
         />
         <combobox-styled
-          class="flexrow-item phone-keep"
+          class="flexrow-item"
           :label="$t('people.fields.role')"
           locale-key-prefix="people.role."
           :options="roleOptions"
           v-model="role"
         />
-        <div class="flexrow filter-actions">
+        <div class="flexrow filter-actions phone-row">
           <button-simple
-            class="flexrow-item"
+            class="flexrow-item is-hidden-mobile"
             :text="$t('bots.new_bot')"
             :is-responsive="true"
             icon="plus"
@@ -196,6 +196,11 @@ const displayedPeople = computed(() => store.getters.displayedPeople)
 const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
 const isPeopleLoading = computed(() => store.getters.isPeopleLoading)
 const isPeopleLoadingError = computed(() => store.getters.isPeopleLoadingError)
+
+// the filters a phone folds behind its funnel
+const foldedFilterCount = computed(
+  () => [selectedDepartment.value, role.value !== 'all'].filter(Boolean).length
+)
 
 const hasFilters = computed(() =>
   Boolean(
