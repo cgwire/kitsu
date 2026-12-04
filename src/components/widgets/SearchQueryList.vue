@@ -113,14 +113,14 @@
               :key="searchQuery.id"
               :style="{ backgroundColor: `${group.color}23` }"
               :title="getSearchQueryTitle(searchQuery)"
-              @click="navigateToSearchQuery(searchQuery)"
+              @click.self="navigateToSearchQuery(searchQuery)"
               v-bind="moveBindings(searchQuery, filterZone(searchQuery))"
               v-for="searchQuery in group.queries"
             >
               <router-link
                 class="flexrow filter-name"
                 :draggable="linkDraggable(filterZone(searchQuery))"
-                :to="queryPaths[searchQuery.id] || { name: 'open-productions' }"
+                :to="searchRoute(searchQuery)"
               >
                 <span class="filter-label">{{ searchQuery.name }}</span>
               </router-link>
@@ -158,14 +158,14 @@
       }"
       :key="searchQuery.id"
       :title="getSearchQueryTitle(searchQuery)"
-      @click="navigateToSearchQuery(searchQuery)"
+      @click.self="navigateToSearchQuery(searchQuery)"
       v-bind="moveBindings(searchQuery, filterZone(searchQuery))"
       v-for="searchQuery in userFilters"
     >
       <router-link
         class="flexrow filter-name"
         :draggable="linkDraggable(filterZone(searchQuery))"
-        :to="queryPaths[searchQuery.id] || { name: 'open-productions' }"
+        :to="searchRoute(searchQuery)"
       >
         <span
           class="dot"
@@ -621,14 +621,17 @@ const addPageSearch = () => {
 }
 
 // A click on the search the page runs leaves it: on a phone nothing else
-// does. It comes after the push of the link inside the tag, to the same
-// query, and replaces it.
+// does.
+const searchRoute = searchQuery =>
+  isActiveSearch(searchQuery)
+    ? { ...route, query: pickQueryKeys(true) }
+    : queryPaths.value[searchQuery.id] || { name: 'open-productions' }
+
+// For a click around the link of a tag only (.self): in a browser the push
+// of the link lands before its click reaches the tag, which would then take
+// it for a second click and leave the search.
 const navigateToSearchQuery = searchQuery => {
-  router.push(
-    isActiveSearch(searchQuery)
-      ? { ...route, query: pickQueryKeys(true) }
-      : queryPaths.value[searchQuery.id] || { name: 'open-productions' }
-  )
+  router.push(searchRoute(searchQuery))
 }
 
 const confirmEditFilterGroup = filterGroup =>

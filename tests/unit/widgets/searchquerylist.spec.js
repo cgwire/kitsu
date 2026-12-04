@@ -559,6 +559,28 @@ describe('SearchQueryList, searches of the page query', () => {
     expect(wrapper.vm.$router.currentRoute.value.query).toEqual({})
   })
 
+  // In a browser the push of the link lands before its click reaches the
+  // tag: the tag must not take it for a second click and leave the search.
+  test('stays on the search its link just opened', async () => {
+    const wrapper = await mountPageList()
+    const link = wrapper.findAllComponents(RouterLinkStub).at(-1)
+
+    await wrapper.vm.$router.push(link.props('to'))
+    await link.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.vm.$router.currentRoute.value.query).toEqual({
+      task_type_id: 'type-1'
+    })
+  })
+
+  test('links the search the page runs to the page without its query', async () => {
+    const wrapper = await mountPageList({ url: '/?task_type_id=type-1' })
+    const link = wrapper.find('.tag.active').findComponent(RouterLinkStub)
+
+    expect(link.props('to').query).toEqual({})
+  })
+
   test('marks the search the page runs, whatever the order', async () => {
     const both = {
       ...pageSearch,
