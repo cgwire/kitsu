@@ -3027,14 +3027,31 @@ describe('Schedule widget - working days of the studio', () => {
   )
 })
 
-// The browser scrolls the timeline under a finger.
-describe('Schedule widget - touch', () => {
+// A phone only reads the schedule: a thumb scrolls it without moving
+// anything in it.
+describe('Schedule widget - on a phone', () => {
   let rafSpy
 
+  const stubMedia = ({ width = false, landscape = false } = {}) => {
+    window.matchMedia = query => ({
+      matches: query === '(max-width: 768px)' ? width : landscape,
+      addEventListener: () => {},
+      removeEventListener: () => {}
+    })
+  }
   const touch = (type, clientX) =>
     Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
       touches: [{ clientX, clientY: 100 }]
     })
+  const rootBar = wrapper => wrapper.find('.timeline .root-element .timebar')
+  const undatedRows = () => {
+    const hierarchy = buildSubchildrenHierarchy(1)
+    Object.assign(hierarchy[0].children[0], {
+      children: new Map(),
+      nbUndatedTasks: 2
+    })
+    return hierarchy
+  }
 
   beforeEach(() => {
     rafSpy = vi
@@ -3047,6 +3064,45 @@ describe('Schedule widget - touch', () => {
 
   afterEach(() => {
     rafSpy.mockRestore()
+    delete window.matchMedia
+  })
+
+  it('moves no bar', () => {
+    const handles = () => {
+      const wrapper = mountSchedule()
+      const event = touch('touchstart', 300)
+      rootBar(wrapper).find('.timebar-center').element.dispatchEvent(event)
+      const result = [
+        rootBar(wrapper).find('.timebar-left-hand').exists(),
+        event.defaultPrevented
+      ]
+      document.dispatchEvent(new Event('touchend'))
+      wrapper.unmount()
+      return result
+    }
+
+    expect(handles()).toEqual([true, true])
+    stubMedia({ width: true })
+    // not prevented: a swipe that starts on a bar scrolls the timeline
+    expect(handles()).toEqual([false, false])
+    stubMedia({ landscape: true })
+    expect(handles()).toEqual([false, false])
+  })
+
+  it('adds no milestone and plans no entity', () => {
+    const editing = () => {
+      const wrapper = mountSubchildren(undatedRows(), { withMilestones: true })
+      const result = [
+        wrapper.find('.add-milestone').exists(),
+        wrapper.find('.plan-entity').exists()
+      ]
+      wrapper.unmount()
+      return result
+    }
+
+    expect(editing()).toEqual([true, true])
+    stubMedia({ width: true })
+    expect(editing()).toEqual([false, false])
   })
 
   // the browser scrolls the timeline under a finger: browsing it by hand

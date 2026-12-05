@@ -203,7 +203,7 @@
                         @mousedown.stop
                         @touchstart.stop
                         @click="$emit('plan-entity', rootElement, childElement)"
-                        v-if="reassignable"
+                        v-if="reassignable && !isPhone"
                       >
                         {{ $t(planEntityLabelKey(rootElement)) }}
                       </button>
@@ -700,6 +700,7 @@ import {
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import colors from '@/lib/colors'
 import { getMilestoneColor, groupMilestonesByDate } from '@/lib/milestones'
 import { subItemsOf, ZOOM_FULL, ZOOM_WEEKS } from '@/lib/productionSchedule'
@@ -727,6 +728,7 @@ import Spinner from '@/components/widgets/Spinner.vue'
 
 const store = useStore()
 const { t } = useI18n()
+const { isPhone } = usePhoneLayout()
 
 // Props / Emits
 // --------------------------------------------------------------------------
@@ -981,8 +983,12 @@ const currentProduction = computed(() => store.getters.currentProduction)
 const dateFormat = computed(() => store.getters.dateFormat)
 const departmentMap = computed(() => store.getters.departmentMap)
 const isDarkTheme = computed(() => store.getters.isDarkTheme)
+// a phone only reads the schedule: a thumb that scrolls it moves nothing
 const canEditMilestones = computed(
-  () => store.getters.isCurrentUserProductionManager && !props.readonly
+  () =>
+    store.getters.isCurrentUserProductionManager &&
+    !props.readonly &&
+    !isPhone.value
 )
 const milestonesByDate = computed(() =>
   props.milestones
@@ -2016,10 +2022,12 @@ const syncSelection = pressedItem => {
   if (isChanged) resetSelection(synced)
 }
 
-const canMove = timeElement => timeElement.editable && !props.readonly
+const canMove = timeElement =>
+  timeElement.editable && !props.readonly && !isPhone.value
 
 const moveTimebar = (timeElement, event) => {
-  event.preventDefault() // avoid scroll of schedule on touch
+  // avoid scroll of schedule on touch, while the bar follows the finger
+  if (canMove(timeElement)) event.preventDefault()
   if (
     !isChangeStartDate.value &&
     !isChangeEndDate.value &&
