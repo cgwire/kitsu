@@ -1,12 +1,12 @@
 <template>
   <tr class="datatable-row" :key="personEntry.id">
-    <td class="position datatable-row-header">
+    <td class="position datatable-row-header card-meta">
       {{ $t('budget.positions.' + (personEntry.position || 'artist')) }}
     </td>
-    <td class="seniority datatable-row-header">
+    <td class="seniority datatable-row-header card-meta">
       {{ $t('budget.seniorities.' + (personEntry.seniority || 'junior')) }}
     </td>
-    <td class="name datatable-row-header">
+    <td class="name datatable-row-header card-head">
       <div class="flexrow">
         <people-avatar
           class="flexrow-item"
@@ -25,10 +25,10 @@
         </span>
       </div>
     </td>
-    <td class="base-salary-header text-right entry-data">
+    <td class="base-salary-header text-right entry-data card-meta">
       {{ (personEntry.monthly_salary || 0).toLocaleString(localeCode) }}
     </td>
-    <td class="duration-header text-right entry-data">
+    <td class="duration-header text-right entry-data card-meta">
       {{ personEntry.months_duration }}
     </td>
 
@@ -43,10 +43,18 @@
           personExpense?.[month.format('YYYY-MM')]?.toLocaleString(localeCode)
         }}
       </td>
-      <td class="total-cost remaining-previsional" v-if="isShowingExpenses">
+      <td
+        class="total-cost remaining-previsional"
+        :data-label="$t('budget.costs')"
+        v-if="isShowingExpenses"
+      >
         {{ personExpense.total.toLocaleString(localeCode) }}
       </td>
-      <td class="total-cost" v-if="isShowingExpenses">
+      <td
+        class="total-cost"
+        :data-label="$t('budget.previsional_costs')"
+        v-if="isShowingExpenses"
+      >
         {{ personDonePrevisional.toLocaleString(localeCode) }}
       </td>
       <td
@@ -55,6 +63,7 @@
           positive: personDonePrevisional > personExpense.total,
           negative: personDonePrevisional < personExpense.total
         }"
+        :data-label="$t('budget.difference')"
         v-if="isShowingExpenses"
       >
         {{
@@ -114,7 +123,7 @@
         )
       }}
     </td>
-    <td class="total-cost">
+    <td class="total-cost card-total">
       {{ personEntry.total.toLocaleString(localeCode) }}
     </td>
     <td
