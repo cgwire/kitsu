@@ -642,11 +642,16 @@ const actions = {
   },
 
   editAsset({ commit, state, rootState }, data) {
+    // As in Zou, an edit that keeps the name and the type is not checked: two
+    // assets of different types may already share that name.
+    const asset = cache.assetMap.get(data.id)
+    const name = data.name || asset?.name
+    const isRetyped =
+      data.entity_type_id &&
+      data.entity_type_id !== (asset?.asset_type_id || asset?.entity_type_id)
     const existingAsset =
-      data.name &&
-      cache.assets.find(asset => {
-        return asset.name === data.name && data.id !== asset.id
-      })
+      (name !== asset?.name || isRetyped) &&
+      cache.assets.find(other => other.name === name && other.id !== data.id)
     if (existingAsset) {
       return Promise.reject(new Error('Asset already exists'))
     }

@@ -1139,6 +1139,51 @@ describe('Episodes store, through a store', () => {
     expect(client.ppost).not.toHaveBeenCalled()
   })
 
+  // Zou refuses a name another episode of the production holds, canceled ones
+  // included.
+  test.each([
+    ['another episode holds', {}],
+    ['a canceled episode holds', { canceled: true }]
+  ])('refuses a name %s, before any request', async (_, holder) => {
+    const { store } = await buildStore()
+    loadEpisodes(store, [
+      { id: 'ep1', name: 'E01', data: {} },
+      { id: 'ep2', name: 'E02', data: {}, ...holder }
+    ])
+    const episode = store.getters.episodeMap.get('ep1')
+
+    await expect(
+      store.dispatch('editEpisode', { id: 'ep1', name: 'E02', data: {} })
+    ).rejects.toThrow('Episode already exists')
+
+    expect(client.pput).not.toHaveBeenCalled()
+    expect(episode.name).toBe('E01')
+    expect(episode.lock).toBeFalsy()
+  })
+
+  test.each([
+    ['another case of a taken name', { name: 'e02' }],
+    // An episode's own name, shown on another episode by a list loaded before
+    // a rename made elsewhere, is no reason to refuse its other changes.
+    ['the name the episode keeps', { name: 'E01', description: 'Pilot' }],
+    ['an edit without a name', { status: 'complete' }]
+  ])('saves %s', async (_, edit) => {
+    const { store } = await buildStore()
+    loadEpisodes(store, [
+      { id: 'ep1', name: 'E01', data: {} },
+      { id: 'ep2', name: 'E02', data: {} },
+      { id: 'ep3', name: 'E01', data: {} }
+    ])
+    client.pput.mockResolvedValueOnce({})
+
+    await store.dispatch('editEpisode', { id: 'ep1', ...edit })
+
+    expect(client.pput).toHaveBeenCalledWith(
+      '/api/data/entities/ep1',
+      expect.any(Object)
+    )
+  })
+
   test('creates the tasks of the episode task types', async () => {
     const createEntityTasks = vi.fn()
     const { store } = await buildStore(
