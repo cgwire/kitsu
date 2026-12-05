@@ -192,7 +192,8 @@ describe('UserCalendar', () => {
       day.getFullYear()
     ].join('/')
 
-    expect(wrapper.find('.calendar-day-off').attributes('title')).toBe(
+    // The weekend shading draws the same marker, without a title.
+    expect(wrapper.find('.calendar-day-off[title]').attributes('title')).toBe(
       `timesheets.day_off (${shownDate})`
     )
     wrapper.unmount()
