@@ -1688,6 +1688,7 @@
         "canceled": "annulleret"
       },
       "zoom_days": "Dage ({size})",
+      "zoom_full_project": "Hele projektet",
       "zoom_level": "Zoomniveau",
       "zoom_weeks": "Uger"
     },

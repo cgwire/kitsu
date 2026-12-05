@@ -1113,7 +1113,17 @@ describe('ProductionSchedule page', () => {
     it('opens on the week zoom', async () => {
       const { wrapper } = await mountPage()
 
-      expect(zoomField(wrapper).props('modelValue')).toBe(0)
+      expect(zoomField(wrapper).props('modelValue')).toBe(1)
+    })
+
+    it('offers the full project zoom before the week one', async () => {
+      const { wrapper } = await mountPage()
+
+      expect(
+        zoomField(wrapper)
+          .props('options')
+          .map(option => option.value)
+      ).toEqual([0, 1, 2, 3, 4])
     })
 
     it('restores the filters of the last visit', async () => {
@@ -1686,7 +1696,12 @@ describe('ProductionSchedule page', () => {
 
     // The Excel export and the side panel date ranges read the raw
     // start_date / end_date strings, while a drag moves the moments.
-    it('saves a moved entity bar and its task type bar with their raw dates', async () => {
+    // The bar above grows to hold the one that moved and keeps the rest of
+    // its own span: fitting it to the min and max of its children collapsed
+    // a bar drafted wider than its work (here, a start a month ahead of any
+    // of it) the moment any child was nudged, and pulled its end out to a
+    // sibling that had not moved at all.
+    it('saves a moved entity bar and the task type bar it grew, with their raw dates', async () => {
       const { storeActions, wrapper } = await mountPage()
       const taskTypeBar = rowsOf(wrapper)[0]
       const movedBar = buildBar('2026-04-01', '2026-04-10')
@@ -1699,7 +1714,7 @@ describe('ProductionSchedule page', () => {
 
       const saved = payloadsOf(storeActions.saveScheduleItem)
       expect(saved.map(bar => [bar.start_date, bar.end_date])).toEqual([
-        ['2026-04-01', '2026-05-20'],
+        ['2026-02-01', '2026-04-10'],
         ['2026-04-01', '2026-04-10']
       ])
       expect(saved[0].id).toBe('bar-modeling')
@@ -1773,9 +1788,11 @@ describe('ProductionSchedule page', () => {
 
       expect(wrapper.findComponent(ConfirmModal).exists()).toBe(false)
       expect(payloadsOf(storeActions.updateTask)).toHaveLength(1)
+      // the drag stamps say the bar was moved, so it keeps the window it
+      // was dragged to rather than being redated from its estimation
       expect(payloadsOf(storeActions.updateTask)[0].data).toMatchObject({
         start_date: '2026-02-19',
-        due_date: '2026-02-23'
+        due_date: '2026-02-21'
       })
       // the page hands the store its reactive proxy of the bar
       expect(
@@ -2066,9 +2083,9 @@ describe('ProductionSchedule page', () => {
       expect(storeActions.updateTask).toHaveBeenCalledTimes(1)
       expect(datesOf(task)).toEqual(['2026-02-16', '2026-02-16'])
       expect(wrapper.findComponent(ConfirmModal).exists()).toBe(false)
-      expect(findSaveError(wrapper).props('text')).toBe(
-        'main.cell_save_error {"name":"Props"}'
-      )
+      // the row and the task type bar the fit grew to hold it again: two
+      // refusals, so the message counts them rather than naming one
+      expect(findSaveError(wrapper).props('text')).toBe('main.cells_save_error')
     })
 
     // A confirmed move saves its tasks in batches of ten: a refusal in the

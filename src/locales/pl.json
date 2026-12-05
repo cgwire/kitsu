@@ -2152,6 +2152,7 @@
         "canceled": "anulowana"
       },
       "zoom_days": "Dni ({size})",
+      "zoom_full_project": "Cały projekt",
       "zoom_level": "Poziom powiększenia",
       "zoom_weeks": "Tygodnie"
     },

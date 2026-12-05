@@ -4,6 +4,7 @@ import moment from 'moment-timezone'
 import { describe, expect, it } from 'vitest'
 
 import {
+  fitParentsToChildren,
   formatHiddenIds,
   getFilterTitle,
   getMaxDate,
@@ -15,6 +16,7 @@ import {
   getVisibilityMap,
   getZoomOptions,
   isTaskTypeFilterShown,
+  movedRangeOf,
   parseHiddenIds,
   refreshRawDates,
   removeHiddenTaskTypes,
@@ -267,16 +269,107 @@ describe('lib/productionSchedule', () => {
   })
 })
 
+  describe('parent fit', () => {
+    // a task type row holding one entity type row, which holds the tasks
+    const buildHierarchy = (tasks, { start, end } = {}) => {
+      const childElement = {
+        id: 'shot-type',
+        startDate: day(start || '2026-08-01'),
+        endDate: day(end || '2026-10-01'),
+        children: new Map([['person-1', tasks]])
+      }
+      const rootElement = {
+        id: 'task-type-1',
+        startDate: day(start || '2026-08-01'),
+        endDate: day(end || '2026-10-01'),
+        children: [childElement]
+      }
+      childElement.parentElement = rootElement
+      tasks.forEach(task => {
+        task.parentElement = childElement
+      })
+      return { rootElement, childElement }
+    }
+
+    // a bar as it looks after a drag: where it sits, and where it sat
+    const buildTask = (start, end, wasStart, wasEnd) => ({
+      startDate: day(start),
+      endDate: day(end),
+      _dragOrigStartDate: day(wasStart || start),
+      _dragOrigEndDate: day(wasEnd || end)
+    })
+
+    const fit = item => fitParentsToChildren(item, movedRangeOf(item))
+
+    it('leaves a drafted start alone while a move stays inside it', () => {
+      // 08-19 is earlier than it was, and still inside the drafted 08-01
+      const task = buildTask('2026-08-19', '2026-09-14', '2026-08-25')
+      const { rootElement, childElement } = buildHierarchy([task])
+
+      const changed = fit(task)
+
+      expect(format(childElement.startDate)).toBe('2026-08-01')
+      expect(format(rootElement.startDate)).toBe('2026-08-01')
+      expect(changed).toEqual([])
+    })
+
+    it('pulls the drafted start out once a move crosses it', () => {
+      const task = buildTask('2026-07-26', '2026-08-21', '2026-08-25')
+      const { rootElement, childElement } = buildHierarchy([task])
+
+      const changed = fit(task)
+
+      expect(format(childElement.startDate)).toBe('2026-07-26')
+      expect(format(rootElement.startDate)).toBe('2026-07-26')
+      // the far edge of the draft is left where it was
+      expect(format(rootElement.endDate)).toBe('2026-10-01')
+      expect(changed).toHaveLength(2)
+    })
+
+    it('leaves a drafted end alone while a move stays inside it', () => {
+      const task = buildTask('2026-08-31', '2026-09-26', null, '2026-09-20')
+      const { rootElement, childElement } = buildHierarchy([task])
+
+      const changed = fit(task)
+
+      expect(format(childElement.endDate)).toBe('2026-10-01')
+      expect(format(rootElement.endDate)).toBe('2026-10-01')
+      expect(changed).toEqual([])
+    })
+
+    it('pushes the drafted end out once a move crosses it', () => {
+      const task = buildTask('2026-09-09', '2026-10-05', null, '2026-09-20')
+      const { rootElement, childElement } = buildHierarchy([task])
+
+      fit(task)
+
+      expect(format(childElement.endDate)).toBe('2026-10-05')
+      expect(format(rootElement.endDate)).toBe('2026-10-05')
+      expect(format(rootElement.startDate)).toBe('2026-08-01')
+    })
+
+    it('fits a crossed start to the earliest sibling, not just the moved bar', () => {
+      const early = buildTask('2026-07-20', '2026-07-24')
+      const moved = buildTask('2026-07-28', '2026-08-23', '2026-08-25')
+      const { rootElement } = buildHierarchy([early, moved])
+
+      fit(moved)
+
+      expect(format(rootElement.startDate)).toBe('2026-07-20')
+    })
+  })
+
 describe('getZoomOptions', () => {
   const t = (key, params) => (params ? `${key}:${params.size}` : key)
 
-  it('names the week level and sizes the day levels', () => {
-    expect(getZoomOptions(t, [0, 1, 2, 3, 4])).toEqual([
-      { label: 'schedule.zoom_weeks', value: 0 },
-      { label: 'schedule.zoom_days:S', value: 1 },
-      { label: 'schedule.zoom_days:M', value: 2 },
-      { label: 'schedule.zoom_days:L', value: 3 },
-      { label: 'schedule.zoom_days:XL', value: 4 }
+  it('names the full project and week levels and sizes the day levels', () => {
+    expect(getZoomOptions(t, [0, 1, 2, 3, 4, 5])).toEqual([
+      { label: 'schedule.zoom_full_project', value: 0 },
+      { label: 'schedule.zoom_weeks', value: 1 },
+      { label: 'schedule.zoom_days:S', value: 2 },
+      { label: 'schedule.zoom_days:M', value: 3 },
+      { label: 'schedule.zoom_days:L', value: 4 },
+      { label: 'schedule.zoom_days:XL', value: 5 }
     ])
   })
 })

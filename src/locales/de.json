@@ -1688,6 +1688,7 @@
         "canceled": "gestrichen"
       },
       "zoom_days": "Tage ({size})",
+      "zoom_full_project": "Gesamtes Projekt",
       "zoom_level": "Zoomstufe",
       "zoom_weeks": "Wochen"
     },

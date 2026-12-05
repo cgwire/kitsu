@@ -78,7 +78,7 @@ const mountSchedule = (props = {}, options = {}) =>
       startDate: moment('2026-08-01'),
       endDate: moment('2026-10-31'),
       hierarchy: [person],
-      zoomLevel: 1,
+      zoomLevel: 2,
       withMilestones: false,
       isLoading: false,
       ...props
@@ -123,7 +123,7 @@ describe('Schedule widget - milestones', () => {
       { id: 'm1', date: '2026-08-10', name: 'Delivery' },
       { id: 'm2', date: '2026-08-10', name: 'Review' }
     ].map(milestone => ({ ...milestone, milestone_type: 'other', color: null }))
-    const wrapper = mountSchedule({ withMilestones: true, zoomLevel: 3 })
+    const wrapper = mountSchedule({ withMilestones: true, zoomLevel: 4 })
 
     const flags = wrapper.findAll('.milestone-flag')
     expect(flags).toHaveLength(1)
@@ -169,7 +169,7 @@ describe('Schedule widget - milestones', () => {
     const mountWithFlag = milestones => {
       milestonesByDate['2026-08-10'] = milestones
       return mountSchedule(
-        { withMilestones: true, zoomLevel: 3 },
+        { withMilestones: true, zoomLevel: 4 },
         { attachTo: document.body }
       )
     }
@@ -679,7 +679,7 @@ describe('Schedule widget - end of an interaction', () => {
             startDate: moment('2026-07-05'),
             endDate: moment('2026-10-23'),
             hierarchy: [buildRootElement()],
-            zoomLevel: 1,
+            zoomLevel: 2,
             withMilestones: false,
             isLoading: false
           })
@@ -1398,7 +1398,7 @@ describe('Schedule widget - origin of a changed bar', () => {
       .findAll('.timebar-center')
       .find(({ element }) => !element.closest('.root-element'))
 
-    // zoom level 1 is 20px a day: a 200px drag is 10 days
+    // zoom level 2 is 20px a day: a 200px drag is 10 days
     await bar.trigger('mousedown', { clientX: 300 })
     document.dispatchEvent(
       new MouseEvent('mousemove', { bubbles: true, clientX: 500 })
@@ -1495,7 +1495,7 @@ describe('Schedule widget - week zoom columns', () => {
     const wrapper = mountSubchildren(hierarchy, {
       startDate: moment.utc('2026-09-01'),
       endDate: moment.utc('2026-12-31'),
-      zoomLevel: 0
+      zoomLevel: 1
     })
     wrapper.vm.refreshItemPositions(root)
     await nextTick()
@@ -1524,7 +1524,7 @@ describe('Schedule widget - week numbers', () => {
 
   it('numbers the weeks of the day columns as ISO weeks', () => {
     expect(moment.locale()).toBe('en')
-    const wrapper = mountSchedule({ ...range, zoomLevel: 1 })
+    const wrapper = mountSchedule({ ...range, zoomLevel: 2 })
 
     const numbers = wrapper
       .findAll('.day.new-week .week-number')
@@ -1535,7 +1535,7 @@ describe('Schedule widget - week numbers', () => {
 
   it('numbers the week columns as ISO weeks', () => {
     expect(moment.locale()).toBe('en')
-    const wrapper = mountSchedule({ ...range, zoomLevel: 0 })
+    const wrapper = mountSchedule({ ...range, zoomLevel: 1 })
 
     const numbers = Object.fromEntries(
       wrapper
@@ -1574,7 +1574,7 @@ describe('Schedule widget - day columns', () => {
       startDate: moment.utc('2026-10-28'),
       endDate: moment.utc('2026-11-03'),
       daysOff: [{ date: '2026-10-30' }],
-      zoomLevel: 3
+      zoomLevel: 4
     })
 
     expect(dayColumns(wrapper)).toEqual([
@@ -1623,7 +1623,7 @@ describe('Schedule widget - day columns', () => {
     const wrapper = mountSchedule({
       startDate: moment.utc('2026-10-20'),
       endDate: moment.utc('2026-10-22'),
-      zoomLevel: 1
+      zoomLevel: 2
     })
 
     expect(dayColumns(wrapper)).toEqual([
@@ -1912,7 +1912,7 @@ describe('Schedule widget - drag with tasks', () => {
 
   const fmt = date => date.format('YYYY-MM-DD')
 
-  // zoom level 1 is 20px a day: a 200px drag is 10 days
+  // zoom level 2 is 20px a day: a 200px drag is 10 days
   const dragBar = async (bar, options = {}) => {
     await bar.trigger('mousedown', { clientX: 300, ...options })
     document.dispatchEvent(
@@ -2125,7 +2125,7 @@ describe('Schedule widget - selected bars and their objects', () => {
       .findAll('.timebar-center')
       .filter(({ element }) => !element.closest('.root-element'))
 
-  // Zoom level 1 is 20px a day. A mouse sends a move every few pixels, and
+  // zoom level 2 is 20px a day. A mouse sends a move every few pixels, and
   // a few more while it rests on the last day.
   const WEEK_MOVES = [320, 340, 360, 380, 400, 420, 440, 441, 442]
 
@@ -2297,7 +2297,7 @@ describe('Schedule widget - selected bars and their objects', () => {
             startDate: moment.utc('2026-08-01'),
             endDate: moment.utc('2026-10-31'),
             hierarchy: rows,
-            zoomLevel: 1,
+            zoomLevel: 2,
             isEstimationLinked: true,
             withMilestones: false,
             isLoading: false
@@ -2700,7 +2700,7 @@ describe('Schedule widget - entity rows', () => {
     return { wrapper, counts, reset }
   }
 
-  // zoom level 1 is 20px a day: a 200px drag is 10 days
+  // zoom level 2 is 20px a day: a 200px drag is 10 days
   const dragRootBar = async (wrapper, toX, options = {}) => {
     const bar = wrapper.find('.root-element .timebar-center')
     await bar.trigger('mousedown', { clientX: 300, ...options })
@@ -2830,7 +2830,7 @@ describe('Schedule widget - entity rows', () => {
     const [row] = root.children
     root.endDate = moment.utc('2026-09-30')
     const wrapper = mountSchedule(
-      { hierarchy, zoomLevel: 0, clipChildren: true },
+      { hierarchy, zoomLevel: 1, clipChildren: true },
       { attachTo: document.body }
     )
 
@@ -2879,6 +2879,83 @@ describe('Schedule widget - entity rows', () => {
     expect(counts).toEqual({ ScheduleEntityRow: 1 })
     document.dispatchEvent(
       new MouseEvent('mouseup', { bubbles: true, clientX: 360 })
+    )
+    wrapper.unmount()
+  })
+})
+
+// The full project zoom shares the timeline width between the week columns,
+// whatever the length of the schedule, and refits them when it changes.
+describe('Schedule widget - full project zoom', () => {
+  let resizeCallbacks = []
+
+  beforeEach(() => {
+    resizeCallbacks = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback) {
+          resizeCallbacks.push(callback)
+        }
+        observe() {}
+        disconnect() {}
+      }
+    )
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const resizeTo = async (wrapper, width) => {
+    const element = wrapper.find('.timeline-content-wrapper').element
+    Object.defineProperty(element, 'clientWidth', {
+      value: width,
+      configurable: true
+    })
+    resizeCallbacks.forEach(callback => callback())
+    await nextTick()
+  }
+
+  // 3 August to 2 November 2026: 14 Monday columns
+  it('fits the week columns in the timeline width', async () => {
+    const wrapper = mountSchedule({ zoomLevel: 0 })
+    await resizeTo(wrapper, 701)
+
+    const weeks = wrapper.findAll('.day.week')
+    expect(weeks).toHaveLength(14)
+    expect(weeks[0].element.style.width).toBe('50px')
+    expect(wrapper.find('.timeline-content').element.style.width).toBe(
+      '700px'
+    )
+    expect(weeks[0].find('.month-name').text()).toBe('August 26')
+    expect(weeks[0].find('.day-number').text()).toBe('32')
+    wrapper.unmount()
+  })
+
+  it('refits the columns when the timeline narrows', async () => {
+    const wrapper = mountSchedule({ zoomLevel: 0 })
+    await resizeTo(wrapper, 701)
+    await resizeTo(wrapper, 29)
+
+    const weeks = wrapper.findAll('.day.week')
+    expect(weeks[0].element.style.width).toBe('2px')
+    expect(wrapper.find('.timeline-content').element.style.width).toBe('28px')
+    // too narrow for week numbers or month names: the year is left
+    expect(wrapper.findAll('.day.week .day-number')).toHaveLength(0)
+    expect(
+      wrapper.findAll('.day.week .month-name').map(name => name.text())
+    ).toEqual(['2026'])
+    wrapper.unmount()
+  })
+
+  it('keeps the fixed week width on the week zoom', async () => {
+    const wrapper = mountSchedule({ zoomLevel: 1 })
+    await resizeTo(wrapper, 701)
+
+    expect(wrapper.find('.day.week').element.style.width).toBe('')
+    expect(wrapper.find('.timeline-content').element.style.width).toBe(
+      '280px'
     )
     wrapper.unmount()
   })

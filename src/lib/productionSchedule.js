@@ -1,13 +1,19 @@
 /*
  * Helpers of the production schedule page: the query params it reads and
  * writes, the task type filter, the bar dates and the task save payloads.
- * refreshRawDates and widenParents update the bars they are given.
+ * refreshRawDates, widenParents and the parent fit update the bars they are
+ * given.
  */
+
+import moment from 'moment'
 
 export const DEFAULT_MODE = 'prev'
 export const DEFAULT_VERSION = 'ref'
-// the week view, see zoomOptions in the page
-export const DEFAULT_ZOOM = 0
+// Zoom levels: the whole schedule fit in the width, a column per week, then
+// a day column wider at each level (see getZoomOptions).
+export const ZOOM_FULL = 0
+export const ZOOM_WEEKS = 1
+export const DEFAULT_ZOOM = ZOOM_WEEKS
 
 // Query params
 // --------------------------------------------------------------------------
@@ -60,16 +66,19 @@ export const getScheduleRouteChange = (
 
 const ZOOM_DAY_SIZES = ['S', 'M', 'L', 'XL']
 
-// Level 0 draws a column per week, the next ones a day column wider at
-// each level.
+const getZoomLabel = (t, level) => {
+  if (level === ZOOM_FULL) return t('schedule.zoom_full_project')
+  if (level === ZOOM_WEEKS) return t('schedule.zoom_weeks')
+  return t('schedule.zoom_days', {
+    size: ZOOM_DAY_SIZES[level - ZOOM_WEEKS - 1]
+  })
+}
+
+// Level 0 fits the whole schedule in the width with a column per week,
+// level 1 draws a 20px column per week, the next ones a day column wider
+// at each level.
 export const getZoomOptions = (t, levels) =>
-  levels.map(level => ({
-    label:
-      level === 0
-        ? t('schedule.zoom_weeks')
-        : t('schedule.zoom_days', { size: ZOOM_DAY_SIZES[level - 1] }),
-    value: level
-  }))
+  levels.map(level => ({ label: getZoomLabel(t, level), value: level }))
 
 // Task type filter
 // --------------------------------------------------------------------------
@@ -190,6 +199,87 @@ export const widenParents = item => {
     parent = parent.parentElement
   }
   return widenedParents
+}
+
+// Where the bar that moved sat before, and where it sits now. The widget
+// stamps the origin when a drag starts.
+export const movedRangeOf = item => ({
+  wasStart: item._dragOrigStartDate || item.startDate,
+  wasEnd: item._dragOrigEndDate || item.endDate,
+  start: item.startDate,
+  end: item.endDate
+})
+
+// The stamps outlive the drag, so a later edit through the side panel would
+// otherwise be read as a move in whichever direction the bar was last dragged.
+export const clearDragOrigin = item => {
+  delete item._dragOrigStartDate
+  delete item._dragOrigEndDate
+}
+
+export const childElementsOf = element => {
+  const children = element.children
+  if (Array.isArray(children)) return children
+  if (children instanceof Map) return [...children.values()].flat()
+  return []
+}
+
+export const childDateRange = element => {
+  const children = childElementsOf(element).filter(
+    child => child.startDate && child.endDate
+  )
+  if (!children.length) return null
+  return {
+    start: moment.min(children.map(child => child.startDate)),
+    end: moment.max(children.map(child => child.endDate))
+  }
+}
+
+/*
+ * Fit the bars above the one that moved. Each edge follows only the
+ * direction the child moved, and only outwards: a bar drafted wider than the
+ * work inside it collapsed onto that work the moment any child was nudged,
+ * and the episode view shrank a task type bar that spans the whole
+ * production to the rows one episode happens to hold. Only a resize of the
+ * bar itself shortens it, through the confirmation it already asks for.
+ *
+ * Returns the bars that changed.
+ */
+export const fitParentsToChildren = (item, moved) => {
+  const changed = []
+  const pulledStart = moved.start.isBefore(moved.wasStart)
+  const pushedEnd = moved.end.isAfter(moved.wasEnd)
+  let child = item
+  let parent = child.parentElement
+  while (parent) {
+    const range = childDateRange(parent)
+    // never later/earlier than the parent's own current bound
+    const nextStart =
+      pulledStart && range
+        ? moment.min(parent.startDate, range.start).clone()
+        : child.startDate.isBefore(parent.startDate)
+          ? child.startDate.clone()
+          : parent.startDate.clone()
+    const nextEnd =
+      pushedEnd && range
+        ? moment.max(parent.endDate, range.end).clone()
+        : child.endDate.isAfter(parent.endDate)
+          ? child.endDate.clone()
+          : parent.endDate.clone()
+
+    const settled =
+      nextStart.isSame(parent.startDate) && nextEnd.isSame(parent.endDate)
+    // Refusing rather than drawing a backwards bar: only reachable if a
+    // child sits outside the edge that is not being refitted.
+    if (!settled && nextStart.isBefore(nextEnd)) {
+      parent.startDate = nextStart
+      parent.endDate = nextEnd
+      changed.push(parent)
+    }
+    child = parent
+    parent = parent.parentElement
+  }
+  return changed
 }
 
 // Task saves

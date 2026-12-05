@@ -165,7 +165,6 @@
         :zoom-level="zoomLevel"
         :is-loading="loading.schedule"
         clip-children
-        is-estimation-linked
         hide-man-days
         :multiline="isAllEpisodes"
         :reassignable="!isLockedSchedule && !isAllEpisodes"
@@ -607,13 +606,14 @@ import { isFreeEscape } from '@/lib/keyboard'
 import { getTaskTypeSchedulePath } from '@/lib/path'
 import preferences from '@/lib/preferences'
 import {
+  clearDragOrigin,
   DEFAULT_MODE,
   DEFAULT_VERSION,
   DEFAULT_ZOOM,
+  ZOOM_FULL,
+  fitParentsToChildren,
   formatHiddenIds,
   getFilterTitle,
-  getMaxDate,
-  getMinDate,
   getScheduleRouteChange,
   getTaskTypeFilterOptions,
   getTaskUpdate,
@@ -621,13 +621,13 @@ import {
   getVisibilityMap,
   getZoomOptions,
   isTaskTypeFilterShown,
+  movedRangeOf,
   movedSubItems,
   parseHiddenIds,
   refreshRawDates,
   removeHiddenTaskTypes,
   setVisibility,
-  subItemsOf,
-  widenParents
+  subItemsOf
 } from '@/lib/productionSchedule'
 import { toSortedQueryString } from '@/lib/query'
 import {
@@ -696,7 +696,9 @@ const {
 
 // State
 // --------------------------------------------------------------------------
-const ZOOM_STORAGE_KEY = 'schedule:zoom'
+// renamed when the levels shifted for the full project one: a stored
+// level of the old numbering would open the wrong zoom
+const ZOOM_STORAGE_KEY = 'schedule:zoom-level'
 const ENTITY_TYPE_STORAGE_KEY = 'schedule:type'
 
 const assignments = ref({
@@ -807,7 +809,7 @@ const isCurrentUserSupervisor = computed(
   () => store.getters.isCurrentUserProductionSupervisor
 )
 
-const zoomOptions = computed(() => getZoomOptions(t, [0, 1, 2, 3]))
+const zoomOptions = computed(() => getZoomOptions(t, [ZOOM_FULL, 1, 2, 3, 4]))
 
 const modeOptions = computed(() => [
   { label: t('schedule.mode_prev'), value: 'prev' },
@@ -1915,18 +1917,24 @@ const saveScheduleItemBar = (item, origin = getBarOrigin(item)) =>
 
 // A task and the rows it widens: whether Zou took the task, and each row.
 const saveTaskChange = async (item, origin) => {
-  // update dates with weekends and days off
-  const daysOff = item.assignees
-    .flatMap(assigneeId => daysOffByPerson.value[assigneeId])
-    .filter(Boolean)
-  item.startDate = addBusinessDays(item.startDate, 0, daysOff)
-  item.endDate = addBusinessDays(
-    item.startDate,
-    Math.ceil(minutesToDays(organisation.value, item.estimation)) - 1,
-    daysOff
-  )
+  // A bar the user drew keeps the window it was drawn with: deriving the end
+  // from the estimation is what made a resized bar snap back, and a rough
+  // draft has to be allowed to disagree with its estimation. An estimation
+  // typed in the side panel still dates the task, though, and that edit
+  // carries no drag stamps.
+  if (!item._dragOrigStartDate && !item._dragOrigEndDate) {
+    const daysOff = item.assignees
+      .flatMap(assigneeId => daysOffByPerson.value[assigneeId])
+      .filter(Boolean)
+    item.startDate = addBusinessDays(item.startDate, 0, daysOff)
+    item.endDate = addBusinessDays(
+      item.startDate,
+      Math.ceil(minutesToDays(organisation.value, item.estimation)) - 1,
+      daysOff
+    )
+  }
   const [parentSaves, isSaved] = await Promise.all([
-    widenScheduleItemParents(item),
+    fitScheduleItemParents(item),
     saveTaskBar(item, origin)
   ])
   return { isSaved, parentSaves }
@@ -1941,17 +1949,13 @@ const saveChangedItem = async (item, origin = getBarOrigin(item)) => {
 
   const parentSaves = []
   if (item.startDate && item.endDate && item.parentElement) {
-    if (currentEpisodeId.value || isMainPack.value) {
-      // the view only holds the rows of one episode, while the task
-      // type bar spans the production: they can widen it, not shrink it
-      parentSaves.push(widenScheduleItemParents(item))
-    } else {
-      const parent = item.parentElement
-      const parentDates = getBarDates(parent)
-      parent.startDate = getMinDate(parent, endDate.value)
-      parent.endDate = getMaxDate(parent, startDate.value)
-      parentSaves.push(saveScheduleItemBar(parent, parentDates))
-    }
+    // The bars above follow the edge this one was dragged towards, and only
+    // outwards: fitting them to the min/max of their children collapsed a
+    // bar drafted wider than its work the moment any child was nudged. That
+    // also covers the episode view, where the task type bar spans the whole
+    // production and must never shrink to the rows one episode happens to
+    // hold.
+    parentSaves.push(fitScheduleItemParents(item))
   }
 
   const saves = await Promise.all([
@@ -1966,16 +1970,21 @@ const ancestorsOf = item =>
     ? [item.parentElement, ...ancestorsOf(item.parentElement)]
     : []
 
-// save each widened bar once, with both its dates
-const widenScheduleItemParents = item => {
+// Fit the bars above the one that moved, then save each of them with the
+// dates it had before the fit, so a refusal puts it back. The drag stamps
+// are dropped afterwards: they outlive the drag, and a later side panel edit
+// would otherwise read as a move in whichever direction it was last dragged.
+const fitScheduleItemParents = async item => {
   const datesByParent = new Map(
     ancestorsOf(item).map(parent => [parent, getBarDates(parent)])
   )
-  return Promise.all(
-    widenParents(item).map(parent =>
+  const saves = await Promise.all(
+    fitParentsToChildren(item, movedRangeOf(item)).map(parent =>
       saveScheduleItemBar(parent, datesByParent.get(parent))
     )
   )
+  clearDragOrigin(item)
+  return saves
 }
 
 const updateScheduleItem = async item => {
