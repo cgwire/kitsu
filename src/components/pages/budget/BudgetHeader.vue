@@ -159,5 +159,25 @@ defineEmits([
   .no-budget p {
     font-size: 1rem;
   }
+
+  // as tall as the funnel beside it, at the size of the text
+  .selected-budget {
+    font-size: 1rem;
+
+    :deep(.combo) {
+      display: flex;
+      flex-direction: column;
+      height: 42px;
+      justify-content: center;
+      margin-top: 0;
+    }
+  }
+
+  // unfolded, the two views take the width of the panel: at their own
+  // widths they made a ragged column
+  .budget-actions .button {
+    flex: 1 1 100%;
+    margin-right: 0;
+  }
 }
 </style>
