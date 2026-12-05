@@ -4,6 +4,8 @@ import { nextTick, reactive } from 'vue'
 import { createStore } from 'vuex'
 
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
+const crisp = vi.hoisted(() => ({ setChatVisibility: vi.fn() }))
+vi.mock('@/lib/crisp', () => ({ default: crisp }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
 const routeHolder = vi.hoisted(() => ({ route: null, router: null }))
 vi.mock('vue-router', () => ({
@@ -839,6 +841,47 @@ describe('Playlist page, phone view', () => {
     expect(back.vm.$attrs.to).toMatchObject({ name: 'playlists' })
     // an icon alone: its name is the label
     expect(back.attributes('aria-label')).toBe('main.back')
+  })
+
+  describe('support chat', () => {
+    const stubPhone = matches =>
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({
+          matches,
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+    const getters = { isSupportChat: () => true }
+
+    beforeEach(() => crisp.setChatVisibility.mockClear())
+    afterEach(() => vi.unstubAllGlobals())
+
+    // its bubble covers the comment field and the last button of the bar
+    it('hides the chat while a playlist is open on a phone', async () => {
+      stubPhone(true)
+      const { wrapper } = await openPlaylist({}, { getters })
+      await flushPromises()
+      expect(crisp.setChatVisibility).toHaveBeenLastCalledWith(false)
+
+      wrapper.unmount()
+      expect(crisp.setChatVisibility).toHaveBeenLastCalledWith(true)
+    })
+
+    it('leaves the chat alone on the list and off a phone', async () => {
+      stubPhone(true)
+      await mountPage({
+        getters,
+        state: { playlists: [{ id: 'pl-1', name: 'Dailies' }] }
+      })
+      await flushPromises()
+      stubPhone(false)
+      await openPlaylist({}, { getters })
+      await flushPromises()
+
+      expect(crisp.setChatVisibility).not.toHaveBeenCalled()
+    })
   })
 })
 

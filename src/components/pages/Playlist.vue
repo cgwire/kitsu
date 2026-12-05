@@ -554,6 +554,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useFullScreenTarget } from '@/composables/fullScreen'
+import { usePhoneLayout } from '@/composables/phoneLayout'
+import crisp from '@/lib/crisp'
 import { logRequestFailure } from '@/lib/errors'
 import { removeModelFromList, updateModelFromList } from '@/lib/models'
 import { getPlaylistPath as buildPlaylistPath } from '@/lib/path'
@@ -583,6 +585,7 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
+const { isPhoneWidth } = usePhoneLayout()
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
 
 const sortOptions = ['updated_at', 'created_at', 'name'].map(name => ({
@@ -1880,6 +1883,20 @@ const SOCKET_EVENTS = {
 // Watchers
 // --------------------------------------------------------------------------
 
+// On a phone the support chat bubble covers the comment field of the player
+// and the last button of its bar.
+let isChatHidden = false
+const setChatHidden = hidden => {
+  if (hidden !== isChatHidden) {
+    isChatHidden = hidden
+    crisp.setChatVisibility(hidden ? false : store.getters.isSupportChat)
+  }
+}
+
+watch(() => isPlaylistOpen.value && isPhoneWidth.value, setChatHidden, {
+  immediate: true
+})
+
 watch(
   () => route.fullPath,
   () => setCurrentPlaylist()
@@ -1961,6 +1978,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   isUnmounted = true
+  setChatHidden(false)
   Object.entries(SOCKET_EVENTS).forEach(([eventName, handler]) => {
     socket.off(eventName, handler)
   })

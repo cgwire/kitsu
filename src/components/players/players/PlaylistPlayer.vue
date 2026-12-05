@@ -642,7 +642,7 @@
             icon="check"
             @click="showTaskTypeModal"
             :disabled="isLoading"
-            v-if="!tempMode && !isFullMode && !isCurrentUserClient"
+            v-if="!tempMode && !isFullMode && !isPhone && !isCurrentUserClient"
           />
         </template>
       </player-playback-bar>
@@ -1208,9 +1208,12 @@ const { currentTimeRaw, isHd, isMuted, isPlaying, isRepeating, speed, volume } =
   usePlayerTransport()
 // Set before the watchers: a quality change warms the movies again.
 isHd.value = Boolean(store.getters.organisation?.hd_by_default)
-// only the temporary playlist reviews on phones: the playlist page stays
+// The playlist page folds at 768px (see Playlist.vue): wider, a phone held
+// in landscape gets the desktop page there, and the desktop player with it.
 const phoneLayout = usePhoneLayout()
-const isPhone = computed(() => props.tempMode && phoneLayout.isPhone.value)
+const isPhone = computed(() =>
+  props.tempMode ? phoneLayout.isPhone.value : phoneLayout.isPhoneWidth.value
+)
 const isPhoneLandscape = computed(
   () => props.tempMode && phoneLayout.isPhoneLandscape.value
 )
@@ -3003,8 +3006,9 @@ const applyPhoneDefaults = () => {
   if (isPhoneLandscape.value) isEntitiesHidden.value = true
 }
 
-// iPhones cannot put an element full screen: phones fill the modal with
-// the media instead, and get their panels back on the way out.
+// iPhones cannot put an element full screen: phones fill the modal, or the
+// player of the page, with the media instead, and get their panels back on
+// the way out.
 let panelsBeforePhoneFullScreen = null
 const togglePhoneFullScreen = () => {
   if (isPhoneFullScreen.value) {
@@ -4476,12 +4480,14 @@ const getMediaHeight = availableHeight => {
   return height
 }
 
-// The modal takes the whole screen on phones. In portrait the page scrolls
-// and the media takes a 16/9 box; in landscape or full screen it takes what
-// the bars leave.
+// The modal takes the whole screen on phones, the player of the page what
+// the topbar leaves. In portrait the page scrolls and the media takes a 16/9
+// box; in landscape or full screen it takes what the bars leave.
 const getPhoneMediaHeight = () => {
   if (isPhoneLandscape.value || isPhoneFullScreen.value) {
-    return getMediaHeight(window.innerHeight)
+    return getMediaHeight(
+      props.tempMode ? window.innerHeight : container.value.offsetHeight
+    )
   }
   return Math.round(((videoContainer.value?.offsetWidth || 0) * 9) / 16)
 }
@@ -6214,6 +6220,11 @@ const playerProxy = {
 
 .playlist-player.phone:not(.phone-landscape) {
   overflow-y: auto;
+
+  // (the page only) the header stays above the entity strip
+  > .playlist-header {
+    order: -2;
+  }
 
   // the row of the media and the comments hands its children to the column
   > .filler {
