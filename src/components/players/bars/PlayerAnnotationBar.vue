@@ -16,6 +16,14 @@
         @click="$emit('pencil-annotate-clicked')"
       />
     </template>
+    <button-simple
+      class="flexrow-item"
+      icon="comment"
+      :active="!isCommentsHidden"
+      :title="$t('playlists.actions.comments')"
+      @click="$emit('comment-clicked')"
+      v-if="(!readOnly || canComment) && (fullScreen || showCommentsButton)"
+    />
   </div>
 
   <div class="flexrow" v-else-if="isMovie || isPicture">
@@ -266,7 +274,7 @@
   </div>
 
   <!-- no annotation outside a movie or a picture -->
-  <div class="flexrow" v-if="!isMovie && !isPicture && !phone">
+  <div class="flexrow" v-if="!isMovie && !isPicture">
     <button-simple
       class="button playlist-button flexrow-item"
       icon="comment"
@@ -370,7 +378,7 @@ defineProps({
     type: String,
     default: 'big'
   },
-  // phones keep undo and the pencil only
+  // phones keep undo, the pencil and the comments toggle
   phone: {
     type: Boolean,
     default: false

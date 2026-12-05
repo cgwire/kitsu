@@ -5747,6 +5747,18 @@ describe('PlaylistPlayer.vue', () => {
       expect(wrapper.classes()).toContain('phone')
     })
 
+    // its comments are open, and its bar has the entity buttons to fit
+    it('keeps the comments toggle off the bar of a temporary playlist', async () => {
+      stubPhone({ portrait: true })
+      wrapper = mountTemp()
+      await flushPromises()
+      expect(
+        wrapper
+          .findComponent({ name: 'PlayerAnnotationBar' })
+          .props('showCommentsButton')
+      ).toBe(false)
+    })
+
     it('drops the comparison and the save', async () => {
       stubPhone({ portrait: true })
       wrapper = mountTemp({ props: { canSave: true } })
@@ -5953,7 +5965,22 @@ describe('PlaylistPlayer.vue', () => {
         expect(
           wrapper.findComponent({ name: 'PlayerAnnotationBar' }).props('phone')
         ).toBe(true)
-        expect(wrapper.find('.task-info-column').isVisible()).toBe(true)
+      })
+
+      // the page reads first: its comments wait behind the button of the bar
+      it('opens the comments from the button of the bar', async () => {
+        stubPhone({ portrait: true })
+        wrapper = mountPlayer({ entities: [movie] })
+        await flushPromises()
+        const bar = wrapper.findComponent({ name: 'PlayerAnnotationBar' })
+        const panel = () => wrapper.find('.task-info-column')
+        expect(bar.props('showCommentsButton')).toBe(true)
+        expect(panel().attributes('silent')).toBe('true')
+
+        bar.vm.$emit('comment-clicked')
+        await flushPromises()
+        expect(panel().attributes('silent')).toBe('false')
+        expect(bar.props('isCommentsHidden')).toBe(false)
       })
 
       it('drops the controls that change the playlist', async () => {

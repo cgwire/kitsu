@@ -726,7 +726,7 @@
         :pencil-width="pencilWidth"
         :production-backgrounds="productionBackgrounds"
         :read-only="readOnly"
-        :show-comments-button="true"
+        :show-comments-button="!(tempMode && isPhone)"
         :text-color="textColor"
         :text-size="textSize"
         v-model:current-background="currentBackground"
@@ -2998,10 +2998,12 @@ const onRepeatClicked = () => {
   updateRoomStatus()
 }
 
-// phones review on the go: comments open, low definition whatever the
-// studio default, and no entity strip next to the media in landscape
+// phones review on the go: low definition whatever the studio default, and
+// no entity strip next to the media in landscape. The temporary playlist
+// opens its comments; the page reads first, and keeps them behind the button
+// of the bar.
 const applyPhoneDefaults = () => {
-  isCommentsHidden.value = false
+  if (props.tempMode) isCommentsHidden.value = false
   isHd.value = false
   if (isPhoneLandscape.value) isEntitiesHidden.value = true
 }
