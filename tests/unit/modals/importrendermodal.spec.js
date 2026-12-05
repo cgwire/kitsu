@@ -285,6 +285,53 @@ describe('ImportRenderModal', () => {
         'main.csv.unknown'
       ])
     })
+
+    test('name a column set to Choose as the page sent it without them', async () => {
+      const wrapper = mountModal({
+        parsedCsv: [
+          ['Sequence', 'Name', 'Frames', 'Cut File Name'],
+          ['0010', '00010', '198', 'pull_054.tsv']
+        ]
+      })
+
+      await pickColumn(wrapper, 2, 'main.csv.choose')
+      await pickColumn(wrapper, 3, 'main.csv.choose')
+
+      expect(headerTexts(wrapper)).toEqual([
+        'Sequence',
+        'Name',
+        'Frames',
+        'Cut File Name'
+      ])
+      expect(confirmedHeaders(wrapper)).toEqual([
+        'Sequence',
+        'Name',
+        'main.csv.unknown',
+        'main.csv.unknown'
+      ])
+    })
+
+    // Most pages mount the preview before their first file, then keep it
+    // mounted between two files.
+    test('name the columns of each new file without them', async () => {
+      const wrapper = mountModal({ parsedCsv: [] })
+
+      await wrapper.setProps({
+        parsedCsv: [
+          ['Sequence', 'Name', 'Frames'],
+          ['0010', '00010', '198']
+        ]
+      })
+      await wrapper.setProps({
+        parsedCsv: [
+          ['Sequence', 'Name', 'Cut Id'],
+          ['0010', '00010', 'b4406379']
+        ]
+      })
+      await pickColumn(wrapper, 2, 'main.csv.choose')
+
+      expect(headerTexts(wrapper)).toEqual(['Sequence', 'Name', 'Cut Id'])
+    })
   })
 
   describe('existing entries', () => {
