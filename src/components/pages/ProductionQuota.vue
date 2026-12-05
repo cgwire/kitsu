@@ -729,5 +729,10 @@ useHead({
       display: none;
     }
   }
+
+  // kept on one line, the label ran out of a 320px panel
+  .max-quota-input :deep(.label) {
+    white-space: normal;
+  }
 }
 </style>

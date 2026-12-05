@@ -1,7 +1,7 @@
 <template>
   <div class="data-list">
     <div class="datatable-wrapper" ref="body">
-      <table class="datatable">
+      <table class="datatable datatable--cards">
         <thead class="datatable-head">
           <tr>
             <th
@@ -62,6 +62,7 @@
             </th>
             <td
               class="average datatable-row-header"
+              :data-label="$t('quota.average')"
               :style="{ left: averageColumnX }"
             >
               <template
@@ -79,6 +80,7 @@
                   selected: isMonthSelected(key, year, month),
                   'quota-low': isMonthQuotaLow(key, year, month)
                 }"
+                :data-label="monthToString(month)"
                 :key="'month-' + month"
                 v-for="month in monthRange"
               >
@@ -114,6 +116,7 @@
                   selected: isWeekSelected(key, year, week),
                   'quota-low': isWeekQuotaLow(key, year, week)
                 }"
+                :data-label="week"
                 :key="'week-' + week"
                 v-for="week in weekRange"
               >
@@ -150,6 +153,7 @@
                   selected: isDaySelected(key, year, month, day),
                   'quota-low': isDayQuotaLow(key, year, month, day)
                 }"
+                :data-label="day"
                 :key="'day-' + day"
                 v-for="day in dayRange"
               >
@@ -548,5 +552,106 @@ defineExpose({ quotaMap })
 
 .weekend {
   background-color: var(--background-panel);
+}
+
+// One card per entry with a chip per column, seven chips a line, as the
+// people timesheets (PeopleTimesheetList). Same query as the shared cards of
+// App.vue, which a phone held in landscape gets too.
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
+  // the message has the size of the text
+  .empty-quota .info {
+    font-size: 1rem;
+  }
+
+  .datatable-wrapper {
+    background: transparent;
+    border: 0;
+    margin-bottom: 0;
+    overflow: visible;
+  }
+
+  .datatable.datatable--cards {
+    .datatable-row {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 0.25em;
+      padding: 0.75em;
+    }
+
+    // the name is a th, out of the shared td rules
+    .datatable-row th.name {
+      background: transparent !important;
+      border: 0;
+      min-width: 0;
+      padding: 0 0 0.5em;
+      position: static;
+      width: 100%;
+
+      // the sticky column shadow would stick out of the card
+      &::after {
+        display: none;
+      }
+    }
+
+    .datatable-body td[data-label] {
+      border-radius: 8px;
+      flex-direction: column;
+      gap: 0;
+      justify-content: flex-start;
+      padding: 0.4em 0;
+      width: calc((100% - 6 * 0.25em) / 7);
+
+      &::before {
+        font-size: 0.7em;
+        letter-spacing: 0;
+        line-height: 1;
+        margin-bottom: 0.2em;
+        text-transform: none;
+      }
+
+      // One box for a link and a dash, so every chip line has one height.
+      // No side padding: a chip of a 320px phone is 37px wide, and a value
+      // that wrapped made its line taller.
+      > span,
+      .quota-button {
+        padding: 0.5rem 0;
+        white-space: nowrap;
+      }
+
+      // the selection tints the whole chip width
+      .quota-button {
+        align-self: stretch;
+        text-align: center;
+      }
+    }
+
+    // the tint, restated over the transparent cells of the shared cards
+    .datatable-body td.weekend {
+      background-color: rgba(0, 0, 0, 0.045) !important;
+    }
+
+    // the average closes the card as a full line
+    .datatable-body td.average {
+      flex-direction: row;
+      justify-content: space-between;
+      margin-top: 0.5em;
+      order: 1;
+      padding: 0.75em 0.25em 0.25em;
+      position: static;
+      width: 100%;
+
+      &::before {
+        font-size: 0.8em;
+        letter-spacing: 0.06em;
+        margin-bottom: 0;
+        text-transform: uppercase;
+      }
+    }
+  }
+
+  .dark .datatable.datatable--cards .datatable-body td.weekend {
+    background-color: rgba(0, 0, 0, 0.16) !important;
+  }
 }
 </style>
