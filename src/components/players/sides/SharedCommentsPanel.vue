@@ -166,6 +166,7 @@
           :is-loading="isEditing"
           :is-movie="isMovie"
           :is-deleted="isCommentToEditDeleted"
+          :revision="entity?.preview_file_revision || 1"
           :is-error="editError"
           @confirm="confirmEditComment"
           @cancel="modals.edit = false"
