@@ -6,6 +6,8 @@
       'is-true': localValue,
       small: isSmall
     }"
+    :aria-disabled="disabled || null"
+    :aria-pressed="localValue ? 'true' : 'false'"
     :disabled="disabled || null"
     role="button"
     :tabindex="disabled ? -1 : 0"
@@ -16,16 +18,16 @@
     <span class="icon-wrapper flexrow-item">
       <check-icon
         class="true"
+        aria-hidden="true"
         :size="12"
         :stroke-width="3"
-        :title="$t('main.yes')"
         v-if="localValue"
       />
       <x-icon
         class="false"
+        aria-hidden="true"
         :size="12"
         :stroke-width="3"
-        :title="$t('main.no')"
         v-else
       />
     </span>
@@ -71,6 +73,7 @@ const emitValue = () => {
 }
 
 const onClick = () => {
+  if (props.disabled) return
   localValue.value = !localValue.value
   emit('click', localValue.value ? 'true' : 'false')
   emitValue()

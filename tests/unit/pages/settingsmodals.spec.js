@@ -234,7 +234,8 @@ describe('Settings pages', () => {
           organisation: () => ({
             id: 'org-1',
             name: 'Studio',
-            has_avatar: true
+            has_avatar: true,
+            working_days: [1, 1, 1, 1, 1, 0, 0]
           }),
           organisationLogoPath: () => ''
         }

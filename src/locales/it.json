@@ -1463,6 +1463,7 @@
       "fields": {
         "name": "Nome dello studio",
         "hours_by_day": "Ore al giorno",
+        "working_days": "Giorni lavorativi",
         "slack_token": "Token Slack (facoltativo)",
         "use_original_name": "Usa il nome file originale per i download",
         "timesheets_locked": "Blocca i timesheet degli artisti più vecchi di una settimana",

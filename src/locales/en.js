@@ -1959,6 +1959,7 @@ export default {
     fields: {
       name: 'Studio name',
       hours_by_day: 'Hours per day',
+      working_days: 'Working days',
       slack_token: 'Slack token (optional)',
       mattermost_webhook: 'Mattermost webhook (optional)',
       discord_token: 'Discord token (optional)',

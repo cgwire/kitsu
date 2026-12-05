@@ -89,7 +89,7 @@ import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
 import { useChartTheme } from '@/composables/chartTheme'
-import { monthToString, range } from '@/lib/time'
+import { getWorkingDays, isWorkingDay, monthToString, range } from '@/lib/time'
 import {
   formatTimesheetValue,
   getQuotaColumnTotals,
@@ -248,8 +248,8 @@ const averageLabel = computed(
 )
 
 // What the studio expects over each column: its hours per day times the
-// working days, days off left aside. Weekends have none. The month view
-// draws no target line.
+// working days, days off left aside. The days off of the studio week have
+// none. The month view draws no target line.
 const targets = computed(() => {
   const hoursByDay = organisation.value?.hours_by_day || 8
   return columns.value.map(index => {
@@ -259,9 +259,9 @@ const targets = computed(() => {
         month: props.month - 1,
         day: index
       })
-      return day.isoWeekday() > 5 ? null : hoursByDay
+      return isWorkingDay(day) ? hoursByDay : null
     }
-    return hoursByDay * 5
+    return hoursByDay * getWorkingDays().reduce((sum, value) => sum + value, 0)
   })
 })
 
@@ -319,7 +319,7 @@ const chartData = computed(() => {
               pointHitRadius: 0,
               pointHoverRadius: 0,
               pointRadius: 0,
-              // the weekends have no target: the line runs over them
+              // the studio days off have no target: the line runs over them
               spanGaps: true
             }
           }

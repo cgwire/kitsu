@@ -261,6 +261,20 @@ describe('store/api endpoints', () => {
     })
   })
 
+  describe('people updateOrganisation', () => {
+    test('sends the working days of the studio', () => {
+      peopleApi.updateOrganisation({
+        id: 'organisation-1',
+        name: 'Studio',
+        working_days: [1, 1, 1, 1, 0, 0, 1]
+      })
+      expect(client.pput).toHaveBeenCalledWith(
+        '/api/data/organisations/organisation-1',
+        expect.objectContaining({ working_days: [1, 1, 1, 1, 0, 0, 1] })
+      )
+    })
+  })
+
   // The rest of the profile stays as it is: updatePerson would send false for
   // every notification left out.
   describe('people updatePersonLocale', () => {

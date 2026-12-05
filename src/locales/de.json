@@ -1462,6 +1462,7 @@
       "fields": {
         "name": "Studio-Name",
         "hours_by_day": "Stunden am Tag",
+        "working_days": "Arbeitstage",
         "slack_token": "Slack-Token (optional)",
         "use_original_name": "Original-Dateinamen für Downloads verwenden",
         "timesheets_locked": "Stundenzettel von Künstlern, die älter als 1 Woche sind, sperren",

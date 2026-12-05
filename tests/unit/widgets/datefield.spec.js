@@ -2,6 +2,8 @@ import { flushPromises, mount, shallowMount } from '@vue/test-utils'
 import { VueDatePicker } from '@vuepic/vue-datepicker'
 import { createStore } from 'vuex'
 
+import { DEFAULT_WORKING_DAYS, setWorkingDays } from '@/lib/time'
+
 import DateField from '@/components/widgets/DateField.vue'
 
 import { resetFullScreen, setFullScreenElement } from '../fixtures/full-screen'
@@ -73,6 +75,46 @@ describe('DateField', () => {
       })
 
       expect(findPicker(wrapper).props('weekStart')).toBe(6)
+    })
+  })
+
+  // The schedules and the day-off form keep the days off of the studio week
+  // out of their pickers.
+  describe('weekDaysDisabled', () => {
+    afterEach(() => {
+      setWorkingDays(DEFAULT_WORKING_DAYS)
+    })
+
+    const disabledWeekDays = wrapper =>
+      findPicker(wrapper).props('filters').weekDays
+
+    it('disables no day of the week by default', () => {
+      setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+      const wrapper = mountField({})
+
+      expect(disabledWeekDays(wrapper)).toEqual([])
+    })
+
+    it('disables Saturday and Sunday for a week of Monday to Friday', () => {
+      const wrapper = mountField({ weekDaysDisabled: true })
+
+      expect(disabledWeekDays(wrapper)).toEqual([6, 0])
+    })
+
+    it('disables the days off of the studio week', () => {
+      setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+      const wrapper = mountField({ weekDaysDisabled: true })
+
+      expect(disabledWeekDays(wrapper)).toEqual([5, 6])
+    })
+
+    it('follows a change of the studio week', async () => {
+      const wrapper = mountField({ weekDaysDisabled: true })
+
+      setWorkingDays([1, 1, 1, 1, 1, 1, 0])
+      await flushPromises()
+
+      expect(disabledWeekDays(wrapper)).toEqual([0])
     })
   })
 

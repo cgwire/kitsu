@@ -2,6 +2,8 @@ import { shallowMount } from '@vue/test-utils'
 import { vi } from 'vitest'
 import { createStore } from 'vuex'
 
+import { DEFAULT_WORKING_DAYS, setWorkingDays } from '@/lib/time'
+
 import PeopleTimesheetList from '@/components/lists/PeopleTimesheetList.vue'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
@@ -26,14 +28,14 @@ const months = [
   'Dec'
 ]
 
-const mountList = props =>
+const mountList = (props, dayOffMap = {}) =>
   shallowMount(PeopleTimesheetList, {
     global: {
       plugins: [
         createStore({
           getters: {
             dateFormat: () => 'YYYY-MM-DD',
-            dayOffMap: () => ({}),
+            dayOffMap: () => dayOffMap,
             firstTimesheetYear: () => 2020,
             organisation: () => ({ hours_by_day: 8 }),
             use12HourClock: () => false
@@ -106,5 +108,45 @@ describe('lists/PeopleTimesheetList', () => {
     const personCells = rows[1].findAll('th, td')
     expect(personCells[1].classes()).toContain('total')
     expect(personCells[1].text()).toBe('2')
+  })
+
+  // The studio works from Sunday to Thursday: Friday 3 January 2025 is a day
+  // off of its week, where no hour is expected
+  describe('days off of the studio week', () => {
+    afterEach(() => {
+      setWorkingDays(DEFAULT_WORKING_DAYS)
+    })
+
+    test('gray their columns and expect no hours on them', () => {
+      setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+      const wrapper = mountList({ detailLevel: 'day', year: 2025, month: 1 })
+
+      const cells = wrapper.findAll('tbody tr')[1].findAll('td.daytime')
+      expect(
+        cells
+          .filter(cell => cell.classes('weekend'))
+          .map(cell => cell.attributes('data-label'))
+      ).toEqual(['3', '4', '10', '11', '17', '18', '24', '25', '31'])
+      const friday = cells.find(cell => cell.attributes('data-label') === '3')
+      expect(friday.find('.duration').classes()).toContain('warning')
+    })
+
+    // A person day off on a day off of the studio frees no expected hour:
+    // in March 2025, the 7th is a Friday and the 9th a Sunday
+    test('lower the expected hours for a person day off on a working day only', () => {
+      setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+      const getTitle = daysOff =>
+        mountList(
+          { detailLevel: 'month', year: 2025, month: 1 },
+          { 'person-1': daysOff }
+        )
+          .findAll('tbody tr')[1]
+          .find('.duration')
+          .attributes('title')
+
+      const title = getTitle({})
+      expect(getTitle({ '2025-03-07': true })).toEqual(title)
+      expect(getTitle({ '2025-03-09': true })).not.toEqual(title)
+    })
   })
 })

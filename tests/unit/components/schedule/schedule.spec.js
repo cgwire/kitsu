@@ -11,14 +11,18 @@ import {
   toRaw
 } from 'vue'
 
-const { commit, milestonesByDate, organisation, taskMap } = vi.hoisted(() => ({
-  commit: vi.fn(),
-  // mutated by the milestone tests: the milestones of each date
-  milestonesByDate: {},
-  organisation: { hours_by_day: 8, format_duration_in_hours: false },
-  // filled by the test of a press on a task bar
-  taskMap: new Map()
-}))
+const { commit, milestonesByDate, organisation, taskMap, theme } = vi.hoisted(
+  () => ({
+    commit: vi.fn(),
+    // mutated by the milestone tests: the milestones of each date
+    milestonesByDate: {},
+    organisation: { hours_by_day: 8, format_duration_in_hours: false },
+    // filled by the test of a press on a task bar
+    taskMap: new Map(),
+    // set by the dark theme test of the timeline background
+    theme: { isDark: false }
+  })
+)
 
 vi.mock('vuex', () => ({
   useStore: () => ({
@@ -35,7 +39,7 @@ vi.mock('vuex', () => ({
       isCurrentUserProductionManager: true,
       isCurrentUserSupervisor: false,
       user: { departments: [] },
-      isDarkTheme: false,
+      isDarkTheme: theme.isDark,
       milestonesByDate,
       openProductions: [{ id: 'production-1', team: ['person-1'] }],
       organisation,
@@ -52,7 +56,11 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: translate })
 }))
 
-import { parseSimpleDate } from '@/lib/time'
+import {
+  DEFAULT_WORKING_DAYS,
+  parseSimpleDate,
+  setWorkingDays
+} from '@/lib/time'
 
 import Schedule from '@/components/schedule/Schedule.vue'
 
@@ -2959,4 +2967,62 @@ describe('Schedule widget - full project zoom', () => {
     )
     wrapper.unmount()
   })
+})
+
+describe('Schedule widget - working days of the studio', () => {
+  afterEach(() => {
+    setWorkingDays(DEFAULT_WORKING_DAYS)
+    theme.isDark = false
+  })
+
+  // Thursday 3 to Sunday 6 September 2026, in a studio that works from
+  // Sunday to Thursday
+  const mountWeekEnd = props => {
+    setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+    return mountSchedule({
+      startDate: moment.utc('2026-09-03'),
+      endDate: moment.utc('2026-09-06'),
+      ...props
+    })
+  }
+
+  it('grays the days off of the studio week in the header', () => {
+    const wrapper = mountWeekEnd()
+    expect(
+      wrapper.findAll('.day-name').map(day => day.classes('weekend'))
+    ).toEqual([false, true, true, false])
+    wrapper.unmount()
+  })
+
+  it('tiles the timeline with the week of the studio', () => {
+    const wrapper = mountWeekEnd({ zoomLevel: 3 })
+    expect(wrapper.find('.timeline-content').attributes('style')).toContain(
+      encodeURIComponent(
+        '<rect x="160" y="0" width="80" height="100%" opacity="0.3"/>'
+      )
+    )
+    wrapper.unmount()
+  })
+
+  it('tiles the timeline with the dark tile in the dark theme', () => {
+    theme.isDark = true
+    const wrapper = mountWeekEnd({ zoomLevel: 3 })
+    expect(wrapper.find('.timeline-content').attributes('style')).toContain(
+      encodeURIComponent(
+        '<rect x="160" y="0" width="80" height="100%" opacity="0.1"/>'
+      )
+    )
+    wrapper.unmount()
+  })
+
+  it.each([0, 1])(
+    'keeps the tile of the week columns at zoom level %i',
+    zoomLevel => {
+      const wrapper = mountWeekEnd({ zoomLevel })
+      expect(
+        wrapper.find('.timeline-content').attributes('style')
+      ).not.toContain('background-image')
+      wrapper.unmount()
+    }
+  )
 })
