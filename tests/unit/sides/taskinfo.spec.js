@@ -1632,7 +1632,9 @@ describe('TaskInfo.vue', () => {
           {
             title: 'when the player reorders the previews',
             show: ({ wrapper }) =>
-              wrapper.findComponent(PreviewPlayer).vm.$emit('previews-order-change')
+              wrapper
+                .findComponent(PreviewPlayer)
+                .vm.$emit('previews-order-changed')
           },
           {
             title: 'when a comment comes for it',
@@ -3586,6 +3588,20 @@ describe('TaskInfo.vue', () => {
 
     afterEach(() => {
       vi.restoreAllMocks()
+    })
+
+    // The stub declares the events of the real player: a listener under
+    // another name stays in its attributes.
+    it('listens only to the events the player emits', async () => {
+      const { wrapper } = await mountPanel({
+        previews,
+        stubs: { PreviewPlayer: { ...PlayerStub, emits: PreviewPlayer.emits } }
+      })
+      const player = wrapper.findComponent(PreviewPlayer)
+      expect(player.exists()).toBe(true)
+      expect(
+        Object.keys(player.vm.$attrs).filter(key => /^on[A-Z]/.test(key))
+      ).toEqual([])
     })
 
     // The player takes a while over the snapshots, and the panel can close

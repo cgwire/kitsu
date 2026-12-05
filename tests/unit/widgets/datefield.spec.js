@@ -264,6 +264,109 @@ describe('DateField', () => {
     })
   })
 
+  // The profile picks one of the moment formats of lib/time
+  describe('date format', () => {
+    let wrapper = null
+
+    const mountWithFormat = (props, getters = {}) => {
+      wrapper = mount(DateField, {
+        props,
+        attachTo: document.body,
+        global: {
+          plugins: [
+            createStore({
+              getters: {
+                isDarkTheme: () => false,
+                user: () => ({ locale: 'en_US' }),
+                ...getters
+              }
+            })
+          ]
+        }
+      })
+      return wrapper
+    }
+    const inputText = async () => {
+      await flushPromises()
+      return wrapper.find('input').element.value
+    }
+
+    afterEach(() => {
+      wrapper?.unmount()
+      wrapper = null
+    })
+
+    it.each([
+      ['DD/MM/YYYY', '30/11/2026'],
+      ['MM/DD/YYYY', '11/30/2026'],
+      ['YYYY-MM-DD', '2026-11-30']
+    ])('writes the date in the %s format of the user', async (format, text) => {
+      mountWithFormat(
+        { modelValue: new Date(2026, 10, 30) },
+        { dateFormat: () => format }
+      )
+
+      expect(await inputText()).toBe(text)
+    })
+
+    it('writes the date in the format of the user before the calendar loads', async () => {
+      mountWithFormat(
+        { lazy: true, modelValue: new Date(2026, 10, 30) },
+        { dateFormat: () => 'DD/MM/YYYY' }
+      )
+
+      expect(await inputText()).toBe('30/11/2026')
+    })
+
+    it('writes a range in the format of the user', async () => {
+      mountWithFormat(
+        {
+          modelValue: [new Date(2026, 10, 30), new Date(2026, 11, 2)],
+          range: true
+        },
+        { dateFormat: () => 'DD/MM/YYYY' }
+      )
+
+      expect(await inputText()).toBe('30/11/2026 - 02/12/2026')
+    })
+
+    it('writes an unknown format of the user as YYYY-MM-DD', async () => {
+      mountWithFormat(
+        { modelValue: new Date(2026, 10, 30) },
+        { dateFormat: () => 'D MMM YY' }
+      )
+
+      expect(await inputText()).toBe('2026-11-30')
+    })
+
+    it.each([
+      ['the picker', false],
+      ['a lazy field', true]
+    ])('reads a date given to %s in the format of the user', async (_, lazy) => {
+      mountWithFormat(
+        { lazy, modelValue: new Date(2026, 10, 30) },
+        { dateFormat: () => 'DD/MM/YYYY' }
+      )
+      await flushPromises()
+
+      await wrapper.find('input').setValue('09/08/2026')
+      await flushPromises()
+
+      expect(wrapper.emitted('update:model-value')).toEqual([
+        [new Date(2026, 7, 9)]
+      ])
+    })
+
+    it('keeps the format the field is given', async () => {
+      mountWithFormat(
+        { format: 'EEEE', modelValue: new Date(2026, 10, 30) },
+        { dateFormat: () => 'DD/MM/YYYY' }
+      )
+
+      expect(await inputText()).toBe('Monday')
+    })
+  })
+
   // A list can show a date field on each of a thousand selected rows: a
   // lazy one shows the input alone, and loads its calendar when used.
   describe('lazy', () => {

@@ -11,20 +11,26 @@ import {
   toRaw
 } from 'vue'
 
-const { commit, milestonesByDate, organisation, taskMap } = vi.hoisted(() => ({
-  commit: vi.fn(),
-  // mutated by the milestone tests: the milestones of each date
-  milestonesByDate: {},
-  organisation: { hours_by_day: 8, format_duration_in_hours: false },
-  // filled by the test of a press on a task bar
-  taskMap: new Map()
-}))
+const { commit, milestonesByDate, organisation, profile, taskMap } = vi.hoisted(
+  () => ({
+    commit: vi.fn(),
+    // mutated by the milestone tests: the milestones of each date
+    milestonesByDate: {},
+    organisation: { hours_by_day: 8, format_duration_in_hours: false },
+    // changed by the test of the week range
+    profile: { dateFormat: 'YYYY-MM-DD' },
+    // filled by the test of a press on a task bar
+    taskMap: new Map()
+  })
+)
 
 vi.mock('vuex', () => ({
   useStore: () => ({
     getters: {
       currentProduction: { id: 'production-1', name: 'Production' },
-      dateFormat: 'YYYY-MM-DD',
+      get dateFormat() {
+        return profile.dateFormat
+      },
       // the person row renders its departments
       departmentMap: new Map([
         ['dep-2', { id: 'dep-2', name: 'Lighting', color: '#222222' }]
@@ -88,6 +94,26 @@ const mountSchedule = (props = {}, options = {}) =>
     global: { stubs: { RouterLink: true } },
     ...options
   })
+
+describe('Schedule widget - week mode', () => {
+  afterEach(() => {
+    profile.dateFormat = 'YYYY-MM-DD'
+    translate.mockImplementation(key => key)
+  })
+
+  it('names the days of a week in the date format of the user', () => {
+    profile.dateFormat = 'DD/MM/YYYY'
+    translate.mockImplementation((key, params) =>
+      params ? `${key} ${JSON.stringify(params)}` : key
+    )
+    const wrapper = mountSchedule({ zoomLevel: 1 })
+
+    expect(wrapper.find('.day.week').attributes('title')).toBe(
+      'schedule.week_range {"start":"03/08/2026","end":"09/08/2026"}'
+    )
+    wrapper.unmount()
+  })
+})
 
 describe('Schedule widget - milestones', () => {
   afterEach(() => {
@@ -1522,6 +1548,10 @@ describe('Schedule widget - week numbers', () => {
     endDate: moment.utc('2027-01-17')
   }
 
+  afterEach(() => {
+    translate.mockImplementation(key => key)
+  })
+
   it('numbers the weeks of the day columns as ISO weeks', () => {
     expect(moment.locale()).toBe('en')
     const wrapper = mountSchedule({ ...range, zoomLevel: 2 })
@@ -1535,13 +1565,14 @@ describe('Schedule widget - week numbers', () => {
 
   it('numbers the week columns as ISO weeks', () => {
     expect(moment.locale()).toBe('en')
+    translate.mockImplementation((key, params) => params?.start ?? key)
     const wrapper = mountSchedule({ ...range, zoomLevel: 1 })
 
     const numbers = Object.fromEntries(
       wrapper
         .findAll('.day.week')
         .map(week => [
-          week.attributes('title').slice(0, 10),
+          week.attributes('title'),
           week.find('.day-number').text()
         ])
     )

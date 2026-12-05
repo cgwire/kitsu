@@ -102,7 +102,6 @@
           @metadata-changed="onMetadataChanged"
           @restore-clicked="onRestoreClicked"
           @scroll="saveScrollPosition"
-          @edit-history="showEditHistoryModal"
           @keep-task-panel-open="onKeepTaskPanelOpenChanged"
         />
       </div>
@@ -243,12 +242,6 @@
       v-if="modals.isAddThumbnailsDisplayed"
     />
 
-    <edit-history-modal
-      :active="modals.isEditHistoryDisplayed"
-      :edit="historyEdit"
-      @cancel="hideEditHistoryModal"
-    />
-
     <build-filter-modal
       :active="modals.isBuildFilterDisplayed"
       entity-type="edit"
@@ -287,7 +280,6 @@ import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import CreateTasksModal from '@/components/modals/CreateTasksModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditEditModal from '@/components/modals/EditEditModal.vue'
-import EditHistoryModal from '@/components/modals/EditHistoryModal.vue'
 import HardDeleteModal from '@/components/modals/HardDeleteModal.vue'
 import ImportModal from '@/components/modals/ImportModal.vue'
 import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
@@ -315,7 +307,6 @@ const listRef = useTemplateRef('edit-list')
 const searchFieldRef = useTemplateRef('edit-search-field')
 const searchQueryListRef = useTemplateRef('edit-search-query-list')
 
-const historyEdit = ref({})
 const initialLoading = ref(true)
 
 // Computed
@@ -430,8 +421,7 @@ const {
   importModalRef,
   reset,
   loadEntities: () => store.dispatch('loadEdits'),
-  canCancel: true,
-  modals: { isEditHistoryDisplayed: false }
+  canCancel: true
 })
 
 const showNewModal = () => onEditClicked()
@@ -478,15 +468,6 @@ const confirmEditEdit = async form => {
   } finally {
     loading.edit = false
   }
-}
-
-const showEditHistoryModal = edit => {
-  historyEdit.value = edit
-  modals.isEditHistoryDisplayed = true
-}
-
-const hideEditHistoryModal = () => {
-  modals.isEditHistoryDisplayed = false
 }
 
 const onFieldChanged = async ({ entry, fieldName, value }) => {

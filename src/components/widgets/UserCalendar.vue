@@ -430,7 +430,11 @@ const resetEvents = () => {
     })
 
   props.daysOff.forEach(dayOff => {
-    const description = formatDayOffLabel(dayOff, t('timesheets.day_off'))
+    const description = formatDayOffLabel(
+      dayOff,
+      t('timesheets.day_off'),
+      store.getters.dateFormat
+    )
     getDayOffRange([dayOff]).forEach(({ date }) => {
       calendarApi.addEvent({
         title: t('timesheets.day_off'),

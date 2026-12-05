@@ -1,12 +1,18 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createStore } from 'vuex'
 
-const playlistModal = vi.hoisted(() => ({ loaded: false }))
-
-vi.mock('@/components/modals/ViewPlaylistModal.vue', () => {
-  playlistModal.loaded = true
-  return { default: { template: '<div />' } }
+const playlistModal = vi.hoisted(() => {
+  const state = { loaded: false }
+  state.mockModule = () => {
+    state.loaded = true
+    return { default: { template: '<div />' } }
+  }
+  return state
 })
+
+vi.mock('@/components/modals/ViewPlaylistModal.vue', () =>
+  playlistModal.mockModule()
+)
 vi.mock('@/components/sides/Sidebar.vue', () => ({
   default: { template: '<div />' }
 }))
@@ -16,14 +22,27 @@ vi.mock('@/components/tops/Topbar.vue', () => ({
 
 import Main from '@/components/Main.vue'
 
-const mountMain = (user, socket = { connect: vi.fn() }) =>
-  mount(Main, {
+const mountMain = (user, socket = { connect: vi.fn() }, component = Main) =>
+  mount(component, {
     global: {
       plugins: [createStore({ getters: { user: () => user } })],
       config: { globalProperties: { $socket: socket } },
       stubs: { XyzTransition: { template: '<div><slot /></div>' }, 'router-view': true }
     }
   })
+
+// The playlist player stays loaded once a page loads it: a test of its
+// loading mounts a copy of the page that has not loaded it yet.
+// vi.resetModules() keeps the mocked module of an earlier import: mock it
+// again.
+const loadUnloadedMain = async () => {
+  vi.resetModules()
+  playlistModal.loaded = false
+  vi.doMock('@/components/modals/ViewPlaylistModal.vue', () =>
+    playlistModal.mockModule()
+  )
+  return (await import('@/components/Main.vue')).default
+}
 
 describe('Main', () => {
   beforeEach(() => {
@@ -51,11 +70,10 @@ describe('Main', () => {
     expect(wrapper.find('.preview-banner').exists()).toBe(false)
   })
 
-  // Keep these two tests in this order: the player stays loaded once a test
-  // loads it.
   it('leaves the playlist player to the first playlist when offline', async () => {
+    const component = await loadUnloadedMain()
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
-    mountMain({ preview_project_id: null })
+    mountMain({ preview_project_id: null }, undefined, component)
 
     await vi.runAllTimersAsync()
     await vi.dynamicImportSettled()
@@ -64,7 +82,8 @@ describe('Main', () => {
   })
 
   it('loads the playlist player once the first page had time to show', async () => {
-    mountMain({ preview_project_id: null })
+    const component = await loadUnloadedMain()
+    mountMain({ preview_project_id: null }, undefined, component)
     await flushPromises()
     expect(playlistModal.loaded).toBe(false)
 

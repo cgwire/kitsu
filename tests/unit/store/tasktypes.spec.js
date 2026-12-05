@@ -55,6 +55,11 @@ describe('Task types store', () => {
   describe('Getters', () => {
     let state
     beforeEach(() => {
+      // The mutation tests empty the cache of the module: fill it again.
+      store.cache.taskTypeMap.clear()
+      taskTypes.forEach(taskType =>
+        store.cache.taskTypeMap.set(taskType.id, taskType)
+      )
       state = {
         taskTypes: [...taskTypes],
         taskTypeMap

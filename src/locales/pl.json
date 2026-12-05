@@ -2034,7 +2034,6 @@
       "empty_list_read_only": "W tej produkcji nie ma żadnych montaży.",
       "new_edit": "Nowy montaż",
       "new_edits": "Utwórz montaże",
-      "history": "Historia wartości montażu",
       "number": "montaż | montaży",
       "multiple_delete_error": "Wystąpił błąd podczas usuwania montażu. Mogą istnieć dane, które są z nim obecnie powiązane. Czy na pewno żadne zadania nie są powiązane z wybranym montażem?",
       "restore_text": "Czy na pewno chcesz przywrócić {name} z archiwum?",
@@ -2045,7 +2044,6 @@
         "name": "Nazwa",
         "episode": "Odc.",
         "description": "Opis",
-        "person": "Autor zmiany",
         "time_spent": "Czas"
       }
     },
@@ -2151,6 +2149,7 @@
         "locked": "zablokowana",
         "canceled": "anulowana"
       },
+      "week_range": "Od {start} do {end}",
       "zoom_days": "Dni ({size})",
       "zoom_full_project": "Cały projekt",
       "zoom_level": "Poziom powiększenia",
@@ -2521,11 +2520,12 @@
       "done_tasks": "Ukończone zadania",
       "export_timesheet": "Eksportuj ewidencję czasu",
       "export_timespents": "Eksportuj wpisy czasu pracy dla otwartych produkcji w formie listy",
-      "hours": "godziny",
       "month": "Miesiąc",
       "off": "Wolne",
       "time_spents": "Czas pracy (godziny)",
-      "week_total": "Tydzień: {hours} godz.",
+      "day_total": "{day}: {hours} godz. | {day}: {hours} godz.",
+      "day_total_off": "{day}: wolne",
+      "week_total": "Tydzień: {hours} godz. | Tydzień: {hours} godz.",
       "timelog_title": "Rejestr czasu",
       "title": "Ewidencja czasu pracy",
       "unit": "Jednostka",

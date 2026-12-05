@@ -201,7 +201,7 @@ export const truncateHtml = (html, maxLength) => {
   let node = walker.nextNode()
   while (node) {
     if (node.nodeType === Node.TEXT_NODE) {
-      // HTML white space only: a non-breaking space shows.
+      // Only HTML white space is skipped: a non-breaking space shows.
       if (/[^ \t\n\f\r]/.test(node.data)) {
         const chars = Array.from(node.data)
         if (chars.length > remaining) {
@@ -215,7 +215,11 @@ export const truncateHtml = (html, maxLength) => {
           return template.innerHTML
         }
         remaining -= chars.length
-        lastKept = node
+        // A text of spaces alone never takes the dots, unless nothing is
+        // kept yet.
+        if (node.data.trim() || !lastKept) {
+          lastKept = node
+        }
       } else if (node.parentElement?.closest('pre')) {
         // Blank lines of a code block have no text to count: each is a line.
         const weight = (node.data.match(/\n/g) || []).length * LINE_WEIGHT
