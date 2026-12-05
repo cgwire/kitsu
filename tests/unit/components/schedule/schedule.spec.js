@@ -3026,3 +3026,48 @@ describe('Schedule widget - working days of the studio', () => {
     }
   )
 })
+
+// The browser scrolls the timeline under a finger.
+describe('Schedule widget - touch', () => {
+  let rafSpy
+
+  const touch = (type, clientX) =>
+    Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+      touches: [{ clientX, clientY: 100 }]
+    })
+
+  beforeEach(() => {
+    rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation(callback => {
+        callback()
+        return 0
+      })
+  })
+
+  afterEach(() => {
+    rafSpy.mockRestore()
+  })
+
+  // the browser scrolls the timeline under a finger: browsing it by hand
+  // too moved it twice as far
+  it('leaves the touch scroll of the timeline to the browser', async () => {
+    const wrapper = mountSchedule({}, { attachTo: document.body })
+    const scroller = wrapper.find('.timeline-content-wrapper').element
+    const content = wrapper.find('.timeline-content')
+    scroller.scrollLeft = 500
+
+    content.element.dispatchEvent(touch('touchstart', 300))
+    document.dispatchEvent(touch('touchmove', 200))
+    document.dispatchEvent(new Event('touchend'))
+    expect(scroller.scrollLeft).toBe(500)
+
+    await content.trigger('mousedown', { clientX: 300, clientY: 100 })
+    document.dispatchEvent(
+      new MouseEvent('mousemove', { clientX: 200, clientY: 100 })
+    )
+    document.dispatchEvent(new MouseEvent('mouseup'))
+    expect(scroller.scrollLeft).toBe(600)
+    wrapper.unmount()
+  })
+})

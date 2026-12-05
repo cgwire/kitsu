@@ -450,7 +450,6 @@
             class="timeline-content"
             :style="timelineStyle"
             @mousedown="startBrowsing"
-            @touchstart="startBrowsing"
           >
             <div
               ref="timelineSubStartRef"
