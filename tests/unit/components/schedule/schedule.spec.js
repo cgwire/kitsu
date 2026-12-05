@@ -3027,7 +3027,8 @@ describe('Schedule widget - working days of the studio', () => {
   )
 })
 
-// A phone only reads the schedule: a thumb scrolls it without moving
+// A phone has no room for a column of names: they go over the timeline, each
+// on a floor above its bar, and a thumb scrolls the schedule without moving
 // anything in it.
 describe('Schedule widget - on a phone', () => {
   let rafSpy
@@ -3067,6 +3068,49 @@ describe('Schedule widget - on a phone', () => {
     delete window.matchMedia
   })
 
+  it('puts the names over the timeline, with a floor for each', () => {
+    stubMedia({ width: true })
+    const wrapper = mountSchedule()
+    const schedule = wrapper.find('.schedule')
+
+    expect(schedule.classes()).toContain('names-over')
+    expect(schedule.attributes('style')).toContain('--name-floor: 22px')
+    wrapper.unmount()
+  })
+
+  it('keeps the column of names on a wider screen', () => {
+    stubMedia({ landscape: true })
+    const wrapper = mountSchedule()
+    const schedule = wrapper.find('.schedule')
+
+    expect(schedule.classes()).not.toContain('names-over')
+    expect(schedule.attributes('style')).toContain('--name-floor: 0px')
+    wrapper.unmount()
+  })
+
+  it('makes no floor when the names are hidden', () => {
+    stubMedia({ width: true })
+    const wrapper = mountSchedule({ hideEntities: true })
+
+    expect(wrapper.find('.schedule').classes()).not.toContain('names-over')
+    wrapper.unmount()
+  })
+
+  // the heights of these rows are computed: the name of the entity and the
+  // one of its assignee each take a floor
+  it('makes room for the names of an entity and of its assignees', () => {
+    const height = () => {
+      const wrapper = mountSubchildren(buildSubchildrenHierarchy(1))
+      const { style } = wrapper.find('.timeline .child-line').element
+      wrapper.unmount()
+      return [style.height, style.paddingTop]
+    }
+
+    expect(height()).toEqual(['92px', '13px'])
+    stubMedia({ width: true })
+    expect(height()).toEqual(['136px', '35px'])
+  })
+
   it('moves no bar', () => {
     const handles = () => {
       const wrapper = mountSchedule()
@@ -3103,6 +3147,27 @@ describe('Schedule widget - on a phone', () => {
     expect(editing()).toEqual([true, true])
     stubMedia({ width: true })
     expect(editing()).toEqual([false, false])
+  })
+
+  // a name lies over the timeline: a swipe that starts on it goes sideways
+  // too, where the column of names only went up and down
+  it('browses the timeline both ways from a name', () => {
+    const browse = () => {
+      const wrapper = mountSchedule({}, { attachTo: document.body })
+      const scroller = wrapper.find('.timeline-content-wrapper').element
+      scroller.scrollLeft = 500
+      const name = wrapper.find('.root-element-name').element
+      name.dispatchEvent(touch('touchstart', 300))
+      document.dispatchEvent(touch('touchmove', 200))
+      document.dispatchEvent(new Event('touchend'))
+      const { scrollLeft } = scroller
+      wrapper.unmount()
+      return scrollLeft
+    }
+
+    expect(browse()).toBe(500)
+    stubMedia({ width: true })
+    expect(browse()).toBe(600)
   })
 
   // the browser scrolls the timeline under a finger: browsing it by hand
