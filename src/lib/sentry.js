@@ -5,7 +5,11 @@ import { name, version } from '@/../package.json'
 import { isChunkError } from '@/lib/chunk-error'
 import errors from '@/lib/errors'
 import { getNavigationFailureKind } from '@/lib/navigation-failure'
-import { setErrorReporter, setSlowReporter } from '@/store/api/client'
+import {
+  getRequestStats,
+  setErrorReporter,
+  setSlowReporter
+} from '@/store/api/client'
 
 // The guest share URL carries its access token in the path, and so do the
 // API paths behind it and the routes that revoke the link or invite people
@@ -205,10 +209,71 @@ const getSessionOwner = async () => {
   }
 }
 
+// The failures a slow or lost connection may explain: their warnings tell of
+// the network, like those of the slow answers.
+const NETWORK_FAILURES = ['timeout', 'no response']
+
+// Where most of the time of a request cut short or answered late went:
+// waiting for the headers of the answer (the server, or the way to it), or
+// downloading the rest of it. The page reads both times as it runs their
+// events: a busy main thread, or a request waiting for a free connection,
+// adds to them.
+const getPhase = (duration, headersMs) => {
+  if (headersMs === null) return 'waiting'
+  return headersMs >= duration - headersMs ? 'waiting' : 'downloading'
+}
+
+// The last answers may still hold the reported request, once its headers
+// came: headers_ms already tells it. The same time of another request would
+// read the same.
+const withoutOwnTime = (times, headersMs) => {
+  const index = times.lastIndexOf(headersMs)
+  return index === -1 ? times : times.filter((_, i) => i !== index)
+}
+
+// What the page knew of its network: the number of other requests of the API
+// client still running (media and the few calls made around it are not
+// counted), the time the last 10 answers it timed in the past 10 minutes took
+// to send their headers, and the estimate of the connection that Chromium
+// browsers alone make, from the recent traffic of all their tabs. Chrome
+// rounds the round-trip time and the downlink, adds up to 10% of noise, and
+// caps them at 3 s and 10 Mbps. With no estimate, or offline, it reads 4g,
+// 0 ms, and 9 to 10 Mbps, as for a fast connection. It gives the kind of
+// connection on Android and ChromeOS only.
+const getNetworkReport = (duration, headersMs) => {
+  const { inFlight, recentHeadersMs } = getRequestStats()
+  const connection = navigator.connection
+  const isTimed = headersMs !== undefined
+  return {
+    tags: {
+      ...(isTimed && { 'api.phase': getPhase(duration, headersMs) }),
+      ...(connection?.effectiveType && {
+        'network.effective_type': connection.effectiveType
+      })
+    },
+    timing: isTimed ? { headers_ms: headersMs } : {},
+    context: {
+      api_requests_in_flight: inFlight,
+      recent_api_headers_ms: withoutOwnTime(recentHeadersMs, headersMs),
+      ...(connection && {
+        // Sentry reads the type key of a context as the kind of context.
+        ...(connection.type && { connection_type: connection.type }),
+        effective_type: connection.effectiveType,
+        rtt_ms: connection.rtt,
+        downlink_mbps: connection.downlink,
+        save_data: connection.saveData
+      })
+    }
+  }
+}
+
 // One warning per kind of failure, route and session, whatever the ids,
 // dates and numbers in the path. The 2FA setup gate and the read-only preview
 // accounts refuse requests on purpose.
-export const reportApiError = async (err, { method, path, duration }) => {
+export const reportApiError = async (
+  err,
+  { method, path, duration, headersMs }
+) => {
   if (err?.body?.two_factor_authentication_required) return
   if (isPreviewAccount) return
   const kind = getFailureKind(err)
@@ -217,6 +282,10 @@ export const reportApiError = async (err, { method, path, duration }) => {
   const key = `${kind} ${method} ${route}`
   if (reportedRoutes.has(key)) return
   reportedRoutes.add(key)
+  // Read at the failure, before other requests start or end.
+  const network = NETWORK_FAILURES.includes(kind)
+    ? getNetworkReport(duration, headersMs)
+    : null
   // Sentry records the breadcrumb of the request once the microtasks of its
   // response have run: capture in a later task to keep it.
   await new Promise(resolve => setTimeout(resolve))
@@ -240,15 +309,18 @@ export const reportApiError = async (err, { method, path, duration }) => {
       ...(kind === 'no response' && {
         'api.online': String(navigator.onLine)
       }),
-      ...(identity && { 'api.identity': identity.result })
+      ...(identity && { 'api.identity': identity.result }),
+      ...network?.tags
     },
     contexts: {
       api: {
         path: cleanPath,
         // A proxy answers with an HTML page, which becomes the message.
         message: (err.body?.message || err.message)?.slice(0, 300),
-        duration_ms: duration
+        duration_ms: duration,
+        ...network?.timing
       },
+      ...(network && { network: network.context }),
       ...(identity && { identity })
     }
   })
@@ -256,12 +328,18 @@ export const reportApiError = async (err, { method, path, duration }) => {
 
 // An answer that came after 2 minutes: one warning per route and session,
 // like a failure.
-export const reportApiSlowAnswer = async ({ method, path, duration }) => {
+export const reportApiSlowAnswer = async ({
+  method,
+  path,
+  duration,
+  headersMs
+}) => {
   const cleanPath = scrubSharedToken(path.split('?')[0])
   const route = getPathPattern(cleanPath)
   const key = `slow ${method} ${route}`
   if (reportedRoutes.has(key)) return
   reportedRoutes.add(key)
+  const network = getNetworkReport(duration, headersMs)
   // Same wait as a failure, for the breadcrumb of the request.
   await new Promise(resolve => setTimeout(resolve))
   Sentry.captureMessage(`API slow on ${method} ${route}`, {
@@ -270,9 +348,13 @@ export const reportApiSlowAnswer = async ({ method, path, duration }) => {
     tags: {
       'api.status': 'slow',
       'api.method': method,
-      'api.route': route
+      'api.route': route,
+      ...network.tags
     },
-    contexts: { api: { path: cleanPath, duration_ms: duration } }
+    contexts: {
+      api: { path: cleanPath, duration_ms: duration, ...network.timing },
+      network: network.context
+    }
   })
 }
 
