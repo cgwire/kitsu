@@ -125,7 +125,7 @@ const mountSchedule = hierarchy =>
       startDate: moment.utc('2026-07-05'),
       endDate: moment.utc('2026-10-23'),
       hierarchy: [hierarchy.rootElement],
-      zoomLevel: 1,
+      zoomLevel: 2,
       subchildren: true,
       clipChildren: true,
       withMilestones: false,
