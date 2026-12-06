@@ -791,12 +791,10 @@ a.secondary:hover {
 
   .open-productions-header {
     margin-bottom: 2em;
-    h1 {
-      font-size: 1.6em;
-      font-weight: bold;
-      margin-bottom: 1em;
-      margin-top: 0;
-      padding-top: 0;
+
+    .logo,
+    .title {
+      display: none;
     }
   }
 
