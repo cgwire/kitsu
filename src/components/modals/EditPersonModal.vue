@@ -527,4 +527,18 @@ watch(
   color: var(--text);
   font-style: italic;
 }
+
+@media screen and (max-width: 768px) {
+  // the list of the departments, then its button
+  .flexrow {
+    flex-wrap: wrap;
+    row-gap: 0.5em;
+  }
+
+  // a select is as wide as its longest option
+  :deep(.select),
+  :deep(select) {
+    max-width: 100%;
+  }
+}
 </style>

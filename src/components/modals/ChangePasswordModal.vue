@@ -200,3 +200,14 @@ watch(
   }
 )
 </script>
+
+<style lang="scss" scoped>
+// on a phone the link to cancel takes a line of its own
+@media screen and (max-width: 768px) {
+  .flexrow {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 0.5em;
+  }
+}
+</style>
