@@ -210,9 +210,10 @@
                 ref="preview-player"
                 :can-comment="isCommentingAllowed"
                 :entity-preview-files="taskEntityPreviews"
-                extra-wide
+                :extra-wide="!isPhoneWidth"
                 :fps="currentFps"
                 :last-preview-files="taskPreviews || []"
+                :light="isPhoneWidth"
                 :link="currentPreviewComment?.links?.[0]"
                 :previews="currentPreview.previews"
                 :read-only="isPreviewPlayerReadOnly"
@@ -524,6 +525,7 @@ import { useStore } from 'vuex'
 
 import { isListOfPageLoaded } from '@/composables/entity'
 import { useFullScreenTarget } from '@/composables/fullScreen'
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import { isCommentReplyable } from '@/lib/comments'
 import drafts from '@/lib/drafts'
 import {
@@ -587,6 +589,7 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
+const { isPhoneWidth } = usePhoneLayout()
 const instance = getCurrentInstance()
 const socket = instance.appContext.config.globalProperties.$socket
 
@@ -2575,7 +2578,8 @@ useHead({
 
   // read-only
   .set-preview-button,
-  .use-current-frame {
+  .use-current-frame,
+  .preview-column :deep(.add-preview-button) {
     display: none;
   }
 }

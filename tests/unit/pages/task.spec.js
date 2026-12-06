@@ -813,6 +813,45 @@ describe('Task.vue task that fails to load', () => {
     )
   })
 
+  describe('player', () => {
+    const mountWithPreview = () => {
+      taskMap.set(TASK_ID, buildTask())
+      return mountWithActions(
+        {},
+        {
+          getterOverrides: { taskMap: () => taskMap },
+          previews: [revision({ ...revisionFile(TASK_ID), extension: 'mp4' })]
+        }
+      )
+    }
+    const playerProps = wrapper => {
+      const { light, extraWide } = wrapper.findComponent(PreviewPlayer).props()
+      return { light, extraWide }
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it('is the full one, with the comparison', async () => {
+      const { wrapper } = await mountWithPreview()
+
+      expect(playerProps(wrapper)).toEqual({ light: false, extraWide: true })
+    })
+
+    // its full bar is twice as wide as a phone
+    it('is the light one on a phone, without the comparison', async () => {
+      vi.stubGlobal('matchMedia', query => ({
+        matches: query === '(max-width: 768px)',
+        addEventListener: () => {},
+        removeEventListener: () => {}
+      }))
+      const { wrapper } = await mountWithPreview()
+
+      expect(playerProps(wrapper)).toEqual({ light: true, extraWide: false })
+    })
+  })
+
   // A deleted task, one out of the user's reach, and a malformed id from a
   // broken link.
   it.each([400, 403, 404])('tells the task is missing on a %i', async status => {
