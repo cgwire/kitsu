@@ -129,9 +129,23 @@
   }
 
   @media screen and (max-width: 768px) {
+    // The name on a line of its own, as wide as the panel: beside the
+    // thumbnail and the links it had a third of it.
+    .page-header {
+      flex-wrap: wrap;
+
+      .back-link:first-child {
+        margin-left: 0;
+      }
+    }
+
     .entity-title {
+      flex: 1 1 100%;
       font-size: 1.3em;
       line-height: 1.5em;
+      margin: 0.3em 0 0;
+      order: 1;
+      word-break: break-word;
     }
 
     .edit-button {
