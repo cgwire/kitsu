@@ -28,6 +28,7 @@ import Comment from '@/components/widgets/Comment.vue'
 import PreviewPlayer from '@/components/players/players/PreviewPlayer.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import SubscribeButton from '@/components/widgets/SubscribeButton.vue'
 import drafts from '@/lib/drafts'
 import { markRequestFailure } from '@/lib/errors'
@@ -353,6 +354,28 @@ describe('Task.vue', () => {
         ]
       })
       expect(wrapper.findComponent(AddComment).exists()).toBe(true)
+    })
+
+    // On a phone the comments show in place of the page, as the side panel
+    // of the other pages: the styles follow the class of the layout. The
+    // bar of the revisions has the button without a revision, and for a
+    // user who only reads.
+    it('shows the comments in place of the page from the revision bar', async () => {
+      const { wrapper } = await mountPage()
+      const isFocused = () =>
+        wrapper.find('.task-page').classes().includes('side-focused')
+
+      expect(wrapper.find('.preview-combo').exists()).toBe(false)
+      expect(wrapper.findComponent(AddComment).exists()).toBe(false)
+      expect(isFocused()).toBe(false)
+
+      await wrapper
+        .findComponent('.preview-header .comments-button')
+        .vm.$emit('click')
+      expect(isFocused()).toBe(true)
+
+      await wrapper.findComponent(SidePanelClose).vm.$emit('click')
+      expect(isFocused()).toBe(false)
     })
 
     it('locks the status when the user is only mentioned, not assigned', async () => {

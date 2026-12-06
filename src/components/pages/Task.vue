@@ -4,6 +4,7 @@
     class="task-page xyz-in"
     xyz="fade"
     :side="!loadError"
+    :side-focused="isCommentsShown"
   >
     <template #tabs>
       <div class="page-header">
@@ -195,6 +196,12 @@
                 {{ $t('tasks.set_preview_error') }}
               </span>
             </div>
+            <button-simple
+              class="comments-button"
+              icon="comment"
+              :title="$t('comments.title')"
+              @click="isCommentsShown = true"
+            />
             <view-playlist-modal
               active
               sort
@@ -339,6 +346,7 @@
     </template>
 
     <template #side>
+      <side-panel-close @click="isCommentsShown = false" />
       <div class="comments-column">
         <div v-if="task">
           <div>
@@ -564,12 +572,14 @@ import EditCommentModal from '@/components/modals/EditCommentModal.vue'
 import EntityLoadError from '@/components/pages/entities/EntityLoadError.vue'
 import PreviewPlayer from '@/components/players/players/PreviewPlayer.vue'
 import AddComment from '@/components/widgets/AddComment.vue'
+import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import Comment from '@/components/widgets/Comment.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import SubscribeButton from '@/components/widgets/SubscribeButton.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
@@ -610,6 +620,8 @@ const failedActionCommentId = ref(null)
 const selectedPreviewId = ref(route.params.preview_id || null)
 const previewForms = ref([])
 const currentFrame = ref(0)
+// a phone shows the comments in place of the page, once asked
+const isCommentsShown = ref(false)
 const isUseCurrentFrame = ref(false)
 const hookupPlaylistTaskIds = ref([])
 // The file the trash of the player removes and the revision its "+" adds a
@@ -2344,6 +2356,11 @@ useHead({
   }
 }
 
+// for a phone, which shows the comments once asked
+.comments-button {
+  display: none;
+}
+
 // The header runs over the two columns, in the place of the tabs of a page:
 // it holds too much for the width of the preview alone.
 .page-header {
@@ -2460,8 +2477,7 @@ useHead({
 
 @media screen and (max-width: 1000px) {
   // Two columns leave the preview no room: the page scrolls as a whole, its
-  // header, its preview, then the comments, which the layout hides with the
-  // side on a phone.
+  // header, its preview, then the comments.
   .task-page.panel-layout {
     display: block;
     overflow-x: hidden;
@@ -2574,6 +2590,37 @@ useHead({
   // the tag and the avatars speak for themselves
   .header-title .task-status > .status-label {
     display: none;
+  }
+
+  // The comments show in place of the page, as the side panel of the other
+  // pages, once their button is pressed: it sits beside the revisions.
+  .comments-button {
+    display: inline-flex;
+    margin-left: auto;
+  }
+
+  .set-main-preview + .comments-button {
+    margin-left: 0.5em;
+  }
+
+  .task-page.panel-layout:not(.side-focused) :deep(.side-column) {
+    display: none;
+  }
+
+  // under the header, a panel as the one of the preview, not a sheet
+  .task-page.panel-layout.side-focused :deep(.side-column) {
+    background: transparent;
+    padding: 0.5em 0.5em 0;
+  }
+
+  // room for the cross above the comment form
+  .comments-column {
+    padding-top: 52px;
+  }
+
+  .side-panel-close {
+    right: 15px;
+    top: 15px;
   }
 
   // read-only
