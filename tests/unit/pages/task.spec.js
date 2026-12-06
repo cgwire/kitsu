@@ -798,6 +798,21 @@ describe('Task.vue task that fails to load', () => {
     expect(wrapper.find('label.use-current-frame').exists()).toBe(true)
   })
 
+  // the styles of a phone lay the header out again from these hooks
+  it('marks the thumbnail and the labels of the header for a phone', async () => {
+    taskMap.set(TASK_ID, buildTask())
+    const { wrapper } = await mountWithActions(
+      {},
+      { getterOverrides: { taskMap: () => taskMap } }
+    )
+    const header = wrapper.find('.header-title')
+
+    expect(header.find('.header-thumbnail').exists()).toBe(true)
+    expect(header.find('.task-status > .status-label').text()).toBe(
+      'tasks.current_status'
+    )
+  })
+
   // A deleted task, one out of the user's reach, and a malformed id from a
   // broken link.
   it.each([400, 403, 404])('tells the task is missing on a %i', async status => {

@@ -21,7 +21,7 @@
 
           <div class="flexrow-item flexrow task-type">
             <router-link
-              class="flexrow-item mt05"
+              class="flexrow-item mt05 header-nav"
               :title="$t('tasks.previous')"
               :to="previousEntityTaskPath"
               v-if="previousEntityTaskPath"
@@ -30,7 +30,7 @@
             </router-link>
 
             <router-link
-              class="flexrow-item mt05"
+              class="flexrow-item mt05 header-nav"
               :title="$t('tasks.next')"
               :to="nextEntityTaskPath"
               v-if="nextEntityTaskPath"
@@ -45,7 +45,7 @@
             />
           </div>
 
-          <span class="flexrow-item ml2">
+          <span class="flexrow-item ml2 header-thumbnail">
             <entity-thumbnail
               class="entity-thumbnail"
               :entity="currentEntity"
@@ -69,7 +69,7 @@
           </h1>
 
           <div class="flexrow-item flexrow task-status">
-            <span class="flexrow-item">
+            <span class="flexrow-item status-label">
               {{ $t('tasks.current_status') }}
             </span>
             <validation-tag
@@ -78,7 +78,7 @@
               is-static
             />
             <span
-              class="flexrow-item"
+              class="flexrow-item status-label"
               v-if="assignees.length > 0 && !isCurrentUserClient"
             >
               {{ $t('tasks.fields.assignees') }}:
@@ -105,7 +105,7 @@
             />
 
             <router-link
-              class="flexrow-item"
+              class="flexrow-item header-nav"
               :title="$t('main.previous_entity')"
               :to="previousTaskPath"
               v-if="previousTaskPath"
@@ -114,7 +114,7 @@
             </router-link>
 
             <router-link
-              class="flexrow-item"
+              class="flexrow-item header-nav"
               :title="$t('main.next_entity')"
               :to="nextTaskPath"
               v-if="nextTaskPath"
@@ -2494,21 +2494,83 @@ useHead({
     display: none;
   }
 
-  .title {
-    font-size: 1.3em;
-  }
-
+  // Two lines, as the header of an entity page. The link back, the thumbnail,
+  // the links to the tasks around and the status; then the name and, on the
+  // right, the type of the task and the assignees.
   .header-title {
-    flex-direction: column;
-    align-items: flex-start;
+    // what does not fit on its line wraps on the right
+    justify-content: flex-end;
+
+    // keeps the type of the task and the assignees on the right of the name
+    &::before {
+      content: '';
+      flex: 1;
+      order: 4;
+    }
+
+    // ends the first line: a short name would follow the status
+    &::after {
+      content: '';
+      flex: 0 0 100%;
+      order: 2;
+    }
   }
 
-  .header-title .flexrow-item {
-    margin-bottom: 0.5em;
+  .back-link {
+    margin-right: 0.5em;
   }
 
-  .task-status {
+  .header-thumbnail {
     margin-left: 0;
+    margin-right: auto;
+  }
+
+  // no room under a picture for the descenders of its line
+  .entity-thumbnail {
+    margin-right: 0;
+    vertical-align: top;
+  }
+
+  // their children join the lines of the header
+  .task-type,
+  .task-status {
+    display: contents;
+  }
+
+  .header-title .task-type > *,
+  .header-title .task-status > * {
+    margin: 0 0 0 0.5em;
+    order: 2;
+  }
+
+  // the four links to the tasks around, side by side
+  .header-title .header-nav {
+    order: 1;
+  }
+
+  // as wide as its text, to leave the type of the task its line
+  .title {
+    flex: 0 1 auto;
+    font-size: 1.3em;
+    margin: 0.3em 0;
+    order: 3;
+    padding-right: 0.5em;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  .header-title .task-type > :not(.header-nav) {
+    margin: 0;
+    order: 5;
+  }
+
+  .header-title .task-status > .avatar-wrapper {
+    order: 6;
+  }
+
+  // the tag and the avatars speak for themselves
+  .header-title .task-status > .status-label {
+    display: none;
   }
 
   // read-only
