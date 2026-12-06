@@ -139,6 +139,20 @@
       }
     }
 
+    // Smaller than on a desktop, to keep the line of the links low. Its size
+    // is inline.
+    .entity-thumbnail,
+    .entity-thumbnail :deep(img) {
+      height: 48px !important;
+      max-height: 48px !important;
+      max-width: 80px !important;
+      min-height: 48px !important;
+      min-width: 80px !important;
+      // no room under a picture for the descenders of its line
+      vertical-align: top;
+      width: 80px !important;
+    }
+
     .entity-title {
       flex: 1 1 100%;
       font-size: 1.3em;
