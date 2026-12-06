@@ -7,7 +7,7 @@
       :class="{ range }"
       :dark="isDark || isDarkTheme"
       :disabled="disabled"
-      :filters="{ weekDays: weekDaysDisabled ? [6, 0] : [] }"
+      :filters="{ weekDays: disabledWeekDays }"
       :floating="fullScreenContainer ? { strategy: 'fixed' } : {}"
       :key="fullScreenContainer ? 'full-screen' : 'page'"
       :formats="{ input: inputFormat }"
@@ -114,7 +114,11 @@ import { computed, nextTick, ref } from 'vue'
 import { useStore } from 'vuex'
 
 import { useFullScreenContainer } from '@/composables/fullScreen'
-import { localDayToUtcDate, utcDayToLocalDate } from '@/lib/time'
+import {
+  getWeekDaysOff,
+  localDayToUtcDate,
+  utcDayToLocalDate
+} from '@/lib/time'
 
 // date-fns locales matching src/locales/, keyed by two-letter code.
 const DATE_FNS_LOCALES = {
@@ -250,6 +254,10 @@ const toModelDate = date => {
 
 const pickerMinDate = computed(() => toPickerDate(props.minDate))
 const pickerMaxDate = computed(() => toPickerDate(props.maxDate))
+
+const disabledWeekDays = computed(() =>
+  props.weekDaysDisabled ? getWeekDaysOff() : []
+)
 
 const localValue = computed({
   get() {

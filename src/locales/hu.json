@@ -1463,6 +1463,7 @@
       "fields": {
         "name": "Stúdió név",
         "hours_by_day": "Napi munkaórák",
+        "working_days": "Munkanapok",
         "slack_token": "Slack token (nem kötelező)",
         "mattermost_webhook": "Mattermost webhook (nem kötelező)",
         "discord_token": "Discord token (nem kötelező)",

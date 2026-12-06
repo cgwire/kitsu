@@ -164,7 +164,12 @@ import { useStore } from 'vuex'
 import { localeCode } from '@/lib/lang'
 import { hasPreviewFilePicture } from '@/lib/preview'
 import { getStatusColor } from '@/lib/stats'
-import { formatDayOffLabel, getDayOffRange } from '@/lib/time'
+import {
+  formatDayOffLabel,
+  getDayOffRange,
+  getWeekDaysOff,
+  getWorkingDays
+} from '@/lib/time'
 
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
@@ -391,15 +396,18 @@ const resetEvents = () => {
   const calendarApi = getApi()
   calendarApi.removeAllEvents()
 
-  calendarApi.addEvent({
-    display: 'background',
-    daysOfWeek: [0, 6],
-    // resolved against the local theme-aware palette defined in the styles
-    backgroundColor: 'var(--calendar-weekend)',
-    extendedProps: {
-      isOff: true
-    }
-  })
+  const daysOfWeekOff = getWeekDaysOff()
+  if (daysOfWeekOff.length) {
+    calendarApi.addEvent({
+      display: 'background',
+      daysOfWeek: daysOfWeekOff,
+      // resolved against the local theme-aware palette defined in the styles
+      backgroundColor: 'var(--calendar-weekend)',
+      extendedProps: {
+        isOff: true
+      }
+    })
+  }
 
   props.tasks
     .filter(task => task.start_date && task.due_date)
@@ -476,9 +484,11 @@ watch(rootRef, el => {
   }
 })
 
-watch([() => props.tasks, previewFileStatuses], () => resetEvents(), {
-  deep: true
-})
+watch(
+  [() => props.tasks, previewFileStatuses, getWorkingDays],
+  () => resetEvents(),
+  { deep: true }
+)
 
 watch(
   () => props.daysOff,

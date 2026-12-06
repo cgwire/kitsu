@@ -187,7 +187,9 @@
                 class="daytime"
                 :data-label="day"
                 :class="{
-                  weekend: isWeekend(moment({ year, month: month - 1, day })),
+                  weekend: !isWorkingDay(
+                    moment({ year, month: month - 1, day })
+                  ),
                   today: isCurrentColumn(day),
                   selected: isSelected(person.id, { year, month, day })
                 }"
@@ -236,7 +238,12 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useGrabList } from '@/composables/grabList'
-import { formatDisplayDate, getBusinessDays, hoursToDays } from '@/lib/time'
+import {
+  formatDisplayDate,
+  getBusinessDays,
+  hoursToDays,
+  isWorkingDay
+} from '@/lib/time'
 import {
   convertHours,
   formatTimesheetValue,
@@ -304,7 +311,7 @@ const expectedHours = computed(() => {
     const offDays = Object.keys(dayOffMap.value[personId] || {}).filter(
       date => {
         const day = moment(date, 'YYYY-MM-DD')
-        return day.isBetween(start, end, 'day', '[]') && !isWeekend(day)
+        return day.isBetween(start, end, 'day', '[]') && isWorkingDay(day)
       }
     ).length
     return (getBusinessDays(start, end) - offDays) * hpd
@@ -423,8 +430,6 @@ const isDayOff = (personId, day) =>
       'YYYY-MM-DD'
     )
   ] === true
-
-const isWeekend = date => [0, 6].includes(date.day())
 
 const isSelected = (personId, params) =>
   route.params.person_id === personId &&

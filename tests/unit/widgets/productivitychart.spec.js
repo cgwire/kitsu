@@ -2,6 +2,7 @@ import { nextTick } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { createStore } from 'vuex'
 
+import { DEFAULT_WORKING_DAYS, setWorkingDays } from '@/lib/time'
 import { today } from '@/lib/timesheet'
 
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
@@ -162,6 +163,29 @@ describe('ProductivityChart', () => {
   it('sets a week target of five working days', () => {
     const line = targetLine(mountChart({ level: 'week' }))
     expect(line.data[0][1]).toBe(35)
+  })
+
+  describe('in a studio with another week', () => {
+    afterEach(() => {
+      setWorkingDays(DEFAULT_WORKING_DAYS)
+    })
+
+    it('sets no target on the days off of the studio week', () => {
+      setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+      const line = targetLine(mountChart())
+      const target = day => line.data.find(([label]) => label === `${day}`)[1]
+      const working = day =>
+        ![5, 6].includes(new Date(Date.UTC(year, 2, day)).getUTCDay())
+      ;[1, 2, 3, 4, 5, 6, 7].forEach(day => {
+        expect(target(day)).toBe(working(day) ? 7 : null)
+      })
+    })
+
+    it('sets a week target of the working days of the studio', () => {
+      setWorkingDays([1, 1, 1, 1, 1, 1, 0])
+      const line = targetLine(mountChart({ level: 'week' }))
+      expect(line.data[0][1]).toBe(42)
+    })
   })
 
   it('draws no target line in the month view', () => {

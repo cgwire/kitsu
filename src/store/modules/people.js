@@ -11,7 +11,13 @@ import { sortTasks, sortPeople } from '@/lib/sorting'
 import { indexSearch, buildTaskIndex, buildPeopleIndex } from '@/lib/indexing'
 import { applyFilters, getFilters, getKeyWords } from '@/lib/filtering'
 import { addSavedRow, getSavedList } from '@/lib/searchfilters'
-import { getDayOffRange, getMonthsBetween, range } from '@/lib/time'
+import {
+  DEFAULT_WORKING_DAYS,
+  getDayOffRange,
+  getMonthsBetween,
+  range,
+  setWorkingDays
+} from '@/lib/time'
 import auth from '@/lib/auth'
 
 import taskStatusStore from '@/store/modules/taskstatus'
@@ -160,7 +166,8 @@ const initialState = {
     timesheets_locked: false,
     use_original_file_name: false,
     format_duration_in_hours: false,
-    dark_theme_by_default: false
+    dark_theme_by_default: false,
+    working_days: DEFAULT_WORKING_DAYS
   },
 
   people: [],
@@ -793,6 +800,12 @@ const actions = {
   }
 }
 
+// The working days come as a new array at each read.
+const isSameValue = (a, b) =>
+  Array.isArray(a) && Array.isArray(b)
+    ? a.length === b.length && a.every((item, index) => item === b[index])
+    : a === b
+
 const mutations = {
   [LOAD_PEOPLE_START](state) {
     state.isPeopleLoading = true
@@ -1164,8 +1177,16 @@ const mutations = {
     }
   },
 
+  // A read that changes nothing keeps the object: the form of the settings
+  // page, which follows it, keeps the edits not saved yet.
   [SET_ORGANISATION](state, organisation) {
-    state.organisation = { ...state.organisation, ...organisation }
+    const isChanged = Object.entries(organisation ?? {}).some(
+      ([key, value]) => !isSameValue(state.organisation[key], value)
+    )
+    if (isChanged) {
+      state.organisation = { ...state.organisation, ...organisation }
+      setWorkingDays(state.organisation.working_days)
+    }
   },
 
   [SET_USER_LIMIT](state, userLimit) {
@@ -1179,6 +1200,7 @@ const mutations = {
     cache.personDoneTasksIndex = {}
     cache.personDoneTasks = []
     cache.guests = []
+    setWorkingDays(DEFAULT_WORKING_DAYS)
   },
 
   [SAVE_PEOPLE_SEARCH_END](state, { searchQuery }) {

@@ -704,6 +704,7 @@ import { useStore } from 'vuex'
 import colors from '@/lib/colors'
 import { getMilestoneColor, groupMilestonesByDate } from '@/lib/milestones'
 import { subItemsOf, ZOOM_FULL, ZOOM_WEEKS } from '@/lib/productionSchedule'
+import { getScheduleBackground } from '@/lib/scheduleBackground'
 import {
   addBusinessDays,
   daysToMinutes,
@@ -711,6 +712,8 @@ import {
   formatDisplayDate,
   getBusinessDays,
   getDayOffRange,
+  getWorkingDays,
+  isWorkingDay,
   minutesToDays,
   parseDate
 } from '@/lib/time'
@@ -1135,7 +1138,7 @@ const daysAvailable = computed(() => {
     day.off = daysOff.has(text)
     day.newWeek = isoWeekday === 1
     day.newMonth = day.date() === 1
-    day.weekend = isoWeekday === 6 || isoWeekday === 7
+    day.weekend = !isWorkingDay(day)
     day.weekNumber = weekNumber
     day.text = text
     day.monthText = monthTexts.get(month)
@@ -1213,13 +1216,21 @@ const totalManDays = computed(() => {
 const timelineStyle = computed(() => {
   const firstDay = daysAvailable.value[0]
   const multiplier = firstDay ? -1 * (firstDay.isoWeekday() - 1) : 0
-  return {
+  const style = {
     'background-position-x': `${multiplier * cellWidth.value}px`,
     // the week background tile spans two columns
     ...(isFullZoom.value && {
       'background-size': `${2 * cellWidth.value}px 1px`
     })
   }
+  if (!isWeekMode.value) {
+    style['background-image'] = getScheduleBackground(
+      cellWidth.value,
+      getWorkingDays(),
+      isDarkTheme.value
+    )
+  }
+  return style
 })
 
 const timelinePositionStyle = computed(() => {
@@ -3136,30 +3147,6 @@ defineExpose({
     }
   }
 
-  .schedule.zoom-level-2 {
-    .timeline-content {
-      background-image: url('@/assets/background/schedule-dark-1-weekend.svg');
-    }
-  }
-
-  .schedule.zoom-level-3 {
-    .timeline-content {
-      background-image: url('@/assets/background/schedule-dark-2-weekend.svg');
-    }
-  }
-
-  .schedule.zoom-level-4 {
-    .timeline-content {
-      background-image: url('@/assets/background/schedule-dark-3-weekend.svg');
-    }
-  }
-
-  .schedule.zoom-level-5 {
-    .timeline-content {
-      background-image: url('@/assets/background/schedule-dark-4-weekend.svg');
-    }
-  }
-
   .timeline {
     .timeline-header {
       background: transparent;
@@ -3574,36 +3561,24 @@ defineExpose({
 }
 
 .zoom-level-2 {
-  .timeline-content {
-    background-image: url('@/assets/background/schedule-white-1-weekend.svg');
-  }
   .day {
     width: 20px;
   }
 }
 
 .schedule.zoom-level-3 {
-  .timeline-content {
-    background-image: url('@/assets/background/schedule-white-2-weekend.svg');
-  }
   .day {
     width: 40px;
   }
 }
 
 .schedule.zoom-level-4 {
-  .timeline-content {
-    background-image: url('@/assets/background/schedule-white-3-weekend.svg');
-  }
   .day {
     width: 60px;
   }
 }
 
 .schedule.zoom-level-5 {
-  .timeline-content {
-    background-image: url('@/assets/background/schedule-white-4-weekend.svg');
-  }
   .day {
     width: 120px;
   }

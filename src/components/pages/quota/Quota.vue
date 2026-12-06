@@ -211,6 +211,7 @@ import {
   getDayRange,
   getMonthRange,
   getWeekRange,
+  isWorkingDay,
   monthToString
 } from '@/lib/time'
 
@@ -319,7 +320,7 @@ const dateDigit = date => date.toString().padStart(2, '0')
 
 const isWeekend = (year, month, day) => {
   const date = moment(`${year}-${month}-${dateDigit(day)}`, 'YYYY-MM-DD')
-  return [0, 6].includes(date.day())
+  return !isWorkingDay(date)
 }
 
 const calcAverageColumnX = () => {

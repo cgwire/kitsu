@@ -17,6 +17,7 @@ vi.mock('vue-i18n', async importOriginal => ({
 // Pre-load the real store to avoid circular-import race from child components.
 import '@/lib/auth'
 import csv from '@/lib/csv'
+import { DEFAULT_WORKING_DAYS, setWorkingDays } from '@/lib/time'
 import assetStore from '@/store/modules/assets'
 import episodeStore from '@/store/modules/episodes'
 import scheduleStore from '@/store/modules/schedule'
@@ -3095,6 +3096,25 @@ describe('TaskType page, schedule bars', () => {
     bar._dragOrigEndDate = bar.endDate.clone()
     bar._dragOrigEstimation = bar.estimation
   }
+
+  // A due date before the start gives way to the first working day of the
+  // studio after the start.
+  it('ends a bar due before its start on the next working day of the studio', async () => {
+    const { start_date, due_date } = scheduleTask
+    // Thursday 8 October, due on Monday 5
+    Object.assign(scheduleTask, {
+      start_date: '2026-10-08T00:00:00',
+      due_date: '2026-10-05T00:00:00'
+    })
+    setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+    try {
+      await mountSchedule()
+      expect(span(findBar())).toEqual(['2026-10-08', '2026-10-11'])
+    } finally {
+      Object.assign(scheduleTask, { start_date, due_date })
+      setWorkingDays(DEFAULT_WORKING_DAYS)
+    }
+  })
 
   // The row of a person spans their bars: the bars pointed to a copy of it,
   // so a move re-spanned a row no one sees.

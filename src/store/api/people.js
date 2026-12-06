@@ -29,7 +29,8 @@ export default {
       chat_token_discord: organisation.chat_token_discord,
       has_avatar: organisation.has_avatar,
       format_duration_in_hours: organisation.format_duration_in_hours,
-      dark_theme_by_default: organisation.dark_theme_by_default
+      dark_theme_by_default: organisation.dark_theme_by_default,
+      working_days: organisation.working_days
     }
     return client.pput(`/api/data/organisations/${organisation.id}`, data)
   },

@@ -1462,6 +1462,7 @@
       "fields": {
         "name": "스튜디오 이름",
         "hours_by_day": "일별 시간",
+        "working_days": "근무일",
         "slack_token": "Slack 토큰(선택 사항)",
         "use_original_name": "다운로드에 원본 파일 이름 사용",
         "timesheets_locked": "일주일 이상 지난 아티스트의 타임시트 잠금",

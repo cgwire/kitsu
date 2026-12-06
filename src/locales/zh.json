@@ -1462,6 +1462,7 @@
       "fields": {
         "name": "工作室名称",
         "hours_by_day": "每日工时",
+        "working_days": "工作日",
         "slack_token": "Slack 令牌（可选）",
         "use_original_name": "使用原始文件名进行下载",
         "timesheets_locked": "锁定超过 1 周的艺术家工时表",

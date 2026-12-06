@@ -1880,6 +1880,7 @@
       "fields": {
         "name": "Nazwa studia",
         "hours_by_day": "Godzin dziennie",
+        "working_days": "Dni robocze",
         "slack_token": "Token Slack (opcjonalnie)",
         "mattermost_webhook": "Webhook Mattermost (opcjonalnie)",
         "discord_token": "Token Discord (opcjonalnie)",

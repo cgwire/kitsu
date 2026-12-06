@@ -1,7 +1,5 @@
 import moment from 'moment-timezone'
-
-const SUNDAY = 0
-const SATURDAY = 6
+import { shallowRef } from 'vue'
 
 // Cache formatDuration results. toLocaleString is expensive (~0.05ms per
 // call) and the function is hammered by tables (3000+ calls per render). Key
@@ -289,6 +287,52 @@ export const getDatesFromEndDate = (
   }
 }
 
+// The working days of the studio, from Monday to Sunday: 1 for a working
+// day, 0 for a day off. A ref, so that the computed values that count
+// business days follow a change of the setting.
+export const DEFAULT_WORKING_DAYS = Object.freeze([1, 1, 1, 1, 1, 0, 0])
+
+const workingDays = shallowRef(DEFAULT_WORKING_DAYS)
+
+const isValidWeek = days =>
+  Array.isArray(days) &&
+  days.length === 7 &&
+  days.every(day => typeof day === 'number' && day >= 0 && day <= 1) &&
+  days.some(day => day > 0)
+
+// A week without a working day would make adjustBusinessDays and
+// getNextWorkingDay loop forever. The organisation also updates for its other
+// fields: the same week keeps the computed values that count business days.
+export const setWorkingDays = days => {
+  const week = isValidWeek(days) ? days : DEFAULT_WORKING_DAYS
+  const isSameWeek = week.every(
+    (day, index) => day === workingDays.value[index]
+  )
+  if (!isSameWeek) {
+    workingDays.value = Object.freeze([...week])
+  }
+}
+
+export const getWorkingDays = () => workingDays.value
+
+// The date pickers and the calendars number the days of the week from
+// Sunday, as 0
+export const getWeekDaysOff = () =>
+  workingDays.value
+    .map((value, index) => (value > 0 ? null : (index + 1) % 7))
+    .filter(day => day !== null)
+
+export const isWorkingDay = date => workingDays.value[date.isoWeekday() - 1] > 0
+
+export const getNextWorkingDay = date => {
+  const nextDate = date.clone().add(1, 'days')
+  // An invalid date is never a working day
+  while (nextDate.isValid() && !isWorkingDay(nextDate)) {
+    nextDate.add(1, 'days')
+  }
+  return nextDate
+}
+
 export const getBusinessDays = (startDate, endDate, daysOff = []) => {
   const datesOff = new Set(
     daysOff ? getDayOffRange(daysOff).map(dayOff => dayOff.date) : []
@@ -296,11 +340,7 @@ export const getBusinessDays = (startDate, endDate, daysOff = []) => {
   const newDate = startDate.clone()
   let nbDays = 0
   while (newDate.isSameOrBefore(endDate)) {
-    if (
-      newDate.day() !== SUNDAY &&
-      newDate.day() !== SATURDAY &&
-      !datesOff.has(newDate.format('YYYY-MM-DD'))
-    ) {
+    if (isWorkingDay(newDate) && !datesOff.has(newDate.format('YYYY-MM-DD'))) {
       nbDays++
     }
     newDate.add(1, 'days')
@@ -315,12 +355,9 @@ const adjustBusinessDays = (originalDate, numDays, daysOff, method) => {
   )
   const newDate = originalDate.clone()
   let daysRemaining = numDays
-  while (daysRemaining >= 0) {
-    if (
-      newDate.day() !== SUNDAY &&
-      newDate.day() !== SATURDAY &&
-      !datesOff.has(newDate.format('YYYY-MM-DD'))
-    ) {
+  // An invalid date is never a working day
+  while (newDate.isValid() && daysRemaining >= 0) {
+    if (isWorkingDay(newDate) && !datesOff.has(newDate.format('YYYY-MM-DD'))) {
       daysRemaining--
     }
     if (daysRemaining >= 0) {

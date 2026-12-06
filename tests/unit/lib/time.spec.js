@@ -4,7 +4,9 @@ import { execFileSync } from 'node:child_process'
 import process from 'node:process'
 
 import moment from 'moment-timezone'
+import { computed, effectScope } from 'vue'
 import {
+  DEFAULT_WORKING_DAYS,
   addBusinessDays,
   daysToMinutes,
   durationToMinutes,
@@ -29,19 +31,24 @@ import {
   getLastEndDate,
   getMonthRange,
   getMonthsBetween,
+  getNextWorkingDay,
   getStartDateFromString,
   getTaskDueDateEdit,
   getTaskEstimationEdit,
   getTaskStartDateEdit,
+  getWeekDaysOff,
   getWeekRange,
+  getWorkingDays,
   hoursToDays,
   hoursToMinutes,
+  isWorkingDay,
   minutesToDays,
   monthToString,
   parseDate,
   parseSimpleDate,
   range,
-  removeBusinessDays
+  removeBusinessDays,
+  setWorkingDays
 } from '@/lib/time'
 
 describe('time', () => {
@@ -712,5 +719,125 @@ describe('edits of the planning of a task', () => {
     expect(
       getTaskEstimationEdit(organisation, { ...task, start_date: null }, 480)
     ).toEqual({ estimation: 480 })
+  })
+})
+
+describe('working days of the studio', () => {
+  // A studio that works from Sunday to Thursday
+  const sundayToThursday = [1, 1, 1, 1, 0, 0, 1]
+  const day = date => parseSimpleDate(date)
+  const format = date => formatSimpleDate(date)
+
+  afterEach(() => {
+    setWorkingDays(DEFAULT_WORKING_DAYS)
+  })
+
+  it('works from Monday to Friday by default', () => {
+    expect(getWorkingDays()).toEqual([1, 1, 1, 1, 1, 0, 0])
+    expect(isWorkingDay(day('2024-01-12'))).toBe(true) // friday
+    expect(isWorkingDay(day('2024-01-13'))).toBe(false) // saturday
+    expect(isWorkingDay(day('2024-01-14'))).toBe(false) // sunday
+  })
+
+  it('counts the business days over the week of the studio', () => {
+    setWorkingDays(sundayToThursday)
+    expect(isWorkingDay(day('2024-01-12'))).toBe(false) // friday
+    expect(isWorkingDay(day('2024-01-14'))).toBe(true) // sunday
+    expect(getBusinessDays(day('2024-01-08'), day('2024-01-14'))).toEqual(5)
+    expect(format(addBusinessDays(day('2024-01-11'), 1))).toEqual(
+      '2024-01-14'
+    ) // thursday + 1 = sunday
+    expect(format(removeBusinessDays(day('2024-01-14'), 1))).toEqual(
+      '2024-01-11'
+    ) // sunday - 1 = thursday
+    expect(getDatesFromStartDate({}, day('2024-01-11'), null, 2)).toEqual({
+      start_date: '2024-01-11',
+      due_date: '2024-01-14'
+    })
+    expect(getDatesFromEndDate({}, null, day('2024-01-14'), 2)).toEqual({
+      start_date: '2024-01-11',
+      due_date: '2024-01-14'
+    })
+  })
+
+  it('gives the first working day after a date', () => {
+    expect(format(getNextWorkingDay(day('2024-01-11')))).toEqual('2024-01-12')
+    expect(format(getNextWorkingDay(day('2024-01-12')))).toEqual('2024-01-15')
+    expect(format(getNextWorkingDay(day('2024-01-13')))).toEqual('2024-01-15')
+    setWorkingDays(sundayToThursday)
+    expect(format(getNextWorkingDay(day('2024-01-11')))).toEqual('2024-01-14')
+  })
+
+  it('returns an invalid date for an invalid date', () => {
+    const invalid = parseDate(null)
+    expect(addBusinessDays(invalid, 1).isValid()).toBe(false)
+    expect(removeBusinessDays(invalid, 1).isValid()).toBe(false)
+    expect(getNextWorkingDay(invalid).isValid()).toBe(false)
+  })
+
+  it('numbers the days off from Sunday, as Date.getDay() does', () => {
+    expect(getWeekDaysOff()).toEqual([6, 0])
+    setWorkingDays(sundayToThursday)
+    expect(getWeekDaysOff()).toEqual([5, 6])
+    setWorkingDays([1, 1, 1, 1, 1, 0.5, 0])
+    expect(getWeekDaysOff()).toEqual([0])
+    setWorkingDays([1, 1, 1, 1, 1, 1, 1])
+    expect(getWeekDaysOff()).toEqual([])
+  })
+
+  it('keeps a copy of the week it is given', () => {
+    const week = [...sundayToThursday]
+    setWorkingDays(week)
+    week[0] = 0
+    expect(getWorkingDays()).toEqual(sundayToThursday)
+  })
+
+  it('falls back on Monday to Friday for a week that is not valid', () => {
+    ;[
+      undefined,
+      null,
+      [1, 1, 1, 1, 1, 0],
+      [0, 0, 0, 0, 0, 0, 0],
+      [1, 1, 1, 1, 1, 2, 0],
+      ['1', '1', '1', '1', '1', '0', '0']
+    ].forEach(week => {
+      setWorkingDays(sundayToThursday)
+      setWorkingDays(week)
+      expect(getWorkingDays()).toEqual([1, 1, 1, 1, 1, 0, 0])
+    })
+  })
+
+  it('refreshes the computed values that count business days', () => {
+    const scope = effectScope()
+    scope.run(() => {
+      const nbDays = computed(() =>
+        getBusinessDays(day('2024-01-08'), day('2024-01-14'))
+      )
+      expect(nbDays.value).toEqual(5)
+      setWorkingDays([1, 1, 1, 1, 1, 1, 0])
+      expect(nbDays.value).toEqual(6)
+    })
+    scope.stop()
+  })
+
+  // The organisation updates for other fields too, a logo upload for one
+  it('leaves the computed values alone when the week stays the same', () => {
+    const scope = effectScope()
+    scope.run(() => {
+      let nbRuns = 0
+      const week = computed(() => {
+        nbRuns++
+        return getWorkingDays()
+      })
+      expect(week.value).toEqual(DEFAULT_WORKING_DAYS)
+      setWorkingDays([1, 1, 1, 1, 1, 0, 0])
+      setWorkingDays(null)
+      expect(week.value).toEqual(DEFAULT_WORKING_DAYS)
+      expect(nbRuns).toEqual(1)
+      setWorkingDays(sundayToThursday)
+      expect(week.value).toEqual(sundayToThursday)
+      expect(nbRuns).toEqual(2)
+    })
+    scope.stop()
   })
 })

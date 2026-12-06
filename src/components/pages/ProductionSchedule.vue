@@ -643,6 +643,7 @@ import {
   getBusinessDays,
   getDatesFromStartDate,
   getDayOffRange,
+  getNextWorkingDay,
   getUserDay,
   minutesToDays,
   parseDate,
@@ -1716,8 +1717,7 @@ const loadTaskTypeRows = async taskTypeElement => {
           )
         }
         if (!taskEndDate || taskEndDate.isBefore(taskStartDate)) {
-          const nbDays = taskStartDate.isoWeekday() === 5 ? 3 : 1
-          taskEndDate = taskStartDate.clone().add(nbDays, 'days')
+          taskEndDate = getNextWorkingDay(taskStartDate)
         }
         if (taskEndDate.isBefore(startDate.value)) {
           return

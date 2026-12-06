@@ -1462,6 +1462,7 @@
       "fields": {
         "name": "スタジオ名",
         "hours_by_day": "1日あたりの勤務時間",
+        "working_days": "勤務日",
         "slack_token": "Slack トークン（任意）",
         "use_original_name": "ダウンロードに元のファイル名を使用",
         "timesheets_locked": "アーティストは1週間より前のタイムシートを編集不可",

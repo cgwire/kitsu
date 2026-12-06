@@ -8,6 +8,8 @@ vi.mock('vue-i18n', async importOriginal => ({
   useI18n: () => ({ t: key => key })
 }))
 
+import { DEFAULT_WORKING_DAYS, setWorkingDays } from '@/lib/time'
+
 import UserCalendar from '@/components/widgets/UserCalendar.vue'
 
 const todoStatus = {
@@ -189,6 +191,51 @@ describe('UserCalendar', () => {
     const wrapper = await mountCalendar(todoStatus)
     expect(wrapper.find('.error').exists()).toBe(false)
     wrapper.unmount()
+  })
+
+  describe('days off of the studio week', () => {
+    afterEach(() => {
+      setWorkingDays(DEFAULT_WORKING_DAYS)
+    })
+
+    const grayedDays = wrapper => [
+      ...new Set(
+        wrapper
+          .findAll('td.fc-daygrid-day')
+          .filter(cell => cell.find('.fc-bg-event').exists())
+          .map(cell =>
+            cell.classes().find(name => /^fc-day-[a-z]{3}$/.test(name))
+          )
+      )
+    ]
+
+    it('grays Saturday and Sunday by default', async () => {
+      const wrapper = await mountCalendar(todoStatus)
+      expect(grayedDays(wrapper).sort()).toEqual(['fc-day-sat', 'fc-day-sun'])
+      wrapper.unmount()
+    })
+
+    it('grays the days off of the studio week', async () => {
+      setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+      const wrapper = await mountCalendar(todoStatus)
+      expect(grayedDays(wrapper).sort()).toEqual(['fc-day-fri', 'fc-day-sat'])
+      wrapper.unmount()
+    })
+
+    it('follows a change of the studio week', async () => {
+      const wrapper = await mountCalendar(todoStatus)
+      setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+      await flushPromises()
+      expect(grayedDays(wrapper).sort()).toEqual(['fc-day-fri', 'fc-day-sat'])
+      wrapper.unmount()
+    })
+
+    it('grays no day when the studio works every day', async () => {
+      setWorkingDays([1, 1, 1, 1, 1, 1, 1])
+      const wrapper = await mountCalendar(todoStatus)
+      expect(grayedDays(wrapper)).toEqual([])
+      wrapper.unmount()
+    })
   })
 
   describe('toolbar', () => {
