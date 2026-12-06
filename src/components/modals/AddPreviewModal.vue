@@ -317,6 +317,13 @@ defineExpose({
   margin-bottom: 0.5em;
 }
 
+// the size of the title of the other modals on a phone
+@media screen and (max-width: 768px) {
+  .modal-content .box h2.title {
+    font-size: 1.5em;
+  }
+}
+
 h3 {
   font-weight: 350;
   font-size: 1.4em;

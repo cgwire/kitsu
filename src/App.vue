@@ -1662,19 +1662,17 @@ textarea.input:focus {
 }
 
 @media screen and (max-width: 768px) {
-  .modal {
-    align-items: flex-start;
-  }
-
+  // Centred on the screen; the max height keeps a tall dialog clear of
+  // the 60px topbar, since centring then leaves 70px above it.
   .modal-content {
-    margin: 70px 0.5em 10px;
-    max-height: calc(100vh - 80px);
+    margin: 0 0.5em;
+    max-height: calc(100vh - 140px);
 
     .box {
-      padding: 1.5em;
+      padding: 1em;
 
       h2.title {
-        font-size: 1.8em;
+        font-size: 1.5em;
         margin-bottom: 0.5em;
       }
     }

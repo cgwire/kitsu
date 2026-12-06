@@ -268,6 +268,13 @@ watch(
   max-width: calc(100vw - 4rem);
 }
 
+@media screen and (max-width: 768px) {
+  // the margins of the other modals on a phone
+  .modal-content {
+    max-width: calc(100vw - 1em);
+  }
+}
+
 .fields {
   display: flex;
   flex-wrap: wrap;
