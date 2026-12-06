@@ -83,6 +83,31 @@ describe('modals/AddPreviewModal', () => {
     )
   })
 
+  // Zou refuses a second file in a revision of some productions.
+  describe('for one file', () => {
+    const pictureForm = name => {
+      const form = new FormData()
+      form.append('file', new File(['x'], name, { type: 'image/png' }))
+      return form
+    }
+
+    // The picker hands over the file alone, not in a list.
+    it('confirms with the last file picked', async () => {
+      const wrapper = mountModal({ isMultiple: false })
+      const zone = wrapper.findComponent(FileUploadZone)
+
+      zone.vm.$emit('fileselected', pictureForm('sh010.png'))
+      zone.vm.$emit('fileselected', pictureForm('sh010-v2.png'))
+      await flushPromises()
+      await wrapper.find('a.button').trigger('click')
+
+      const [forms] = wrapper.emitted('confirm')[0]
+      expect(forms.map(form => form.get('file').name)).toEqual([
+        'sh010-v2.png'
+      ])
+    })
+  })
+
   // The extra preview modal is the only place showing its uploads.
   describe('upload progress', () => {
     const uploadProgress = { 'concept.png': 40 }

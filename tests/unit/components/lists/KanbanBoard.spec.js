@@ -201,5 +201,37 @@ describe('lists/KanbanBoard', () => {
 
       wrapper.unmount()
     })
+
+    // Zou refuses a second file in a revision when the production allows one.
+    test.each([
+      ['several files', {}, true],
+      [
+        'one file only for a production allowing one per revision',
+        { is_single_preview_per_revision: true },
+        false
+      ]
+    ])(
+      'lets the preview modal pick %s',
+      async (_, production, isMultiple) => {
+        const wrapper = mountBoard({
+          getters: {
+            productionMap: () => new Map([['production-1', production]])
+          },
+          statuses: [taskStatus, feedbackStatus]
+        })
+        const dataTransfer = buildDataTransfer()
+
+        await wrapper.find('.board-card').trigger('dragstart', { dataTransfer })
+        await wrapper
+          .find('[data-status-id="task-status-2"]')
+          .trigger('drop', { dataTransfer })
+
+        expect(wrapper.findComponent(AddPreviewModal).props('isMultiple')).toBe(
+          isMultiple
+        )
+
+        wrapper.unmount()
+      }
+    )
   })
 })
