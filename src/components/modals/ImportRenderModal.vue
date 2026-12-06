@@ -215,7 +215,7 @@ const props = defineProps({
   // metadata columns are known. Without it, the route tells.
   entityType: { type: String, default: null },
   // The headers of the file: a column left unmatched shows its own header
-  // under its menu.
+  // under its menu. Without them, it shows the header the page sent.
   fileHeaders: { type: Array, default: () => [] },
   importError: { type: Error, default: null },
   // The row count of a confirmed import, which then shows instead of a
@@ -234,6 +234,8 @@ defineEmits(['cancel', 'confirm', 'reupload'])
 const duplicates = ref([])
 const newEntitiesConfirmed = ref(false)
 const updateData = ref(false)
+// The header row as the page sent it: the menus write into parsedCsv[0].
+const receivedHeaders = ref([])
 
 const assetMetadataDescriptors = computed(
   () => store.getters.assetMetadataDescriptors
@@ -414,7 +416,10 @@ const errorLine = computed(() => {
 })
 
 const getHeaderText = (cell, index) =>
-  (cell === t('main.csv.unknown') && props.fileHeaders[index]) || cell || '-'
+  (cell === t('main.csv.unknown') &&
+    (props.fileHeaders[index] || receivedHeaders.value[index])) ||
+  cell ||
+  '-'
 
 const stateColumn = data =>
   columnsAllowed.value.includes(data) ? undefined : 'ignored'
@@ -443,6 +448,14 @@ watch(
   () => {
     newEntitiesConfirmed.value = false
   }
+)
+
+watch(
+  () => props.parsedCsv,
+  parsedCsv => {
+    receivedHeaders.value = [...(parsedCsv[0] ?? [])]
+  },
+  { immediate: true }
 )
 </script>
 

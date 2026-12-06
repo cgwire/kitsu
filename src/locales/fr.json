@@ -1690,6 +1690,7 @@
         "canceled": "annulée"
       },
       "zoom_days": "Jours ({size})",
+      "zoom_full_project": "Projet entier",
       "zoom_level": "Niveau de zoom",
       "zoom_weeks": "Semaines"
     },

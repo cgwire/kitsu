@@ -500,7 +500,7 @@ describe('useEntity', () => {
         'schedule.zoom_days {"size":"M"}',
         'schedule.zoom_days {"size":"L"}'
       ])
-      expect(api.zoomLevel.value).toBe(1)
+      expect(api.zoomLevel.value).toBe(2)
     })
 
     it('draws a bar for each dated task of a known task type', async () => {

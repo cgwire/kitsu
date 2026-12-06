@@ -1114,7 +1114,17 @@ describe('ProductionSchedule page', () => {
     it('opens on the week zoom', async () => {
       const { wrapper } = await mountPage()
 
-      expect(zoomField(wrapper).props('modelValue')).toBe(0)
+      expect(zoomField(wrapper).props('modelValue')).toBe(1)
+    })
+
+    it('offers the full project zoom before the week one', async () => {
+      const { wrapper } = await mountPage()
+
+      expect(
+        zoomField(wrapper)
+          .props('options')
+          .map(option => option.value)
+      ).toEqual([0, 1, 2, 3, 4])
     })
 
     it('restores the filters of the last visit', async () => {

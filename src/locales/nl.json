@@ -1690,6 +1690,7 @@
         "canceled": "geannuleerd"
       },
       "zoom_days": "Dagen ({size})",
+      "zoom_full_project": "Hele project",
       "zoom_level": "Zoomniveau",
       "zoom_weeks": "Weken"
     },

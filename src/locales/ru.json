@@ -1690,6 +1690,7 @@
         "canceled": "отменено"
       },
       "zoom_days": "Дни ({size})",
+      "zoom_full_project": "Весь проект",
       "zoom_level": "Уровень масштабирования",
       "zoom_weeks": "Недели"
     },

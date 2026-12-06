@@ -622,6 +622,7 @@ import {
   DEFAULT_MODE,
   DEFAULT_VERSION,
   DEFAULT_ZOOM,
+  ZOOM_FULL,
   fitParentsToChildren,
   formatHiddenIds,
   getFilterTitle,
@@ -707,7 +708,9 @@ const {
 
 // State
 // --------------------------------------------------------------------------
-const ZOOM_STORAGE_KEY = 'schedule:zoom'
+// renamed when the levels shifted for the full project one: a stored
+// level of the old numbering would open the wrong zoom
+const ZOOM_STORAGE_KEY = 'schedule:zoom-level'
 const ENTITY_TYPE_STORAGE_KEY = 'schedule:type'
 
 const assignments = ref({
@@ -823,7 +826,7 @@ const isCurrentUserSupervisor = computed(
   () => store.getters.isCurrentUserProductionSupervisor
 )
 
-const zoomOptions = computed(() => getZoomOptions(t, [0, 1, 2, 3]))
+const zoomOptions = computed(() => getZoomOptions(t, [ZOOM_FULL, 1, 2, 3, 4]))
 
 const modeOptions = computed(() => [
   { label: t('schedule.mode_prev'), value: 'prev' },

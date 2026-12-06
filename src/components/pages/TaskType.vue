@@ -744,7 +744,7 @@ const schedule = reactive({
   taskTypeBefore: null,
   taskTypeEndDate: null,
   taskTypeStartDate: null,
-  zoomLevel: 1,
+  zoomLevel: 2,
   colorOptions: [
     { label: 'Neutral', value: 'neutral' },
     { label: 'Status', value: 'status' },
@@ -1056,7 +1056,7 @@ const dataDisplayOptions = computed(() => [
   }
 ])
 
-const zoomOptions = computed(() => getZoomOptions(t, [0, 1, 2, 3]))
+const zoomOptions = computed(() => getZoomOptions(t, [1, 2, 3, 4]))
 
 // Functions
 // --------------------------------------------------------------------------

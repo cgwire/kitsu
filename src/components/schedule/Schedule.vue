@@ -296,7 +296,7 @@
           }"
           @mousedown="startBrowsingX"
           @touchstart="startBrowsingX"
-          v-if="zoomLevel > 0"
+          v-if="zoomLevel > ZOOM_WEEKS"
         >
           <div class="milestone-flags" v-if="withMilestones">
             <div
@@ -370,7 +370,7 @@
                   {{ day.weekNumber }}
                 </span>
                 <div :class="dayClass(day, index)">
-                  <span v-if="zoomLevel > 2"> {{ day.dayText }} / </span>
+                  <span v-if="zoomLevel > 3"> {{ day.dayText }} / </span>
                   <span class="day-number">
                     <briefcase-icon
                       class="day-off-icon"
@@ -415,6 +415,7 @@
               'without-milestones': !withMilestones
             }"
             :key="`header-${week.weekText}-${index}`"
+            :style="weekCellStyle"
             :title="week.label"
             v-for="(week, index) in weeksAvailable"
           >
@@ -424,12 +425,12 @@
               }"
             >
               <div class="date-name">
-                <span class="month-name" v-if="week.newMonth">
-                  {{ week.monthText }}
+                <span class="month-name" v-if="weekMonthLabel(week, index)">
+                  {{ weekMonthLabel(week, index) }}
                 </span>
                 <span class="week-number"> &nbsp; </span>
                 <div :class="dayClass(week, index)">
-                  <span class="day-number">
+                  <span class="day-number" v-if="isWeekNumberShown">
                     {{ week.weekNumber }}
                   </span>
                 </div>
@@ -718,7 +719,7 @@ import { useStore } from 'vuex'
 
 import colors from '@/lib/colors'
 import { getMilestoneColor, groupMilestonesByDate } from '@/lib/milestones'
-import { subItemsOf } from '@/lib/productionSchedule'
+import { subItemsOf, ZOOM_FULL, ZOOM_WEEKS } from '@/lib/productionSchedule'
 import {
   addBusinessDays,
   daysToMinutes,
@@ -862,7 +863,7 @@ const props = defineProps({
   },
   zoomLevel: {
     type: Number,
-    default: 2
+    default: 3
   }
 })
 
@@ -952,6 +953,7 @@ let justDragged = false
 // cached wrapper rect: getBoundingClientRect on every mousemove forces a
 // layout; invalidated on resize and zoom via resetScheduleSize
 let wrapperRect = null
+let wrapperObserver = null
 
 // spring-loading: hovering a collapsed person while dragging a task
 // expands the row after a short delay, so its drop zone appears under
@@ -1079,11 +1081,50 @@ const WHEEL_SWIPE_PAUSE = 200
 
 const MILESTONE_LABEL_MAX_WIDTH = 180
 const MILESTONE_LABEL_MIN_WIDTH = 30
+const MIN_FULL_CELL_WIDTH = 2
+const WEEKS_PER_MONTH = 4.35
+
+// the timeline width the full project zoom shares between its week columns,
+// kept by a ResizeObserver: opening a side panel narrows it with no window
+// resize
+const wrapperWidth = ref(0)
+
+const isFullZoom = computed(() => props.zoomLevel === ZOOM_FULL)
 
 const cellWidth = computed(() => {
-  const cellWidthByLevel = [20, 20, 40, 60, 120]
+  if (isFullZoom.value) {
+    const count = weeksAvailable.value.length
+    // a pixel short of the width: rounding would otherwise add a scrollbar
+    if (!count || !wrapperWidth.value) return 20
+    return Math.max((wrapperWidth.value - 1) / count, MIN_FULL_CELL_WIDTH)
+  }
+  const cellWidthByLevel = [20, 20, 20, 40, 60, 120]
   return cellWidthByLevel[props.zoomLevel] || 20
 })
+
+// the bars keep a gap of 3px on each side of their columns, less once the
+// columns get too narrow to spare it
+const barInset = computed(() => Math.min(3, cellWidth.value / 4))
+
+// The week header thins out its labels as the full project zoom narrows the
+// columns: the week numbers go first, then the month names shorten, then
+// only the quarters, then only the years are left.
+const isWeekNumberShown = computed(() => cellWidth.value >= 16)
+
+const weekCellStyle = computed(() =>
+  isFullZoom.value ? { width: `${cellWidth.value}px` } : {}
+)
+
+const weekMonthLabel = (week, index) => {
+  if (!week.newMonth) return ''
+  const monthWidth = cellWidth.value * WEEKS_PER_MONTH
+  const isYearShown = index === 0 || week.month() === 0
+  const shortLabel = week.format(isYearShown ? 'MMM YY' : 'MMM')
+  if (monthWidth >= 90) return week.monthText
+  if (monthWidth >= 36) return shortLabel
+  if (monthWidth * 3 >= 50) return week.month() % 3 === 0 ? shortLabel : ''
+  return isYearShown ? week.format('YYYY') : ''
+}
 
 const daysAvailable = computed(() => {
   const days = []
@@ -1194,7 +1235,11 @@ const timelineStyle = computed(() => {
   const firstDay = daysAvailable.value[0]
   const multiplier = firstDay ? -1 * (firstDay.isoWeekday() - 1) : 0
   return {
-    'background-position-x': `${multiplier * cellWidth.value}px`
+    'background-position-x': `${multiplier * cellWidth.value}px`,
+    // the week background tile spans two columns
+    ...(isFullZoom.value && {
+      'background-size': `${2 * cellWidth.value}px 1px`
+    })
   }
 })
 
@@ -1206,7 +1251,7 @@ const timelineTodayPositionStyle = computed(() => {
   const today = moment().utc(true)
   return {
     width: `${cellWidth.value}px`,
-    left: `${getTimebarLeft({ startDate: today }) - 3}px`,
+    left: `${columnsFromStart(today) * cellWidth.value}px`,
     display: isInRange(today) ? 'block' : 'none'
   }
 })
@@ -1235,11 +1280,11 @@ const dayAfterEndDate = computed(() => {
 })
 
 const isWeekMode = computed(() => {
-  return props.zoomLevel === 0
+  return props.zoomLevel <= ZOOM_WEEKS
 })
 
 const unitOfTime = computed(() => {
-  return props.zoomLevel > 0 ? 'days' : 'weeks'
+  return isWeekMode.value ? 'weeks' : 'days'
 })
 
 // the header cells of the current zoom: one per day, or one per week
@@ -2748,7 +2793,7 @@ const onTaskBarClick = (rootElement, childElement, task, event) => {
 
 const getTimebarLeft = timeElement => {
   const startDate = timeElement.startDate || props.startDate
-  return columnsFromStart(startDate) * cellWidth.value + 3
+  return columnsFromStart(startDate) * cellWidth.value + barInset.value
 }
 
 const getTimebarWidth = timeElement => {
@@ -2768,11 +2813,10 @@ const getTimebarWidth = timeElement => {
   }
 
   const lengthDiff = columnSpan(startDate, endDate)
-  if (lengthDiff > 0) {
-    return (lengthDiff + 1) * cellWidth.value - 6
-  } else {
-    return cellWidth.value - 4
-  }
+  // the same gaps as the other zooms, or half a column once it is narrower
+  const width = (lengthDiff > 0 ? lengthDiff + 1 : 1) * cellWidth.value
+  const gap = lengthDiff > 0 ? 6 : 4
+  return Math.max(width - gap, width - cellWidth.value / 2)
 }
 
 const expandRootElement = rootElement => {
@@ -3195,6 +3239,9 @@ watch(
 
 watch([() => props.startDate, () => props.endDate], resetScheduleSize)
 
+// the full project zoom refits its columns to the width
+watch(cellWidth, resetScheduleSize)
+
 watch(
   () => props.zoomLevel,
   () => {
@@ -3244,6 +3291,15 @@ onMounted(() => {
   addEvents(domEvents)
   // `resize` only fires on window, never on document.
   window.addEventListener('resize', resetScheduleSize)
+  if (
+    typeof ResizeObserver !== 'undefined' &&
+    timelineContentWrapperRef.value
+  ) {
+    wrapperObserver = new ResizeObserver(() => {
+      wrapperWidth.value = timelineContentWrapperRef.value?.clientWidth || 0
+    })
+    wrapperObserver.observe(timelineContentWrapperRef.value)
+  }
 })
 
 onBeforeUnmount(() => {
@@ -3253,6 +3309,7 @@ onBeforeUnmount(() => {
   if (positionBarFrame) cancelAnimationFrame(positionBarFrame)
   if (moveFrame) cancelAnimationFrame(moveFrame)
   window.removeEventListener('resize', resetScheduleSize)
+  wrapperObserver?.disconnect()
   document.body.style.cursor = 'default'
 })
 
@@ -3313,23 +3370,29 @@ defineExpose({
 
   .schedule.zoom-level-1 {
     .timeline-content {
-      background-image: url('@/assets/background/schedule-dark-1-weekend.svg');
+      background-image: url('@/assets/background/schedule-dark-1.svg');
     }
   }
 
   .schedule.zoom-level-2 {
     .timeline-content {
-      background-image: url('@/assets/background/schedule-dark-2-weekend.svg');
+      background-image: url('@/assets/background/schedule-dark-1-weekend.svg');
     }
   }
 
   .schedule.zoom-level-3 {
     .timeline-content {
-      background-image: url('@/assets/background/schedule-dark-3-weekend.svg');
+      background-image: url('@/assets/background/schedule-dark-2-weekend.svg');
     }
   }
 
   .schedule.zoom-level-4 {
+    .timeline-content {
+      background-image: url('@/assets/background/schedule-dark-3-weekend.svg');
+    }
+  }
+
+  .schedule.zoom-level-5 {
     .timeline-content {
       background-image: url('@/assets/background/schedule-dark-4-weekend.svg');
     }
@@ -3514,7 +3577,7 @@ defineExpose({
         &.new-week {
           border-left: 2px solid var(--text-strong);
 
-          .zoom-level-1 & {
+          .zoom-level-2 & {
             border-left: none;
           }
         }
@@ -3757,6 +3820,18 @@ defineExpose({
 }
 
 .zoom-level-0 {
+  // the timeline takes the free width for its columns to fit in, instead of
+  // the width of its columns
+  .timeline {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .timeline-content {
+    background-image: url('@/assets/background/schedule-white-1.svg');
+  }
+}
+
+.zoom-level-1 {
   .timeline-content {
     background-image: url('@/assets/background/schedule-white-1.svg');
   }
@@ -3765,7 +3840,7 @@ defineExpose({
   }
 }
 
-.zoom-level-1 {
+.zoom-level-2 {
   .timeline-content {
     background-image: url('@/assets/background/schedule-white-1-weekend.svg');
   }
@@ -3774,7 +3849,7 @@ defineExpose({
   }
 }
 
-.schedule.zoom-level-2 {
+.schedule.zoom-level-3 {
   .timeline-content {
     background-image: url('@/assets/background/schedule-white-2-weekend.svg');
   }
@@ -3783,7 +3858,7 @@ defineExpose({
   }
 }
 
-.schedule.zoom-level-3 {
+.schedule.zoom-level-4 {
   .timeline-content {
     background-image: url('@/assets/background/schedule-white-3-weekend.svg');
   }
@@ -3792,7 +3867,7 @@ defineExpose({
   }
 }
 
-.schedule.zoom-level-4 {
+.schedule.zoom-level-5 {
   .timeline-content {
     background-image: url('@/assets/background/schedule-white-4-weekend.svg');
   }

@@ -1690,6 +1690,7 @@
         "canceled": "لغو شده"
       },
       "zoom_days": "روزها ({size})",
+      "zoom_full_project": "کل پروژه",
       "zoom_level": "سطح بزرگنمایی",
       "zoom_weeks": "هفته‌ها"
     },

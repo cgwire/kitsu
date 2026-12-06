@@ -2252,6 +2252,7 @@ export default {
       canceled: 'canceled'
     },
     zoom_days: 'Days ({size})',
+    zoom_full_project: 'Full project',
     zoom_level: 'Zoom level',
     zoom_weeks: 'Weeks'
   },

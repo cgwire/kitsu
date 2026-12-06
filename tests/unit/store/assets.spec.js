@@ -2518,6 +2518,59 @@ describe('Assets store, list workflow', () => {
       expect(client.pput).not.toHaveBeenCalled()
     })
 
+    // Zou checks the name again only when the name, the type, the project, or
+    // the parent changes, and per type: two assets of different types may
+    // share a name. Its asset list gives asset_type_id, not entity_type_id.
+    const loadTwoTrees = store =>
+      load(store, [
+        buildAsset('a1', 'Tree', { entity_type_id: undefined }),
+        buildAsset('a2', 'Tree', { ...propsType, entity_type_id: undefined })
+      ])
+
+    test.each([
+      [
+        'from its modal',
+        {
+          name: 'Tree',
+          description: 'Tall',
+          entity_type_id: props.id,
+          project_id: production.id
+        }
+      ],
+      ['from a cell', { description: 'Tall' }]
+    ])(
+      'saves an asset keeping a name another asset shares, %s',
+      async (_, edit) => {
+        const store = buildStore()
+        loadTwoTrees(store)
+        client.pput.mockResolvedValueOnce({})
+
+        await store.dispatch('editAsset', { id: 'a2', ...edit })
+
+        expect(client.pput).toHaveBeenCalledWith(
+          '/api/data/entities/a2',
+          expect.objectContaining({ description: 'Tall' })
+        )
+      }
+    )
+
+    test.each([
+      ['with its name', { name: 'Tree', entity_type_id: characters.id }],
+      ['sent alone', { entity_type_id: characters.id }]
+    ])(
+      'refuses to give an asset the type of another one of its name, %s',
+      async (_, edit) => {
+        const store = buildStore()
+        loadTwoTrees(store)
+
+        await expect(
+          store.dispatch('editAsset', { id: 'a2', ...edit })
+        ).rejects.toThrow('Asset already exists')
+
+        expect(client.pput).not.toHaveBeenCalled()
+      }
+    )
+
     // Deleted for good from another session while its modal was open.
     test('saves an asset gone from the list without listing it again', async () => {
       vi.useFakeTimers()

@@ -1690,6 +1690,7 @@
         "reference": "Referencia-előrejelzés"
       },
       "zoom_days": "Napok ({size})",
+      "zoom_full_project": "Teljes projekt",
       "zoom_level": "Zoom szint",
       "zoom_weeks": "Hetek"
     },
