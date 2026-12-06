@@ -109,4 +109,12 @@ const colorChanged = (color, index) => {
     border-radius: 50%;
   }
 }
+
+// eight of them in the modal of a 320px phone
+@media screen and (max-width: 768px) {
+  .color {
+    height: 32px;
+    width: 32px;
+  }
+}
 </style>
