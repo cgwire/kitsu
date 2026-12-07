@@ -41,6 +41,16 @@ describe('DescriptionCell', () => {
     return { editor, wrapper }
   }
 
+  // A double click selects a word of the editor.
+  test('keeps editing on a double click in the editor', async () => {
+    const { editor, wrapper } = await typeInEditor('Final cut')
+
+    await editor.trigger('dblclick')
+
+    expect(document.querySelector('.tooltip textarea')).not.toBeNull()
+    expect(wrapper.emitted('description-changed')).toBeUndefined()
+  })
+
   // The list specs stub this cell: only this spec checks the name of its
   // event.
   test('sends the text of an edit ended with Ctrl+Enter', async () => {

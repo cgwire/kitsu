@@ -43,6 +43,7 @@
             class="tooltip-editor"
             ref="text"
             :value="entry.description"
+            @dblclick.stop
             @keyup.ctrl.enter="onDoubleClick"
             v-else
           >
