@@ -274,6 +274,7 @@ import {
   GENERIC_IMPORT_COLUMNS as genericColumns,
   useEntityPage
 } from '@/composables/entityPage'
+import { useHelpPage } from '@/composables/helpPage'
 import { getExportDescriptors } from '@/lib/descriptors'
 import { isNotFound } from '@/lib/errors'
 
@@ -660,6 +661,7 @@ useHead({
     return `${productionName} | ${title}`
   })
 })
+useHelpPage('guides/production/manage-assets/')
 </script>
 
 <style lang="scss" scoped>

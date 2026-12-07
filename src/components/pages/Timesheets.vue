@@ -160,6 +160,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useHelpPage } from '@/composables/helpPage'
 import csv from '@/lib/csv'
 import { sortByName } from '@/lib/sorting'
 import stringHelpers from '@/lib/string'
@@ -562,6 +563,7 @@ onMounted(async () => {
 // Head
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${t('timesheets.title')} - Kitsu`) })
+useHelpPage('guides/tracking-reporting/timesheets/')
 </script>
 
 <style lang="scss" scoped>

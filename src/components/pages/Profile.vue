@@ -241,6 +241,7 @@ import { useI18n } from 'vue-i18n'
 import { useHead } from '@unhead/vue'
 import { useStore } from 'vuex'
 
+import { useHelpPage } from '@/composables/helpPage'
 import { getCountryOptions } from '@/lib/countries'
 import lang, { languages, localeCode } from '@/lib/lang'
 import { getEmailRefusal } from '@/lib/people'
@@ -568,6 +569,7 @@ watch(
 // Head
 
 useHead({ title: computed(() => `${t('profile.title')} - Kitsu`) })
+useHelpPage('guides/team-management/profile-settings/')
 </script>
 
 <style lang="scss" scoped>

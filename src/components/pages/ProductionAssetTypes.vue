@@ -77,6 +77,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
+import { useHelpPage } from '@/composables/helpPage'
 import {
   STATS_DISPLAY_MODE_OPTIONS,
   useStatsPage
@@ -205,6 +206,7 @@ useHead({
     return `${production}${episode} | ${t('asset_types.production_title')} - Kitsu`
   })
 })
+useHelpPage('guides/production/managing-asset-types/')
 </script>
 
 <style lang="scss" scoped>

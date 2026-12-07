@@ -136,6 +136,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useCellSave } from '@/composables/cellSave'
+import { useHelpPage } from '@/composables/helpPage'
 import { filterPeople, roleOptions } from '@/lib/people'
 import { sortPeople } from '@/lib/sorting'
 
@@ -304,6 +305,7 @@ useHead({
     () => `${currentProduction.value.name} | ${t('people.team')} - Kitsu`
   )
 })
+useHelpPage('guides/team-management/managing-teams/')
 </script>
 
 <style lang="scss" scoped>

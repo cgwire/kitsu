@@ -171,6 +171,7 @@ import { useStore } from 'vuex'
 
 import { useDraggableRebuild } from '@/composables/draggableRebuild'
 import { useFieldCommitOnLeave } from '@/composables/fieldCommit'
+import { useHelpPage } from '@/composables/helpPage'
 import { sortTaskStatuses, sortTaskTypes } from '@/lib/sorting'
 
 import BooleanCell from '@/components/cells/BooleanCell.vue'
@@ -359,6 +360,7 @@ useHead({
     () => `${currentProduction.value?.name} | ${t('settings.title')} - Kitsu`
   )
 })
+useHelpPage('guides/production-structure/manage-productions/')
 </script>
 
 <style lang="scss" scoped>

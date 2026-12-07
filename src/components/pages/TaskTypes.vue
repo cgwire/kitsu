@@ -57,6 +57,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useHelpPage } from '@/composables/helpPage'
 import csv from '@/lib/csv'
 import func from '@/lib/func'
 import stringHelpers from '@/lib/string'
@@ -296,4 +297,5 @@ onMounted(async () => {
 // Head
 
 useHead({ title: computed(() => `${t('task_types.title')} - Kitsu`) })
+useHelpPage('guides/task-configuration/managing-task-types/')
 </script>

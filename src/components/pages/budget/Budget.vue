@@ -119,6 +119,7 @@ import {
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
+import { useHelpPage } from '@/composables/helpPage'
 import { getMonthCost } from '@/lib/budget'
 import csv from '@/lib/csv'
 import { parseSimpleDate } from '@/lib/time'
@@ -914,6 +915,7 @@ useHead({
       : `${t('budget.title')} - Kitsu`
   )
 })
+useHelpPage('guides/tracking-reporting/budget/')
 </script>
 
 <style lang="scss" scoped>

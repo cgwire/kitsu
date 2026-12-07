@@ -9,6 +9,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
+import { useHelpPage } from '@/composables/helpPage'
+
 import EventLogs from '@/components/pages/logs/EventLogs.vue'
 import LoginLogs from '@/components/pages/logs/LoginLogs.vue'
 import PreviewFiles from '@/components/pages/logs/PreviewFiles.vue'
@@ -37,4 +39,9 @@ const activeTab = computed(() => {
   const tab = route.query.tab || 'events'
   return tabs.value.some(({ name }) => name === tab) ? tab : 'events'
 })
+
+// Head
+// --------------------------------------------------------------------------
+
+useHelpPage('guides/privacy-security/logs/')
 </script>

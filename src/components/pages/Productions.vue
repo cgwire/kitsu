@@ -110,6 +110,7 @@ import {
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
+import { useHelpPage } from '@/composables/helpPage'
 import { isTakenDescriptorNameError } from '@/lib/descriptors'
 import { logRequestFailure } from '@/lib/errors'
 
@@ -472,6 +473,7 @@ onBeforeUnmount(() => {
 // Head
 
 useHead({ title: computed(() => `${t('productions.title')} - Kitsu`) })
+useHelpPage('guides/production-structure/manage-productions/')
 </script>
 
 <style lang="scss" scoped>

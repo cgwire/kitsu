@@ -141,7 +141,7 @@
           <a
             class="help-button"
             :title="$t('main.documentation')"
-            href="https://kitsu.cg-wire.com/"
+            :href="helpPageUrl"
             target="_blank"
           >
             <help-circle-icon />
@@ -331,6 +331,7 @@ import { useStore } from 'vuex'
 
 import { version as kitsuVersion } from '@/../package.json'
 import { useDesktopNotifications } from '@/composables/desktopNotifications'
+import { useHelpPageUrl } from '@/composables/helpPage'
 import errors from '@/lib/errors'
 import {
   buildDesktopNotificationPayload,
@@ -361,7 +362,7 @@ const SHOT_SECTIONS = ['shots']
 
 const SEPARATOR = { label: 'separator', value: 'separator' }
 
-const { t } = useI18n()
+const { locale, t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
@@ -400,6 +401,7 @@ const currentEpisode = computed(() => store.getters.currentEpisode)
 const currentProduction = computed(() => store.getters.currentProduction)
 const episodeOptionGroups = computed(() => store.getters.episodeOptionGroups)
 const episodes = computed(() => store.getters.episodes)
+const helpPageUrl = useHelpPageUrl(locale)
 const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
 const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
 const isCurrentUserManager = computed(() => store.getters.isCurrentUserManager)

@@ -452,6 +452,7 @@ import { useStore } from 'vuex'
 
 import { useBreakdownLoader } from '@/composables/breakdownLoader'
 import { useCellSave } from '@/composables/cellSave'
+import { useHelpPage } from '@/composables/helpPage'
 import clipboard from '@/lib/clipboard'
 import csv from '@/lib/csv'
 import { getOwnValue } from '@/lib/models'
@@ -1749,6 +1750,7 @@ useHead({
       : `${currentProduction.value.name} | ${t('breakdown.title')} - Kitsu`
   )
 })
+useHelpPage('guides/production/breakdown-casting/')
 </script>
 
 <style lang="scss" scoped>

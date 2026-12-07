@@ -543,6 +543,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useFullScreenTarget } from '@/composables/fullScreen'
+import { useHelpPage } from '@/composables/helpPage'
 import { logRequestFailure } from '@/lib/errors'
 import { removeModelFromList, updateModelFromList } from '@/lib/models'
 import { getPlaylistPath as buildPlaylistPath } from '@/lib/path'
@@ -1954,6 +1955,7 @@ onBeforeUnmount(() => {
 // --------------------------------------------------------------------------
 
 useHead({ title: pageTitle })
+useHelpPage('guides/review-publishing/playlist/')
 </script>
 
 <style lang="scss" scoped>

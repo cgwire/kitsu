@@ -49,6 +49,7 @@ import { useHead } from '@unhead/vue'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useHelpPage } from '@/composables/helpPage'
 import csv from '@/lib/csv'
 import {
   formatTaskStatuses,
@@ -237,6 +238,7 @@ onMounted(async () => {
 useHead({
   title: computed(() => `${t('status_automations.title')} - Kitsu`)
 })
+useHelpPage('guides/task-configuration/status-automation/')
 </script>
 
 <style lang="scss" scoped>

@@ -228,6 +228,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { isListOfPageLoaded, useEntity } from '@/composables/entity'
+import { useHelpPage } from '@/composables/helpPage'
 import { isNotFound } from '@/lib/errors'
 import { getEntitiesPath } from '@/lib/path'
 import editStore from '@/store/modules/edits'
@@ -416,6 +417,7 @@ onMounted(() => {
 // Head
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${title.value} - Kitsu`) })
+useHelpPage('guides/review-publishing/manage-edits/')
 </script>
 
 <style lang="scss" scoped>

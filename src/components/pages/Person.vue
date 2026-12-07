@@ -308,6 +308,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useBoardStatuses } from '@/composables/board'
+import { useHelpPage } from '@/composables/helpPage'
 import { useProductivity } from '@/composables/productivity'
 import { getBarOrigin, useScheduleSave } from '@/composables/scheduleSave'
 import { useTaskFilters } from '@/composables/taskFilters'
@@ -1238,6 +1239,7 @@ onUnmounted(() => {
 // Head
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${person.value?.name || '...'} - Kitsu`) })
+useHelpPage('guides/team-management/managing-teams/')
 </script>
 
 <style lang="scss" scoped>
