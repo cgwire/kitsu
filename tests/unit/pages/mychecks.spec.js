@@ -249,6 +249,35 @@ describe('pages/MyChecks', () => {
       vi.unstubAllGlobals()
     })
 
+    // a tablet keeps the task type and the status on the line of the
+    // production: its toggle folds the others
+    test('counts the filters a tablet folds on its toggle', async () => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(query => ({
+          matches: query === '(max-width: 1024px)',
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const wrapper = await mountPage({
+        query: {
+          task_type_id: 'type-1',
+          task_status_id: 'status-1',
+          sort: 'due_date'
+        }
+      })
+
+      expect(findToggle(wrapper).props('count')).toBe(1)
+      expect(
+        wrapper.findAll('.filters .tablet-keep').map(kept => kept.classes())
+      ).toEqual([
+        expect.arrayContaining(['collapsible']),
+        expect.arrayContaining(['collapsible'])
+      ])
+      vi.unstubAllGlobals()
+    })
+
     test('offers no reset without a filter', async () => {
       const wrapper = await mountPage()
 
