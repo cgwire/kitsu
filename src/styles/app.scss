@@ -561,6 +561,44 @@ textarea.input:focus {
   display: none !important;
 }
 
+.is-hidden {
+  display: none !important;
+}
+
+@media screen and (max-width: 768px) {
+  .is-hidden-mobile {
+    display: none !important;
+  }
+}
+
+.is-inline {
+  display: inline;
+}
+
+.is-inline-block {
+  display: inline-block;
+}
+
+.is-pulled-right {
+  float: right;
+}
+
+.has-text-centered {
+  text-align: center;
+}
+
+.has-text-left {
+  text-align: left;
+}
+
+.has-text-right {
+  text-align: right;
+}
+
+.is-disabled {
+  pointer-events: none;
+}
+
 @mixin visually-hidden {
   border: 0 !important;
   clip: rect(1px, 1px, 1px, 1px) !important;
