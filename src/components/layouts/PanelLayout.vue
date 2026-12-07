@@ -46,6 +46,7 @@
       class="side-handle"
       type="button"
       :aria-expanded="isSideOpen"
+      :aria-label="$t(isSideOpen ? 'main.close' : 'main.show')"
       :title="$t(isSideOpen ? 'main.close' : 'main.show')"
       @click="isSideOpen = !isSideOpen"
       v-if="side && sideDrawer && sideFocused === undefined"
