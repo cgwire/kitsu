@@ -880,8 +880,16 @@ const actions = {
     )
   },
 
-  editTaskComment({ commit }, { taskId, comment }) {
-    return tasksApi.editTaskComment(comment).then(comment => {
+  editTaskComment({ commit, state }, { taskId, comment }) {
+    // Zou checks a status sent with an edit against the role, even an
+    // unchanged one.
+    const oldComment = state.taskComments[taskId]?.find(
+      ({ id }) => id === comment.id
+    )
+    const { task_status_id: taskStatusId, ...changes } = comment
+    const sentComment =
+      taskStatusId === oldComment?.task_status_id ? changes : comment
+    return tasksApi.editTaskComment(sentComment).then(comment => {
       commit(EDIT_COMMENT_END, { taskId, comment })
       return comment
     })

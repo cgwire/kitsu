@@ -606,6 +606,23 @@ describe('Editing a comment', () => {
     expect(getComment('comment-2').text).toBe('Other')
   })
 
+  // Zou checks any status it receives against the role of the editor.
+  test('editTaskComment sends no status when it does not change', async () => {
+    client.pput.mockResolvedValue({
+      id: 'comment-1',
+      text: 'Reworded',
+      task_status_id: WIP
+    })
+
+    await store.dispatch('editTaskComment', {
+      taskId: 'task-1',
+      comment: { id: 'comment-1', text: 'Reworded', task_status_id: WIP }
+    })
+
+    const body = JSON.parse(JSON.stringify(client.pput.mock.calls[0][1]))
+    expect(body).toEqual({ text: 'Reworded' })
+  })
+
   test('editTaskComment takes the checklist off a comment that lost it', async () => {
     seedComments([
       buildComment('comment-1', { checklist: [{ text: 'Check the lights' }] })
