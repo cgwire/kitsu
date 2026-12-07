@@ -1897,6 +1897,20 @@ watch(() => isPlaylistOpen.value && isPhoneWidth.value, setChatHidden, {
   immediate: true
 })
 
+const TABLET_QUERY = '(min-width: 769px) and (max-width: 1024px)'
+
+// On a tablet an open playlist takes the room of the list, folded to its
+// strip: beside the whole list the bars of the player ran out of the page.
+watch(
+  isPlaylistOpen,
+  isOpen => {
+    if (globalThis.matchMedia?.(TABLET_QUERY).matches) {
+      isListToggled.value = isOpen
+    }
+  },
+  { immediate: true }
+)
+
 watch(
   () => route.fullPath,
   () => setCurrentPlaylist()

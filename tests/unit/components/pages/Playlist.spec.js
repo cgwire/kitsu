@@ -885,6 +885,45 @@ describe('Playlist page, phone view', () => {
   })
 })
 
+// Beside the whole list, a tablet left the player 520px: its bars ran out of
+// the page.
+describe('Playlist page, tablet view', () => {
+  const stubTablet = () =>
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(query => ({
+        matches: query.includes('min-width: 769px'),
+        addEventListener: () => {},
+        removeEventListener: () => {}
+      }))
+    )
+  const isFolded = wrapper =>
+    wrapper.find('.playlist-list-column').classes().includes('toggled')
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('folds the list while a playlist is open', async () => {
+    stubTablet()
+    const { wrapper } = await openPlaylist()
+    await flushPromises()
+
+    expect(isFolded(wrapper)).toBe(true)
+  })
+
+  it('keeps the list whole without a playlist, and on a wider screen', async () => {
+    const { wrapper: desktop } = await openPlaylist()
+    await flushPromises()
+    expect(isFolded(desktop)).toBe(false)
+
+    stubTablet()
+    const { wrapper } = await mountPage({
+      state: { playlists: [{ id: 'pl-1', name: 'Dailies' }] }
+    })
+    await flushPromises()
+    expect(isFolded(wrapper)).toBe(false)
+  })
+})
+
 describe('Playlist page, addition buttons', () => {
   it('does not offer shot builds for an episode playlist', async () => {
     const { wrapper } = await openPlaylist({ for_entity: 'episode' })
