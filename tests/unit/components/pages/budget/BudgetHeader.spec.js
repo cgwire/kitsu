@@ -25,4 +25,15 @@ describe('BudgetHeader', () => {
         .map(button => button.props('icon'))
     ).toEqual(['pencil', 'trash', 'export', 'plus'])
   })
+
+  it('hides the creation of the first budget on a phone', () => {
+    const wrapper = shallowMount(BudgetHeader, {
+      props: { budget: {}, budgetOptions: [], isErrorExpenses: false },
+      global: { mocks: { $t: key => key } }
+    })
+
+    expect(wrapper.find('.create-budget-button').classes()).toContain(
+      'is-hidden-mobile'
+    )
+  })
 })
