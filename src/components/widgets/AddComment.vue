@@ -99,26 +99,7 @@
           :disabled="isLoading"
           :placeholder="$t('comments.add_comment')"
           rows="2"
-          @keyup.enter.ctrl="
-            runAddComment(
-              text,
-              attachments,
-              checklistItems,
-              task_status_id,
-              nextRevision,
-              link
-            )
-          "
-          @keyup.enter.meta="
-            runAddComment(
-              text,
-              attachments,
-              checklistItems,
-              task_status_id,
-              nextRevision,
-              link
-            )
-          "
+          @keyup.enter="onTextareaEnter"
           @paste="wrapPastedPath"
           v-autosize
           v-focus
@@ -855,6 +836,21 @@ const runAddComment = (
     linkVal,
     forClient.value
   )
+}
+
+// Ctrl+Enter, or Cmd+Enter on a Mac. A single listener, so that a press with
+// both keys held posts the comment once.
+const onTextareaEnter = event => {
+  if (event.ctrlKey || event.metaKey) {
+    runAddComment(
+      text.value,
+      attachments.value,
+      checklistItems.value,
+      task_status_id.value,
+      nextRevision.value,
+      link.value
+    )
+  }
 }
 
 const reset = () => {

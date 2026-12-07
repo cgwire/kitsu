@@ -4,25 +4,39 @@ import { createStore } from 'vuex'
 
 import EmojiButton from '@/components/widgets/EmojiButton.vue'
 
-const picker = vi.hoisted(() => ({ loaded: false }))
-
-vi.mock('vue3-emoji-picker', async () => {
-  const { defineComponent, h } = await import('vue')
-  picker.loaded = true
-  return {
-    default: defineComponent({
-      name: 'EmojiPicker',
-      emits: ['select'],
-      setup: () => () => h('div', { class: 'picker-mock' })
-    })
+const picker = vi.hoisted(() => {
+  const state = { loaded: false }
+  state.mockModule = async () => {
+    const { defineComponent, h } = await import('vue')
+    state.loaded = true
+    return {
+      default: defineComponent({
+        name: 'EmojiPicker',
+        emits: ['select'],
+        setup: () => () => h('div', { class: 'picker-mock' })
+      })
+    }
   }
+  return state
 })
+
+vi.mock('vue3-emoji-picker', () => picker.mockModule())
+
+// The library stays loaded once a button loads it: a test of its loading
+// mounts a copy of the button that has not loaded it yet. vi.resetModules()
+// keeps the mocked module of an earlier import: mock it again.
+const loadUnloadedButton = async () => {
+  vi.resetModules()
+  picker.loaded = false
+  vi.doMock('vue3-emoji-picker', () => picker.mockModule())
+  return (await import('@/components/widgets/EmojiButton.vue')).default
+}
 
 describe('EmojiButton', () => {
   let wrapper
 
-  const mountButton = () =>
-    mount(EmojiButton, {
+  const mountButton = (component = EmojiButton) =>
+    mount(component, {
       global: {
         plugins: [createStore({ getters: { isDarkTheme: () => false } })]
       }
@@ -38,9 +52,8 @@ describe('EmojiButton', () => {
     wrapper?.unmount()
   })
 
-  // Keep this test first: the library stays loaded once a test opens it.
   it('loads the picker library on the first click only', async () => {
-    wrapper = mountButton()
+    wrapper = mountButton(await loadUnloadedButton())
     expect(picker.loaded).toBe(false)
 
     await openPicker()

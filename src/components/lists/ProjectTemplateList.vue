@@ -1,7 +1,7 @@
 <template>
   <div class="data-list">
     <div class="datatable-wrapper">
-      <table class="datatable">
+      <table class="datatable datatable--cards">
         <thead class="datatable-head">
           <tr>
             <th scope="col" class="name">
@@ -21,7 +21,7 @@
         </thead>
         <tbody class="datatable-body" v-if="entries.length > 0">
           <tr class="datatable-row" v-for="entry in entries" :key="entry.id">
-            <td class="name">
+            <td class="name card-head">
               <router-link
                 :to="{
                   name: 'project-template-settings',
@@ -31,13 +31,20 @@
                 {{ entry.name }}
               </router-link>
             </td>
-            <td class="type">
+            <td class="type" :data-label="$t('productions.fields.type')">
               {{ entry.production_type || '-' }}
             </td>
-            <td class="style">
+            <td class="style" :data-label="$t('productions.fields.style')">
               {{ entry.production_style || '-' }}
             </td>
-            <td class="description">
+            <td
+              class="description"
+              :data-label="
+                entry.description
+                  ? $t('project_templates.fields.description')
+                  : null
+              "
+            >
               {{ truncate(entry.description, 60) }}
             </td>
             <row-actions-cell
@@ -113,82 +120,19 @@ const truncate = (text, max) => {
   padding: 1em;
 }
 
+// a tablet has no room for the first column of the desktop
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .name {
+    min-width: 200px;
+    width: 200px;
+  }
+}
+
 @media screen and (max-width: 768px) {
   .datatable-wrapper {
+    background: transparent;
+    border: 0;
     overflow-x: visible;
-    border: 0;
-    background: transparent;
-  }
-
-  table.datatable {
-    display: block;
-    background: transparent;
-  }
-
-  .datatable-head {
-    display: none;
-  }
-
-  .datatable-body {
-    display: block;
-  }
-
-  .data-list .datatable .datatable-row,
-  .data-list .datatable .datatable-row:nth-child(even),
-  .data-list .datatable .datatable-row:hover,
-  .data-list .datatable .datatable-row:last-child {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5em;
-    padding: 0.75em 1em;
-    margin-bottom: 0.5em;
-    background-color: var(--background) !important;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-  }
-
-  .data-list .datatable .datatable-row td,
-  .data-list .datatable .datatable-row:last-child td,
-  .data-list .datatable .datatable-row:last-child:nth-child(even) td,
-  .data-list .datatable .datatable-row:last-child:hover td {
-    display: block;
-    padding: 0;
-    border: 0;
-    background-color: transparent !important;
-  }
-
-  .name {
-    flex: 1 1 100%;
-    min-width: 0;
-    max-width: none;
-    width: auto;
-    font-weight: 600;
-    font-size: 1.05em;
-  }
-
-  .type,
-  .style {
-    flex: 0 0 auto;
-    width: auto;
-    font-size: 0.8em;
-    background: var(--background-hover);
-    color: var(--text);
-    padding: 0.15em 0.6em;
-    border-radius: 999px;
-  }
-
-  .description {
-    flex: 1 1 100%;
-    min-width: 0;
-    color: var(--text-alt);
-    font-size: 0.9em;
-  }
-
-  :deep(td.actions),
-  :deep(td.actions button),
-  :deep(td.actions a) {
-    display: none !important;
   }
 }
 </style>

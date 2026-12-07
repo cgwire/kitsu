@@ -6,6 +6,7 @@ import PanelLayout from '@/components/layouts/PanelLayout.vue'
 const mountLayout = (props = {}, slots = {}) =>
   mount(PanelLayout, {
     props,
+    global: { mocks: { $t: key => key } },
     slots: {
       filters: '<p class="my-filters" />',
       list: '<p class="my-list" />',
@@ -73,12 +74,99 @@ describe('PanelLayout', () => {
     expect(wrapper.classes()).toContain('side-focused')
   })
 
+  // On a tablet the side panel left the list half of the page: it slides
+  // over it instead, when the page asks for it.
+  it('marks a side that slides over the list on tablets', () => {
+    expect(mountLayout({ side: true }).classes()).not.toContain('side-drawer')
+
+    const wrapper = mountLayout({ side: true, sideDrawer: true })
+
+    expect(wrapper.classes()).toContain('side-drawer')
+  })
+
+  // A side panel of tools (an import, a chart) has no selection to open it:
+  // the layout gives its drawer a handle.
+  it('opens the drawer of a side the page does not focus with its own handle', async () => {
+    const wrapper = mountLayout({ side: true, sideDrawer: true })
+    const handle = wrapper.find('.side-handle')
+
+    expect(handle.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.classes()).not.toContain('side-open')
+
+    await handle.trigger('click')
+
+    expect(handle.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.classes()).toContain('side-open')
+  })
+
+  it('draws no handle for a drawer the page opens, nor without a drawer', () => {
+    const focused = mountLayout({
+      side: true,
+      sideDrawer: true,
+      sideFocused: false
+    })
+
+    expect(focused.find('.side-handle').exists()).toBe(false)
+    expect(mountLayout({ side: true }).find('.side-handle').exists()).toBe(false)
+    expect(mountLayout({ sideDrawer: true }).find('.side-handle').exists()).toBe(
+      false
+    )
+  })
+
   it('caps the width of its panels on request', () => {
     expect(mountLayout().find('.panels').attributes('style')).toBeUndefined()
 
     const wrapper = mountLayout({ maxWidth: 940 })
 
     expect(wrapper.find('.panels').element.style.maxWidth).toBe('940px')
+  })
+
+  describe('filters folded on phones', () => {
+    it('leaves the filters panel alone unless asked', () => {
+      const panel = mountLayout().find('.filters-panel')
+
+      expect(panel.classes()).not.toContain('phone-fold')
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+    })
+
+    // the hook of the rules that fold the header up to 1024px too
+    it('folds them on tablets too when asked', () => {
+      const fold = props =>
+        mountLayout(props).find('.filters-panel').classes('tablet-fold')
+
+      expect(fold({ phoneFold: true })).toBe(false)
+      expect(fold({ phoneFold: true, tabletFold: true })).toBe(true)
+    })
+
+    it('folds the filters behind a funnel of its own', async () => {
+      const panel = mountLayout({ phoneFold: true }).find('.filters-panel')
+
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.classes()).not.toContain('phone-unfolded')
+
+      await panel.find('.phone-toggle .filters-toggle').trigger('click')
+
+      expect(panel.classes()).toContain('phone-unfolded')
+    })
+
+    it('shows on its funnel the number of filters it hides', () => {
+      const wrapper = mountLayout({ phoneFold: true, phoneFoldCount: 2 })
+
+      expect(wrapper.find('.phone-toggle .filters-toggle').text()).toBe('2')
+    })
+
+    it('follows the funnel of the page when it has one', async () => {
+      const wrapper = mountLayout({ filtersShown: false, phoneFold: true })
+      const panel = wrapper.find('.filters-panel')
+
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.classes()).not.toContain('phone-unfolded')
+
+      await wrapper.setProps({ filtersShown: true })
+
+      expect(panel.classes()).toContain('phone-unfolded')
+    })
   })
 
   it('renders what a page adds beside its columns', () => {

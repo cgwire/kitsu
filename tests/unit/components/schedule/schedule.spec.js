@@ -11,24 +11,27 @@ import {
   toRaw
 } from 'vue'
 
-const { commit, milestonesByDate, organisation, taskMap, theme } = vi.hoisted(
-  () => ({
+const { commit, milestonesByDate, organisation, profile, taskMap, theme } =
+  vi.hoisted(() => ({
     commit: vi.fn(),
     // mutated by the milestone tests: the milestones of each date
     milestonesByDate: {},
     organisation: { hours_by_day: 8, format_duration_in_hours: false },
+    // changed by the test of the week range
+    profile: { dateFormat: 'YYYY-MM-DD' },
     // filled by the test of a press on a task bar
     taskMap: new Map(),
     // set by the dark theme test of the timeline background
     theme: { isDark: false }
-  })
-)
+  }))
 
 vi.mock('vuex', () => ({
   useStore: () => ({
     getters: {
       currentProduction: { id: 'production-1', name: 'Production' },
-      dateFormat: 'YYYY-MM-DD',
+      get dateFormat() {
+        return profile.dateFormat
+      },
       // the person row renders its departments
       departmentMap: new Map([
         ['dep-2', { id: 'dep-2', name: 'Lighting', color: '#222222' }]
@@ -96,6 +99,26 @@ const mountSchedule = (props = {}, options = {}) =>
     global: { stubs: { RouterLink: true } },
     ...options
   })
+
+describe('Schedule widget - week mode', () => {
+  afterEach(() => {
+    profile.dateFormat = 'YYYY-MM-DD'
+    translate.mockImplementation(key => key)
+  })
+
+  it('names the days of a week in the date format of the user', () => {
+    profile.dateFormat = 'DD/MM/YYYY'
+    translate.mockImplementation((key, params) =>
+      params ? `${key} ${JSON.stringify(params)}` : key
+    )
+    const wrapper = mountSchedule({ zoomLevel: 1 })
+
+    expect(wrapper.find('.day.week').attributes('title')).toBe(
+      'schedule.week_range {"start":"03/08/2026","end":"09/08/2026"}'
+    )
+    wrapper.unmount()
+  })
+})
 
 describe('Schedule widget - milestones', () => {
   afterEach(() => {
@@ -1530,6 +1553,10 @@ describe('Schedule widget - week numbers', () => {
     endDate: moment.utc('2027-01-17')
   }
 
+  afterEach(() => {
+    translate.mockImplementation(key => key)
+  })
+
   it('numbers the weeks of the day columns as ISO weeks', () => {
     expect(moment.locale()).toBe('en')
     const wrapper = mountSchedule({ ...range, zoomLevel: 2 })
@@ -1543,13 +1570,14 @@ describe('Schedule widget - week numbers', () => {
 
   it('numbers the week columns as ISO weeks', () => {
     expect(moment.locale()).toBe('en')
+    translate.mockImplementation((key, params) => params?.start ?? key)
     const wrapper = mountSchedule({ ...range, zoomLevel: 1 })
 
     const numbers = Object.fromEntries(
       wrapper
         .findAll('.day.week')
         .map(week => [
-          week.attributes('title').slice(0, 10),
+          week.attributes('title'),
           week.find('.day-number').text()
         ])
     )
@@ -3025,4 +3053,187 @@ describe('Schedule widget - working days of the studio', () => {
       wrapper.unmount()
     }
   )
+})
+
+// A phone has no room for a column of names: they go over the timeline, each
+// on a floor above its bar, and a thumb scrolls the schedule without moving
+// anything in it.
+describe('Schedule widget - on a phone', () => {
+  let rafSpy
+
+  // (a screen of 768px is one of 1024px and less too)
+  const stubMedia = ({
+    width = false,
+    landscape = false,
+    tablet = width
+  } = {}) => {
+    const widths = { '(max-width: 768px)': width, '(max-width: 1024px)': tablet }
+    window.matchMedia = query => ({
+      matches: widths[query] ?? landscape,
+      addEventListener: () => {},
+      removeEventListener: () => {}
+    })
+  }
+  const touch = (type, clientX) =>
+    Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+      touches: [{ clientX, clientY: 100 }]
+    })
+  const rootBar = wrapper => wrapper.find('.timeline .root-element .timebar')
+  const undatedRows = () => {
+    const hierarchy = buildSubchildrenHierarchy(1)
+    Object.assign(hierarchy[0].children[0], {
+      children: new Map(),
+      nbUndatedTasks: 2
+    })
+    return hierarchy
+  }
+
+  beforeEach(() => {
+    rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation(callback => {
+        callback()
+        return 0
+      })
+  })
+
+  afterEach(() => {
+    rafSpy.mockRestore()
+    delete window.matchMedia
+  })
+
+  it('puts the names over the timeline, with a floor for each', () => {
+    stubMedia({ width: true })
+    const wrapper = mountSchedule()
+    const schedule = wrapper.find('.schedule')
+
+    expect(schedule.classes()).toContain('names-over')
+    expect(schedule.attributes('style')).toContain('--name-floor: 22px')
+    wrapper.unmount()
+  })
+
+  it('keeps the column of names on a wider screen', () => {
+    stubMedia({ landscape: true })
+    const wrapper = mountSchedule()
+    const schedule = wrapper.find('.schedule')
+
+    expect(schedule.classes()).not.toContain('names-over')
+    expect(schedule.attributes('style')).toContain('--name-floor: 0px')
+    wrapper.unmount()
+  })
+
+  // a tablet has no more room for the column, but it still edits
+  it('puts the names over the timeline on a tablet, which keeps editing', () => {
+    stubMedia({ tablet: true })
+    const wrapper = mountSubchildren(undatedRows(), { withMilestones: true })
+
+    expect(wrapper.find('.schedule').classes()).toContain('names-over')
+    expect(wrapper.find('.add-milestone').exists()).toBe(true)
+    expect(wrapper.find('.plan-entity').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('makes no floor when the names are hidden', () => {
+    stubMedia({ width: true })
+    const wrapper = mountSchedule({ hideEntities: true })
+
+    expect(wrapper.find('.schedule').classes()).not.toContain('names-over')
+    wrapper.unmount()
+  })
+
+  // the heights of these rows are computed: the name of the entity and the
+  // one of its assignee each take a floor
+  it('makes room for the names of an entity and of its assignees', () => {
+    const height = () => {
+      const wrapper = mountSubchildren(buildSubchildrenHierarchy(1))
+      const { style } = wrapper.find('.timeline .child-line').element
+      wrapper.unmount()
+      return [style.height, style.paddingTop]
+    }
+
+    expect(height()).toEqual(['92px', '13px'])
+    stubMedia({ width: true })
+    expect(height()).toEqual(['136px', '35px'])
+  })
+
+  it('moves no bar', () => {
+    const handles = () => {
+      const wrapper = mountSchedule()
+      const event = touch('touchstart', 300)
+      rootBar(wrapper).find('.timebar-center').element.dispatchEvent(event)
+      const result = [
+        rootBar(wrapper).find('.timebar-left-hand').exists(),
+        event.defaultPrevented
+      ]
+      document.dispatchEvent(new Event('touchend'))
+      wrapper.unmount()
+      return result
+    }
+
+    expect(handles()).toEqual([true, true])
+    stubMedia({ width: true })
+    // not prevented: a swipe that starts on a bar scrolls the timeline
+    expect(handles()).toEqual([false, false])
+    stubMedia({ landscape: true })
+    expect(handles()).toEqual([false, false])
+  })
+
+  it('adds no milestone and plans no entity', () => {
+    const editing = () => {
+      const wrapper = mountSubchildren(undatedRows(), { withMilestones: true })
+      const result = [
+        wrapper.find('.add-milestone').exists(),
+        wrapper.find('.plan-entity').exists()
+      ]
+      wrapper.unmount()
+      return result
+    }
+
+    expect(editing()).toEqual([true, true])
+    stubMedia({ width: true })
+    expect(editing()).toEqual([false, false])
+  })
+
+  // a name lies over the timeline: a swipe that starts on it goes sideways
+  // too, where the column of names only went up and down
+  it('browses the timeline both ways from a name', () => {
+    const browse = () => {
+      const wrapper = mountSchedule({}, { attachTo: document.body })
+      const scroller = wrapper.find('.timeline-content-wrapper').element
+      scroller.scrollLeft = 500
+      const name = wrapper.find('.root-element-name').element
+      name.dispatchEvent(touch('touchstart', 300))
+      document.dispatchEvent(touch('touchmove', 200))
+      document.dispatchEvent(new Event('touchend'))
+      const { scrollLeft } = scroller
+      wrapper.unmount()
+      return scrollLeft
+    }
+
+    expect(browse()).toBe(500)
+    stubMedia({ width: true })
+    expect(browse()).toBe(600)
+  })
+
+  // the browser scrolls the timeline under a finger: browsing it by hand
+  // too moved it twice as far
+  it('leaves the touch scroll of the timeline to the browser', async () => {
+    const wrapper = mountSchedule({}, { attachTo: document.body })
+    const scroller = wrapper.find('.timeline-content-wrapper').element
+    const content = wrapper.find('.timeline-content')
+    scroller.scrollLeft = 500
+
+    content.element.dispatchEvent(touch('touchstart', 300))
+    document.dispatchEvent(touch('touchmove', 200))
+    document.dispatchEvent(new Event('touchend'))
+    expect(scroller.scrollLeft).toBe(500)
+
+    await content.trigger('mousedown', { clientX: 300, clientY: 100 })
+    document.dispatchEvent(
+      new MouseEvent('mousemove', { clientX: 200, clientY: 100 })
+    )
+    document.dispatchEvent(new MouseEvent('mouseup'))
+    expect(scroller.scrollLeft).toBe(600)
+    wrapper.unmount()
+  })
 })

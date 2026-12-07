@@ -1,9 +1,14 @@
 <template>
-  <panel-layout class="sequence-stats">
+  <panel-layout
+    class="sequence-stats"
+    phone-fold
+    :phone-fold-count="foldedFilterCount"
+    tablet-fold
+  >
     <template #filters>
       <div class="sequence-list-header flexrow">
         <search-field
-          class="flexrow-item search-field"
+          class="flexrow-item search-field phone-lead"
           ref="sequence-search-field"
           @change="onSearchChange"
           placeholder="ex: e01 s01"
@@ -11,6 +16,7 @@
         />
         <combobox-visible-options
           class="flexrow-item options-filter"
+          :class="{ 'phone-lead': isCurrentUserClient }"
           :label="$t('sequences.title')"
           :options="sequenceOptions"
           v-model:hidden="hiddenSequenceIds"
@@ -37,13 +43,13 @@
         />
         <span class="filler"></span>
         <button-simple
-          class="flexrow-item"
+          class="flexrow-item phone-keep"
           icon="refresh"
           :title="$t('main.reload')"
           @click="reloadData"
         />
         <button-simple
-          class="flexrow-item export-button"
+          class="flexrow-item export-button phone-keep"
           icon="download"
           :title="$t('main.csv.export_file')"
           @click="exportStatisticsToCsv"
@@ -180,6 +186,16 @@ const {
   rows: searchedSequences,
   columnIds: shotValidationColumns
 })
+
+// the filters a phone folds behind its funnel: the rows lead the header of a
+// client, who has no search
+const foldedFilterCount = computed(
+  () =>
+    [
+      !isCurrentUserClient.value && hiddenSequenceIds.value.length,
+      hiddenTaskTypeIds.value.length
+    ].filter(Boolean).length
+)
 
 const displayedStats = computed(() => getDisplayedStats(sequenceStats.value))
 

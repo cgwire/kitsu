@@ -2,12 +2,15 @@
   <panel-layout
     class="news-feed"
     :class="{ 'drawer-open': isDrawerOpen }"
+    :filters-shown="showFilters"
     :max-width="FEED_WIDTH"
+    phone-fold
     side
   >
     <template #filters>
       <news-filters
         :is-studio="isStudio"
+        v-model:filters-displayed="showFilters"
         v-model:episode-id="episodeId"
         v-model:task-status-id="taskStatusId"
         v-model:task-type-id="taskTypeId"
@@ -77,14 +80,7 @@
     ></div>
 
     <template #side>
-      <button
-        class="drawer-close"
-        type="button"
-        :title="$t('main.close')"
-        @click="closeTask"
-      >
-        <x-icon :size="20" />
-      </button>
+      <side-panel-close @click="closeTask" />
       <task-info
         :entity-type="currentEntityType"
         :task="currentTask"
@@ -100,7 +96,7 @@
  * days. News entries are fetched by page of 50, or 6 in previews mode; older
  * entries load via infinite scrolling.
  */
-import { AlertTriangleIcon, NewspaperIcon, XIcon } from '@lucide/vue'
+import { AlertTriangleIcon, NewspaperIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import {
   computed,
@@ -132,6 +128,7 @@ import NewsRow from '@/components/pages/news/NewsRow.vue'
 import NewsSkeleton from '@/components/pages/news/NewsSkeleton.vue'
 import TaskInfo from '@/components/sides/TaskInfo.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 
 // 870px of timeline plus the panel padding, the room for its dots and its
@@ -159,6 +156,7 @@ const episodeId = ref('')
 const person = ref(null)
 const previewMode = ref('comments')
 const recentNewsIds = ref(new Set())
+const showFilters = ref(false)
 const taskStatusId = ref('')
 const taskTypeId = ref('')
 
@@ -764,10 +762,6 @@ useHead({
   padding: 1em 0;
 }
 
-.drawer-close {
-  display: none;
-}
-
 .drawer-backdrop {
   display: none;
 }
@@ -800,25 +794,27 @@ useHead({
 // out of the flow, the drawer leaves the page its right margin
 @media (min-width: 769px) and (max-width: 1024px) {
   .news-feed.with-side :deep(.main-column) {
-    padding-right: 20px;
+    padding-right: 1em;
   }
 }
 
 @media (max-width: 1024px) {
   // Override App.vue's global `.side-column { max-width: 400px; width: 400px;
-  // margin-top: 60px }` — the drawer needs to span the full viewport and
-  // sit ABOVE the topbar (z-index 204), so no top offset and no width cap.
+  // margin-top: 60px }`: the drawer runs under the topbar, like the one of
+  // the entity pages.
   .news-feed.panel-layout :deep(.side-column) {
-    background: $white;
+    background: var(--background-page);
     bottom: 0;
+    display: flex;
+    flex-direction: column;
     margin-top: 0 !important;
     max-width: min(100vw, 420px) !important;
     min-width: 0 !important;
     overflow-y: auto;
-    padding: 56px 0 0;
+    padding: 0;
     position: fixed;
     right: 0;
-    top: 0;
+    top: 60px;
     transform: translateX(100%);
     transition: transform 0.25s ease;
     width: min(100vw, 420px) !important;
@@ -836,44 +832,15 @@ useHead({
     display: none;
   }
 
-  .dark .news-feed.panel-layout :deep(.side-column) {
-    background: $dark-grey-light;
-  }
-
   // in the drawer the task panel is the sheet itself, not a panel on it
   .news-feed.panel-layout :deep(.side.task-info) {
     background: var(--background-page);
     border-radius: 0;
   }
 
-  .drawer-close {
-    align-items: center;
-    align-self: flex-end;
-    background: var(--background);
-    border: 0;
-    border-radius: 50%;
-    color: var(--text);
-    cursor: pointer;
+  // the cross of the phone sheets, on a tablet drawer too
+  .news-feed .side-panel-close {
     display: flex;
-    height: 36px;
-    justify-content: center;
-    margin: -44px 12px 8px 0;
-    padding: 6px;
-    position: sticky;
-    top: 12px;
-    width: 36px;
-    z-index: 2;
-
-    &:hover {
-      background: var(--background-hover);
-    }
-  }
-
-  // The drawer needs to be a flex column so the sticky close button can
-  // align itself to the right edge.
-  .news-feed.panel-layout :deep(.side-column) {
-    display: flex;
-    flex-direction: column;
   }
 
   .drawer-backdrop {

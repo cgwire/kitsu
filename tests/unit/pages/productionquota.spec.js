@@ -175,6 +175,33 @@ describe('ProductionQuota', () => {
       expect(list.findComponent({ name: 'Quota' }).exists()).toBe(true)
     })
 
+    // on a phone the task type and the funnel take the first line, the rest
+    // unfolds with the filters
+    it('folds its filters behind the same toggle on a phone', async () => {
+      const { wrapper } = await mountPage()
+      const panel = wrapper.find('.filters-panel')
+
+      expect(panel.classes()).toContain('phone-fold')
+      // a tablet folds them too, and keeps the export a phone hides
+      expect(panel.classes()).toContain('tablet-fold')
+      expect(panel.findAll('.phone-keep')).toHaveLength(1)
+      // with the detail level, the month and the year, which a phone folds
+      expect(panel.findAll('.tablet-keep')).toHaveLength(3)
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
+      expect(panel.findComponent(ComboboxTaskType).classes()).toContain(
+        'phone-lead'
+      )
+      expect(panel.classes()).not.toContain('phone-unfolded')
+
+      wrapper
+        .findComponent({ name: 'FiltersToggle' })
+        .vm.$emit('update:modelValue', true)
+      await wrapper.vm.$nextTick()
+
+      expect(panel.classes()).toContain('phone-unfolded')
+    })
+
     it('shows the shots of a person in the side panel', async () => {
       personStore.cache.personMap.set(jane.id, jane)
       const { wrapper } = await mountPage({}, { path: personWeekPath(42) })

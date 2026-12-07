@@ -144,6 +144,27 @@ describe('Bots page', () => {
       expect(list.findComponent(PeopleList).exists()).toBe(true)
     })
 
+    // a phone gets the search and a funnel on one line, as on All Tasks: the
+    // other filters unfold behind the funnel that counts them, without the
+    // creation button
+    it('folds its filters behind a funnel on a phone', async () => {
+      wrapper = await mountPage(
+        { department: 'd-1', role: 'admin' },
+        { people: bots.map(bot => ({ ...bot, departments: ['d-1'] })) }
+      )
+      const panel = wrapper.find('.filters-panel')
+
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.find('.phone-toggle').exists()).toBe(true)
+      expect(wrapper.findComponent({ name: 'PanelLayout' }).props('phoneFoldCount')).toBe(2)
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
+      expect(panel.find('.phone-keep').exists()).toBe(false)
+      expect(panel.find('.filter-actions').classes()).toContain('phone-row')
+      expect(
+        panel.findAll('.is-hidden-mobile').map(button => button.attributes('icon'))
+      ).toEqual(['plus'])
+    })
+
     it('saves the filters of the URL, whatever the tab', async () => {
       wrapper = await mountPage()
 

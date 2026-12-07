@@ -2124,7 +2124,6 @@ export default {
     empty_list_read_only: 'There are no edits in this production.',
     new_edit: 'New edit',
     new_edits: 'Create edits',
-    history: 'Edit values history',
     number: 'edit | edits',
     multiple_delete_error: 'An error occurred while deleting an edit. There may be existing data currently linked to it. Are you sure there are no tasks linked to a selected edit?',
     restore_text: 'Are you sure you want to restore {name} from your archive?',
@@ -2135,7 +2134,6 @@ export default {
       name: 'Name',
       episode: 'Ep.',
       description: 'Description',
-      person: 'Modifier',
       time_spent: 'Time'
     }
   },
@@ -2249,6 +2247,7 @@ export default {
       locked: 'locked',
       canceled: 'canceled'
     },
+    week_range: '{start} to {end}',
     zoom_days: 'Days ({size})',
     zoom_full_project: 'Full project',
     zoom_level: 'Zoom level',
@@ -2623,13 +2622,14 @@ export default {
     confirm_unset_day_offs: 'Days off are currently applied from {start} to {end}. Are you sure you want to remove this period?',
     day_off: 'Day Off',
     day_off_no_logging: 'No time logging on a day off',
+    day_total: '{day}: {hours} hour | {day}: {hours} hours',
+    day_total_off: '{day}: day off',
     detail_level: 'Detail level',
     done_tasks: 'Done tasks',
     empty: 'No time logged for this period with the current filters.',
     expected: 'expected',
     export_timesheet: 'Export Timesheet',
     export_timespents: 'Export time spent entries for open productions as a list',
-    hours: 'hours',
     month: 'Month',
     in_salary: 'in salary',
     off: 'Off',
@@ -2638,7 +2638,7 @@ export default {
     timelog_title: 'Timelog',
     title: 'Timesheets',
     unit: 'Unit',
-    week_total: 'Week: {hours} hours',
+    week_total: 'Week: {hours} hour | Week: {hours} hours',
     with_time_logged: 'With time logged',
     year: 'Year'
   },

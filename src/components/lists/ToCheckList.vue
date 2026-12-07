@@ -607,6 +607,15 @@ input[type='number'] {
     display: none;
   }
 
+  // ValidationCell pads its tag inline, and spaces it for stacked tags
+  td.status :deep(.status-wrapper) {
+    padding: 0 !important;
+  }
+
+  td.status :deep(.tag) {
+    margin-bottom: 0;
+  }
+
   .name .flexrow {
     gap: 0.75em;
   }

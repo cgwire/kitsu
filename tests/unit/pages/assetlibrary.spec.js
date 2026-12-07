@@ -100,6 +100,23 @@ describe('AssetLibrary page', () => {
       expect(wrapper.find('.list-panel .entities').exists()).toBe(true)
     })
 
+    it('keeps its search and a funnel on the first line of a phone', async () => {
+      wrapper = await mountPage()
+
+      const panel = wrapper.find('.filters-panel')
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
+      expect(panel.findComponent(ComboboxProduction).classes()).not.toContain(
+        'phone-lead'
+      )
+    })
+
+    it('counts the production on the funnel of a phone', async () => {
+      wrapper = await mountPage({ production: 'production-1' })
+
+      expect(wrapper.findComponent({ name: 'PanelLayout' }).props('phoneFoldCount')).toBe(1)
+    })
+
     it('keeps the library panel for the managers', async () => {
       wrapper = await mountPage()
       expect(
@@ -108,6 +125,8 @@ describe('AssetLibrary page', () => {
           .findComponent({ name: 'ManageLibrary' })
           .exists()
       ).toBe(true)
+      // on a tablet it is a drawer, behind the handle of the layout
+      expect(wrapper.find('.side-handle').exists()).toBe(true)
       wrapper.unmount()
 
       wrapper = await mountPage({}, { isManager: false })

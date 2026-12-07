@@ -469,6 +469,10 @@
     </template>
 
     <template #side>
+      <side-panel-close
+        :class="{ 'concept-close': currentSection !== 'infos' }"
+        @click="closeDrawer"
+      />
       <task-info
         :task="currentTask"
         entity-type="Asset"
@@ -477,17 +481,7 @@
       >
         <entity-news class="news-column" :entity="currentAsset" />
       </task-info>
-      <template v-else>
-        <button
-          class="drawer-close"
-          type="button"
-          :title="$t('main.close')"
-          @click="closeConcept"
-        >
-          <x-icon :size="20" />
-        </button>
-        <task-info entity-type="Concept" :task="currentConceptTask" />
-      </template>
+      <task-info entity-type="Concept" :task="currentConceptTask" v-else />
     </template>
 
     <div
@@ -524,8 +518,7 @@ import {
   ChevronRightIcon,
   ClapperboardIcon,
   CornerLeftUpIcon,
-  ImageIcon,
-  XIcon
+  ImageIcon
 } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import {
@@ -573,6 +566,7 @@ import ErrorText from '@/components/widgets/ErrorText.vue'
 import MetadataValue from '@/components/widgets/MetadataValue.vue'
 import PageSubtitle from '@/components/widgets/PageSubtitle.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 
@@ -929,41 +923,16 @@ useHelpPage('guides/production/manage-assets/')
   padding: 4px 4px 1em;
 }
 
-.drawer-close {
-  display: none;
-}
-
 @media screen and (max-width: 768px) {
   .ready-for {
     display: none;
   }
 }
 
-// the panel of a concept has no close button of its own
+// the panel of a concept has no cross of its own: on a tablet drawer too
 @media (max-width: 1024px) {
-  .drawer-close {
-    align-items: center;
-    background: var(--background);
-    border: 1px solid var(--border);
-    border-radius: 50%;
-    color: var(--text);
-    cursor: pointer;
+  .entity-page .concept-close {
     display: flex;
-    flex-shrink: 0;
-    height: 36px;
-    justify-content: center;
-    padding: 6px;
-    position: absolute;
-    right: 12px;
-    top: 8px;
-    width: 36px;
-    z-index: 2;
-
-    &:hover {
-      background: var(--background-hover);
-      border-color: var(--border-strong);
-      color: var(--text-strong);
-    }
   }
 }
 </style>

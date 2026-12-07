@@ -17,7 +17,7 @@
       @scroll.passive="onBodyScroll"
       v-if="!isContactSheet"
     >
-      <table class="datatable">
+      <table class="datatable" :class="{ 'datatable--cards': !withSchedule }">
         <thead class="datatable-head">
           <tr class="row-header">
             <th class="thumbnail"></th>
@@ -174,16 +174,16 @@
                 v-if="task.entity"
               />
             </td>
-            <td class="asset-type" v-if="isAssets">
+            <td class="asset-type card-head" v-if="isAssets">
               {{ getEntity(task.entity.id).asset_type_name }}
             </td>
             <td
-              class="sequence"
+              class="sequence card-head"
               v-else-if="!isEpisodes && !isSequences && !isEdits"
             >
               {{ getEntity(task.entity.id).sequence_name }}
             </td>
-            <td class="name">
+            <td class="name card-head">
               <div
                 class="ellipsis nowrap"
                 :title="getEntity(task.entity.id).name"
@@ -193,13 +193,19 @@
             </td>
             <validation-cell
               class="status unselectable"
+              :data-label="$t('tasks.fields.task_status')"
               :task-href="taskHref(task)"
               :task-test="task"
               :is-border="false"
               :is-assignees="false"
               :selectable="false"
             />
-            <td class="assignees">
+            <td
+              class="assignees"
+              :data-label="
+                task.assignees.length ? $t('tasks.fields.assignees') : null
+              "
+            >
               <div class="flexrow">
                 <people-avatar-with-menu
                   class="flexrow-item"
@@ -214,40 +220,45 @@
             </td>
             <td
               class="frames number-cell"
+              :data-label="$t('tasks.fields.frames')"
               v-if="isShots && !isPaperProduction && isColumnVisible('frames')"
             >
               {{ getEntity(task.entity.id).nb_frames }}
             </td>
             <td
               class="drawings number-cell"
+              :class="{ editing: isEditing(task) }"
+              :data-label="$t('tasks.fields.drawings')"
               v-if="isShots && isPaperProduction"
             >
               <input
-                class="input"
+                class="input editor"
                 min="0"
                 step="1"
                 type="number"
                 :value="task.nb_drawings"
                 @change="updateNbDrawings($event.target.value)"
-                v-if="isInDepartment(task) && selectionGrid[task.id]"
+                v-if="isEditing(task)"
               />
-              <template v-else>
-                {{ task.nb_drawings || 0 }}
-              </template>
+              <span class="value">{{ task.nb_drawings || 0 }}</span>
             </td>
             <td
               class="difficulty number-cell"
+              :class="{ editing: isEditing(task) }"
+              :data-label="
+                task.difficulty ? $t('tasks.fields.difficulty') : null
+              "
               v-if="isColumnVisible('difficulty')"
             >
               <combobox
-                class="difficulty-combobox"
+                class="difficulty-combobox editor"
                 :options="difficultyOptions"
                 :with-margin="false"
                 @update:model-value="updateDifficulty($event)"
-                v-if="isInDepartment(task) && selectionGrid[task.id]"
+                v-if="isEditing(task)"
                 v-model="task.difficulty"
               />
-              <template v-else>
+              <span class="value">
                 <span
                   class="difficulty number-cell"
                   v-for="index in task.difficulty"
@@ -255,24 +266,26 @@
                 >
                   &bull;
                 </span>
-              </template>
+              </span>
             </td>
             <td
               class="estimation number-cell"
+              :class="{ editing: isEditing(task) }"
+              :data-label="
+                task.estimation ? $t('tasks.fields.estimation') : null
+              "
               v-if="isColumnVisible('estimation')"
             >
               <input
-                class="input"
+                class="input editor"
                 min="0"
                 step="any"
                 type="number"
                 :value="formatDuration(task.estimation, false)"
                 @change="updateEstimation($event.target, task)"
-                v-if="isInDepartment(task) && selectionGrid[task.id]"
+                v-if="isEditing(task)"
               />
-              <template v-else>
-                {{ formatDuration(task.estimation) }}
-              </template>
+              <span class="value">{{ formatDuration(task.estimation) }}</span>
             </td>
             <td
               :class="{
@@ -280,12 +293,16 @@
                 'number-cell': true,
                 error: isEstimationBurned(task)
               }"
+              :data-label="task.duration ? $t('tasks.fields.duration') : null"
               v-if="isColumnVisible('duration')"
             >
               {{ formatDuration(task.duration) }}
             </td>
             <td
               class="retake-count number-cell"
+              :data-label="
+                task.retake_count ? $t('tasks.fields.retake_count') : null
+              "
               v-if="isColumnVisible('retakeCount')"
             >
               <template v-for="index in task.retake_count" :key="index">
@@ -314,44 +331,52 @@
             </td>
             <td
               class="start-date"
+              :class="{ editing: isEditing(task) }"
+              :data-label="
+                task.start_date ? $t('tasks.fields.start_date') : null
+              "
               v-if="!withSchedule && isColumnVisible('startDate')"
             >
               <date-field
-                class="flexrow-item"
+                class="flexrow-item editor"
                 lazy
                 :with-margin="false"
                 :min-date="disabledDates.to"
                 :model-value="getDate(task.start_date)"
                 @update:model-value="updateStartDate"
-                v-if="isInDepartment(task) && selectionGrid[task.id]"
+                v-if="isEditing(task)"
               />
-              <template v-else>
-                {{ formatDisplayDate(task.start_date) }}
-              </template>
+              <span class="value">{{
+                formatDisplayDate(task.start_date)
+              }}</span>
             </td>
             <td
               class="due-date"
+              :class="{ editing: isEditing(task) }"
+              :data-label="task.due_date ? $t('tasks.fields.due_date') : null"
               v-if="!withSchedule && isColumnVisible('dueDate')"
             >
               <date-field
-                class="flexrow-item"
+                class="flexrow-item editor"
                 lazy
                 :with-margin="false"
                 :model-value="getDate(task.due_date)"
                 :max-date="disabledDates.from"
                 @update:model-value="updateDueDate"
-                v-if="isInDepartment(task) && selectionGrid[task.id]"
+                v-if="isEditing(task)"
               />
-              <template v-else>
-                {{ formatDisplayDate(task.due_date) }}
-              </template>
+              <span class="value">{{ formatDisplayDate(task.due_date) }}</span>
             </td>
             <td
               class="real-start-date"
+              :class="{ editing: isRealDateEditable(task, 'real_start_date') }"
+              :data-label="
+                task.real_start_date ? $t('tasks.fields.real_start_date') : null
+              "
               v-if="!withSchedule && isColumnVisible('realStartDate')"
             >
               <date-field
-                class="flexrow-item"
+                class="flexrow-item editor"
                 lazy
                 :with-margin="false"
                 :min-date="getRealDateBounds(task, 'real_start_date').min"
@@ -362,16 +387,20 @@
                 "
                 v-if="isRealDateEditable(task, 'real_start_date')"
               />
-              <template v-else>
-                {{ formatDisplayDate(task.real_start_date) }}
-              </template>
+              <span class="value">{{
+                formatDisplayDate(task.real_start_date)
+              }}</span>
             </td>
             <td
               class="real-end-date"
+              :class="{ editing: isRealDateEditable(task, 'end_date') }"
+              :data-label="
+                task.end_date ? $t('tasks.fields.real_end_date') : null
+              "
               v-if="!withSchedule && isColumnVisible('realEndDate')"
             >
               <date-field
-                class="flexrow-item"
+                class="flexrow-item editor"
                 lazy
                 :with-margin="false"
                 :min-date="getRealDateBounds(task, 'end_date').min"
@@ -380,16 +409,16 @@
                 @update:model-value="date => updateRealDate('end_date', date)"
                 v-if="isRealDateEditable(task, 'end_date')"
               />
-              <template v-else>
-                {{ formatDisplayDate(task.end_date) }}
-              </template>
+              <span class="value">{{ formatDisplayDate(task.end_date) }}</span>
             </td>
             <td
               class="done-date"
+              :class="{ editing: isRealDateEditable(task, 'done_date') }"
+              :data-label="task.done_date ? $t('tasks.fields.done_date') : null"
               v-if="!withSchedule && isColumnVisible('doneDate')"
             >
               <date-field
-                class="flexrow-item"
+                class="flexrow-item editor"
                 lazy
                 :with-margin="false"
                 :min-date="getRealDateBounds(task, 'done_date').min"
@@ -398,12 +427,15 @@
                 @update:model-value="date => updateRealDate('done_date', date)"
                 v-if="isRealDateEditable(task, 'done_date')"
               />
-              <template v-else>
-                {{ formatDisplayDate(task.done_date) }}
-              </template>
+              <span class="value">{{ formatDisplayDate(task.done_date) }}</span>
             </td>
             <td
               class="last-comment-date"
+              :data-label="
+                task.last_comment_date
+                  ? $t('tasks.fields.last_comment_date')
+                  : null
+              "
               v-if="!withSchedule && isColumnVisible('lastCommentDate')"
             >
               {{ formatDisplayDate(task.last_comment_date) }}
@@ -1010,6 +1042,9 @@ const isInDepartment = task =>
     taskTypeMap.value.get(task.task_type_id)?.department_id
   )
 
+const isEditing = task =>
+  isInDepartment(task) && Boolean(selectionGrid.value[task.id])
+
 const isMetadataMenuEditAllowed = computed(() => {
   const descriptor = props.metadataDescriptors.find(
     d => d.id === lastMetadataHeaderMenuDisplayed.value
@@ -1437,5 +1472,79 @@ input[type='number'] {
 
 .frames {
   padding-right: 10px;
+}
+
+.editing .value {
+  display: none;
+}
+
+@media screen and (max-width: 768px) {
+  .datatable-wrapper:not(.with-schedule) {
+    background: transparent;
+    border: 0;
+    min-height: 0;
+    overflow-x: visible;
+  }
+
+  .datatable--cards {
+    .datatable-body {
+      min-height: 0;
+      overflow: visible;
+    }
+
+    // read-only: the cards keep the values
+    .editor {
+      display: none;
+    }
+
+    .editing .value {
+      display: inline;
+    }
+
+    // the parent reads as a kicker right above the entity name
+    .datatable-body td.asset-type,
+    .datatable-body td.sequence {
+      color: var(--text-alt);
+      font-size: 0.85em;
+      padding-bottom: 0;
+    }
+
+    .datatable-body td.name {
+      border-right: 0;
+      font-size: 1.05em;
+      font-weight: 600;
+      padding-bottom: 0.5em;
+      padding-top: 0;
+    }
+
+    // one height for every line, whatever the widget it holds
+    .datatable-body td[data-label] {
+      min-height: 2.25em;
+      padding: 0.15em 0;
+    }
+
+    // ValidationCell pads its tag inline, and spaces it for stacked tags
+    td.status :deep(.status-wrapper) {
+      padding: 0 !important;
+    }
+
+    td.status :deep(.tag) {
+      margin-bottom: 0;
+    }
+
+    // PeopleAvatarWithMenu keeps a right margin on its last avatar
+    td.assignees :deep(.flexrow-item:last-child) {
+      margin-right: 0;
+    }
+
+    // the bullets of the desktop rows are 1.6em tall: the label is not
+    .datatable-body td.retake-count {
+      line-height: 1;
+
+      &::before {
+        font-size: 0.5em;
+      }
+    }
+  }
 }
 </style>

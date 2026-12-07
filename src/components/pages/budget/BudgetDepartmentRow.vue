@@ -3,11 +3,18 @@
     class="datatable-row department-row pointer"
     role="button"
     tabindex="0"
+    :style="{
+      '--department-color': getDepartmentStyle(departmentEntry.id, '99')
+        .backgroundColor
+    }"
     @click="$emit('toggle-department', departmentEntry.id)"
     @keydown.enter.prevent="$emit('toggle-department', departmentEntry.id)"
     @keydown.space.prevent="$emit('toggle-department', departmentEntry.id)"
   >
-    <td class="datatable-row-header strong department-header" colspan="3">
+    <td
+      class="datatable-row-header strong department-header card-head"
+      colspan="3"
+    >
       <div
         class="flexrow department-header-content"
         :style="getDepartmentStyle(departmentEntry.id, '99')"
@@ -43,6 +50,7 @@
       </td>
       <td
         class="total-cost remaining-previsional"
+        :data-label="$t('budget.costs')"
         :style="getDepartmentStyle(departmentEntry.id, '33')"
         v-if="isShowingExpenses"
       >
@@ -50,6 +58,7 @@
       </td>
       <td
         class="total-cost"
+        :data-label="$t('budget.previsional_costs')"
         :style="getDepartmentStyle(departmentEntry.id, '33')"
         v-if="isShowingExpenses"
       >
@@ -57,6 +66,7 @@
       </td>
       <td
         class="total-cost gap"
+        :data-label="$t('budget.difference')"
         :style="getDepartmentStyle(departmentEntry.id, '33')"
         :class="{
           positive: departmentDonePrevisional > departmentExpense.total,
@@ -100,7 +110,7 @@
       }}
     </td>
     <td
-      class="total-cost"
+      class="total-cost card-total"
       :style="getDepartmentStyle(departmentEntry.id, '33')"
     >
       {{ getDepartmentMonthCost(departmentEntry, 'total') || '' }}

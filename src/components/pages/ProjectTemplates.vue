@@ -1,6 +1,6 @@
 <template>
   <div class="project-templates page fixed-page">
-    <div class="flexrow mt1">
+    <div class="flexrow mt1 templates-header">
       <span class="flexrow-item info" v-if="projectTemplates.length > 0">
         <info-icon class="info-icon" />
         {{ $t('project_templates.click_name_to_edit') }}
@@ -227,14 +227,22 @@ onMounted(async () => {
   font-size: 1.1em;
 }
 
+// on a tablet the row alone carries the 1em under the topbar
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .templates-header .info,
+  .templates-header .list-page-header {
+    margin-top: 0;
+  }
+}
+
+// read-only on a phone: the hint and the button of this row are gone
 @media screen and (max-width: 768px) {
-  .project-templates.page {
-    padding: 0.5em 1em;
-    padding-top: 50px;
+  .templates-header {
+    display: none;
   }
 
-  .info {
-    display: none;
+  .project-templates.page > .project-template-list {
+    margin-top: 0.5em;
   }
 }
 </style>

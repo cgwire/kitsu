@@ -462,9 +462,10 @@ useHead({ title: computed(() => `${t('settings.title')} - Kitsu`) })
 }
 
 @media screen and (max-width: 768px) {
+  // the page already keeps the margins of a phone
   .settings-content {
-    margin: 1.5rem auto;
-    padding: 0 0.75rem;
+    margin: 0 auto;
+    padding: 0;
   }
 }
 </style>

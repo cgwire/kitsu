@@ -1,13 +1,17 @@
 <template>
   <panel-layout
     class="team-schedule"
+    :filters-shown="showMoreFilters"
+    phone-fold
+    tablet-fold
     :side="isTaskSidePanelOpen"
+    side-drawer
     :side-focused="isTaskSidePanelOpen"
   >
     <template #filters>
       <div class="schedule-toolbar">
-        <div class="toolbar-row">
-          <div class="flexrow-item">
+        <div class="toolbar-row phone-row">
+          <div class="flexrow-item phone-lead">
             <date-field
               :label="$t('main.start_date')"
               utc
@@ -15,7 +19,7 @@
               @update:model-value="onUpdateSelectedStartDate"
             />
           </div>
-          <div class="flexrow-item">
+          <div class="flexrow-item phone-lead">
             <date-field
               :label="$t('main.end_date')"
               utc
@@ -51,7 +55,7 @@
             @reset="resetFilters"
           />
         </div>
-        <div class="toolbar-row" v-show="showMoreFilters">
+        <div class="toolbar-row phone-row" v-show="showMoreFilters">
           <combobox-studio
             class="flexrow-item"
             all-studios-label
@@ -131,6 +135,7 @@
       </div>
     </template>
     <template #side>
+      <side-panel-close @click="toggleTaskSidePanel" />
       <task-info>
         <a
           class="close-button"
@@ -329,6 +334,7 @@ import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import ProductionName from '@/components/widgets/ProductionName.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
@@ -1414,6 +1420,13 @@ useHelpPage('guides/scheduling/schedules/')
       top: 8px;
       right: 0.5em;
     }
+  }
+}
+
+// the cross of the side panels stands in for it on a phone
+@media screen and (max-width: 768px) {
+  .close-button {
+    display: none;
   }
 }
 </style>

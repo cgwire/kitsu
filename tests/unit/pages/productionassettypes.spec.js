@@ -126,6 +126,29 @@ describe('ProductionAssetTypes', () => {
     ).toBe(true)
   })
 
+  // the asset types are on the first line of a phone
+  it('counts the hidden task types on the funnel of a phone', async () => {
+    await mountPage(
+      {},
+      { hiddenAssetTypes: 'asset-type-1', hiddenTaskTypes: 'task-type-1' }
+    )
+
+    expect(wrapper.findComponent({ name: 'PanelLayout' }).props('phoneFoldCount')).toBe(1)
+  })
+
+  // on a phone the first line keeps one stretched control, the reload button
+  // and the funnel
+  it('leads the filters of a phone with the asset types', async () => {
+    await mountPage()
+
+    const panel = wrapper.find('.filters-panel')
+    expect(panel.classes()).toContain('phone-fold')
+    const leads = panel.findAll('.phone-lead')
+    expect(leads).toHaveLength(1)
+    expect(leads[0].classes()).toContain('options-filter')
+    expect(panel.findAll('.phone-keep')).toHaveLength(1)
+  })
+
   it('saves the filters of the URL, by production', async () => {
     await mountPage()
 

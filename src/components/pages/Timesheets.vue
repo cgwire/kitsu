@@ -2,19 +2,22 @@
   <panel-layout
     class="timesheets"
     :class="{ collapsed: !showFilters }"
+    :filters-shown="showFilters"
+    phone-fold
     :side="showInfo"
+    side-drawer
     :side-focused="showInfo"
   >
     <template #filters>
       <div class="filters flexrow">
         <combobox
-          class="flexrow-item nowrap"
+          class="flexrow-item nowrap phone-lead"
           :label="$t('timesheets.detail_level')"
           :options="detailOptions"
           v-model="detailLevel"
         />
         <combobox
-          class="flexrow-item"
+          class="flexrow-item phone-lead"
           :label="$t('timesheets.year')"
           :options="yearOptions"
           v-model="currentYear"
@@ -28,7 +31,7 @@
           v-if="detailLevel === 'day'"
         />
         <combobox
-          class="flexrow-item"
+          class="flexrow-item phone-lead"
           :label="$t('timesheets.unit')"
           :options="unitOptions"
           v-model="unit"
@@ -161,6 +164,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import csv from '@/lib/csv'
 import { sortByName } from '@/lib/sorting'
 import stringHelpers from '@/lib/string'
@@ -183,6 +187,7 @@ import TimesheetChart from '@/components/widgets/TimesheetChart.vue'
 // Composables
 // --------------------------------------------------------------------------
 const { t } = useI18n()
+const { isPhoneWidth } = usePhoneLayout()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
@@ -296,9 +301,12 @@ const showChart = computed({
 
 const showInfo = computed(() => Boolean(route.params.person_id))
 
+// The toggle shows how many filters it folds: its second row and, on a
+// phone, the choice of people.
 const secondRowFilterCount = computed(
   () =>
     [
+      isPhoneWidth.value && peopleFilter.value !== 'logged',
       productionId.value,
       studioId.value,
       departmentId.value,
@@ -611,23 +619,11 @@ useHelpPage('guides/tracking-reporting/timesheets/')
     }
   }
 
-  // The toggle wraps alone to a second line for 8px: it gets as narrow as
-  // the funnel it replaces, and the fields come 4px closer.
-  .filters :deep(.filters-toggle) {
-    padding: 0 10px;
-  }
-
-  .filters > .flexrow-item:not(:last-child) {
-    margin-right: 10px;
-  }
-
-  .collapsed .collapsible {
-    display: none;
-  }
-
-  .people-filter {
-    flex: 0 0 calc(100% - 1rem);
-    order: 1;
+  // a narrow phone or a long language: the label follows its column
+  .phone-lead :deep(.label) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 </style>

@@ -276,11 +276,4 @@ useHelpPage('guides/team-management/managing-departments/')
 .department-list {
   margin-top: 0;
 }
-
-@media screen and (max-width: 768px) {
-  .departments {
-    padding-left: 0.5em;
-    padding-right: 0.5em;
-  }
-}
 </style>

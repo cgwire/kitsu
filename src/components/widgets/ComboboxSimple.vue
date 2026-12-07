@@ -151,4 +151,15 @@ watch(
     border: 2px solid $light-green;
   }
 }
+
+// on a phone the choices take as many lines as they need
+@media screen and (max-width: 768px) {
+  .flexrow {
+    flex-wrap: wrap;
+  }
+
+  .choice {
+    margin-bottom: 0.5em;
+  }
+}
 </style>

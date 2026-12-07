@@ -1,9 +1,14 @@
 <template>
-  <panel-layout class="episode-stats">
+  <panel-layout
+    class="episode-stats"
+    phone-fold
+    :phone-fold-count="foldedFilterCount"
+    tablet-fold
+  >
     <template #filters>
       <div class="episode-list-header flexrow">
         <search-field
-          class="flexrow-item search-field"
+          class="flexrow-item search-field phone-lead"
           ref="episode-search-field"
           placeholder="ex: e01"
           @change="onSearchChange"
@@ -11,6 +16,7 @@
         />
         <combobox-visible-options
           class="flexrow-item options-filter"
+          :class="{ 'phone-lead': isCurrentUserClient }"
           :label="$t('episodes.title')"
           :options="episodeOptions"
           v-model:hidden="hiddenEpisodeIds"
@@ -53,13 +59,13 @@
 
         <span class="filler"></span>
         <button-simple
-          class="flexrow-item"
+          class="flexrow-item phone-keep"
           icon="refresh"
           :title="$t('main.reload')"
           @click="reset"
         />
         <button-simple
-          class="flexrow-item export-button"
+          class="flexrow-item export-button phone-keep"
           :disabled="isLoading"
           icon="download"
           :title="$t('main.csv.export_file')"
@@ -221,6 +227,16 @@ const {
   rows: episodeEntries,
   columnIds: episodeStatColumns
 })
+
+// the filters a phone folds behind its funnel: the rows lead the header of a
+// client, who has no search
+const foldedFilterCount = computed(
+  () =>
+    [
+      !isCurrentUserClient.value && hiddenEpisodeIds.value.length,
+      hiddenTaskTypeIds.value.length
+    ].filter(Boolean).length
+)
 
 const displayedStats = computed(() => getDisplayedStats(episodeStats.value))
 

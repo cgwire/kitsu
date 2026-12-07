@@ -1,8 +1,15 @@
 // @vitest-environment node
 
-import { describe, it, expect } from 'vitest'
+import { beforeEach, describe, it, expect, vi } from 'vitest'
 
-import clipboard from '@/lib/clipboard'
+// The clipboard lives in the module for the page's life: each test imports
+// it afresh.
+let clipboard
+
+beforeEach(async () => {
+  vi.resetModules()
+  ;({ default: clipboard } = await import('@/lib/clipboard'))
+})
 
 describe('clipboard', () => {
   describe('annotations', () => {

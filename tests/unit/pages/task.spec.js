@@ -28,6 +28,7 @@ import Comment from '@/components/widgets/Comment.vue'
 import PreviewPlayer from '@/components/players/players/PreviewPlayer.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import SubscribeButton from '@/components/widgets/SubscribeButton.vue'
 import drafts from '@/lib/drafts'
 import { markRequestFailure } from '@/lib/errors'
@@ -353,6 +354,30 @@ describe('Task.vue', () => {
         ]
       })
       expect(wrapper.findComponent(AddComment).exists()).toBe(true)
+    })
+
+    // On a phone the comments show in place of the page, as the side panel
+    // of the other pages: the styles follow the class of the layout. The
+    // bar of the revisions has the button without a revision, and for a
+    // user who only reads.
+    it('shows the comments in place of the page from the revision bar', async () => {
+      const { wrapper } = await mountPage()
+      const isFocused = () =>
+        wrapper.find('.task-page').classes().includes('side-focused')
+
+      expect(wrapper.find('.preview-combo').exists()).toBe(false)
+      expect(wrapper.findComponent(AddComment).exists()).toBe(false)
+      expect(isFocused()).toBe(false)
+      // a tablet slides them over the page, in the drawer of the layout
+      expect(wrapper.find('.task-page').classes()).toContain('side-drawer')
+
+      await wrapper
+        .findComponent('.preview-header .comments-button')
+        .vm.$emit('click')
+      expect(isFocused()).toBe(true)
+
+      await wrapper.findComponent(SidePanelClose).vm.$emit('click')
+      expect(isFocused()).toBe(false)
     })
 
     it('locks the status when the user is only mentioned, not assigned', async () => {
@@ -796,6 +821,60 @@ describe('Task.vue task that fails to load', () => {
 
     expect(wrapper.find('button.set-preview-button').exists()).toBe(true)
     expect(wrapper.find('label.use-current-frame').exists()).toBe(true)
+  })
+
+  // the styles of a phone lay the header out again from these hooks
+  it('marks the thumbnail and the labels of the header for a phone', async () => {
+    taskMap.set(TASK_ID, buildTask())
+    const { wrapper } = await mountWithActions(
+      {},
+      { getterOverrides: { taskMap: () => taskMap } }
+    )
+    const header = wrapper.find('.header-title')
+
+    expect(header.find('.header-thumbnail').exists()).toBe(true)
+    expect(header.find('.task-status > .status-label').text()).toBe(
+      'tasks.current_status'
+    )
+  })
+
+  describe('player', () => {
+    const mountWithPreview = () => {
+      taskMap.set(TASK_ID, buildTask())
+      return mountWithActions(
+        {},
+        {
+          getterOverrides: { taskMap: () => taskMap },
+          previews: [revision({ ...revisionFile(TASK_ID), extension: 'mp4' })]
+        }
+      )
+    }
+    const playerProps = wrapper => {
+      const { light, extraWide } = wrapper.findComponent(PreviewPlayer).props()
+      return { light, extraWide }
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it('is the full one, with the comparison', async () => {
+      const { wrapper } = await mountWithPreview()
+
+      expect(playerProps(wrapper)).toEqual({ light: false, extraWide: true })
+    })
+
+    // its full bar is twice as wide as a phone
+    it('is the light one on a phone, without the comparison', async () => {
+      vi.stubGlobal('matchMedia', query => ({
+        matches: query === '(max-width: 768px)',
+        addEventListener: () => {},
+        removeEventListener: () => {}
+      }))
+      const { wrapper } = await mountWithPreview()
+
+      expect(playerProps(wrapper)).toEqual({ light: true, extraWide: false })
+    })
   })
 
   // A deleted task, one out of the user's reach, and a malformed id from a

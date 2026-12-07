@@ -11,22 +11,26 @@ vi.mock('vue-i18n', async importOriginal => ({
   useI18n: () => ({ t: key => key })
 }))
 
-const taskInfo = vi.hoisted(() => ({ loaded: false }))
-
-vi.mock('@/components/sides/TaskInfo.vue', async () => {
-  const { defineComponent, h } = await import('vue')
-  taskInfo.loaded = true
-  return {
-    default: defineComponent({
-      name: 'TaskInfo',
-      props: {
-        task: { type: Object, default: null },
-        withActions: { type: Boolean, default: false }
-      },
-      setup: () => () => h('div')
-    })
+const taskInfo = vi.hoisted(() => {
+  const state = { loaded: false }
+  state.mockModule = async () => {
+    const { defineComponent, h } = await import('vue')
+    state.loaded = true
+    return {
+      default: defineComponent({
+        name: 'TaskInfo',
+        props: {
+          task: { type: Object, default: null },
+          withActions: { type: Boolean, default: false }
+        },
+        setup: () => () => h('div')
+      })
+    }
   }
+  return state
 })
+
+vi.mock('@/components/sides/TaskInfo.vue', () => taskInfo.mockModule())
 
 // Pre-load the real store to avoid circular-import race from child components.
 import '@/lib/auth'
@@ -106,6 +110,7 @@ const mountPage = async (
   todos,
   {
     actions = {},
+    component = Todos,
     errorHandler,
     getters = {},
     onRouter = () => {},
@@ -165,7 +170,7 @@ const mountPage = async (
   onRouter(router)
   // Attached: isVisible() reads the computed style, which a detached tree
   // lacks.
-  const wrapper = shallowMount(Todos, {
+  const wrapper = shallowMount(component, {
     attachTo: document.body,
     props,
     global: {
@@ -191,13 +196,25 @@ const mountPage = async (
   return wrapper
 }
 
+// The task panel stays loaded once a page loads it: a test of its loading
+// mounts a copy of the page that has not loaded it yet. A page of an earlier
+// test can still be loading it, and vi.resetModules() keeps the mocked
+// module of an earlier import: let them settle, then mock it again.
+const loadUnloadedPage = async () => {
+  await flushPromises()
+  await vi.dynamicImportSettled()
+  vi.resetModules()
+  taskInfo.loaded = false
+  vi.doMock('@/components/sides/TaskInfo.vue', () => taskInfo.mockModule())
+  return (await import('@/components/pages/Todos.vue')).default
+}
+
 describe('Todos page', () => {
-  // Keep these two tests first, in this order: the panel stays loaded once a
-  // test loads it.
   it('leaves the task panel to the first task click when offline', async () => {
+    const component = await loadUnloadedPage()
     const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     try {
-      const wrapper = await mountPage([])
+      const wrapper = await mountPage([], { component })
       await flushPromises()
       await vi.dynamicImportSettled()
 
@@ -211,6 +228,7 @@ describe('Todos page', () => {
   it('loads the task panel once the list is loaded, not with the page', async () => {
     let answerTodos = null
     const wrapper = await mountPage([], {
+      component: await loadUnloadedPage(),
       actions: {
         loadTodos: () =>
           new Promise(resolve => {
@@ -226,6 +244,28 @@ describe('Todos page', () => {
     await vi.dynamicImportSettled()
 
     expect(taskInfo.loaded).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('closes the task panel with the cross of the side panels', async () => {
+    const clearSelectedTasks = vi.fn()
+    const wrapper = await mountPage([wipTask], {
+      actions: { clearSelectedTasks },
+      getters: {
+        nbSelectedTasks: () => 1,
+        selectedTasks: () => new Map([[wipTask.id, wipTask]])
+      }
+    })
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    clearSelectedTasks.mockClear()
+
+    await wrapper
+      .find('.side-column')
+      .findComponent({ name: 'SidePanelClose' })
+      .trigger('click')
+
+    expect(clearSelectedTasks).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })
 
@@ -342,6 +382,27 @@ describe('Todos page', () => {
       expect(toggle.props('icon')).toBe('funnel')
       await toggle.vm.$emit('click')
       expect(filters.classes()).not.toContain('collapsed')
+      wrapper.unmount()
+    })
+
+    // a tablet takes the header of a phone, and keeps every tab
+    it('folds the filters on a tablet too', async () => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(query => ({
+          matches: query === '(max-width: 1024px)',
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const wrapper = await mountPage([])
+      const names = wrapper
+        .findComponent(RouteSectionTabs)
+        .props('tabs')
+        .map(tab => tab.name)
+
+      expect(wrapper.find('.todos-filters').classes()).toContain('collapsed')
+      expect(names).toContain('pending')
       wrapper.unmount()
     })
 

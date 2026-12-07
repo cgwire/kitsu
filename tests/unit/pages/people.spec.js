@@ -138,6 +138,30 @@ describe('People page', () => {
       )
       expect(list.findComponent(PeopleList).exists()).toBe(true)
     })
+
+    // a phone gets the search and a funnel on one line, as on All Tasks: the
+    // other filters unfold behind the funnel that counts them, without the
+    // editing buttons
+    it('folds its filters behind a funnel on a phone', async () => {
+      const { wrapper } = await mountPage({
+        query: { department: 'd-1', role: 'admin', studio: 's-1' }
+      })
+      const panel = wrapper.find('.filters-panel')
+
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.find('.phone-toggle').exists()).toBe(true)
+      expect(wrapper.findComponent({ name: 'PanelLayout' }).props('phoneFoldCount')).toBe(3)
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
+      // a tablet folds them too, and keeps the editing buttons on its line
+      expect(panel.classes()).toContain('tablet-fold')
+      expect(
+        panel.findAll('.phone-keep').map(button => button.attributes('icon'))
+      ).toEqual(['import', 'export', 'plus'])
+      expect(panel.find('.filter-actions').classes()).toContain('phone-row')
+      expect(
+        panel.findAll('.is-hidden-mobile').map(button => button.attributes('icon'))
+      ).toEqual(['import', 'export', 'plus'])
+    })
   })
 
   describe('saved searches', () => {

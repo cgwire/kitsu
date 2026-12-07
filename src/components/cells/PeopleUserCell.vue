@@ -26,7 +26,7 @@
           class="email nowrap"
           :title="$t('people.fields.created_at')"
         >
-          {{ formatSimpleDate(person.created_at) }}
+          {{ formatDisplayDate(person.created_at, dateFormat) }}
         </div>
       </div>
       <span
@@ -45,7 +45,7 @@ import { CopyIcon, ShieldCheckIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useStore } from 'vuex'
 
-import { formatSimpleDate } from '@/lib/time'
+import { formatDisplayDate } from '@/lib/time'
 
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import PeopleName from '@/components/widgets/PeopleName.vue'
@@ -59,6 +59,7 @@ const props = defineProps({
 
 const store = useStore()
 
+const dateFormat = computed(() => store.getters.dateFormat)
 const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
 
 const twoFAEnabled = computed(

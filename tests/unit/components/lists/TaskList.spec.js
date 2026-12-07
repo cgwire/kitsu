@@ -1175,3 +1175,86 @@ describe('lists/TaskList, cell save', () => {
     wrapper.unmount()
   })
 })
+
+// Phones get cards from the global datatable--cards rule: a card-head cell
+// titles the card, a data-label cell is a line of it, the rest is hidden.
+describe('lists/TaskList, cards', () => {
+  const mountCards = (fields = {}, props = {}) =>
+    mountList(undefined, {
+      getters: {
+        isCurrentUserProductionManager: () => true,
+        taskMap: () => new Map([[task.id, task]])
+      },
+      props: { disabledDates: {}, tasks: [{ ...task, ...fields }], ...props }
+    })
+
+  // Beside the schedule each row faces a line of it.
+  test('opts into the shared card layout, but beside the schedule', () => {
+    const list = mountCards()
+    const withSchedule = mountCards({}, { withSchedule: true })
+
+    expect(list.find('table').classes()).toContain('datatable--cards')
+    expect(withSchedule.find('table').classes()).not.toContain(
+      'datatable--cards'
+    )
+
+    list.unmount()
+    withSchedule.unmount()
+  })
+
+  test('titles a card with the parent and the entity', () => {
+    const wrapper = mountCards()
+    const row = wrapper.find('tbody tr')
+
+    expect(row.find('td.asset-type').classes()).toContain('card-head')
+    expect(row.find('td.name').classes()).toContain('card-head')
+
+    wrapper.unmount()
+  })
+
+  test('labels the cells that hold a value', () => {
+    const wrapper = mountCards({ due_date: '2026-11-10T00:00:00' })
+    const row = wrapper.find('tbody tr')
+    const labelOf = selector => row.find(selector).attributes('data-label')
+
+    expect(labelOf('.status')).toBe('tasks.fields.task_status')
+    expect(labelOf('td.difficulty')).toBe('tasks.fields.difficulty')
+    expect(labelOf('td.estimation')).toBe('tasks.fields.estimation')
+    expect(labelOf('td.due-date')).toBe('tasks.fields.due_date')
+    // no line for an empty value
+    ;['assignees', 'duration', 'retake-count', 'start-date', 'done-date'].forEach(
+      cell => expect(labelOf(`td.${cell}`)).toBeUndefined()
+    )
+    // nor for the cells a card leaves out
+    ;['thumbnail', 'column-selector'].forEach(cell => {
+      expect(labelOf(`td.${cell}`)).toBeUndefined()
+      expect(row.find(`td.${cell}`).classes()).not.toContain('card-head')
+    })
+
+    wrapper.unmount()
+  })
+
+  // A phone only reads: the CSS of the cards hides the editor of a selected
+  // row and shows its value.
+  test('keeps the value of a cell next to its editor', async () => {
+    const wrapper = mountCards({ due_date: '2026-11-10T00:00:00' })
+    const cell = name => wrapper.find(`tbody td.${name}`)
+    const values = () =>
+      ['estimation', 'due-date'].map(name => cell(name).find('.value').text())
+    const readValues = values()
+
+    await wrapper.find('tbody td.name').trigger('click')
+
+    expect(cell('estimation').classes()).toContain('editing')
+    expect(cell('estimation').find('input.editor').exists()).toBe(true)
+    expect(cell('due-date').classes()).toContain('editing')
+    expect(cell('due-date').findComponent(DateField).classes()).toContain(
+      'editor'
+    )
+    expect(values()).toEqual(readValues)
+    expect(readValues[0]).not.toBe('')
+    expect(readValues[1]).toBe('2026-11-10')
+
+    wrapper.unmount()
+  })
+})

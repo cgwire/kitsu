@@ -599,6 +599,68 @@ describe('ProductionSchedule page', () => {
   describe('filters reset', () => {
     const toggle = wrapper => wrapper.findComponent({ name: 'FiltersToggle' })
 
+    // on a phone the view mode and the funnel take the first line, the rest
+    // of the toolbar unfolds with the filters
+    it('folds its toolbar behind the same toggle on a phone', async () => {
+      const { wrapper } = await mountPage()
+      const panel = wrapper.find('.filters-panel')
+
+      expect(panel.classes()).toContain('phone-fold')
+      // a tablet folds it too, and keeps the version, the zoom and the
+      // entities on its first line
+      expect(panel.classes()).toContain('tablet-fold')
+      expect(panel.findAll('.tablet-keep')).toHaveLength(3)
+      expect(panel.find('.zoom-level').classes()).toContain('tablet-keep')
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+      expect(panel.findAll('.toolbar-row.phone-row')).toHaveLength(2)
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
+      expect(panel.classes()).not.toContain('phone-unfolded')
+
+      toggle(wrapper).vm.$emit('update:modelValue', true)
+      await wrapper.vm.$nextTick()
+
+      expect(panel.classes()).toContain('phone-unfolded')
+    })
+
+    // a phone folds the entities and the task types behind the toggle
+    it('counts the filters a phone folds', async () => {
+      const desktop = await mountPage({
+        query: { type: 'Shot', hiddenTypes: 'tt-animation' }
+      })
+      expect(toggle(desktop.wrapper).props('count')).toBe(0)
+      desktop.wrapper.unmount()
+
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({
+          matches: true,
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const phone = await mountPage({
+        query: { type: 'Shot', hiddenTypes: 'tt-animation' }
+      })
+      expect(toggle(phone.wrapper).props('count')).toBe(2)
+      phone.wrapper.unmount()
+
+      // a tablet folds the task types only
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(query => ({
+          matches: query === '(max-width: 1024px)',
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const tablet = await mountPage({
+        query: { type: 'Shot', hiddenTypes: 'tt-animation' }
+      })
+      expect(toggle(tablet.wrapper).props('count')).toBe(1)
+      tablet.wrapper.unmount()
+      vi.unstubAllGlobals()
+    })
+
     it('shows only when a filter is set', async () => {
       const { wrapper } = await mountPage()
       expect(toggle(wrapper).props('resettable')).toBe(false)

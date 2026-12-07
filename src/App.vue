@@ -1184,10 +1184,26 @@ body {
   height: 100vh;
 }
 
+// On a tablet every page takes the side margins of the panel layout.
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .page {
+    padding-left: 1em;
+    padding-right: 1em;
+  }
+}
+
+// The margins of the panel layout on a phone, where room is short: 0.5em on
+// the sides and under the topbar.
+// (a .fixed-page keeps its top padding, set further down: what it holds
+// first brings the 0.5em)
 @media screen and (max-width: 768px) {
   .page {
-    padding-left: 0.5em;
-    padding-right: 0.5em;
+    padding: calc(60px + 0.5em) 0.5em 0.5em;
+  }
+
+  // the header of the list above it carries the gap
+  .page.fixed-page > .data-list {
+    margin-top: 0;
   }
 }
 
@@ -1654,19 +1670,17 @@ textarea.input:focus {
 }
 
 @media screen and (max-width: 768px) {
-  .modal {
-    align-items: flex-start;
-  }
-
+  // Centred on the screen; the max height keeps a tall dialog clear of
+  // the 60px topbar, since centring then leaves 70px above it.
   .modal-content {
-    margin: 70px 0.5em 10px;
-    max-height: calc(100vh - 80px);
+    margin: 0 0.5em;
+    max-height: calc(100vh - 140px);
 
     .box {
-      padding: 1.5em;
+      padding: 1em;
 
       h2.title {
-        font-size: 1.8em;
+        font-size: 1.5em;
         margin-bottom: 0.5em;
       }
     }
@@ -3160,6 +3174,12 @@ th.validation-cell {
       margin-right: 0;
     }
 
+    // the priority mark ends the status line: its margin left it 3px short
+    // of the edge the values share
+    .datatable-body td .priority {
+      margin-right: 0;
+    }
+
     .datatable-body td .department-name {
       padding-left: 0;
       padding-right: 0;
@@ -3180,6 +3200,9 @@ th.validation-cell {
       gap: 1em;
       justify-content: space-between;
       text-align: right;
+      // a long email wraps instead of running past the edge of the values
+      // (not overflow-wrap: anywhere, which Safari 14 lacks)
+      word-break: break-word;
 
       // the label must not inherit the bold of a header cell
       &::before {
@@ -3197,6 +3220,11 @@ th.validation-cell {
   .dark .datatable.datatable--cards .datatable-row,
   .dark .datatable.datatable--cards .datatable-row:last-child {
     background: var(--background-alt) !important;
+  }
+
+  // the message of an empty list has the size of the text
+  .empty-list {
+    font-size: 1em;
   }
 }
 </style>

@@ -31,7 +31,9 @@
                 isActiveTab('productivity'),
               'is-schedule': isActiveTab('schedule'),
               collapsed:
-                isPhone && areFiltersFolded && !isActiveTab('productivity')
+                isTabletWidth &&
+                areFiltersFolded &&
+                !isActiveTab('productivity')
             }"
           >
             <div class="flexrow">
@@ -250,6 +252,7 @@
     </div>
 
     <div class="column side-column" v-if="nbSelectedTasks === 1">
+      <side-panel-close @click="store.dispatch('clearSelectedTasks')" />
       <task-info :task="selectedTasks.values().next().value" />
     </div>
 
@@ -309,6 +312,7 @@ import { useStore } from 'vuex'
 
 import { useBoardStatuses } from '@/composables/board'
 import { useHelpPage } from '@/composables/helpPage'
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import { useProductivity } from '@/composables/productivity'
 import { getBarOrigin, useScheduleSave } from '@/composables/scheduleSave'
 import { useTaskFilters } from '@/composables/taskFilters'
@@ -342,6 +346,7 @@ import ProductivityChart from '@/components/widgets/ProductivityChart.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import UserCalendar from '@/components/widgets/UserCalendar.vue'
 
@@ -349,6 +354,8 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
+// phones and tablets fold the filters behind a funnel
+const { isTabletWidth } = usePhoneLayout()
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
 const { saveBar, scheduleSaveErrorText } = useScheduleSave(bar => bar.name)
 

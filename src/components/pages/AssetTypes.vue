@@ -193,11 +193,4 @@ useHelpPage('guides/production/managing-asset-types/')
 .asset-type-list {
   margin-top: 0;
 }
-
-@media screen and (max-width: 768px) {
-  .asset-types {
-    padding-left: 0.5em;
-    padding-right: 0.5em;
-  }
-}
 </style>

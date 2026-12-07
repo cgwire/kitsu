@@ -3,22 +3,28 @@
     <div class="wrapper">
       <nav class="settings-menu">
         <slot name="menu-top" />
-        <div class="menu-group" v-for="group in menuGroups" :key="group.label">
-          <p class="menu-label">{{ $t(group.label) }}</p>
-          <ul>
-            <li
-              :class="{ 'is-active': item.id === activeTab }"
-              :key="item.id"
-              v-for="item in group.items"
-            >
-              <router-link
-                :aria-current="item.id === activeTab ? 'page' : undefined"
-                :to="{ query: { tab: item.id } }"
+        <div class="menu-groups">
+          <div
+            class="menu-group"
+            v-for="group in menuGroups"
+            :key="group.label"
+          >
+            <p class="menu-label">{{ $t(group.label) }}</p>
+            <ul>
+              <li
+                :class="{ 'is-active': item.id === activeTab }"
+                :key="item.id"
+                v-for="item in group.items"
               >
-                {{ $t(item.label) }}
-              </router-link>
-            </li>
-          </ul>
+                <router-link
+                  :aria-current="item.id === activeTab ? 'page' : undefined"
+                  :to="{ query: { tab: item.id } }"
+                >
+                  {{ $t(item.label) }}
+                </router-link>
+              </li>
+            </ul>
+          </div>
         </div>
       </nav>
 
@@ -248,7 +254,8 @@ defineProps({
 }
 
 // Light theme only: on the grey page the panel grey would blend in.
-:global(.theme:not(.dark) .settings-page .settings-menu) {
+:global(.theme:not(.dark) .settings-page .settings-menu),
+:global(.theme:not(.dark) .settings-page .menu-groups) {
   background: var(--background);
 }
 
@@ -257,21 +264,38 @@ defineProps({
   background: #3d4048;
 }
 
+// a tablet gives the menu less of its width
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .settings-menu {
+    flex-basis: 180px;
+  }
+}
+
 @media screen and (max-width: 768px) {
+  // room is short on a phone: the margins of the panel layout there
   .wrapper {
     flex-direction: column;
-    gap: 1em;
-    padding: 1em;
+    gap: 0.5em;
+    padding: 0.5em;
   }
 
+  // The tabs scroll sideways in a panel of their own: what a page puts
+  // above them stays in view, out of that panel.
   .settings-menu {
     align-self: stretch;
+    background: transparent;
     flex: 0 0 auto;
-    overflow-x: auto;
-    padding: 0.5em;
+    padding: 0;
     position: static;
 
-    &,
+    .menu-groups {
+      background: var(--background-panel);
+      border-radius: 12px;
+      overflow-x: auto;
+      padding: 0.5em;
+    }
+
+    .menu-groups,
     ul {
       display: flex;
       gap: 0.5em;
@@ -285,6 +309,17 @@ defineProps({
     .menu-label {
       display: none;
     }
+  }
+
+  :global(.theme:not(.dark) .settings-page .settings-menu) {
+    background: transparent;
+  }
+
+  // The wrapper scrolls the stacked page. Left to scroll, a tab kept 14px
+  // on the right, 2px on the left, and cut the shadow of its blocks.
+  :deep(.tab) {
+    overflow: visible;
+    padding: 0;
   }
 
   :deep(.tab .section) {

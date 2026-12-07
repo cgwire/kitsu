@@ -218,9 +218,9 @@
       <p class="empty" v-if="!isLoading && !isError && !people.length">
         {{ $t('timesheets.empty') }}
       </p>
-    </div>
 
-    <table-info :is-loading="isLoading" :is-error="isError" variant="grid" />
+      <table-info :is-loading="isLoading" :is-error="isError" variant="grid" />
+    </div>
 
     <p class="has-text-centered footer-info" v-if="!isLoading && people.length">
       {{ people.length }} {{ $t('people.persons', { count: people.length }) }},
@@ -649,9 +649,27 @@ th.today {
   color: $black;
 }
 
+// a tablet has no room for the first column of the desktop
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .name {
+    min-width: 190px;
+    width: 190px;
+  }
+
+  // stuck next to the names
+  .total {
+    left: 190px;
+  }
+}
+
 // one card per person with a chip per column, seven chips a line,
 // following the admin lists' mobile layout (TaskTypeList)
 @media screen and (max-width: 768px) {
+  // the message has the size of the text
+  .empty {
+    font-size: 1rem;
+  }
+
   .datatable-wrapper {
     background: transparent;
     border: 0;

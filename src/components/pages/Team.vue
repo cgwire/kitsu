@@ -1,5 +1,11 @@
 <template>
-  <panel-layout class="team" :side="isCurrentUserProductionManager">
+  <panel-layout
+    class="team"
+    :filters-shown="false"
+    phone-fold
+    :side="isCurrentUserProductionManager"
+    side-drawer
+  >
     <template #filters>
       <div class="flexrow filters">
         <template v-if="isCurrentUserProductionManager">
@@ -20,13 +26,13 @@
         </template>
         <div class="filler"></div>
         <combobox-department
-          class="flexrow-item"
+          class="flexrow-item phone-lead"
           all-departments-label
           :label="$t('main.department')"
           v-model="departmentId"
         />
         <combobox-styled
-          class="flexrow-item"
+          class="flexrow-item phone-keep"
           :label="$t('people.fields.role')"
           locale-key-prefix="people.role."
           open-left
@@ -373,17 +379,6 @@ useHelpPage('guides/team-management/managing-teams/')
 .person-to-add:focus-visible {
   :deep(.person-name) {
     color: var(--text-strong);
-  }
-}
-
-@media screen and (max-width: 768px) {
-  // Mobile is read-only: nobody joins the team from a phone. The filler
-  // would push the two filters left alone off the left edge.
-  .add-people-field,
-  .add-person,
-  .filler,
-  .reset-filters {
-    display: none;
   }
 }
 </style>

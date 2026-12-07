@@ -46,6 +46,20 @@ describe('Budget page', () => {
         .findComponent({ name: 'BudgetAnalytics' })
         .exists()
     ).toBe(true)
+    // on a tablet the analytics are a drawer, behind the handle of the layout
+    expect(wrapper.find('.side-handle').exists()).toBe(true)
+  })
+
+  // on a phone the version and a funnel take the first line, the views
+  // unfold under them
+  test('folds the header of a budget on a phone', async () => {
+    const { wrapper } = await mountBudget([
+      { id: 'budget-1', name: 'First', revision: 1 }
+    ])
+
+    const panel = wrapper.find('.filters-panel')
+    expect(panel.classes()).toContain('phone-fold')
+    expect(panel.find('.phone-toggle').exists()).toBe(true)
   })
 
   // Without a budget the header is a message and a button: an empty list

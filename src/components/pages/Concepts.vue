@@ -2,6 +2,8 @@
   <panel-layout
     class="concepts"
     :class="{ 'drawer-open': isDrawerOpen }"
+    :filters-shown="showExtraFilters"
+    phone-fold
     plain-side
     side
     @dragover="onFileDragover"
@@ -9,11 +11,12 @@
     <template #filters>
       <div class="filters" :class="{ folded: !showExtraFilters }">
         <combobox-status
+          class="phone-keep"
           :label="$t('main.status')"
           :task-status-list="taskStatusList"
           v-model="filters.taskStatusId"
         />
-        <span class="field">
+        <span class="field phone-lead">
           <label class="label">
             {{ $t('concepts.fields.publisher') }}
           </label>
@@ -260,6 +263,7 @@
     ></div>
 
     <template #side>
+      <side-panel-close @click="clearSelection" />
       <task-info entity-type="Concept" :task="currentTask" with-actions>
         <template #selection>
           <ul class="selected-concepts">
@@ -326,6 +330,7 @@ import ConceptFolderTile from '@/components/widgets/ConceptFolderTile.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 
 const { t } = useI18n()
@@ -1267,7 +1272,7 @@ useHelpPage('guides/production/manage-concepts/')
   display: none;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1024px) {
   .filters {
     gap: 1em 12px;
 
@@ -1280,10 +1285,10 @@ useHelpPage('guides/production/manage-concepts/')
     }
   }
 
-  // Under 1000px the side panel slides in from the right over the page,
+  // Under 1024px the side panel slides in from the right over the page,
   // like the Asset page drawers. The backdrop catches outside taps.
   .concepts.panel-layout :deep(.side-column) {
-    background: var(--background);
+    background: var(--background-page);
     bottom: 0;
     display: flex;
     flex-direction: column;
@@ -1323,6 +1328,25 @@ useHelpPage('guides/production/manage-concepts/')
     &.is-open {
       opacity: 1;
       pointer-events: auto;
+    }
+  }
+}
+
+// On a tablet the funnel ends the first line, as on a phone: what it
+// unfolds goes under it, and it stays where it was tapped. (the line break is
+// an empty item: a row gap would count it as a line)
+@media (min-width: 769px) and (max-width: 1024px) {
+  .filters {
+    row-gap: 0;
+
+    &::after {
+      content: '';
+      flex: 0 0 100%;
+    }
+
+    .extra-filter {
+      margin-top: 1em;
+      order: 1;
     }
   }
 }

@@ -188,6 +188,7 @@
     </template>
 
     <template #side>
+      <side-panel-close @click="closeTask" />
       <task-info :task="currentTask" entity-type="Edit" with-actions>
         <entity-news class="news-column" :entity="currentEdit" />
       </task-info>
@@ -253,6 +254,7 @@ import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import MetadataValue from '@/components/widgets/MetadataValue.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 
 defineOptions({ name: 'edit' })
 

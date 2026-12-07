@@ -214,11 +214,4 @@ useHead({ title: computed(() => `${t('hardware_items.title')} - Kitsu`) })
 .hardware-item-list {
   margin-top: 0;
 }
-
-@media screen and (max-width: 768px) {
-  .hardware-items {
-    padding-left: 0.5em;
-    padding-right: 0.5em;
-  }
-}
 </style>
