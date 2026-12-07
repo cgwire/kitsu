@@ -1,10 +1,16 @@
 <template>
-  <panel-layout class="asset-library" :side="showSidePanel">
+  <panel-layout
+    class="asset-library"
+    phone-fold
+    :phone-fold-count="filters.productionId ? 1 : 0"
+    :side="showSidePanel"
+    side-drawer
+  >
     <template #filters>
       <div class="filters flexrow">
         <search-field
           ref="searchFieldRef"
-          class="flexrow-item"
+          class="flexrow-item phone-lead"
           @change="onSearchChange"
           :can-save="false"
           v-focus
@@ -406,6 +412,13 @@ useHead({
         word-break: break-word;
       }
     }
+  }
+}
+
+// a tablet keeps the three filters on a line: the search gives its width up
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .filters > .phone-lead {
+    width: 240px;
   }
 }
 

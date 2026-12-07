@@ -30,6 +30,12 @@ describe('players/PlayerAnnotationBar', () => {
       expect(wrapper.find('color-picker-stub').exists()).toBe(false)
     })
 
+    // the panel sits under the bars there: the toggle brings it
+    it('offers the comments toggle after the pencil on a phone', () => {
+      const wrapper = mountBar({ phone: true, showCommentsButton: true })
+      expect(icons(wrapper)).toEqual(['undo', 'pencil', 'comment'])
+    })
+
     it('draws with the default pencil on a phone', () => {
       const wrapper = mountBar({ phone: true, isDrawing: true })
       expect(wrapper.find('.annotation-tools').exists()).toBe(false)
@@ -105,10 +111,10 @@ describe('players/PlayerAnnotationBar', () => {
       ).toEqual(['comment'])
     })
 
-    it('keeps the comments toggle off a phone', () => {
+    it('offers the comments toggle on a phone', () => {
       expect(
         icons(mountFile({ phone: true, showCommentsButton: true }))
-      ).toEqual([])
+      ).toEqual(['comment'])
     })
 
     it('offers the comments toggle after the 3D controls', () => {
@@ -119,12 +125,12 @@ describe('players/PlayerAnnotationBar', () => {
       ])
     })
 
-    it('keeps the 3D controls alone on a phone', () => {
+    it('offers the comments toggle after the 3D controls on a phone', () => {
       expect(
         icons(
           mountFile({ is3DModel: true, phone: true, showCommentsButton: true })
         )
-      ).toEqual(['image', 'box'])
+      ).toEqual(['image', 'box', 'comment'])
     })
   })
 

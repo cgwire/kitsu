@@ -1,20 +1,24 @@
 <template>
   <panel-layout
     class="production-schedule"
+    :filters-shown="showMoreFilters"
+    phone-fold
+    tablet-fold
     :side="isSideShown"
+    side-drawer
     :side-focused="isSideShown"
   >
     <template #filters>
       <div class="schedule-toolbar">
-        <div class="toolbar-row">
+        <div class="toolbar-row phone-row">
           <combobox
-            class="flexrow-item"
+            class="flexrow-item phone-lead"
             :label="$t('schedule.mode')"
             v-model="mode"
             :options="modeOptions"
             @update:model-value="onModeChanged"
           />
-          <div class="flexrow-item" v-if="mode === 'prev'">
+          <div class="flexrow-item tablet-keep" v-if="mode === 'prev'">
             <label class="label">
               {{ $t('schedule.version') }}
             </label>
@@ -66,14 +70,14 @@
           />
           <div class="filler"></div>
           <combobox-number
-            class="flexrow-item zoom-level nowrap"
+            class="flexrow-item zoom-level nowrap tablet-keep"
             :label="$t('schedule.zoom_level')"
             :options="zoomOptions"
             v-model="zoomLevel"
             @update:model-value="onZoomLevelChanged"
           />
           <combobox
-            class="flexrow-item"
+            class="flexrow-item tablet-keep"
             :label="$t('main.entities')"
             v-model="entityType"
             :options="entityTypeOptions"
@@ -92,12 +96,13 @@
           </div>
           <filters-toggle
             class="flexrow-item"
+            :count="foldedFilterCount"
             :resettable="hasFilters"
             v-model="showMoreFilters"
             @reset="resetFilters"
           />
         </div>
-        <div class="toolbar-row" v-show="showMoreFilters">
+        <div class="toolbar-row phone-row" v-show="showMoreFilters">
           <div class="flexrow-item">
             <date-field
               :can-delete="false"
@@ -595,6 +600,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useFormat } from '@/composables/format'
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import {
   getBarDates,
   getBarOrigin,
@@ -682,6 +688,7 @@ import TextField from '@/components/widgets/TextField.vue'
 // Composables
 // --------------------------------------------------------------------------
 const { t } = useI18n()
+const { isPhoneWidth, isTabletWidth } = usePhoneLayout()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
@@ -1089,6 +1096,16 @@ const filteredScheduleItems = computed(() => {
 // the mode, the version and the zoom choose a view: they are no filters
 const hasFilters = computed(
   () => Boolean(entityType.value) || hiddenTaskTypeIds.value.length > 0
+)
+
+// a phone folds both behind the toggle, a tablet the task types alone: the
+// toggle then counts them
+const foldedFilterCount = computed(
+  () =>
+    [
+      isPhoneWidth.value && entityType.value,
+      isTabletWidth.value && hiddenTaskTypeIds.value.length
+    ].filter(Boolean).length
 )
 
 // the batch panel plans the task types the schedule shows, named like

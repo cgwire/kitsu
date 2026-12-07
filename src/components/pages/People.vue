@@ -1,21 +1,26 @@
 <template>
-  <panel-layout class="people">
+  <panel-layout
+    class="people"
+    phone-fold
+    :phone-fold-count="foldedFilterCount"
+    tablet-fold
+  >
     <template #filters>
       <div class="flexrow filters">
         <search-field
           ref="people-search-field"
-          class="search flexrow-item"
+          class="search flexrow-item phone-lead"
           @change="onSearchChange"
           placeholder="ex: John Doe"
         />
         <combobox-studio
-          class="flexrow-item is-hidden-mobile"
+          class="flexrow-item"
           all-studios-label
           :label="$t('main.studio')"
           v-model="selectedStudio"
         />
         <combobox-department
-          class="flexrow-item is-hidden-mobile"
+          class="flexrow-item"
           all-departments-label
           :label="$t('main.department')"
           v-model="selectedDepartment"
@@ -27,9 +32,9 @@
           :options="roleOptions"
           v-model="role"
         />
-        <div class="flexrow filter-actions">
+        <div class="flexrow filter-actions phone-row">
           <button-simple
-            class="flexrow-item"
+            class="flexrow-item is-hidden-mobile phone-keep"
             :title="$t('main.csv.import_file')"
             :is-responsive="true"
             icon="import"
@@ -37,13 +42,13 @@
             v-if="isCurrentUserAdmin"
           />
           <button-href-link
-            class="flexrow-item"
+            class="flexrow-item is-hidden-mobile phone-keep"
             :title="$t('main.csv.export_file')"
             icon="export"
             path="/api/export/csv/persons.csv"
           />
           <button-simple
-            class="flexrow-item"
+            class="flexrow-item is-hidden-mobile phone-keep"
             :text="$t('people.new_person')"
             :is-responsive="true"
             icon="plus"
@@ -352,6 +357,16 @@ const savedSearches = computed(() =>
           search_query: `${new URLSearchParams({ search: query.search_query })}`
         }
   })
+)
+
+// the filters a phone folds behind its funnel
+const foldedFilterCount = computed(
+  () =>
+    [
+      selectedStudio.value,
+      selectedDepartment.value,
+      role.value !== 'all'
+    ].filter(Boolean).length
 )
 
 const hasFilters = computed(() =>
@@ -946,12 +961,8 @@ useHead({ title: computed(() => `${t('people.title')} - Kitsu`) })
   margin-bottom: 0;
 }
 
+// (a phone keeps the search and the role of the filters: read-only)
 @media screen and (max-width: 768px) {
-  // Mobile is read-only: no import, export or creation.
-  .filter-actions {
-    display: none;
-  }
-
   // the tabs scroll sideways, without the bar
   .people .tabs {
     scrollbar-width: none;

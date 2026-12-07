@@ -128,4 +128,11 @@ onMounted(reload)
 em {
   color: var(--text);
 }
+
+// on a phone the message has the size of the text
+@media screen and (max-width: 768px) {
+  .empty {
+    font-size: 1rem;
+  }
+}
 </style>

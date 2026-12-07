@@ -191,11 +191,4 @@ useHead({ title: computed(() => `${t('studios.title')} - Kitsu`) })
 .studio-list {
   margin-top: 0;
 }
-
-@media screen and (max-width: 768px) {
-  .studios {
-    padding-left: 0.5em;
-    padding-right: 0.5em;
-  }
-}
 </style>

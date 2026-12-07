@@ -242,4 +242,11 @@ const isCurrentColumn = index =>
   padding-top: 30px;
   text-align: center;
 }
+
+// on a phone the message has the size of the text
+@media screen and (max-width: 768px) {
+  .empty {
+    font-size: 1rem;
+  }
+}
 </style>

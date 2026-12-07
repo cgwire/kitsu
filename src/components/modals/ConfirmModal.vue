@@ -60,6 +60,12 @@ const confirm = () => {
   padding: 2em;
 }
 
+@media screen and (max-width: 768px) {
+  :deep(.box) {
+    padding: 1em;
+  }
+}
+
 .text {
   margin-bottom: 1em;
 }

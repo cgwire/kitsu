@@ -167,6 +167,39 @@ describe('Breakdown page, panel layout', () => {
     expect(wrapper.find('.filters-panel .casting-toolbar').exists()).toBe(true)
     expect(wrapper.find('.list-panel .casting-list').exists()).toBe(true)
     expect(wrapper.find('.side-column .assets-column').exists()).toBe(true)
+    // a tablet shows and hides the picker with the handle of the layout
+    expect(wrapper.find('.breakdown').classes()).toContain('side-drawer')
+    expect(wrapper.find('.side-handle').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  // on a phone the casting type, the sequence and a funnel take the first
+  // line, the line filter and the view buttons unfold under them
+  test('folds its toolbar behind a funnel on a phone', async () => {
+    const { wrapper } = mountPage()
+    await flushPromises()
+
+    const panel = wrapper.find('.filters-panel')
+    expect(panel.classes()).toContain('phone-fold')
+    expect(panel.find('.phone-toggle').exists()).toBe(true)
+    // a tablet folds it too, and keeps the undo a phone hides
+    expect(panel.classes()).toContain('tablet-fold')
+    expect(
+      panel.findAll('.phone-keep').map(kept => kept.classes('desktop-only'))
+    ).toEqual([false, true])
+    // with the ready for filter and the three view buttons on its first line
+    expect(panel.findAll('.tablet-keep')).toHaveLength(4)
+    expect(panel.findAll('.phone-lead')).toHaveLength(1)
+    expect(wrapper.findComponent({ name: 'PanelLayout' }).props('phoneFoldCount')).toBe(0)
+    wrapper.unmount()
+  })
+
+  test('counts the line filter on the funnel of a phone', async () => {
+    routeHolder.route.query = { lines: 'empty' }
+    const { wrapper } = mountPage()
+    await flushPromises()
+
+    expect(wrapper.findComponent({ name: 'PanelLayout' }).props('phoneFoldCount')).toBe(1)
     wrapper.unmount()
   })
 

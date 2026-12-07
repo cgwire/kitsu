@@ -1,7 +1,7 @@
 <template>
   <div class="data-list">
     <div class="datatable-wrapper">
-      <table class="datatable">
+      <table class="datatable datatable--cards">
         <thead class="datatable-head">
           <tr>
             <th scope="col" class="name datatable-row-header">
@@ -32,35 +32,42 @@
         <tbody class="datatable-body" v-if="!isEmpty">
           <tr class="datatable-row" :key="person.id" v-for="person in entries">
             <people-name-cell
-              class="name datatable-row-header"
+              class="name datatable-row-header card-head"
               :person="person"
             />
-            <td class="email" v-if="isCurrentUserManager">
+            <td
+              class="email"
+              :data-label="person.email ? $t('people.list.email') : null"
+              v-if="isCurrentUserManager"
+            >
               {{ person.email }}
             </td>
-            <td class="contract" v-if="isCurrentUserManager">
+            <td
+              class="contract"
+              :data-label="
+                person.contract_type ? $t('people.list.contract') : null
+              "
+              v-if="isCurrentUserManager"
+            >
               {{ $t(`people.contract.${person.contract_type}`) }}
             </td>
-            <td class="role">
+            <td
+              class="role"
+              :class="{ editing: isRoleEditable(person) }"
+              :data-label="$t('people.list.role')"
+            >
               <div class="flexrow">
-                <!-- Admin and client are global-only roles: no project role
-                     select. Own row excluded too: a manager demoting
-                     themselves would lock themselves out with no way back. -->
                 <combobox
-                  v-if="
-                    isCurrentUserProductionManager &&
-                    !['admin', 'client'].includes(person.role) &&
-                    person.id !== user.id
-                  "
+                  v-if="isRoleEditable(person)"
                   :key="`role-${person.id}-${roleRedraws[person.id] || 0}`"
                   thin
-                  class="flexrow-item"
+                  class="flexrow-item editor"
                   :options="roleOptions"
                   :with-margin="false"
                   :model-value="displayedRole(person)"
                   @update:model-value="value => onRoleChange(person, value)"
                 />
-                <span v-else class="flexrow-item">
+                <span class="flexrow-item value">
                   {{ $t(`people.role.${displayedRole(person)}`) }}
                 </span>
                 <span
@@ -72,7 +79,14 @@
                 </span>
               </div>
             </td>
-            <department-names-cell :departments="person.departments" />
+            <department-names-cell
+              :data-label="
+                person.departments?.length
+                  ? $t('people.list.departments')
+                  : null
+              "
+              :departments="person.departments"
+            />
             <td
               class="actions has-text-right"
               v-if="isCurrentUserProductionManager"
@@ -146,6 +160,14 @@ const roleOptions = computed(() =>
 const isOverridden = person =>
   person.role !== 'admin' && Boolean(props.projectRoles[person.id])
 
+// Admin and client are global-only roles: no project role select. Own row
+// excluded too: a manager demoting themselves would lock themselves out
+// with no way back.
+const isRoleEditable = person =>
+  isCurrentUserProductionManager.value &&
+  !['admin', 'client'].includes(person.role) &&
+  person.id !== user.value.id
+
 const displayedRole = person =>
   isOverridden(person) ? props.projectRoles[person.id] : person.role
 
@@ -214,5 +236,34 @@ const removePerson = person => emit('remove-person', person)
 
 .footer-info {
   color: var(--text);
+}
+
+.editing .value {
+  display: none;
+}
+
+// a tablet has no room for the first column of the desktop
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .name {
+    min-width: 190px;
+    width: 190px;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .datatable-wrapper {
+    background: transparent;
+    border: 0;
+    overflow-x: visible;
+  }
+
+  // read-only: the cards keep the role as text
+  .editor {
+    display: none;
+  }
+
+  .editing .value {
+    display: inline;
+  }
 }
 </style>

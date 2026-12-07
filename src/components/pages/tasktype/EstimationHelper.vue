@@ -2,7 +2,7 @@
   <div class="estimation-wrapper">
     <div class="estimation-helper columns">
       <div class="task-list column datatable-wrapper">
-        <table class="datatable">
+        <table class="datatable datatable--cards">
           <thead class="datatable-head">
             <tr>
               <th class="assignees">
@@ -40,7 +40,12 @@
               }"
               v-for="(task, index) in tasksByPerson"
             >
-              <td class="assignees">
+              <td
+                class="assignees"
+                :data-label="
+                  task.assignees.length ? $t('tasks.fields.assignees') : null
+                "
+              >
                 <span class="flexrow" v-if="task.assignees.length">
                   <span
                     class="flexrow"
@@ -70,19 +75,35 @@
                   :empty-height="31"
                 />
               </td>
-              <td class="asset-type" v-if="isAssets">
+              <td
+                class="asset-type"
+                :data-label="$t('tasks.fields.asset_type')"
+                v-if="isAssets"
+              >
                 {{ getEntity(task.entity.id)?.asset_type_name }}
               </td>
-              <td class="sequence" v-else-if="isShots">
+              <td
+                class="sequence"
+                :data-label="$t('tasks.fields.sequence')"
+                v-else-if="isShots"
+              >
                 {{ getEntity(task.entity.id)?.sequence_name }}
               </td>
-              <td class="name">
+              <td class="name card-head">
                 {{ getEntity(task.entity.id)?.name }}
               </td>
-              <td class="frames numeric-cell" v-if="isShots">
+              <td
+                class="frames numeric-cell"
+                :data-label="$t('tasks.fields.frames')"
+                v-if="isShots"
+              >
                 {{ getEntity(task.entity.id)?.nb_frames }}
               </td>
-              <td class="frames numeric-cell" v-if="isShots">
+              <td
+                class="frames numeric-cell"
+                :data-label="$t('tasks.fields.seconds')"
+                v-if="isShots"
+              >
                 {{ getSeconds(task) }}
               </td>
               <td
@@ -91,6 +112,7 @@
                 @click="selectTask($event, task, index)"
                 @keydown.enter.prevent="selectTask($event, task, index)"
                 class="estimation numeric-cell"
+                :data-label="$t('tasks.fields.estimation')"
               >
                 <input
                   :ref="el => setEstimationInput(task.id, el)"
@@ -116,52 +138,27 @@
       </div>
 
       <div class="person-list column datatable-wrapper">
-        <table class="datatable">
+        <table class="datatable datatable--cards">
           <thead class="datatable-head">
             <tr>
               <th class="assignees">
                 {{ $t('tasks.fields.assignees') }}
               </th>
-              <th class="count numeric-cell">
-                {{ $t('tasks.fields.count') }}
-              </th>
-              <th class="frames numeric-cell">
-                {{ $t('tasks.fields.frames') }}
-              </th>
-              <th class="seconds numeric-cell">
-                {{ $t('tasks.fields.seconds').substring(0, 3) }}.
-              </th>
-              <th class="estimation numeric-cell">
-                {{ $t('tasks.fields.estimation').substring(0, 3) }}.
-              </th>
-              <th class="quota numeric-cell">
-                {{
-                  $t('tasks.fields.estimated_quota') +
-                  ' ' +
-                  $t('tasks.fields.seconds').substring(0, 3)
-                }}.
-              </th>
-              <th class="quota numeric-cell">
-                {{
-                  $t('tasks.fields.estimated_quota') +
-                  ' ' +
-                  $t('tasks.fields.frames').substring(0, 3)
-                }}.
-              </th>
-              <th class="quota numeric-cell">
-                {{
-                  $t('tasks.fields.estimated_quota') +
-                  ' ' +
-                  $t('tasks.fields.count')
-                }}.
+              <th
+                class="numeric-cell"
+                :class="column.class"
+                :key="column.key"
+                v-for="column in personColumns"
+              >
+                {{ column.head }}
               </th>
             </tr>
           </thead>
 
           <tbody class="datatable-body">
             <template v-for="person in assignees" :key="person.id">
-              <tr class="datatable-row task-line">
-                <td class="person flexrow">
+              <tr class="datatable-row task-line with-remaining">
+                <td class="person flexrow card-head">
                   <people-avatar
                     class="flexrow-item"
                     :person="person"
@@ -170,53 +167,29 @@
                   />
                   <people-name class="flexrow-item" :person="person" />
                 </td>
-                <td class="count numeric-cell">
-                  {{ person.alltasks.count }}
-                </td>
-                <td class="frames numeric-cell">
-                  {{ person.alltasks.frames }}
-                </td>
-                <td class="seconds numeric-cell">
-                  {{ person.alltasks.seconds }}
-                </td>
-                <td class="estimation numeric-cell">
-                  {{ person.alltasks.estimation }}
-                </td>
-                <td class="quota numeric-cell">
-                  {{ person.alltasks.quota }}
-                </td>
-                <td class="quota numeric-cell">
-                  {{ person.alltasks.quotaFrames }}
-                </td>
-                <td class="quota numeric-cell">
-                  {{ person.alltasks.quotaCount }}
+                <td
+                  class="numeric-cell"
+                  :class="column.class"
+                  :data-label="column.label"
+                  :key="column.key"
+                  v-for="column in personColumns"
+                >
+                  {{ person.alltasks[column.key] }}
                 </td>
               </tr>
-              <tr class="datatable-row task-line">
-                <td class="person flexrow">
+              <tr class="datatable-row task-line remaining-row">
+                <td class="person flexrow card-head">
                   <corner-down-right-icon class="ml05 mr05" :size="12" />
                   {{ $t('main.remaining') }}
                 </td>
-                <td class="count numeric-cell">
-                  {{ person.remaining.count }}
-                </td>
-                <td class="frames numeric-cell">
-                  {{ person.remaining.frames }}
-                </td>
-                <td class="seconds numeric-cell">
-                  {{ person.remaining.seconds }}
-                </td>
-                <td class="estimation numeric-cell">
-                  {{ person.remaining.estimation }}
-                </td>
-                <td class="quota numeric-cell">
-                  {{ person.remaining.quota }}
-                </td>
-                <td class="quota numeric-cell">
-                  {{ person.remaining.quotaFrames }}
-                </td>
-                <td class="quota numeric-cell">
-                  {{ person.remaining.quotaCount }}
+                <td
+                  class="numeric-cell"
+                  :class="column.class"
+                  :data-label="column.label"
+                  :key="column.key"
+                  v-for="column in personColumns"
+                >
+                  {{ person.remaining[column.key] }}
                 </td>
               </tr>
             </template>
@@ -232,6 +205,7 @@
 import { CornerDownRightIcon } from '@lucide/vue'
 import { firstBy } from 'thenby'
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
 import {
@@ -252,6 +226,7 @@ import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import PeopleName from '@/components/widgets/PeopleName.vue'
 
 // Composables
+const { t } = useI18n()
 const store = useStore()
 const { formatDuration, organisation } = useFormat()
 
@@ -324,6 +299,33 @@ const assignees = computed(() => {
       alltasks: formatStats(allTasksStats.get(person.id)),
       remaining: formatStats(remainingStats.get(person.id))
     }))
+})
+
+// The columns of the people: a short title in the head of the table, the
+// whole word on the cards of a phone.
+const personColumns = computed(() => {
+  const short = key => `${t(`tasks.fields.${key}`).substring(0, 3)}.`
+  const quota = unit => `${t('tasks.fields.estimated_quota')} ${unit}`
+  const column = (key, label, head = label, className = key) => ({
+    class: className,
+    head,
+    key,
+    label
+  })
+  return [
+    column('count', t('tasks.fields.count')),
+    column('frames', t('tasks.fields.frames')),
+    column('seconds', t('tasks.fields.seconds'), short('seconds')),
+    column('estimation', t('tasks.fields.estimation'), short('estimation')),
+    column('quota', quota(short('seconds'))),
+    column('quotaFrames', quota(short('frames')), undefined, 'quota'),
+    column(
+      'quotaCount',
+      quota(`${t('tasks.fields.count')}.`),
+      undefined,
+      'quota'
+    )
+  ]
 })
 
 // Functions
@@ -597,6 +599,101 @@ td {
 
   td {
     padding: 0.2em;
+  }
+}
+
+// On a tablet the two sheets stack, the summary first, and scroll as a
+// whole: side by side, each one scrolled sideways in half of the page.
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .estimation-wrapper {
+    overflow-y: auto;
+  }
+
+  .estimation-helper {
+    display: flex;
+    flex-direction: column;
+    max-height: none;
+
+    .column.datatable-wrapper {
+      flex: none;
+      overflow: visible;
+    }
+
+    .person-list {
+      order: -1;
+    }
+  }
+}
+
+// On a phone the two sheets are one list of cards that scrolls as a whole:
+// the people first, they are the summary of the tasks under them.
+@media screen and (max-width: 768px) {
+  .estimation-wrapper {
+    overflow-y: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .estimation-helper {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    max-height: none;
+
+    .column.datatable-wrapper {
+      background: transparent;
+      border: 0;
+      flex: none;
+      overflow: visible;
+      padding: 0;
+    }
+
+    .person-list {
+      margin-bottom: 0.5em;
+      order: -1;
+    }
+  }
+
+  .datatable.datatable--cards {
+    .datatable-body td.person.card-head {
+      align-items: center;
+      display: flex;
+    }
+
+    // what remains closes the card of its person
+    .datatable-row.with-remaining {
+      border-bottom: 0;
+      border-radius: 10px 10px 0 0;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .datatable-row.remaining-row {
+      border-radius: 0 0 10px 10px;
+      border-top: 0;
+      padding-top: 0;
+
+      td.person.card-head {
+        border-top: 1px solid var(--border);
+        margin-top: 0.5em;
+        padding-bottom: 0.25em;
+      }
+    }
+
+    // the last assignee ends on the edge the values share
+    td.assignees > .flexrow > .flexrow:last-child > :last-child {
+      margin-right: 0;
+    }
+
+    // read-only: the estimation shows as a value
+    .estimation input.input {
+      max-width: 6em;
+      padding-right: 0;
+      pointer-events: none;
+    }
   }
 }
 

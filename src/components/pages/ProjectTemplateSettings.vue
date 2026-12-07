@@ -1035,6 +1035,10 @@ useHead({
     white-space: nowrap;
   }
 
+  .back-link {
+    margin-bottom: 0.5em;
+  }
+
   .template-name {
     font-size: 1.3em;
     margin-top: 0.3em;

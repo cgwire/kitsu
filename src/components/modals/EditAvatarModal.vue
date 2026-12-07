@@ -113,6 +113,8 @@ watch(
 
 <style lang="scss" scoped>
 .right {
+  flex-wrap: wrap;
   justify-content: flex-end;
+  row-gap: 0.5em;
 }
 </style>

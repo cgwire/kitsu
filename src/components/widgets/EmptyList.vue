@@ -51,4 +51,11 @@ const message = computed(() =>
 .info img {
   max-width: 80vh;
 }
+
+// on a phone the message has the size of the text
+@media screen and (max-width: 768px) {
+  .info {
+    font-size: 1em;
+  }
+}
 </style>

@@ -174,6 +174,13 @@ defineExpose({ reset })
   max-width: calc(100vw - 4rem);
 }
 
+@media screen and (max-width: 768px) {
+  // the margins of the other modals on a phone
+  :deep(.modal-content) {
+    max-width: calc(100vw - 1em);
+  }
+}
+
 :deep(.modal-content .box h2.title) {
   margin-bottom: 0.5em;
 }

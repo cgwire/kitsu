@@ -247,6 +247,28 @@ describe('Todos page', () => {
     wrapper.unmount()
   })
 
+  it('closes the task panel with the cross of the side panels', async () => {
+    const clearSelectedTasks = vi.fn()
+    const wrapper = await mountPage([wipTask], {
+      actions: { clearSelectedTasks },
+      getters: {
+        nbSelectedTasks: () => 1,
+        selectedTasks: () => new Map([[wipTask.id, wipTask]])
+      }
+    })
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    clearSelectedTasks.mockClear()
+
+    await wrapper
+      .find('.side-column')
+      .findComponent({ name: 'SidePanelClose' })
+      .trigger('click')
+
+    expect(clearSelectedTasks).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
   it('shows the selected task in the panel', async () => {
     const wrapper = await mountPage([wipTask], {
       getters: {
@@ -360,6 +382,27 @@ describe('Todos page', () => {
       expect(toggle.props('icon')).toBe('funnel')
       await toggle.vm.$emit('click')
       expect(filters.classes()).not.toContain('collapsed')
+      wrapper.unmount()
+    })
+
+    // a tablet takes the header of a phone, and keeps every tab
+    it('folds the filters on a tablet too', async () => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(query => ({
+          matches: query === '(max-width: 1024px)',
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const wrapper = await mountPage([])
+      const names = wrapper
+        .findComponent(RouteSectionTabs)
+        .props('tabs')
+        .map(tab => tab.name)
+
+      expect(wrapper.find('.todos-filters').classes()).toContain('collapsed')
+      expect(names).toContain('pending')
       wrapper.unmount()
     })
 

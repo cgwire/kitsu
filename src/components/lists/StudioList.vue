@@ -1,7 +1,7 @@
 <template>
   <div class="data-list">
     <div class="datatable-wrapper">
-      <table class="datatable">
+      <table class="datatable datatable--cards">
         <thead class="datatable-head">
           <tr>
             <th scope="col" class="name">
@@ -13,10 +13,10 @@
         </thead>
         <tbody class="datatable-body" v-if="entries.length > 0">
           <tr class="datatable-row" v-for="entry in entries" :key="entry.id">
-            <td class="name">
+            <td class="name card-head">
               {{ entry.name }}
             </td>
-            <td class="color">
+            <td class="color" :data-label="$t('studios.fields.color')">
               <div>
                 <span :style="{ background: entry.color }"> </span>
               </div>
@@ -79,14 +79,10 @@ defineEmits(['delete-clicked', 'edit-clicked'])
 }
 
 @media screen and (max-width: 768px) {
-  .name {
-    min-width: auto;
-    padding: 0.5em;
-  }
-
-  .datatable-body td,
-  .datatable-head th {
-    padding: 0.5em;
+  .datatable-wrapper {
+    background: transparent;
+    border: 0;
+    overflow-x: visible;
   }
 }
 </style>

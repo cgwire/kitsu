@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div class="filters flexrow">
+    <div class="filters flexrow phone-row">
       <combobox
         class="flexrow-item selector filter-episode"
         :label="$t('shots.fields.episode')"
@@ -9,13 +9,13 @@
         v-if="!isStudio && isTVShow"
       />
       <combobox-status
-        class="flexrow-item selector nowrap"
+        class="flexrow-item selector nowrap phone-keep"
         :label="$t('news.task_status')"
         :task-status-list="taskStatusList"
         v-model="taskStatusId"
       />
       <combobox-task-type
-        class="flexrow-item selector nowrap"
+        class="flexrow-item selector nowrap phone-lead"
         :label="$t('news.task_type')"
         :task-type-list="taskTypeList"
         v-model="taskTypeId"
@@ -40,7 +40,7 @@
       />
     </div>
 
-    <div class="filters flexrow mt1" v-if="isFiltersDisplayed">
+    <div class="filters flexrow mt1 phone-row" v-if="isFiltersDisplayed">
       <date-field
         class="flexrow-item"
         :max-date="today"
@@ -66,10 +66,11 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import { useTime } from '@/composables/time'
 import { sortByName, sortPeople } from '@/lib/sorting'
 
@@ -81,6 +82,7 @@ import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
 
 const { t } = useI18n()
+const { isPhoneWidth } = usePhoneLayout()
 const store = useStore()
 const { today } = useTime()
 
@@ -99,9 +101,11 @@ const previewMode = defineModel('previewMode', {
   default: 'comments'
 })
 
-// State
-
-const isFiltersDisplayed = ref(false)
+// the page hands it to its layout, which folds the filters of a phone
+const isFiltersDisplayed = defineModel('filtersDisplayed', {
+  type: Boolean,
+  default: false
+})
 
 // Computed
 
@@ -115,19 +119,33 @@ const productionTaskStatuses = computed(
 const productionTaskTypes = computed(() => store.getters.productionTaskTypes)
 const runningEpisodes = computed(() => store.getters.runningEpisodes)
 
+// an episode filter is either unset or on its "all" entry
+const hasEpisode = computed(() => !['', 'all'].includes(episodeId.value))
+
+// The toggle shows how many filters it folds: its second row and, on a
+// phone, the episode and the person.
 const secondRowFilterCount = computed(
   () =>
-    [after.value, before.value, previewMode.value !== 'comments'].filter(
-      Boolean
-    ).length
+    [
+      isPhoneWidth.value && hasEpisode.value,
+      isPhoneWidth.value && person.value,
+      after.value,
+      before.value,
+      previewMode.value !== 'comments'
+    ].filter(Boolean).length
 )
 
-// an episode filter is either unset or on its "all" entry
 const hasFilters = computed(
   () =>
-    secondRowFilterCount.value > 0 ||
-    Boolean(taskStatusId.value || taskTypeId.value || person.value) ||
-    !['', 'all'].includes(episodeId.value)
+    Boolean(
+      taskStatusId.value ||
+      taskTypeId.value ||
+      person.value ||
+      after.value ||
+      before.value
+    ) ||
+    previewMode.value !== 'comments' ||
+    hasEpisode.value
 )
 
 const previewOptions = computed(() => [
@@ -187,15 +205,5 @@ const resetFilters = () => {
 
 .filters > :last-child {
   margin-right: 0;
-}
-
-// Mobile: keep only task-status + task-type filters, drop the advanced
-// filter toggle and the episode/person fields to fit the narrow width.
-@media screen and (max-width: 768px) {
-  :deep(.filters-toggle),
-  .filter-episode,
-  .filter-person {
-    display: none;
-  }
 }
 </style>

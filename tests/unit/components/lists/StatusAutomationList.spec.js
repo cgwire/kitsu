@@ -106,8 +106,8 @@ describe('StatusAutomationList', () => {
     ).toEqual(['todo', 'ready'])
   })
 
-  // The cards of the phone layout leave it out.
-  it('marks a guard cell without statuses', () => {
+  // An unlabelled cell is left out of the cards of the phone layout.
+  it('labels a guard cell only when it holds statuses', () => {
     const wrapper = mountList({
       entries: [
         statusAutomation,
@@ -125,7 +125,9 @@ describe('StatusAutomationList', () => {
       ]
     })
     expect(
-      wrapper.findAll('td.guard').map(cell => cell.classes('is-empty'))
+      wrapper
+        .findAll('td.guard')
+        .map(cell => cell.attributes('data-label') === undefined)
     ).toEqual([true, false, true])
   })
 
@@ -142,8 +144,8 @@ describe('StatusAutomationList', () => {
       ]
     })
     expect(
-      wrapper.findAll('td.guard').map(cell => cell.classes('is-empty'))
-    ).toEqual([true, true])
+      wrapper.findAll('td.guard').map(cell => cell.findAll('.tag').length)
+    ).toEqual([0, 0])
   })
 
   // The task status map is filled in place: a computed over it would keep

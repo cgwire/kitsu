@@ -771,6 +771,17 @@ a.secondary:hover {
   }
 }
 
+// a tablet has less height to give to the margins above the productions
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .social-contributions {
+    margin-top: 1em;
+  }
+
+  .open-productions-header {
+    margin-top: 2em;
+  }
+}
+
 @media screen and (max-width: 768px) {
   .title {
     margin-top: 1em;
@@ -791,12 +802,10 @@ a.secondary:hover {
 
   .open-productions-header {
     margin-bottom: 2em;
-    h1 {
-      font-size: 1.6em;
-      font-weight: bold;
-      margin-bottom: 1em;
-      margin-top: 0;
-      padding-top: 0;
+
+    .logo,
+    .title {
+      display: none;
     }
   }
 

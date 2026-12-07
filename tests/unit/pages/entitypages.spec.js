@@ -1524,6 +1524,8 @@ describe.each(
     expect(side.findComponent({ name: 'TaskInfo' }).props('entityType')).toBe(
       name
     )
+    // on a phone the drawer takes the screen and hides its backdrop
+    expect(side.findComponent({ name: 'SidePanelClose' }).exists()).toBe(true)
   })
 
   test('opens on the tasks, the metadata in the tab after', async () => {
@@ -1577,6 +1579,9 @@ describe('Asset page, panel of the concepts', () => {
       .find('.side-column')
       .findAllComponents({ name: 'TaskInfo' })
     expect(panels.map(panel => panel.props('entityType'))).toEqual(['Concept'])
+    expect(
+      wrapper.find('.side-column').findComponent({ name: 'SidePanelClose' }).exists()
+    ).toBe(true)
   })
 })
 

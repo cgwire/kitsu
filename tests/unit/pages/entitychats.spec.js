@@ -26,7 +26,7 @@ const chats = [
   { id: 'chat-2', object_id: 'asset-2', entity_name: 'Asset 2' }
 ]
 
-const mountPage = async () => {
+const mountPage = async (list = chats) => {
   const store = createStore({
     getters: {
       dateFormat: () => 'YYYY-MM-DD',
@@ -35,7 +35,7 @@ const mountPage = async () => {
       user: () => ({ id: 'person-1' })
     }
   })
-  store.dispatch = vi.fn(() => Promise.resolve(chats))
+  store.dispatch = vi.fn(() => Promise.resolve(list))
   const focusMessageBox = vi.fn()
   const wrapper = shallowMount(EntityChats, {
     global: {
@@ -63,6 +63,13 @@ describe('pages/EntityChats', () => {
   test('opens on the chat list when no chat is asked for', async () => {
     const wrapper = await mountPage()
     expect(wrapper.classes()).not.toContain('chat-open')
+    expect(wrapper.classes()).not.toContain('no-chats')
+  })
+
+  // the hook a tablet hides the empty list on
+  test('tells when there is no chat to list', async () => {
+    const wrapper = await mountPage([])
+    expect(wrapper.classes()).toContain('no-chats')
   })
 
   test('opens on the chat the URL asks for', async () => {

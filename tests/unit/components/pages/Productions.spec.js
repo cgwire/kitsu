@@ -112,6 +112,49 @@ describe('Productions page, layout', () => {
       wrapper.find('.list-panel').findComponent({ name: 'ProductionList' }).exists()
     ).toBe(true)
   })
+
+  // a phone keeps the search alone, as wide as its panel
+  test('keeps one line of filters on a phone, without a funnel', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: true,
+        addEventListener: () => {},
+        removeEventListener: () => {}
+      }))
+    )
+    const { wrapper } = await mountPage()
+    const panel = wrapper.find('.filters-panel')
+    vi.unstubAllGlobals()
+
+    expect(panel.classes()).toContain('phone-fold')
+    expect(panel.classes()).not.toContain('phone-unfolded')
+    expect(panel.find('.phone-toggle').exists()).toBe(false)
+    expect(panel.findAll('.phone-lead')).toHaveLength(1)
+    expect(panel.find('.search').classes()).toContain('phone-lead')
+  })
+
+  // a tablet folds the grouping and the stats behind a funnel, and keeps the
+  // button that adds a production, which a phone hides
+  test('folds its filters behind a funnel on a tablet', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(query => ({
+        matches: query === '(max-width: 1024px)',
+        addEventListener: () => {},
+        removeEventListener: () => {}
+      }))
+    )
+    const { wrapper } = await mountPage()
+    const panel = wrapper.find('.filters-panel')
+    vi.unstubAllGlobals()
+
+    expect(panel.classes()).toContain('tablet-fold')
+    expect(panel.find('.phone-toggle').exists()).toBe(true)
+    expect(
+      panel.findAll('.phone-keep').map(button => button.classes('is-hidden-mobile'))
+    ).toEqual([true])
+  })
 })
 
 describe('Productions page, stats', () => {

@@ -191,11 +191,4 @@ useHead({ title: computed(() => `${t('asset_types.title')} - Kitsu`) })
 .asset-type-list {
   margin-top: 0;
 }
-
-@media screen and (max-width: 768px) {
-  .asset-types {
-    padding-left: 0.5em;
-    padding-right: 0.5em;
-  }
-}
 </style>

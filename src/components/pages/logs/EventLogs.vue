@@ -168,6 +168,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import { useTime } from '@/composables/time'
 import csv from '@/lib/csv'
 import {
@@ -207,6 +208,7 @@ const ENTITY_LINK_KEYS = {
 }
 
 const { t } = useI18n()
+const { isTabletWidth } = usePhoneLayout()
 const { today, timezone, formatDate } = useTime()
 const route = useRoute()
 const router = useRouter()
@@ -246,9 +248,13 @@ const people = computed(() => store.getters.people)
 const personMap = computed(() => store.getters.personMap)
 const productionMap = computed(() => store.getters.productionMap)
 
+// The toggle shows how many filters it folds: its second row and, on a
+// phone or a tablet, the users and the production.
 const secondRowFilterCount = computed(
   () =>
     [
+      isTabletWidth.value && asArray(route.query.person_ids).length,
+      isTabletWidth.value && selectedProductionId.value,
       selectedObjects.value.length,
       selectedActions.value.length,
       onlyFiles.value
@@ -654,7 +660,10 @@ useHead({ title: computed(() => `${t('logs.audit.title')} - Kitsu`) })
   padding: 1em;
 }
 
-@media screen and (max-width: 768px) {
+// Phones and tablets fold the users and the production behind the toggle,
+// with its second row: the date range, the buttons and the toggle on a line,
+// the others under it once unfolded.
+@media screen and (max-width: 1024px) {
   .filters {
     align-items: flex-end;
     row-gap: 0.5em;
@@ -662,6 +671,18 @@ useHead({ title: computed(() => `${t('logs.audit.title')} - Kitsu`) })
     .filler,
     :deep(.reset-filters) {
       display: none;
+    }
+  }
+
+  .filters:not(.collapsible) {
+    // (the lines stand apart by a margin of the folded filters: the break
+    // under the toggle is a line too, a gap would count twice)
+    row-gap: 0;
+
+    // ends the line of the toggle
+    &::after {
+      content: '';
+      flex: 0 0 100%;
     }
   }
 
@@ -676,11 +697,17 @@ useHead({ title: computed(() => `${t('logs.audit.title')} - Kitsu`) })
     display: none;
   }
 
+  .filters > .collapsible {
+    margin-top: 0.5em;
+    order: 1;
+  }
+}
+
+@media screen and (max-width: 768px) {
   // unfolded, each filter takes a line under the date range
   .filters > .collapsible {
     flex: 0 0 100%;
     margin-right: 0;
-    order: 1;
   }
 
   .export-button {

@@ -548,6 +548,39 @@ describe('SearchQueryList, searches of the page query', () => {
       task_type_id: 'type-1'
     })
   })
+
+  // Nothing else on a phone leaves a search: its reset button is hidden.
+  test('leaves the query of the search the page runs', async () => {
+    const wrapper = await mountPageList({ url: '/?task_type_id=type-1' })
+
+    await wrapper.find('.tag.active').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.vm.$router.currentRoute.value.query).toEqual({})
+  })
+
+  // In a browser the push of the link lands before its click reaches the
+  // tag: the tag must not take it for a second click and leave the search.
+  test('stays on the search its link just opened', async () => {
+    const wrapper = await mountPageList()
+    const link = wrapper.findAllComponents(RouterLinkStub).at(-1)
+
+    await wrapper.vm.$router.push(link.props('to'))
+    await link.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.vm.$router.currentRoute.value.query).toEqual({
+      task_type_id: 'type-1'
+    })
+  })
+
+  test('links the search the page runs to the page without its query', async () => {
+    const wrapper = await mountPageList({ url: '/?task_type_id=type-1' })
+    const link = wrapper.find('.tag.active').findComponent(RouterLinkStub)
+
+    expect(link.props('to').query).toEqual({})
+  })
+
   test('marks the search the page runs, whatever the order', async () => {
     const both = {
       ...pageSearch,
@@ -608,6 +641,20 @@ describe('SearchQueryList, searches of the page query', () => {
       expect(wrapper.vm.$router.currentRoute.value.query).toEqual({
         folder: 'folder-1',
         task_type_id: 'type-1'
+      })
+    })
+
+    test('leaves its query and keeps them', async () => {
+      const wrapper = await mountPageList({
+        keptQueryKeys,
+        url: '/?folder=folder-1&task_type_id=type-1'
+      })
+
+      await tag(wrapper).trigger('click')
+      await flushPromises()
+
+      expect(wrapper.vm.$router.currentRoute.value.query).toEqual({
+        folder: 'folder-1'
       })
     })
 

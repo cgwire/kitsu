@@ -8,6 +8,7 @@
       'is-primary': isPrimary,
       'is-big': isBig,
       'is-medium': isMedium,
+      'is-responsive': isResponsive,
       'is-thin': isThin
     }"
     :disabled="disabled"
@@ -248,6 +249,15 @@ const lucideIcon = computed(() => LUCIDE_ICONS.get(props.icon))
 
 .button.active {
   box-shadow: inset 0 0 2px 2px var(--box-shadow);
+}
+
+// Under 1000px the text of a responsive button is out of sight (see
+// .visuallyhidden-touch): its icon takes the margins Bulma gives an icon alone.
+@media screen and (max-width: 999px) {
+  .button.is-responsive .icon:first-child:not(:last-child) {
+    margin-left: calc(-1px - 0.25rem);
+    margin-right: calc(-1px - 0.25rem);
+  }
 }
 
 @media screen and (max-width: 768px) {

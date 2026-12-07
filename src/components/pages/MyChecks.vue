@@ -3,6 +3,8 @@
     class="my-checks"
     :class="{ collapsed: !showFilters }"
     :side="nbSelectedTasks === 1"
+    side-drawer
+    :side-focused="nbSelectedTasks === 1"
   >
     <template #filters>
       <div class="filters flexrow">
@@ -22,14 +24,14 @@
         />
 
         <combobox-task-type
-          class="flexrow-item selector collapsible"
+          class="flexrow-item selector collapsible tablet-keep"
           :label="$t('news.task_type')"
           :task-type-list="taskTypeList"
           v-model="filters.taskTypeId"
         />
 
         <combobox-status
-          class="flexrow-item selector collapsible"
+          class="flexrow-item selector collapsible tablet-keep"
           :label="$t('news.task_status')"
           :task-status-list="taskStatusList"
           v-model="filters.taskStatusId"
@@ -104,6 +106,7 @@
       />
     </template>
     <template #side>
+      <side-panel-close @click="store.dispatch('clearSelectedTasks')" />
       <task-info :task="selectedTasks.values().next().value" />
     </template>
 
@@ -132,6 +135,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import { toSortedQueryString } from '@/lib/query'
 import { sortPeople } from '@/lib/sorting'
 import { getStartOfWeek } from '@/lib/week'
@@ -147,6 +151,7 @@ import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 
 const ViewPlaylistModal = defineAsyncComponent(
   () => import('@/components/modals/ViewPlaylistModal.vue')
@@ -154,6 +159,7 @@ const ViewPlaylistModal = defineAsyncComponent(
 
 // Composables
 const { t } = useI18n()
+const { isPhone, isTabletWidth } = usePhoneLayout()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
@@ -295,9 +301,16 @@ const episodeOptions = computed(() => [
     }))
 ])
 
+// The toggle shows how many settings it folds: its second row and, on a
+// phone or a tablet, every filter but the production. A tablet keeps the
+// task type and the status next to the production (see tablet-keep).
 const secondRowFilterCount = computed(
   () =>
     [
+      isTabletWidth.value && filters.episodeId,
+      isPhone.value && filters.taskTypeId,
+      isPhone.value && filters.taskStatusId,
+      isTabletWidth.value && filters.person,
       filters.currentFilter !== DEFAULT_FILTER,
       filters.currentSort !== DEFAULT_SORT
     ].filter(Boolean).length
@@ -525,10 +538,15 @@ useHead({ title: computed(() => `${t('tasks.my_checks')} - Kitsu`) })
   }
 }
 
-@media screen and (max-width: 768px),
+// Phones and tablets fold the filters behind the toggle: the production and
+// the toggle on a line, the others under it once unfolded. A tablet keeps
+// the task type and the status on that line (tablet-keep).
+@media screen and (max-width: 1024px),
   screen and (max-height: 500px) and (orientation: landscape) {
   .filters {
-    row-gap: 0.5em;
+    // (the lines stand apart by a margin of the folded filters: the break
+    // under the toggle is a line too, a gap would count twice)
+    row-gap: 0;
 
     .filler,
     :deep(.reset-filters) {
@@ -537,6 +555,12 @@ useHead({ title: computed(() => `${t('tasks.my_checks')} - Kitsu`) })
 
     :deep(.filters-toggle) {
       display: inline-flex;
+    }
+
+    // ends the line of the toggle
+    &::after {
+      content: '';
+      flex: 0 0 100%;
     }
   }
 
@@ -551,6 +575,18 @@ useHead({ title: computed(() => `${t('tasks.my_checks')} - Kitsu`) })
     }
   }
 
+  .collapsed .collapsible:not(.tablet-keep) {
+    display: none;
+  }
+
+  .filters > .collapsible:not(.tablet-keep) {
+    margin-top: 0.5em;
+    order: 1;
+  }
+}
+
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
   .collapsed .collapsible {
     display: none;
   }
@@ -559,6 +595,7 @@ useHead({ title: computed(() => `${t('tasks.my_checks')} - Kitsu`) })
   .filters > .collapsible {
     flex: 0 0 100%;
     margin-right: 0;
+    margin-top: 0.5em;
     order: 1;
   }
 
@@ -568,6 +605,14 @@ useHead({ title: computed(() => `${t('tasks.my_checks')} - Kitsu`) })
     .title {
       flex: 0 0 100%;
       margin-bottom: 0.5em;
+    }
+
+    // its label and its count are wider than a 320px phone
+    .playlist-button {
+      height: auto;
+      max-width: 100%;
+      min-height: 2.25em;
+      white-space: normal;
     }
   }
 }

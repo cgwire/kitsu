@@ -286,11 +286,4 @@ useHead({ title: computed(() => `${t('task_status.title')} - Kitsu`) })
     vertical-align: baseline;
   }
 }
-
-@media screen and (max-width: 768px) {
-  .task-status {
-    padding-left: 0.5em;
-    padding-right: 0.5em;
-  }
-}
 </style>

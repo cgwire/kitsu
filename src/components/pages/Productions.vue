@@ -1,9 +1,14 @@
 <template>
-  <panel-layout class="productions">
+  <panel-layout
+    class="productions"
+    :filters-shown="isPhoneWidth ? false : undefined"
+    phone-fold
+    tablet-fold
+  >
     <template #filters>
       <div class="flexrow page-header">
         <search-field
-          class="search flexrow-item"
+          class="search flexrow-item phone-lead"
           placeholder="ex: Big Buck Bunny"
           @change="searchQuery = $event"
         />
@@ -26,7 +31,7 @@
           @click="toggleStats"
         />
         <button-link
-          class="flexrow-item"
+          class="flexrow-item is-hidden-mobile phone-keep"
           :text="$t('productions.new_production')"
           icon="plus"
           :path="{ name: 'new-production' }"
@@ -110,6 +115,7 @@ import {
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import { isTakenDescriptorNameError } from '@/lib/descriptors'
 import { logRequestFailure } from '@/lib/errors'
 
@@ -126,6 +132,8 @@ import SearchField from '@/components/widgets/SearchField.vue'
 
 const { t } = useI18n()
 const store = useStore()
+// a phone folds its filters for good, a tablet behind the funnel of the layout
+const { isPhoneWidth } = usePhoneLayout()
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
 
 // State
@@ -491,9 +499,15 @@ useHead({ title: computed(() => `${t('productions.title')} - Kitsu`) })
   }
 }
 
-@media screen and (max-width: 768px) {
-  .page-header .flexrow-item:not(.search) {
-    display: none;
+// A tablet ends the row on the funnel of the layout: its controls take the
+// 42px of that button.
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .page-header {
+    :deep(.button),
+    :deep(.select select),
+    :deep(.search-field-wrapper) {
+      height: 42px;
+    }
   }
 }
 </style>

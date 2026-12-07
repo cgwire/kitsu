@@ -138,6 +138,42 @@ const mountLoading = async (getters, computeQuota) => {
 const quotasOf = ids =>
   Object.fromEntries([...ids, 'total'].map(id => [id, periods()]))
 
+// A phone shows a card per entry: the name on top, a chip per column and
+// the average closing the card. The styles read these hooks.
+describe('Quota phone cards', () => {
+  const firstRow = wrapper => wrapper.findAll('tr.datatable-row')[0]
+  const labels = row => row.findAll('td').map(cell => cell.attributes('data-label'))
+
+  test('labels the average and each month', async () => {
+    const wrapper = await mountQuota()
+
+    expect(wrapper.find('table').classes()).toContain('datatable--cards')
+    const cells = labels(firstRow(wrapper))
+    expect(cells[0]).toBe('quota.average')
+    expect(firstRow(wrapper).findAll('td')[0].classes()).toContain('average')
+    expect(cells.slice(1)).toHaveLength(12)
+    expect(cells.slice(1).every(Boolean)).toBe(true)
+  })
+
+  test('labels each week with its number', async () => {
+    const wrapper = await mountQuota({ detailLevel: 'week', year: 2025 })
+
+    expect(labels(firstRow(wrapper)).slice(1, 4)).toEqual(['1', '2', '3'])
+  })
+
+  test('labels each day with its number', async () => {
+    const wrapper = await mountQuota({
+      detailLevel: 'day',
+      year: 2025,
+      month: 9
+    })
+
+    const cells = labels(firstRow(wrapper))
+    expect(cells.slice(1)).toHaveLength(30)
+    expect(cells.slice(1, 4)).toEqual(['1', '2', '3'])
+  })
+})
+
 describe('Quota loading', () => {
   // Productions share their task types: a switch can keep the task type.
   test('loads the quotas of a production switched to', async () => {

@@ -314,4 +314,24 @@ onMounted(resetForm)
   margin-left: 1em;
   width: 160px;
 }
+
+// on a phone the duration and the salary share the line under the date
+@media screen and (max-width: 768px) {
+  .flexrow {
+    flex-wrap: wrap;
+
+    > :first-child {
+      flex: 0 0 100%;
+    }
+  }
+
+  .month-duration {
+    flex: 1;
+    margin-left: 0;
+
+    & + & {
+      margin-left: 1em;
+    }
+  }
+}
 </style>

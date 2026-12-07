@@ -1247,6 +1247,13 @@ span.input-separator {
   }
 }
 
+// the task type and the link to the library: under the first when the
+// column, half of the page, is too narrow for both
+.flexrow.mb1 {
+  flex-wrap: wrap;
+  row-gap: 0.5em;
+}
+
 @media screen and (max-width: 1000px) {
   .new-production.page {
     padding: 0.5em 1.5em;
@@ -1268,7 +1275,7 @@ span.input-separator {
 
 @media screen and (max-width: 768px) {
   .new-production.page {
-    padding: 0.5em 1em;
+    padding: 0.5em;
     padding-top: 50px;
   }
 
