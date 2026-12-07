@@ -316,6 +316,14 @@ const isSoonExpired = expirationDate =>
   margin-top: 0;
 }
 
+// a tablet has no room for the first column of the desktop
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .user {
+    min-width: 280px;
+    width: 280px;
+  }
+}
+
 @media screen and (max-width: 768px) {
   .datatable-wrapper {
     background: transparent;

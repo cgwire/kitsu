@@ -124,6 +124,14 @@ const sortedTaskTypes = taskTypeIds => {
   padding: 1em;
 }
 
+// a tablet has no room for the first column of the desktop
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .name {
+    min-width: 200px;
+    width: 200px;
+  }
+}
+
 @media screen and (max-width: 768px) {
   .datatable-wrapper {
     background: transparent;
