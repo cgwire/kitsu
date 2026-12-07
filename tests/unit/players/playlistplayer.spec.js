@@ -5021,6 +5021,43 @@ describe('PlaylistPlayer.vue', () => {
       ).toBeUndefined()
     })
 
+    // a tablet has no room for the whole bar: it takes the one of a client,
+    // and keeps the drawing tools
+    it('keeps the secondary controls off the bar of a tablet', async () => {
+      window.matchMedia = query => ({
+        matches: query === '(max-width: 1024px)',
+        addEventListener: () => {},
+        removeEventListener: () => {}
+      })
+      wrapper = mountPlayer({
+        entities: [{ ...entity, preview_file_extension: 'mp4' }]
+      })
+      await flushPromises()
+      const playbackBar = wrapper.findComponent({ name: 'PlayerPlaybackBar' })
+      const annotationBar = wrapper.findComponent({ name: 'PlayerAnnotationBar' })
+
+      expect(playbackBar.props('isWaveformDisplayed')).toBeUndefined()
+      expect(
+        playbackBar.props('isShowAnnotationsWhilePlaying')
+      ).toBeUndefined()
+      expect(annotationBar.props('isAnnotationsDisplayed')).toBeUndefined()
+      expect(annotationBar.props('isOnionSkinOn')).toBeUndefined()
+      expect(annotationBar.props('phone')).toBe(false)
+      expect(
+        wrapper.findComponent({ name: 'PlayerComparisonBar' }).exists()
+      ).toBe(false)
+      wrapper.unmount()
+
+      wrapper = mountPlayer({
+        stubs: { PlayerPlaybackBar: PlaybackBarWithSlot }
+      })
+      await flushPromises()
+      delete window.matchMedia
+      expect(
+        wrapper.find('[title="playlists.actions.change_task_type"]').exists()
+      ).toBe(false)
+    })
+
     it('offers the playlist zip in the header to a client only', async () => {
       wrapper = mountPlayer({ isClient: true })
       await flushPromises()

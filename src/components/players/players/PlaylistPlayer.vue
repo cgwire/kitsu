@@ -562,12 +562,13 @@
         @update:current-3-d-animation="onAnimationSelected"
         v-model:is-hd="isHd"
         v-model:is-muted="isMuted"
-        v-model:is-show-annotations-while-playing="
-          isShowAnnotationsWhilePlaying
+        :is-show-annotations-while-playing="
+          isTablet ? undefined : isShowAnnotationsWhilePlaying
         "
-        :is-waveform-displayed="
-          isCurrentUserClient ? undefined : isWaveformDisplayed
+        @update:is-show-annotations-while-playing="
+          isShowAnnotationsWhilePlaying = $event
         "
+        :is-waveform-displayed="isLightBar ? undefined : isWaveformDisplayed"
         @update:is-waveform-displayed="isWaveformDisplayed = $event"
         v-model:speed="speed"
         v-model:volume="volume"
@@ -635,14 +636,17 @@
             ></div>
           </div>
 
-          <div class="separator" v-if="!isFullMode && !isPhone"></div>
+          <div
+            class="separator"
+            v-if="!isFullMode && !isPhone && !isTablet"
+          ></div>
           <button-simple
             class="playlist-button flexrow-item"
             :title="$t('playlists.actions.change_task_type')"
             icon="check"
             @click="showTaskTypeModal"
             :disabled="isLoading"
-            v-if="!tempMode && !isFullMode && !isPhone && !isCurrentUserClient"
+            v-if="!tempMode && !isFullMode && !isPhone && !isLightBar"
           />
         </template>
       </player-playback-bar>
@@ -652,7 +656,7 @@
           (isCurrentPreviewMovie || isCurrentPreviewPicture) &&
           !isFullMode &&
           !isPhone &&
-          !isCurrentUserClient
+          !isLightBar
         "
       >
         <player-comparison-bar
@@ -708,7 +712,7 @@
         :full-screen="fullScreen"
         :is-3-d-model="isCurrentPreviewModel"
         :is-annotations-displayed="
-          isCurrentUserClient ? undefined : isAnnotationsDisplayed
+          isLightBar ? undefined : isAnnotationsDisplayed
         "
         :is-comments-hidden="isCommentsHidden"
         :is-concept="false"
@@ -734,7 +738,7 @@
         v-model:is-environment-skybox="isEnvironmentSkybox"
         v-model:is-eraser-mode-on="isEraserModeOn"
         v-model:is-laser-mode-on="isLaserModeOn"
-        :is-onion-skin-on="isCurrentUserClient ? undefined : isOnionSkinOn"
+        :is-onion-skin-on="isLightBar ? undefined : isOnionSkinOn"
         @update:is-onion-skin-on="isOnionSkinOn = $event"
         v-model:onion-skin-frames="onionSkinFrames"
         v-model:picture-background-color="pictureBackgroundColor"
@@ -1217,6 +1221,12 @@ const isPhone = computed(() =>
 const isPhoneLandscape = computed(
   () => props.tempMode && phoneLayout.isPhoneLandscape.value
 )
+// A tablet has no room for the whole bar: it takes the one of a client
+// (see isLightBar), without the comparison, the waveform, the onion skin and
+// the annotation toggles, and keeps the drawing tools.
+const isTablet = computed(
+  () => phoneLayout.isTabletWidth.value && !isPhone.value
+)
 const handleIn = ref(0)
 const handleOut = ref(0)
 const hasActiveShareLinks = ref(false)
@@ -1291,6 +1301,7 @@ const episodeMap = computed(() => store.getters.episodeMap)
 const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
 const isCurrentUserArtist = computed(() => store.getters.isCurrentUserArtist)
 const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
+const isLightBar = computed(() => isCurrentUserClient.value || isTablet.value)
 // Playlist-wide actions (share, notify clients, save, build) keep the
 // global role: playlists are read-only apart from comments/annotations,
 // and a temp playlist can mix entities from several productions.
