@@ -27,19 +27,62 @@ describe('DescriptionCell', () => {
     expect(wrapper.find('.description-shorten-text').text()).toBe(description)
   })
 
-  const typeInEditor = async text => {
+  const openEditor = async (entry = { description: 'Rough cut' }) => {
     const wrapper = mount(DescriptionCell, {
       attachTo: document.body,
       global: { plugins: [store] },
-      props: { editable: true, entry: { description: 'Rough cut' } }
+      props: { editable: true, entry }
     })
     await wrapper.trigger('click')
     const tooltip = new DOMWrapper(document.querySelector('.tooltip'))
     await tooltip.trigger('dblclick')
-    const editor = tooltip.find('textarea')
+    return { editor: tooltip.find('textarea'), tooltip, wrapper }
+  }
+
+  const typeInEditor = async text => {
+    const { editor, wrapper } = await openEditor()
     await editor.setValue(text)
     return { editor, wrapper }
   }
+
+  const endEdit = {
+    'Ctrl+Enter': ({ editor }) =>
+      editor.trigger('keyup', { key: 'Enter', ctrlKey: true }),
+    Escape: ({ editor }) =>
+      editor.trigger('keyup', { key: 'Escape', keyCode: 27 }),
+    'a click outside': ({ wrapper }) => wrapper.find('.c-mask').trigger('click'),
+    'a double click on the tooltip': ({ tooltip }) => tooltip.trigger('dblclick')
+  }
+
+  // Each save updates the entity in Zou, reindexes it, and tells the clients.
+  test.each(Object.keys(endEdit))(
+    'sends nothing for an edit ended unchanged with %s',
+    async ending => {
+      const cell = await openEditor()
+
+      await endEdit[ending](cell)
+
+      expect(cell.wrapper.emitted('description-changed')).toBeUndefined()
+    }
+  )
+
+  // The editor of an entity without a description starts empty.
+  test('sends nothing for an edit left empty on an empty description', async () => {
+    const cell = await openEditor({})
+
+    await endEdit.Escape(cell)
+
+    expect(cell.wrapper.emitted('description-changed')).toBeUndefined()
+  })
+
+  // A description saved by a script or an import can hold CRLF line breaks.
+  test('sends nothing for an edit left as is on CRLF line breaks', async () => {
+    const cell = await openEditor({ description: 'Rough cut\r\nof SH010' })
+
+    await endEdit.Escape(cell)
+
+    expect(cell.wrapper.emitted('description-changed')).toBeUndefined()
+  })
 
   // A double click selects a word of the editor.
   test('keeps editing on a double click in the editor', async () => {

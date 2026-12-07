@@ -83,6 +83,16 @@ const tooltipStyle = computed(() => ({
   left: tooltipPosition.value.left + 'px'
 }))
 
+// An entry without a description opens an empty editor, and the editor
+// reads every line break as LF.
+const sendChangedText = () => {
+  const description = text.value.value
+  const current = (props.entry.description || '').replace(/\r\n?/g, '\n')
+  if (description !== current) {
+    emit('description-changed', description)
+  }
+}
+
 const onClick = event => {
   if (
     event.currentTarget.classList.contains('description-cell') &&
@@ -101,7 +111,7 @@ const onClick = event => {
       }
     } else if (isEditing.value) {
       isEditing.value = false
-      emit('description-changed', text.value.value)
+      sendChangedText()
     }
   }
 }
@@ -116,7 +126,7 @@ const onEscape = () => {
   focusCell()
   if (isEditing.value) {
     isEditing.value = false
-    emit('description-changed', text.value.value)
+    sendChangedText()
   }
 }
 
@@ -124,7 +134,7 @@ const onDoubleClick = () => {
   if (!props.editable) return
   if (isEditing.value) {
     focusCell()
-    emit('description-changed', text.value.value)
+    sendChangedText()
   }
   isEditing.value = !isEditing.value
   if (isEditing.value) {
