@@ -5697,6 +5697,8 @@ watch(isPhoneFullScreen, () => resetHeight())
 
 watch(isPhone, phone => {
   if (phone) applyPhoneDefaults()
+  // past 768px the button asks the browser for the full screen
+  else if (isPhoneFullScreen.value) togglePhoneFullScreen()
   resetHeight()
 })
 

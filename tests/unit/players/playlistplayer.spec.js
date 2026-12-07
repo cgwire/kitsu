@@ -5949,6 +5949,24 @@ describe('PlaylistPlayer.vue', () => {
         expect(isPanelShown()).toBe(true)
       })
 
+      // a small tablet is a phone in portrait only: past 768px the button
+      // asks the browser for the full screen, and no longer leaves this one
+      it('leaves the full screen when the screen is no longer a phone', async () => {
+        stubPhone({ portrait: true })
+        wrapper = mountTemp()
+        await flushPromises()
+        await fullScreenButton().trigger('click')
+        expect(wrapper.classes()).toContain('phone-full-screen')
+
+        mediaLists[PORTRAIT].matches = false
+        mediaLists[PORTRAIT].listeners.forEach(listener =>
+          listener({ matches: false })
+        )
+        await flushPromises()
+        expect(wrapper.classes()).not.toContain('phone-full-screen')
+        expect(isPanelShown()).toBe(true)
+      })
+
       it('leaves the full screen on a rotation to portrait', async () => {
         stubPhone({ landscape: true })
         wrapper = mountTemp()
