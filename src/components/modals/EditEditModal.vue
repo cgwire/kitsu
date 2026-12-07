@@ -18,8 +18,7 @@
       <textarea-field
         :label="$t('edits.fields.description')"
         v-model="form.description"
-        @keyup.ctrl.enter="runConfirmation"
-        @keyup.meta.enter="runConfirmation"
+        @keyup.enter="onDescriptionEnter"
       />
       <text-field
         :label="$t('shots.fields.resolution')"
@@ -151,10 +150,19 @@ const confirmAndStayClicked = () => {
 }
 
 const runConfirmation = () => {
+  if (props.isLoading) return
   if (isEditing.value) {
     confirmClicked()
   } else {
     confirmAndStayClicked()
+  }
+}
+
+// Ctrl+Enter, or Cmd+Enter on a Mac. A single listener, so that a press with
+// both keys held sends the form once.
+const onDescriptionEnter = event => {
+  if (event.ctrlKey || event.metaKey) {
+    runConfirmation()
   }
 }
 

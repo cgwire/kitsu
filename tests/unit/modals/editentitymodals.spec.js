@@ -11,6 +11,7 @@ import EditShotModal from '@/components/modals/EditShotModal.vue'
 import ModalFooter from '@/components/modals/ModalFooter.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
 import MetadataField from '@/components/widgets/MetadataField.vue'
+import TextareaField from '@/components/widgets/TextareaField.vue'
 import TextField from '@/components/widgets/TextField.vue'
 
 // The entities the store holds, by id, one map per type.
@@ -183,6 +184,117 @@ describe.each(modals)('modals/$name, failed save', ({ modal, entityProp, errorTe
 
     expect(errorText(wrapper)).toBe(otherFailure)
   })
+})
+
+// Ctrl+Enter, or Cmd+Enter on a Mac, in the description sends the form.
+describe.each(modals)('modals/$name, description shortcut', ({ modal, entityProp }) => {
+  const mountWith = async entity => {
+    const wrapper = shallowMountWithI18n(modal, {
+      global: { plugins: [store], renderStubDefaultSlot: true },
+      props: { active: true, [entityProp]: entity }
+    })
+    await nextTick()
+    return wrapper
+  }
+
+  const pressEnter = (wrapper, modifiers) =>
+    wrapper
+      .findComponent(TextareaField)
+      .vm.$emit('keyup', new KeyboardEvent('keyup', { key: 'Enter', ...modifiers }))
+
+  const nameField = wrapper =>
+    wrapper.findAllComponents(TextField).find(field => field.props('label') === 'Name')
+
+  // Some modals send a creation as confirm-and-stay.
+  const sentForms = wrapper => [
+    ...(wrapper.emitted('confirm') ?? []),
+    ...(wrapper.emitted('confirm-and-stay') ?? [])
+  ]
+
+  test.each([
+    ['Ctrl', { ctrlKey: true }],
+    ['Cmd', { metaKey: true }],
+    ['Ctrl+Cmd', { ctrlKey: true, metaKey: true }]
+  ])('sends the form once on %s+Enter', async (_, modifiers) => {
+    const wrapper = await mountWith({ id: 'entity-1', name: 'Tree', data: {} })
+
+    pressEnter(wrapper, modifiers)
+
+    expect(sentForms(wrapper)).toHaveLength(1)
+  })
+
+  test('sends a creation once on Ctrl+Cmd+Enter', async () => {
+    const wrapper = await mountWith({ name: '' })
+    await typeInField(wrapper, 'Name', 'Bush')
+
+    pressEnter(wrapper, { ctrlKey: true, metaKey: true })
+
+    expect(sentForms(wrapper)).toHaveLength(1)
+  })
+
+  test('sends nothing on Enter alone', async () => {
+    const wrapper = await mountWith({ id: 'entity-1', name: 'Tree', data: {} })
+
+    pressEnter(wrapper, {})
+
+    expect(sentForms(wrapper)).toHaveLength(0)
+  })
+
+  // The page saves the form meanwhile: a second press would send it again.
+  test.each([
+    ['Ctrl+Enter in the description', wrapper => pressEnter(wrapper, { ctrlKey: true })],
+    ['Enter in the name', wrapper => nameField(wrapper).vm.$emit('enter')]
+  ])('sends nothing on %s while the form saves', async (_, press) => {
+    const wrapper = await mountWith({ id: 'entity-1', name: 'Tree', data: {} })
+    await wrapper.setProps({ isLoading: true })
+
+    press(wrapper)
+
+    expect(sentForms(wrapper)).toHaveLength(0)
+  })
+})
+
+// The asset form stays open after a creation, for the next asset: the page
+// tells it when that creation still saves.
+test('modals/EditAssetModal sends nothing on Enter while the last creation saves', async () => {
+  const wrapper = shallowMountWithI18n(EditAssetModal, {
+    global: { plugins: [store], renderStubDefaultSlot: true },
+    props: { active: true, assetToEdit: { name: '' }, isLoadingStay: true }
+  })
+  await nextTick()
+  await typeInField(wrapper, 'Name', 'Bush')
+
+  wrapper
+    .findAllComponents(TextField)
+    .find(field => field.props('label') === 'Name')
+    .vm.$emit('enter')
+
+  expect(wrapper.emitted('confirm')).toBeUndefined()
+  expect(wrapper.emitted('confirm-and-stay')).toBeUndefined()
+})
+
+// The page saves the form meanwhile. is-loading only keeps the mouse off the
+// busy button: a held Enter repeats its keydown, and the other button stays
+// clickable.
+test.each([
+  ['isLoading', 'click'],
+  ['isLoading', 'keydown.enter'],
+  ['isLoadingStay', 'click'],
+  ['isLoadingStay', 'keydown.enter']
+])('modals/EditAssetModal buttons send nothing with %s, on %s', async (flag, event) => {
+  const wrapper = shallowMountWithI18n(EditAssetModal, {
+    global: { plugins: [store], renderStubDefaultSlot: true },
+    props: { active: true, assetToEdit: { name: '' }, [flag]: true }
+  })
+  await nextTick()
+  await typeInField(wrapper, 'Name', 'Bush')
+  const buttons = wrapper.findAll('a.button.is-primary')
+
+  await Promise.all(buttons.map(button => button.trigger(event)))
+
+  expect(buttons).toHaveLength(2)
+  expect(wrapper.emitted('confirm')).toBeUndefined()
+  expect(wrapper.emitted('confirm-and-stay')).toBeUndefined()
 })
 
 // Someone else deletes or renames a column while the form is open: the store

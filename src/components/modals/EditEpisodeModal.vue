@@ -18,8 +18,7 @@
 
       <textarea-field
         :label="$t('episodes.fields.description')"
-        @keyup.ctrl.enter="runConfirmation"
-        @keyup.meta.enter="runConfirmation"
+        @keyup.enter="onDescriptionEnter"
         v-model="form.description"
       />
 
@@ -142,7 +141,16 @@ const formToSend = () => ({
 })
 
 const runConfirmation = () => {
+  if (props.isLoading) return
   emit('confirm', formToSend())
+}
+
+// Ctrl+Enter, or Cmd+Enter on a Mac. A single listener, so that a press with
+// both keys held sends the form once.
+const onDescriptionEnter = event => {
+  if (event.ctrlKey || event.metaKey) {
+    runConfirmation()
+  }
 }
 
 const resetForm = () => {
