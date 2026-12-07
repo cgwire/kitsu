@@ -24,6 +24,7 @@ vi.mock('@/store/api/client', () => ({
   default: {
     pdel: vi.fn(),
     pget: vi.fn(),
+    pgetNdjson: vi.fn(),
     ppost: vi.fn(),
     pput: vi.fn()
   }
@@ -219,11 +220,11 @@ describe('Breakdown store, through a store', () => {
         asset_type_name: 'Props',
         project_id: 'p2'
       }
-      client.pget.mockResolvedValueOnce({ 'ep-2': [tree, rock], 'ep-10': [] })
+      client.pgetNdjson.mockResolvedValueOnce({ 'ep-2': [tree, rock], 'ep-10': [] })
 
       await store.dispatch('setCastingForProductionEpisodes')
 
-      expect(client.pget).toHaveBeenCalledWith(
+      expect(client.pgetNdjson).toHaveBeenCalledWith(
         '/api/data/projects/p1/episodes/casting'
       )
       expect(names(store.getters.castingEpisodes)).toEqual(['E2', 'E10'])
@@ -239,7 +240,7 @@ describe('Breakdown store, through a store', () => {
 
       await store.dispatch('setCastingForProductionEpisodes')
 
-      expect(client.pget).not.toHaveBeenCalled()
+      expect(client.pgetNdjson).not.toHaveBeenCalled()
     })
 
     test('lists the shots of a sequence and loads their casting', async () => {
@@ -265,11 +266,11 @@ describe('Breakdown store, through a store', () => {
         name: 'SH040',
         sequence_id: 'seq-2'
       })
-      client.pget.mockResolvedValueOnce({ sh1: [], sh2: [] })
+      client.pgetNdjson.mockResolvedValueOnce({ sh1: [], sh2: [] })
 
       await store.dispatch('setCastingSequence', 'seq-1')
 
-      expect(client.pget).toHaveBeenCalledWith(
+      expect(client.pgetNdjson).toHaveBeenCalledWith(
         '/api/data/projects/p1/sequences/seq-1/casting'
       )
       expect(names(store.getters.castingSequenceShots)).toEqual([
@@ -283,11 +284,11 @@ describe('Breakdown store, through a store', () => {
       const store = buildStore({ episode: { id: 'ep-1' } })
       shotStore.cache.shotMap.set('sh1', { id: 'sh1', sequence_id: 'seq-1' })
       shotStore.cache.shotMap.set('sh2', { id: 'sh2', sequence_id: 'seq-2' })
-      client.pget.mockResolvedValueOnce({ sh1: [] })
+      client.pgetNdjson.mockResolvedValueOnce({ sh1: [] })
 
       await store.dispatch('setCastingSequence', 'all')
 
-      expect(client.pget).toHaveBeenCalledWith(
+      expect(client.pgetNdjson).toHaveBeenCalledWith(
         '/api/data/projects/p1/episodes/ep-1/sequences/all/casting'
       )
       expect(store.getters.castingSequenceShots).toHaveLength(2)
@@ -317,11 +318,11 @@ describe('Breakdown store, through a store', () => {
         name: 'Rock',
         asset_type_id: 'at-2'
       })
-      client.pget.mockResolvedValueOnce({ a1: [] })
+      client.pgetNdjson.mockResolvedValueOnce({ a1: [] })
 
       await store.dispatch('setCastingAssetType', 'at-1')
 
-      expect(client.pget).toHaveBeenCalledWith(
+      expect(client.pgetNdjson).toHaveBeenCalledWith(
         '/api/data/projects/p1/asset-types/at-1/casting'
       )
       expect(names(store.getters.castingAssetTypeAssets)).toEqual([
@@ -334,7 +335,7 @@ describe('Breakdown store, through a store', () => {
     test('keeps the casting of the last asset type picked', async () => {
       const store = buildStore()
       let endFirst
-      client.pget
+      client.pgetNdjson
         .mockImplementationOnce(
           () =>
             new Promise(resolve => {
@@ -363,7 +364,7 @@ describe('Breakdown store, through a store', () => {
       await store.dispatch(action, null)
 
       expect(consoleError).toHaveBeenCalledWith(expect.stringContaining(idName))
-      expect(client.pget).not.toHaveBeenCalled()
+      expect(client.pgetNdjson).not.toHaveBeenCalled()
     })
 
     test('builds the sequence options, all of them first', async () => {
@@ -706,7 +707,7 @@ describe('Breakdown store, through a store', () => {
     test('merges the castings of the shots of a sequence', async () => {
       const store = buildStore()
       const sequence = { id: 'seq-1', production_id: 'p1' }
-      client.pget.mockResolvedValueOnce({
+      client.pgetNdjson.mockResolvedValueOnce({
         sh1: [
           { asset_id: 'a1', asset_name: 'Tree', asset_type_name: 'Props' },
           {
@@ -725,7 +726,7 @@ describe('Breakdown store, through a store', () => {
 
       await store.dispatch('loadSequenceCasting', sequence)
 
-      expect(client.pget).toHaveBeenCalledWith(
+      expect(client.pgetNdjson).toHaveBeenCalledWith(
         '/api/data/projects/p1/sequences/seq-1/casting'
       )
       expect(names(sequence.casting)).toEqual(['Bush', 'Tree', 'Forest'])
