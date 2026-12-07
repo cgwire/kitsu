@@ -152,7 +152,11 @@ describe('People page', () => {
       expect(panel.find('.phone-toggle').exists()).toBe(true)
       expect(wrapper.findComponent({ name: 'PanelLayout' }).props('phoneFoldCount')).toBe(3)
       expect(panel.findAll('.phone-lead')).toHaveLength(1)
-      expect(panel.find('.phone-keep').exists()).toBe(false)
+      // a tablet folds them too, and keeps the editing buttons on its line
+      expect(panel.classes()).toContain('tablet-fold')
+      expect(
+        panel.findAll('.phone-keep').map(button => button.attributes('icon'))
+      ).toEqual(['import', 'export', 'plus'])
       expect(panel.find('.filter-actions').classes()).toContain('phone-row')
       expect(
         panel.findAll('.is-hidden-mobile').map(button => button.attributes('icon'))

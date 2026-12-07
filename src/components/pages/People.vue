@@ -1,5 +1,10 @@
 <template>
-  <panel-layout class="people" phone-fold :phone-fold-count="foldedFilterCount">
+  <panel-layout
+    class="people"
+    phone-fold
+    :phone-fold-count="foldedFilterCount"
+    tablet-fold
+  >
     <template #filters>
       <div class="flexrow filters">
         <search-field
@@ -29,7 +34,7 @@
         />
         <div class="flexrow filter-actions phone-row">
           <button-simple
-            class="flexrow-item is-hidden-mobile"
+            class="flexrow-item is-hidden-mobile phone-keep"
             :title="$t('main.csv.import_file')"
             :is-responsive="true"
             icon="import"
@@ -37,13 +42,13 @@
             v-if="isCurrentUserAdmin"
           />
           <button-href-link
-            class="flexrow-item is-hidden-mobile"
+            class="flexrow-item is-hidden-mobile phone-keep"
             :title="$t('main.csv.export_file')"
             icon="export"
             path="/api/export/csv/persons.csv"
           />
           <button-simple
-            class="flexrow-item is-hidden-mobile"
+            class="flexrow-item is-hidden-mobile phone-keep"
             :text="$t('people.new_person')"
             :is-responsive="true"
             icon="plus"
