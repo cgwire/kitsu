@@ -9,7 +9,7 @@
   }
 }
 .box {
-  background-color: white;
+  background-color: var(--background);
   border-radius: 5px;
   box-shadow:
     0 2px 3px rgba(10, 10, 10, 0.1),
@@ -53,8 +53,8 @@ a.box:active {
   -moz-user-select: none;
   -ms-user-select: none;
   user-select: none;
-  background-color: white;
-  border: 1px solid #dbdbdb;
+  background-color: var(--background);
+  border: 1px solid var(--border);
   color: #363636;
   cursor: pointer;
   justify-content: center;
@@ -325,7 +325,7 @@ a.box:active {
 
 .button.is-loading:after {
   animation: spinAround 500ms infinite linear;
-  border: 2px solid #dbdbdb;
+  border: 2px solid var(--border);
   border-radius: 290486px;
   border-right-color: transparent;
   border-top-color: transparent;
@@ -445,7 +445,7 @@ a.box:active {
 
 .content table td,
 .content table th {
-  border: 1px solid #dbdbdb;
+  border: 1px solid var(--border);
   border-width: 0 0 1px;
   padding: 0.5em 0.75em;
   vertical-align: top;
@@ -490,8 +490,8 @@ a.box:active {
   padding-right: 0.75em;
   position: relative;
   vertical-align: top;
-  background-color: white;
-  border: 1px solid #dbdbdb;
+  background-color: var(--background);
+  border: 1px solid var(--border);
   color: #363636;
   box-shadow: inset 0 1px 2px rgba(10, 10, 10, 0.1);
   max-width: 100%;
@@ -529,7 +529,7 @@ a.box:active {
   background-color: whitesmoke;
   border-color: whitesmoke;
   box-shadow: none;
-  color: #7a7a7a;
+  color: var(--text);
 }
 
 .input[disabled]::-moz-placeholder,
@@ -658,8 +658,8 @@ a.box:active {
   padding-right: 0.75em;
   position: relative;
   vertical-align: top;
-  background-color: white;
-  border: 1px solid #dbdbdb;
+  background-color: var(--background);
+  border: 1px solid var(--border);
   color: #363636;
   cursor: pointer;
   display: block;
@@ -690,7 +690,7 @@ a.box:active {
   background-color: whitesmoke;
   border-color: whitesmoke;
   box-shadow: none;
-  color: #7a7a7a;
+  color: var(--text);
 }
 
 .select select[disabled]::-moz-placeholder,
@@ -747,7 +747,7 @@ a.box:active {
 }
 
 .control.has-icon .icon {
-  color: #dbdbdb;
+  color: var(--border);
   pointer-events: none;
   position: absolute;
   top: 1.25rem;
@@ -755,7 +755,7 @@ a.box:active {
 }
 
 .control.has-icon .input:focus + .icon {
-  color: #7a7a7a;
+  color: var(--text);
 }
 
 .control.has-icon .input.is-medium + .icon {
@@ -819,7 +819,7 @@ a.box:active {
 
 .notification code,
 .notification pre {
-  background: white;
+  background: var(--background);
 }
 
 .notification pre code {
@@ -855,7 +855,7 @@ a.box:active {
 }
 
 .progress::-webkit-progress-bar {
-  background-color: #dbdbdb;
+  background-color: var(--border);
 }
 
 .progress::-webkit-progress-value {
@@ -883,14 +883,14 @@ a.box:active {
 }
 
 .table {
-  background-color: white;
+  background-color: var(--background);
   color: #363636;
   width: 100%;
 }
 
 .table td,
 .table th {
-  border: 1px solid #dbdbdb;
+  border: 1px solid var(--border);
   border-width: 0 0 1px;
   padding: 0.5em 0.75em;
 }
@@ -907,13 +907,13 @@ a.box:active {
 .table thead td,
 .table thead th {
   border-width: 0 0 2px;
-  color: #7a7a7a;
+  color: var(--text);
 }
 
 .table tfoot td,
 .table tfoot th {
   border-width: 2px 0 0;
-  color: #7a7a7a;
+  color: var(--text);
 }
 
 .table tbody tr:last-child td,
@@ -1048,7 +1048,7 @@ a.box:active {
 
 .delete:before,
 .delete:after {
-  background-color: white;
+  background-color: var(--background);
   content: '';
   display: block;
   left: 50%;
@@ -1108,7 +1108,7 @@ a.box:active {
 }
 
 .card {
-  background-color: white;
+  background-color: var(--background);
   box-shadow:
     0 2px 3px rgba(10, 10, 10, 0.1),
     0 0 0 1px rgba(10, 10, 10, 0.1);
@@ -1186,7 +1186,7 @@ a.box:active {
 }
 
 .media .media {
-  border-top: 1px solid rgba(219, 219, 219, 0.5);
+  border-top: 1px solid rgba(var(--border-rgb), 0.5);
   display: flex;
   padding-top: 0.75rem;
 }
@@ -1205,7 +1205,7 @@ a.box:active {
 }
 
 .media + .media {
-  border-top: 1px solid rgba(219, 219, 219, 0.5);
+  border-top: 1px solid rgba(var(--border-rgb), 0.5);
   margin-top: 1rem;
   padding-top: 1rem;
 }
@@ -1215,7 +1215,7 @@ a.box:active {
 }
 
 .menu-label {
-  color: #7a7a7a;
+  color: var(--text);
   font-size: 0.8em;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1240,7 +1240,7 @@ a.box:active {
 }
 
 .message-body {
-  border: 1px solid #dbdbdb;
+  border: 1px solid var(--border);
   border-radius: 3px;
   color: #4a4a4a;
   padding: 1em 1.25em;
@@ -1257,7 +1257,7 @@ a.box:active {
 
 .message-body code,
 .message-body pre {
-  background: white;
+  background: var(--background);
 }
 
 .message-body pre code {
@@ -1345,7 +1345,7 @@ a.box:active {
 
 .nav-item a,
 a.nav-item {
-  color: #7a7a7a;
+  color: var(--text);
 }
 
 .nav-item a:hover,
@@ -1385,7 +1385,7 @@ a.nav-item:hover {
 
 .nav {
   align-items: stretch;
-  background-color: white;
+  background-color: var(--background);
   display: flex;
   min-height: 3.5rem;
   position: relative;
@@ -1421,7 +1421,7 @@ a.nav-item:hover {
 
 .tabs a {
   align-items: center;
-  border-bottom: 1px solid #dbdbdb;
+  border-bottom: 1px solid var(--border);
   color: #4a4a4a;
   display: flex;
   justify-content: center;
@@ -1504,7 +1504,7 @@ a.nav-item:hover {
 
 .hero .nav {
   background: none;
-  box-shadow: 0 1px 0 rgba(219, 219, 219, 0.3);
+  box-shadow: 0 1px 0 rgba(var(--border-rgb), 0.3);
 }
 
 .hero .tabs ul {
@@ -1526,6 +1526,6 @@ a.nav-item:hover {
 }
 
 .section {
-  background-color: white;
+  background-color: var(--background);
   padding: 3rem 1.5rem;
 }

@@ -86,7 +86,7 @@ th {
 }
 
 html {
-  background-color: white;
+  background-color: var(--background);
   font-size: 14px;
   -moz-osx-font-smoothing: grayscale;
   -webkit-font-smoothing: antialiased;
@@ -151,7 +151,7 @@ code {
 }
 
 hr {
-  background-color: #dbdbdb;
+  background-color: var(--border);
   border: none;
   display: block;
   height: 1px;
