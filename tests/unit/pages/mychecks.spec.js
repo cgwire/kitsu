@@ -66,23 +66,25 @@ describe('pages/MyChecks', () => {
   describe('phone header', () => {
     test('keeps the production filter out of the fold', async () => {
       const wrapper = await mountPage()
+      // the fold of the layout, on phones and tablets
+      const panel = wrapper.find('.filters-panel')
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.classes()).toContain('tablet-fold')
       expect(
         wrapper.findComponent({ name: 'ComboboxProduction' }).classes()
-      ).not.toContain('collapsible')
-      expect(
-        wrapper.findComponent({ name: 'ComboboxTaskType' }).classes()
-      ).toContain('collapsible')
-      expect(wrapper.findComponent({ name: 'PeopleField' }).classes()).toContain(
-        'collapsible'
-      )
+      ).toContain('phone-lead')
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
     })
 
     test('folds the other filters behind the toggle', async () => {
       const wrapper = await mountPage()
-      expect(wrapper.classes()).toContain('collapsed')
+      const panel = wrapper.find('.filters-panel')
+      expect(panel.classes()).not.toContain('phone-unfolded')
+      // its own toggle, which also clears the filters: not the layout one
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
 
       await findToggle(wrapper).vm.$emit('update:modelValue', true)
-      expect(wrapper.classes()).not.toContain('collapsed')
+      expect(panel.classes()).toContain('phone-unfolded')
     })
 
     test('puts the playlist button on its own line', async () => {
@@ -269,12 +271,7 @@ describe('pages/MyChecks', () => {
       })
 
       expect(findToggle(wrapper).props('count')).toBe(1)
-      expect(
-        wrapper.findAll('.filters .tablet-keep').map(kept => kept.classes())
-      ).toEqual([
-        expect.arrayContaining(['collapsible']),
-        expect.arrayContaining(['collapsible'])
-      ])
+      expect(wrapper.findAll('.filters .tablet-keep')).toHaveLength(2)
       vi.unstubAllGlobals()
     })
 
