@@ -1184,6 +1184,14 @@ body {
   height: 100vh;
 }
 
+// On a tablet every page takes the side margins of the panel layout.
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .page {
+    padding-left: 1em;
+    padding-right: 1em;
+  }
+}
+
 // The margins of the panel layout on a phone, where room is short: 0.5em on
 // the sides and under the topbar.
 // (a .fixed-page keeps its top padding, set further down: what it holds

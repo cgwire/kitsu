@@ -794,7 +794,7 @@ useHead({
 // out of the flow, the drawer leaves the page its right margin
 @media (min-width: 769px) and (max-width: 1024px) {
   .news-feed.with-side :deep(.main-column) {
-    padding-right: 20px;
+    padding-right: 1em;
   }
 }
 

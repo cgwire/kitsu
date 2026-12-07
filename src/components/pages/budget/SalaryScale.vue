@@ -261,6 +261,14 @@ input[type='number'] {
   }
 }
 
+// with the 10px of the page, the table stands 1em under the topbar on a
+// tablet, like every list
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .data-list {
+    margin-top: 4px;
+  }
+}
+
 @media screen and (max-width: 768px) {
   .desktop-only {
     display: none;

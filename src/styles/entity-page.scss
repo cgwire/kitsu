@@ -188,6 +188,14 @@
     }
   }
 
+  // Out of the flow, the drawer leaves the page its right margin: on a
+  // tablet the layout hands that gutter to the side column.
+  @media (min-width: 769px) and (max-width: 1024px) {
+    .entity-page.panel-layout.paneled-side.with-side :deep(.main-column) {
+      padding-right: 1em;
+    }
+  }
+
   // Under 1024px the side panel slides in from the right over the page, like
   // the news feed drawer. The backdrop catches outside taps to close.
   @media (max-width: 1024px) {
