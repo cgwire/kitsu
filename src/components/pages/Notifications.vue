@@ -5,6 +5,8 @@
     :filters-shown="showFilters"
     phone-fold
     side
+    side-drawer
+    :side-focused="Boolean(currentTask)"
   >
     <template #filters>
       <div class="filters flexrow">
@@ -392,6 +394,7 @@
     </template>
 
     <template #side>
+      <side-panel-close @click="closeTask" />
       <task-info :task="currentTask" />
     </template>
   </panel-layout>
@@ -453,6 +456,7 @@ import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import ProductionName from '@/components/widgets/ProductionName.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 import ValidationTag from '@/components/widgets/ValidationTag.vue'
 

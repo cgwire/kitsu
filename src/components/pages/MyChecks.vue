@@ -3,6 +3,8 @@
     class="my-checks"
     :class="{ collapsed: !showFilters }"
     :side="nbSelectedTasks === 1"
+    side-drawer
+    :side-focused="nbSelectedTasks === 1"
   >
     <template #filters>
       <div class="filters flexrow">
@@ -104,6 +106,7 @@
       />
     </template>
     <template #side>
+      <side-panel-close @click="store.dispatch('clearSelectedTasks')" />
       <task-info :task="selectedTasks.values().next().value" />
     </template>
 
@@ -148,6 +151,7 @@ import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 
 const ViewPlaylistModal = defineAsyncComponent(
   () => import('@/components/modals/ViewPlaylistModal.vue')

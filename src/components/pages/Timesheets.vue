@@ -5,6 +5,7 @@
     :filters-shown="showFilters"
     phone-fold
     :side="showInfo"
+    side-drawer
     :side-focused="showInfo"
   >
     <template #filters>

@@ -4,7 +4,9 @@
     :class="{
       'paneled-side': !plainSide,
       'side-beside-tabs': sideBesideTabs,
+      'side-drawer': sideDrawer,
       'side-focused': sideFocused,
+      'side-open': isSideOpen,
       'with-side': side,
       'with-tabs': $slots.tabs
     }"
@@ -40,6 +42,19 @@
       </div>
     </div>
     <slot />
+    <button
+      class="side-handle"
+      type="button"
+      :aria-expanded="isSideOpen"
+      :title="$t(isSideOpen ? 'main.close' : 'main.show')"
+      @click="isSideOpen = !isSideOpen"
+      v-if="side && sideDrawer && sideFocused === undefined"
+    >
+      <component
+        :is="isSideOpen ? PanelRightCloseIcon : PanelRightOpenIcon"
+        :size="18"
+      />
+    </button>
     <div class="column side-column" v-if="side">
       <slot name="side" />
     </div>
@@ -57,6 +72,7 @@
  * the others folded under it. The slot holds rows of controls: a row nested
  * in one is marked phone-row.
  */
+import { PanelRightCloseIcon, PanelRightOpenIcon } from '@lucide/vue'
 import { ref } from 'vue'
 
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
@@ -75,12 +91,18 @@ defineProps({
   side: { type: Boolean, default: false },
   // the tabs keep to the main column, and the side panel runs beside them
   sideBesideTabs: { type: Boolean, default: false },
-  // on phones the side panel shows in place of the list, never beside it
-  sideFocused: { type: Boolean, default: false },
+  // on tablets the side panel slides over the list when it is focused,
+  // where it left the list half of the page
+  sideDrawer: { type: Boolean, default: false },
+  // On phones the side panel shows in place of the list, never beside it.
+  // A page that hands no state has a side panel of tools: phones hide it,
+  // and on tablets a handle of the layout opens its drawer.
+  sideFocused: { type: Boolean, default: undefined },
   // with phone-fold: tablets fold the filters like phones, up to 1024px
   tabletFold: { type: Boolean, default: false }
 })
 
+const isSideOpen = ref(false)
 const isUnfolded = ref(false)
 </script>
 
@@ -250,8 +272,10 @@ const isUnfolded = ref(false)
   margin-top: 0;
 }
 
-// the funnel of the layout is for phones
-.phone-toggle {
+// the funnel of the layout is for phones, the handle of its drawer for
+// tablets
+.phone-toggle,
+.side-handle {
   display: none;
 }
 
@@ -405,8 +429,107 @@ const isUnfolded = ref(false)
   }
 }
 
+// The drawer of a tablet, as the one of the entity pages: fixed under the
+// topbar, it leaves the page its whole width and the list beside it stays
+// in reach.
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  // (as many classes as the rules that frame the column and pad it beside
+  // the tabs; TaskInfo writes the width of its resizable panel inline)
+  .panel-layout.side-drawer.with-side .side-column {
+    background: var(--background-panel);
+    bottom: 0;
+    margin-top: 0;
+    max-width: none;
+    min-width: 0 !important;
+    overflow-y: auto;
+    padding: 0;
+    position: fixed;
+    right: 0;
+    top: 60px;
+    transform: translateX(100%);
+    // shut, it is out of reach of the keyboard, once it has slid out: a
+    // field focused in it scrolled it out of sight
+    transition:
+      transform 0.25s ease,
+      visibility 0s 0.25s;
+    visibility: hidden;
+    width: 420px !important;
+    z-index: 250;
+  }
+
+  // shut, the drawer would cast its shadow over the edge of the page
+  .panel-layout.side-drawer.side-focused .side-column,
+  .panel-layout.side-drawer.side-open .side-column {
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.2);
+    transform: none;
+    transition: transform 0.25s ease;
+    visibility: visible;
+  }
+
+  // a tab on the edge of the screen, that follows the edge of the drawer
+  .side-handle {
+    align-items: center;
+    background: var(--background-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px 0 0 8px;
+    border-right: 0;
+    box-shadow: -2px 0 6px rgba(0, 0, 0, 0.1);
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    height: 48px;
+    justify-content: center;
+    padding: 0;
+    position: fixed;
+    right: 0;
+    top: 50%;
+    transition: right 0.25s ease;
+    width: 28px;
+    z-index: 251;
+  }
+
+  .side-open .side-handle {
+    right: 420px;
+  }
+
+  // out of the flow, the drawer leaves the page its right margin
+  .panel-layout.side-drawer.with-side .main-column,
+  .panel-layout.side-drawer.with-side .page-tabs {
+    padding-right: 1em;
+  }
+
+  .side-drawer .side-column {
+    // in the drawer the task panel is the sheet itself, not a panel on it
+    :deep(.side.task-info) {
+      border-radius: 0;
+    }
+
+    // a drawer is not resized
+    :deep(.extend-bar) {
+      display: none;
+    }
+
+    // the cross of the phone sheets, in the place of the one of the actions
+    :deep(.side-panel-close) {
+      display: flex;
+    }
+
+    :deep(.side-panel-close ~ .side-wrapper .clear-selection) {
+      min-width: 36px;
+      visibility: hidden;
+    }
+  }
+}
+
 @media screen and (min-width: 769px) and (max-width: 1024px) {
   @include filters-fold('.phone-fold.tablet-fold', true);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-drawer .side-column,
+  .side-handle {
+    transition: none;
+  }
 }
 
 @media screen and (max-width: 768px) {

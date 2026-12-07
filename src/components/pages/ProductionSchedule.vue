@@ -5,6 +5,7 @@
     phone-fold
     tablet-fold
     :side="isSideShown"
+    side-drawer
     :side-focused="isSideShown"
   >
     <template #filters>

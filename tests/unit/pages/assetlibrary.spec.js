@@ -125,6 +125,8 @@ describe('AssetLibrary page', () => {
           .findComponent({ name: 'ManageLibrary' })
           .exists()
       ).toBe(true)
+      // on a tablet it is a drawer, behind the handle of the layout
+      expect(wrapper.find('.side-handle').exists()).toBe(true)
       wrapper.unmount()
 
       wrapper = await mountPage({}, { isManager: false })

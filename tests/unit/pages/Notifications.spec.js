@@ -555,6 +555,29 @@ describe('Notifications.vue', () => {
       expect(isSelected(rows()[0])).toBe(true)
     })
 
+    // On a tablet the task panel slides over the list, on a phone it takes
+    // the screen: its cross gives the list back.
+    it('opens the task panel over the list, with a cross to close it', async () => {
+      const { finish } = await mountWithDeferredLoads()
+
+      expect(wrapper.classes()).toContain('side-drawer')
+      expect(wrapper.classes()).not.toContain('side-focused')
+
+      await rows()[0].trigger('click')
+      await finish('task-1')
+
+      expect(wrapper.classes()).toContain('side-focused')
+
+      await wrapper
+        .find('.side-column')
+        .findComponent({ name: 'SidePanelClose' })
+        .trigger('click')
+
+      expect(wrapper.classes()).not.toContain('side-focused')
+      expect(panelTask()).toBe(null)
+      expect(rows().some(isSelected)).toBe(false)
+    })
+
     it('loads a task again on a click after its load failed', async () => {
       const consoleError = vi
         .spyOn(console, 'error')

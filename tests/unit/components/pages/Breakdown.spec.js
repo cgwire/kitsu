@@ -167,6 +167,9 @@ describe('Breakdown page, panel layout', () => {
     expect(wrapper.find('.filters-panel .casting-toolbar').exists()).toBe(true)
     expect(wrapper.find('.list-panel .casting-list').exists()).toBe(true)
     expect(wrapper.find('.side-column .assets-column').exists()).toBe(true)
+    // a tablet shows and hides the picker with the handle of the layout
+    expect(wrapper.find('.breakdown').classes()).toContain('side-drawer')
+    expect(wrapper.find('.side-handle').exists()).toBe(true)
     wrapper.unmount()
   })
 

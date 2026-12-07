@@ -167,6 +167,8 @@ describe('Team page', () => {
         { getters: { isCurrentUserProductionManager: true } }
       )
       expect(managed.find('.side-column .importers').exists()).toBe(true)
+      // on a tablet it is a drawer, behind the handle of the layout
+      expect(managed.find('.side-handle').exists()).toBe(true)
     })
   })
 

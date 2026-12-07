@@ -4,6 +4,7 @@
     :filters-shown="false"
     phone-fold
     :side="isCurrentUserProductionManager"
+    side-drawer
   >
     <template #filters>
       <div class="flexrow filters">

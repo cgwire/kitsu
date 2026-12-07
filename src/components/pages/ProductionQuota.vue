@@ -5,6 +5,7 @@
     :filters-shown="showFilters"
     phone-fold
     :side="showInfo && Boolean(currentPerson)"
+    side-drawer
     :side-focused="showInfo && Boolean(currentPerson)"
     tablet-fold
   >

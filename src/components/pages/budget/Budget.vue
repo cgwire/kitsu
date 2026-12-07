@@ -1,5 +1,5 @@
 <template>
-  <panel-layout class="budget" phone-fold side>
+  <panel-layout class="budget" phone-fold side side-drawer>
     <template #[headerSlot]>
       <budget-header
         :budget-options="budgetOptions"

@@ -6,6 +6,7 @@
     phone-fold
     :side="nbSelectedTasks >= 1"
     side-beside-tabs
+    side-drawer
     :side-focused="nbSelectedTasks >= 1"
   >
     <template #tabs>

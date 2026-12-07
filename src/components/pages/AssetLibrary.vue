@@ -4,6 +4,7 @@
     phone-fold
     :phone-fold-count="filters.productionId ? 1 : 0"
     :side="showSidePanel"
+    side-drawer
   >
     <template #filters>
       <div class="filters flexrow">

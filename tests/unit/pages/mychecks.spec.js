@@ -120,6 +120,30 @@ describe('pages/MyChecks', () => {
         wrapper.find('.side-column').findComponent({ name: 'TaskInfo' }).exists()
       ).toBe(true)
     })
+
+    // On a tablet the task panel slides over the list, on a phone it takes
+    // the screen: its cross gives the list back.
+    test('opens the task panel over the list, with a cross to close it', async () => {
+      const wrapper = await mountPage({
+        getters: {
+          nbSelectedTasks: () => 1,
+          selectedTasks: () => new Map([['task-1', { id: 'task-1' }]])
+        }
+      })
+      wrapper.vm.$store.dispatch.mockClear()
+
+      expect(wrapper.classes()).toContain('side-drawer')
+      expect(wrapper.classes()).toContain('side-focused')
+
+      await wrapper
+        .find('.side-column')
+        .findComponent({ name: 'SidePanelClose' })
+        .trigger('click')
+
+      expect(wrapper.vm.$store.dispatch).toHaveBeenCalledWith(
+        'clearSelectedTasks'
+      )
+    })
   })
 
   // Sunday 29 November 2026, at noon

@@ -74,6 +74,45 @@ describe('PanelLayout', () => {
     expect(wrapper.classes()).toContain('side-focused')
   })
 
+  // On a tablet the side panel left the list half of the page: it slides
+  // over it instead, when the page asks for it.
+  it('marks a side that slides over the list on tablets', () => {
+    expect(mountLayout({ side: true }).classes()).not.toContain('side-drawer')
+
+    const wrapper = mountLayout({ side: true, sideDrawer: true })
+
+    expect(wrapper.classes()).toContain('side-drawer')
+  })
+
+  // A side panel of tools (an import, a chart) has no selection to open it:
+  // the layout gives its drawer a handle.
+  it('opens the drawer of a side the page does not focus with its own handle', async () => {
+    const wrapper = mountLayout({ side: true, sideDrawer: true })
+    const handle = wrapper.find('.side-handle')
+
+    expect(handle.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.classes()).not.toContain('side-open')
+
+    await handle.trigger('click')
+
+    expect(handle.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.classes()).toContain('side-open')
+  })
+
+  it('draws no handle for a drawer the page opens, nor without a drawer', () => {
+    const focused = mountLayout({
+      side: true,
+      sideDrawer: true,
+      sideFocused: false
+    })
+
+    expect(focused.find('.side-handle').exists()).toBe(false)
+    expect(mountLayout({ side: true }).find('.side-handle').exists()).toBe(false)
+    expect(mountLayout({ sideDrawer: true }).find('.side-handle').exists()).toBe(
+      false
+    )
+  })
+
   it('caps the width of its panels on request', () => {
     expect(mountLayout().find('.panels').attributes('style')).toBeUndefined()
 

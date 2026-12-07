@@ -3,6 +3,7 @@
     class="all-tasks"
     :class="{ collapsed: !showFilters }"
     side
+    side-drawer
     :side-focused="hasSelection"
   >
     <template #filters>

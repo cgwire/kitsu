@@ -4,6 +4,7 @@
     phone-fold
     :phone-fold-count="foldedFilterCount"
     :side="isCurrentUserManager"
+    side-drawer
     tablet-fold
   >
     <template #filters>
@@ -2006,14 +2007,6 @@ useHead({
   background: var(--background);
   border: 1px solid var(--border);
   border-radius: 10px;
-}
-
-// Tablet: the asset picker leaves more room to the casting.
-@media screen and (max-width: 1000px) {
-  .breakdown :deep(.side-column) {
-    max-width: 300px;
-    width: 300px;
-  }
 }
 
 // Mobile is read-only: the casting alone, as one card per entity (see

@@ -5,6 +5,7 @@
     phone-fold
     tablet-fold
     :side="isTaskSidePanelOpen"
+    side-drawer
     :side-focused="isTaskSidePanelOpen"
   >
     <template #filters>
