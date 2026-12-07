@@ -55,7 +55,8 @@ import { useI18n } from 'vue-i18n'
 
 import { useChartTheme } from '@/composables/chartTheme'
 import { useFormat } from '@/composables/format'
-import { hoursToDays } from '@/lib/time'
+import { localeCode } from '@/lib/lang'
+import { formatCalendarDate, formatDayMonth, hoursToDays } from '@/lib/time'
 
 import Spinner from '@/components/widgets/Spinner.vue'
 import ToggleButton from '@/components/widgets/ToggleButton.vue'
@@ -109,6 +110,15 @@ Chart.register({
     context.restore()
   }
 })
+
+// chartkick picks the unit of the axis from the dates: a tick on the first
+// day of each month past 300 days, or when every point falls on the first of
+// a month, on 1 January past ten years, or when every point falls on it. A
+// shorter daily burndown ticks by day.
+const TICK_FIELDS = {
+  month: { month: 'short', year: 'numeric' },
+  year: { year: 'numeric' }
+}
 
 // Composables
 const { t } = useI18n()
@@ -309,6 +319,8 @@ const chartData = computed(() => {
 })
 
 const chartLibrary = computed(() => {
+  // the date adapter of chartkick writes its dates in English
+  const locale = localeCode.value
   return {
     maintainAspectRatio: false,
     interaction: { intersect: false, mode: 'index' },
@@ -319,13 +331,30 @@ const chartLibrary = computed(() => {
         date: today,
         futureFill: theme.value.futureFill,
         label: t('schedule.today')
+      },
+      tooltip: {
+        callbacks: {
+          title: ([item]) =>
+            formatDayMonth(item.parsed.x, locale, { withYear: true })
+        }
       }
     },
     scales: {
       x: {
         border: { color: theme.value.grid },
         grid: { display: false },
-        ticks: { color: theme.value.muted, font, maxTicksLimit: 12 }
+        ticks: {
+          // Chart.js calls it on the x scale, which holds the unit
+          callback(value) {
+            const fields = TICK_FIELDS[this.options.time.unit]
+            return fields
+              ? formatCalendarDate(value, locale, fields)
+              : formatDayMonth(value, locale)
+          },
+          color: theme.value.muted,
+          font,
+          maxTicksLimit: 12
+        }
       },
       y: {
         beginAtZero: true,
