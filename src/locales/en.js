@@ -295,6 +295,7 @@ export default {
     edit_deleted_error: 'This comment was deleted or moved to another task in the meantime.',
     error: 'An error occurred while posting comment',
     max_retakes_error: 'You cannot add retakes anymore on this task.',
+    mention_status_closed: 'You can reply to comments but not post a new one: the status of this task is not enabled for your role.',
     revision_taken_error:
       'Revision {revision} already exists. Choose another number.',
     unknown_status_error:

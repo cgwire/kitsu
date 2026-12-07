@@ -377,8 +377,11 @@
                 extractAnnotationSnapshots(true)
               "
               @remove-preview="onPreviewFormRemoved"
-              v-if="isCommentingAllowed"
+              v-if="canPostComment"
             />
+            <div class="status-closed" v-else-if="isStatusClosedToMention">
+              <em>{{ $t('comments.mention_status_closed') }}</em>
+            </div>
             <div
               class="comments"
               v-if="taskComments && taskComments.length > 0"
@@ -400,7 +403,7 @@
                     isDepartmentSupervisor ||
                     isCurrentUserManager
                   "
-                  :is-duplicable="isCommentingAllowed"
+                  :is-duplicable="canPostComment"
                   :is-editable="
                     (user && user.id === comment.person?.id) ||
                     isCurrentUserManager
@@ -1133,6 +1136,28 @@ const isCommentingAllowed = computed(
     isCurrentUserClient.value ||
     isDepartmentSupervisor.value ||
     isCurrentUserManager.value
+)
+
+// Zou checks the status of a comment against the role, even one that stays
+// the same: someone only mentioned may still reply, which needs no status.
+const isStatusClosedToMention = computed(() => {
+  if (!isMentionedOnly.value) return false
+  const taskStatus = store.getters.getTaskStatus(task.value?.task_status_id)
+  // A status missing from the store is a stale cache: the form asks to
+  // reload the page.
+  return (
+    Boolean(taskStatus) &&
+    !store.getters.isTaskStatusAllowedForCurrentUser(
+      task.value?.project_id,
+      taskStatus
+    )
+  )
+})
+
+// The player still takes isCommentingAllowed: in full screen, it shows the
+// comments and their replies.
+const canPostComment = computed(
+  () => isCommentingAllowed.value && !isStatusClosedToMention.value
 )
 
 const isHookupButtonVisible = computed(
@@ -2396,7 +2421,8 @@ useHead({
 
 // .comments-column outweighs the colors the comment box gives itself
 .comments-column .add-comment,
-.no-comment {
+.no-comment,
+.status-closed {
   background: var(--background-block);
   border-color: var(--border);
   box-shadow: 0 0 6px var(--box-shadow);
@@ -2407,9 +2433,14 @@ useHead({
   padding: 1em;
 }
 
-.no-comment {
+.no-comment,
+.status-closed {
   padding: 1em;
   border-radius: 5px;
+}
+
+.status-closed {
+  margin-bottom: 1em;
 }
 
 // the comments take a third of the page, and no less than a task panel

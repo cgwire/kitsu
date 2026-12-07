@@ -151,6 +151,7 @@
       "attachments": "첨부파일",
       "attachments_to_add": "추가할 첨부파일",
       "max_retakes_error": "이 작업에는 더 이상 리테이크를 추가할 수 없습니다.",
+      "mention_status_closed": "댓글에 답글을 달 수는 있지만 새 댓글은 게시할 수 없습니다. 이 작업의 상태가 사용자 역할에 대해 활성화되어 있지 않습니다.",
       "revision_taken_error": "수정본 {revision}이(가) 이미 존재합니다. 다른 번호를 선택해 주세요.",
       "unknown_status_error": "선택한 작업 상태를 더 이상 사용할 수 없습니다. 페이지를 새로 고치고 다시 시도해 주세요.",
       "unreadable_picture_error": "\"{name}\"을(를) 이미지로 읽을 수 없습니다.",

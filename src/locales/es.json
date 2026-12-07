@@ -151,6 +151,7 @@
       "attachments": "Archivos adjuntos",
       "attachments_to_add": "Archivos adjuntos para añadir",
       "max_retakes_error": "Ya no puede añadir más retomas en esta tarea.",
+      "mention_status_closed": "Puede responder a los comentarios, pero no publicar uno nuevo: el estado de esta tarea no está activado para su rol.",
       "revision_taken_error": "La revisión {revision} ya existe. Elija otro número.",
       "unknown_status_error": "El estado de tarea seleccionado ya no está disponible. Por favor, recargue la página e inténtelo de nuevo.",
       "unreadable_picture_error": "No se ha podido leer \"{name}\" como imagen.",

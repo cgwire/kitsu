@@ -213,8 +213,11 @@
                   @annotation-snapshots-with-label-requested="
                     () => extractAnnotationSnapshots(true)
                   "
-                  v-if="isCommentingAllowed"
+                  v-if="canPostComment"
                 />
+                <div class="status-closed" v-else-if="isStatusClosedToMention">
+                  <em>{{ $t('comments.mention_status_closed') }}</em>
+                </div>
 
                 <div
                   class="comments"
@@ -242,7 +245,7 @@
                         isDepartmentSupervisor ||
                         isCurrentUserManager
                       "
-                      :is-duplicable="isCommentingAllowed"
+                      :is-duplicable="canPostComment"
                       :is-editable="
                         (user && user.id === comment.person?.id) ||
                         isCurrentUserManager
@@ -763,6 +766,28 @@ const isCommentingAllowed = computed(
       isCurrentUserClient.value ||
       isDepartmentSupervisor.value ||
       isCurrentUserManager.value)
+)
+
+// Zou checks the status of a comment against the role, even one that stays
+// the same: someone only mentioned may still reply, which needs no status.
+const isStatusClosedToMention = computed(() => {
+  if (!isMentionedOnly.value) return false
+  const taskStatus = store.getters.getTaskStatus(props.task?.task_status_id)
+  // A status missing from the store is a stale cache: the form asks to
+  // reload the page.
+  return (
+    Boolean(taskStatus) &&
+    !store.getters.isTaskStatusAllowedForCurrentUser(
+      props.task?.project_id,
+      taskStatus
+    )
+  )
+})
+
+// The player still takes isCommentingAllowed: in full screen, it shows the
+// comments and their replies.
+const canPostComment = computed(
+  () => isCommentingAllowed.value && !isStatusClosedToMention.value
 )
 
 const isConceptTask = computed(() => props.entityType === 'Concept')
@@ -2007,7 +2032,8 @@ defineExpose({
 <style lang="scss" scoped>
 .dark {
   .add-comment,
-  .no-comment {
+  .no-comment,
+  .status-closed {
     background: var(--background-alt);
     border-color: $dark-grey;
     box-shadow: 0 0 6px #333;
@@ -2062,11 +2088,16 @@ defineExpose({
   flex: 1;
 }
 
-.no-comment {
+.no-comment,
+.status-closed {
   background: var(--background-block);
   padding: 1em;
   border-radius: 5px;
   box-shadow: 0 0 6px #e0e0e0;
+}
+
+.status-closed {
+  margin-bottom: 0.5em;
 }
 
 .task-columns {

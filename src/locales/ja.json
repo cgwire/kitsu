@@ -151,6 +151,7 @@
       "attachments": "添付ファイル",
       "attachments_to_add": "追加する添付ファイル",
       "max_retakes_error": "このタスクにはこれ以上リテイクを追加できません。",
+      "mention_status_closed": "コメントへの返信はできますが、新しいコメントは投稿できません。このタスクのステータスがあなたのロール向けに有効になっていません。",
       "revision_taken_error": "リビジョン {revision} は既に存在します。別の番号を選択してください。",
       "unknown_status_error": "選択したタスクステータスは利用できなくなりました。ページを再読み込みしてもう一度お試しください。",
       "unreadable_picture_error": "「{name}」を画像として読み込めませんでした。",

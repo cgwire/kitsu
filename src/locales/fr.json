@@ -151,6 +151,7 @@
       "attachments": "Pièces jointes",
       "attachments_to_add": "Ajouter des pièces jointes",
       "max_retakes_error": "Vous ne pouvez plus faire de retakes sur cette tâche.",
+      "mention_status_closed": "Vous pouvez répondre aux commentaires, mais pas en envoyer un nouveau : le statut de cette tâche n'est pas activé pour votre rôle.",
       "revision_taken_error": "La révision {revision} existe déjà. Choisissez un autre numéro.",
       "unknown_status_error": "Le statut de tâche sélectionné n'est plus disponible. Veuillez recharger la page et réessayer.",
       "unreadable_picture_error": "\"{name}\" n'a pas pu être lu comme une image.",

@@ -347,6 +347,25 @@ describe('AddComment', () => {
     expect(wrapper.emitted('add-comment')[0][0]).toBe('`S:\\8_anim\\_lib`')
   })
 
+  // The page and the panel leave the form to someone only mentioned on a task
+  // whose status the store does not know: a stale cache.
+  it('asks a locked form to reload on a status it does not know', async () => {
+    wrapper.unmount()
+    await mountComment({}, { AtTextarea: false })
+    await wrapper.setProps({
+      isStatusLocked: true,
+      task: { ...task, task_status_id: 'task-status-new' }
+    })
+    await wrapper.find('textarea').setValue('Noted')
+
+    await wrapper.find('.post-button').trigger('click')
+
+    expect(wrapper.emitted('add-comment')).toBeUndefined()
+    expect(wrapper.text()).toContain(
+      'The selected task status is not available anymore.'
+    )
+  })
+
   // The extra preview modal of the panel may upload at the same time.
   it('clears the progress of its own files only when it publishes', async () => {
     await wrapper.setProps({ previewForms: [makeFormWithFile('sh010.mp4')] })
