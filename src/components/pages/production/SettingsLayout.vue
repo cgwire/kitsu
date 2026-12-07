@@ -264,6 +264,13 @@ defineProps({
   background: #3d4048;
 }
 
+// a tablet gives the menu less of its width
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .settings-menu {
+    flex-basis: 180px;
+  }
+}
+
 @media screen and (max-width: 768px) {
   // room is short on a phone: the margins of the panel layout there
   .wrapper {
