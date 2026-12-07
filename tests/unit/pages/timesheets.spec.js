@@ -5,7 +5,12 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import { createStore } from 'vuex'
 
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
+// @/lib/lang, through the people list, builds the app i18n with the real
+// createI18n
+vi.mock('vue-i18n', async importOriginal => ({
+  ...(await importOriginal()),
+  useI18n: () => ({ t: key => key })
+}))
 // The browser download is where an export leaves the app.
 vi.mock('@/lib/download', () => ({ downloadBlob: vi.fn() }))
 
