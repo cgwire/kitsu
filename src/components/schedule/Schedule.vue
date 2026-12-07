@@ -4151,6 +4151,8 @@ input[type='number'] {
     }
   }
 
+  // (its expand-all button goes with it: a page that shows one offers it
+  // in its own toolbar there, as ProductionSchedule does)
   .total-man-days {
     display: none;
   }

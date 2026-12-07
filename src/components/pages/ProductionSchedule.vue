@@ -61,6 +61,15 @@
             @click="modals.exportSchedule = true"
           />
           <button-simple
+            class="flexrow-item expand-all"
+            :active="expandAll"
+            :disabled="loading.expandSchedule"
+            icon="expand"
+            :title="$t('main.expand_all')"
+            @click="onScheduleExpandAll"
+            v-if="isTabletWidth"
+          />
+          <button-simple
             class="flexrow-item version-action"
             :disabled="version === 'ref'"
             icon="save"
