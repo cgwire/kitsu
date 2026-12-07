@@ -1,7 +1,7 @@
 <template>
   <page-left-side-layout
     class="entity-chats"
-    :class="{ 'chat-open': isChatOpen }"
+    :class="{ 'chat-open': isChatOpen, 'no-chats': hasNoChats }"
   >
     <template #side>
       <div class="chat-column">
@@ -127,10 +127,12 @@ const chatList = computed(() =>
 
 // phones show either the list or a chat: the URL tells which, so the
 // browser back goes to the list. Without chat, EntityChat explains why.
+const hasNoChats = computed(
+  () => !isListLoading.value && chats.value.length === 0
+)
+
 const isChatOpen = computed(
-  () =>
-    Boolean(route.query.entity_id) ||
-    (!isListLoading.value && chats.value.length === 0)
+  () => Boolean(route.query.entity_id) || hasNoChats.value
 )
 
 const selectedChatName = computed(
@@ -247,6 +249,18 @@ useHead({ title: computed(() => `${t('chats.title')} - Kitsu`) })
 
 .back-button {
   display: none;
+}
+
+// a tablet gives the list of chats less of its width, and none when empty
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .entity-chats :deep(.left-side-column) {
+    max-width: 240px;
+    width: 240px;
+  }
+
+  .entity-chats.no-chats :deep(.left-side-column) {
+    display: none;
+  }
 }
 
 @media screen and (max-width: 768px) {
