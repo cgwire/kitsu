@@ -415,6 +415,13 @@ useHead({
   }
 }
 
+// a tablet keeps the three filters on a line: the search gives its width up
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .filters > .phone-lead {
+    width: 240px;
+  }
+}
+
 @media screen and (max-width: 768px) {
   .filters {
     gap: 0.75em;
