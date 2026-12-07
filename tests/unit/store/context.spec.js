@@ -11,6 +11,7 @@ vi.mock('@/store/api/productions', async importOriginal => {
   return { default: { ...productionsApi, getProduction: vi.fn() } }
 })
 
+import { isWorkingDay, parseSimpleDate } from '@/lib/time'
 import peopleApi from '@/store/api/people'
 import productionsApi from '@/store/api/productions'
 import store from '@/store'
@@ -98,6 +99,34 @@ describe('loadContext', () => {
 
     expect(productionsApi.getProduction).not.toHaveBeenCalled()
     expect(store.getters.currentProduction.id).toEqual('production-open')
+  })
+
+  test('loads the closures', async () => {
+    const christmas = {
+      id: 'closure-1',
+      date: '2026-12-25',
+      end_date: '2026-12-25',
+      description: 'Christmas'
+    }
+    const summer = { ...christmas, id: 'closure-2', date: '2026-08-03' }
+    summer.end_date = '2026-08-21'
+    peopleApi.getContext.mockResolvedValue({
+      ...context,
+      closures: [christmas, summer]
+    })
+
+    await store.dispatch('loadContext')
+
+    expect(store.getters.closures).toEqual([summer, christmas])
+    expect(isWorkingDay(parseSimpleDate('2026-12-25'))).toBe(false)
+  })
+
+  // A Kitsu upgraded before its Zou
+  test('loads a context without closures', async () => {
+    await store.dispatch('loadContext')
+
+    expect(store.getters.closures).toEqual([])
+    expect(isWorkingDay(parseSimpleDate('2026-12-25'))).toBe(true)
   })
 
   test('loads the context when the closed production fails to load', async () => {

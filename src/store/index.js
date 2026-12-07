@@ -7,6 +7,7 @@ import assetTypes from '@/store/modules/assettypes'
 import backgrounds from '@/store/modules/backgrounds'
 import breakdown from '@/store/modules/breakdown'
 import budget from '@/store/modules/budget'
+import closures from '@/store/modules/closures'
 import concepts from '@/store/modules/concepts'
 import customActions from '@/store/modules/customactions'
 import departments from '@/store/modules/departments'
@@ -41,6 +42,7 @@ const modules = {
   backgrounds,
   breakdown,
   budget,
+  closures,
   concepts,
   customActions,
   departments,

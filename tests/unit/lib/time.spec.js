@@ -24,6 +24,9 @@ import {
   formatTimeOfDay,
   formatVerboseDate,
   getBusinessDays,
+  getClosure,
+  getClosures,
+  getClosuresOfDay,
   getDatesFromEndDate,
   getDatesFromStartDate,
   getDayOffRange,
@@ -43,6 +46,7 @@ import {
   getWorkingDays,
   hoursToDays,
   hoursToMinutes,
+  isWeekWorkingDay,
   isWorkingDay,
   minutesToDays,
   monthToString,
@@ -50,6 +54,7 @@ import {
   parseSimpleDate,
   range,
   removeBusinessDays,
+  setClosures,
   setWorkingDays
 } from '@/lib/time'
 
@@ -970,6 +975,186 @@ describe('working days of the studio', () => {
       expect(nbRuns).toEqual(1)
       setWorkingDays(sundayToThursday)
       expect(week.value).toEqual(sundayToThursday)
+      expect(nbRuns).toEqual(2)
+    })
+    scope.stop()
+  })
+})
+
+describe('closures', () => {
+  const day = date => parseSimpleDate(date)
+  const format = date => formatSimpleDate(date)
+  const christmas = {
+    id: 'closure-1',
+    date: '2024-12-25',
+    end_date: '2024-12-25',
+    description: 'Christmas'
+  }
+  // From Monday 2024-08-05 to Friday 2024-08-23
+  const summer = {
+    id: 'closure-2',
+    date: '2024-08-05',
+    end_date: '2024-08-23',
+    description: 'Summer closure'
+  }
+  const assumption = {
+    id: 'closure-3',
+    date: '2024-08-15',
+    end_date: '2024-08-15',
+    description: 'Assumption'
+  }
+
+  afterEach(() => {
+    setClosures([])
+    setWorkingDays(DEFAULT_WORKING_DAYS)
+  })
+
+  it('makes a closure day a day off', () => {
+    expect(isWorkingDay(day('2024-12-25'))).toBe(true)
+    setClosures([christmas])
+    expect(isWorkingDay(day('2024-12-24'))).toBe(true)
+    expect(isWorkingDay(day('2024-12-25'))).toBe(false)
+    expect(isWorkingDay(day('2024-12-26'))).toBe(true)
+    setClosures([])
+    expect(isWorkingDay(day('2024-12-25'))).toBe(true)
+  })
+
+  it('skips the closures in the business day helpers', () => {
+    setClosures([christmas])
+    expect(getBusinessDays(day('2024-12-23'), day('2024-12-27'))).toEqual(4)
+    expect(format(addBusinessDays(day('2024-12-24'), 1))).toEqual(
+      '2024-12-26'
+    )
+    expect(format(removeBusinessDays(day('2024-12-26'), 1))).toEqual(
+      '2024-12-24'
+    )
+    expect(format(getNextWorkingDay(day('2024-12-24')))).toEqual(
+      '2024-12-26'
+    )
+    expect(getDatesFromStartDate({}, day('2024-12-24'), null, 2)).toEqual({
+      start_date: '2024-12-24',
+      due_date: '2024-12-26'
+    })
+  })
+
+  it('counts a closure day once in a leave that covers it', () => {
+    setClosures([christmas])
+    const leave = { date: '2024-12-23', end_date: '2024-12-27' }
+    expect(
+      getBusinessDays(day('2024-12-23'), day('2024-12-27'), [leave])
+    ).toEqual(0)
+    expect(getBusinessDays(day('2024-12-23'), day('2024-12-27'))).toEqual(4)
+  })
+
+  it('closes every day of a range', () => {
+    setClosures([summer])
+    // 22 working days in August 2024, 15 of them closed
+    expect(getBusinessDays(day('2024-08-01'), day('2024-08-31'))).toEqual(7)
+    expect(format(addBusinessDays(day('2024-08-02'), 1))).toEqual(
+      '2024-08-26'
+    )
+  })
+
+  it('gives the closure of a day, the first one when they overlap', () => {
+    setClosures([assumption, summer])
+    expect(getClosure(day('2024-08-04'))).toBeUndefined()
+    expect(getClosure(day('2024-08-05'))).toEqual(summer)
+    expect(getClosure(day('2024-08-15'))).toEqual(summer)
+    expect(getClosure(day('2024-08-24'))).toBeUndefined()
+    expect(getClosures()).toEqual([summer, assumption])
+  })
+
+  // A public holiday in a longer closure keeps its own name
+  it('gives every closure of a day, in the order of the list', () => {
+    setClosures([assumption, summer])
+    expect(getClosuresOfDay(day('2024-08-15'))).toEqual([summer, assumption])
+    expect(getClosuresOfDay(day('2024-08-14'))).toEqual([summer])
+    expect(getClosuresOfDay(day('2024-08-24'))).toEqual([])
+    setClosures([])
+    expect(getClosuresOfDay(day('2024-08-15'))).toEqual([])
+  })
+
+  it('keeps the closure of a day off of the week', () => {
+    const saturday = { ...christmas, date: '2024-12-28', end_date: '2024-12-28' }
+    setClosures([saturday])
+    expect(getClosure(day('2024-12-28'))).toEqual(saturday)
+    expect(isWorkingDay(day('2024-12-28'))).toBe(false)
+  })
+
+  it('tells the working days of the week apart from the closures', () => {
+    setClosures([christmas])
+    expect(isWeekWorkingDay(day('2024-12-25'))).toBe(true)
+    expect(isWeekWorkingDay(day('2024-12-28'))).toBe(false)
+    setWorkingDays([1, 1, 1, 1, 1, 1, 0])
+    expect(isWeekWorkingDay(day('2024-12-28'))).toBe(true)
+  })
+
+  it('has no closure for a list that is not valid', () => {
+    ;[undefined, null, {}, 'christmas', [null, { description: 'No date' }]].forEach(
+      closures => {
+        setClosures([christmas])
+        setClosures(closures)
+        expect(getClosures()).toEqual([])
+        expect(isWorkingDay(day('2024-12-25'))).toBe(true)
+      }
+    )
+  })
+
+  // A closure deleted, then created again with the same dates
+  it('keeps the closures of the last list given', () => {
+    setClosures([christmas])
+    setClosures([{ ...christmas, id: 'closure-4' }])
+    expect(getClosures()[0].id).toEqual('closure-4')
+    expect(getClosure(day('2024-12-25')).id).toEqual('closure-4')
+  })
+
+  it('refreshes the computed values that count business days', () => {
+    const scope = effectScope()
+    scope.run(() => {
+      const nbDays = computed(() =>
+        getBusinessDays(day('2024-12-23'), day('2024-12-27'))
+      )
+      expect(nbDays.value).toEqual(5)
+      setClosures([christmas])
+      expect(nbDays.value).toEqual(4)
+      setClosures([])
+      expect(nbDays.value).toEqual(5)
+    })
+    scope.stop()
+  })
+
+  // The order of the context of Zou: a list read from another route keeps
+  // the closure of each day
+  it('orders the closures of a day by end date, then by id', () => {
+    const long = { id: 'closure-5', date: '2024-08-05', end_date: '2024-08-23' }
+    const short = { id: 'closure-6', date: '2024-08-05', end_date: '2024-08-05' }
+    const twin = { ...short, id: 'closure-4' }
+    setClosures([long, short, twin])
+    expect(getClosures().map(({ id }) => id)).toEqual([
+      'closure-4',
+      'closure-6',
+      'closure-5'
+    ])
+    expect(getClosure(day('2024-08-05')).id).toBe('closure-4')
+  })
+
+  // Every user reloads the list when an admin changes it, the admin too
+  it('leaves the computed values alone when the closures stay the same', () => {
+    const scope = effectScope()
+    scope.run(() => {
+      let nbRuns = 0
+      const closures = computed(() => {
+        nbRuns++
+        return getClosures()
+      })
+      setClosures([summer, christmas])
+      expect(closures.value).toEqual([summer, christmas])
+      expect(nbRuns).toEqual(1)
+      setClosures([{ ...christmas }, { ...summer }])
+      expect(closures.value).toEqual([summer, christmas])
+      expect(nbRuns).toEqual(1)
+      setClosures([summer, { ...christmas, description: 'Noël' }])
+      expect(closures.value[1].description).toEqual('Noël')
       expect(nbRuns).toEqual(2)
     })
     scope.stop()

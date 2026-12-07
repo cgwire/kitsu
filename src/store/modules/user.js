@@ -96,6 +96,7 @@ import {
   LOAD_PRODUCTION_STATUS_END,
   LOAD_BACKGROUNDS_END,
   LOAD_DEPARTMENTS_END,
+  LOAD_CLOSURES_END,
   LOAD_STUDIOS_END,
   LOAD_TASK_STATUSES_END,
   LOAD_TASK_TYPES_END,
@@ -792,6 +793,7 @@ const actions = {
       commit(LOAD_PRODUCTION_STATUS_END, context.project_status)
       commit(LOAD_DEPARTMENTS_END, context.departments)
       commit(LOAD_STUDIOS_END, context.studios)
+      commit(LOAD_CLOSURES_END, context.closures)
       commit(LOAD_BACKGROUNDS_END, context.preview_background_files)
       commit(LOAD_TASK_STATUSES_END, context.task_status)
       commit(LOAD_PEOPLE_END, {

@@ -17,6 +17,7 @@ vi.mock('@/store/api/client', () => ({
 import assetsApi from '@/store/api/assets'
 import breakdownApi from '@/store/api/breakdown'
 import client from '@/store/api/client'
+import closuresApi from '@/store/api/closures'
 import editsApi from '@/store/api/edits'
 import entitiesApi from '@/store/api/entities'
 import newsApi from '@/store/api/news'
@@ -36,6 +37,51 @@ describe('store/api endpoints', () => {
     client.pget.mockClear()
     client.ppost.mockClear()
     client.pput.mockClear()
+  })
+
+  describe('closures', () => {
+    test('lists the closures', () => {
+      closuresApi.getClosures()
+      expect(client.pget).toHaveBeenCalledWith('/api/data/closures')
+    })
+
+    // The utc date fields hold a day as the Date at UTC midnight
+    test('sends the days of a new closure', () => {
+      closuresApi.newClosure({
+        date: new Date(Date.UTC(2026, 11, 25)),
+        end_date: null,
+        description: '  '
+      })
+      expect(client.ppost).toHaveBeenCalledWith('/api/data/closures', {
+        date: '2026-12-25',
+        end_date: '2026-12-25',
+        description: null
+      })
+    })
+
+    test('saves the changes of a closure', () => {
+      closuresApi.editClosure({
+        id: 'closure-1',
+        date: '2026-08-03',
+        end_date: new Date(Date.UTC(2026, 7, 21)),
+        description: ' Summer closure '
+      })
+      expect(client.pput).toHaveBeenCalledWith(
+        '/api/data/closures/closure-1',
+        {
+          date: '2026-08-03',
+          end_date: '2026-08-21',
+          description: 'Summer closure'
+        }
+      )
+    })
+
+    test('deletes a closure', () => {
+      closuresApi.deleteClosure({ id: 'closure-1' })
+      expect(client.pdel).toHaveBeenCalledWith(
+        '/api/data/closures/closure-1'
+      )
+    })
   })
 
   describe('user time spents', () => {
