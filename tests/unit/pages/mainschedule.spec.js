@@ -482,6 +482,8 @@ describe('MainSchedule filters', () => {
     const panel = wrapper.find('.filters-panel')
 
     expect(panel.classes()).toContain('phone-fold')
+    // a tablet folds it too
+    expect(panel.classes()).toContain('tablet-fold')
     expect(panel.find('.phone-toggle').exists()).toBe(false)
     expect(panel.findAll('.toolbar-row.phone-row')).toHaveLength(2)
     expect(panel.findAll('.phone-lead')).toHaveLength(2)

@@ -3,6 +3,7 @@
     class="team-schedule"
     :filters-shown="showMoreFilters"
     phone-fold
+    tablet-fold
     :side="isTaskSidePanelOpen"
     :side-focused="isTaskSidePanelOpen"
   >

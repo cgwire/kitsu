@@ -606,6 +606,11 @@ describe('ProductionSchedule page', () => {
       const panel = wrapper.find('.filters-panel')
 
       expect(panel.classes()).toContain('phone-fold')
+      // a tablet folds it too, and keeps the version, the zoom and the
+      // entities on its first line
+      expect(panel.classes()).toContain('tablet-fold')
+      expect(panel.findAll('.tablet-keep')).toHaveLength(3)
+      expect(panel.find('.zoom-level').classes()).toContain('tablet-keep')
       expect(panel.find('.phone-toggle').exists()).toBe(false)
       expect(panel.findAll('.toolbar-row.phone-row')).toHaveLength(2)
       expect(panel.findAll('.phone-lead')).toHaveLength(1)
@@ -638,6 +643,21 @@ describe('ProductionSchedule page', () => {
       })
       expect(toggle(phone.wrapper).props('count')).toBe(2)
       phone.wrapper.unmount()
+
+      // a tablet folds the task types only
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(query => ({
+          matches: query === '(max-width: 1024px)',
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const tablet = await mountPage({
+        query: { type: 'Shot', hiddenTypes: 'tt-animation' }
+      })
+      expect(toggle(tablet.wrapper).props('count')).toBe(1)
+      tablet.wrapper.unmount()
       vi.unstubAllGlobals()
     })
 

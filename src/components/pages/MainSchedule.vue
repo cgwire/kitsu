@@ -3,6 +3,7 @@
     class="main-schedule"
     :filters-shown="showMoreFilters"
     phone-fold
+    tablet-fold
   >
     <template #filters>
       <div class="schedule-toolbar">

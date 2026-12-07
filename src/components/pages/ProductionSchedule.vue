@@ -3,6 +3,7 @@
     class="production-schedule"
     :filters-shown="showMoreFilters"
     phone-fold
+    tablet-fold
     :side="isSideShown"
     :side-focused="isSideShown"
   >
@@ -16,7 +17,7 @@
             :options="modeOptions"
             @update:model-value="onModeChanged"
           />
-          <div class="flexrow-item" v-if="mode === 'prev'">
+          <div class="flexrow-item tablet-keep" v-if="mode === 'prev'">
             <label class="label">
               {{ $t('schedule.version') }}
             </label>
@@ -68,14 +69,14 @@
           />
           <div class="filler"></div>
           <combobox-number
-            class="flexrow-item zoom-level nowrap"
+            class="flexrow-item zoom-level nowrap tablet-keep"
             :label="$t('schedule.zoom_level')"
             :options="zoomOptions"
             v-model="zoomLevel"
             @update:model-value="onZoomLevelChanged"
           />
           <combobox
-            class="flexrow-item"
+            class="flexrow-item tablet-keep"
             :label="$t('main.entities')"
             v-model="entityType"
             :options="entityTypeOptions"
@@ -686,7 +687,7 @@ import TextField from '@/components/widgets/TextField.vue'
 // Composables
 // --------------------------------------------------------------------------
 const { t } = useI18n()
-const { isPhoneWidth } = usePhoneLayout()
+const { isPhoneWidth, isTabletWidth } = usePhoneLayout()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
@@ -1096,12 +1097,13 @@ const hasFilters = computed(
   () => Boolean(entityType.value) || hiddenTaskTypeIds.value.length > 0
 )
 
-// a phone folds both behind the toggle, which then counts them
+// a phone folds both behind the toggle, a tablet the task types alone: the
+// toggle then counts them
 const foldedFilterCount = computed(
   () =>
     [
       isPhoneWidth.value && entityType.value,
-      isPhoneWidth.value && hiddenTaskTypeIds.value.length
+      isTabletWidth.value && hiddenTaskTypeIds.value.length
     ].filter(Boolean).length
 )
 
