@@ -3033,9 +3033,15 @@ describe('Schedule widget - working days of the studio', () => {
 describe('Schedule widget - on a phone', () => {
   let rafSpy
 
-  const stubMedia = ({ width = false, landscape = false } = {}) => {
+  // (a screen of 768px is one of 1024px and less too)
+  const stubMedia = ({
+    width = false,
+    landscape = false,
+    tablet = width
+  } = {}) => {
+    const widths = { '(max-width: 768px)': width, '(max-width: 1024px)': tablet }
     window.matchMedia = query => ({
-      matches: query === '(max-width: 768px)' ? width : landscape,
+      matches: widths[query] ?? landscape,
       addEventListener: () => {},
       removeEventListener: () => {}
     })
@@ -3085,6 +3091,17 @@ describe('Schedule widget - on a phone', () => {
 
     expect(schedule.classes()).not.toContain('names-over')
     expect(schedule.attributes('style')).toContain('--name-floor: 0px')
+    wrapper.unmount()
+  })
+
+  // a tablet has no more room for the column, but it still edits
+  it('puts the names over the timeline on a tablet, which keeps editing', () => {
+    stubMedia({ tablet: true })
+    const wrapper = mountSubchildren(undatedRows(), { withMilestones: true })
+
+    expect(wrapper.find('.schedule').classes()).toContain('names-over')
+    expect(wrapper.find('.add-milestone').exists()).toBe(true)
+    expect(wrapper.find('.plan-entity').exists()).toBe(true)
     wrapper.unmount()
   })
 

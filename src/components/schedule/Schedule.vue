@@ -732,7 +732,7 @@ import Spinner from '@/components/widgets/Spinner.vue'
 
 const store = useStore()
 const { t } = useI18n()
-const { isPhone, isPhoneWidth } = usePhoneLayout()
+const { isPhone, isTabletWidth } = usePhoneLayout()
 
 // Props / Emits
 // --------------------------------------------------------------------------
@@ -994,9 +994,9 @@ const canEditMilestones = computed(
     !props.readonly &&
     !isPhone.value
 )
-// No room for a column of names at 768px and less (the width the pages
-// fold at): they go over the timeline, each on a floor above its bar.
-const isNamesOver = computed(() => isPhoneWidth.value && !props.hideEntities)
+// No room for a column of names at 1024px and less, phones and tablets:
+// they go over the timeline, each on a floor above its bar.
+const isNamesOver = computed(() => isTabletWidth.value && !props.hideEntities)
 const nameFloor = computed(() => (isNamesOver.value ? NAME_FLOOR : 0))
 const milestonesByDate = computed(() =>
   props.milestones
@@ -4112,9 +4112,9 @@ input[type='number'] {
     background-color: #414349;
   }
 }
-// On a phone the names go over the timeline (see isNamesOver): their column
-// becomes a layer that lets the touches through, and each row grows by a
-// floor (--name-floor) where its name is written, above its bar.
+// On a phone or a tablet the names go over the timeline (see isNamesOver):
+// their column becomes a layer that lets the touches through, and each row
+// grows by a floor (--name-floor) where its name is written, above its bar.
 .schedule.names-over {
   // (!important: the pages pad the column of names, there is none left)
   padding-left: 0 !important;
@@ -4142,6 +4142,12 @@ input[type='number'] {
     // the timeline shows its own
     .children-loader {
       visibility: hidden;
+    }
+
+    // a tablet still plans and estimates: the button and the fields answer
+    .plan-entity,
+    input {
+      pointer-events: auto;
     }
   }
 
