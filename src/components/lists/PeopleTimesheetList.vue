@@ -6,7 +6,7 @@
       @mousedown="startBrowsing"
       @touchstart="startBrowsing"
     >
-      <table class="datatable datatable--cards">
+      <table class="datatable datatable--cards datatable--chips">
         <thead class="datatable-head">
           <tr>
             <th scope="col" class="name datatable-row-header">
@@ -74,9 +74,11 @@
         </thead>
         <tbody class="datatable-body" v-if="!isLoading">
           <tr class="datatable-row total-row" v-if="people.length">
-            <th class="datatable-row-header name">{{ $t('main.total') }}</th>
+            <th class="card-head datatable-row-header name">
+              {{ $t('main.total') }}
+            </th>
             <td
-              class="total datatable-row-header"
+              class="total card-foot datatable-row-header"
               :data-label="$t('main.total')"
             >
               {{ grandTotalLabel }}
@@ -92,14 +94,14 @@
             <td class="actions"></td>
           </tr>
           <tr class="datatable-row" v-for="person in people" :key="person.id">
-            <th class="datatable-row-header name">
+            <th class="card-head datatable-row-header name">
               <div class="flexrow">
                 <people-avatar class="flexrow-item" :person="person" />
                 <people-name class="flexrow-item" with-link :person="person" />
               </div>
             </th>
             <td
-              class="total datatable-row-header"
+              class="total card-foot datatable-row-header"
               :data-label="$t('main.total')"
             >
               {{ personTotals[person.id] }}
@@ -664,16 +666,13 @@ th.today {
 
 // one card per person with a chip per column, seven chips a line,
 // following the admin lists' mobile layout (TaskTypeList)
-@media screen and (max-width: 768px) {
+// (the card of chips itself is the shared one of App.vue, landscape phones
+// included)
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
   // the message has the size of the text
   .empty {
     font-size: 1rem;
-  }
-
-  .datatable-wrapper {
-    background: transparent;
-    border: 0;
-    overflow: visible;
   }
 
   .datatable.datatable--cards {
@@ -683,81 +682,10 @@ th.today {
       overflow: visible;
     }
 
-    // seven chips per line
-    .datatable-row {
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: 0.25em;
-      padding: 0.75em;
-    }
-
-    // the name is a th, out of the shared td rules
-    .datatable-row th.name {
-      background: transparent !important;
-      border: 0;
-      min-width: 0;
-      padding: 0 0 0.5em;
-      position: static;
-      width: 100%;
-
-      // the sticky column shadow would stick out of the card
-      &::after {
-        display: none;
-      }
-    }
-
-    .datatable-body td[data-label] {
-      border-radius: 8px;
-      flex-direction: column;
-      gap: 0;
-      justify-content: flex-start;
-      padding: 0.4em 0;
-      width: calc((100% - 6 * 0.25em) / 7);
-
-      &::before {
-        font-size: 0.7em;
-        letter-spacing: 0;
-        line-height: 1;
-        margin-bottom: 0.2em;
-        text-transform: none;
-      }
-    }
-
     // same box as the duration link so every chip line has one height
     .blank {
       padding: 0.5em;
     }
-
-    // the tints, restated over the transparent cells of the shared cards
-    .datatable-body td.weekend {
-      background-color: rgba(0, 0, 0, 0.045) !important;
-    }
-
-    .datatable-body td.today {
-      background-color: rgba($green, 0.08) !important;
-    }
-
-    // the person total closes the card as a full line
-    .datatable-body td.total {
-      flex-direction: row;
-      justify-content: space-between;
-      margin-top: 0.5em;
-      order: 1;
-      padding: 0.75em 0.25em 0.25em;
-      position: static;
-      width: 100%;
-
-      &::before {
-        font-size: 0.8em;
-        letter-spacing: 0.06em;
-        margin-bottom: 0;
-        text-transform: uppercase;
-      }
-    }
-  }
-
-  .dark .datatable.datatable--cards .datatable-body td.weekend {
-    background-color: rgba(0, 0, 0, 0.16) !important;
   }
 }
 </style>

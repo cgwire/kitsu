@@ -148,9 +148,13 @@ describe('Quota phone cards', () => {
     const wrapper = await mountQuota()
 
     expect(wrapper.find('table').classes()).toContain('datatable--cards')
+    // a card of chips, between the name and the average that closes it
+    expect(wrapper.find('table').classes()).toContain('datatable--chips')
+    expect(firstRow(wrapper).find('th').classes()).toContain('card-head')
     const cells = labels(firstRow(wrapper))
     expect(cells[0]).toBe('quota.average')
     expect(firstRow(wrapper).findAll('td')[0].classes()).toContain('average')
+    expect(firstRow(wrapper).findAll('td')[0].classes()).toContain('card-foot')
     expect(cells.slice(1)).toHaveLength(12)
     expect(cells.slice(1).every(Boolean)).toBe(true)
   })

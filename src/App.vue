@@ -3222,6 +3222,80 @@ th.validation-cell {
     background: var(--background-alt) !important;
   }
 
+  // A card of chips, for a table of one cell per day, week or month: seven
+  // chips per line, between the th.card-head on a line of its own and the
+  // td.card-foot that closes the card as a full line.
+  .datatable.datatable--cards.datatable--chips {
+    .datatable-row {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 0.25em;
+      padding: 0.75em;
+    }
+
+    // the head is a th, out of the shared td rules
+    .datatable-row th.card-head {
+      background: transparent !important;
+      border: 0;
+      min-width: 0;
+      padding: 0 0 0.5em;
+      position: static;
+      width: 100%;
+
+      // the sticky column shadow would stick out of the card
+      &::after {
+        display: none;
+      }
+    }
+
+    .datatable-body td[data-label] {
+      border-radius: 8px;
+      flex-direction: column;
+      gap: 0;
+      justify-content: flex-start;
+      padding: 0.4em 0;
+      width: calc((100% - 6 * 0.25em) / 7);
+
+      &::before {
+        font-size: 0.7em;
+        letter-spacing: 0;
+        line-height: 1;
+        margin-bottom: 0.2em;
+        text-transform: none;
+      }
+    }
+
+    // the tints, restated over the transparent cells of the shared cards
+    .datatable-body td.weekend {
+      background-color: rgba(0, 0, 0, 0.045) !important;
+    }
+
+    .datatable-body td.today {
+      background-color: rgba($green, 0.08) !important;
+    }
+
+    .datatable-body td.card-foot {
+      flex-direction: row;
+      justify-content: space-between;
+      margin-top: 0.5em;
+      order: 1;
+      padding: 0.75em 0.25em 0.25em;
+      position: static;
+      width: 100%;
+
+      &::before {
+        font-size: 0.8em;
+        letter-spacing: 0.06em;
+        margin-bottom: 0;
+        text-transform: uppercase;
+      }
+    }
+  }
+
+  .dark .datatable.datatable--chips .datatable-body td.weekend {
+    background-color: rgba(0, 0, 0, 0.16) !important;
+  }
+
   // the message of an empty list has the size of the text
   .empty-list {
     font-size: 1em;
