@@ -602,6 +602,29 @@ td {
   }
 }
 
+// On a tablet the two sheets stack, the summary first, and scroll as a
+// whole: side by side, each one scrolled sideways in half of the page.
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .estimation-wrapper {
+    overflow-y: auto;
+  }
+
+  .estimation-helper {
+    display: flex;
+    flex-direction: column;
+    max-height: none;
+
+    .column.datatable-wrapper {
+      flex: none;
+      overflow: visible;
+    }
+
+    .person-list {
+      order: -1;
+    }
+  }
+}
+
 // On a phone the two sheets are one list of cards that scrolls as a whole:
 // the people first, they are the summary of the tasks under them.
 @media screen and (max-width: 768px) {
