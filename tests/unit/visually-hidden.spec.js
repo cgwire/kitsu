@@ -13,10 +13,10 @@ const read = path =>
 const appCss = compileString(
   read('src/variables.scss') + read('src/styles/app.scss')
 ).css
-const bulmaCss = read('node_modules/bulma/css/bulma.css')
+const bulmaCss = read('src/styles/bulma.css')
 
 // The declarations of the rule whose selector list holds the selector. Sass
-// and bulma.css write one declaration per line.
+// writes one declaration per line.
 const declarationsIn = (css, selector) =>
   css
     .match(
@@ -40,14 +40,15 @@ const touchRule = (css, selector) =>
     .find(rule => rule.declarations)
 
 // ButtonSimple, ButtonLink, and ButtonHrefLink hide their responsive text
-// with it rather than with the Bulma is-hidden-touch.
+// with it rather than with the Bulma is-hidden-touch, below the desktop
+// breakpoint of the Bulma rules.
 describe('visuallyhidden-touch', () => {
   const touch = touchRule(appCss, '.visuallyhidden-touch')
 
-  it('hides the text at the widths of is-hidden-touch', () => {
+  it('hides the text below the Bulma desktop breakpoint', () => {
     expect(touch, 'a max-width media rule').toBeDefined()
-    expect(touch?.maxWidth).toBe(
-      touchRule(bulmaCss, '.is-hidden-touch').maxWidth
+    expect(bulmaCss).toContain(
+      `@media screen and (min-width: ${Number(touch?.maxWidth) + 1}px)`
     )
   })
 
