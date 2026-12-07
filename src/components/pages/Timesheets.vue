@@ -24,7 +24,7 @@
           v-if="detailLevel !== 'year'"
         />
         <combobox
-          class="flexrow-item collapsible"
+          class="flexrow-item"
           :label="$t('timesheets.month')"
           :options="monthOptions"
           v-model="currentMonth"
@@ -37,7 +37,7 @@
           v-model="unit"
         />
         <combobox
-          class="flexrow-item collapsible people-filter"
+          class="flexrow-item"
           :label="$t('main.people')"
           :options="peopleOptions"
           v-model="peopleFilter"

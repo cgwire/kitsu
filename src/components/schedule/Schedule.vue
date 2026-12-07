@@ -4161,7 +4161,7 @@ input[type='number'] {
   }
 
   // What still answers a finger, no wider than its text. A swipe that
-  // starts there browses the rows (startBrowsingY): without touch-action
+  // starts there browses the rows (startBrowsing): without touch-action
   // the browser scrolled the timeline under it too, twice as far.
   .expand,
   .root-element-name,

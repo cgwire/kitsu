@@ -29,7 +29,6 @@
                 isTimelogShown ||
                 isActiveTab('calendar') ||
                 isActiveTab('productivity'),
-              'is-schedule': isActiveTab('schedule'),
               collapsed:
                 isTabletWidth &&
                 areFiltersFolded &&
@@ -1280,15 +1279,6 @@ useHelpPage('guides/team-management/managing-teams/')
   :deep(.select),
   :deep(.select-input) {
     height: 40px;
-  }
-}
-
-// the zoom field of the schedule tab no longer fits the row there; the row
-// of the other tabs still does, and wrapping would break it before
-@media screen and (max-width: 1000px) {
-  .todos-filters.is-schedule > .flexrow {
-    flex-wrap: wrap;
-    row-gap: 0.5em;
   }
 }
 

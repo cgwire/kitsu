@@ -963,7 +963,6 @@ useHelpPage('guides/team-management/managing-teams/')
   margin-bottom: 0;
 }
 
-// (a phone keeps the search and the role of the filters: read-only)
 @media screen and (max-width: 768px) {
   // the tabs scroll sideways, without the bar
   .people .tabs {

@@ -506,8 +506,7 @@ useHead({ title: computed(() => `${t('bots.title')} - Kitsu`) })
 }
 
 @media screen and (max-width: 768px) {
-  // Mobile is read-only: no creation. (the layout keeps the search and the
-  // role of the filters)
+  // Mobile is read-only: no creation.
   .new-button {
     display: none;
   }

@@ -77,6 +77,9 @@ import { ref } from 'vue'
 
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 
+// Props / Emits
+// --------------------------------------------------------------------------
+
 defineProps({
   // the state of the funnel of the page, which then replaces the one of the
   // layout (always false: a phone header of one line, with nothing to unfold)
@@ -101,6 +104,9 @@ defineProps({
   // with phone-fold: tablets fold the filters like phones, up to 1024px
   tabletFold: { type: Boolean, default: false }
 })
+
+// State
+// --------------------------------------------------------------------------
 
 const isSideOpen = ref(false)
 const isUnfolded = ref(false)
@@ -519,9 +525,7 @@ const isUnfolded = ref(false)
       visibility: hidden;
     }
   }
-}
 
-@media screen and (min-width: 769px) and (max-width: 1024px) {
   @include filters-fold('.phone-fold.tablet-fold', true);
 }
 
