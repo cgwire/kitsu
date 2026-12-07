@@ -220,7 +220,11 @@
             </td>
             <td
               class="frames number-cell"
-              :data-label="$t('tasks.fields.frames')"
+              :data-label="
+                getEntity(task.entity.id).nb_frames
+                  ? $t('tasks.fields.frames')
+                  : null
+              "
               v-if="isShots && !isPaperProduction && isColumnVisible('frames')"
             >
               {{ getEntity(task.entity.id).nb_frames }}

@@ -436,6 +436,21 @@ describe('lists/TaskList', () => {
     wrapper.unmount()
   })
 
+  // An unlabelled cell is hidden on a card: no line for a shot without frames.
+  test('labels the frames of a shot only when it has some', () => {
+    // the list reads the shots from the cache of their store module
+    const frames = nbFrames => {
+      shotStore.cache.shotMap.set('asset-1', { id: 'asset-1', nb_frames: nbFrames })
+      return mountList(undefined, { props: { entityType: 'Shot' } }).find(
+        'td.frames'
+      )
+    }
+
+    expect(frames(48).attributes('data-label')).toBe('tasks.fields.frames')
+    expect(frames(null).attributes('data-label')).toBeUndefined()
+    shotStore.cache.shotMap.clear()
+  })
+
   describe('visible columns menu', () => {
     test.each([
       ['offers', true],
