@@ -368,6 +368,8 @@ describe('Task.vue', () => {
       expect(wrapper.find('.preview-combo').exists()).toBe(false)
       expect(wrapper.findComponent(AddComment).exists()).toBe(false)
       expect(isFocused()).toBe(false)
+      // a tablet slides them over the page, in the drawer of the layout
+      expect(wrapper.find('.task-page').classes()).toContain('side-drawer')
 
       await wrapper
         .findComponent('.preview-header .comments-button')

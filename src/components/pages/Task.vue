@@ -4,6 +4,7 @@
     class="task-page xyz-in"
     xyz="fade"
     :side="!loadError"
+    side-drawer
     :side-focused="isCommentsShown"
   >
     <template #tabs>
@@ -620,7 +621,8 @@ const failedActionCommentId = ref(null)
 const selectedPreviewId = ref(route.params.preview_id || null)
 const previewForms = ref([])
 const currentFrame = ref(0)
-// a phone shows the comments in place of the page, once asked
+// once asked, a phone shows the comments in place of the page and a tablet
+// in a drawer over it
 const isCommentsShown = ref(false)
 const isUseCurrentFrame = ref(false)
 const hookupPlaylistTaskIds = ref([])
@@ -2356,7 +2358,7 @@ useHead({
   }
 }
 
-// for a phone, which shows the comments once asked
+// for a phone or a tablet, which show the comments once asked
 .comments-button {
   display: none;
 }
@@ -2475,44 +2477,11 @@ useHead({
   white-space: nowrap;
 }
 
-@media screen and (max-width: 1000px) {
-  // Two columns leave the preview no room: the page scrolls as a whole, its
-  // header, its preview, then the comments.
-  .task-page.panel-layout {
-    display: block;
-    overflow-x: hidden;
-    overflow-y: auto;
-  }
-
-  .task-page.panel-layout.with-side :deep(.main-column) {
-    overflow: visible;
-    padding-right: 1em;
-  }
-
-  .task-page.panel-layout :deep(.side-column) {
-    display: block;
-    margin-top: 0;
-    padding-top: 0;
-  }
-
-  .preview-column,
-  .info-block,
-  .comments-column {
-    height: auto;
-    overflow: visible;
-  }
-}
-
-@media screen and (max-width: 768px) {
-  // the margin of a phone, on the right as on the left
-  .task-page.panel-layout.with-side :deep(.main-column) {
-    padding-right: 0.5em;
-  }
-
-  .action-button {
-    display: none;
-  }
-
+// Phones and tablets: two columns leave the preview no room. The header
+// takes two lines and the preview the width of the page. The comments show
+// once asked: in place of the page on a phone, in the drawer of the layout on
+// a tablet.
+@media screen and (max-width: 1024px) {
   // Two lines, as the header of an entity page. The link back, the thumbnail,
   // the links to the tasks around and the status; then the name and, on the
   // right, the type of the task and the assignees.
@@ -2592,8 +2561,8 @@ useHead({
     display: none;
   }
 
-  // The comments show in place of the page, as the side panel of the other
-  // pages, once their button is pressed: it sits beside the revisions.
+  // The comments show once their button is pressed, as the side panel of the
+  // other pages: it sits beside the revisions.
   .comments-button {
     display: inline-flex;
     margin-left: auto;
@@ -2601,16 +2570,6 @@ useHead({
 
   .set-main-preview + .comments-button {
     margin-left: 0.5em;
-  }
-
-  .task-page.panel-layout:not(.side-focused) :deep(.side-column) {
-    display: none;
-  }
-
-  // under the header, a panel as the one of the preview, not a sheet
-  .task-page.panel-layout.side-focused :deep(.side-column) {
-    background: transparent;
-    padding: 0.5em 0.5em 0;
   }
 
   // room for the cross above the comment form
@@ -2621,6 +2580,56 @@ useHead({
   .side-panel-close {
     right: 15px;
     top: 15px;
+  }
+}
+
+// out of the flow, the drawer of a tablet leaves its column to the preview
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .task-page.panel-layout.with-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media screen and (max-width: 768px) {
+  // the page scrolls as a whole: its header, then its preview
+  .task-page.panel-layout {
+    display: block;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  // (the margin of a phone, on the right as on the left)
+  .task-page.panel-layout.with-side :deep(.main-column) {
+    overflow: visible;
+    padding-right: 0.5em;
+  }
+
+  .task-page.panel-layout :deep(.side-column) {
+    display: block;
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  .preview-column,
+  .info-block,
+  .comments-column {
+    height: auto;
+    overflow: visible;
+  }
+
+  .action-button {
+    display: none;
+  }
+
+  // the comments show in place of the page
+  .task-page.panel-layout:not(.side-focused) :deep(.side-column) {
+    display: none;
+  }
+
+  // under the header, a panel as the one of the preview, not a sheet
+  .task-page.panel-layout.side-focused :deep(.side-column) {
+    background: transparent;
+    padding: 0.5em 0.5em 0;
   }
 
   // read-only
