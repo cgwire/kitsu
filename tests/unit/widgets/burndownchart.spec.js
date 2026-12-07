@@ -1,3 +1,4 @@
+import { Chart } from 'chart.js'
 import { nextTick } from 'vue'
 import { createStore } from 'vuex'
 
@@ -247,6 +248,40 @@ describe('BurndownChart', () => {
       expect(
         libraryIn('ja').scales.x.ticks.callback.call(scaleIn('year'), year)
       ).toBe('2026年')
+    })
+
+    // the chart places its days at midnight in the zone of the browser, which
+    // is midnight UTC only in UTC
+    it('draws the today line and its wash on the day of the axis', () => {
+      const options = libraryIn('en').plugins.todayLine
+      const ctx = Object.fromEntries(
+        [
+          'beginPath',
+          'fillRect',
+          'fillText',
+          'lineTo',
+          'moveTo',
+          'restore',
+          'save',
+          'setLineDash',
+          'stroke'
+        ].map(name => [name, vi.fn()])
+      )
+      const chart = {
+        ctx,
+        scales: {
+          x: { getPixelForValue: value => value, left: 0, right: Infinity },
+          y: { top: 0, bottom: 100 }
+        }
+      }
+      const todayLine = Chart.registry.getPlugin('todayLine')
+
+      todayLine.beforeDatasetsDraw(chart, {}, options)
+      todayLine.afterDatasetsDraw(chart, {}, options)
+
+      const today = new Date(2026, 9, 6).getTime()
+      expect(ctx.fillRect).toHaveBeenCalledWith(today, 0, Infinity, 100)
+      expect(ctx.moveTo).toHaveBeenCalledWith(today, 0)
     })
   })
 })

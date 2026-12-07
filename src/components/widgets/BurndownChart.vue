@@ -56,7 +56,12 @@ import { useI18n } from 'vue-i18n'
 import { useChartTheme } from '@/composables/chartTheme'
 import { useFormat } from '@/composables/format'
 import { localeCode } from '@/lib/lang'
-import { formatCalendarDate, formatDayMonth, hoursToDays } from '@/lib/time'
+import {
+  formatCalendarDate,
+  formatDayMonth,
+  hoursToDays,
+  utcDayToLocalDate
+} from '@/lib/time'
 
 import Spinner from '@/components/widgets/Spinner.vue'
 import ToggleButton from '@/components/widgets/ToggleButton.vue'
@@ -71,7 +76,7 @@ Chart.register({
     if (!options.date || !options.futureFill) return
     const { x, y } = chart.scales
     if (!x || !y) return
-    const position = x.getPixelForValue(new Date(options.date).getTime())
+    const position = x.getPixelForValue(options.date)
     if (position < x.left || position >= x.right) return
     const context = chart.ctx
     context.save()
@@ -83,7 +88,7 @@ Chart.register({
     if (!options.date) return
     const { x, y } = chart.scales
     if (!x || !y) return
-    const position = x.getPixelForValue(new Date(options.date).getTime())
+    const position = x.getPixelForValue(options.date)
     if (position < x.left || position > x.right) return
     const context = chart.ctx
     context.save()
@@ -328,7 +333,9 @@ const chartLibrary = computed(() => {
       legend: { display: false },
       todayLine: {
         color: theme.value.muted,
-        date: today,
+        // chartkick places a day at its midnight in the zone of the browser,
+        // where new Date(today) would read midnight UTC
+        date: utcDayToLocalDate(today).getTime(),
         futureFill: theme.value.futureFill,
         label: t('schedule.today')
       },
