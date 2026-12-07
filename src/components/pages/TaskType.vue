@@ -153,7 +153,7 @@
             icon="export"
             :title="$t('main.csv.export_file')"
             @click="onExportClick"
-            v-if="isActiveTab('tasks')"
+            v-if="currentProduction && isActiveTab('tasks')"
           />
         </div>
       </div>
@@ -307,7 +307,11 @@
           @root-element-expanded="expandPersonElement"
           @estimation-changed="updateEstimation"
           @scroll="onScheduleScroll"
-          v-if="isScheduleVisible && !displaySettings.contactSheetMode"
+          v-if="
+            currentProduction &&
+            isScheduleVisible &&
+            !displaySettings.contactSheetMode
+          "
         />
       </task-list>
 
@@ -329,6 +333,7 @@
           @item-changed="saveTaskScheduleItem"
           @root-element-expanded="expandPersonElement"
           @estimation-changed="updateEstimation"
+          v-if="currentProduction"
         />
 
         <task-list-numbers
@@ -936,10 +941,15 @@ const productionEndDate = computed(() =>
   parseDate(currentProduction.value.end_date)
 )
 
-const disabledDates = computed(() => ({
-  to: parseDate(currentProduction.value.start_date).toDate(),
-  from: parseDate(currentProduction.value.end_date).toDate()
-}))
+// Until the production loads (see initData), no date is out of its range.
+const disabledDates = computed(() =>
+  currentProduction.value
+    ? {
+        to: parseDate(currentProduction.value.start_date).toDate(),
+        from: parseDate(currentProduction.value.end_date).toDate()
+      }
+    : {}
+)
 
 // The pseudo-episodes have no name: they get the label of the entity type.
 const currentTaskTypeEpisodeLabel = computed(() => {
@@ -969,10 +979,17 @@ const backPath = computed(() => {
   let pathRoute
   if (isActiveTab('schedule')) {
     // Without its episode, the production schedule of a TV show has no
-    // episode selector.
+    // episode selector. Until the production and its episodes load, only the
+    // route tells it.
+    let episodeId = route.params.episode_id ?? null
+    if (currentProduction.value) {
+      episodeId = isTVShow.value
+        ? (currentEpisode.value?.id ?? route.params.episode_id ?? 'all')
+        : null
+    }
     pathRoute = episodifyRoute(
-      getProductionSchedulePath(currentProduction.value.id),
-      isTVShow.value ? (currentEpisode.value?.id ?? 'all') : null
+      getProductionSchedulePath(route.params.production_id),
+      episodeId
     )
   } else {
     const pathsByEntity = {
@@ -1062,6 +1079,13 @@ const zoomOptions = computed(() => getZoomOptions(t, [1, 2, 3, 4]))
 const initData = force => {
   resetTasks()
   focusSearchField({ preventScroll: true })
+  // With no open production, a link to a production mounts the page before
+  // the topbar loads it: the currentProduction watcher loads the page once
+  // it does, and a production that fails to load leaves the page.
+  if (!currentProduction.value) {
+    loading.entities = true
+    return
+  }
   if (tasks.value.length < 2) {
     loading.entities = true
     errors.entities = false
@@ -1163,13 +1187,13 @@ const updateActiveTab = () => {
 }
 
 const getRoute = section => {
-  // A task type missing from the map is an empty object: only the route
-  // knows its id.
+  // A task type missing from the map is an empty object, and the production
+  // may not be loaded yet (see initData): only the route knows their ids.
   const taskTypeId = currentTaskType.value?.id || route.params.task_type_id
   const sectionRoute = {
     name: section,
     params: {
-      production_id: currentProduction.value.id,
+      production_id: route.params.production_id,
       task_type_id: taskTypeId
     },
     // the filters apply to every section
@@ -1184,9 +1208,14 @@ const getRoute = section => {
     sectionRoute.name = `episodes-${sectionRoute.name}`
   } else {
     sectionRoute.params.type = type
-    if (isTVShow.value && currentEpisode.value) {
+    // Until the production and its episodes load, only the route tells the
+    // episode.
+    const episodeId = currentProduction.value
+      ? isTVShow.value && (currentEpisode.value?.id ?? route.params.episode_id)
+      : route.params.episode_id
+    if (episodeId) {
       sectionRoute.name = `episode-${sectionRoute.name}`
-      sectionRoute.params.episode_id = currentEpisode.value.id
+      sectionRoute.params.episode_id = episodeId
     }
   }
 
@@ -1252,7 +1281,7 @@ const setSearchInUrl = query => {
 const onSearchChange = query => {
   if (query && query.length !== 1) {
     query = query.toLowerCase().trim()
-    const descriptors = (currentProduction.value.descriptors || []).filter(
+    const descriptors = (currentProduction.value?.descriptors || []).filter(
       d =>
         d.entity_type === entityType.value ||
         (d.entity_type === 'Task' &&

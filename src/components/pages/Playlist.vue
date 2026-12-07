@@ -42,7 +42,9 @@
           @click="showAddModal"
           key="new-playlist-button"
           v-if="
-            (isCurrentUserManager || isCurrentUserSupervisor) && !isListToggled
+            currentProduction &&
+            (isCurrentUserManager || isCurrentUserSupervisor) &&
+            !isListToggled
           "
         >
           <plus-icon class="icon is-small" />
@@ -187,7 +189,10 @@
               class="big button"
               @click="showAddModal"
               key="new-playlist-button"
-              v-if="isCurrentUserManager || isCurrentUserSupervisor"
+              v-if="
+                currentProduction &&
+                (isCurrentUserManager || isCurrentUserSupervisor)
+              "
             >
               {{ $t('playlists.new_playlist') }}
             </button>
@@ -1643,6 +1648,10 @@ const reloadScope = () =>
 // `work` publishes the scope it serves through servedScope, or throws: no
 // caller waits on a run, so a failed request ends here.
 const runReload = async work => {
+  // With no open production, a link to a production mounts the page before
+  // the topbar loads it: the currentProduction watcher reloads once it does,
+  // and a production that fails to load leaves the page.
+  if (!currentProduction.value) return
   if (loading.playlists) {
     isReloadPending = true
     // The scope may come back before the run settles while the loads

@@ -2948,6 +2948,270 @@ describe('TaskType page', () => {
       expect(path).toBe('/productions/production-1/schedule')
     })
   })
+
+  // With no open production, a link to a production, a notification one
+  // included, mounts the page before the topbar loads it.
+  describe('before the production is loaded', () => {
+    const routes = [
+      ...taskTypeRoutes,
+      {
+        name: 'schedule',
+        path: '/productions/:production_id/schedule',
+        component: Page
+      },
+      {
+        name: 'episode-schedule',
+        path: '/productions/:production_id/episodes/:episode_id/schedule',
+        component: Page
+      }
+    ]
+    const base = '/productions/production-1/assets/task-types/task-type-1'
+    const production = {
+      id: 'production-1',
+      name: 'Production',
+      start_date: '2026-08-01T00:00:00',
+      end_date: '2026-12-31T00:00:00'
+    }
+    // The timeline of the tasks tab goes in its slot.
+    const TaskListStub = {
+      props: {
+        isLoading: { type: Boolean, default: false },
+        tasks: { type: Array, default: () => [] }
+      },
+      template: '<div><slot /></div>',
+      methods: { resetSelection: () => {} }
+    }
+    let wrapper = null
+
+    afterEach(() => {
+      wrapper?.unmount()
+      wrapper = null
+      assetStore.cache.assetMap.delete('asset-1')
+      assetStore.cache.assetMap.delete('asset-2')
+    })
+
+    const mountWithoutProduction = async (
+      section = '',
+      { actions = {}, getters = {}, pathBase = base, stubs = {} } = {}
+    ) => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      const mounted = await mountPage({
+        actions: {
+          loadScheduleItems: vi.fn(() => []),
+          setProduction: vi.fn(),
+          ...actions
+        },
+        getters: {
+          assetValidationColumns: () => [],
+          currentProduction: state => state.production,
+          user: () => ({ id: 'manager-1', departments: [], full_name: 'M' }),
+          ...getters
+        },
+        mutations: {
+          SET_PRODUCTION: (state, value) => {
+            state.production = value
+          }
+        },
+        path: `${pathBase}${section}`,
+        routes,
+        state: { production: null },
+        stubs: { TaskList: TaskListStub, ...stubs }
+      })
+      wrapper = mounted.wrapper
+      return mounted
+    }
+
+    it('links the tabs to the production of the route', async () => {
+      const { router } = await mountWithoutProduction()
+      const paths = wrapper
+        .findAll('.tabs li')
+        .map(
+          tab =>
+            router.resolve(tab.findComponent({ name: 'RouterLink' }).props('to'))
+              .fullPath
+        )
+      expect(paths).toEqual([base, `${base}/schedule`, `${base}/estimation`])
+    })
+
+    it('shows the schedule tab without its timeline', async () => {
+      const { router } = await mountWithoutProduction('/schedule')
+      const backLink = wrapper
+        .findAllComponents({ name: 'RouterLink' })
+        .find(routerLink => routerLink.classes('back-link'))
+      expect(router.resolve(backLink.props('to')).path).toBe(
+        '/productions/production-1/schedule'
+      )
+      expect(wrapper.findComponent({ name: 'Schedule' }).exists()).toBe(false)
+    })
+
+    // The getters tell a TV show only once the production is loaded.
+    it('keeps the episode of the route in its links', async () => {
+      const episodeBase =
+        '/productions/production-1/episodes/episode-1/assets/task-types/task-type-1'
+      const { router } = await mountWithoutProduction('/schedule', {
+        pathBase: episodeBase
+      })
+      const paths = wrapper
+        .findAll('.tabs li')
+        .map(
+          tab =>
+            router.resolve(tab.findComponent({ name: 'RouterLink' }).props('to'))
+              .fullPath
+        )
+      expect(paths).toEqual([
+        episodeBase,
+        `${episodeBase}/schedule`,
+        `${episodeBase}/estimation`
+      ])
+      const backLink = wrapper
+        .findAllComponents({ name: 'RouterLink' })
+        .find(routerLink => routerLink.classes('back-link'))
+      expect(router.resolve(backLink.props('to')).path).toBe(
+        '/productions/production-1/episodes/episode-1/schedule'
+      )
+    })
+
+    // The topbar clears the episodes when it sets the production, then
+    // loads them.
+    it('keeps the episode of the route until the episodes load', async () => {
+      const episodeBase =
+        '/productions/production-1/episodes/episode-1/assets/task-types/task-type-1'
+      const { router } = await mountWithoutProduction('/schedule', {
+        getters: {
+          isTVShow: state => state.production?.production_type === 'tvshow'
+        },
+        pathBase: episodeBase
+      })
+      wrapper.vm.$store.commit('SET_PRODUCTION', {
+        ...production,
+        production_type: 'tvshow'
+      })
+      await flushPromises()
+      const paths = wrapper
+        .findAll('.tabs li')
+        .map(
+          tab =>
+            router.resolve(tab.findComponent({ name: 'RouterLink' }).props('to'))
+              .fullPath
+        )
+      expect(paths).toEqual([
+        episodeBase,
+        `${episodeBase}/schedule`,
+        `${episodeBase}/estimation`
+      ])
+      const backLink = wrapper
+        .findAllComponents({ name: 'RouterLink' })
+        .find(routerLink => routerLink.classes('back-link'))
+      expect(router.resolve(backLink.props('to')).path).toBe(
+        '/productions/production-1/episodes/episode-1/schedule'
+      )
+    })
+
+    it('shows the timeline of the tasks tab only with the production', async () => {
+      await mountWithoutProduction()
+      wrapper
+        .findAllComponents(ButtonSimple)
+        .find(button => button.props('icon') === 'calendar')
+        .vm.$emit('click')
+      await flushPromises()
+      expect(wrapper.findComponent({ name: 'Schedule' }).exists()).toBe(false)
+
+      wrapper.vm.$store.commit('SET_PRODUCTION', production)
+      await flushPromises()
+      expect(wrapper.findComponent({ name: 'Schedule' }).exists()).toBe(true)
+    })
+
+    it('applies a search typed meanwhile once the production is set', async () => {
+      // holds what is typed, as the field does
+      const SearchField = {
+        template: '<div />',
+        data: () => ({ value: '' }),
+        methods: {
+          focus: () => {},
+          getValue() {
+            return this.value
+          },
+          setValue(value) {
+            this.value = value
+          }
+        }
+      }
+      const tasks = [
+        { id: 'task-21', entity_id: 'asset-1', entity_name: 'Chair' },
+        { id: 'task-22', entity_id: 'asset-2', entity_name: 'Table' }
+      ].map(task => ({
+        ...task,
+        assignees: [],
+        task_status_id: 'status-1',
+        task_type_id: 'task-type-1'
+      }))
+      await mountWithoutProduction('', {
+        actions: {
+          initTaskType: vi.fn(() => {
+            assetStore.cache.assetMap.set('asset-1', {
+              id: 'asset-1',
+              tasks: ['task-21']
+            })
+            assetStore.cache.assetMap.set('asset-2', {
+              id: 'asset-2',
+              tasks: ['task-22']
+            })
+          })
+        },
+        getters: { taskMap: () => new Map(tasks.map(t => [t.id, t])) },
+        stubs: { SearchField }
+      })
+      vi.advanceTimersByTime(100)
+      await flushPromises()
+      const field = wrapper.findComponent(SearchField)
+      field.vm.setValue('table')
+      field.vm.$emit('change', 'table')
+      await flushPromises()
+
+      wrapper.vm.$store.commit('SET_PRODUCTION', production)
+      await vi.advanceTimersByTimeAsync(400)
+      await flushPromises()
+      const listedTaskIds = wrapper
+        .findComponent(TaskListStub)
+        .props('tasks')
+        .map(task => task.id)
+      expect(listedTaskIds).toEqual(['task-22'])
+    })
+
+    it('offers the export only with the production', async () => {
+      await mountWithoutProduction()
+      const hasExportButton = () =>
+        wrapper
+          .findAllComponents(ButtonSimple)
+          .some(button => button.props('icon') === 'export')
+      expect(hasExportButton()).toBe(false)
+
+      wrapper.vm.$store.commit('SET_PRODUCTION', production)
+      await flushPromises()
+      expect(hasExportButton()).toBe(true)
+    })
+
+    it('loads the tasks once the topbar sets the production', async () => {
+      const { storeActions } = await mountWithoutProduction()
+      vi.advanceTimersByTime(100)
+      await flushPromises()
+      expect(storeActions.initTaskType).not.toHaveBeenCalled()
+      expect(storeActions.loadScheduleItems).not.toHaveBeenCalled()
+      expect(wrapper.findComponent(TaskListStub).props('isLoading')).toBe(true)
+
+      wrapper.vm.$store.commit('SET_PRODUCTION', production)
+      await flushPromises()
+      expect(storeActions.initTaskType).toHaveBeenCalledWith(
+        expect.anything(),
+        true
+      )
+      expect(storeActions.loadScheduleItems).toHaveBeenCalledWith(
+        expect.anything(),
+        production
+      )
+      expect(wrapper.findComponent(TaskListStub).props('isLoading')).toBe(false)
+    })
+  })
 })
 
 // The cells save at once, with no modal to tell a refusal.
