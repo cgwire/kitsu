@@ -2328,11 +2328,14 @@
         "is_default": "Alapértelmezett",
         "name": "Név"
       },
+      "file_error": "A(z) \"{name}\" mentése nem sikerült. Biztos, hogy érvényes HDRi fájl?",
       "name": "háttér",
       "new_background": "Új háttér hozzáadása",
       "number": "háttér | háttér",
       "production_description": "A produkció 3D előnézeteihez a lejátszóban felkínált 3D hátterek.",
-      "title": "3D hátterek"
+      "save_error": "Hiba történt a háttér mentésekor.",
+      "title": "3D hátterek",
+      "wrong_file_format": "A(z) \"{name}\" nem HDRi fájl (.hdr)."
     },
     "search": {
       "limit": "Találatok maximális száma:",

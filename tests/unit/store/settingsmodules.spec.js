@@ -560,6 +560,38 @@ describe('Settings store modules', () => {
       expect(module.cache.backgroundMap.get('item-4')).toBe(background)
     })
 
+    // Zou deletes the background whose file it refuses: the page then names
+    // the file rather than the name.
+    test('marks a failure of the file upload', async () => {
+      const { module, store } = await buildStore(row)
+      const refusal = Object.assign(new Error('Bad Request'), { status: 400 })
+      client.ppost
+        .mockResolvedValueOnce({ id: 'item-4', name: 'Studio' })
+        .mockRejectedValueOnce(refusal)
+
+      const error = await store
+        .dispatch('newBackground', { name: 'Studio', file: {} })
+        .catch(err => err)
+
+      expect(error).toBe(refusal)
+      expect(error.isUploadError).toBe(true)
+      expect(module.cache.backgroundMap.size).toBe(0)
+    })
+
+    test('leaves a failure of the creation unmarked', async () => {
+      const { store } = await buildStore(row)
+      const refusal = Object.assign(new Error('Bad Request'), { status: 400 })
+      client.ppost.mockRejectedValueOnce(refusal)
+
+      const error = await store
+        .dispatch('newBackground', { name: 'Studio', file: {} })
+        .catch(err => err)
+
+      expect(error).toBe(refusal)
+      expect(error.isUploadError).toBeUndefined()
+      expect(client.ppost).toHaveBeenCalledTimes(1)
+    })
+
     test('builds the file paths of the loaded backgrounds', async () => {
       const { store } = await buildStore(row)
 
