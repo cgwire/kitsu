@@ -1,4 +1,8 @@
 import peopleApi from '@/store/api/people'
+import {
+  isNewestClosuresLoad,
+  startClosuresLoad
+} from '@/store/modules/closures'
 import peopleStore from '@/store/modules/people'
 import taskStatusStore from '@/store/modules/taskstatus'
 import auth from '@/lib/auth'
@@ -787,13 +791,16 @@ const actions = {
   },
 
   loadContext({ commit, dispatch, rootGetters }) {
+    const closuresLoad = startClosuresLoad()
     return peopleApi.getContext().then(async context => {
       commit(LOAD_USER_FILTERS_END, context.search_filters)
       commit(LOAD_USER_FILTER_GROUPS_END, context.search_filter_groups)
       commit(LOAD_PRODUCTION_STATUS_END, context.project_status)
       commit(LOAD_DEPARTMENTS_END, context.departments)
       commit(LOAD_STUDIOS_END, context.studios)
-      commit(LOAD_CLOSURES_END, context.closures)
+      if (isNewestClosuresLoad(closuresLoad)) {
+        commit(LOAD_CLOSURES_END, context.closures)
+      }
       commit(LOAD_BACKGROUNDS_END, context.preview_background_files)
       commit(LOAD_TASK_STATUSES_END, context.task_status)
       commit(LOAD_PEOPLE_END, {

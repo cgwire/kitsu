@@ -45,7 +45,7 @@ const makeStore = () =>
 describe('closures store', () => {
   afterEach(() => {
     setClosures([])
-    vi.clearAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('mutations', () => {
@@ -132,6 +132,234 @@ describe('closures store', () => {
       const store = makeStore()
       await store.dispatch('loadClosures')
       expect(store.getters.closures).toEqual([christmas])
+    })
+
+    // Every change of an admin reloads the list: two changes close together
+    // send two reads, which can come back in any order
+    test('keeps the answer to the last load', async () => {
+      let answerFirstLoad
+      closuresApi.getClosures
+        .mockReturnValueOnce(
+          new Promise(resolve => {
+            answerFirstLoad = resolve
+          })
+        )
+        .mockResolvedValueOnce([christmas, summer])
+      const store = makeStore()
+      const firstLoad = store.dispatch('loadClosures')
+      await store.dispatch('loadClosures')
+      answerFirstLoad([christmas])
+      await firstLoad
+      expect(store.getters.closures).toEqual([summer, christmas])
+    })
+
+    test('keeps the answer of an earlier load when the last one fails', async () => {
+      let answerFirstLoad
+      closuresApi.getClosures
+        .mockReturnValueOnce(
+          new Promise(resolve => {
+            answerFirstLoad = resolve
+          })
+        )
+        .mockRejectedValueOnce(new Error('502'))
+      const store = makeStore()
+      const firstLoad = store.dispatch('loadClosures')
+      await expect(store.dispatch('loadClosures')).rejects.toThrow('502')
+      answerFirstLoad([christmas])
+      await firstLoad
+      expect(store.getters.closures).toEqual([christmas])
+    })
+
+    // A read sent before a change of this tab can come back without it
+    test('keeps a closure added while an older load runs', async () => {
+      let answerLoad
+      closuresApi.getClosures.mockReturnValueOnce(
+        new Promise(resolve => {
+          answerLoad = resolve
+        })
+      )
+      closuresApi.newClosure.mockResolvedValue(christmas)
+      const store = makeStore()
+      const load = store.dispatch('loadClosures')
+      await store.dispatch('newClosure', { date: '2026-12-25' })
+      answerLoad([])
+      await load
+      expect(store.getters.closures).toEqual([christmas])
+    })
+
+    test('keeps a closure edited while an older load runs', async () => {
+      const edited = { ...christmas, description: 'Noël' }
+      let answerLoad
+      closuresApi.getClosures.mockReturnValueOnce(
+        new Promise(resolve => {
+          answerLoad = resolve
+        })
+      )
+      closuresApi.editClosure.mockResolvedValue(edited)
+      const store = makeStore()
+      store.commit('LOAD_CLOSURES_END', [christmas])
+      const load = store.dispatch('loadClosures')
+      await store.dispatch('editClosure', edited)
+      answerLoad([christmas])
+      await load
+      expect(store.getters.closures).toEqual([edited])
+    })
+
+    test('keeps a closure deleted while an older load runs', async () => {
+      let answerLoad
+      closuresApi.getClosures.mockReturnValueOnce(
+        new Promise(resolve => {
+          answerLoad = resolve
+        })
+      )
+      closuresApi.deleteClosure.mockResolvedValue()
+      const store = makeStore()
+      store.commit('LOAD_CLOSURES_END', [christmas, summer])
+      const load = store.dispatch('loadClosures')
+      await store.dispatch('deleteClosure', christmas)
+      answerLoad([christmas, summer])
+      await load
+      expect(store.getters.closures).toEqual([summer])
+    })
+
+    // A load sent during a change of this tab brings the changes of the other
+    // admins
+    test('keeps a load started while a change runs', async () => {
+      let answerAdd
+      let answerLoad
+      closuresApi.newClosure.mockReturnValueOnce(
+        new Promise(resolve => {
+          answerAdd = resolve
+        })
+      )
+      closuresApi.getClosures.mockReturnValueOnce(
+        new Promise(resolve => {
+          answerLoad = resolve
+        })
+      )
+      const store = makeStore()
+      const add = store.dispatch('newClosure', { date: '2026-12-25' })
+      const load = store.dispatch('loadClosures')
+      answerAdd(christmas)
+      await add
+      expect(store.getters.closures).toEqual([christmas])
+      answerLoad([christmas, summer])
+      await load
+      expect(store.getters.closures).toEqual([summer, christmas])
+    })
+
+    // The reload of a later change of another admin can come back before a
+    // slow answer to a change of this tab, which must not undo the change of
+    // the other admin. In the next two tests, that admin deleted the closure.
+    test('keeps a newer load over the answer of an edit', async () => {
+      const edited = { ...christmas, description: 'Noël' }
+      let answerEdit
+      closuresApi.editClosure.mockReturnValueOnce(
+        new Promise(resolve => {
+          answerEdit = resolve
+        })
+      )
+      closuresApi.getClosures.mockResolvedValueOnce([summer])
+      const store = makeStore()
+      store.commit('LOAD_CLOSURES_END', [christmas, summer])
+      const edit = store.dispatch('editClosure', edited)
+      await store.dispatch('loadClosures')
+      answerEdit(edited)
+      await edit
+      expect(store.getters.closures).toEqual([summer])
+    })
+
+    test('keeps a newer load over the answer of an addition', async () => {
+      let answerAdd
+      closuresApi.newClosure.mockReturnValueOnce(
+        new Promise(resolve => {
+          answerAdd = resolve
+        })
+      )
+      closuresApi.getClosures.mockResolvedValueOnce([summer])
+      const store = makeStore()
+      const add = store.dispatch('newClosure', { date: '2026-12-25' })
+      await store.dispatch('loadClosures')
+      answerAdd(christmas)
+      await add
+      expect(store.getters.closures).toEqual([summer])
+    })
+
+    // The answer of a deletion applies even after a newer load: the closure is
+    // gone from Zou
+    test('applies a deletion over a newer load', async () => {
+      let answerDelete
+      closuresApi.deleteClosure.mockReturnValueOnce(
+        new Promise(resolve => {
+          answerDelete = resolve
+        })
+      )
+      closuresApi.getClosures.mockResolvedValueOnce([
+        christmas,
+        summer
+      ])
+      const store = makeStore()
+      store.commit('LOAD_CLOSURES_END', [christmas, summer])
+      const deletion = store.dispatch('deleteClosure', christmas)
+      await store.dispatch('loadClosures')
+      answerDelete()
+      await deletion
+      expect(store.getters.closures).toEqual([summer])
+      expect(isClosed('2026-12-25')).toBe(false)
+    })
+
+    // A load sent during a deletion of this tab brings the changes of the
+    // other admins too
+    test('keeps a load started while a deletion runs', async () => {
+      const newYear = {
+        id: 'closure-3',
+        date: '2027-01-01',
+        end_date: '2027-01-01',
+        description: 'New Year'
+      }
+      let answerDelete
+      let answerLoad
+      closuresApi.deleteClosure.mockReturnValueOnce(
+        new Promise(resolve => {
+          answerDelete = resolve
+        })
+      )
+      closuresApi.getClosures.mockReturnValueOnce(
+        new Promise(resolve => {
+          answerLoad = resolve
+        })
+      )
+      const store = makeStore()
+      store.commit('LOAD_CLOSURES_END', [christmas, summer])
+      const deletion = store.dispatch('deleteClosure', christmas)
+      const load = store.dispatch('loadClosures')
+      answerDelete()
+      await deletion
+      expect(store.getters.closures).toEqual([summer])
+      answerLoad([summer, newYear])
+      await load
+      expect(store.getters.closures).toEqual([summer, newYear])
+    })
+
+    test('keeps the answer of an older load when a change fails', async () => {
+      let answerLoad
+      closuresApi.getClosures.mockReturnValueOnce(
+        new Promise(resolve => {
+          answerLoad = resolve
+        })
+      )
+      closuresApi.deleteClosure.mockRejectedValueOnce(
+        new Error('403')
+      )
+      const store = makeStore()
+      store.commit('LOAD_CLOSURES_END', [christmas])
+      const load = store.dispatch('loadClosures')
+      await expect(
+        store.dispatch('deleteClosure', christmas)
+      ).rejects.toThrow('403')
+      answerLoad([christmas, summer])
+      await load
+      expect(store.getters.closures).toEqual([summer, christmas])
     })
 
     test('adds a closure with the one Zou sends back', async () => {

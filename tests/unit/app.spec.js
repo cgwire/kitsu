@@ -847,6 +847,7 @@ describe('App', () => {
     // connection.
     describe('socket drop', () => {
       const getOrganisation = () => Promise.resolve()
+      const loadClosures = () => Promise.resolve()
       const refreshProcessingPreviewFiles = () => Promise.resolve()
       const reloadUser = () => Promise.resolve()
 
@@ -855,6 +856,7 @@ describe('App', () => {
         const { socket } = await mountApp({
           actions: {
             getOrganisation,
+            loadClosures,
             refreshProcessingPreviewFiles,
             reloadUser,
             resyncMetadataDescriptors
@@ -878,6 +880,7 @@ describe('App', () => {
         const { socket } = await mountApp({
           actions: {
             getOrganisation,
+            loadClosures,
             refreshProcessingPreviewFiles,
             reloadUser: readUser,
             resyncMetadataDescriptors: vi.fn()
@@ -905,6 +908,7 @@ describe('App', () => {
           const { socket } = await mountApp({
             actions: {
               getOrganisation,
+              loadClosures,
               refreshProcessingPreviewFiles,
               reloadUser: () => Promise.reject(error),
               resyncMetadataDescriptors: vi.fn()
@@ -924,6 +928,7 @@ describe('App', () => {
         const { socket } = await mountApp({
           actions: {
             getOrganisation: readOrganisation,
+            loadClosures,
             refreshProcessingPreviewFiles,
             reloadUser,
             resyncMetadataDescriptors: vi.fn()
@@ -952,6 +957,7 @@ describe('App', () => {
           const { socket } = await mountApp({
             actions: {
               getOrganisation: () => Promise.reject(error),
+              loadClosures,
               refreshProcessingPreviewFiles,
               reloadUser,
               resyncMetadataDescriptors: vi.fn()
@@ -975,6 +981,7 @@ describe('App', () => {
           const { socket } = await mountApp({
             actions: {
               getOrganisation: () => Promise.reject(bug),
+              loadClosures,
               refreshProcessingPreviewFiles,
               reloadUser,
               resyncMetadataDescriptors: vi.fn()
@@ -988,6 +995,29 @@ describe('App', () => {
         expect(consoleError).not.toHaveBeenCalledWith(bug)
       })
 
+      // A closure added or removed while the socket was down.
+      it('reads the closures again once the socket comes back', async () => {
+        const readClosures = vi.fn(() => Promise.resolve())
+        const { socket } = await mountApp({
+          actions: {
+            getOrganisation,
+            loadClosures: readClosures,
+            refreshProcessingPreviewFiles,
+            reloadUser,
+            resyncMetadataDescriptors: vi.fn()
+          }
+        })
+
+        emitSocketEvent(socket, 'connect')
+        await flushPromises()
+        expect(readClosures).not.toHaveBeenCalled()
+
+        emitSocketEvent(socket, 'disconnect', 'transport close')
+        emitSocketEvent(socket, 'connect')
+        await flushPromises()
+        expect(readClosures).toHaveBeenCalledTimes(1)
+      })
+
       // The context loads before the socket connects, which may take several
       // attempts.
       it('reads the columns again after a failed first connection', async () => {
@@ -995,6 +1025,7 @@ describe('App', () => {
         const { socket } = await mountApp({
           actions: {
             getOrganisation,
+            loadClosures,
             refreshProcessingPreviewFiles,
             reloadUser,
             resyncMetadataDescriptors
@@ -1030,6 +1061,7 @@ describe('App', () => {
             actions: {
               getOrganisation,
               loadStaleMetadataDescriptors,
+              loadClosures,
               refreshProcessingPreviewFiles,
               reloadUser,
               resyncMetadataDescriptors: () => Promise.reject(failure)
@@ -1130,6 +1162,7 @@ describe('App', () => {
             actions: {
               getOrganisation,
               loadStaleMetadataDescriptors,
+              loadClosures,
               refreshProcessingPreviewFiles,
               reloadUser,
               resyncMetadataDescriptors: vi
@@ -1319,7 +1352,14 @@ describe('App', () => {
           action: 'getOrganisation',
           payload: undefined,
           getters: {}
-        }
+        },
+        ...['new', 'update', 'delete'].map(change => ({
+          event: `closure:${change}`,
+          eventData: { closure_id: 'closure-1' },
+          action: 'loadClosures',
+          payload: undefined,
+          getters: {}
+        }))
       ]
 
       it.each(reloads)(
@@ -1383,6 +1423,24 @@ describe('App', () => {
 
       expect(getOrganisation).toHaveBeenCalledTimes(1)
     })
+
+    // Every user counts due dates over the closures.
+    it.each(['new', 'update', 'delete'])(
+      'reloads the closures after closure:%s',
+      async change => {
+        const loadClosures = vi.fn(() => Promise.resolve())
+        const { socket } = await mountApp({
+          actions: { loadClosures },
+          getters: { isCurrentUserAdmin: () => false }
+        })
+
+        emitSocketEvent(socket, `closure:${change}`, {
+          closure_id: 'closure-1'
+        })
+
+        expect(loadClosures).toHaveBeenCalledTimes(1)
+      }
+    )
 
     // Someone else's comment moves the task it names, its todo included.
     describe('new comments', () => {
