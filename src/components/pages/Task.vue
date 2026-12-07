@@ -712,6 +712,7 @@ const getTaskComments = computed(() => store.getters.getTaskComments)
 const getTaskPreviews = computed(() => store.getters.getTaskPreviews)
 const isCurrentUserArtist = computed(() => store.getters.isCurrentUserArtist)
 const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
+const isCurrentUserVendor = computed(() => store.getters.isCurrentUserVendor)
 const isTVShow = computed(() => store.getters.isTVShow)
 const personMap = computed(() => store.getters.personMap)
 const productionMap = computed(() => store.getters.productionMap)
@@ -1093,7 +1094,8 @@ const isAssigned = computed(
 
 const isMentioned = computed(() => {
   const personId = user.value?.id
-  if (!personId) return false
+  // A mention gives a vendor no right in Zou, not even to reply.
+  if (!personId || isCurrentUserVendor.value) return false
   const departmentIds = user.value.departments || []
   // Replies carry their own mentions, and that is where people usually
   // get named once a conversation is going.

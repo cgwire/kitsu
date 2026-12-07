@@ -161,6 +161,7 @@ const mountPage = async ({
       isCurrentUserClient: () => false,
       isCurrentUserProductionManager: () => false,
       isCurrentUserProductionSupervisor: () => false,
+      isCurrentUserVendor: () => false,
       isTaskStatusAllowedForCurrentUser: () => () => true,
       isTVShow: () => false,
       organisation: () => ({ format_duration_in_hours: false }),
@@ -398,6 +399,43 @@ describe('Task.vue', () => {
       expect(wrapper.findComponent(AddComment).props('isStatusLocked')).toBe(
         false
       )
+    })
+
+    // A mention gives a vendor no right in Zou, not even to reply.
+    describe('of a vendor', () => {
+      const mountAsVendor = ({ task, getterOverrides = {} } = {}) =>
+        mountPage({
+          task,
+          comments: [{ id: 'comment-1', mentions: ['user-1'], replies: [] }],
+          getterOverrides: {
+            isCurrentUserArtist: () => true,
+            isCurrentUserVendor: () => true,
+            ...getterOverrides
+          }
+        })
+
+      it('gives a mentioned vendor neither form nor reply', async () => {
+        const { wrapper } = await mountAsVendor()
+        expect(wrapper.findComponent(AddComment).exists()).toBe(false)
+        expect(wrapper.findComponent(Comment).props('isReplyable')).toBe(false)
+      })
+
+      it('does not tell a mentioned vendor that they can reply', async () => {
+        const { wrapper } = await mountAsVendor({
+          getterOverrides: {
+            getTaskStatus: () => id => ({ id, is_artist_allowed: false }),
+            isTaskStatusAllowedForCurrentUser: () => () => false
+          }
+        })
+        expect(wrapper.find('.status-closed').exists()).toBe(false)
+      })
+
+      it('keeps the form of an assigned vendor', async () => {
+        const { wrapper } = await mountAsVendor({
+          task: buildTask({ assignees: ['user-1'] })
+        })
+        expect(wrapper.findComponent(AddComment).exists()).toBe(true)
+      })
     })
 
     // Zou checks the status of a comment against the role, even one that

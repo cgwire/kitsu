@@ -1089,6 +1089,59 @@ describe('TaskInfo.vue', () => {
       expect(canComment(wrapper)).toBe(true)
     })
 
+    // A mention gives a vendor no right in Zou, not even to reply.
+    describe('of a vendor', () => {
+      const mountAsVendor = ({ task, getterOverrides = {} } = {}) =>
+        mountPanel({
+          task,
+          comments: [{ id: 'comment-1', mentions: [USER_ID] }],
+          getterOverrides: {
+            currentUserRoleForProduction: () => () => 'vendor',
+            ...getterOverrides
+          }
+        })
+
+      it('gives a mentioned vendor neither form nor reply', async () => {
+        const { wrapper } = await mountAsVendor()
+        expect(canComment(wrapper)).toBe(false)
+        expect(wrapper.findComponent(Comment).props('isReplyable')).toBe(false)
+      })
+
+      it('does not tell a mentioned vendor that they can reply', async () => {
+        const { wrapper } = await mountAsVendor({
+          getterOverrides: {
+            getTaskStatus: () => id => ({ id, is_artist_allowed: false }),
+            isTaskStatusAllowedForCurrentUser: () => () => false
+          }
+        })
+        expect(wrapper.find('.status-closed').exists()).toBe(false)
+      })
+
+      it('keeps the form of an assigned vendor', async () => {
+        const { wrapper } = await mountAsVendor({
+          task: buildTask({ assignees: [USER_ID] })
+        })
+        expect(canComment(wrapper)).toBe(true)
+      })
+
+      // On My Tasks or Notifications, the production chosen last may give
+      // another role.
+      it('reads the vendor role on the production of the task', async () => {
+        const roles = { 'production-1': 'vendor', 'production-2': 'user' }
+        const { wrapper } = await mountAsVendor({
+          getterOverrides: {
+            currentProduction: () => ({
+              id: 'production-2',
+              team: [],
+              task_types: []
+            }),
+            currentUserRoleForProduction: () => id => roles[id]
+          }
+        })
+        expect(canComment(wrapper)).toBe(false)
+      })
+    })
+
     // Its copy fills the comment form: a click without one threw.
     it('offers the copy of a client comment only with the comment form', async () => {
       const comments = [

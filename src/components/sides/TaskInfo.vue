@@ -634,6 +634,9 @@ const isCurrentUserClient = computed(
 const isCurrentUserClientOnPage = computed(
   () => store.getters.isCurrentUserClient
 )
+const isCurrentUserVendor = computed(
+  () => currentUserProductionRole.value === 'vendor'
+)
 const isCurrentUserManager = computed(
   () =>
     store.getters.isCurrentUserAdmin ||
@@ -740,7 +743,8 @@ const isAssigned = computed(
 
 const isMentioned = computed(() => {
   const personId = user.value?.id
-  if (!personId) return false
+  // A mention gives a vendor no right in Zou, not even to reply.
+  if (!personId || isCurrentUserVendor.value) return false
   const departmentIds = user.value.departments || []
   // Replies carry their own mentions, and that is where people usually get
   // named once a conversation is going.
