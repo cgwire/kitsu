@@ -248,6 +248,7 @@ import {
   GENERIC_IMPORT_COLUMNS as genericColumns,
   useEntityPage
 } from '@/composables/entityPage'
+import { useHelpPage } from '@/composables/helpPage'
 import { isNotFound, logRequestFailure } from '@/lib/errors'
 
 import SequenceList from '@/components/lists/SequenceList.vue'
@@ -536,6 +537,7 @@ useHead({
     return `${productionName} | ${title}`
   })
 })
+useHelpPage('guides/production-structure/manage-sequences/')
 </script>
 
 <style lang="scss" scoped>

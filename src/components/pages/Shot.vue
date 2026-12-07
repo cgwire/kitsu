@@ -427,6 +427,7 @@ import { useStore } from 'vuex'
 
 import { useCastingView } from '@/composables/castingView'
 import { isListOfPageLoaded, useEntity } from '@/composables/entity'
+import { useHelpPage } from '@/composables/helpPage'
 import { isNotFound } from '@/lib/errors'
 import { episodifyRoute } from '@/lib/path'
 import shotStore from '@/store/modules/shots'
@@ -696,6 +697,7 @@ onMounted(() => {
 // Head
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${title.value} - Kitsu`) })
+useHelpPage('guides/production-structure/manage-shots/')
 </script>
 
 <style lang="scss" scoped>

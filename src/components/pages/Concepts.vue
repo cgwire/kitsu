@@ -304,6 +304,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { pauseEvent } from '@/composables/dom'
+import { useHelpPage } from '@/composables/helpPage'
 import { logRequestFailure } from '@/lib/errors'
 import files from '@/lib/files'
 import func from '@/lib/func'
@@ -1026,6 +1027,7 @@ useHead({
     () => `${currentProduction.value?.name} | ${t('concepts.title')} - Kitsu`
   )
 })
+useHelpPage('guides/production/manage-concepts/')
 </script>
 
 <style lang="scss" scoped>

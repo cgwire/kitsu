@@ -167,6 +167,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useHelpPage } from '@/composables/helpPage'
 import csv from '@/lib/csv'
 import errors from '@/lib/errors'
 import { episodifyRoute as addEpisodeToRoute } from '@/lib/path'
@@ -638,6 +639,7 @@ useHead({
     () => `${currentProduction.value?.name} | ${t('quota.title')} - Kitsu`
   )
 })
+useHelpPage('guides/tracking-reporting/quotas/')
 </script>
 
 <style lang="scss" scoped>

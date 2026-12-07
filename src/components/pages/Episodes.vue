@@ -248,6 +248,7 @@ import {
   GENERIC_IMPORT_COLUMNS as genericColumns,
   useEntityPage
 } from '@/composables/entityPage'
+import { useHelpPage } from '@/composables/helpPage'
 import { isNotFound, logRequestFailure } from '@/lib/errors'
 
 import EpisodeList from '@/components/lists/EpisodeList.vue'
@@ -529,6 +530,7 @@ useHead({
     () => `${currentProduction.value.name} ${t('episodes.title')} - Kitsu`
   )
 })
+useHelpPage('guides/production-structure/manage-episodes/')
 </script>
 
 <style lang="scss" scoped>

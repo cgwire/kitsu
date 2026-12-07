@@ -209,6 +209,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useHelpPage } from '@/composables/helpPage'
 import csv from '@/lib/csv'
 import { getEmailRefusal } from '@/lib/people'
 
@@ -901,6 +902,7 @@ onMounted(async () => {
 // --------------------------------------------------------------------------
 
 useHead({ title: computed(() => `${t('people.title')} - Kitsu`) })
+useHelpPage('guides/team-management/managing-teams/')
 </script>
 
 <style lang="scss" scoped>

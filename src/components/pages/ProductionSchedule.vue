@@ -600,6 +600,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useFormat } from '@/composables/format'
+import { useHelpPage } from '@/composables/helpPage'
 import { usePhoneLayout } from '@/composables/phoneLayout'
 import {
   getBarDates,
@@ -3357,6 +3358,7 @@ useHead({
     return `${context} | ${t('schedule.title')} - Kitsu`
   })
 })
+useHelpPage('guides/scheduling/schedules/')
 </script>
 
 <style lang="scss" scoped>

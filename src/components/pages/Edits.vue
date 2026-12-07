@@ -270,6 +270,7 @@ import {
   GENERIC_IMPORT_COLUMNS as genericColumns,
   useEntityPage
 } from '@/composables/entityPage'
+import { useHelpPage } from '@/composables/helpPage'
 import { isNotFound } from '@/lib/errors'
 
 import EditList from '@/components/lists/EditList.vue'
@@ -565,6 +566,7 @@ useHead({
     return `${productionName} ${title}`
   })
 })
+useHelpPage('guides/review-publishing/manage-edits/')
 </script>
 
 <style lang="scss" scoped>

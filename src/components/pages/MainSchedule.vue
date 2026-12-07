@@ -126,6 +126,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useHelpPage } from '@/composables/helpPage'
 import colors from '@/lib/colors'
 import { episodifyRoute, getProductionSchedulePath } from '@/lib/path'
 import {
@@ -508,6 +509,7 @@ onMounted(() => {
 useHead({
   title: computed(() => `${t('schedule.title_main')} - Kitsu`)
 })
+useHelpPage('guides/scheduling/schedules/')
 </script>
 
 <style lang="scss" scoped>

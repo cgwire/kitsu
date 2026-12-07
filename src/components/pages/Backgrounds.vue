@@ -46,6 +46,8 @@ import { useHead } from '@unhead/vue'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useHelpPage } from '@/composables/helpPage'
+
 import BackgroundList from '@/components/lists/BackgroundList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditBackgroundModal from '@/components/modals/EditBackgroundModal.vue'
@@ -165,6 +167,7 @@ onMounted(() => {
 // Head
 
 useHead({ title: computed(() => `${t('backgrounds.title')} - Kitsu`) })
+useHelpPage('guides/production/3d-background/')
 </script>
 
 <style lang="scss" scoped>
