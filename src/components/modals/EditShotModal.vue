@@ -84,7 +84,7 @@
       "
       :is-loading="isLoading"
       :is-error="isError"
-      @confirm="confirmClicked"
+      @confirm="runConfirmation"
       @cancel="$emit('cancel')"
     />
   </base-modal>
@@ -117,7 +117,7 @@ const props = defineProps({
   shotToEdit: { type: Object, default: () => ({}) }
 })
 
-const emit = defineEmits(['cancel', 'confirm', 'confirm-and-stay'])
+const emit = defineEmits(['cancel', 'confirm'])
 
 const form = ref({ data: {} })
 const nameField = ref(null)
@@ -155,18 +155,9 @@ const formToSend = () => ({
   )
 })
 
-const confirmClicked = () => {
-  emit('confirm', formToSend())
-}
-
-const confirmAndStayClicked = () => {
-  emit('confirm-and-stay', formToSend())
-}
-
 const runConfirmation = () => {
   if (props.isLoading) return
-  if (isEditing.value) confirmClicked()
-  else confirmAndStayClicked()
+  emit('confirm', formToSend())
 }
 
 // Ctrl+Enter, or Cmd+Enter on a Mac. A single listener, so that a press with

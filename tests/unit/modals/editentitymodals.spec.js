@@ -205,7 +205,7 @@ describe.each(modals)('modals/$name, description shortcut', ({ modal, entityProp
   const nameField = wrapper =>
     wrapper.findAllComponents(TextField).find(field => field.props('label') === 'Name')
 
-  // Some modals send a creation as confirm-and-stay.
+  // The asset modal sends a creation as confirm-and-stay.
   const sentForms = wrapper => [
     ...(wrapper.emitted('confirm') ?? []),
     ...(wrapper.emitted('confirm-and-stay') ?? [])
@@ -296,6 +296,31 @@ test.each([
   expect(wrapper.emitted('confirm')).toBeUndefined()
   expect(wrapper.emitted('confirm-and-stay')).toBeUndefined()
 })
+
+// The pages listen to confirm only: a creation sent from the keyboard takes
+// the way of the button. The asset form has a second button, to stay open
+// for the next asset, which the keyboard takes.
+describe.each(modals.filter(({ name }) => name !== 'EditAssetModal'))(
+  'modals/$name, creation from the keyboard',
+  ({ modal, entityProp }) => {
+    test('sends a creation on Enter in its name as its button does', async () => {
+      const wrapper = shallowMountWithI18n(modal, {
+        global: { plugins: [store], renderStubDefaultSlot: true },
+        props: { active: true, [entityProp]: { name: '' } }
+      })
+      await nextTick()
+      await typeInField(wrapper, 'Name', 'Bush')
+
+      wrapper
+        .findAllComponents(TextField)
+        .find(field => field.props('label') === 'Name')
+        .vm.$emit('enter')
+
+      expect(wrapper.emitted('confirm')).toHaveLength(1)
+      expect(wrapper.emitted('confirm-and-stay')).toBeUndefined()
+    })
+  }
+)
 
 // Someone else deletes or renames a column while the form is open: the store
 // changes the columns and the data of the entity in place, and the form keeps

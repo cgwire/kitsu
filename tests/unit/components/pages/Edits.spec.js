@@ -7,11 +7,14 @@ vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import CreateTasksModal from '@/components/modals/CreateTasksModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
+import EditEditModal from '@/components/modals/EditEditModal.vue'
 import HardDeleteModal from '@/components/modals/HardDeleteModal.vue'
 import ImportModal from '@/components/modals/ImportModal.vue'
 import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import Edits from '@/components/pages/Edits.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
+import TextareaField from '@/components/widgets/TextareaField.vue'
+import TextField from '@/components/widgets/TextField.vue'
 import csv from '@/lib/csv'
 import en from '@/locales/en'
 import fr from '@/locales/fr.json'
@@ -661,5 +664,60 @@ describe('Edits page, column delete', () => {
     expect(texts).toEqual(['productions.metadata.delete_edit_text'])
     // The $t mock echoes the key: en.js must hold it.
     expect(en.productions.metadata.delete_edit_text).toEqual(expect.any(String))
+  })
+})
+
+// The form creates the edit from the keyboard too, like its button.
+describe('Edits page, new edit', () => {
+  // Opening the form schedules the focus of its name field, a stub without
+  // focus() here: the timer must not fire once the test is over.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  })
+
+  afterEach(() => {
+    vi.clearAllTimers()
+    vi.useRealTimers()
+  })
+
+  const openNewEdit = async () => {
+    const page = await mountPage({
+      stubs: {
+        EditEditModal: false,
+        BaseModal: { template: '<div><slot /></div>' }
+      }
+    })
+    await page.wrapper.findComponent({ name: 'EditList' }).vm.$emit('add-edits')
+    const modal = page.wrapper.findComponent(EditEditModal)
+    await modal
+      .findAllComponents(TextField)
+      .find(field => field.props('label') === 'edits.fields.name')
+      .vm.$emit('update:modelValue', 'E01')
+    return { ...page, modal }
+  }
+
+  const createdEdits = dispatched => dispatched('newEdit').map(([, form]) => form.name)
+
+  test('creates the edit on Enter in its name', async () => {
+    const { dispatched, modal } = await openNewEdit()
+
+    await modal
+      .findAllComponents(TextField)
+      .find(field => field.props('label') === 'edits.fields.name')
+      .vm.$emit('enter')
+    await flushPromises()
+
+    expect(createdEdits(dispatched)).toEqual(['E01'])
+  })
+
+  test('creates the edit on Ctrl+Enter in its description', async () => {
+    const { dispatched, modal } = await openNewEdit()
+
+    await modal
+      .findComponent(TextareaField)
+      .vm.$emit('keyup', new KeyboardEvent('keyup', { key: 'Enter', ctrlKey: true }))
+    await flushPromises()
+
+    expect(createdEdits(dispatched)).toEqual(['E01'])
   })
 })
