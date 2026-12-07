@@ -186,6 +186,28 @@ describe('Loading tasks', () => {
     expect(getTask('task-1').start_date).toBe('2026-10-01')
   })
 
+  // The task panel of Notifications and of the News Feed shows what loadTask
+  // hands back: a copy would miss the status someone else gives the task.
+  test('loadTask hands back the task the store already holds', async () => {
+    seedTasks(buildTask('task-1'))
+    client.pget.mockResolvedValue(buildFullTask())
+
+    const task = await store.dispatch('loadTask', { taskId: 'task-1' })
+
+    expect(task).toBe(getTask('task-1'))
+    expect(task.entity_name).toBe('SQ01 / SH01')
+  })
+
+  // A typed URL may carry the id in capitals: Zou answers with its own id.
+  test('loadTask hands back the task under the id of the answer', async () => {
+    seedTasks(buildTask('task-1'))
+    client.pget.mockResolvedValue(buildFullTask())
+
+    const task = await store.dispatch('loadTask', { taskId: 'TASK-1' })
+
+    expect(task).toBe(getTask('task-1'))
+  })
+
   test.each([
     ['a shot', { entity: { name: 'SH01' } }, 'SQ01 / SH01'],
     [

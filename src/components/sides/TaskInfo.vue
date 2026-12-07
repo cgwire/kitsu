@@ -1049,6 +1049,22 @@ const loadTaskData = () => {
   }
 }
 
+// Notifications and the News Feed call it when another row brings the task
+// already shown: the store hands them the same object, which neither the task
+// watcher nor the comment box sees.
+const openTask = () => {
+  clearPreviewFiles()
+  addCommentRef.value?.resetStatus()
+  pickedPreviewId.value = null
+  failedActionCommentId.value = null
+  errors.addComment = false
+  errors.addCommentMaxRetakes = false
+  errors.addCommentUnreadablePicture = ''
+  if (!props.silent) {
+    loadTaskData()
+  }
+}
+
 // Named postComment, not addComment: in script setup a binding whose
 // camelCase matches a component tag shadows the component (camelize
 // wins over capitalize during template resolution), so an addComment
@@ -1973,20 +1989,7 @@ const socketEvents = [
 
 // Watchers
 // --------------------------------------------------------------------------
-watch(
-  () => props.task,
-  () => {
-    clearPreviewFiles()
-    pickedPreviewId.value = null
-    failedActionCommentId.value = null
-    errors.addComment = false
-    errors.addCommentMaxRetakes = false
-    errors.addCommentUnreadablePicture = ''
-    if (!props.silent) {
-      loadTaskData()
-    }
-  }
-)
+watch(() => props.task, openTask)
 
 watch(
   () => props.silent,
@@ -2025,7 +2028,8 @@ onBeforeUnmount(() => {
 })
 
 defineExpose({
-  focusCommentTextarea
+  focusCommentTextarea,
+  openTask
 })
 </script>
 

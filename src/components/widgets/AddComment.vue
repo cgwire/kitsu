@@ -765,10 +765,11 @@ const runAddComment = (
     return
   }
   if (props.isStatusLocked) {
-    // The selector is hidden in this mode, so nothing could have moved the
-    // status. Re-read it from the task anyway: the API rejects a comment
-    // that carries any other one.
+    // The selector is hidden in this mode. When someone else changes the
+    // status, the store updates the task in place, which the task watcher
+    // misses: the API rejects a comment with any other status.
     task_status_id.value = props.task.task_status_id
+    taskStatusId = task_status_id.value
   }
   // A status id that no longer resolves usually means a stale cache, so tell
   // the user to reload rather than posting a comment with no status.

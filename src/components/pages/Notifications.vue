@@ -400,7 +400,7 @@
 
     <template #side>
       <side-panel-close @click="closeTask" />
-      <task-info :task="currentTask" />
+      <task-info ref="task-info" :task="currentTask" />
     </template>
   </panel-layout>
 </template>
@@ -426,6 +426,7 @@ import {
   onMounted,
   reactive,
   ref,
+  useTemplateRef,
   watch
 } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -511,6 +512,7 @@ const enableDesktopNotifications = async () => {
 // State
 
 const body = ref(null)
+const taskInfoRef = useTemplateRef('task-info')
 const currentTask = ref(null)
 const currentNotificationId = ref(null)
 // The notification selected last: its task may still be loading.
@@ -722,8 +724,12 @@ const onNotificationSelected = (event, notification) => {
         // Answers come in any order: a slower load of a notification
         // selected before would replace the task of this one.
         if (notification.id !== selectedNotificationId) return
+        const shownTask = currentTask.value
         currentTask.value = task
         currentNotificationId.value = notification.id
+        // The panel opens a task when its task changes: the task of another
+        // notification may be the one it shows.
+        if (currentTask.value === shownTask) taskInfoRef.value?.openTask()
       })
       .catch(err => {
         console.error(err)

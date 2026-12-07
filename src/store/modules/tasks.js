@@ -353,10 +353,12 @@ const getters = {
 }
 
 const actions = {
-  loadTask({ commit }, { taskId }) {
+  loadTask({ commit, state }, { taskId }) {
     return tasksApi.getTask(taskId).then(task => {
       commit(LOAD_TASK_END, task)
-      return task
+      // LOAD_TASK_END merges the answer into the task the store already
+      // holds: return that one, which later changes also reach.
+      return state.taskMap.get(task.id)
     })
   },
 

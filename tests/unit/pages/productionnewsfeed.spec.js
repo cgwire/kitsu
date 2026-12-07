@@ -66,6 +66,7 @@ const mountPage = async (
     firstPage = newsList,
     getters = {},
     loadTask = (_, { taskId }) => ({ id: taskId }),
+    stubs = {},
     total = firstPage.length
   } = {}
 ) => {
@@ -128,7 +129,7 @@ const mountPage = async (
           }
         }
       ],
-      stubs: { PanelLayout: false }
+      stubs: { PanelLayout: false, ...stubs }
     }
   })
   await flushPromises()
@@ -1222,6 +1223,39 @@ describe('pages/ProductionNewsFeed', () => {
       expect(consoleError).toHaveBeenCalledTimes(1)
       expect(panelTask(wrapper)?.id).toBe('task-2')
       consoleError.mockRestore()
+    })
+
+    // The panel loads its comments when its task changes, and the store hands
+    // back the task it holds: that load may have failed.
+    it('asks the panel to open the task again on another news of the task shown', async () => {
+      const tasks = { 'task-1': { id: 'task-1' }, 'task-2': { id: 'task-2' } }
+      const openTask = vi.fn()
+      const otherNews = { ...newsList[1], id: 'news-0' }
+      const { wrapper } = await mountPage(feedPath, {
+        firstPage: [...newsList, otherNews],
+        loadTask: (_, { taskId }) => tasks[taskId],
+        stubs: {
+          TaskInfo: {
+            name: 'TaskInfo',
+            props: ['task'],
+            template: '<div />',
+            methods: { openTask }
+          }
+        }
+      })
+      const select = async news => {
+        wrapper.findAllComponents(NewsRow)[0].vm.$emit('select', news)
+        await flushPromises()
+      }
+
+      await select(newsList[1])
+      expect(openTask).not.toHaveBeenCalled()
+
+      await select(otherNews)
+      expect(openTask).toHaveBeenCalledTimes(1)
+
+      await select(newsList[0])
+      expect(openTask).toHaveBeenCalledTimes(1)
     })
   })
 

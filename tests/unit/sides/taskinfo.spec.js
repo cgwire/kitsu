@@ -153,6 +153,13 @@ const mountPanel = async ({
     global: {
       mocks,
       stubs: {
+        // Each task the panel opens picks its status again in the comment box;
+        // the default stub has no such method.
+        AddComment: {
+          props: AddComment.props,
+          template: '<div />',
+          methods: { resetStatus: () => {} }
+        },
         // reset() runs after every load; the default stub has no such method
         // and the resulting throw would cut the reset short.
         AddPreviewModal: { template: '<div />', methods: { reset: () => {} } },
@@ -246,6 +253,32 @@ describe('TaskInfo.vue', () => {
         entityId: ENTITY_ID,
         withEntityPreviews: true
       })
+    })
+
+    // Notifications and the News Feed call it through a ref when another row
+    // brings the task the panel already shows.
+    it('lets the page load the comments again after a failed load', async () => {
+      const failure = new Error('Request has been terminated')
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const { wrapper, store } = await mountPanel({ props: { silent: true } })
+      let isServerDown = true
+      store.dispatch.mockImplementation(type =>
+        type === 'loadTaskComments' && isServerDown
+          ? Promise.reject(failure)
+          : Promise.resolve()
+      )
+      await wrapper.setProps({ silent: false })
+      await flushPromises()
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      expect(wrapper.find('.no-comment').text()).toBe('main.loading_error')
+
+      isServerDown = false
+      wrapper.vm.$.exposed.openTask()
+      await flushPromises()
+      expect(wrapper.find('.no-comment').text()).toBe('tasks.no_comment')
+      consoleError.mockRestore()
     })
 
     // The comments of an earlier load may answer last.
@@ -1796,6 +1829,18 @@ describe('TaskInfo.vue', () => {
       expect(player(wrapper).props('previews')).toEqual(['from-1'])
     })
 
+    // Notifications and the News Feed open the task again when another row
+    // brings the task the panel already shows.
+    it('shows the latest preview again when the page opens the task again', async () => {
+      const { wrapper } = await mountPanel({ previews })
+      player(wrapper).vm.$emit('change-current-preview', previews[1])
+      await flushPromises()
+
+      wrapper.vm.$.exposed.openTask()
+      await flushPromises()
+      expect(player(wrapper).props('previews')).toEqual(['from-2'])
+    })
+
     it('shows no player at all while the task has no preview', async () => {
       const { wrapper } = await mountPanel()
       expect(player(wrapper).exists()).toBe(false)
@@ -2790,6 +2835,26 @@ describe('TaskInfo.vue', () => {
       wrapper.vm.focusCommentTextarea()
       expect(focus).toHaveBeenCalled()
     })
+
+    // The store hands Notifications and the News Feed back the task the panel
+    // shows: the comment box sees no new task, and would keep a status that
+    // someone else has changed since.
+    it('picks the status of the task again when the page opens it again', async () => {
+      const resetStatus = vi.fn()
+      const { wrapper } = await mountPanel({
+        task: buildTask({ assignees: [USER_ID] }),
+        stubs: {
+          AddComment: {
+            template: '<div />',
+            methods: { focus: () => {}, resetStatus }
+          }
+        }
+      })
+      expect(resetStatus).not.toHaveBeenCalled()
+
+      wrapper.vm.$.exposed.openTask()
+      expect(resetStatus).toHaveBeenCalledTimes(1)
+    })
   })
 
   describe('publishing', () => {
@@ -2816,7 +2881,7 @@ describe('TaskInfo.vue', () => {
           AddComment: {
             props: ['previewForms'],
             template: '<div />',
-            methods: { focus: () => {}, reset }
+            methods: { focus: () => {}, reset, resetStatus: () => {} }
           },
           ...stubs
         }
@@ -2842,6 +2907,32 @@ describe('TaskInfo.vue', () => {
         'commentTaskWithPreview',
         expect.objectContaining({ taskId: TASK_ID, forms: [form] })
       )
+    })
+
+    // The load of the next task clears the files once it ends, which a failed
+    // load never does.
+    it('publishes no file dropped for the task shown before, even when the next one fails to load', async () => {
+      const { wrapper, store } = await mountCommentingPanel()
+      commentBox(wrapper).vm.$emit('file-drop', [previewForm('sh010.mp4')])
+      const failure = new Error('Server down')
+      store.dispatch.mockImplementation(type =>
+        type === 'loadTaskComments' ? Promise.reject(failure) : Promise.resolve()
+      )
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+
+      await wrapper.setProps({ task: buildTask({ id: 'task-2' }) })
+      await flushPromises()
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      await publish(wrapper)
+
+      expect(dispatchedTypes(store)).not.toContain('commentTaskWithPreview')
+      expect(store.dispatch).toHaveBeenCalledWith(
+        'commentTask',
+        expect.objectContaining({ taskId: 'task-2', forms: [] })
+      )
+      consoleError.mockRestore()
     })
 
     // The extra preview modal may upload at the same time.

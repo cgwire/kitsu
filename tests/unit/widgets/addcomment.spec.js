@@ -366,6 +366,22 @@ describe('AddComment', () => {
     )
   })
 
+  // The store updates the task in place when someone else changes its status,
+  // and Zou refuses the comment of someone only mentioned with any other one.
+  it('posts the status the task holds now from a locked form', async () => {
+    wrapper.unmount()
+    await mountComment({}, { AtTextarea: false })
+    const liveTask = reactive({ ...task })
+    await wrapper.setProps({ isStatusLocked: true, task: liveTask })
+    await wrapper.find('textarea').setValue('Noted')
+
+    liveTask.task_status_id = 'task-status-2'
+    await nextTick()
+    await wrapper.find('.post-button').trigger('click')
+
+    expect(wrapper.emitted('add-comment')[0][3]).toBe('task-status-2')
+  })
+
   // The extra preview modal of the panel may upload at the same time.
   it('clears the progress of its own files only when it publishes', async () => {
     await wrapper.setProps({ previewForms: [makeFormWithFile('sh010.mp4')] })
