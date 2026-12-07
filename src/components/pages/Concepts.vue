@@ -1270,7 +1270,7 @@ useHead({
   display: none;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1024px) {
   .filters {
     gap: 1em 12px;
 
@@ -1283,7 +1283,7 @@ useHead({
     }
   }
 
-  // Under 1000px the side panel slides in from the right over the page,
+  // Under 1024px the side panel slides in from the right over the page,
   // like the Asset page drawers. The backdrop catches outside taps.
   .concepts.panel-layout :deep(.side-column) {
     background: var(--background-page);
@@ -1326,6 +1326,25 @@ useHead({
     &.is-open {
       opacity: 1;
       pointer-events: auto;
+    }
+  }
+}
+
+// On a tablet the funnel ends the first line, as on a phone: what it
+// unfolds goes under it, and it stays where it was tapped. (the line break is
+// an empty item: a row gap would count it as a line)
+@media (min-width: 769px) and (max-width: 1024px) {
+  .filters {
+    row-gap: 0;
+
+    &::after {
+      content: '';
+      flex: 0 0 100%;
+    }
+
+    .extra-filter {
+      margin-top: 1em;
+      order: 1;
     }
   }
 }
