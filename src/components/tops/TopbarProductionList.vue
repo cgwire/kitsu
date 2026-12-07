@@ -215,7 +215,8 @@ const productionPath = production =>
   }
 }
 
-@media screen and (max-width: 768px) {
+// phones and tablets: the avatar of the production alone
+@media screen and (max-width: 1024px) {
   .selected-production-line {
     min-width: auto;
 

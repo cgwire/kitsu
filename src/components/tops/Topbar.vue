@@ -1428,6 +1428,19 @@ onBeforeUnmount(() => {
   }
 }
 
+// On a tablet too the left side takes the room the right one leaves: half
+// the bar was too short for the selectors of a TV show, which scrolled.
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .nav-left {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .nav-right {
+    flex: 0 0 auto;
+  }
+}
+
 .studio-logo-wrapper {
   margin: 8px 8px;
   margin-right: 1em;
