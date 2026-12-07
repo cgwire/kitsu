@@ -350,6 +350,7 @@
                       ref="replyRef"
                       class="reply"
                       @keyup.ctrl.enter="onReplyClicked"
+                      @keyup.meta.enter="onReplyClicked"
                       @dragover="onDragover"
                       @dragleave="onDragleave"
                       @paste="wrapPastedPath"
@@ -1093,6 +1094,8 @@ const onDragleave = event => {
 }
 
 const onReplyClicked = () => {
+  // Ctrl+Cmd+Enter runs both shortcuts, and a reply may still be on its way
+  if (isReplyLoading.value) return
   isReplyLoading.value = true
   store
     .dispatch('replyToComment', {

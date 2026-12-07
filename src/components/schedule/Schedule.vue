@@ -1174,10 +1174,10 @@ const weeksAvailable = computed(() => {
   while (monday.isSameOrBefore(lastDay)) {
     const week = monday.clone()
     week.weekText = week.format('YYYY-MM-DD')
-    week.label = `${week.weekText} to ${week
-      .clone()
-      .add(6, 'days')
-      .format('YYYY-MM-DD')}`
+    week.label = t('schedule.week_range', {
+      start: displayDate(week),
+      end: displayDate(week.clone().add(6, 'days'))
+    })
     week.weekNumber = week.isoWeek()
     week.newMonth =
       weeks.length === 0 || week.month() !== weeks[weeks.length - 1].month()

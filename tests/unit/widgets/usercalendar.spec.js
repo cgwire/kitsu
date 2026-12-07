@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { createStore } from 'vuex'
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('vue-i18n', async importOriginal => ({
   ...(await importOriginal()),
@@ -41,7 +41,8 @@ const mountCalendar = async (
     task: taskOverrides = {},
     previewFileStatusMap,
     props = {},
-    firstDayOfWeek = 1
+    firstDayOfWeek = 1,
+    dateFormat = 'YYYY-MM-DD'
   } = {}
 ) => {
   const today = toDateKey(new Date())
@@ -64,6 +65,7 @@ const mountCalendar = async (
       }
     },
     getters: {
+      dateFormat: () => dateFormat,
       firstDayOfWeek: state => state.firstDayOfWeek,
       previewFileStatusMap: () => previewFileStatusMap,
       productionMap: () => new Map(),
@@ -81,7 +83,7 @@ const mountCalendar = async (
 }
 
 describe('UserCalendar', () => {
-  beforeAll(() => {
+  beforeEach(() => {
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -91,7 +93,7 @@ describe('UserCalendar', () => {
     )
   })
 
-  afterAll(() => {
+  afterEach(() => {
     vi.unstubAllGlobals()
   })
 
@@ -173,6 +175,26 @@ describe('UserCalendar', () => {
     await flushPromises()
     expect(wrapper.find('.event-thumbnail img').attributes('src')).toBe(
       `${previewPath}?ready`
+    )
+    wrapper.unmount()
+  })
+
+  it('writes the period of a day off in the date format of the user', async () => {
+    const day = new Date()
+    const date = toDateKey(day)
+    const wrapper = await mountCalendar(todoStatus, {
+      dateFormat: 'DD/MM/YYYY',
+      props: { daysOff: [{ id: 'day-off-1', date, end_date: date }] }
+    })
+    const shownDate = [
+      String(day.getDate()).padStart(2, '0'),
+      String(day.getMonth() + 1).padStart(2, '0'),
+      day.getFullYear()
+    ].join('/')
+
+    // The weekend shading draws the same marker, without a title.
+    expect(wrapper.find('.calendar-day-off[title]').attributes('title')).toBe(
+      `timesheets.day_off (${shownDate})`
     )
     wrapper.unmount()
   })
@@ -316,8 +338,6 @@ describe('UserCalendar', () => {
   })
 
   describe('on a phone', () => {
-    afterEach(() => vi.unstubAllGlobals())
-
     it('opens on the list view', async () => {
       vi.stubGlobal(
         'matchMedia',

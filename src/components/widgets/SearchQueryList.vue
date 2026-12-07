@@ -764,8 +764,13 @@ const canReorder = zone =>
 // A link is dragged in the place of the tag that holds it.
 const linkDraggable = zone => (canReorder(zone) ? 'false' : null)
 
-// A group holds the tags of its searches: their events reach it too.
-const isOwnEvent = event => event.target.closest('.tag') === event.currentTarget
+// A group holds the tags of its searches: their events reach it too. A drag of
+// selected text starts on its text node.
+const isOwnEvent = event => {
+  const { currentTarget, target } = event
+  const element = target instanceof Element ? target : target.parentElement
+  return element?.closest('.tag') === currentTarget
+}
 
 const placeRow = (rows, id, targetId, isAfter) => {
   const others = rows.filter(row => row.id !== id)
@@ -814,7 +819,9 @@ const onDragStart = (event, row, zone) => {
     ids: zones.value[zone].map(({ id }) => id)
   }
   event.dataTransfer.effectAllowed = 'move'
-  // Firefox starts no drag without data, and text would drop in a field
+  // Firefox starts no drag without data, and text would drop in a field: a
+  // drag of selected text carries it already.
+  event.dataTransfer.clearData()
   event.dataTransfer.setData('application/x-kitsu-search', row.id)
 }
 

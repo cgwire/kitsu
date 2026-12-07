@@ -170,7 +170,7 @@
                     @change-current-preview="changeCurrentPreview"
                     @add-extra-preview="onAddExtraPreview"
                     @remove-extra-preview="onRemoveExtraPreview"
-                    @previews-order-change="onPreviewsOrderChange"
+                    @previews-order-changed="onPreviewsOrderChanged"
                     @comment-added="onCommentAdded"
                     @frame-updated="onFrameUpdated"
                     ref="preview-player"
@@ -1198,7 +1198,7 @@ const onPreviewAdded = eventData => {
   }
 }
 
-const onPreviewsOrderChange = () => {
+const onPreviewsOrderChanged = () => {
   showTaskPreviews()
 }
 

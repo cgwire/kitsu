@@ -4,13 +4,21 @@ import { vi } from 'vitest'
 import { nextTick } from 'vue'
 import { createStore } from 'vuex'
 
+import i18n, { loadLocaleMessages } from '@/lib/i18n'
+import { localeCode } from '@/lib/lang'
+import { shallowMountWithI18n } from '../../fixtures/i18n'
+
 import TimesheetList from '@/components/lists/TimesheetList.vue'
 import DayOffModal from '@/components/modals/DayOffModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import DateField from '@/components/widgets/DateField.vue'
+import InfoQuestionMark from '@/components/widgets/InfoQuestionMark.vue'
 
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
+vi.mock('vue-i18n', async importOriginal => ({
+  ...(await importOriginal()),
+  useI18n: () => ({ t: key => key })
+}))
 
 const createListStore = (actions = {}, getters = {}) =>
   createStore({
@@ -86,6 +94,54 @@ describe('lists/TimesheetList', () => {
     })
   })
 
+  // The amber of the days off of the calendar
+  it.each([
+    ['a day off', '2026-08-05', true],
+    ['a working day', '2026-08-04', false]
+  ])('colors the day off button on %s', (_, initialDate, isOff) => {
+    const wrapper = mountList({
+      initialDate,
+      daysOff: [{ id: 'day-off-1', date: '2026-08-05', end_date: '2026-08-05' }]
+    })
+    const dayOffButton = wrapper
+      .findAllComponents(ButtonSimple)
+      .find(button => button.props('text') === 'timesheets.day_off')
+
+    expect(dayOffButton.classes('is-day-off')).toBe(isOff)
+  })
+
+  it('writes the period of the day off in the date format of the user', () => {
+    const wrapper = mountList(
+      {
+        initialDate: '2026-08-05',
+        daysOff: [{ id: 'day-off-1', date: '2026-08-05', end_date: '2026-08-05' }]
+      },
+      { dateFormat: () => 'DD/MM/YYYY' }
+    )
+
+    expect(wrapper.findComponent(InfoQuestionMark).props('text')).toBe(
+      'timesheets.day_off (05/08/2026)'
+    )
+  })
+
+  it('writes the period of the day off to remove in the date format of the user', () => {
+    const wrapper = shallowMountWithI18n(TimesheetList, {
+      global: {
+        plugins: [createListStore({}, { dateFormat: () => 'DD/MM/YYYY' })],
+        stubs: { RouterLink: true }
+      },
+      props: {
+        hideDayOff: false,
+        initialDate: '2026-08-05',
+        daysOff: [{ id: 'day-off-1', date: '2026-08-05', end_date: '2026-08-06' }]
+      }
+    })
+
+    expect(wrapper.findComponent(DeleteModal).props('text')).toBe(
+      'Days off are currently applied from 05/08/2026 to 06/08/2026. Are you sure you want to remove this period?'
+    )
+  })
+
   it('marks the day off button with the briefcase of the schedules', () => {
     const wrapper = mountList({ initialDate: '2026-08-04' })
 
@@ -124,6 +180,106 @@ describe('lists/TimesheetList', () => {
 
     afterEach(() => {
       vi.useRealTimers()
+    })
+
+    // The real messages, to read the day in the sentence of the day total
+    const mountTranslatedList = props =>
+      shallowMountWithI18n(TimesheetList, {
+        global: {
+          plugins: [createListStore()],
+          stubs: { RouterLink: true }
+        },
+        props: { hideDayOff: false, timeSpentTotal: 6.5, ...props }
+      })
+    const dayTotal = wrapper => wrapper.find('.time-spent-total').text()
+
+    it.each([
+      ['2026-08-05', 'Today: 6.5 hours'],
+      ['2026-08-04', 'Yesterday: 6.5 hours'],
+      ['2026-08-03', 'Monday: 6.5 hours']
+    ])('names the day %s in its total: %s', (initialDate, total) => {
+      const wrapper = mountTranslatedList({ initialDate })
+
+      expect(dayTotal(wrapper)).toBe(total)
+    })
+
+    it('names the day again after a step', async () => {
+      const wrapper = mountTranslatedList({ initialDate: '2026-08-04' })
+
+      await step(wrapper, 'previous-day')
+
+      expect(dayTotal(wrapper)).toBe('Monday: 6.5 hours')
+    })
+
+    it('names the day in the language of the user', async () => {
+      await loadLocaleMessages('fr')
+      i18n.global.locale.value = 'fr'
+      localeCode.value = 'fr'
+      try {
+        const wrapper = mountTranslatedList({ initialDate: '2026-08-03' })
+        expect(dayTotal(wrapper)).toBe('Lundi : 6,5 heures')
+        await step(wrapper, 'next-day')
+        expect(dayTotal(wrapper)).toBe('Hier : 6,5 heures')
+      } finally {
+        i18n.global.locale.value = 'en'
+        localeCode.value = 'en'
+      }
+    })
+
+    // No time is logged on a day off
+    it('says the day is off instead of its hours', () => {
+      const wrapper = mountTranslatedList({
+        initialDate: '2026-08-03',
+        daysOff: [{ id: 'day-off-1', date: '2026-08-03', end_date: '2026-08-03' }]
+      })
+
+      expect(dayTotal(wrapper)).toBe('Monday: day off')
+    })
+
+    it('rounds the day total to two decimals', () => {
+      const wrapper = mountTranslatedList({
+        initialDate: '2026-08-03',
+        timeSpentTotal: 20 / 60
+      })
+
+      expect(dayTotal(wrapper)).toBe('Monday: 0.33 hours')
+    })
+
+    // The rounded hours pick the noun: 1.001 reads as 1
+    it.each([1, 1.001])('writes %s hour in the singular', timeSpentTotal => {
+      const wrapper = mountTranslatedList({
+        initialDate: '2026-08-03',
+        timeSpentTotal
+      })
+
+      expect(dayTotal(wrapper)).toBe('Monday: 1 hour')
+    })
+
+    // The total of the day left stays, faded, until the day is read: the
+    // pill changes its width once
+    it('fades the hours of the day left while the day is read', async () => {
+      const wrapper = mountTranslatedList({
+        initialDate: '2026-08-03',
+        isLoading: true,
+        timeSpentTotal: 2
+      })
+      const hours = () => wrapper.find('.time-spent-total .hours')
+
+      expect(dayTotal(wrapper)).toBe('Monday: 2 hours')
+      expect(hours().classes()).toContain('is-loading')
+
+      await wrapper.setProps({ isLoading: false, timeSpentTotal: 6.5 })
+      expect(dayTotal(wrapper)).toBe('Monday: 6.5 hours')
+      expect(hours().classes()).not.toContain('is-loading')
+    })
+
+    it('shows no day total when the day cannot be read', () => {
+      const wrapper = mountTranslatedList({
+        initialDate: '2026-08-03',
+        isError: true
+      })
+
+      expect(wrapper.find('.time-spent-total').exists()).toBe(false)
     })
 
     it('steps to the day before and the day after', async () => {
@@ -335,19 +491,36 @@ describe('lists/TimesheetList', () => {
     const weekTotal = wrapper => wrapper.find('.week-time-spent-total').text()
     const dayTotal = wrapper => wrapper.find('.time-spent-total')
 
+    afterEach(() => vi.restoreAllMocks())
+
     // The day total of the page is the one of the day left until the day
     // shown is read, and the week total would count that day twice.
-    it('shows no total while the day shown is not read', async () => {
+    it('keeps the totals in place while the day shown loads', async () => {
       const { wrapper } = mountWeekList({ isLoading: true })
       await flushPromises()
 
-      expect(dayTotal(wrapper).exists()).toBe(false)
+      expect(dayTotal(wrapper).text()).toBe('timesheets.day_total:2')
       expect(wrapper.find('.week-time-spent-total').exists()).toBe(false)
 
       await wrapper.setProps({ isLoading: false })
 
-      expect(dayTotal(wrapper).find('strong').text()).toBe('2')
+      expect(dayTotal(wrapper).text()).toBe('timesheets.day_total:2')
       expect(weekTotal(wrapper)).toBe('timesheets.week_total:7')
+
+      // a new read of the day: the week total read last stays, faded
+      await wrapper.setProps({ isLoading: true, timeSpentTotal: 4 })
+
+      expect(weekTotal(wrapper)).toBe('timesheets.week_total:7')
+      expect(wrapper.find('.week-time-spent-total .hours').classes()).toContain(
+        'is-loading'
+      )
+
+      await wrapper.setProps({ isLoading: false })
+
+      expect(weekTotal(wrapper)).toBe('timesheets.week_total:9')
+      expect(
+        wrapper.find('.week-time-spent-total .hours').classes()
+      ).not.toContain('is-loading')
 
       await wrapper.setProps({ isError: true })
 
@@ -370,6 +543,43 @@ describe('lists/TimesheetList', () => {
       expect(weekTotal(wrapper)).toBe('timesheets.week_total:9')
     })
 
+    // The real messages, to read the noun after the rounded week hours
+    it.each([60, 60.06])(
+      'writes a week of %s minutes in the singular',
+      async duration => {
+        const wrapper = shallowMountWithI18n(TimesheetList, {
+          global: {
+            plugins: [
+              createListStore({
+                loadPersonTimeSpentsByPeriod: () => [
+                  { date: '2026-08-03', duration }
+                ]
+              })
+            ],
+            stubs: { RouterLink: true }
+          },
+          props: {
+            initialDate: '2026-08-05',
+            personId: 'person-1',
+            timeSpentTotal: 0
+          }
+        })
+        await flushPromises()
+
+        expect(weekTotal(wrapper)).toBe('Week: 1 hour')
+      }
+    )
+
+    it('rounds the week total to two decimals', async () => {
+      const { wrapper } = mountWeekList(
+        { timeSpentTotal: 0 },
+        vi.fn(() => [{ date: '2026-08-03', duration: 20 }])
+      )
+      await flushPromises()
+
+      expect(weekTotal(wrapper)).toBe('timesheets.week_total:0.33')
+    })
+
     // The person page keeps the same timesheet from a person to the next.
     it('keeps the week of the person shown when the read of the one left answers last', async () => {
       const reads = {}
@@ -388,6 +598,50 @@ describe('lists/TimesheetList', () => {
       await flushPromises()
 
       expect(weekTotal(wrapper)).toBe('timesheets.week_total:3')
+    })
+
+    // The total of the week read before would stand for the week shown
+    it('hides the week total when the read of the week fails', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const error = new Error('Server error')
+      const loadPersonTimeSpentsByPeriod = vi.fn((_, { personId }) =>
+        personId === 'person-1' ? timeSpents : Promise.reject(error)
+      )
+      const { wrapper } = mountWeekList({}, loadPersonTimeSpentsByPeriod)
+      await flushPromises()
+      expect(weekTotal(wrapper)).toBe('timesheets.week_total:7')
+
+      await wrapper.setProps({ personId: 'person-2' })
+      await flushPromises()
+
+      expect(wrapper.find('.week-time-spent-total').exists()).toBe(false)
+      expect(consoleError).toHaveBeenCalledWith(error)
+    })
+
+    it('keeps the week of the person shown when the read of the one left fails last', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const error = new Error('Server error')
+      const reads = {}
+      const loadPersonTimeSpentsByPeriod = vi.fn(
+        (_, { personId }) =>
+          new Promise((resolve, reject) => {
+            reads[personId] = { reject, resolve }
+          })
+      )
+      const { wrapper } = mountWeekList({}, loadPersonTimeSpentsByPeriod)
+
+      await wrapper.setProps({ personId: 'person-2' })
+      reads['person-2'].resolve([{ date: '2026-08-04', duration: 60 }])
+      await flushPromises()
+      reads['person-1'].reject(error)
+      await flushPromises()
+
+      expect(weekTotal(wrapper)).toBe('timesheets.week_total:3')
+      expect(consoleError).toHaveBeenCalledWith(error)
     })
   })
 
