@@ -31,7 +31,9 @@
                 isActiveTab('productivity'),
               'is-schedule': isActiveTab('schedule'),
               collapsed:
-                isPhone && areFiltersFolded && !isActiveTab('productivity')
+                isTabletWidth &&
+                areFiltersFolded &&
+                !isActiveTab('productivity')
             }"
           >
             <div class="flexrow">
@@ -309,6 +311,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useBoardStatuses } from '@/composables/board'
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import { useProductivity } from '@/composables/productivity'
 import { getBarOrigin, useScheduleSave } from '@/composables/scheduleSave'
 import { useTaskFilters } from '@/composables/taskFilters'
@@ -350,6 +353,8 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
+// phones and tablets fold the filters behind a funnel
+const { isTabletWidth } = usePhoneLayout()
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
 const { saveBar, scheduleSaveErrorText } = useScheduleSave(bar => bar.name)
 

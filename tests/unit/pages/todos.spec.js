@@ -367,6 +367,27 @@ describe('Todos page', () => {
       wrapper.unmount()
     })
 
+    // a tablet takes the header of a phone, and keeps every tab
+    it('folds the filters on a tablet too', async () => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(query => ({
+          matches: query === '(max-width: 1024px)',
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const wrapper = await mountPage([])
+      const names = wrapper
+        .findComponent(RouteSectionTabs)
+        .props('tabs')
+        .map(tab => tab.name)
+
+      expect(wrapper.find('.todos-filters').classes()).toContain('collapsed')
+      expect(names).toContain('pending')
+      wrapper.unmount()
+    })
+
     // Folded, they hide the list that holds the search filter modal.
     it('unfolds the filters on Save', async () => {
       mockPhone(true)

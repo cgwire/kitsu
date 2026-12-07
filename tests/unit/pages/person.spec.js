@@ -253,6 +253,22 @@ describe('Person page', () => {
       vi.unstubAllGlobals()
     })
 
+    it('folds the filters on a tablet too', async () => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(query => ({
+          matches: query === '(max-width: 1024px)',
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const wrapper = await mountPage()
+
+      expect(wrapper.find('.todos-filters').classes()).toContain('collapsed')
+      wrapper.unmount()
+      vi.unstubAllGlobals()
+    })
+
     it('folds the filters on a phone until the funnel opens them', async () => {
       vi.stubGlobal(
         'matchMedia',

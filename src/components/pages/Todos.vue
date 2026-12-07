@@ -19,7 +19,7 @@
               isActiveTab('timesheets') ||
               isActiveTab('calendar') ||
               isActiveTab('productivity'),
-            collapsed: isPhone && areFiltersFolded
+            collapsed: isTabletWidth && areFiltersFolded
           }"
           v-show="!isActiveTab('daysoff')"
         >
@@ -272,6 +272,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useBoardStatuses } from '@/composables/board'
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import { useProductivity } from '@/composables/productivity'
 import { useTaskFilters } from '@/composables/taskFilters'
 import { logRequestFailure } from '@/lib/errors'
@@ -304,6 +305,8 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
+// phones and tablets fold the filters behind a funnel
+const { isTabletWidth } = usePhoneLayout()
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
 
 // Props
@@ -321,7 +324,7 @@ const currentSection = ref('todos')
 const daysOff = ref([])
 const isDaysOffLoadingError = ref(false)
 const dayOffError = ref(false)
-// Phones get neither the pending nor the validated tab, and fold the filters
+// Phones get neither the pending nor the validated tab
 const phoneQuery = window.matchMedia?.('(max-width: 768px)')
 const isPhone = ref(Boolean(phoneQuery?.matches))
 const areFiltersFolded = ref(true)
