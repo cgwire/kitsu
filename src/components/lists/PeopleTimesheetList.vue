@@ -666,7 +666,7 @@ th.today {
 
 // one card per person with a chip per column, seven chips a line,
 // following the admin lists' mobile layout (TaskTypeList)
-// (the card of chips itself is the shared one of App.vue, landscape phones
+// (the card of chips itself is the shared one of app.scss, landscape phones
 // included)
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {

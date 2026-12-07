@@ -226,7 +226,7 @@ const lucideIcon = computed(() => LUCIDE_ICONS.get(props.icon))
 </script>
 
 <style lang="scss" scoped>
-// Production builds load this CSS before Bulma and App.vue, so the rules
+// Production builds load this CSS before Bulma and app.scss, so the rules
 // that compete with their .button rules take the .button prefix to win.
 .button.is-primary {
   border-radius: 10px;

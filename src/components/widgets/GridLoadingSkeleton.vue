@@ -101,7 +101,7 @@ const peakOpacity = i => {
 }
 
 // Where the grids turn into cards (the query of datatable--cards in
-// App.vue), so does their skeleton: a head, then the chips of a week.
+// app.scss), so does their skeleton: a head, then the chips of a week.
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
   .skeleton-row {

@@ -193,7 +193,7 @@ onMounted(() => {
 // A phone reads the budget as a summary: a card for the total, then one per
 // department, its rows as lines of two floors (name and total, then the
 // post, the seniority and the salary times the months). The shared cards of
-// App.vue hide every cell without a hook: the months, the projection.
+// app.scss hide every cell without a hook: the months, the projection.
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
   .datatable.datatable--cards .datatable-body {

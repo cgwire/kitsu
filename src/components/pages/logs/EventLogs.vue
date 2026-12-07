@@ -558,7 +558,7 @@ useHead({ title: computed(() => `${t('logs.audit.title')} - Kitsu`) })
     height: 42px;
   }
 
-  // App.vue sizes the date input under #app
+  // app.scss sizes the date input under #app
   :deep(.datepicker input) {
     height: 42px !important;
   }

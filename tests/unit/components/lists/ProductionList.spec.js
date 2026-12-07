@@ -508,7 +508,7 @@ describe('lists/ProductionList', () => {
     wrapper.unmount()
   })
 
-  // App.vue gives the label of a field header the room left, as on the
+  // app.scss gives the label of a field header the room left, as on the
   // sortable headers of the entity lists: the "+" ends the cell.
   test('pushes the "+" of the name header to the right', () => {
     const { wrapper } = mountList({

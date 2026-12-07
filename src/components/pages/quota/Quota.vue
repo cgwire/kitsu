@@ -556,7 +556,7 @@ defineExpose({ quotaMap })
 
 // One card per entry with a chip per column, seven chips a line, as the
 // people timesheets (PeopleTimesheetList). Same query as the shared cards of
-// App.vue, which a phone held in landscape gets too.
+// app.scss, which a phone held in landscape gets too.
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
   // the message has the size of the text
@@ -568,7 +568,7 @@ defineExpose({ quotaMap })
     margin-bottom: 0;
   }
 
-  // (the card of chips itself is the shared one of App.vue)
+  // (the card of chips itself is the shared one of app.scss)
   .datatable.datatable--chips .datatable-body td[data-label] {
     // One box for a link and a dash, so every chip line has one height.
     // No side padding: a chip of a 320px phone is 37px wide, and a value

@@ -314,7 +314,7 @@ useHead({ title })
 </script>
 
 <style lang="scss" scoped>
-// The box keeps one width, the 400 px cap of App.vue, while the form gives
+// The box keeps one width, the 400 px cap of app.scss, while the form gives
 // way to the message of a dead link, then to the confirmation that a new
 // link was sent.
 .container {

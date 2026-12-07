@@ -2,17 +2,16 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-import { parse } from '@vue/compiler-sfc'
 import { compileString } from 'sass'
 import { describe, expect, it } from 'vitest'
 
 const read = path =>
   readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), 'utf8')
 
-// vite.config.js injects variables.scss before the style block of App.vue.
+// vite.config.js injects variables.scss before the global styles App.vue
+// loads.
 const appCss = compileString(
-  read('src/variables.scss') +
-    parse(read('src/App.vue')).descriptor.styles[0].content
+  read('src/variables.scss') + read('src/styles/app.scss')
 ).css
 const bulmaCss = read('node_modules/bulma/css/bulma.css')
 
