@@ -4,6 +4,7 @@
     phone-fold
     :phone-fold-count="foldedFilterCount"
     :side="isCurrentUserManager"
+    tablet-fold
   >
     <template #filters>
       <div class="flexrow casting-toolbar">
@@ -36,7 +37,7 @@
           v-model="lineFilter"
         />
         <combobox-task-type
-          class="ml1 desktop-only"
+          class="ml1 desktop-only tablet-keep"
           :label="$t('assets.fields.ready_for')"
           :task-type-list="readyForTaskTypes"
           :with-margin="false"
@@ -52,16 +53,16 @@
         />
         <span class="filler"></span>
         <button-simple
-          class="flexrow-item desktop-only"
+          class="flexrow-item desktop-only phone-keep"
           icon="undo"
           :disabled="!canUndo"
           :title="$t('breakdown.undo')"
           @click="undoCasting"
           v-if="isCurrentUserManager"
         />
-        <show-infos-button class="flexrow-item desktop-only" />
+        <show-infos-button class="flexrow-item desktop-only tablet-keep" />
         <button-simple
-          class="flexrow-item"
+          class="flexrow-item tablet-keep"
           :title="
             isTextMode
               ? $t('breakdown.picture_mode')
@@ -73,7 +74,7 @@
           @click="toggleTextMode"
         />
         <button-simple
-          class="flexrow-item"
+          class="flexrow-item tablet-keep"
           icon="big-thumbnail"
           :is-on="isBigMode"
           :title="$t('tasks.big_thumbnails')"

@@ -179,7 +179,13 @@ describe('Breakdown page, panel layout', () => {
     const panel = wrapper.find('.filters-panel')
     expect(panel.classes()).toContain('phone-fold')
     expect(panel.find('.phone-toggle').exists()).toBe(true)
-    expect(panel.findAll('.phone-keep')).toHaveLength(1)
+    // a tablet folds it too, and keeps the undo a phone hides
+    expect(panel.classes()).toContain('tablet-fold')
+    expect(
+      panel.findAll('.phone-keep').map(kept => kept.classes('desktop-only'))
+    ).toEqual([false, true])
+    // with the ready for filter and the three view buttons on its first line
+    expect(panel.findAll('.tablet-keep')).toHaveLength(4)
     expect(panel.findAll('.phone-lead')).toHaveLength(1)
     expect(wrapper.findComponent({ name: 'PanelLayout' }).props('phoneFoldCount')).toBe(0)
     wrapper.unmount()
