@@ -101,7 +101,7 @@
             icon="edit"
             :title="$t('shots.edit_title')"
             @click="showEditModal"
-            v-if="isCurrentUserManager"
+            v-if="isCurrentUserManager && currentShot"
           />
           <div class="table-body metadata-infos">
             <table class="datatable no-header" v-if="currentShot">
@@ -680,6 +680,13 @@ const {
 
 // Watchers
 // --------------------------------------------------------------------------
+// Back or Forward can show another shot, or none, while the form is open: the
+// form would switch to that shot and drop what was typed, or have nothing to
+// save.
+watch(currentShot, (shot, previousShot) => {
+  if (shot?.id !== previousShot?.id) modals.edit = false
+})
+
 watch(currentSection, () => {
   if (currentSection.value === 'schedule' && scheduleItems.value.length > 0) {
     scrollScheduleToStart()

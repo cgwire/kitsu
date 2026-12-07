@@ -93,7 +93,7 @@
             icon="edit"
             :title="$t('edits.edit_title')"
             @click="showEditModal"
-            v-if="isCurrentUserManager"
+            v-if="isCurrentUserManager && currentEdit"
           />
           <div class="table-body metadata-infos">
             <table class="datatable no-header" v-if="currentEdit">
@@ -402,6 +402,13 @@ const {
 
 // Watchers
 // --------------------------------------------------------------------------
+// Back or Forward can show another edit, or none, while the form is open: the
+// form would switch to that edit and drop what was typed, or have nothing to
+// save.
+watch(currentEdit, (edit, previousEdit) => {
+  if (edit?.id !== previousEdit?.id) modals.edit = false
+})
+
 watch(currentSection, () => {
   if (currentSection.value === 'schedule' && scheduleItems.value.length > 0) {
     scrollScheduleToStart()

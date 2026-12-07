@@ -106,7 +106,7 @@
             icon="edit"
             :title="$t('sequences.edit_title')"
             @click="showEditModal"
-            v-if="isCurrentUserManager"
+            v-if="isCurrentUserManager && currentSequence"
           />
           <div class="table-body metadata-infos">
             <table class="datatable no-header" v-if="currentSequence">
@@ -612,6 +612,13 @@ const {
 
 // Watchers
 // --------------------------------------------------------------------------
+// Back or Forward can show another sequence, or none, while the form is open:
+// the form would switch to that sequence and drop what was typed, or have
+// nothing to save.
+watch(currentSequence, (sequence, previousSequence) => {
+  if (sequence?.id !== previousSequence?.id) modals.edit = false
+})
+
 watch(currentSection, () => {
   if (currentSection.value === 'schedule' && scheduleItems.value.length > 0) {
     scrollScheduleToStart()
