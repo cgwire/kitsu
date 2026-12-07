@@ -586,7 +586,7 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
-const { isPhoneWidth } = usePhoneLayout()
+const { isPhoneWidth, isTabletWidth } = usePhoneLayout()
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
 
 const sortOptions = ['updated_at', 'created_at', 'name'].map(name => ({
@@ -1898,19 +1898,20 @@ watch(() => isPlaylistOpen.value && isPhoneWidth.value, setChatHidden, {
   immediate: true
 })
 
-const TABLET_QUERY = '(min-width: 769px) and (max-width: 1024px)'
-
 // On a tablet an open playlist takes the room of the list, folded to its
 // strip: beside the whole list the bars of the player ran out of the page.
 watch(
   isPlaylistOpen,
   isOpen => {
-    if (globalThis.matchMedia?.(TABLET_QUERY).matches) {
-      isListToggled.value = isOpen
-    }
+    if (isTabletWidth.value && !isPhoneWidth.value) isListToggled.value = isOpen
   },
   { immediate: true }
 )
+
+// a phone hides the button that unfolds the list
+watch(isPhoneWidth, phone => {
+  if (phone) isListToggled.value = false
+})
 
 watch(
   () => route.fullPath,

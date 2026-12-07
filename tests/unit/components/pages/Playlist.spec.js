@@ -888,15 +888,24 @@ describe('Playlist page, phone view', () => {
 // Beside the whole list, a tablet left the player 520px: its bars ran out of
 // the page.
 describe('Playlist page, tablet view', () => {
-  const stubTablet = () =>
+  const PHONE = '(max-width: 768px)'
+  let mediaLists = {}
+  const stubTablet = () => {
+    mediaLists = {}
     vi.stubGlobal(
       'matchMedia',
-      vi.fn(query => ({
-        matches: query.includes('min-width: 769px'),
-        addEventListener: () => {},
-        removeEventListener: () => {}
-      }))
+      vi.fn(query => {
+        const listeners = []
+        mediaLists[query] = {
+          matches: query === '(max-width: 1024px)',
+          listeners,
+          addEventListener: (name, listener) => listeners.push(listener),
+          removeEventListener: () => {}
+        }
+        return mediaLists[query]
+      })
     )
+  }
   const isFolded = wrapper =>
     wrapper.find('.playlist-list-column').classes().includes('toggled')
 
@@ -908,6 +917,31 @@ describe('Playlist page, tablet view', () => {
     await flushPromises()
 
     expect(isFolded(wrapper)).toBe(true)
+  })
+
+  // a phone hides the button that unfolds the list
+  it('unfolds the list when the screen narrows to a phone', async () => {
+    stubTablet()
+    // the page asks its player for a new layout when the list moves
+    const onWindowResize = vi.fn()
+    const { wrapper } = await openPlaylist(
+      {},
+      {
+        stubs: {
+          PlaylistPlayer: {
+            template: '<div />',
+            methods: { onWindowResize }
+          }
+        }
+      }
+    )
+    await flushPromises()
+
+    mediaLists[PHONE].matches = true
+    mediaLists[PHONE].listeners.forEach(listener => listener())
+    await flushPromises()
+    expect(isFolded(wrapper)).toBe(false)
+    expect(onWindowResize).toHaveBeenCalled()
   })
 
   it('keeps the list whole without a playlist, and on a wider screen', async () => {
