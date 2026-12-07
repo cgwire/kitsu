@@ -424,15 +424,11 @@ useHead({
 
 @media screen and (max-width: 768px) {
   .filters {
-    gap: 0.75em;
-
-    // Stretch each filter to the full width so they stack cleanly when
-    // wrapped; the spacer between them collapses to nothing.
+    // each filter takes a line of the folded header
     > .flexrow-item {
       flex: 1 1 100%;
     }
 
-    > .filler,
     > .reset-filters {
       display: none;
     }

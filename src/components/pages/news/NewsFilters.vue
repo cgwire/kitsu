@@ -2,7 +2,7 @@
   <div>
     <div class="filters flexrow phone-row">
       <combobox
-        class="flexrow-item selector filter-episode"
+        class="flexrow-item selector"
         :label="$t('shots.fields.episode')"
         :options="runningEpisodeOptions"
         v-model="episodeId"

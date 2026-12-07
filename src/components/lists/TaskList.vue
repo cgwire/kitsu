@@ -220,7 +220,11 @@
             </td>
             <td
               class="frames number-cell"
-              :data-label="$t('tasks.fields.frames')"
+              :data-label="
+                getEntity(task.entity.id).nb_frames
+                  ? $t('tasks.fields.frames')
+                  : null
+              "
               v-if="isShots && !isPaperProduction && isColumnVisible('frames')"
             >
               {{ getEntity(task.entity.id).nb_frames }}
@@ -1474,31 +1478,17 @@ input[type='number'] {
   padding-right: 10px;
 }
 
-.editing .value {
-  display: none;
-}
-
-@media screen and (max-width: 768px) {
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
   .datatable-wrapper:not(.with-schedule) {
-    background: transparent;
-    border: 0;
     min-height: 0;
-    overflow-x: visible;
   }
 
-  .datatable--cards {
+  // (.datatable: one class more than the shared rules these ones override)
+  .datatable.datatable--cards {
     .datatable-body {
       min-height: 0;
       overflow: visible;
-    }
-
-    // read-only: the cards keep the values
-    .editor {
-      display: none;
-    }
-
-    .editing .value {
-      display: inline;
     }
 
     // the parent reads as a kicker right above the entity name
@@ -1521,15 +1511,6 @@ input[type='number'] {
     .datatable-body td[data-label] {
       min-height: 2.25em;
       padding: 0.15em 0;
-    }
-
-    // ValidationCell pads its tag inline, and spaces it for stacked tags
-    td.status :deep(.status-wrapper) {
-      padding: 0 !important;
-    }
-
-    td.status :deep(.tag) {
-      margin-bottom: 0;
     }
 
     // PeopleAvatarWithMenu keeps a right margin on its last avatar

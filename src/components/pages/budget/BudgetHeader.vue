@@ -17,7 +17,7 @@
       <p>
         {{ $t('budget.no_budget_found') }}
       </p>
-      <p class="mt1 has-text-centered create-budget-button">
+      <p class="mt1 has-text-centered create-budget-button is-hidden-mobile">
         <button-simple
           :text="$t('budget.create_budget')"
           is-big

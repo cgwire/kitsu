@@ -463,6 +463,7 @@ import { useStore } from 'vuex'
 import { useBreakdownLoader } from '@/composables/breakdownLoader'
 import { useCellSave } from '@/composables/cellSave'
 import { useHelpPage } from '@/composables/helpPage'
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import clipboard from '@/lib/clipboard'
 import csv from '@/lib/csv'
 import { getOwnValue } from '@/lib/models'
@@ -534,6 +535,7 @@ const { episodeId, isLoading, load } = useBreakdownLoader(store, () =>
   onEntitiesLoaded()
 )
 const { cellSaveErrorText, saveCell } = useCellSave()
+const { isPhoneWidth, isTabletWidth } = usePhoneLayout()
 
 // State
 // --------------------------------------------------------------------------
@@ -661,9 +663,16 @@ const shotMetadataDescriptors = computed(
 const isEpisodeCasting = computed(() => currentEpisode.value?.id === 'all')
 
 // the line filter leads the header of an episode casting: a phone folds it
-// on the other ones
-const foldedFilterCount = computed(() =>
-  !isEpisodeCasting.value && lineFilter.value !== 'all' ? 1 : 0
+// on the other ones. A tablet folds the asset search too, which a phone
+// does not show.
+const foldedFilterCount = computed(
+  () =>
+    Number(!isEpisodeCasting.value && lineFilter.value !== 'all') +
+    Number(
+      isTabletWidth.value &&
+        !isPhoneWidth.value &&
+        Boolean(castedAssetSearch.value.trim())
+    )
 )
 
 const isAssetCasting = computed(

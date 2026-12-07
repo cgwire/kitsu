@@ -77,12 +77,4 @@ defineEmits(['delete-clicked', 'edit-clicked'])
     border-radius: 2px;
   }
 }
-
-@media screen and (max-width: 768px) {
-  .datatable-wrapper {
-    background: transparent;
-    border: 0;
-    overflow-x: visible;
-  }
-}
 </style>

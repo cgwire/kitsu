@@ -1,22 +1,24 @@
 <template>
   <panel-layout
     class="my-checks"
-    :class="{ collapsed: !showFilters }"
+    :filters-shown="showFilters"
+    phone-fold
     :side="nbSelectedTasks === 1"
     side-drawer
     :side-focused="nbSelectedTasks === 1"
+    tablet-fold
   >
     <template #filters>
       <div class="filters flexrow">
         <combobox-production
-          class="combobox-production flexrow-item"
+          class="flexrow-item phone-lead"
           :label="$t('main.production')"
           :production-list="productionList"
           v-model="filters.productionId"
         />
 
         <combobox
-          class="flexrow-item collapsible"
+          class="flexrow-item"
           :label="$t('shots.fields.episode')"
           :options="episodeOptions"
           v-model="filters.episodeId"
@@ -24,21 +26,21 @@
         />
 
         <combobox-task-type
-          class="flexrow-item selector collapsible tablet-keep"
+          class="flexrow-item selector tablet-keep"
           :label="$t('news.task_type')"
           :task-type-list="taskTypeList"
           v-model="filters.taskTypeId"
         />
 
         <combobox-status
-          class="flexrow-item selector collapsible tablet-keep"
+          class="flexrow-item selector tablet-keep"
           :label="$t('news.task_status')"
           :task-status-list="taskStatusList"
           v-model="filters.taskStatusId"
         />
 
         <people-field
-          class="flexrow-item selector collapsible"
+          class="flexrow-item selector"
           :label="$t('main.person')"
           :people="personList"
           small
@@ -46,7 +48,7 @@
         />
 
         <combobox
-          class="flexrow-item collapsible"
+          class="flexrow-item"
           :label="$t('main.show')"
           :options="filterOptions"
           locale-key-prefix="tasks."
@@ -54,7 +56,7 @@
         />
 
         <combobox
-          class="flexrow-item collapsible"
+          class="flexrow-item"
           :label="$t('main.sorted_by')"
           :options="sortOptions"
           locale-key-prefix="tasks.fields."
@@ -525,11 +527,6 @@ useHead({ title: computed(() => `${t('tasks.my_checks')} - Kitsu`) })
   }
 }
 
-// every filter shows on a desktop: the toggle only folds them on phones
-.filters :deep(.filters-toggle) {
-  display: none;
-}
-
 .title-row {
   align-items: center;
 
@@ -538,65 +535,19 @@ useHead({ title: computed(() => `${t('tasks.my_checks')} - Kitsu`) })
   }
 }
 
-// Phones and tablets fold the filters behind the toggle: the production and
-// the toggle on a line, the others under it once unfolded. A tablet keeps
-// the task type and the status on that line (tablet-keep).
-@media screen and (max-width: 1024px),
-  screen and (max-height: 500px) and (orientation: landscape) {
-  .filters {
-    // (the lines stand apart by a margin of the folded filters: the break
-    // under the toggle is a line too, a gap would count twice)
-    row-gap: 0;
-
-    .filler,
-    :deep(.reset-filters) {
-      display: none;
-    }
-
-    :deep(.filters-toggle) {
-      display: inline-flex;
-    }
-
-    // ends the line of the toggle
-    &::after {
-      content: '';
-      flex: 0 0 100%;
-    }
-  }
-
-  .combobox-production {
-    flex: 1;
-    min-width: 0;
-
-    :deep(.production-combo),
-    :deep(.select-input) {
-      min-width: 0;
-      width: 100%;
-    }
-  }
-
-  .collapsed .collapsible:not(.tablet-keep) {
+// Phones and tablets fold the filters behind the toggle (see phone-fold in
+// PanelLayout): a desktop shows them all.
+@media screen and (min-width: 1025px) {
+  .filters :deep(.filters-toggle) {
     display: none;
-  }
-
-  .filters > .collapsible:not(.tablet-keep) {
-    margin-top: 0.5em;
-    order: 1;
   }
 }
 
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
-  .collapsed .collapsible {
+  // the toggle stays alone beside the production
+  .filters :deep(.reset-filters) {
     display: none;
-  }
-
-  // unfolded, each filter takes a line under the production one
-  .filters > .collapsible {
-    flex: 0 0 100%;
-    margin-right: 0;
-    margin-top: 0.5em;
-    order: 1;
   }
 
   .title-row {

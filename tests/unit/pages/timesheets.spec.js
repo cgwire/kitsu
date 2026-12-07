@@ -181,7 +181,6 @@ describe('Timesheets', () => {
       expect(panel.classes()).toContain('phone-fold')
       expect(panel.find('.phone-toggle').exists()).toBe(false)
       expect(panel.findAll('.phone-lead')).toHaveLength(3)
-      expect(panel.find('.collapsible.phone-lead').exists()).toBe(false)
       expect(panel.classes()).not.toContain('phone-unfolded')
 
       await toggleOf().vm.$emit('update:modelValue', true)

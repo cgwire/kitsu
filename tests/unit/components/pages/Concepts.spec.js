@@ -222,6 +222,10 @@ describe('Concepts page', () => {
       expect(closed.wrapper.find('.drawer-backdrop').classes()).not.toContain(
         'is-open'
       )
+      // the drawer of the layout: a sheet on a phone
+      const closedLayout = closed.wrapper.find('.panel-layout')
+      expect(closedLayout.classes()).toContain('side-drawer')
+      expect(closedLayout.classes()).not.toContain('side-focused')
 
       const { dispatch, wrapper } = await mountPage({
         concepts,
@@ -229,6 +233,7 @@ describe('Concepts page', () => {
         stubs
       })
       expect(wrapper.find('.drawer-backdrop').classes()).toContain('is-open')
+      expect(wrapper.find('.panel-layout').classes()).toContain('side-focused')
 
       await wrapper.find('.drawer-backdrop').trigger('click')
       expect(dispatch).toHaveBeenCalledWith('clearSelectedConcepts')
@@ -858,10 +863,11 @@ describe('Concepts page', () => {
       const panel = wrapper.find('.filters-panel')
 
       expect(panel.classes()).toContain('phone-fold')
+      // a tablet folds the same filters
+      expect(panel.classes()).toContain('tablet-fold')
       expect(panel.find('.phone-toggle').exists()).toBe(false)
       expect(panel.findAll('.phone-keep')).toHaveLength(1)
       expect(panel.findAll('.phone-lead')).toHaveLength(1)
-      expect(panel.findAll('.extra-filter.phone-lead')).toHaveLength(0)
       expect(panel.classes()).not.toContain('phone-unfolded')
 
       toggleOf(wrapper).vm.$emit('update:modelValue', true)
@@ -1164,19 +1170,6 @@ describe('Concepts page', () => {
       'SET_PREVIEW_FILES_TO_BROWSE',
       ['preview-1']
     )
-  })
-
-  test('folds the extra filters until asked for more', async () => {
-    const { wrapper } = await mountPage()
-    const filters = wrapper.find('.filters')
-
-    expect(filters.classes()).toContain('folded')
-    expect(filters.findAll('.extra-filter')).toHaveLength(3)
-
-    await wrapper
-      .findComponent({ name: 'FiltersToggle' })
-      .vm.$emit('update:modelValue', true)
-    expect(filters.classes()).not.toContain('folded')
   })
 
   test('offers the concept upload in the folder bar and in the empty state', async () => {

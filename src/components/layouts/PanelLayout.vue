@@ -46,6 +46,7 @@
       class="side-handle"
       type="button"
       :aria-expanded="isSideOpen"
+      :aria-label="$t(isSideOpen ? 'main.close' : 'main.show')"
       :title="$t(isSideOpen ? 'main.close' : 'main.show')"
       @click="isSideOpen = !isSideOpen"
       v-if="side && sideDrawer && sideFocused === undefined"
@@ -77,6 +78,9 @@ import { ref } from 'vue'
 
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 
+// Props / Emits
+// --------------------------------------------------------------------------
+
 defineProps({
   // the state of the funnel of the page, which then replaces the one of the
   // layout (always false: a phone header of one line, with nothing to unfold)
@@ -101,6 +105,9 @@ defineProps({
   // with phone-fold: tablets fold the filters like phones, up to 1024px
   tabletFold: { type: Boolean, default: false }
 })
+
+// State
+// --------------------------------------------------------------------------
 
 const isSideOpen = ref(false)
 const isUnfolded = ref(false)
@@ -429,6 +436,15 @@ const isUnfolded = ref(false)
   }
 }
 
+// A landscape phone is wider than 768px and gets the cards of a phone: no
+// frame around them there either.
+@media screen and (max-height: 500px) and (orientation: landscape) {
+  .list-panel :deep(.datatable-wrapper) {
+    background: transparent;
+    border: 0;
+  }
+}
+
 // The drawer of a tablet, as the one of the entity pages: fixed under the
 // topbar, it leaves the page its whole width and the list beside it stays
 // in reach.
@@ -519,14 +535,15 @@ const isUnfolded = ref(false)
       visibility: hidden;
     }
   }
-}
 
-@media screen and (min-width: 769px) and (max-width: 1024px) {
   @include filters-fold('.phone-fold.tablet-fold', true);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .side-drawer .side-column,
+  // (as many classes as the rules that slide the drawer)
+  .panel-layout.side-drawer.with-side .side-column,
+  .panel-layout.side-drawer.side-focused .side-column,
+  .panel-layout.side-drawer.side-open .side-column,
   .side-handle {
     transition: none;
   }

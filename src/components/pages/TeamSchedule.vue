@@ -1423,8 +1423,9 @@ useHelpPage('guides/scheduling/schedules/')
   }
 }
 
-// the cross of the side panels stands in for it on a phone
-@media screen and (max-width: 768px) {
+// the cross of the side panels stands in for it, on the sheet of a phone
+// and in the drawer of a tablet
+@media screen and (max-width: 1024px) {
   .close-button {
     display: none;
   }

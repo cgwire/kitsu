@@ -306,9 +306,14 @@ describe('pages/ProductionNewsFeed', () => {
 
     it('closes the task drawer with the cross of the side panels', async () => {
       const { wrapper } = await mountPage(feedPath)
+      // the drawer of the layout: a sheet on a phone
+      const layout = wrapper.find('.panel-layout')
+      expect(layout.classes()).toContain('side-drawer')
+      expect(layout.classes()).not.toContain('side-focused')
       wrapper.findAllComponents(NewsRow)[0].vm.$emit('select', newsList[0])
       await flushPromises()
       expect(wrapper.find('.drawer-backdrop').classes()).toContain('is-open')
+      expect(layout.classes()).toContain('side-focused')
 
       await wrapper
         .find('.side-column')
@@ -316,6 +321,7 @@ describe('pages/ProductionNewsFeed', () => {
         .trigger('click')
 
       expect(wrapper.find('.drawer-backdrop').classes()).not.toContain('is-open')
+      expect(layout.classes()).not.toContain('side-focused')
     })
 
     it('keeps the task drawer open when the news shown is deleted', async () => {

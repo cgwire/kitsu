@@ -407,7 +407,7 @@ const onNumberFieldKeyDown = event => {
 </script>
 
 <style lang="scss" scoped>
-/* Fills the table cell (td.position: relative; inset) set in App.vue .datatable */
+/* Fills the table cell (td.position: relative; inset) set in app.scss .datatable */
 .metadata-input {
   box-sizing: border-box;
   display: flex;

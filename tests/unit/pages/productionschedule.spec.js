@@ -661,6 +661,31 @@ describe('ProductionSchedule page', () => {
       vi.unstubAllGlobals()
     })
 
+    // Under 1024px the names go over the timeline and the schedule hides its
+    // totals, the expand-all button with them: the toolbar offers it.
+    it('offers to expand all the rows from its toolbar on a tablet', async () => {
+      const desktop = await mountPage()
+      expect(desktop.wrapper.find('.filters-panel .expand-all').exists()).toBe(
+        false
+      )
+      desktop.wrapper.unmount()
+
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(query => ({
+          matches: query === '(max-width: 1024px)',
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const { wrapper } = await mountPage()
+      const button = wrapper.find('.filters-panel .expand-all')
+      expect(button.exists()).toBe(true)
+      expect(button.classes()).not.toContain('tablet-keep')
+      wrapper.unmount()
+      vi.unstubAllGlobals()
+    })
+
     it('shows only when a filter is set', async () => {
       const { wrapper } = await mountPage()
       expect(toggle(wrapper).props('resettable')).toBe(false)

@@ -234,11 +234,6 @@ td.name {
   text-transform: uppercase;
 }
 
-.separator {
-  width: 150px;
-  min-width: 150px;
-}
-
 .out-task-type {
   width: 150px;
   min-width: 150px;
@@ -249,21 +244,12 @@ td.name {
   min-width: 150px;
 }
 
-.thead {
-  width: 100%;
-}
-
 .nb-status-automations {
   color: var(--text);
 }
 
-@media screen and (max-width: 768px) {
-  .datatable-wrapper {
-    background: transparent;
-    border: 0;
-    overflow-x: visible;
-  }
-
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
   // the cards zero the side margins of a tag: these ones come in a row
   .guard div {
     display: flex;

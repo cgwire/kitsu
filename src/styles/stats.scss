@@ -94,15 +94,10 @@
     padding: 0.4em;
   }
 
-  @media screen and (max-width: 768px) {
+  @media screen and (max-width: 768px),
+    screen and (max-height: 500px) and (orientation: landscape) {
     .data-list {
       margin-top: 1em;
-    }
-
-    .datatable-wrapper {
-      background: transparent;
-      border: 0;
-      overflow-x: visible;
     }
 
     // The global card layout only styles td: a total row headed by a th

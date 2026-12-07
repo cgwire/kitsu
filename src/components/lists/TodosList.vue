@@ -787,21 +787,17 @@ input[type='number'] {
   // the page scrolls on a phone, not the list: the filters leave it too
   // little height for a single card
   .datatable-wrapper {
-    background: transparent;
-    border: 0;
     overflow: visible;
   }
 
   .empty-state {
     margin: 1.5em 0;
   }
+}
 
-  // the status wrapper pads itself inline: its tag stopped 6px short of the
-  // other card values
-  .datatable--cards .datatable-body td.status :deep(.status-wrapper) {
-    padding-right: 0 !important;
-  }
-
+// (the query of the shared cards, landscape phones included)
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
   // The production avatar opens the card head, left of the thumbnail: the
   // card wraps as a row, every other line takes the full width.
   // the global card rule also names :hover and :last-child, which a bare

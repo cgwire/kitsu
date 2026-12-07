@@ -2,8 +2,9 @@
   <panel-layout
     class="episode entity-page xyz-in"
     xyz="fade"
-    :class="{ 'drawer-open': isDrawerOpen }"
     :side="hasSidePanel"
+    side-drawer
+    :side-focused="isDrawerOpen"
     v-if="currentProduction"
   >
     <template #filters>

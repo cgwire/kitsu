@@ -1,9 +1,23 @@
 import client from '@/store/api/client'
 
+// The compact listing gives one link per row; rebuild the map of entity ids
+// to castings. An older Zou answers the map itself.
+function getCastingListing(path) {
+  return client.pgetNdjson(path).then(links => {
+    if (!Array.isArray(links)) return links
+    const castings = {}
+    links.forEach(({ entity_id, ...link }) => {
+      link.name = link.asset_name
+      ;(castings[entity_id] ||= []).push(link)
+    })
+    return castings
+  })
+}
+
 export default {
   getProductionEpisodesCasting(productionId) {
     const path = `/api/data/projects/${productionId}/episodes/casting`
-    return client.pget(path)
+    return getCastingListing(path)
   },
 
   getSequenceCasting(productionId, sequenceId, episodeId) {
@@ -11,12 +25,12 @@ export default {
     if (episodeId && episodeId !== 'all') {
       path = `/api/data/projects/${productionId}/episodes/${episodeId}/sequences/all/casting`
     }
-    return client.pget(path)
+    return getCastingListing(path)
   },
 
   getAssetTypeCasting(productionId, assetTypeId) {
     const path = `/api/data/projects/${productionId}/asset-types/${assetTypeId}/casting`
-    return client.pget(path)
+    return getCastingListing(path)
   },
 
   updateCastings(productionId, castings) {

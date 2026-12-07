@@ -4499,7 +4499,7 @@ const getMediaHeight = availableHeight => {
 const getPhoneMediaHeight = () => {
   if (isPhoneLandscape.value || isPhoneFullScreen.value) {
     return getMediaHeight(
-      props.tempMode ? window.innerHeight : container.value.offsetHeight
+      props.tempMode ? window.innerHeight : container.value?.offsetHeight || 0
     )
   }
   return Math.round(((videoContainer.value?.offsetWidth || 0) * 9) / 16)
@@ -5697,6 +5697,8 @@ watch(isPhoneFullScreen, () => resetHeight())
 
 watch(isPhone, phone => {
   if (phone) applyPhoneDefaults()
+  // past 768px the button asks the browser for the full screen
+  else if (isPhoneFullScreen.value) togglePhoneFullScreen()
   resetHeight()
 })
 

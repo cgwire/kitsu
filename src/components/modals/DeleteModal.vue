@@ -71,6 +71,7 @@ useModal(toRef(props, 'active'), emit)
     padding: 1em;
   }
 }
+
 .modal-content .box p.text {
   margin-bottom: 1em;
 }

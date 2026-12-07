@@ -123,7 +123,7 @@
           {{ $t('timesheets.timelog_title') }}
         </router-link>
         <global-search-field
-          class="flexrow-item mr0 global-search"
+          class="flexrow-item global-search"
           v-if="mainConfig.indexer_configured && !isCurrentUserClient"
         />
         <div class="nav-item" v-if="!isCurrentUserClient">

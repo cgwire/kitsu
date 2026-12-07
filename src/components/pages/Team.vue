@@ -11,13 +11,13 @@
         <template v-if="isCurrentUserProductionManager">
           <people-field
             ref="peopleFieldRef"
-            class="flexrow-item add-people-field"
+            class="flexrow-item"
             :people="unlistedPeople"
             :placeholder="$t('people.add_member_to_team')"
             v-model="person"
           />
           <button
-            class="button flexrow-item add-person"
+            class="button flexrow-item"
             @click="addPerson"
             :disabled="!person"
           >

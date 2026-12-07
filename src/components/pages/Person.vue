@@ -29,7 +29,6 @@
                 isTimelogShown ||
                 isActiveTab('calendar') ||
                 isActiveTab('productivity'),
-              'is-schedule': isActiveTab('schedule'),
               collapsed:
                 isTabletWidth &&
                 areFiltersFolded &&
@@ -355,7 +354,7 @@ const route = useRoute()
 const router = useRouter()
 const store = useStore()
 // phones and tablets fold the filters behind a funnel
-const { isTabletWidth } = usePhoneLayout()
+const { isPhoneWidth, isTabletWidth } = usePhoneLayout()
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
 const { saveBar, scheduleSaveErrorText } = useScheduleSave(bar => bar.name)
 
@@ -373,8 +372,6 @@ const isDoneTasksLoadingError = ref(false)
 const isTasksLoading = ref(false)
 const isTasksLoadingError = ref(false)
 const person = ref(null)
-const phoneQuery = window.matchMedia?.('(max-width: 768px)')
-const isPhone = ref(Boolean(phoneQuery?.matches))
 const areFiltersFolded = ref(true)
 const productionId = ref(undefined)
 const selectedDate = ref(moment().format('YYYY-MM-DD'))
@@ -709,7 +706,7 @@ const todoTabs = computed(() => {
       label: t('schedule.title'),
       name: 'schedule'
     },
-    isPhone.value
+    isPhoneWidth.value
       ? undefined
       : {
           label: `${t('tasks.validated')} (${
@@ -731,11 +728,6 @@ const todoTabs = computed(() => {
 // Functions
 // --------------------------------------------------------------------------
 const isActiveTab = tab => init.value && activeTab.value === tab
-
-const onPhoneChange = event => {
-  isPhone.value = event.matches
-  updateActiveTab()
-}
 
 // The stored filters are shared by every person page. When the done tasks
 // fail, the to-do tasks alone decide: a type kept for the done tasks would
@@ -1016,7 +1008,7 @@ const isAvailableSection = section => {
   const availableSections = ['board', 'calendar', 'done', 'schedule']
   if (canSeeProductivity.value) availableSections.push('productivity')
   if (canSeeTimelog.value) availableSections.push('timesheets')
-  const isHiddenOnPhone = isPhone.value && section === 'done'
+  const isHiddenOnPhone = isPhoneWidth.value && section === 'done'
   return availableSections.includes(section) && !isHiddenOnPhone
 }
 
@@ -1151,6 +1143,9 @@ const onAssignation = eventData => {
 
 // Watchers
 // --------------------------------------------------------------------------
+// phones do not get the done tab
+watch(isPhoneWidth, () => updateActiveTab())
+
 watch(
   () => route.params.person_id,
   personId => {
@@ -1196,7 +1191,6 @@ watch(zoomLevel, () => {
 // Lifecycle
 // --------------------------------------------------------------------------
 onMounted(async () => {
-  phoneQuery?.addEventListener?.('change', onPhoneChange)
   socket.on('task:assign', onAssignation)
   socket.on('task:unassign', onAssignation)
 
@@ -1230,7 +1224,6 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   isPageLeft = true
-  phoneQuery?.removeEventListener?.('change', onPhoneChange)
   socket.off('task:assign', onAssignation)
   socket.off('task:unassign', onAssignation)
 })
@@ -1280,15 +1273,6 @@ useHelpPage('guides/team-management/managing-teams/')
   :deep(.select),
   :deep(.select-input) {
     height: 40px;
-  }
-}
-
-// the zoom field of the schedule tab no longer fits the row there; the row
-// of the other tabs still does, and wrapping would break it before
-@media screen and (max-width: 1000px) {
-  .todos-filters.is-schedule > .flexrow {
-    flex-wrap: wrap;
-    row-gap: 0.5em;
   }
 }
 

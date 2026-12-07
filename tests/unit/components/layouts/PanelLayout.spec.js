@@ -91,11 +91,14 @@ describe('PanelLayout', () => {
     const handle = wrapper.find('.side-handle')
 
     expect(handle.attributes('aria-expanded')).toBe('false')
+    // an icon alone: the name is not left to the title
+    expect(handle.attributes('aria-label')).toBe('main.show')
     expect(wrapper.classes()).not.toContain('side-open')
 
     await handle.trigger('click')
 
     expect(handle.attributes('aria-expanded')).toBe('true')
+    expect(handle.attributes('aria-label')).toBe('main.close')
     expect(wrapper.classes()).toContain('side-open')
   })
 

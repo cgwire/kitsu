@@ -11,13 +11,13 @@
     <template #filters>
       <div class="filters flexrow">
         <combobox-task-type
-          class="flexrow-item task-type-filter phone-lead"
+          class="flexrow-item phone-lead"
           :label="$t('news.task_type')"
           :task-type-list="taskTypeList"
           v-model="parameters.taskTypeId"
         />
         <combobox-status
-          class="flexrow-item collapsible"
+          class="flexrow-item"
           :label="$t('news.task_status')"
           :task-status-list="taskStatusList"
           v-model="parameters.taskStatusId"
@@ -428,6 +428,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useDesktopNotifications } from '@/composables/desktopNotifications'
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import {
   buildEntityRoute,
   buildPlaylistRoute,
@@ -440,7 +441,6 @@ import {
   isReply,
   isReplyMention
 } from '@/lib/notifications'
-import { usePhoneLayout } from '@/composables/phoneLayout'
 import preferences from '@/lib/preferences'
 import { renderComment } from '@/lib/render'
 

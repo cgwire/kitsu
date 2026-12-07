@@ -259,7 +259,7 @@ defineProps({
   background: var(--background);
 }
 
-// Dark theme keeps the background App.vue gives to .dark .box
+// Dark theme keeps the background app.scss gives to .dark .box
 :global(.dark .settings-page .tab .section) {
   background: #3d4048;
 }

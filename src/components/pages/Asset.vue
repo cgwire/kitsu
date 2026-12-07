@@ -2,8 +2,9 @@
   <panel-layout
     class="asset entity-page xyz-in"
     xyz="fade"
-    :class="{ 'drawer-open': isDrawerOpen }"
     :side="hasSidePanel"
+    side-drawer
+    :side-focused="isDrawerOpen"
     v-if="currentProduction"
   >
     <template #filters>
@@ -469,10 +470,7 @@
     </template>
 
     <template #side>
-      <side-panel-close
-        :class="{ 'concept-close': currentSection !== 'infos' }"
-        @click="closeDrawer"
-      />
+      <side-panel-close @click="closeDrawer" />
       <task-info
         :task="currentTask"
         entity-type="Asset"
@@ -926,13 +924,6 @@ useHelpPage('guides/production/manage-assets/')
 @media screen and (max-width: 768px) {
   .ready-for {
     display: none;
-  }
-}
-
-// the panel of a concept has no cross of its own: on a tablet drawer too
-@media (max-width: 1024px) {
-  .entity-page .concept-close {
-    display: flex;
   }
 }
 </style>

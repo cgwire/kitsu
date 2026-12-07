@@ -1,7 +1,7 @@
 <template>
   <div class="data-list">
     <div class="datatable-wrapper">
-      <table class="datatable datatable--cards">
+      <table class="datatable datatable--cards datatable--tablet-name">
         <thead class="datatable-head" v-if="entries.length > 0">
           <tr>
             <th scope="col" class="grab"></th>
@@ -28,7 +28,7 @@
           class="datatable-body"
           item-key="id"
           tag="tbody"
-          :disabled="isMobile"
+          :disabled="isPhone"
           @choose="onRowHeld"
           @end="updatePriority"
           @start="onRowDragged"
@@ -114,11 +114,12 @@
 
 <script setup>
 import { GripVerticalIcon } from '@lucide/vue'
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import draggable from 'vuedraggable'
 import { useStore } from 'vuex'
 
 import { useDraggableRebuild } from '@/composables/draggableRebuild'
+import { usePhoneLayout } from '@/composables/phoneLayout'
 
 import BooleanCell from '@/components/cells/BooleanCell.vue'
 import RowActionsCell from '@/components/cells/RowActionsCell.vue'
@@ -126,6 +127,7 @@ import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
 import DepartmentName from '@/components/widgets/DepartmentName.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 
+const { isPhone } = usePhoneLayout()
 const store = useStore()
 
 // Props / Emits
@@ -144,7 +146,6 @@ const emit = defineEmits([
 
 // State
 
-const isMobile = ref(false)
 const items = ref([])
 
 // Functions
@@ -179,21 +180,6 @@ const {
 // Watchers
 
 watch(() => props.entries, resetItems, { deep: true, immediate: true })
-
-// Lifecycle
-
-const updateIsMobile = () => {
-  isMobile.value = window.innerWidth <= 768
-}
-
-onMounted(() => {
-  updateIsMobile()
-  window.addEventListener('resize', updateIsMobile)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', updateIsMobile)
-})
 </script>
 
 <style lang="scss" scoped>
@@ -252,21 +238,8 @@ onBeforeUnmount(() => {
   margin-top: 0;
 }
 
-// a tablet has no room for the first column of the desktop
-@media screen and (min-width: 769px) and (max-width: 1024px) {
-  .name {
-    min-width: 200px;
-    width: 200px;
-  }
-}
-
-@media screen and (max-width: 768px) {
-  .datatable-wrapper {
-    background: transparent;
-    border: 0;
-    overflow-x: visible;
-  }
-
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
   // a header cell does not wrap: the message ran from edge to edge. As
   // blocks, the row and its cell take the width of the cards.
   .empty,

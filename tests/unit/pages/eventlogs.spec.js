@@ -155,22 +155,29 @@ describe('pages/logs/EventLogs', () => {
   describe('phone header', () => {
     test('keeps the date range out of the fold', () => {
       const wrapper = mountPage()
-      expect(wrapper.findComponent({ name: 'DateField' }).classes()).not.toContain(
-        'collapsible'
+      // the fold of the layout, on phones and tablets
+      const panel = wrapper.find('.filters-panel')
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.classes()).toContain('tablet-fold')
+      expect(wrapper.findComponent({ name: 'DateField' }).classes()).toContain(
+        'phone-lead'
       )
-      expect(wrapper.findComponent({ name: 'PeopleField' }).classes()).toContain(
-        'collapsible'
-      )
-      expect(
-        wrapper.findComponent({ name: 'ComboboxProduction' }).classes()
-      ).toContain('collapsible')
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
+      // with the reload and the export beside it
+      expect(panel.findAll('.phone-keep')).toHaveLength(2)
     })
 
     test('folds the other filters behind the toggle', async () => {
       const wrapper = mountPage()
+      const panel = wrapper.find('.filters-panel')
+      expect(panel.classes()).not.toContain('phone-unfolded')
+      // its own toggle, which also clears the filters: not the layout one
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+      // a desktop folds the second row only
       expect(wrapper.classes()).toContain('collapsed')
 
       await findToggle(wrapper).vm.$emit('update:modelValue', true)
+      expect(panel.classes()).toContain('phone-unfolded')
       expect(wrapper.classes()).not.toContain('collapsed')
     })
   })

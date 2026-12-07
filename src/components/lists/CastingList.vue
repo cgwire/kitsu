@@ -150,7 +150,8 @@ const taskTypeMap = computed(() => store.getters.taskTypeMap)
   width: 60px;
 }
 
-@media screen and (max-width: 768px) {
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
   .actions {
     display: none;
   }

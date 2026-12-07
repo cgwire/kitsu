@@ -203,6 +203,32 @@ describe('Breakdown page, panel layout', () => {
     wrapper.unmount()
   })
 
+  // a tablet folds the asset search too, which a phone does not show
+  test('counts the asset search on the funnel of a tablet', async () => {
+    const countAt = async queries => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(query => ({
+          matches: queries.includes(query),
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      routeHolder.route.query = { asset: 'cat' }
+      const { wrapper } = mountPage()
+      await flushPromises()
+      const count = wrapper
+        .findComponent({ name: 'PanelLayout' })
+        .props('phoneFoldCount')
+      wrapper.unmount()
+      vi.unstubAllGlobals()
+      return count
+    }
+
+    expect(await countAt(['(max-width: 1024px)'])).toBe(1)
+    expect(await countAt(['(max-width: 1024px)', '(max-width: 768px)'])).toBe(0)
+  })
+
   test('keeps the asset picker for the managers', async () => {
     const { wrapper } = mountPage({
       getters: { isCurrentUserProductionManager: () => false }

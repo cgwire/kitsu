@@ -80,6 +80,19 @@ describe('lists/PeopleTimesheetList', () => {
     }
   )
 
+  // the shared card of chips: the name heads it, the total closes it
+  test('marks the head and the foot of each card of chips', () => {
+    const wrapper = mountList({ detailLevel: 'month', year: 2025, month: 1 })
+
+    expect(wrapper.find('table').classes()).toContain('datatable--chips')
+    const rows = wrapper.findAll('tbody tr.datatable-row')
+    expect(rows.length).toBeGreaterThan(1)
+    rows.forEach(row => {
+      expect(row.find('th').classes()).toContain('card-head')
+      expect(row.find('td.total').classes()).toContain('card-foot')
+    })
+  })
+
   // the sheet fills the panel: its empty message shows on it, not under it
   test('tells an empty list on its sheet', () => {
     const period = { detailLevel: 'month', year: 2025, month: 1 }

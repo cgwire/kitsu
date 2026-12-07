@@ -1,15 +1,17 @@
 <template>
   <panel-layout
     class="concepts"
-    :class="{ 'drawer-open': isDrawerOpen }"
     :filters-shown="showExtraFilters"
     phone-fold
     plain-side
     side
+    side-drawer
+    :side-focused="isDrawerOpen"
+    tablet-fold
     @dragover="onFileDragover"
   >
     <template #filters>
-      <div class="filters" :class="{ folded: !showExtraFilters }">
+      <div class="filters">
         <combobox-status
           class="phone-keep"
           :label="$t('main.status')"
@@ -27,12 +29,11 @@
           />
         </span>
         <combobox
-          class="extra-filter"
           :label="$t('concepts.fields.asset_type')"
           :options="assetTypeOptions"
           v-model="filters.assetTypeId"
         />
-        <span class="field extra-filter">
+        <span class="field">
           <label class="label">
             {{ $t('concepts.fields.asset') }}
           </label>
@@ -50,7 +51,6 @@
           </multiselect>
         </span>
         <combobox
-          class="extra-filter"
           :label="$t('main.sorted_by')"
           locale-key-prefix="concepts.fields."
           :options="sortByOptions"
@@ -1268,86 +1268,10 @@ useHelpPage('guides/production/manage-concepts/')
   }
 }
 
-.drawer-backdrop {
-  display: none;
-}
-
 @media (max-width: 1024px) {
-  .filters {
-    gap: 1em 12px;
-
-    :deep(.filters-toggle) {
-      display: inline-flex;
-    }
-
-    &.folded .extra-filter {
-      display: none;
-    }
-  }
-
-  // Under 1024px the side panel slides in from the right over the page,
-  // like the Asset page drawers. The backdrop catches outside taps.
-  .concepts.panel-layout :deep(.side-column) {
-    background: var(--background-page);
-    bottom: 0;
-    display: flex;
-    flex-direction: column;
-    margin-top: 0 !important;
-    max-width: min(100vw, 420px) !important;
-    // TaskInfo writes its resizable panel width inline on the side column.
-    min-width: 0 !important;
-    overflow-y: auto;
-    position: fixed;
-    right: 0;
-    top: 60px;
-    transform: translateX(100%);
-    transition: transform 0.25s ease;
-    width: min(100vw, 420px) !important;
-    z-index: 250;
-  }
-
-  // shut, the drawer would cast its shadow over the edge of the page
-  .concepts.panel-layout.drawer-open :deep(.side-column) {
-    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.2);
-    transform: translateX(0);
-  }
-
-  .drawer-backdrop {
-    background: rgba(0, 0, 0, 0.4);
-    bottom: 0;
-    display: block;
-    left: 0;
-    opacity: 0;
-    pointer-events: none;
-    position: fixed;
-    right: 0;
-    top: 0;
-    transition: opacity 0.25s ease;
-    z-index: 249;
-
-    &.is-open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-  }
-}
-
-// On a tablet the funnel ends the first line, as on a phone: what it
-// unfolds goes under it, and it stays where it was tapped. (the line break is
-// an empty item: a row gap would count it as a line)
-@media (min-width: 769px) and (max-width: 1024px) {
-  .filters {
-    row-gap: 0;
-
-    &::after {
-      content: '';
-      flex: 0 0 100%;
-    }
-
-    .extra-filter {
-      margin-top: 1em;
-      order: 1;
-    }
+  // the layout folds the filters there (see phone-fold in PanelLayout)
+  .filters :deep(.filters-toggle) {
+    display: inline-flex;
   }
 }
 
@@ -1378,13 +1302,6 @@ useHelpPage('guides/production/manage-concepts/')
     span {
       display: none;
     }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .concepts :deep(.side-column),
-  .drawer-backdrop {
-    transition: none;
   }
 }
 </style>

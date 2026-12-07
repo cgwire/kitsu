@@ -121,12 +121,4 @@ const formatBoolean = value => (value ? t('main.yes') : t('main.no'))
   width: 400px;
   word-break: break-all;
 }
-
-@media screen and (max-width: 768px) {
-  .datatable-wrapper {
-    background: transparent;
-    border: 0;
-    overflow-x: visible;
-  }
-}
 </style>

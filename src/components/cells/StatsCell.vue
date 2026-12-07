@@ -135,7 +135,8 @@ const percent = value => {
   text-transform: uppercase;
 }
 
-@media screen and (max-width: 768px) {
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
   // The lists tint the desktop columns per task type with an inline style.
   .datatable--cards td.validation {
     border-left: 0 !important;

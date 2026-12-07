@@ -327,12 +327,6 @@ const isSoonExpired = expirationDate =>
 }
 
 @media screen and (max-width: 768px) {
-  .datatable-wrapper {
-    background: transparent;
-    border: 0;
-    overflow-x: visible;
-  }
-
   .footer-info {
     display: none;
   }

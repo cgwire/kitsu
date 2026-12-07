@@ -45,7 +45,7 @@ $yellow: #ffc107;
 
 // Z-index scale. Values match what's already used across the app for each
 // tier (grepped src/ before picking them) so adopting a variable never
-// changes the stacking order. Only wired up in App.vue and the Combobox*
+// changes the stacking order. Only wired up in app.scss and the Combobox*
 // menus for now; the rest of the app's z-index values are still magic
 // numbers and are left alone here (follow-up).
 $z-sticky: 100;

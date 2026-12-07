@@ -644,8 +644,6 @@ td {
     max-height: none;
 
     .column.datatable-wrapper {
-      background: transparent;
-      border: 0;
       flex: none;
       overflow: visible;
       padding: 0;
@@ -656,7 +654,11 @@ td {
       order: -1;
     }
   }
+}
 
+// (the query of the shared cards, landscape phones included)
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
   .datatable.datatable--cards {
     .datatable-body td.person.card-head {
       align-items: center;
@@ -688,11 +690,15 @@ td {
       margin-right: 0;
     }
 
-    // read-only: the estimation shows as a value
+    // read-only: the estimation shows as a value, and a tap on its cell
+    // does not open it
+    td.estimation {
+      pointer-events: none;
+    }
+
     .estimation input.input {
       max-width: 6em;
       padding-right: 0;
-      pointer-events: none;
     }
   }
 }

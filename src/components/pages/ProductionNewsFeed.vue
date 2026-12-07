@@ -1,11 +1,12 @@
 <template>
   <panel-layout
     class="news-feed"
-    :class="{ 'drawer-open': isDrawerOpen }"
     :filters-shown="showFilters"
     :max-width="FEED_WIDTH"
     phone-fold
     side
+    side-drawer
+    :side-focused="isDrawerOpen"
   >
     <template #filters>
       <news-filters
@@ -762,10 +763,6 @@ useHead({
   padding: 1em 0;
 }
 
-.drawer-backdrop {
-  display: none;
-}
-
 .timeline.timeline-blank {
   border-left-color: transparent;
 }
@@ -785,78 +782,6 @@ useHead({
 
   .news.page {
     padding: 0;
-  }
-}
-
-// Mobile / tablet drawer: under 1024px the side panel slides in from
-// the right when a news is selected. Backdrop catches outside taps to
-// close.
-// out of the flow, the drawer leaves the page its right margin
-@media (min-width: 769px) and (max-width: 1024px) {
-  .news-feed.with-side :deep(.main-column) {
-    padding-right: 1em;
-  }
-}
-
-@media (max-width: 1024px) {
-  // Override App.vue's global `.side-column { max-width: 400px; width: 400px;
-  // margin-top: 60px }`: the drawer runs under the topbar, like the one of
-  // the entity pages.
-  .news-feed.panel-layout :deep(.side-column) {
-    background: var(--background-page);
-    bottom: 0;
-    display: flex;
-    flex-direction: column;
-    margin-top: 0 !important;
-    max-width: min(100vw, 420px) !important;
-    min-width: 0 !important;
-    overflow-y: auto;
-    padding: 0;
-    position: fixed;
-    right: 0;
-    top: 60px;
-    transform: translateX(100%);
-    transition: transform 0.25s ease;
-    width: min(100vw, 420px) !important;
-    z-index: 250;
-  }
-
-  // shut, the drawer would cast its shadow over the edge of the page
-  .news-feed.panel-layout.drawer-open :deep(.side-column) {
-    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.2);
-    transform: translateX(0);
-  }
-
-  // a drawer is not resized, and its handle would hang over the backdrop
-  .news-feed.panel-layout :deep(.extend-bar) {
-    display: none;
-  }
-
-  // in the drawer the task panel is the sheet itself, not a panel on it
-  .news-feed.panel-layout :deep(.side.task-info) {
-    background: var(--background-page);
-    border-radius: 0;
-  }
-
-  // the cross of the phone sheets, on a tablet drawer too
-  .news-feed .side-panel-close {
-    display: flex;
-  }
-
-  .drawer-backdrop {
-    background: rgba(0, 0, 0, 0.4);
-    display: block;
-    inset: 0;
-    opacity: 0;
-    pointer-events: none;
-    position: fixed;
-    transition: opacity 0.25s ease;
-    z-index: 249;
-
-    &.is-open {
-      opacity: 1;
-      pointer-events: auto;
-    }
   }
 }
 </style>

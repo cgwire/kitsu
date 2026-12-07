@@ -2577,7 +2577,8 @@ useHead({
     padding-top: 52px;
   }
 
-  .side-panel-close {
+  // (.task-page: one class more than the rule of the cross itself)
+  .task-page .side-panel-close {
     right: 15px;
     top: 15px;
   }

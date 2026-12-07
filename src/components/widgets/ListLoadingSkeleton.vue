@@ -116,7 +116,7 @@ const peakOpacity = i => {
   }
 }
 
-// Where the lists turn into cards (the query of datatable--cards in App.vue),
+// Where the lists turn into cards (the query of datatable--cards in app.scss),
 // so does their skeleton: a head and three lines, as wide as the phone.
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {

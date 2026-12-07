@@ -4151,6 +4151,8 @@ input[type='number'] {
     }
   }
 
+  // (its expand-all button goes with it: a page that shows one offers it
+  // in its own toolbar there, as ProductionSchedule does)
   .total-man-days {
     display: none;
   }
@@ -4161,7 +4163,7 @@ input[type='number'] {
   }
 
   // What still answers a finger, no wider than its text. A swipe that
-  // starts there browses the rows (startBrowsingY): without touch-action
+  // starts there browses the rows (startBrowsing): without touch-action
   // the browser scrolled the timeline under it too, twice as far.
   .expand,
   .root-element-name,
