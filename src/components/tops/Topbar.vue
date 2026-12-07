@@ -1340,6 +1340,22 @@ onBeforeUnmount(() => {
   margin-top: 3px;
 }
 
+// The search field, the icons and the avatar stand 16px from one another
+// (the bell is 40px wide around its 24px icon), the avatar 20px from the
+// edge of the screen.
+.nav-right .nav-item {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.nav-right .global-search {
+  margin-right: 8px;
+}
+
+.nav-right .nav-item:last-child {
+  padding-right: 20px;
+}
+
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
   .nav-item:has(.changelog-button),
@@ -1352,8 +1368,8 @@ onBeforeUnmount(() => {
     padding-right: 0.25rem;
   }
 
-  // The logo and the avatar stand 14px from the edges, like the panels of
-  // the page under them and like the items of the bar from one another.
+  // The logo and the avatar stand 14px from the edges, like the items of the
+  // bar from one another.
   // (.nav outweighs the margins of the logo, set further down)
   .nav .studio-logo-wrapper {
     margin-left: 14px;
