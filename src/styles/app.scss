@@ -1,19 +1,26 @@
 // The global styles of the app: App.vue loads them.
+
+// Base
+// --------------------------------------------------------------------------
+
 :focus {
   outline: none;
 }
+
 // Keyboard navigation must stay visible even though mouse focus is
 // outline-free above.
 :focus-visible {
   outline: 2px solid var(--text-selected);
   outline-offset: 1px;
 }
+
 // useModal focuses the dialog itself when it opens: a frame around the
 // whole dialog would only be noise.
 .modal:focus,
 .modal-content:focus {
   outline: none;
 }
+
 ::-moz-focus-inner {
   border: 0;
 }
@@ -44,6 +51,44 @@ body {
   padding: 0;
   border: 0;
 }
+
+ul {
+  list-style-type: disc;
+  margin-left: 1em;
+}
+
+h2 {
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-size: 1.3em;
+  font-weight: 500;
+  margin-top: 2em;
+  margin-bottom: 1em;
+  text-transform: uppercase;
+}
+
+a,
+a:hover {
+  color: #999;
+}
+
+abbr {
+  text-decoration: none;
+  border-bottom: 1px dotted $light-grey;
+  cursor: help;
+
+  &:hover {
+    border-bottom-color: $dark-grey;
+  }
+}
+
+// Bulma paints inline code in its red, which reads as an error.
+code {
+  color: inherit;
+}
+
+// Dark theme: the rules older than the theme tokens
+// --------------------------------------------------------------------------
 
 .dark {
   .hero {
@@ -177,6 +222,341 @@ body {
   }
 } // End dark theme
 
+// Page layout
+// --------------------------------------------------------------------------
+
+.page {
+  padding: 0.5em 2em;
+  padding-top: 70px;
+  background: white;
+  height: 100vh;
+}
+
+// On a tablet every page takes the side margins of the panel layout.
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .page {
+    padding-left: 1em;
+    padding-right: 1em;
+  }
+}
+
+// The margins of the panel layout on a phone, where room is short: 0.5em on
+// the sides and under the topbar.
+// (a .fixed-page keeps its top padding, set further down: what it holds
+// first brings the 0.5em)
+@media screen and (max-width: 768px) {
+  .page {
+    padding: calc(60px + 0.5em) 0.5em 0.5em;
+  }
+
+  // the header of the list above it carries the gap
+  .page.fixed-page > .data-list {
+    margin-top: 0;
+  }
+}
+
+.fixed-page {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: 60px;
+  min-height: 0;
+}
+
+// a landscape phone gets the 44px topbar (see Topbar.vue)
+@media screen and (max-height: 500px) and (orientation: landscape) {
+  .fixed-page {
+    padding-top: 44px;
+  }
+
+  .page {
+    padding-top: 54px;
+  }
+}
+
+.page-header {
+  margin-top: 2em;
+  margin-bottom: 0;
+}
+
+.columns {
+  display: flex;
+  flex-direction: row;
+  padding: 0;
+  margin: 0;
+}
+
+.columns:last-child {
+  margin: 0;
+}
+
+.column {
+  overflow-y: auto;
+  padding: 0;
+}
+
+.page .columns:last-child {
+  margin-bottom: 1em;
+}
+
+.side-column {
+  background: white;
+  margin-top: 60px;
+  max-width: 400px;
+  width: 400px;
+}
+
+.left-side-column {
+  width: 300px;
+  max-width: 300px;
+}
+
+// The backdrop of a side panel that slides over its page as a drawer, on a
+// tablet (side-drawer in PanelLayout): it catches the taps outside the
+// drawer, to close it. On a phone the panel is a sheet in place of the page.
+.drawer-backdrop {
+  display: none;
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .drawer-backdrop {
+    background: rgba(0, 0, 0, 0.4);
+    bottom: 0;
+    display: block;
+    left: 0;
+    opacity: 0;
+    pointer-events: none;
+    position: fixed;
+    right: 0;
+    top: 0;
+    transition: opacity 0.25s ease;
+    z-index: 249;
+
+    &.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer-backdrop {
+    transition: none;
+  }
+}
+
+// Forms
+// --------------------------------------------------------------------------
+
+.field {
+  margin-bottom: 2em;
+}
+
+label.label {
+  color: $grey;
+  text-transform: uppercase;
+  font-size: 0.8em;
+  letter-spacing: 1px;
+  margin-left: 2px;
+}
+
+input.input {
+  padding: 1em;
+  height: 3em;
+}
+
+.select select {
+  border-radius: 10px;
+
+  .datatable & {
+    border-radius: 3px;
+  }
+}
+
+.select select:hover,
+.select select:active,
+.select select:focus,
+input.input:focus {
+  border-color: $green;
+  outline: none;
+}
+
+input[type='checkbox']:not([disabled]) {
+  cursor: pointer;
+}
+
+textarea.input {
+  border-radius: 10px;
+}
+
+textarea.input:focus {
+  border-color: $green;
+}
+
+.search-input {
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.combobox {
+  border-radius: 10px;
+}
+
+.status-combo {
+  padding: 0.3em;
+  border-radius: 10px;
+
+  .selected-status-line,
+  .status-line {
+    padding: 0.4em;
+  }
+}
+
+// Buttons
+// --------------------------------------------------------------------------
+
+.button.is-small {
+  border-radius: 2em;
+}
+
+.button:focus {
+  box-shadow: none;
+}
+
+.button.is-primary {
+  border-radius: 2px;
+  background: $green;
+}
+
+.button.is-primary:hover {
+  background: $light-green;
+}
+
+.big-button {
+  border-radius: 2em;
+  font-weight: bold;
+  background: $green;
+  border-color: $green;
+  color: white;
+  font-size: 1.3em;
+  max-width: 280px;
+  margin: 1em auto;
+}
+
+.big-button:hover {
+  color: white;
+  background: $light-green;
+}
+
+.button {
+  border-radius: 10px;
+  padding: 0 10px;
+
+  &:hover {
+    border: 1px solid var(--text);
+  }
+}
+
+.button .icon {
+  min-height: 18px;
+  min-width: 18px;
+  max-height: 18px;
+}
+
+.preview-player .button .icon,
+.playlist-player .button .icon {
+  min-height: 14px;
+  min-width: 14px;
+  max-height: 14px;
+}
+
+.main-button {
+  border-radius: 5px;
+  min-height: 2.6em;
+  padding: 12px;
+  margin: 0.3em 0 0;
+  font-size: 1.4em;
+  font-weight: 500;
+  letter-spacing: 1px;
+  background: $green;
+  color: #fff;
+  border: 0;
+  transition: all 0.15s ease;
+  width: 100%;
+  display: block;
+  text-align: center;
+}
+
+.main-button:hover {
+  background: $light-green;
+  color: #fff;
+}
+
+.main-button:focus {
+  outline: 0;
+}
+
+.button .icon.is-small:first-child:last-child {
+  margin-right: 0;
+}
+
+.actions .button .icon.is-small:first-child:last-child {
+  margin-right: 0;
+}
+
+.button .icon.is-small {
+  height: 1.1rem;
+  line-height: 1.1rem;
+  width: 1.1rem;
+}
+
+.button.highlighted {
+  background: $green;
+  color: white;
+}
+
+.button:focus,
+.button:active {
+  border-color: #666;
+}
+
+.dark .button.is-on {
+  box-shadow: inset 0 0 10px #111;
+  border-color: $dark-grey;
+}
+
+.button.is-toggle {
+  transition: box-shadow ease 0.3s;
+}
+
+.button.is-toggle:active,
+.button.is-toggle:focus {
+  border-color: #dbdbdb;
+}
+
+.dark .button.is-toggle:active,
+.dark .button.is-toggle:focus {
+  border-color: $dark-grey;
+}
+
+.button.is-on {
+  box-shadow: inset 0 0 4px #999;
+}
+
+@media screen and (max-width: 1000px) {
+  .button .icon.is-small {
+    margin-right: 0;
+  }
+}
+
+// Utilities
+// --------------------------------------------------------------------------
+
 .hidden {
   display: none !important;
 }
@@ -205,219 +585,6 @@ body {
   .visuallyhidden-touch {
     @include visually-hidden;
   }
-}
-
-.page {
-  padding: 0.5em 2em;
-  padding-top: 70px;
-  background: white;
-  height: 100vh;
-}
-
-// On a tablet every page takes the side margins of the panel layout.
-@media screen and (min-width: 769px) and (max-width: 1024px) {
-  .page {
-    padding-left: 1em;
-    padding-right: 1em;
-  }
-
-  // A tablet has no room for the first column of the desktop: a table
-  // marked datatable--tablet-name narrows it. (.datatable: one class more
-  // than the scoped width of the list)
-  .datatable.datatable--tablet-name th.name,
-  .datatable.datatable--tablet-name td.name {
-    min-width: 200px;
-    width: 200px;
-  }
-}
-
-// A cell with an inline editor keeps its value beside it, as a .value: the
-// .editor of an .editing cell stands in for it, except on the read-only
-// cards of a phone (see the card layout below).
-.datatable--cards .editing .value {
-  display: none;
-}
-
-// The margins of the panel layout on a phone, where room is short: 0.5em on
-// the sides and under the topbar.
-// (a .fixed-page keeps its top padding, set further down: what it holds
-// first brings the 0.5em)
-@media screen and (max-width: 768px) {
-  .page {
-    padding: calc(60px + 0.5em) 0.5em 0.5em;
-  }
-
-  // the header of the list above it carries the gap
-  .page.fixed-page > .data-list {
-    margin-top: 0;
-  }
-}
-
-th.actions,
-td.actions {
-  min-width: 160px;
-}
-
-ul {
-  list-style-type: disc;
-  margin-left: 1em;
-}
-
-h2 {
-  border-bottom: 1px solid var(--border);
-  color: var(--text);
-  font-size: 1.3em;
-  font-weight: 500;
-  margin-top: 2em;
-  margin-bottom: 1em;
-  text-transform: uppercase;
-}
-
-.hero {
-  background-color: #f3f3f3;
-}
-
-.avatar {
-  border-radius: 50%;
-  color: $white;
-  overflow: hidden;
-
-  a,
-  a:hover {
-    color: inherit;
-  }
-
-  img {
-    border-radius: 50%;
-    width: 40px;
-    height: 40px;
-    margin-right: 0;
-  }
-
-  &.bot::after {
-    content: 'bot';
-    color: $white;
-    position: absolute;
-    bottom: -4px;
-    font-size: 10px;
-    line-height: 10px;
-    padding: 1px 4px;
-    background-color: $grey-strong;
-    border: 1px solid $white;
-    border-radius: 3px;
-    white-space: nowrap;
-  }
-}
-
-.mention,
-.mention:hover {
-  color: $blue;
-}
-
-.tags {
-  .tag {
-    background: var(--background-tag);
-    color: var(--text);
-
-    a {
-      color: var(--text);
-    }
-
-    .action {
-      cursor: pointer;
-      background: $light-grey;
-      color: white;
-
-      .dark & {
-        background: $dark-grey;
-      }
-
-      &:hover {
-        background: $dark-grey-lighter;
-      }
-    }
-  }
-}
-
-.timecode {
-  border: 1px solid $blue;
-  border-radius: 5px;
-  color: $blue;
-  cursor: pointer;
-  font-size: 0.9em;
-  padding: 3px 4px;
-
-  &:hover {
-    border-color: $blue-light;
-    color: $blue-light;
-  }
-}
-
-td strong {
-  font-size: 1.2em;
-}
-
-tr .actions p {
-  margin-bottom: 0;
-}
-
-tr td.actions button,
-tr td.actions a {
-  visibility: hidden;
-  color: #999;
-}
-
-tr th.actions a {
-  color: #999;
-}
-
-tr:hover .actions button,
-tr:hover .actions a {
-  visibility: visible;
-}
-tr:hover .actions.datatable-row-footer {
-  position: sticky;
-  right: 0;
-}
-
-a,
-a:hover {
-  color: #999;
-}
-
-abbr {
-  text-decoration: none;
-  border-bottom: 1px dotted $light-grey;
-  cursor: help;
-
-  &:hover {
-    border-bottom-color: $dark-grey;
-  }
-}
-
-// Bulma paints inline code in its red, which reads as an error.
-code {
-  color: inherit;
-}
-
-.info {
-  margin-top: 1em;
-  font-size: 1.4em;
-}
-
-.canceled td:not(.actions),
-.canceled th,
-.canceled {
-  text-decoration: line-through;
-  opacity: 0.7;
-
-  div span:first-child {
-    text-decoration: line-through;
-  }
-}
-
-.field {
-  margin-bottom: 2em;
 }
 
 .pa05 {
@@ -504,87 +671,6 @@ code {
   white-space: nowrap;
 }
 
-label.label {
-  color: $grey;
-  text-transform: uppercase;
-  font-size: 0.8em;
-  letter-spacing: 1px;
-  margin-left: 2px;
-}
-
-.subtitle {
-  color: $grey;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-input.input {
-  padding: 1em;
-  height: 3em;
-}
-
-.select select {
-  border-radius: 10px;
-
-  .datatable & {
-    border-radius: 3px;
-  }
-}
-
-.select select:hover,
-.select select:active,
-.select select:focus,
-input.input:focus {
-  border-color: $green;
-  outline: none;
-}
-
-.button.is-small {
-  border-radius: 2em;
-}
-
-.button:focus {
-  box-shadow: none;
-}
-
-.button.is-primary {
-  border-radius: 2px;
-  background: $green;
-}
-
-.button.is-primary:hover {
-  background: $light-green;
-}
-
-.big-button {
-  border-radius: 2em;
-  font-weight: bold;
-  background: $green;
-  border-color: $green;
-  color: white;
-  font-size: 1.3em;
-  max-width: 280px;
-  margin: 1em auto;
-}
-
-.big-button:hover {
-  color: white;
-  background: $light-green;
-}
-
-input[type='checkbox']:not([disabled]) {
-  cursor: pointer;
-}
-
-textarea.input {
-  border-radius: 10px;
-}
-
-textarea.input:focus {
-  border-color: $green;
-}
-
 .error {
   color: #ff1f4b;
 }
@@ -601,62 +687,83 @@ textarea.input:focus {
   float: right;
 }
 
-.footer-info {
-  font-style: italic;
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.container {
-  max-width: 400px;
-  color: #4a4a4a;
+.ellipsis-2-lines {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.button {
-  border-radius: 10px;
-  padding: 0 10px;
+.flexrow {
+  display: flex;
+  align-items: center;
+}
 
-  &:hover {
-    border: 1px solid var(--text);
+.flexrow-reverse {
+  flex-direction: row-reverse;
+}
+
+.flexrow-item {
+  margin-right: 1rem;
+
+  &.no-margin {
+    margin-right: 0;
+  }
+
+  &.mr02 {
+    margin-right: 0.2em;
   }
 }
 
-.button .icon {
-  min-height: 18px;
-  min-width: 18px;
-  max-height: 18px;
+.flexcolumn {
+  display: flex;
+  flex-direction: column;
 }
 
-.preview-player .button .icon,
-.playlist-player .button .icon {
-  min-height: 14px;
-  min-width: 14px;
-  max-height: 14px;
+.flexrow-item:last-child {
+  margin-right: 0;
 }
 
-.main-button {
-  border-radius: 5px;
-  min-height: 2.6em;
-  padding: 12px;
-  margin: 0.3em 0 0;
-  font-size: 1.4em;
-  font-weight: 500;
-  letter-spacing: 1px;
-  background: $green;
-  color: #fff;
-  border: 0;
-  transition: all 0.15s ease;
-  width: 100%;
-  display: block;
-  text-align: center;
+.pointer {
+  cursor: pointer;
 }
 
-.main-button:hover {
-  background: $light-green;
-  color: #fff;
+.selectable {
+  user-select: text;
 }
 
-.main-button:focus {
-  outline: 0;
+.unselectable {
+  user-select: none;
 }
+
+.break-word {
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.warning {
+  color: $orange;
+}
+
+// Lucide Icons
+.icon-1x {
+  width: 1em;
+  height: 1em;
+}
+
+.align-middle {
+  vertical-align: middle;
+}
+
+// Modals
+// --------------------------------------------------------------------------
 
 .modal-content {
   max-height: calc(100vh - 140px);
@@ -699,6 +806,43 @@ textarea.input:focus {
   }
 }
 
+.modal-content {
+  .button {
+    margin-left: 0.5em;
+  }
+
+  h2 {
+    margin-bottom: 0;
+    border-bottom: 0;
+  }
+}
+
+.modal-content label.button {
+  margin-left: 0;
+}
+
+.modal-content .box p.text {
+  margin-bottom: 1em;
+}
+
+.modal-content p.is-danger {
+  color: $red;
+  font-style: italic;
+  margin-bottom: 2em;
+}
+
+// Hero pages: login, password reset, new production
+// --------------------------------------------------------------------------
+
+.hero {
+  background-color: #f3f3f3;
+}
+
+.container {
+  max-width: 400px;
+  color: #4a4a4a;
+}
+
 .hero .box {
   margin-top: 30%;
   padding: 3em 2em 2em;
@@ -727,63 +871,67 @@ textarea.input:focus {
   border: 1px solid $green;
 }
 
-.button .icon.is-small:first-child:last-child {
-  margin-right: 0;
-}
-
-.actions .button .icon.is-small:first-child:last-child {
-  margin-right: 0;
-}
-
-.button .icon.is-small {
-  height: 1.1rem;
-  line-height: 1.1rem;
-  width: 1.1rem;
-}
-
-.button.highlighted {
-  background: $green;
-  color: white;
-}
-
-.search-input {
-  border: 0;
-  box-shadow: none;
-  border-radius: 0;
-}
-
-.query-list {
-  margin-bottom: 2em;
-  margin-left: 1em;
-  max-width: 95%;
-}
-
-.fixed-page {
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  padding-top: 60px;
-  min-height: 0;
-}
-
-// a landscape phone gets the 44px topbar (see Topbar.vue)
-@media screen and (max-height: 500px) and (orientation: landscape) {
-  .fixed-page {
-    padding-top: 44px;
-  }
-
-  .page {
-    padding-top: 54px;
+@media (min-width: 500px) {
+  .container {
+    margin: 0 auto;
   }
 }
 
-.page-header {
-  margin-top: 2em;
+@media (max-width: 500px) {
+  .container {
+    flex: 1;
+    width: 100%;
+    max-width: 100%;
+    display: flex;
+  }
+
+  .box {
+    margin: 0;
+    width: 100%;
+    min-width: 100%;
+    flex: 1;
+  }
+
+  .hero {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+// Tables
+// --------------------------------------------------------------------------
+
+th.actions,
+td.actions {
+  min-width: 160px;
+}
+
+td strong {
+  font-size: 1.2em;
+}
+
+tr .actions p {
   margin-bottom: 0;
+}
+
+tr td.actions button,
+tr td.actions a {
+  visibility: hidden;
+  color: #999;
+}
+
+tr th.actions a {
+  color: #999;
+}
+
+tr:hover .actions button,
+tr:hover .actions a {
+  visibility: visible;
+}
+
+tr:hover .actions.datatable-row-footer {
+  position: sticky;
+  right: 0;
 }
 
 .data-list {
@@ -834,6 +982,9 @@ textarea.input:focus {
 .table th {
   vertical-align: middle;
 }
+
+// Datatable
+// --------------------------------------------------------------------------
 
 .datatable-wrapper {
   overflow: auto;
@@ -1351,117 +1502,148 @@ td.fps {
   }
 }
 
-.ellipsis {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ellipsis-2-lines {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .header-icon {
   min-width: 15px;
 }
 
-.flexrow {
-  display: flex;
-  align-items: center;
+th.validation-cell {
+  &:hover {
+    text-decoration: underline $light-grey;
+  }
 }
 
-.flexrow-reverse {
-  flex-direction: row-reverse;
+// A tablet has no room for the first column of the desktop: a table
+// marked datatable--tablet-name narrows it. (.datatable: one class more
+// than the scoped width of the list)
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .datatable.datatable--tablet-name th.name,
+  .datatable.datatable--tablet-name td.name {
+    min-width: 200px;
+    width: 200px;
+  }
 }
 
-.flexrow-item {
-  margin-right: 1rem;
+// A cell with an inline editor keeps its value beside it, as a .value: the
+// .editor of an .editing cell stands in for it, except on the read-only
+// cards of a phone (see the card layout below).
+.datatable--cards .editing .value {
+  display: none;
+}
 
-  &.no-margin {
+// Shared elements
+// --------------------------------------------------------------------------
+
+.avatar {
+  border-radius: 50%;
+  color: $white;
+  overflow: hidden;
+
+  a,
+  a:hover {
+    color: inherit;
+  }
+
+  img {
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
     margin-right: 0;
   }
 
-  &.mr02 {
-    margin-right: 0.2em;
+  &.bot::after {
+    content: 'bot';
+    color: $white;
+    position: absolute;
+    bottom: -4px;
+    font-size: 10px;
+    line-height: 10px;
+    padding: 1px 4px;
+    background-color: $grey-strong;
+    border: 1px solid $white;
+    border-radius: 3px;
+    white-space: nowrap;
   }
 }
 
-.flexcolumn {
-  display: flex;
-  flex-direction: column;
+.mention,
+.mention:hover {
+  color: $blue;
 }
 
-.flexrow-item:last-child {
-  margin-right: 0;
+.tags {
+  .tag {
+    background: var(--background-tag);
+    color: var(--text);
+
+    a {
+      color: var(--text);
+    }
+
+    .action {
+      cursor: pointer;
+      background: $light-grey;
+      color: white;
+
+      .dark & {
+        background: $dark-grey;
+      }
+
+      &:hover {
+        background: $dark-grey-lighter;
+      }
+    }
+  }
 }
 
-.pointer {
+.timecode {
+  border: 1px solid $blue;
+  border-radius: 5px;
+  color: $blue;
   cursor: pointer;
+  font-size: 0.9em;
+  padding: 3px 4px;
+
+  &:hover {
+    border-color: $blue-light;
+    color: $blue-light;
+  }
 }
 
-.button:focus,
-.button:active {
-  border-color: #666;
+.info {
+  margin-top: 1em;
+  font-size: 1.4em;
 }
 
-.combobox {
-  border-radius: 10px;
+.canceled td:not(.actions),
+.canceled th,
+.canceled {
+  text-decoration: line-through;
+  opacity: 0.7;
+
+  div span:first-child {
+    text-decoration: line-through;
+  }
+}
+
+.subtitle {
+  color: $grey;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.footer-info {
+  font-style: italic;
+}
+
+.query-list {
+  margin-bottom: 2em;
+  margin-left: 1em;
+  max-width: 95%;
 }
 
 .thumbnail-picture {
   border: 1px solid #ccc;
-}
-
-.modal-content {
-  .button {
-    margin-left: 0.5em;
-  }
-
-  h2 {
-    margin-bottom: 0;
-    border-bottom: 0;
-  }
-}
-
-.modal-content label.button {
-  margin-left: 0;
-}
-
-.modal-content .box p.text {
-  margin-bottom: 1em;
-}
-
-.modal-content p.is-danger {
-  color: $red;
-  font-style: italic;
-  margin-bottom: 2em;
-}
-
-.selectable {
-  user-select: text;
-}
-
-.unselectable {
-  user-select: none;
-}
-
-.columns {
-  display: flex;
-  flex-direction: row;
-  padding: 0;
-  margin: 0;
-}
-
-.columns:last-child {
-  margin: 0;
-}
-
-.column {
-  overflow-y: auto;
-  padding: 0;
 }
 
 .content {
@@ -1524,56 +1706,6 @@ td.fps {
   }
 }
 
-.page .columns:last-child {
-  margin-bottom: 1em;
-}
-
-.side-column {
-  background: white;
-  margin-top: 60px;
-  max-width: 400px;
-  width: 400px;
-}
-
-.left-side-column {
-  width: 300px;
-  max-width: 300px;
-}
-
-// The backdrop of a side panel that slides over its page as a drawer, on a
-// tablet (side-drawer in PanelLayout): it catches the taps outside the
-// drawer, to close it. On a phone the panel is a sheet in place of the page.
-.drawer-backdrop {
-  display: none;
-}
-
-@media (min-width: 769px) and (max-width: 1024px) {
-  .drawer-backdrop {
-    background: rgba(0, 0, 0, 0.4);
-    bottom: 0;
-    display: block;
-    left: 0;
-    opacity: 0;
-    pointer-events: none;
-    position: fixed;
-    right: 0;
-    top: 0;
-    transition: opacity 0.25s ease;
-    z-index: 249;
-
-    &.is-open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .drawer-backdrop {
-    transition: none;
-  }
-}
-
 .empty-list {
   margin-top: 2em;
   font-size: 1.5em;
@@ -1607,12 +1739,6 @@ td.fps {
   font-size: 2em;
   font-weight: 500;
   color: $grey;
-}
-
-th.validation-cell {
-  &:hover {
-    text-decoration: underline $light-grey;
-  }
 }
 
 .tooltip {
@@ -1654,55 +1780,6 @@ th.validation-cell {
   ul {
     margin-bottom: 1em;
   }
-}
-
-.dark .button.is-on {
-  box-shadow: inset 0 0 10px #111;
-  border-color: $dark-grey;
-}
-
-.button.is-toggle {
-  transition: box-shadow ease 0.3s;
-}
-
-.button.is-toggle:active,
-.button.is-toggle:focus {
-  border-color: #dbdbdb;
-}
-
-.dark .button.is-toggle:active,
-.dark .button.is-toggle:focus {
-  border-color: $dark-grey;
-}
-
-.button.is-on {
-  box-shadow: inset 0 0 4px #999;
-}
-
-.break-word {
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-  hyphens: auto;
-}
-
-.status-combo {
-  padding: 0.3em;
-  border-radius: 10px;
-
-  .selected-status-line,
-  .status-line {
-    padding: 0.4em;
-  }
-}
-
-.theme .vue-slider-dot-tooltip-inner {
-  background: $purple-strong;
-  border-color: $purple-strong;
-}
-
-.dark .vue-slider-dot-tooltip-inner {
-  background: $dark-purple;
-  border-color: $dark-purple;
 }
 
 .c-mask {
@@ -1787,10 +1864,6 @@ th.validation-cell {
   }
 }
 
-.warning {
-  color: $orange;
-}
-
 .warning-text {
   background-color: rgba($orange, 0.2);
   border-left: 4px solid $orange;
@@ -1799,20 +1872,73 @@ th.validation-cell {
   padding: 0.5em;
 }
 
-// Lucide Icons
-.icon-1x {
-  width: 1em;
-  height: 1em;
+// Scrollbars
+// --------------------------------------------------------------------------
+
+::-webkit-scrollbar {
+  width: 20px;
+  height: 20px;
 }
 
-.align-middle {
-  vertical-align: middle;
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background-color: transparent;
 }
 
-@media screen and (max-width: 1000px) {
-  .button .icon.is-small {
-    margin-right: 0;
+::-webkit-scrollbar-thumb {
+  background-color: #eee;
+  border-radius: 20px;
+  border: 6px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #ddd;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: #ccc;
+}
+
+.dark {
+  // The element itself too: a list opened in <body> carries .dark.
+  &::-webkit-scrollbar-thumb,
+  ::-webkit-scrollbar-thumb {
+    background-color: $dark-grey-lightmore;
   }
+
+  &::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #4d5560;
+  }
+
+  &::-webkit-scrollbar-thumb:active,
+  ::-webkit-scrollbar-thumb:active {
+    background-color: $dark-grey-lightest;
+  }
+  .block {
+    ::-webkit-scrollbar-thumb {
+      background-color: #53565e;
+    }
+
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:active {
+      background-color: $dark-grey-lightest;
+    }
+  }
+}
+
+// Third-party widgets
+// --------------------------------------------------------------------------
+
+.theme .vue-slider-dot-tooltip-inner {
+  background: $purple-strong;
+  border-color: $purple-strong;
+}
+
+.dark .vue-slider-dot-tooltip-inner {
+  background: $dark-purple;
+  border-color: $dark-purple;
 }
 
 // Day-cell theming (selected/hover/today) lives in variables.scss on the
@@ -1851,9 +1977,11 @@ th.validation-cell {
   background: var(--background-alt);
   border: 2px solid var(--border);
 }
+
 #app .dark .v3-emoji-picker.v3-color-theme-dark .v3-sticky {
   background: var(--background-alt);
 }
+
 #app
   .dark
   .v3-emoji-picker
@@ -1871,86 +1999,6 @@ th.validation-cell {
 
 #app .v3-emoji-picker .v3-footer .v3-tone .v3-icon {
   border-radius: 50%;
-}
-
-@media (min-width: 500px) {
-  .container {
-    margin: 0 auto;
-  }
-}
-
-@media (max-width: 500px) {
-  .container {
-    flex: 1;
-    width: 100%;
-    max-width: 100%;
-    display: flex;
-  }
-
-  .box {
-    margin: 0;
-    width: 100%;
-    min-width: 100%;
-    flex: 1;
-  }
-
-  .hero {
-    display: flex;
-    flex-direction: column;
-  }
-}
-
-/* scrollbar */
-::-webkit-scrollbar {
-  width: 20px;
-  height: 20px;
-}
-
-::-webkit-scrollbar-track,
-::-webkit-scrollbar-corner {
-  background-color: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background-color: #eee;
-  border-radius: 20px;
-  border: 6px solid transparent;
-  background-clip: content-box;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background-color: #ddd;
-}
-
-::-webkit-scrollbar-thumb:active {
-  background-color: #ccc;
-}
-.dark {
-  // The element itself too: a list opened in <body> carries .dark.
-  &::-webkit-scrollbar-thumb,
-  ::-webkit-scrollbar-thumb {
-    background-color: $dark-grey-lightmore;
-  }
-
-  &::-webkit-scrollbar-thumb:hover,
-  ::-webkit-scrollbar-thumb:hover {
-    background-color: #4d5560;
-  }
-
-  &::-webkit-scrollbar-thumb:active,
-  ::-webkit-scrollbar-thumb:active {
-    background-color: $dark-grey-lightest;
-  }
-  .block {
-    ::-webkit-scrollbar-thumb {
-      background-color: #53565e;
-    }
-
-    ::-webkit-scrollbar-thumb:hover,
-    ::-webkit-scrollbar-thumb:active {
-      background-color: $dark-grey-lightest;
-    }
-  }
 }
 
 // vue-at caps the suggestion list of the comment fields at 180 px and clips
@@ -1985,6 +2033,9 @@ th.validation-cell {
     background-color: var(--scrollbar-thumb-alt);
   }
 }
+
+// Card layout on phones
+// --------------------------------------------------------------------------
 
 // Opt-in card layout for data tables on mobile. Cells carrying a data-label
 // become a "label / value" line, .card-head cells stack on top as plain
