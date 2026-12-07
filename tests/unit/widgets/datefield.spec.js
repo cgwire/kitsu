@@ -1,8 +1,13 @@
 import { flushPromises, mount, shallowMount } from '@vue/test-utils'
 import { VueDatePicker } from '@vuepic/vue-datepicker'
+import moment from 'moment-timezone'
 import { createStore } from 'vuex'
 
-import { DEFAULT_WORKING_DAYS, setWorkingDays } from '@/lib/time'
+import {
+  DEFAULT_WORKING_DAYS,
+  setClosures,
+  setWorkingDays
+} from '@/lib/time'
 
 import DateField from '@/components/widgets/DateField.vue'
 
@@ -115,6 +120,75 @@ describe('DateField', () => {
       await flushPromises()
 
       expect(disabledWeekDays(wrapper)).toEqual([0])
+    })
+  })
+
+  // The same pickers keep the closures out, while the closure
+  // form leaves its own dates pickable.
+  describe('closures', () => {
+    afterEach(() => {
+      setClosures([])
+      moment.tz.setDefault()
+    })
+
+    const christmas = {
+      id: 'closure-1',
+      date: '2026-12-25',
+      end_date: '2026-12-26',
+      description: 'Christmas'
+    }
+
+    const disabledDates = wrapper => findPicker(wrapper).props('disabledDates')
+    const isDisabled = (wrapper, date) => disabledDates(wrapper)(date)
+
+    it('disables the closed days with weekDaysDisabled', () => {
+      setClosures([christmas])
+      const wrapper = mountField({ weekDaysDisabled: true })
+
+      expect(isDisabled(wrapper, new Date(2026, 11, 24))).toBe(false)
+      expect(isDisabled(wrapper, new Date(2026, 11, 25))).toBe(true)
+      expect(isDisabled(wrapper, new Date(2026, 11, 26))).toBe(true)
+      expect(isDisabled(wrapper, new Date(2026, 11, 27))).toBe(false)
+    })
+
+    it('leaves the closed days pickable without weekDaysDisabled', () => {
+      setClosures([christmas])
+      const wrapper = mountField({})
+
+      expect(disabledDates(wrapper)).toEqual([])
+    })
+
+    // The picker gives local dates, while moment works in the time zone of
+    // the user profile: a profile far west or far east of the browser
+    // would move the day read.
+    it.each(['Pacific/Pago_Pago', 'Pacific/Kiritimati'])(
+      'reads the day the calendar shows with a profile in %s',
+      timeZone => {
+        moment.tz.setDefault(timeZone)
+        setClosures([christmas])
+        const wrapper = mountField({ weekDaysDisabled: true })
+
+        expect(isDisabled(wrapper, new Date(2026, 11, 24, 23, 30))).toBe(false)
+        expect(isDisabled(wrapper, new Date(2026, 11, 25))).toBe(true)
+        expect(isDisabled(wrapper, new Date(2026, 11, 26, 23, 30))).toBe(true)
+        expect(isDisabled(wrapper, new Date(2026, 11, 27))).toBe(false)
+      }
+    )
+
+    it('follows a change of the closures', async () => {
+      const wrapper = mountField({ weekDaysDisabled: true })
+      expect(disabledDates(wrapper)).toEqual([])
+
+      setClosures([christmas])
+      await flushPromises()
+      expect(isDisabled(wrapper, new Date(2026, 11, 25))).toBe(true)
+
+      setClosures([
+        { ...christmas, date: '2026-12-31', end_date: '2026-12-31' }
+      ])
+      await flushPromises()
+      expect(isDisabled(wrapper, new Date(2026, 11, 25))).toBe(false)
+      expect(isDisabled(wrapper, new Date(2026, 11, 31))).toBe(true)
     })
   })
 
