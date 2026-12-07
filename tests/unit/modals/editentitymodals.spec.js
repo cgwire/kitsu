@@ -188,19 +188,22 @@ describe.each(modals)('modals/$name, failed save', ({ modal, entityProp, errorTe
 
 // Ctrl+Enter, or Cmd+Enter on a Mac, in the description sends the form.
 describe.each(modals)('modals/$name, description shortcut', ({ modal, entityProp }) => {
-  const mountWith = async entity => {
+  const mountWith = async (entity, stubs = {}) => {
     const wrapper = shallowMountWithI18n(modal, {
-      global: { plugins: [store], renderStubDefaultSlot: true },
+      global: { plugins: [store], renderStubDefaultSlot: true, stubs },
       props: { active: true, [entityProp]: entity }
     })
     await nextTick()
     return wrapper
   }
 
-  const pressEnter = (wrapper, modifiers) =>
+  const sendKey = (wrapper, type, init) =>
     wrapper
       .findComponent(TextareaField)
-      .vm.$emit('keyup', new KeyboardEvent('keyup', { key: 'Enter', ...modifiers }))
+      .vm.$emit(type, new KeyboardEvent(type, { key: 'Enter', ...init }))
+
+  // Safari and Firefox fire no keyup for a key pressed while Cmd is held.
+  const pressEnter = (wrapper, modifiers) => sendKey(wrapper, 'keydown', modifiers)
 
   const nameField = wrapper =>
     wrapper.findAllComponents(TextField).find(field => field.props('label') === 'Name')
@@ -219,6 +222,28 @@ describe.each(modals)('modals/$name, description shortcut', ({ modal, entityProp
     const wrapper = await mountWith({ id: 'entity-1', name: 'Tree', data: {} })
 
     pressEnter(wrapper, modifiers)
+
+    expect(sentForms(wrapper)).toHaveLength(1)
+  })
+
+  test('sends the form on Cmd+Enter in the text of its description', async () => {
+    const wrapper = await mountWith(
+      { id: 'entity-1', name: 'Tree', data: {} },
+      { TextareaField: false }
+    )
+
+    await wrapper.find('textarea').trigger('keydown', { key: 'Enter', metaKey: true })
+
+    expect(sentForms(wrapper)).toHaveLength(1)
+  })
+
+  // Chrome fires the keyup, after the repeats of a held key.
+  test('sends the form once on a held Cmd+Enter and its release', async () => {
+    const wrapper = await mountWith({ id: 'entity-1', name: 'Tree', data: {} })
+
+    sendKey(wrapper, 'keydown', { metaKey: true })
+    sendKey(wrapper, 'keydown', { metaKey: true, repeat: true })
+    sendKey(wrapper, 'keyup', { metaKey: true })
 
     expect(sentForms(wrapper)).toHaveLength(1)
   })

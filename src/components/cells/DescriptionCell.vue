@@ -7,7 +7,7 @@
     @keyup.esc="onClose"
     @keydown.tab="onTab"
     @click="onClick"
-    @keydown.enter.prevent="onClick"
+    @keydown.enter.prevent="onCellEnter"
   >
     <template v-if="full">
       <div
@@ -55,7 +55,7 @@
               ref="text"
               :value="entry.description"
               @dblclick.stop
-              @keyup.ctrl.enter="onDoubleClick"
+              @keydown.enter="onEditorEnter"
               v-else
             >
             </textarea>
@@ -70,6 +70,7 @@
 import { computed, nextTick, ref } from 'vue'
 import { useStore } from 'vuex'
 
+import { isSendShortcut } from '@/lib/keyboard'
 import { renderMarkdown } from '@/lib/render'
 
 const store = useStore()
@@ -128,6 +129,15 @@ const onClick = event => {
   }
 }
 
+// A held Enter repeats its keydown, and the cell gets the focus back from
+// the Ctrl+Enter that ends an edit: a repeat would close the tooltip, the
+// next one would open it again.
+const onCellEnter = event => {
+  if (!event.repeat) {
+    onClick(event)
+  }
+}
+
 // Once the textarea or the tooltip goes, the focus would fall to the page,
 // out of reach of Escape and of the next Tab.
 const focusCell = () => cellRef.value?.focus({ preventScroll: true })
@@ -162,6 +172,14 @@ const onDoubleClick = () => {
     nextTick(() => {
       text.value.focus()
     })
+  }
+}
+
+// Ctrl+Enter, or Cmd+Enter on a Mac, ends the edit like a double click. A
+// single listener, so that a press with both keys held sends the text once.
+const onEditorEnter = event => {
+  if (isSendShortcut(event)) {
+    onDoubleClick()
   }
 }
 </script>

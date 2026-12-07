@@ -51,7 +51,7 @@ describe('DescriptionCell', () => {
 
   const endEdit = {
     'Ctrl+Enter': ({ editor }) =>
-      editor.trigger('keyup', { key: 'Enter', ctrlKey: true }),
+      editor.trigger('keydown', { key: 'Enter', ctrlKey: true }),
     Escape: ({ editor }) =>
       editor.trigger('keyup', { key: 'Escape', keyCode: 27 }),
     'a click outside': clickMask,
@@ -99,13 +99,68 @@ describe('DescriptionCell', () => {
   })
 
   // The list specs stub this cell: only this spec checks the name of its
-  // event.
-  test('sends the text of an edit ended with Ctrl+Enter', async () => {
+  // event. Read on keydown: Safari and Firefox on macOS fire no keyup for a
+  // key pressed while Cmd is held. With both keys held, the edit ends once.
+  test.each([
+    ['Ctrl+Enter', { ctrlKey: true }],
+    ['Cmd+Enter', { metaKey: true }],
+    ['Ctrl+Cmd+Enter', { ctrlKey: true, metaKey: true }]
+  ])('sends the text of an edit ended with %s', async (_, modifiers) => {
     const { editor, wrapper } = await typeInEditor('Final cut')
 
-    await editor.trigger('keyup', { key: 'Enter', ctrlKey: true })
+    await editor.trigger('keydown', { key: 'Enter', ...modifiers })
 
     expect(wrapper.emitted('description-changed')).toEqual([['Final cut']])
+    expect(document.querySelector('.tooltip textarea')).toBeNull()
+  })
+
+  test('keeps editing on Enter alone, which starts a new line', async () => {
+    const { editor, wrapper } = await typeInEditor('Final cut')
+
+    await editor.trigger('keydown', { key: 'Enter' })
+
+    expect(document.querySelector('.tooltip textarea')).not.toBeNull()
+    expect(wrapper.emitted('description-changed')).toBeUndefined()
+  })
+
+  // A held key repeats its keydown on the focused element. Enter on the cell
+  // opens or closes its tooltip, and an edit ended with Ctrl+Enter gives the
+  // cell the focus.
+  const holdEnter = async (wrapper, modifiers = {}) => {
+    const opened = []
+    for (let repeat = 0; repeat < 3; repeat++) {
+      await wrapper.trigger('keydown', {
+        key: 'Enter',
+        repeat: true,
+        ...modifiers
+      })
+      opened.push(document.querySelector('.tooltip') !== null)
+    }
+    return opened
+  }
+
+  test('keeps its tooltip open while the Ctrl+Enter ending an edit is held', async () => {
+    const { editor, wrapper } = await typeInEditor('Final cut')
+    await editor.trigger('keydown', { key: 'Enter', ctrlKey: true })
+    expect(document.activeElement).toBe(wrapper.element)
+
+    expect(await holdEnter(wrapper, { ctrlKey: true })).toEqual([
+      true,
+      true,
+      true
+    ])
+  })
+
+  test('opens its tooltip once on a held Enter', async () => {
+    const wrapper = mount(DescriptionCell, {
+      attachTo: document.body,
+      global: { plugins: [store] },
+      props: { entry: { description: 'Rough cut' } }
+    })
+    await wrapper.trigger('keydown', { key: 'Enter' })
+    expect(document.querySelector('.tooltip')).not.toBeNull()
+
+    expect(await holdEnter(wrapper)).toEqual([true, true, true])
   })
 
   // The mask of the open tooltip covers the whole page: a click outside
@@ -241,7 +296,7 @@ describe('DescriptionCell', () => {
 
   test('closes its tooltip on Escape after Ctrl+Enter', async () => {
     const { editor } = await typeInEditor('Final cut')
-    await editor.trigger('keyup', { key: 'Enter', ctrlKey: true })
+    await editor.trigger('keydown', { key: 'Enter', ctrlKey: true })
     expect(document.querySelector('.tooltip')).not.toBeNull()
 
     await pressEscape()
@@ -315,6 +370,9 @@ describe('DescriptionCell', () => {
     expect(document.activeElement).toBe(wrapper.element)
   })
 
+  // Vue drops an event no newer than the listener it reaches, and the
+  // listener of the editor dates it first: a test can press a key in the
+  // millisecond the tooltip opened in, a user cannot.
   const pressTab = async (options = {}) => {
     const tab = new KeyboardEvent('keydown', {
       key: 'Tab',
@@ -322,7 +380,12 @@ describe('DescriptionCell', () => {
       cancelable: true,
       ...options
     })
-    document.activeElement.dispatchEvent(tab)
+    const later = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1)
+    try {
+      document.activeElement.dispatchEvent(tab)
+    } finally {
+      later.mockRestore()
+    }
     await nextTick()
     return tab
   }

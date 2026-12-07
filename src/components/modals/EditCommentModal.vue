@@ -82,8 +82,7 @@
                 class="input"
                 ref="textField"
                 v-model="form.text"
-                @keyup.ctrl="runConfirmation"
-                @keyup.meta="runConfirmation"
+                @keydown.enter="onTextEnter"
                 @paste="wrapPastedPath"
                 v-focus
               >
@@ -208,6 +207,7 @@ import {
 } from '@/composables/atMentions'
 import { useModal } from '@/composables/modal'
 import files from '@/lib/files'
+import { isSendShortcut } from '@/lib/keyboard'
 import { remove } from '@/lib/models'
 import { wrapPastedPath } from '@/lib/paste'
 import { replaceTimeWithTimecode } from '@/lib/render'
@@ -318,6 +318,12 @@ const runConfirmation = event => {
       attachmentFilesToDelete: attachmentFilesToDelete.value,
       links: form.value.link ? [form.value.link] : null
     })
+  }
+}
+
+const onTextEnter = event => {
+  if (isSendShortcut(event)) {
+    runConfirmation()
   }
 }
 

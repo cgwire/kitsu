@@ -18,7 +18,7 @@
       <textarea-field
         :label="$t('edits.fields.description')"
         v-model="form.description"
-        @keyup.enter="onDescriptionEnter"
+        @keydown.enter="onDescriptionEnter"
       />
       <text-field
         :label="$t('shots.fields.resolution')"
@@ -60,6 +60,7 @@ import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
 import { dropRemovedDataKeys } from '@/lib/descriptors'
+import { isSendShortcut } from '@/lib/keyboard'
 import { getOwnValue } from '@/lib/models'
 
 import BaseModal from '@/components/modals/BaseModal.vue'
@@ -149,7 +150,7 @@ const runConfirmation = () => {
 // Ctrl+Enter, or Cmd+Enter on a Mac. A single listener, so that a press with
 // both keys held sends the form once.
 const onDescriptionEnter = event => {
-  if (event.ctrlKey || event.metaKey) {
+  if (isSendShortcut(event)) {
     runConfirmation()
   }
 }

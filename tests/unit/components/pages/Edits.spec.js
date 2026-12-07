@@ -715,7 +715,7 @@ describe('Edits page, new edit', () => {
 
     await modal
       .findComponent(TextareaField)
-      .vm.$emit('keyup', new KeyboardEvent('keyup', { key: 'Enter', ctrlKey: true }))
+      .vm.$emit('keydown', new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true }))
     await flushPromises()
 
     expect(createdEdits(dispatched)).toEqual(['E01'])

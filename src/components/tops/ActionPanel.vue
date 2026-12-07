@@ -368,8 +368,7 @@
                   class="comment-text input w100"
                   type="text"
                   :placeholder="$t('comments.add_comment')"
-                  @keyup.ctrl.enter="confirmTaskStatusChange"
-                  @keyup.meta.enter="confirmTaskStatusChange"
+                  @keydown.enter="onCommentEnter"
                   v-model="statusComment"
                 />
               </at-ta>
@@ -1000,7 +999,7 @@ import { useComboboxKeyboard } from '@/composables/comboboxKeyboard'
 import { intersection } from '@/lib/array'
 import { logRequestFailure } from '@/lib/errors'
 import func from '@/lib/func'
-import { isFreeEscape } from '@/lib/keyboard'
+import { isFreeEscape, isSendShortcut } from '@/lib/keyboard'
 import { replaceTimeWithTimecode } from '@/lib/render'
 import { sortByName, sortPeople } from '@/lib/sorting'
 import assetsStore from '@/store/modules/assets.js'
@@ -1699,6 +1698,12 @@ const confirmTaskStatusChange = async event => {
     modals.statusChange = true
   } else {
     await runTaskStatusChange()
+  }
+}
+
+const onCommentEnter = event => {
+  if (isSendShortcut(event)) {
+    confirmTaskStatusChange(event)
   }
 }
 

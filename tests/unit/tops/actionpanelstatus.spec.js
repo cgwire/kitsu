@@ -760,8 +760,9 @@ describe('ActionPanel, suggestions of the comment', () => {
       await typeComment(wrapper, 'Ready @Lay')
       expect(isListOpen(wrapper)).toBe(true)
 
-      await commentField(wrapper).trigger('keydown.enter', { [modifier]: true })
-      await commentField(wrapper).trigger('keyup.enter', { [modifier]: true })
+      const enter = { key: 'Enter', keyCode: 13, [modifier]: true }
+      await commentField(wrapper).trigger('keydown', enter)
+      await commentField(wrapper).trigger('keyup', enter)
       wrapper.findComponent(ConfirmModal).vm.$emit('confirm')
       await flushPromises()
 

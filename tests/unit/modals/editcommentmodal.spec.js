@@ -168,11 +168,40 @@ describe('modals/EditCommentModal', () => {
     const textarea = wrapper.find('textarea')
 
     await wrapper.setProps({ isLoading: true })
-    await textarea.trigger('keyup', { keyCode: 13, ctrlKey: true })
+    await textarea.trigger('keydown', { key: 'Enter', keyCode: 13, ctrlKey: true })
     expect(wrapper.emitted('confirm')).toBeUndefined()
 
     await wrapper.setProps({ isLoading: false })
-    await textarea.trigger('keyup', { keyCode: 13, ctrlKey: true })
+    await textarea.trigger('keydown', { key: 'Enter', keyCode: 13, ctrlKey: true })
+    expect(wrapper.emitted('confirm')).toHaveLength(1)
+  })
+
+  // Safari and Firefox fire no keyup for a key pressed while Cmd is held.
+  it.each([
+    ['Cmd', { metaKey: true }],
+    ['Ctrl+Cmd', { ctrlKey: true, metaKey: true }]
+  ])('confirms once on %s+Enter', async (_, modifiers) => {
+    wrapper.unmount()
+    wrapper = mountModal({ AtTextarea: false })
+    await openOn(wrapper, buildComment('comment-1', []))
+
+    await wrapper.find('textarea').trigger('keydown', { key: 'Enter', keyCode: 13, ...modifiers })
+
+    expect(wrapper.emitted('confirm')).toHaveLength(1)
+  })
+
+  // Chrome fires the keyup, after the repeats of a held key.
+  it('confirms once on a held Cmd+Enter and its release', async () => {
+    wrapper.unmount()
+    wrapper = mountModal({ AtTextarea: false })
+    await openOn(wrapper, buildComment('comment-1', []))
+    const textarea = wrapper.find('textarea')
+    const enter = { key: 'Enter', keyCode: 13, metaKey: true }
+
+    await textarea.trigger('keydown', enter)
+    await textarea.trigger('keydown', { ...enter, repeat: true })
+    await textarea.trigger('keyup', enter)
+
     expect(wrapper.emitted('confirm')).toHaveLength(1)
   })
 

@@ -18,7 +18,7 @@
         class="editor"
         ref="textarea"
         input-class="textarea"
-        @keyup.ctrl.enter="editBrief"
+        @keydown.enter="onBriefEnter"
         v-model="brief"
       />
       <p v-if="errors.editBrief" class="error mt1 has-text-right">
@@ -48,6 +48,7 @@ import {
 } from 'vue'
 import { useStore } from 'vuex'
 
+import { isSendShortcut } from '@/lib/keyboard'
 import { renderMarkdown } from '@/lib/render'
 
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
@@ -93,6 +94,14 @@ const editBrief = async () => {
     errors.editBrief = true
   }
   isLoading.value = false
+}
+
+// Ctrl+Enter, or Cmd+Enter on a Mac. A single listener, so that a press with
+// both keys held saves the brief once.
+const onBriefEnter = event => {
+  if (isSendShortcut(event)) {
+    editBrief()
+  }
 }
 
 // Lifecycle
