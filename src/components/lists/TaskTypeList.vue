@@ -28,7 +28,7 @@
           class="datatable-body"
           item-key="id"
           tag="tbody"
-          :disabled="isMobile"
+          :disabled="isPhone"
           @choose="onRowHeld"
           @end="updatePriority"
           @start="onRowDragged"
@@ -114,11 +114,12 @@
 
 <script setup>
 import { GripVerticalIcon } from '@lucide/vue'
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import draggable from 'vuedraggable'
 import { useStore } from 'vuex'
 
 import { useDraggableRebuild } from '@/composables/draggableRebuild'
+import { usePhoneLayout } from '@/composables/phoneLayout'
 
 import BooleanCell from '@/components/cells/BooleanCell.vue'
 import RowActionsCell from '@/components/cells/RowActionsCell.vue'
@@ -126,6 +127,7 @@ import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
 import DepartmentName from '@/components/widgets/DepartmentName.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 
+const { isPhone } = usePhoneLayout()
 const store = useStore()
 
 // Props / Emits
@@ -144,7 +146,6 @@ const emit = defineEmits([
 
 // State
 
-const isMobile = ref(false)
 const items = ref([])
 
 // Functions
@@ -179,21 +180,6 @@ const {
 // Watchers
 
 watch(() => props.entries, resetItems, { deep: true, immediate: true })
-
-// Lifecycle
-
-const updateIsMobile = () => {
-  isMobile.value = window.innerWidth <= 768
-}
-
-onMounted(() => {
-  updateIsMobile()
-  window.addEventListener('resize', updateIsMobile)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', updateIsMobile)
-})
 </script>
 
 <style lang="scss" scoped>

@@ -306,7 +306,7 @@ const route = useRoute()
 const router = useRouter()
 const store = useStore()
 // phones and tablets fold the filters behind a funnel
-const { isTabletWidth } = usePhoneLayout()
+const { isPhoneWidth, isTabletWidth } = usePhoneLayout()
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
 
 // Props
@@ -324,9 +324,6 @@ const currentSection = ref('todos')
 const daysOff = ref([])
 const isDaysOffLoadingError = ref(false)
 const dayOffError = ref(false)
-// Phones get neither the pending nor the validated tab
-const phoneQuery = window.matchMedia?.('(max-width: 768px)')
-const isPhone = ref(Boolean(phoneQuery?.matches))
 const areFiltersFolded = ref(true)
 const productionId = ref(undefined)
 const {
@@ -470,13 +467,13 @@ const todoTabs = computed(() => {
           name: 'productivity'
         }
       : undefined,
-    isPhone.value
+    isPhoneWidth.value
       ? undefined
       : {
           label: `${t('tasks.pending')} (${pendingTasks.value.length})`,
           name: 'pending'
         },
-    isPhone.value
+    isPhoneWidth.value
       ? undefined
       : {
           label: `${t('tasks.validated')} (${
@@ -516,11 +513,6 @@ const isTimeSpentsLoadingError = computed(
 // Functions
 // --------------------------------------------------------------------------
 const isActiveTab = tab => currentSection.value === tab
-
-const onPhoneChange = event => {
-  isPhone.value = event.matches
-  updateActiveTab()
-}
 
 const isPending = task =>
   taskStatusMap.value.get(task.task_status_id)?.is_feedback_request
@@ -590,7 +582,8 @@ const isAvailableSection = section => {
     'timesheets'
   ]
   if (props.withProductivity) availableSections.push('productivity')
-  const isHiddenOnPhone = isPhone.value && ['pending', 'done'].includes(section)
+  const isHiddenOnPhone =
+    isPhoneWidth.value && ['pending', 'done'].includes(section)
   return availableSections.includes(section) && !isHiddenOnPhone
 }
 
@@ -742,6 +735,9 @@ const onAssignation = eventData => {
 
 // Watchers
 // --------------------------------------------------------------------------
+// phones get neither the pending nor the validated tab
+watch(isPhoneWidth, () => updateActiveTab())
+
 watch(productionId, () => {
   saveFilters()
   router.push({
@@ -766,7 +762,6 @@ watch(
 // Lifecycle
 // --------------------------------------------------------------------------
 onMounted(async () => {
-  phoneQuery?.addEventListener?.('change', onPhoneChange)
   socket.on('task:assign', onAssignation)
   socket.on('task:unassign', onAssignation)
   if (!route.query.productionId && storedFilters.productionId) {
@@ -789,7 +784,6 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
-  phoneQuery?.removeEventListener?.('change', onPhoneChange)
   socket.off('task:assign', onAssignation)
   socket.off('task:unassign', onAssignation)
   reloadAfterAssignations.cancel()

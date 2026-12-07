@@ -355,6 +355,33 @@ test.each([
   )
 })
 
+// The cards of a phone are read-only, in landscape too: no row to drag.
+test.each(['TaskStatusList', 'TaskTypeList'])(
+  'lists/%s keeps its rows in place on a phone',
+  name => {
+    const { component, props } = lists.find(list => list.name === name)
+    const isSortable = () => {
+      const wrapper = mountList(component, props)
+      // (vuedraggable hands its attributes over to SortableJS)
+      const { disabled } = wrapper.findComponent({ name: 'draggable' }).vm.$attrs
+      wrapper.unmount()
+      return !disabled
+    }
+    expect(isSortable()).toBe(true)
+
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(query => ({
+        matches: query.includes('orientation: landscape'),
+        addEventListener: () => {},
+        removeEventListener: () => {}
+      }))
+    )
+    expect(isSortable()).toBe(false)
+    vi.unstubAllGlobals()
+  }
+)
+
 describe('lists/ProductionTeamList, read-only cards', () => {
   // The CSS of the cards hides the editor and shows the value.
   test('keeps the role as text next to its select', () => {

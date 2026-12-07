@@ -341,18 +341,23 @@ describe('Todos page', () => {
     })
 
     it('leaves the validated tab when the screen shrinks', async () => {
-      let onChange
+      const phone = {
+        matches: false,
+        addEventListener: (_, listener) => (phone.onChange = listener),
+        removeEventListener: () => {}
+      }
       vi.stubGlobal(
         'matchMedia',
-        vi.fn(() => ({
-          matches: false,
-          addEventListener: (_, listener) => (onChange = listener),
-          removeEventListener: () => {}
-        }))
+        vi.fn(query =>
+          query === '(max-width: 768px)'
+            ? phone
+            : { matches: false, addEventListener: () => {} }
+        )
       )
       const wrapper = await mountPage([], { query: { section: 'done' } })
       expect(wrapper.vm.currentSection).toBe('done')
-      onChange({ matches: true })
+      phone.matches = true
+      phone.onChange()
       await nextTick()
       expect(wrapper.vm.currentSection).toBe('todos')
       wrapper.unmount()
