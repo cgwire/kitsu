@@ -90,6 +90,15 @@ describe('PanelLayout', () => {
       expect(panel.find('.phone-toggle').exists()).toBe(false)
     })
 
+    // the hook of the rules that fold the header up to 1024px too
+    it('folds them on tablets too when asked', () => {
+      const fold = props =>
+        mountLayout(props).find('.filters-panel').classes('tablet-fold')
+
+      expect(fold({ phoneFold: true })).toBe(false)
+      expect(fold({ phoneFold: true, tabletFold: true })).toBe(true)
+    })
+
     it('folds the filters behind a funnel of its own', async () => {
       const panel = mountLayout({ phoneFold: true }).find('.filters-panel')
 

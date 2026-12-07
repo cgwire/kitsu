@@ -21,6 +21,7 @@
           class="page-panel filters-panel"
           :class="{
             'phone-fold': phoneFold,
+            'tablet-fold': tabletFold,
             'phone-unfolded': filtersShown ?? isUnfolded
           }"
           v-if="$slots.filters"
@@ -75,13 +76,137 @@ defineProps({
   // the tabs keep to the main column, and the side panel runs beside them
   sideBesideTabs: { type: Boolean, default: false },
   // on phones the side panel shows in place of the list, never beside it
-  sideFocused: { type: Boolean, default: false }
+  sideFocused: { type: Boolean, default: false },
+  // with phone-fold: tablets fold the filters like phones, up to 1024px
+  tabletFold: { type: Boolean, default: false }
 })
 
 const isUnfolded = ref(false)
 </script>
 
 <style lang="scss" scoped>
+// The folded header of All Tasks, for the panels of filters that match $fold.
+// A tablet has room for more on its first line: with $tablet, the controls
+// marked tablet-keep stay on it too.
+@mixin filters-fold($fold, $tablet: false) {
+  $folded: ':not(.phone-row):not(.phone-lead):not(.phone-keep)';
+  @if $tablet {
+    $folded: $folded + ':not(.tablet-keep)';
+  }
+
+  // The rows of the page hand their controls over to the panel, which lays
+  // them out: the first line ends on the funnel, of the page or of the
+  // layout, and the folded controls wrap under it. A row is a root of the
+  // slot, or any element marked phone-row under one.
+  // (the left padding of the panel and the gaps between the lines are margins
+  // of the controls: any of them can start a line, and Safari 14.0 has no
+  // flex gap)
+  .panel-layout .filters-panel#{$fold} {
+    align-items: flex-end;
+    flex-flow: row wrap;
+    gap: 0;
+    padding-left: 0;
+
+    > :deep(:not(.phone-toggle)),
+    :deep(.phone-row) {
+      display: contents;
+    }
+
+    > .phone-toggle,
+    > :deep(:not(.phone-toggle) > :not(.phone-row)),
+    :deep(.phone-row > :not(.phone-row)) {
+      // (in pixels: a control with a font size of its own keeps the grid)
+      margin: 14px 0 0 14px;
+      max-width: calc(100% - 14px);
+      order: 1;
+    }
+
+    > :deep(* > .filler),
+    :deep(.phone-row > .filler) {
+      display: none;
+    }
+
+    // ends the first line: the folded controls start on the next one
+    &::after {
+      content: '';
+      flex: 0 0 100%;
+    }
+  }
+
+  // the first line (.panels: as many classes as the selectors above)
+  .panel-layout .panels .filters-panel#{$fold} {
+    > .phone-toggle,
+    :deep(.phone-lead),
+    :deep(.phone-keep),
+    :deep(.filters-buttons) {
+      margin-top: 0;
+      order: 0;
+    }
+
+    > .phone-toggle,
+    :deep(.filters-buttons) {
+      display: flex;
+    }
+
+    @if $tablet {
+      :deep(.tablet-keep) {
+        margin-top: 0;
+        order: 0;
+      }
+
+      :deep(.tablet-keep .label) {
+        margin-bottom: 5px;
+        padding-top: 0;
+      }
+    }
+
+    // the status and task type comboboxes pad their label for the rows of a
+    // desktop: here it made the header taller than the one of All Tasks
+    :deep(.phone-lead .label),
+    :deep(.phone-keep .label) {
+      margin-bottom: 5px;
+      padding-top: 0;
+    }
+
+    :deep(.phone-lead) {
+      flex: 1;
+      min-width: 0;
+
+      // its control follows, whatever width it was given
+      .combo,
+      .datepicker,
+      .department-combo,
+      .people-field,
+      .production-combo,
+      .select,
+      .select-input,
+      .studio-combo,
+      .task-type-combo,
+      select {
+        min-width: 0 !important;
+        width: 100% !important;
+      }
+
+      // on two lines the field grew taller than the controls beside it
+      // (block: an inline block that clips sits above the room of a descender)
+      .multiselect__placeholder {
+        display: block;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+  }
+
+  .panel-layout .filters-panel#{$fold}:not(.phone-unfolded) {
+    > :deep(:not(.phone-toggle) > #{$folded}:not(.filters-buttons)),
+    :deep(.phone-row > #{$folded}:not(.filters-buttons)) {
+      display: none;
+    }
+  }
+}
+
 .main-column {
   border: 0;
   overflow: hidden;
@@ -280,6 +405,10 @@ const isUnfolded = ref(false)
   }
 }
 
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  @include filters-fold('.phone-fold.tablet-fold', true);
+}
+
 @media screen and (max-width: 768px) {
   // room is short on a phone: half the margins around the panels
   .main-column {
@@ -303,115 +432,7 @@ const isUnfolded = ref(false)
     padding: 0.5em;
   }
 
-  // The rows of the page hand their controls over to the panel, which lays
-  // them out: the first line ends on the funnel, of the page or of the
-  // layout, and the folded controls wrap under it. A row is a root of the
-  // slot, or any element marked phone-row under one.
-  // (the left padding of the panel and the gaps between the lines are margins
-  // of the controls: any of them can start a line, and Safari 14.0 has no
-  // flex gap)
-  .panel-layout .filters-panel.phone-fold {
-    align-items: flex-end;
-    flex-flow: row wrap;
-    gap: 0;
-    padding-left: 0;
-
-    > :deep(:not(.phone-toggle)),
-    :deep(.phone-row) {
-      display: contents;
-    }
-
-    > .phone-toggle,
-    > :deep(:not(.phone-toggle) > :not(.phone-row)),
-    :deep(.phone-row > :not(.phone-row)) {
-      // (in pixels: a control with a font size of its own keeps the grid)
-      margin: 14px 0 0 14px;
-      max-width: calc(100% - 14px);
-      order: 1;
-    }
-
-    > :deep(* > .filler),
-    :deep(.phone-row > .filler) {
-      display: none;
-    }
-
-    // ends the first line: the folded controls start on the next one
-    &::after {
-      content: '';
-      flex: 0 0 100%;
-    }
-  }
-
-  // the first line (.panels: as many classes as the selectors above)
-  .panel-layout .panels .filters-panel.phone-fold {
-    > .phone-toggle,
-    :deep(.phone-lead),
-    :deep(.phone-keep),
-    :deep(.filters-buttons) {
-      margin-top: 0;
-      order: 0;
-    }
-
-    > .phone-toggle,
-    :deep(.filters-buttons) {
-      display: flex;
-    }
-
-    // the status and task type comboboxes pad their label for the rows of a
-    // desktop: here it made the header taller than the one of All Tasks
-    :deep(.phone-lead .label),
-    :deep(.phone-keep .label) {
-      margin-bottom: 5px;
-      padding-top: 0;
-    }
-
-    :deep(.phone-lead) {
-      flex: 1;
-      min-width: 0;
-
-      // its control follows, whatever width it was given
-      .combo,
-      .datepicker,
-      .department-combo,
-      .people-field,
-      .production-combo,
-      .select,
-      .select-input,
-      .studio-combo,
-      .task-type-combo,
-      select {
-        min-width: 0 !important;
-        width: 100% !important;
-      }
-
-      // on two lines the field grew taller than the controls beside it
-      // (block: an inline block that clips sits above the room of a descender)
-      .multiselect__placeholder {
-        display: block;
-        max-width: 100%;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-    }
-  }
-
-  .panel-layout .filters-panel.phone-fold:not(.phone-unfolded) {
-    > :deep(
-      :not(.phone-toggle)
-        > :not(.phone-row):not(.phone-lead):not(.phone-keep):not(
-          .filters-buttons
-        )
-    ),
-    :deep(
-      .phone-row
-        > :not(.phone-row):not(.phone-lead):not(.phone-keep):not(
-          .filters-buttons
-        )
-    ) {
-      display: none;
-    }
-  }
+  @include filters-fold('.phone-fold');
 
   // read-only: the saved searches stay, without their editing
   .list-panel :deep(.query-list .tag.folder) {
