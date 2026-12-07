@@ -1524,7 +1524,11 @@ describe.each(
     expect(side.findComponent({ name: 'TaskInfo' }).props('entityType')).toBe(
       name
     )
-    // on a phone the drawer takes the screen and hides its backdrop
+    // the layout makes it a drawer on a tablet and a sheet on a phone, shut
+    // while no task is selected
+    expect(wrapper.classes()).toContain('side-drawer')
+    expect(wrapper.classes()).not.toContain('side-focused')
+    expect(wrapper.classes()).not.toContain('drawer-open')
     expect(side.findComponent({ name: 'SidePanelClose' }).exists()).toBe(true)
   })
 
