@@ -5920,17 +5920,16 @@ const playerProxy = {
 }
 
 // A phone reads a playlist: its name and the move between the entities hold
-// on one line, what else stays goes under it.
-@media screen and (max-width: 768px) {
+// on one line, what else stays goes under it. So does a narrow tablet, where
+// the buttons ran out of the player.
+@media screen and (max-width: 1000px) {
   .playlist-header {
     flex-wrap: wrap;
 
     .playlist-name {
       flex: 1;
-      font-size: 1.2em;
       min-width: 0;
       overflow: hidden;
-      padding-left: 0;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -5956,6 +5955,13 @@ const playerProxy = {
       flex-wrap: wrap;
       font-size: 1em;
     }
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .playlist-header .playlist-name {
+    font-size: 1.2em;
+    padding-left: 0;
   }
 }
 
@@ -6076,6 +6082,12 @@ const playerProxy = {
 // The footer lacks room (see useBarRoom): the playlist progress shows the
 // entity played.
 .playlist-footer.lacks-room .narrow-hidden {
+  display: none;
+}
+
+// its separators give their room too: on a narrow tablet the last button
+// stood half out of the page
+.playlist-footer.lacks-room :deep(.separator) {
   display: none;
 }
 
