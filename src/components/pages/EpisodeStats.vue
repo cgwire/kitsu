@@ -3,6 +3,7 @@
     class="episode-stats"
     phone-fold
     :phone-fold-count="foldedFilterCount"
+    tablet-fold
   >
     <template #filters>
       <div class="episode-list-header flexrow">
@@ -64,7 +65,7 @@
           @click="reset"
         />
         <button-simple
-          class="flexrow-item export-button"
+          class="flexrow-item export-button phone-keep"
           :disabled="isLoading"
           icon="download"
           :title="$t('main.csv.export_file')"

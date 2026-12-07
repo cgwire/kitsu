@@ -3,6 +3,7 @@
     class="sequence-stats"
     phone-fold
     :phone-fold-count="foldedFilterCount"
+    tablet-fold
   >
     <template #filters>
       <div class="sequence-list-header flexrow">
@@ -48,7 +49,7 @@
           @click="reloadData"
         />
         <button-simple
-          class="flexrow-item export-button"
+          class="flexrow-item export-button phone-keep"
           icon="download"
           :title="$t('main.csv.export_file')"
           @click="exportStatisticsToCsv"

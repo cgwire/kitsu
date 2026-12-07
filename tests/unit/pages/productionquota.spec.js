@@ -182,6 +182,11 @@ describe('ProductionQuota', () => {
       const panel = wrapper.find('.filters-panel')
 
       expect(panel.classes()).toContain('phone-fold')
+      // a tablet folds them too, and keeps the export a phone hides
+      expect(panel.classes()).toContain('tablet-fold')
+      expect(panel.findAll('.phone-keep')).toHaveLength(1)
+      // with the detail level, the month and the year, which a phone folds
+      expect(panel.findAll('.tablet-keep')).toHaveLength(3)
       expect(panel.find('.phone-toggle').exists()).toBe(false)
       expect(panel.findAll('.phone-lead')).toHaveLength(1)
       expect(panel.findComponent(ComboboxTaskType).classes()).toContain(

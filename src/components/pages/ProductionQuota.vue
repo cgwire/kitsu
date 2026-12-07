@@ -6,6 +6,7 @@
     phone-fold
     :side="showInfo && Boolean(currentPerson)"
     :side-focused="showInfo && Boolean(currentPerson)"
+    tablet-fold
   >
     <template #tabs>
       <route-tabs :active-tab="activeTab" :tabs="tabs" />
@@ -29,20 +30,20 @@
           v-if="activeTab === 'persons'"
         />
         <combobox
-          class="flexrow-item"
+          class="flexrow-item tablet-keep"
           :label="$t('quota.detail_label')"
           :options="detailLevelOptions"
           v-model="detailLevelString"
         />
         <combobox
-          class="flexrow-item"
+          class="flexrow-item tablet-keep"
           :label="$t('quota.month_label')"
           :options="monthOptions"
           v-model="monthString"
           v-if="detailLevelString === 'day'"
         />
         <combobox
-          class="flexrow-item"
+          class="flexrow-item tablet-keep"
           :label="$t('quota.year_label')"
           :options="yearOptions"
           v-model="yearString"
@@ -65,7 +66,7 @@
         />
         <div class="filler"></div>
         <button-simple
-          class="flexrow-item"
+          class="flexrow-item phone-keep"
           :title="$t('quota.export_quotas')"
           icon="download"
           @click="exportQuotas"

@@ -189,7 +189,12 @@ describe('EpisodeStats page', () => {
       expect(panel.classes()).toContain('phone-fold')
       expect(panel.findAll('.phone-lead')).toHaveLength(1)
       expect(panel.find('.search-field.phone-lead').exists()).toBe(true)
-      expect(panel.findAll('.phone-keep')).toHaveLength(1)
+      // a tablet folds them too, and keeps the export a phone hides
+      expect(panel.classes()).toContain('tablet-fold')
+      expect(
+        panel.findAll('.phone-keep').map(button => button.attributes('icon'))
+      ).toEqual(['refresh', 'download'])
+      expect(panel.find('.export-button').classes()).toContain('phone-keep')
     })
 
     test('leads them with the first filter for a client', async () => {
