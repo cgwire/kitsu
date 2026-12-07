@@ -1,7 +1,7 @@
 <template>
   <div class="data-list">
     <div class="datatable-wrapper">
-      <table class="datatable datatable--cards">
+      <table class="datatable datatable--cards datatable--tablet-name">
         <thead class="datatable-head">
           <tr>
             <th scope="col" class="name">
@@ -124,21 +124,8 @@ const sortedTaskTypes = taskTypeIds => {
   padding: 1em;
 }
 
-// a tablet has no room for the first column of the desktop
-@media screen and (min-width: 769px) and (max-width: 1024px) {
-  .name {
-    min-width: 200px;
-    width: 200px;
-  }
-}
-
-@media screen and (max-width: 768px) {
-  .datatable-wrapper {
-    background: transparent;
-    border: 0;
-    overflow-x: visible;
-  }
-
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
   // right-aligned on a card: the gap moves to the left of each task type
   .task-type-name {
     display: inline-block;

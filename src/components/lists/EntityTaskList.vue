@@ -445,11 +445,6 @@ const updateEstimation = (input, task) => {
   margin-right: 0.5em;
 }
 
-// the fields of the selected task stand in for its values
-.editing .value {
-  display: none;
-}
-
 .estimation .editor {
   // no arrows: Firefox draws them by this property, the others by the
   // pseudo-elements below
@@ -477,22 +472,14 @@ const updateEstimation = (input, task) => {
   border-bottom-right-radius: 10px;
 }
 
-@media screen and (max-width: 768px) {
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
   .data-list {
     max-width: 100%;
   }
 
   .task-list-body {
     overflow: visible;
-  }
-
-  // read-only: the cards keep the values
-  .editor {
-    display: none;
-  }
-
-  .editing .value {
-    display: inline;
   }
 
   .avatar-wrapper:last-child,

@@ -239,13 +239,8 @@ onBeforeUnmount(() => {
   width: 30px;
 }
 
-@media screen and (max-width: 768px) {
-  .datatable-wrapper {
-    background: transparent;
-    border: 0;
-    overflow-x: visible;
-  }
-
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
   // Drag-and-drop is disabled on mobile, so reset the grab cursor.
   .task-status,
   .task-status[draggable='true'] {

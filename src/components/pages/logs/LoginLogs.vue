@@ -402,11 +402,5 @@ useHead({ title: computed(() => `${t('logs.logins.title')} - Kitsu`) })
     margin-right: 0;
     order: 1;
   }
-
-  .datatable-wrapper {
-    background: transparent;
-    border: 0;
-    overflow-x: visible;
-  }
 }
 </style>

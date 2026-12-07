@@ -196,12 +196,6 @@ onMounted(() => {
 // App.vue hide every cell without a hook: the months, the projection.
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
-  .datatable-wrapper {
-    background: transparent;
-    border: 0;
-    overflow: visible;
-  }
-
   .datatable.datatable--cards .datatable-body {
     // the rows of a department join in one card
     .datatable-row,

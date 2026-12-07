@@ -631,13 +631,8 @@ const onProjectMetadataInCell = ({ entry, descriptor, value }) => {
   gap: 0.3em;
 }
 
-@media screen and (max-width: 768px) {
-  :deep(.datatable-wrapper) {
-    background: transparent;
-    border: 0;
-    overflow-x: visible;
-  }
-
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
   .datatable-type-header th {
     display: block;
     padding: 0.5em 0;

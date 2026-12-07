@@ -1190,6 +1190,22 @@ body {
     padding-left: 1em;
     padding-right: 1em;
   }
+
+  // A tablet has no room for the first column of the desktop: a table
+  // marked datatable--tablet-name narrows it. (.datatable: one class more
+  // than the scoped width of the list)
+  .datatable.datatable--tablet-name th.name,
+  .datatable.datatable--tablet-name td.name {
+    min-width: 200px;
+    width: 200px;
+  }
+}
+
+// A cell with an inline editor keeps its value beside it, as a .value: the
+// .editor of an .editing cell stands in for it, except on the read-only
+// cards of a phone (see the card layout below).
+.datatable--cards .editing .value {
+  display: none;
 }
 
 // The margins of the panel layout on a phone, where room is short: 0.5em on
@@ -3183,6 +3199,27 @@ th.validation-cell {
     .datatable-body td .department-name {
       padding-left: 0;
       padding-right: 0;
+    }
+
+    // ValidationCell pads its tag inline, and spaces it for stacked tags:
+    // the status ends its line on the edge the values share
+    .datatable-body td.status .status-wrapper {
+      padding: 0 !important;
+    }
+
+    .datatable-body td.status .tag {
+      margin-bottom: 0;
+    }
+
+    // read-only: the cards keep the values, and no avatar opens the menu
+    // that unassigns (one class more than the hover that shows it)
+    .editor,
+    .datatable-body .avatar-wrapper .avatar-menu {
+      display: none;
+    }
+
+    .editing .value {
+      display: inline;
     }
 
     // PeopleNameCell sizes its avatar inline for the desktop rows.

@@ -106,12 +106,4 @@ defineEmits(['delete-clicked', 'edit-clicked'])
   color: $red;
   font-weight: bold;
 }
-
-@media screen and (max-width: 768px) {
-  .datatable-wrapper {
-    background: transparent;
-    border: 0;
-    overflow-x: visible;
-  }
-}
 </style>

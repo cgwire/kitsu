@@ -340,6 +340,21 @@ describe.each(lists)(
   }
 )
 
+// The first column of the desktop is too wide for a tablet: one shared rule
+// narrows it for the tables that ask for it.
+test.each([
+  'AssetTypeList',
+  'BackgroundList',
+  'DepartmentList',
+  'ProjectTemplateList',
+  'TaskTypeList'
+])('lists/%s narrows its first column on tablets', name => {
+  const { component, props } = lists.find(list => list.name === name)
+  expect(mountList(component, props).find('table').classes()).toContain(
+    'datatable--tablet-name'
+  )
+})
+
 describe('lists/ProductionTeamList, read-only cards', () => {
   // The CSS of the cards hides the editor and shows the value.
   test('keeps the role as text next to its select', () => {

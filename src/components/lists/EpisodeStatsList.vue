@@ -441,7 +441,8 @@ td.take-name {
   width: 150px;
 }
 
-@media screen and (max-width: 768px) {
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
   // The expander sits in the top right corner of the card of its episode.
   .datatable-body .datatable-row {
     position: relative;

@@ -644,8 +644,6 @@ td {
     max-height: none;
 
     .column.datatable-wrapper {
-      background: transparent;
-      border: 0;
       flex: none;
       overflow: visible;
       padding: 0;
@@ -656,7 +654,11 @@ td {
       order: -1;
     }
   }
+}
 
+// (the query of the shared cards, landscape phones included)
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
   .datatable.datatable--cards {
     .datatable-body td.person.card-head {
       align-items: center;

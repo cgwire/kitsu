@@ -592,12 +592,6 @@ input[type='number'] {
 
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
-  .datatable-wrapper {
-    background: transparent;
-    border: 0;
-    overflow-x: visible;
-  }
-
   // the production avatar tops the entity head
   .datatable-body td.production.card-head {
     padding-bottom: 0;
@@ -605,15 +599,6 @@ input[type='number'] {
 
   .datatable-body th.actions {
     display: none;
-  }
-
-  // ValidationCell pads its tag inline, and spaces it for stacked tags
-  td.status :deep(.status-wrapper) {
-    padding: 0 !important;
-  }
-
-  td.status :deep(.tag) {
-    margin-bottom: 0;
   }
 
   .name .flexrow {

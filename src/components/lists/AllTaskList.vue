@@ -426,19 +426,10 @@ td.due-date {
 }
 
 // read-only cards below the tablet breakpoint, like the admin lists
-@media screen and (max-width: 768px) {
-  // the list scrolls in its frame: a desktop browser at phone width would
-  // take 20px off the right of the cards for its scrollbar
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
   .datatable-wrapper {
-    background: transparent;
-    border: 0;
     min-height: 0;
-    overflow-x: visible;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
   }
 
   .datatable.datatable--cards {
@@ -491,15 +482,6 @@ td.due-date {
       font-size: 0.9em;
       margin: 0;
       padding: 0 0.7em;
-    }
-
-    // ValidationCell pads its tag inline, and spaces it for stacked tags
-    td.status :deep(.status-wrapper) {
-      padding: 0 !important;
-    }
-
-    td.status :deep(.tag) {
-      margin-bottom: 0;
     }
 
     // PeopleAvatarWithMenu keeps a right margin on its last avatar

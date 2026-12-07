@@ -435,6 +435,15 @@ const isUnfolded = ref(false)
   }
 }
 
+// A landscape phone is wider than 768px and gets the cards of a phone: no
+// frame around them there either.
+@media screen and (max-height: 500px) and (orientation: landscape) {
+  .list-panel :deep(.datatable-wrapper) {
+    background: transparent;
+    border: 0;
+  }
+}
+
 // The drawer of a tablet, as the one of the entity pages: fixed under the
 // topbar, it leaves the page its whole width and the list beside it stays
 // in reach.

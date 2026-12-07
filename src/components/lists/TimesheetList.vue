@@ -837,12 +837,14 @@ onBeforeUnmount(() => clearInterval(clock))
     padding: 0.5em;
 
     .datatable-wrapper {
-      background: transparent;
-      border: 0;
       overflow: visible;
     }
   }
+}
 
+// (the query of the shared cards, landscape phones included)
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
   // The global card rule styles td cells only: these rows open on th ones.
   .datatable--cards .datatable-body th {
     background: transparent !important;
