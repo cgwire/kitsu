@@ -4,7 +4,8 @@
     ref="cellRef"
     role="button"
     tabindex="0"
-    @keyup.esc="onEscape"
+    @keyup.esc="onClose"
+    @keydown.tab="onTab"
     @click="onClick"
     @keydown.enter.prevent="onClick"
   >
@@ -15,7 +16,6 @@
       ></div>
     </template>
     <template v-else>
-      <div class="c-mask is-active" v-if="isOpen"></div>
       <span
         class="description-shorten-text selectable"
         v-html="
@@ -26,29 +26,41 @@
       >
       </span>
       <teleport to="body">
-        <div
-          class="tooltip"
-          :class="{ dark: isDarkTheme }"
-          @dblclick="onDoubleClick"
-          @keyup.esc="onEscape"
-          v-if="isOpen"
-          :style="tooltipStyle"
-        >
+        <template v-if="isOpen">
+          <!-- Out of the list, so that it covers the top bar too. A press on
+               it leaves the focus in reach of Escape: a drag or a right
+               click ends with no click. -->
           <div
-            class="tooltip-text"
-            v-html="renderMarkdown(entry.description)"
-            v-if="!isEditing"
+            class="c-mask is-active"
+            @click="onClose"
+            @mousedown.prevent
           ></div>
-          <textarea
-            class="tooltip-editor"
-            ref="text"
-            :value="entry.description"
-            @dblclick.stop
-            @keyup.ctrl.enter="onDoubleClick"
-            v-else
+          <div
+            class="tooltip"
+            :class="{ dark: isDarkTheme }"
+            tabindex="-1"
+            @dblclick="onDoubleClick"
+            @keyup.esc="onClose"
+            @keydown.tab="onTab"
+            :style="tooltipStyle"
           >
-          </textarea>
-        </div>
+            <div
+              class="tooltip-text"
+              tabindex="-1"
+              v-html="renderMarkdown(entry.description)"
+              v-if="!isEditing"
+            ></div>
+            <textarea
+              class="tooltip-editor"
+              ref="text"
+              :value="entry.description"
+              @dblclick.stop
+              @keyup.ctrl.enter="onDoubleClick"
+              v-else
+            >
+            </textarea>
+          </div>
+        </template>
       </teleport>
     </template>
   </td>
@@ -120,7 +132,7 @@ const onClick = event => {
 // out of reach of Escape and of the next Tab.
 const focusCell = () => cellRef.value?.focus({ preventScroll: true })
 
-const onEscape = () => {
+const onClose = () => {
   if (!isOpen.value) return
   isOpen.value = false
   focusCell()
@@ -128,6 +140,15 @@ const onEscape = () => {
     isEditing.value = false
     sendChangedText()
   }
+}
+
+// Tab leaves the tooltip like a click outside: back on the cell first, the
+// focus goes on from there. An input method can pick a candidate with Tab,
+// a key of the composition: Chrome flags it with isComposing, Safari with
+// the keyCode 229.
+const onTab = event => {
+  if (event.isComposing || event.keyCode === 229) return
+  onClose()
 }
 
 const onDoubleClick = () => {
@@ -190,6 +211,13 @@ span.description-shorten-text {
   width: 320px;
   box-shadow: 0 0 3px 0 $grey;
   z-index: 1000;
+
+  // A click focuses the tooltip, for its Escape, or its text, for the keys
+  // to scroll it: a frame around them would only be noise.
+  &:focus,
+  .tooltip-text:focus {
+    outline: none;
+  }
 
   p {
     margin: 1em;

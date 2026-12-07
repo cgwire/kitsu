@@ -1,4 +1,5 @@
 import { DOMWrapper, enableAutoUnmount, mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { createStore } from 'vuex'
 
 import { isFreeEscape } from '@/lib/keyboard'
@@ -45,12 +46,15 @@ describe('DescriptionCell', () => {
     return { editor, wrapper }
   }
 
+  const clickMask = () =>
+    new DOMWrapper(document.querySelector('.c-mask')).trigger('click')
+
   const endEdit = {
     'Ctrl+Enter': ({ editor }) =>
       editor.trigger('keyup', { key: 'Enter', ctrlKey: true }),
     Escape: ({ editor }) =>
       editor.trigger('keyup', { key: 'Escape', keyCode: 27 }),
-    'a click outside': ({ wrapper }) => wrapper.find('.c-mask').trigger('click'),
+    'a click outside': clickMask,
     'a double click on the tooltip': ({ tooltip }) => tooltip.trigger('dblclick')
   }
 
@@ -104,14 +108,45 @@ describe('DescriptionCell', () => {
     expect(wrapper.emitted('description-changed')).toEqual([['Final cut']])
   })
 
-  // The mask of the open tooltip covers the page under the top bar: a click
-  // outside lands on it.
+  // The mask of the open tooltip covers the whole page: a click outside
+  // lands on it.
   test('sends the text of an edit ended with a click outside', async () => {
     const { wrapper } = await typeInEditor('Final cut')
 
-    await wrapper.find('.c-mask').trigger('click')
+    await clickMask()
 
     expect(wrapper.emitted('description-changed')).toEqual([['Final cut']])
+  })
+
+  // The top bar sits over the page: a mask left in the cell stays under it,
+  // and a click on the bar took the focus away from the tooltip.
+  test('lays the mask of its tooltip over the whole page', async () => {
+    await typeInEditor('Final cut')
+
+    expect(document.querySelector('.c-mask').parentElement).toBe(document.body)
+  })
+
+  test('focuses the cell when a click outside ends an edit', async () => {
+    const { wrapper } = await typeInEditor('Final cut')
+
+    await clickMask()
+
+    expect(document.activeElement).toBe(wrapper.element)
+  })
+
+  // A press out of the tooltip would send the focus to the page: a drag or
+  // a right click, with no click to close the tooltip, left it open out of
+  // reach of Escape.
+  test('keeps the focus where it is on a press on the mask of its tooltip', async () => {
+    await typeInEditor('Final cut')
+    const mousedown = new MouseEvent('mousedown', {
+      bubbles: true,
+      cancelable: true
+    })
+
+    document.querySelector('.c-mask').dispatchEvent(mousedown)
+
+    expect(mousedown.defaultPrevented).toBe(true)
   })
 
   test('closes the tooltip of an edit ended with Escape', async () => {
@@ -121,7 +156,7 @@ describe('DescriptionCell', () => {
 
     expect(wrapper.emitted('description-changed')).toEqual([['Final cut']])
     expect(document.querySelector('.tooltip')).toBeNull()
-    expect(wrapper.find('.c-mask').exists()).toBe(false)
+    expect(document.querySelector('.c-mask')).toBeNull()
   })
 
   test('leaves the edit mode when Escape ends an edit', async () => {
@@ -130,7 +165,7 @@ describe('DescriptionCell', () => {
 
     await wrapper.trigger('click')
     expect(document.querySelector('.tooltip textarea')).toBeNull()
-    await wrapper.find('.c-mask').trigger('click')
+    await clickMask()
 
     expect(wrapper.emitted('description-changed')).toEqual([['Final cut']])
   })
@@ -220,5 +255,123 @@ describe('DescriptionCell', () => {
     await pressEscape()
 
     expect(document.activeElement).toBe(wrapper.element)
+  })
+
+  const openTooltip = async () => {
+    const wrapper = mount(DescriptionCell, {
+      attachTo: document.body,
+      global: { plugins: [store] },
+      props: { entry: { description: 'A long description' } }
+    })
+    await wrapper.trigger('click')
+    return wrapper
+  }
+
+  // jsdom moves no focus on a click: move it where a browser would, to the
+  // nearest focusable ancestor of the clicked node, or else to the page.
+  const clickToFocus = node => {
+    const target = node.closest('[tabindex]')
+    if (target) {
+      target.focus()
+    } else {
+      document.activeElement.blur()
+    }
+  }
+
+  const clickTooltipText = () =>
+    clickToFocus(document.querySelector('.tooltip-text p'))
+
+  // The tooltip sits in the body, out of the cell: a click on its text, to
+  // select a passage, takes the focus away from the cell.
+  test('closes the tooltip on Escape after a click on its text', async () => {
+    const wrapper = await openTooltip()
+    clickTooltipText()
+
+    await pressEscape()
+
+    expect(document.querySelector('.tooltip')).toBeNull()
+    expect(document.activeElement).toBe(wrapper.element)
+  })
+
+  // The arrow keys scroll from the focused element, and only the text of
+  // the tooltip scrolls.
+  test('focuses the text of its tooltip on a click, for the keys to scroll it', async () => {
+    await openTooltip()
+
+    clickTooltipText()
+
+    expect(document.activeElement).toBe(document.querySelector('.tooltip-text'))
+  })
+
+  // Around the editor, a click lands on the tooltip itself.
+  test('ends an edit on Escape after a click on the edge of its tooltip', async () => {
+    const { wrapper } = await typeInEditor('Final cut')
+    clickToFocus(document.querySelector('.tooltip'))
+
+    await pressEscape()
+
+    expect(document.querySelector('.tooltip')).toBeNull()
+    expect(wrapper.emitted('description-changed')).toEqual([['Final cut']])
+    expect(document.activeElement).toBe(wrapper.element)
+  })
+
+  const pressTab = async (options = {}) => {
+    const tab = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      bubbles: true,
+      cancelable: true,
+      ...options
+    })
+    document.activeElement.dispatchEvent(tab)
+    await nextTick()
+    return tab
+  }
+
+  // Tab leaves the tooltip like a click outside. Left open, its mask kept
+  // the page out of reach of the mouse, and the focus went on to where
+  // Escape no longer closed it.
+  test.each([
+    ['the cell', wrapper => wrapper.element.focus()],
+    ['its text', clickTooltipText]
+  ])('closes its tooltip on Tab from %s', async (_, focus) => {
+    const wrapper = await openTooltip()
+    focus(wrapper)
+
+    const tab = await pressTab()
+
+    expect(document.querySelector('.tooltip')).toBeNull()
+    expect(document.querySelector('.c-mask')).toBeNull()
+    // The browser then moves the focus on from the cell.
+    expect(document.activeElement).toBe(wrapper.element)
+    expect(tab.defaultPrevented).toBe(false)
+  })
+
+  test.each([
+    ['Tab', {}],
+    ['Shift+Tab', { shiftKey: true }]
+  ])('ends an edit on %s from its editor', async (_, options) => {
+    const { wrapper } = await typeInEditor('Final cut')
+
+    const tab = await pressTab(options)
+
+    expect(wrapper.emitted('description-changed')).toEqual([['Final cut']])
+    expect(document.querySelector('.tooltip')).toBeNull()
+    expect(document.activeElement).toBe(wrapper.element)
+    expect(tab.defaultPrevented).toBe(false)
+  })
+
+  // An input method can pick a candidate with Tab: Chrome flags that key
+  // with isComposing, Safari with the keyCode 229.
+  test.each([
+    ['isComposing', { isComposing: true }],
+    ['the keyCode 229', { keyCode: 229 }]
+  ])('keeps editing on a Tab of a composition, flagged by %s', async (_, options) => {
+    const { wrapper } = await typeInEditor('Final cut')
+
+    const tab = await pressTab(options)
+
+    expect(wrapper.emitted('description-changed')).toBeUndefined()
+    expect(document.querySelector('.tooltip-editor')).not.toBeNull()
+    expect(tab.defaultPrevented).toBe(false)
   })
 })
