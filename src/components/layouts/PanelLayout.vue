@@ -540,7 +540,10 @@ const isUnfolded = ref(false)
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .side-drawer .side-column,
+  // (as many classes as the rules that slide the drawer)
+  .panel-layout.side-drawer.with-side .side-column,
+  .panel-layout.side-drawer.side-focused .side-column,
+  .panel-layout.side-drawer.side-open .side-column,
   .side-handle {
     transition: none;
   }
