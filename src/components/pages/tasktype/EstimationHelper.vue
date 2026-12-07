@@ -690,11 +690,15 @@ td {
       margin-right: 0;
     }
 
-    // read-only: the estimation shows as a value
+    // read-only: the estimation shows as a value, and a tap on its cell
+    // does not open it
+    td.estimation {
+      pointer-events: none;
+    }
+
     .estimation input.input {
       max-width: 6em;
       padding-right: 0;
-      pointer-events: none;
     }
   }
 }
