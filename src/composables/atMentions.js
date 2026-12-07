@@ -1,14 +1,21 @@
 import { computed, onBeforeUnmount, reactive, watch } from 'vue'
 import { useStore } from 'vuex'
 
+// Without a production, the role of the user is the one of the page.
 export const useAtMentionsMembers = (
   teamGetter,
   taskTypesGetter,
-  departmentIdsGetter
+  departmentIdsGetter,
+  productionIdGetter = () => null
 ) => {
   const store = useStore()
   const departmentMap = computed(() => store.getters.departmentMap)
-  const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
+  const isCurrentUserClient = computed(() => {
+    const productionId = productionIdGetter()
+    return productionId
+      ? store.getters.currentUserRoleForProduction(productionId) === 'client'
+      : store.getters.isCurrentUserClient
+  })
   const departmentIds = computed(departmentIdsGetter)
 
   const membersForAts = reactive({ '@': [], '#': [] })
@@ -41,7 +48,7 @@ export const useAtMentionsMembers = (
   )
 
   watch(
-    [teamGetter, departmentIds],
+    [teamGetter, departmentIds, isCurrentUserClient],
     ([teamValues]) => {
       let teamOptions
       if (isCurrentUserClient.value) {

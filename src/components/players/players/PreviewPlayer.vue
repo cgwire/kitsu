@@ -723,7 +723,11 @@ const videoDuration = ref(0)
 // rest of the computeds live under the `// Computed` section below.
 
 const assetMap = computed(() => store.getters.assetMap)
-const isCurrentUserArtist = computed(() => store.getters.isCurrentUserArtist)
+const isCurrentUserArtist = computed(() =>
+  ['user', 'vendor'].includes(
+    store.getters.currentUserRoleForProduction(props.task?.project_id)
+  )
+)
 const canValidatePreviews = computed(() =>
   store.getters.canValidatePreviewFiles(props.task)
 )

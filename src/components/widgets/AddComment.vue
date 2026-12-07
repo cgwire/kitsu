@@ -555,7 +555,8 @@ const commentSuggestionsRef = ref(null)
 const { membersForAts, atOptionsFilter } = useAtMentionsMembers(
   () => props.team,
   () => props.taskTypes,
-  () => store.getters.getProductionDepartmentIds(props.task?.project_id)
+  () => store.getters.getProductionDepartmentIds(props.task?.project_id),
+  () => props.task?.project_id
 )
 // vue-at gets one array of members: the form renders again at each frame
 // of the player. A frame points at a movie: a picture or no preview has none.
@@ -582,16 +583,25 @@ const modals = reactive({
 })
 
 const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
-const isCurrentUserArtist = computed(() => store.getters.isCurrentUserArtist)
-const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
-// Resolved against the commented task, not currentProduction: this widget
-// is hosted by TaskInfo, which can be shown outside a matching production
-// route (Todos, MyChecks, ...).
+// Resolved against the commented task, not the route or currentProduction:
+// this widget is hosted by TaskInfo, which can be shown outside a matching
+// production route (Todos, MyChecks, ...).
+const taskProductionRole = computed(() =>
+  store.getters.currentUserRoleForProduction(props.task?.project_id)
+)
+const isCurrentUserArtist = computed(() =>
+  props.task?.project_id
+    ? ['user', 'vendor'].includes(taskProductionRole.value)
+    : store.getters.isCurrentUserArtist
+)
+const isCurrentUserClient = computed(() =>
+  props.task?.project_id
+    ? taskProductionRole.value === 'client'
+    : store.getters.isCurrentUserClient
+)
 const isCurrentUserManager = computed(() =>
   props.task?.project_id
-    ? isCurrentUserAdmin.value ||
-      store.getters.currentUserRoleForProduction(props.task.project_id) ===
-        'manager'
+    ? isCurrentUserAdmin.value || taskProductionRole.value === 'manager'
     : store.getters.isCurrentUserManager
 )
 const forClient = ref(false)
@@ -1096,6 +1106,19 @@ watch(
   },
   { immediate: true }
 )
+
+// The task panel keeps the form from one task to the next, across
+// productions. A client is moved off the publish tab. An artist of a
+// production that publishes by default is not moved onto it, unlike at
+// mount: that would empty the checklist of the draft.
+watch(isCurrentUserClient, isClient => {
+  isFrameAddition.value =
+    isClient &&
+    preferences.getBoolPreference('comments:add-frame-when-posting', false)
+  if (isClient && mode.value === 'publish') {
+    mode.value = 'status'
+  }
+})
 
 watch(mode, () => {
   if (mode.value === 'publish') {

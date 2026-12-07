@@ -149,8 +149,8 @@ const mountPlayer = ({
       assetMap: () => new Map(),
       canEditTrim: () => () => false,
       canValidatePreviewFiles: () => () => false,
+      currentUserRoleForProduction: () => () => null,
       getProductionBackgrounds: () => () => [],
-      isCurrentUserArtist: () => false,
       isShotsLoading: () => false,
       isTVShow: () => false,
       organisation: () => ({}),
@@ -1989,6 +1989,37 @@ describe('PreviewPlayer.vue', () => {
       )
       expect(link.attributes('download')).toBe('')
     })
+
+    // Notifications names no production in its address: the role of the route
+    // is the one the user has in the studio.
+    it.each([
+      ['client', 'user', true],
+      ['user', 'supervisor', false],
+      ['vendor', 'supervisor', false]
+    ])(
+      'shows the link and download buttons and editable markers by the role on the production: %s',
+      (role, studioRole, isShown) => {
+        wrapper = mountPlayer({
+          props: {
+            link: 'https://example.com/review',
+            previews: [moviePreview],
+            readOnly: false
+          },
+          getterOverrides: {
+            currentUserRoleForProduction: () => productionId =>
+              productionId === task.project_id ? role : studioRole,
+            isCurrentUserArtist: () => studioRole === 'user'
+          }
+        })
+        expect(wrapper.find('a[download]').exists()).toBe(isShown)
+        expect(wrapper.find('a[href="https://example.com/review"]').exists()).toBe(
+          isShown
+        )
+        expect(
+          wrapper.getComponent({ name: 'VideoProgress' }).attributes()
+        ).toHaveProperty('editable-markers', String(isShown))
+      }
+    )
   })
 
   describe('mounted hook', () => {

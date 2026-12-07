@@ -591,6 +591,19 @@ describe('TaskInfo.vue', () => {
       expect(wrapper.findComponent(ActionPanel).exists()).toBe(false)
     })
 
+    // A selection of My Tasks may span productions: the actions follow the
+    // page, not the task shown.
+    it('shows the actions to a client of the production of the task', async () => {
+      const { wrapper } = await mountPanel({
+        props: { withActions: true },
+        getterOverrides: {
+          currentUserRoleForProduction: () => () => 'client',
+          nbSelectedTasks: () => 1
+        }
+      })
+      expect(wrapper.findComponent(ActionPanel).exists()).toBe(true)
+    })
+
     describe('beside a movie', () => {
       const previews = [{ id: 'preview-1', revision: 1, extension: 'mp4' }]
       const mountWithMovie = (stubs = {}) =>
@@ -701,7 +714,7 @@ describe('TaskInfo.vue', () => {
 
     it('drops the entity link for a client', async () => {
       const { wrapper } = await mountPanel({
-        getterOverrides: { isCurrentUserClient: () => true }
+        getterOverrides: { currentUserRoleForProduction: () => () => 'client' }
       })
       // Clients have no access to the entity page behind that link.
       expect(wrapper.find('.header-title .title').text()).toBe('SH01')
@@ -1047,7 +1060,7 @@ describe('TaskInfo.vue', () => {
 
     it('allows a client', async () => {
       const { wrapper } = await mountPanel({
-        getterOverrides: { isCurrentUserClient: () => true }
+        getterOverrides: { currentUserRoleForProduction: () => () => 'client' }
       })
       expect(canComment(wrapper)).toBe(true)
     })
@@ -1176,8 +1189,7 @@ describe('TaskInfo.vue', () => {
           ],
           getterOverrides: {
             currentUserRoleForProduction: () => () => 'client',
-            isCurrentUserArtist: () => false,
-            isCurrentUserClient: () => true
+            isCurrentUserArtist: () => false
           }
         })
 
@@ -1212,11 +1224,38 @@ describe('TaskInfo.vue', () => {
           getterOverrides: {
             currentUserRoleForProduction: () => () => 'client',
             isCurrentUserArtist: () => false,
-            isCurrentUserClient: () => true,
             user: () => ({ id: USER_ID, departments: [], studio_id: 'studio-1' })
           }
         })
         expect(replyable(wrapper)).toEqual({ 'same-studio': true })
+      })
+
+      // Notifications and My Tasks name no production in their address, so
+      // the role of the route is the one the user has in the studio.
+      it('takes its role from the production of the task', async () => {
+        const { wrapper } = await mountPanel({
+          comments: [
+            {
+              id: 'for-client',
+              for_client: true,
+              mentions: [USER_ID],
+              person: { id: 'author-1', role: 'supervisor' }
+            }
+          ],
+          getterOverrides: {
+            currentProduction: () => ({
+              id: 'production-2',
+              team: [],
+              task_types: []
+            }),
+            currentUserRoleForProduction: () => productionId =>
+              productionId === 'production-1' ? 'client' : 'user'
+          }
+        })
+        expect(replyable(wrapper)).toEqual({ 'for-client': true })
+        expect(
+          wrapper.findComponent(AddComment).props('isStatusLocked')
+        ).toBe(false)
       })
     })
 
@@ -1431,7 +1470,7 @@ describe('TaskInfo.vue', () => {
     it('is writable for a client', async () => {
       const { wrapper } = await mountPanel({
         previews,
-        getterOverrides: { isCurrentUserClient: () => true }
+        getterOverrides: { currentUserRoleForProduction: () => () => 'client' }
       })
       expect(isReadOnly(wrapper)).toBe(false)
     })
@@ -1531,6 +1570,14 @@ describe('TaskInfo.vue', () => {
           roles: { 'production-1': 'supervisor', 'production-2': 'manager' },
           readOnlyWhileLoading: false,
           readOnlyOnceLoaded: true
+        },
+        {
+          title: 'leaves them open to a client of their production only',
+          previousTask: otherTask('task-a', { project_id: 'production-2' }),
+          nextTask: otherTask('task-b'),
+          roles: { 'production-1': 'client', 'production-2': 'user' },
+          readOnlyWhileLoading: true,
+          readOnlyOnceLoaded: false
         },
         // All Tasks and Concepts keep their tasks out of the store.
         {

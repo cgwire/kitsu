@@ -10,7 +10,7 @@
       <action-panel
         v-if="
           withActions &&
-          !isCurrentUserClient &&
+          !isCurrentUserClientOnPage &&
           (!isConceptTask || selectedConcepts.size > 0) &&
           (nbSelectedEntities > 0 ||
             nbSelectedTasks > 0 ||
@@ -620,12 +620,19 @@ const sideWrapperRef = useTemplateRef('side-wrapper')
 // --------------------------------------------------------------------------
 const currentProduction = computed(() => store.getters.currentProduction)
 const isCurrentUserArtist = computed(() => store.getters.isCurrentUserArtist)
-const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
 // Role gating follows the displayed task's production, not the globally
 // selected one: this panel also serves cross-production views (Todos,
 // All Tasks, checks, notifications).
 const currentUserProductionRole = computed(() =>
   store.getters.currentUserRoleForProduction(currentProductionId.value)
+)
+const isCurrentUserClient = computed(
+  () => currentUserProductionRole.value === 'client'
+)
+// The actions apply to the whole selection, which may span productions:
+// they follow the page.
+const isCurrentUserClientOnPage = computed(
+  () => store.getters.isCurrentUserClient
 )
 const isCurrentUserManager = computed(
   () =>
@@ -808,13 +815,12 @@ const isDepartmentSupervisor = computed(() =>
 const isPreviewPlayerReadOnly = computed(() => {
   const task = previewsTask.value
   if (!props.task || !task) return true
-  if (store.getters.isCurrentUserAdmin || isCurrentUserClient.value) {
-    return false
-  }
+  if (store.getters.isCurrentUserAdmin) return false
   const role = store.getters.currentUserRoleForProduction(
     task.project_id || currentProduction.value?.id
   )
   return !(
+    role === 'client' ||
     role === 'manager' ||
     isSupervisorInDepartments(
       user.value,
