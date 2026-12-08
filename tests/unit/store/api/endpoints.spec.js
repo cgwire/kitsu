@@ -9,6 +9,7 @@ vi.mock('@/store/api/client', () => ({
     pget: vi.fn(),
     pgetNdjson: vi.fn(),
     ppost: vi.fn(),
+    ppostFile: vi.fn(),
     pput: vi.fn()
   }
 }))
@@ -208,6 +209,107 @@ describe('store/api endpoints', () => {
         '/api/import/otio/projects/p1/episodes/e1',
         expect.any(FormData)
       )
+    })
+  })
+
+  // An attachment can be a large video on a slow connection: its upload
+  // takes longer than the ten minutes a write may last.
+  describe('attachments', () => {
+    const answer = { id: 'answer' }
+    const comment = { id: 'c1', object_id: 't1' }
+    const fileForm = () => {
+      const form = new FormData()
+      form.append('file', new File(['x'], 'reference.mov'))
+      return form
+    }
+
+    beforeEach(() => {
+      client.ppostFile.mockReset()
+      client.ppostFile.mockReturnValue({
+        request: {},
+        promise: Promise.resolve(answer)
+      })
+    })
+
+    test.each([
+      [
+        'a comment',
+        () =>
+          tasksApi.commentTask({
+            taskId: 't1',
+            taskStatusId: 's1',
+            comment: 'See this',
+            attachment: [fileForm()]
+          }),
+        '/api/actions/tasks/t1/comment'
+      ],
+      [
+        'an attachment added to a comment',
+        () => tasksApi.addAttachmentToComment(comment, [fileForm()]),
+        '/api/actions/tasks/t1/comments/c1/add-attachment'
+      ],
+      [
+        'a reply',
+        () => tasksApi.replyToComment(comment, 'See this', [fileForm()]),
+        '/api/data/tasks/t1/comments/c1/reply'
+      ],
+      [
+        'a comment of a shared playlist',
+        () =>
+          playlistsApi.postSharedPlaylistCommentAttachments(
+            'token',
+            'c1',
+            fileForm()
+          ),
+        '/api/shared/playlists/token/comments/c1/attachments'
+      ],
+      [
+        'a chat message',
+        () => entitiesApi.sendMessage('e1', 'See this', [fileForm()]),
+        '/api/data/entities/e1/chat/messages'
+      ]
+    ])('%s sends its files without a time limit', async (_, send, path) => {
+      await expect(send()).resolves.toBe(answer)
+
+      expect(client.ppostFile).toHaveBeenCalledExactlyOnceWith(
+        path,
+        expect.any(FormData)
+      )
+      expect(client.ppost).not.toHaveBeenCalled()
+    })
+
+    test.each([
+      [
+        'a comment',
+        () =>
+          tasksApi.commentTask({
+            taskId: 't1',
+            taskStatusId: 's1',
+            comment: 'See this'
+          }),
+        '/api/actions/tasks/t1/comment',
+        { comment: 'See this' }
+      ],
+      [
+        'a reply',
+        () => tasksApi.replyToComment(comment, 'See this', []),
+        '/api/data/tasks/t1/comments/c1/reply',
+        { text: 'See this' }
+      ],
+      [
+        'a chat message',
+        () => entitiesApi.sendMessage('e1', 'See this', []),
+        '/api/data/entities/e1/chat/messages',
+        { message: 'See this' }
+      ]
+    ])('%s without a file stays a write', (_, send, path, body) => {
+      send()
+
+      expect(client.ppost).toHaveBeenCalledExactlyOnceWith(
+        path,
+        expect.objectContaining(body)
+      )
+      expect(client.ppostFile).not.toHaveBeenCalled()
     })
   })
 

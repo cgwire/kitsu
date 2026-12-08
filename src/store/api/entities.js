@@ -53,7 +53,10 @@ export default {
       })
       data.set('message', message)
     }
-    return client.ppost(`/api/data/entities/${entityId}/chat/messages`, data)
+    const path = `/api/data/entities/${entityId}/chat/messages`
+    return data instanceof FormData
+      ? client.ppostFile(path, data).promise
+      : client.ppost(path, data)
   },
 
   deleteMessage(entityId, messageId) {

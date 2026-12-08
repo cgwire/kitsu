@@ -185,10 +185,10 @@ export default {
   },
 
   postSharedPlaylistCommentAttachments(shareToken, commentId, formData) {
-    return client.ppost(
+    return client.ppostFile(
       `/api/shared/playlists/${shareToken}/comments/${commentId}/attachments`,
       formData
-    )
+    ).promise
   },
 
   deleteSharedPlaylistCommentAttachment(
