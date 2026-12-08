@@ -262,5 +262,31 @@ describe('ShotLine, number cells', () => {
       expect(titleOf({})).toBeUndefined()
       expect(titleOf({ constructor: 'Unit 2' })).toBe('Unit 2')
     })
+
+    // A value removed from the choices of a column stays on the shots that
+    // hold it: a user who cannot edit the column reads the cell as text.
+    test('leaves the tags no longer among the choices out of a read-only cell', () => {
+      const wrapper = mountLine(
+        {
+          entity: markRaw({
+            id: 'shot-b',
+            nb_frames: null,
+            data: { tags: 'REUT PARTIAL,REUT' }
+          }),
+          metadataDescriptors: [
+            { ...descriptor('tags', 'taglist'), choices: ['REUT'] }
+          ]
+        },
+        {
+          isCurrentUserProductionManager: () => false,
+          isShowInfosBreakdown: () => true
+        }
+      )
+      const cell = wrapper.find('.metadata-descriptor')
+
+      expect(cell.find('select').exists()).toBe(false)
+      expect(cell.text()).toBe('REUT')
+      expect(cell.attributes('title')).toBe('REUT')
+    })
   })
 })

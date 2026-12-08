@@ -3,10 +3,12 @@
 import {
   createColumnChangeLog,
   dropRemovedDataKeys,
+  getChoiceValues,
   getDescriptorChoicesOptions,
   getDescriptorFieldName,
   getExportDescriptors,
   getMetadataChecklistValues,
+  getMetadataDisplayValue,
   getMetadataFieldValue,
   isBuiltInFieldName,
   isPlainDescriptorName,
@@ -164,6 +166,68 @@ describe('lib/descriptors', () => {
         { label: 'a', value: 'a' },
         { label: 'b', value: 'b' }
       ])
+    })
+  })
+
+  describe('getChoiceValues', () => {
+    const tags = { data_type: 'taglist', choices: ['REUT', 'REUT PARTIAL'] }
+    const list = { data_type: 'list', choices: ['easy', 'hard'] }
+
+    test('splits the tags of a tag list', () => {
+      expect(getChoiceValues(tags, 'REUT,REUT PARTIAL')).toEqual([
+        'REUT',
+        'REUT PARTIAL'
+      ])
+    })
+
+    test('leaves out the values no longer among the choices', () => {
+      const removed = { ...tags, choices: ['REUT'] }
+      expect(getChoiceValues(removed, 'REUT,REUT PARTIAL')).toEqual(['REUT'])
+      expect(getChoiceValues(removed, 'REUT PARTIAL')).toEqual([])
+      expect(getChoiceValues(list, 'medium')).toEqual([])
+    })
+
+    test('reads tags written after a comma and a space', () => {
+      expect(getChoiceValues(tags, 'REUT, REUT PARTIAL')).toEqual([
+        'REUT',
+        'REUT PARTIAL'
+      ])
+    })
+
+    test('reads tags stored as an array', () => {
+      expect(getChoiceValues(tags, ['REUT PARTIAL'])).toEqual(['REUT PARTIAL'])
+    })
+
+    test('keeps a list value whole', () => {
+      const commas = { data_type: 'list', choices: ['a,b'] }
+      expect(getChoiceValues(commas, 'a,b')).toEqual(['a,b'])
+      expect(getChoiceValues(list, 'hard')).toEqual(['hard'])
+    })
+
+    test('gives no value for an empty or missing value', () => {
+      expect(getChoiceValues(tags, '')).toEqual([])
+      expect(getChoiceValues(tags, null)).toEqual([])
+      expect(getChoiceValues(list, undefined)).toEqual([])
+      expect(getChoiceValues({ data_type: 'list' }, 'hard')).toEqual([])
+    })
+  })
+
+  describe('getMetadataDisplayValue', () => {
+    test('shows the tags still among the choices, sorted', () => {
+      const tags = { data_type: 'taglist', choices: ['b', 'a'] }
+      expect(getMetadataDisplayValue(tags, 'b,old,a')).toBe('a, b')
+    })
+
+    test('shows a list value only while it is a choice', () => {
+      const list = { data_type: 'list', choices: ['easy'] }
+      expect(getMetadataDisplayValue(list, 'easy')).toBe('easy')
+      expect(getMetadataDisplayValue(list, 'hard')).toBe('')
+    })
+
+    test('gives the value of any other column as it is', () => {
+      const text = { data_type: 'string', choices: [] }
+      expect(getMetadataDisplayValue(text, 'a,b')).toBe('a,b')
+      expect(getMetadataDisplayValue({ data_type: 'number' }, 3)).toBe(3)
     })
   })
 

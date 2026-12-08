@@ -207,6 +207,50 @@ describe('lists/TodosList', () => {
     }
   })
 
+  // A value removed from the choices of a list or tag list column stays on
+  // the entities that hold it.
+  test.each([
+    ['taglist', 'REUT,REUT PARTIAL,OK', 'OK, REUT'],
+    ['list', 'OK partiel', '']
+  ])(
+    'shows only the values still among the choices of a %s column',
+    async (dataType, value, expected) => {
+      const descriptor = {
+        id: 'descriptor-1',
+        name: 'Validation',
+        field_name: 'validation',
+        entity_type: 'Shot',
+        data_type: dataType,
+        departments: ['department-1'],
+        choices: ['OK', 'REUT']
+      }
+      const wrapper = mountList({ isLoading: true, tasks: [] }, undefined, {
+        getters: {
+          openProductions: () => [
+            { id: 'production-1', descriptors: [descriptor] }
+          ],
+          user: () => ({ id: 'user-1', departments: ['department-1'] })
+        }
+      })
+      await wrapper.setProps({
+        isLoading: false,
+        tasks: [
+          {
+            ...task,
+            task_type_for_entity: 'Shot',
+            entity_data: { validation: value }
+          }
+        ]
+      })
+
+      expect(wrapper.find('tbody td.metadata-descriptor').text()).toBe(
+        expected
+      )
+
+      wrapper.unmount()
+    }
+  )
+
   test('can show the empty message without the illustration', () => {
     const wrapper = mountList({
       emptyText: 'Nothing waiting',

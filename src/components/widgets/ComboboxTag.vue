@@ -133,10 +133,12 @@ const listRef = ref(null)
 const listId = useId()
 const labelId = useId()
 
+// A CSV import stores the tags as typed in the file, after a space too.
 const selectedValues = computed(() => {
   const optionValues = props.options.map(option => option.value)
   return String(props.modelValue ?? '')
     .split(',')
+    .map(value => value.trim())
     .filter(value => value && optionValues.includes(value))
 })
 

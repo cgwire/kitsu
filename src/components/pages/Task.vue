@@ -536,6 +536,7 @@ import { isListOfPageLoaded } from '@/composables/entity'
 import { useFullScreenTarget } from '@/composables/fullScreen'
 import { usePhoneLayout } from '@/composables/phoneLayout'
 import { isCommentReplyable } from '@/lib/comments'
+import { getMetadataDisplayValue } from '@/lib/descriptors'
 import drafts from '@/lib/drafts'
 import {
   isMissingEntity,
@@ -1176,7 +1177,7 @@ const getTaskMetadataValue = descriptor => {
   if (descriptor.data_type === 'person') {
     return personMap.value.get(value)?.name || ''
   }
-  return value
+  return getMetadataDisplayValue(descriptor, value)
 }
 
 const personForDescriptor = descriptor =>

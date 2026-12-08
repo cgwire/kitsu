@@ -13,6 +13,30 @@ export const getDescriptorChoicesOptions = (descriptor, emptyChoice = true) => {
   return values
 }
 
+export const isChoiceDescriptor = descriptor =>
+  ['list', 'taglist'].includes(descriptor?.data_type)
+
+// A value removed from the choices of a list or tag list column stays on the
+// entities that hold it, and a CSV import stores the tags as typed in the
+// file: only the values still among the choices count.
+export const getChoiceValues = (descriptor, value) => {
+  if (value == null) return []
+  const choices = descriptor.choices || []
+  const values =
+    descriptor.data_type === 'taglist'
+      ? String(value)
+          .split(',')
+          .map(tag => tag.trim())
+      : [String(value)]
+  return values.filter(choice => choice && choices.includes(choice))
+}
+
+// The tags come sorted, as the tag list combobox shows them.
+export const getMetadataDisplayValue = (descriptor, value) => {
+  if (value == null || !isChoiceDescriptor(descriptor)) return value
+  return getChoiceValues(descriptor, value).sort().join(', ')
+}
+
 export const hasDataValue = (data, fieldName) =>
   getOwnValue(data, fieldName) != null
 

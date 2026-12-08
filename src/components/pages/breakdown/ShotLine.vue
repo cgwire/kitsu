@@ -163,7 +163,12 @@
     <template v-if="isShowInfosBreakdown">
       <div
         class="metadata-descriptor flexrow-item"
-        :title="getOwnValue(entity.data, descriptor.field_name)"
+        :title="
+          getMetadataDisplayValue(
+            descriptor,
+            getOwnValue(entity.data, descriptor.field_name)
+          )
+        "
         :key="'desc' + entity.id + '-' + descriptor.id"
         :style="{
           'min-width': columnWidth[descriptor.id]
@@ -251,7 +256,12 @@
           </select>
         </span>
         <span class="metadata-value selectable" v-else>
-          {{ getMetadataFieldValue(descriptor, entity) }}
+          {{
+            getMetadataDisplayValue(
+              descriptor,
+              getMetadataFieldValue(descriptor, entity)
+            )
+          }}
         </span>
       </div>
     </template>
@@ -306,6 +316,7 @@ import {
   getDescriptorChecklistValues,
   getDescriptorChoicesOptions,
   getMetadataChecklistValues,
+  getMetadataDisplayValue,
   getMetadataEventValue,
   getMetadataFieldValue
 } from '@/lib/descriptors'
