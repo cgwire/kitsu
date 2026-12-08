@@ -95,6 +95,29 @@ describe('TextField', () => {
 
       expect(wrapper.emitted('enter')).toBeUndefined()
     })
+
+    // The Enter that confirms a word typed with an input method belongs to the
+    // composition: Chrome flags it with isComposing, Safari with the keyCode
+    // 229.
+    it('ignores the key that confirms a composition in Chrome', async () => {
+      const wrapper = mountField()
+      const input = wrapper.find('input')
+
+      await input.trigger('keydown', { key: 'Enter', isComposing: true })
+      await input.trigger('keyup', { key: 'Enter' })
+
+      expect(wrapper.emitted('enter')).toBeUndefined()
+    })
+
+    it('ignores the key that confirms a composition in Safari', async () => {
+      const wrapper = mountField()
+      const input = wrapper.find('input')
+
+      await input.trigger('keydown', { key: 'Enter', keyCode: 229 })
+      await input.trigger('keyup', { key: 'Enter' })
+
+      expect(wrapper.emitted('enter')).toBeUndefined()
+    })
   })
 
   describe('number', () => {

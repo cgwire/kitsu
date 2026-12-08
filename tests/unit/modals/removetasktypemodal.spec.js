@@ -15,9 +15,10 @@ const mountModal = (props = {}) =>
     props: { active: true, nbTasks: 3, taskType, ...props }
   })
 
+// The key a browser sends: trigger('keydown.enter') sends the key 'enter'
 const pressEnter = async input => {
-  await input.trigger('keydown.enter')
-  await input.trigger('keyup.enter')
+  await input.trigger('keydown', { key: 'Enter' })
+  await input.trigger('keyup', { key: 'Enter' })
 }
 
 describe('RemoveTaskTypeModal', () => {
