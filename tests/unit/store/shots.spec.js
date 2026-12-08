@@ -2930,3 +2930,110 @@ describe('Shots store, through a store', () => {
     expect(store.getters.displayedShots).toEqual([])
   })
 })
+
+// Zou keeps a column name unique within one entity type only: the assets can
+// have a column of the same name, with other choices, listed first.
+describe('Shots store, a column an asset column shares the name of', () => {
+  const production = {
+    id: 'p1',
+    name: 'Prod',
+    descriptors: [
+      {
+        id: 'd-asset-tags',
+        entity_type: 'Asset',
+        name: 'Tags',
+        field_name: 'tags',
+        data_type: 'taglist',
+        choices: ['REUT']
+      },
+      {
+        id: 'd-shot-tags',
+        entity_type: 'Shot',
+        name: 'Tags',
+        field_name: 'tags',
+        data_type: 'taglist',
+        choices: ['LAYOUT']
+      }
+    ]
+  }
+
+  const buildShot = (id, name, data = {}) => ({
+    id,
+    name,
+    project_id: 'p1',
+    sequence_name: 'SQ01',
+    canceled: false,
+    description: '',
+    timeSpent: 0,
+    estimation: 0,
+    tasks: [],
+    data
+  })
+  const names = shots => shots.map(({ name }) => name)
+
+  const loadList = (shots, shotSearchText = '') => {
+    shotsStore.cache.shots = shots
+    shotsStore.cache.result = shots
+    shotsStore.cache.shotMap = new Map(shots.map(shot => [shot.id, shot]))
+    shotsStore.cache.shotIndex = {}
+    return {
+      shotSorting: [],
+      shotSearchText,
+      displayedShots: [...shots],
+      displayedShotsCount: shots.length,
+      displayedShotsLength: shots.length,
+      displayedShotsTimeSpent: 0,
+      displayedShotsEstimation: 0,
+      shotSelectionGrid: new Set()
+    }
+  }
+
+  const addShot = (state, shot) =>
+    shotsStore.mutations.ADD_SHOT(state, {
+      taskStatusMap: new Map(),
+      taskTypeMap: new Map(),
+      taskMap: new Map(),
+      persons: [],
+      personMap: new Map(),
+      production,
+      shot
+    })
+
+  // A choice of the asset column only leaves the cell of a shot empty.
+  test('filters the list on the choices of the shot column', () => {
+    const state = loadList([
+      buildShot('s1', 'SH010'),
+      buildShot('s2', 'SH020', { tags: 'LAYOUT' }),
+      buildShot('s3', 'SH030', { tags: 'REUT' })
+    ])
+    const search = shotSearch => {
+      shotsStore.mutations.SET_SHOT_SEARCH(state, {
+        shotSearch,
+        production,
+        taskStatusMap: new Map(),
+        taskTypeMap: new Map(),
+        persons: []
+      })
+      return names(state.displayedShots)
+    }
+
+    expect(search('[Tags]=[LAYOUT]')).toEqual(['SH020'])
+    expect(search('[Tags]=[REUT]')).toEqual([])
+  })
+
+  test('shows an added shot that holds the choice asked for', () => {
+    const state = loadList([], '[Tags]=[LAYOUT]')
+
+    addShot(state, buildShot('s1', 'SH010', { tags: 'LAYOUT' }))
+
+    expect(names(state.displayedShots)).toEqual(['SH010'])
+  })
+
+  test('keeps out an added shot that holds a choice of the asset column only', () => {
+    const state = loadList([], '[Tags]=[REUT]')
+
+    addShot(state, buildShot('s1', 'SH010', { tags: 'REUT' }))
+
+    expect(state.displayedShots).toEqual([])
+  })
+})

@@ -40,6 +40,15 @@ export const getMetadataDisplayValue = (descriptor, value) => {
 export const hasDataValue = (data, fieldName) =>
   getOwnValue(data, fieldName) != null
 
+// A task row holds its own metadata in data and the metadata of its entity in
+// entity_data, null when the entity has none. Zou names the field of a column
+// after its name, so a task column and an entity column of the same name share
+// it: each column reads only the data of its kind.
+export const getColumnData = (descriptor, entry) =>
+  descriptor.entity_type !== 'Task' && 'entity_data' in entry
+    ? entry.entity_data
+    : entry.data
+
 export const getMetadataFieldValue = (descriptor, entity) => {
   if (hasDataValue(entity.data, descriptor.field_name)) {
     return entity.data[descriptor.field_name]
@@ -244,13 +253,16 @@ export const getMetadataEventValue = (descriptor, entry, event) => {
   return event.target.value
 }
 
+// A production holds the columns of every entity type, and Zou keeps a column
+// name unique within one entity type only. A production stored from the
+// single-project payload has no descriptors key.
+export const getEntityDescriptors = (production, entityType) =>
+  (production?.descriptors || []).filter(d => d.entity_type === entityType)
+
 // CSV exports list the descriptor columns by name, in the header and in the
-// lines alike. A production stored from the single-project payload has no
-// descriptors key.
+// lines alike.
 export const getExportDescriptors = (production, entityType) =>
-  sortByName(
-    (production.descriptors || []).filter(d => d.entity_type === entityType)
-  )
+  sortByName(getEntityDescriptors(production, entityType))
 
 // Keys the built-in fields of an entity use in its data: frame range, trim
 // handles, frame rate, resolution, and retake cap. Zou refuses a column whose

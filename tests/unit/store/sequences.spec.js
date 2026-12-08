@@ -2163,3 +2163,67 @@ describe('Sequences store, CSV', () => {
     expect(sequencesStore.getters.sequencesCsvFormData(csvState)).toBe(null)
   })
 })
+
+// Zou keeps a column name unique within one entity type only: the shots can
+// have a column of the same name, with other choices, listed first.
+describe('Sequences store, a column a shot column shares the name of', () => {
+  const production = {
+    id: 'p1',
+    descriptors: [
+      {
+        id: 'd-shot-tags',
+        entity_type: 'Shot',
+        name: 'Tags',
+        field_name: 'tags',
+        data_type: 'taglist',
+        choices: ['LAYOUT']
+      },
+      {
+        id: 'd-sequence-tags',
+        entity_type: 'Sequence',
+        name: 'Tags',
+        field_name: 'tags',
+        data_type: 'taglist',
+        choices: ['REUT']
+      }
+    ]
+  }
+
+  const buildSequence = (id, name, data = {}) => ({
+    id,
+    name,
+    canceled: false,
+    description: '',
+    timeSpent: 0,
+    estimation: 0,
+    tasks: [],
+    data
+  })
+
+  test('filters the list on the choices of the sequence column', () => {
+    const sequences = [
+      buildSequence('s1', 'First'),
+      buildSequence('s2', 'Second', { tags: 'REUT' }),
+      buildSequence('s3', 'Third', { tags: 'LAYOUT' })
+    ]
+    sequencesStore.cache.sequences = sequences
+    sequencesStore.cache.sequenceIndex = {}
+    const state = { sequenceSorting: [], displayedSequences: [] }
+
+    const search = sequenceSearch => {
+      sequencesStore.mutations.SET_SEQUENCE_SEARCH(state, {
+        sequenceSearch,
+        production,
+        taskStatusMap: new Map(),
+        taskTypeMap: new Map(),
+        persons: [],
+        taskMap: new Map()
+      })
+      return state.displayedSequences.map(({ name }) => name)
+    }
+
+    expect(search('[Tags]=[REUT]')).toEqual(['Second'])
+    // A choice of the shot column only leaves the cell empty.
+    expect(search('[Tags]=[LAYOUT]')).toEqual([])
+  })
+})
