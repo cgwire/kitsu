@@ -502,4 +502,19 @@ describe('players/VideoViewer (canvas pipeline)', () => {
     // load() with the source still set would fetch the movie again.
     expect(srcAtLoad).toBeNull()
   })
+
+  // A new source runs the media load algorithm, which resets playbackRate
+  // to defaultPlaybackRate: a comparison switched to another version
+  // played at 1x while the speed button still said 0.5x.
+  it('keeps the speed when the preview changes', async () => {
+    const wrapper = mountViewer()
+    const video = wrapper.find('video').element
+    wrapper.vm.setSpeed(0.5)
+    await wrapper.setProps({ preview: { id: 'preview-2', extension: 'mp4' } })
+    expect(video.getAttribute('src')).toContain('preview-2')
+    // jsdom does not run the load algorithm: apply its reset by hand.
+    video.playbackRate = video.defaultPlaybackRate
+    expect(video.playbackRate).toBe(0.5)
+    wrapper.unmount()
+  })
 })
