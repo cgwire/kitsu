@@ -219,7 +219,7 @@ const reset = () => {
 }
 
 const addFiles = fileList => {
-  fileField.value?.filesChange('', fileList)
+  fileField.value?.filesChange(fileList)
 }
 
 const onPaste = event => {

@@ -209,7 +209,7 @@ const reset = () => {
 
 const onPaste = event => {
   if (props.active && event.clipboardData.files) {
-    previewField.value?.filesChange('', event.clipboardData.files)
+    previewField.value?.filesChange(event.clipboardData.files)
   }
 }
 
@@ -276,7 +276,7 @@ onBeforeUnmount(() => {
 defineExpose({
   reset,
   setFiles: fileList => {
-    previewField.value?.filesChange('file', fileList)
+    previewField.value?.filesChange(fileList)
   }
 })
 </script>
