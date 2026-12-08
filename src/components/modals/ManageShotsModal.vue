@@ -618,8 +618,8 @@ defineExpose({ focusAddSequence, focusAddShot })
   padding: 1em 1em 0 1em;
 }
 
-input::placeholder {
-  color: #bbb;
+:deep(input::placeholder) {
+  color: var(--text-placeholder);
 }
 
 .subtitle {
