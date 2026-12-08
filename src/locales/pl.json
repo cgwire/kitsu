@@ -2203,6 +2203,7 @@
     },
     "shots": {
       "bulk_error": "Zbiorcze tworzenie nie powiodło się. Spróbuj ponownie.",
+      "bulk_created": "Utworzono ujęcie {first}. | Utworzono ujęcia od {first} do {last} ({count}).",
       "bulk_generate": "Generuj",
       "bulk_invalid_start": "Nazwa początkowa musi kończyć się liczbą.",
       "bulk_preview_empty": "Wypełnij pola Początek, Liczba i Krok, aby zobaczyć ujęcia do utworzenia.",

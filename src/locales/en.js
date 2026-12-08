@@ -2334,6 +2334,8 @@ export default {
     single_tab: 'Single',
     bulk_tab: 'Bulk',
     bulk_error: 'The bulk creation failed. Please try again.',
+    bulk_created:
+      '{count} shot created: {first}. | {count} shots created: {first} to {last}.',
     bulk_generate: 'Generate',
     bulk_invalid_start: 'Start name must end with a number.',
     bulk_preview_empty:

@@ -200,6 +200,8 @@ export default {
   },
 
   shots: {
+    bulk_created:
+      '{count} map created: {first}. | {count} maps created: {first} to {last}.',
     bulk_preview_empty:
       'Fill in the Start, Count, and Step fields to see the maps to create.',
     casting: 'Map casting',

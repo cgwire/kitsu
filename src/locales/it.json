@@ -1732,6 +1732,7 @@
     },
     "shots": {
       "bulk_error": "La creazione in blocco non è riuscita. Riprova.",
+      "bulk_created": "{count} shot creato: {first}. | {count} shot creati: da {first} a {last}.",
       "bulk_generate": "Genera",
       "bulk_invalid_start": "Il nome iniziale deve terminare con un numero.",
       "bulk_preview_empty": "Compila i campi Inizio, Quantità e Passo per vedere gli shot da creare.",

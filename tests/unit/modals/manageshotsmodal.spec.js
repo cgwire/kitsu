@@ -375,6 +375,35 @@ describe('ManageShotsModal bulk creation', () => {
     expect(start.element.value).toBe('SH60')
   })
 
+  test.each([
+    [1, '1 shot created: SH01.'],
+    [2, '2 shots created: SH01 to SH02.']
+  ])('says which shots were created (%i)', async (number, message) => {
+    await openBulk([])
+    const status = wrapper.find('.bulk-fields + [role="status"]')
+    expect(status.text()).toBe('')
+    await bulkInputs()[1].setValue(number)
+    createdShots = [buildShot('SH01'), buildShot('SH02')].slice(0, number)
+    await wrapper.find('.bulk-fields ~ .field .button').trigger('click')
+    await flushPromises()
+    expect(status.text()).toBe(message)
+
+    await selectSecondSequence()
+    expect(status.text()).toBe('')
+  })
+
+  test('clears the message of a creation when the next one starts', async () => {
+    await openBulk([])
+    await bulkInputs()[1].setValue(2)
+    createdShots = [buildShot('SH01'), buildShot('SH02')]
+    const generateButton = wrapper.find('.bulk-fields ~ .field .button')
+    await generateButton.trigger('click')
+    await flushPromises()
+    bulkCreateShots.mockReturnValue(new Promise(() => {}))
+    await generateButton.trigger('click')
+    expect(wrapper.find('[role="status"]').text()).toBe('')
+  })
+
   test('generates nothing over 500 shots', async () => {
     await openBulk([])
     const [, count] = bulkInputs()
@@ -409,6 +438,7 @@ describe('ManageShotsModal bulk creation', () => {
     finishCreation()
     await flushPromises()
     expect(start.element.value).toBe('SH04')
+    expect(wrapper.find('[role="status"]').text()).toBe('')
   })
 
   test('keeps a start typed while the shots are being created', async () => {
@@ -424,9 +454,13 @@ describe('ManageShotsModal bulk creation', () => {
     createdShots = [buildShot('SH01'), buildShot('SH02')]
     await wrapper.find('.bulk-fields ~ .field .button').trigger('click')
     await start.setValue('SH50')
+    await count.setValue(5)
     finishCreation()
     await flushPromises()
     expect(start.element.value).toBe('SH50')
+    expect(wrapper.find('[role="status"]').text()).toBe(
+      '2 shots created: SH01 to SH02.'
+    )
   })
 
   test('starts after a shot added on the Single tab since', async () => {
@@ -463,11 +497,14 @@ describe('ManageShotsModal bulk creation', () => {
     createdShots = [buildShot('SH01'), buildShot('SH02')]
     await wrapper.find('.bulk-fields ~ .field .button').trigger('click')
     await flushPromises()
+    const status = wrapper.find('[role="status"]')
+    expect(status.text()).toBe('2 shots created: SH01 to SH02.')
 
     await wrapper.setProps({ active: false })
     shotStore.cache.shots = []
     await wrapper.setProps({ active: true })
     expect(bulkInputs()[0].element.value).toBe('SH01')
+    expect(status.text()).toBe('')
   })
 
   test('keeps the start when the creation fails', async () => {
@@ -483,5 +520,6 @@ describe('ManageShotsModal bulk creation', () => {
     expect(wrapper.find('.bulk-fields .error').text()).toBe(
       'The bulk creation failed. Please try again.'
     )
+    expect(wrapper.find('[role="status"]').text()).toBe('')
   })
 })

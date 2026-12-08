@@ -1732,6 +1732,7 @@
     },
     "shots": {
       "bulk_error": "批量创建失败。请重试。",
+      "bulk_created": "已创建镜头 {first}。 | 已创建 {count} 个镜头：{first} 至 {last}。",
       "bulk_generate": "生成",
       "bulk_invalid_start": "起始名称必须以数字结尾。",
       "bulk_preview_empty": "填写“起始”“数量”和“步长”字段以查看要创建的镜头。",

@@ -1732,6 +1732,7 @@
     },
     "shots": {
       "bulk_error": "De bulkcreatie is mislukt. Probeer het opnieuw.",
+      "bulk_created": "{count} opname aangemaakt: {first}. | {count} opnamen aangemaakt: van {first} tot en met {last}.",
       "bulk_generate": "Genereren",
       "bulk_invalid_start": "De startnaam moet eindigen op een cijfer.",
       "bulk_preview_empty": "Vul de velden Start, Aantal en Stap in om de aan te maken opnamen te zien.",

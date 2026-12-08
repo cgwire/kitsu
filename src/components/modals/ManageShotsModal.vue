@@ -198,6 +198,9 @@
                   {{ $t('shots.bulk_error') }}
                 </p>
               </div>
+              <p class="success bulk-created" role="status">
+                {{ bulkCreatedText }}
+              </p>
               <div class="list bulk-list">
                 <p class="bulk-hint" v-if="isBulkFieldEmpty && !bulkStartError">
                   {{ $t('shots.bulk_preview_empty') }}
@@ -294,6 +297,7 @@ const shotStep = ref('1')
 const shotMode = ref('single')
 const bulk = reactive({ start: '', count: 10, step: 1 })
 const bulkError = ref(false)
+const bulkCreatedNames = ref([])
 let autoBulkStart = ''
 let isShotEnterPressed = false
 
@@ -368,6 +372,16 @@ const isBulkGenerateAllowed = computed(
     !loading.bulkGenerate
 )
 
+const bulkCreatedText = computed(() => {
+  const createdNames = bulkCreatedNames.value
+  if (createdNames.length === 0) return ''
+  return t('shots.bulk_created', {
+    count: createdNames.length,
+    first: createdNames[0],
+    last: createdNames[createdNames.length - 1]
+  })
+})
+
 const isAddShotAllowed = computed(() => {
   if (!names.shot) return false
   const exists = displayedShots.value.find(shot => names.shot === shot.name)
@@ -422,7 +436,10 @@ const generateShots = async () => {
   if (!isBulkGenerateAllowed.value) return
   loading.bulkGenerate = true
   bulkError.value = false
+  bulkCreatedNames.value = []
   const startUsed = bulk.start
+  const sequenceId = selectedSequenceId.value
+  const shotNames = bulkPreviewNames.value
   const sequence = displayedSequences.value.find(
     s => s.id === selectedSequenceId.value
   )
@@ -431,7 +448,7 @@ const generateShots = async () => {
     : null
   try {
     await store.dispatch('bulkCreateShots', {
-      shotNames: bulkPreviewNames.value,
+      shotNames,
       sequenceName: sequence?.name,
       episodeName: episode?.name ?? null
     })
@@ -441,6 +458,9 @@ const generateShots = async () => {
     if (bulk.start === startUsed) {
       autoBulkStart = suggestedBulkStart.value
       bulk.start = autoBulkStart
+    }
+    if (selectedSequenceId.value === sequenceId) {
+      bulkCreatedNames.value = shotNames
     }
   } catch (err) {
     console.error(err)
@@ -514,6 +534,7 @@ watch(
   active => {
     if (!active) return
     shotStep.value = '1'
+    bulkCreatedNames.value = []
     sequences.value = displayedSequences.value
     if (isTVShow.value) {
       if (displayedEpisodes.value.length > 0) {
@@ -544,6 +565,10 @@ watch(
   },
   { immediate: true }
 )
+
+watch(selectedSequenceId, () => {
+  bulkCreatedNames.value = []
+})
 
 watch(selectedEpisodeId, () => {
   sequences.value = displayedSequences.value
@@ -674,6 +699,10 @@ defineExpose({ focusAddSequence, focusAddShot })
   color: var(--text-alt);
   font-style: italic;
   padding: 0.3em;
+}
+
+.bulk-created:not(:empty) {
+  margin-top: 0.5em;
 }
 
 .entity-line.collision {
