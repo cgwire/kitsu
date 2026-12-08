@@ -1,4 +1,4 @@
-import { nextTick, reactive, ref } from 'vue'
+import { effectScope, nextTick, reactive, ref } from 'vue'
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import {
   createMemoryHistory,
@@ -11,8 +11,11 @@ import { createStore } from 'vuex'
 vi.mock('@/composables/desktopNotifications', () => ({
   useDesktopNotifications: vi.fn()
 }))
+// Each test hands the component a fresh locale ref through this holder.
+const i18nHolder = vi.hoisted(() => ({ locale: null }))
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
+    locale: i18nHolder.locale,
     t: (key, values) => (values ? `${key}:${JSON.stringify(values)}` : key)
   })
 }))
@@ -31,6 +34,7 @@ const socketMock = { on: vi.fn(), off: vi.fn() }
 import '@/lib/auth'
 
 import { useDesktopNotifications } from '@/composables/desktopNotifications'
+import { useHelpPage } from '@/composables/helpPage'
 import errors from '@/lib/errors'
 import Topbar from '@/components/tops/Topbar.vue'
 
@@ -157,6 +161,7 @@ describe('Topbar.vue', () => {
       withDesktopNotificationLock: vi.fn((_id, work) => work())
     })
 
+    i18nHolder.locale = ref('en')
     ;({ store } = makeStore())
 
     const router = makeRouter()
@@ -260,6 +265,37 @@ describe('Topbar.vue', () => {
       expect(values).not.toContain('sequence-stats')
       expect(values).not.toContain('episode-stats')
       expect(values).not.toContain('assetTypes')
+    })
+  })
+
+  describe('help button', () => {
+    const helpHref = () => wrapper.find('.help-button').attributes('href')
+
+    it('links to the documentation home by default', () => {
+      expect(helpHref()).toBe('https://kitsu.cg-wire.com/')
+    })
+
+    it('links to the documentation page of the current page', async () => {
+      const scope = effectScope()
+      scope.run(() => useHelpPage('guides/scheduling/schedules/'))
+      await nextTick()
+      expect(helpHref()).toBe(
+        'https://kitsu.cg-wire.com/guides/scheduling/schedules/'
+      )
+      scope.stop()
+      await nextTick()
+      expect(helpHref()).toBe('https://kitsu.cg-wire.com/')
+    })
+
+    it('links to the documentation in the language of the user', async () => {
+      const scope = effectScope()
+      scope.run(() => useHelpPage('guides/scheduling/schedules/'))
+      i18nHolder.locale.value = 'fr'
+      await nextTick()
+      expect(helpHref()).toBe(
+        'https://kitsu.cg-wire.com/fr/guides/scheduling/schedules/'
+      )
+      scope.stop()
     })
   })
 

@@ -8,6 +8,7 @@
       'is-primary': isPrimary,
       'is-big': isBig,
       'is-medium': isMedium,
+      'is-responsive': isResponsive,
       'is-thin': isThin
     }"
     :disabled="disabled"
@@ -70,6 +71,7 @@ import {
   GridIcon,
   ImageIcon,
   LinkIcon,
+  ListChevronsUpDownIcon,
   ListIcon,
   MaximizeIcon,
   MessageSquareIcon,
@@ -119,6 +121,7 @@ const LUCIDE_ICONS = new Map([
   ['download', DownloadIcon],
   ['edit', EditIcon],
   ['eraser', EraserIcon],
+  ['expand', ListChevronsUpDownIcon],
   ['export', FileDownIcon],
   ['file-digit', FileDigitIcon],
   ['film', FilmIcon],
@@ -225,7 +228,7 @@ const lucideIcon = computed(() => LUCIDE_ICONS.get(props.icon))
 </script>
 
 <style lang="scss" scoped>
-// Production builds load this CSS before Bulma and App.vue, so the rules
+// Production builds load this CSS before Bulma and app.scss, so the rules
 // that compete with their .button rules take the .button prefix to win.
 .button.is-primary {
   border-radius: 10px;
@@ -250,6 +253,15 @@ const lucideIcon = computed(() => LUCIDE_ICONS.get(props.icon))
 
 .button.active {
   box-shadow: inset 0 0 2px 2px var(--box-shadow);
+}
+
+// Under 1000px the text of a responsive button is out of sight (see
+// .visuallyhidden-touch): its icon takes the margins Bulma gives an icon alone.
+@media screen and (max-width: 999px) {
+  .button.is-responsive .icon:first-child:not(:last-child) {
+    margin-left: calc(-1px - 0.25rem);
+    margin-right: calc(-1px - 0.25rem);
+  }
 }
 
 @media screen and (max-width: 768px) {

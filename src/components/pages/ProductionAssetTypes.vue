@@ -1,9 +1,13 @@
 <template>
-  <panel-layout class="asset-type-stats">
+  <panel-layout
+    class="asset-type-stats"
+    phone-fold
+    :phone-fold-count="hiddenTaskTypeIds.length ? 1 : 0"
+  >
     <template #filters>
       <div class="asset-type-list-header flexrow">
         <combobox-visible-options
-          class="flexrow-item options-filter"
+          class="flexrow-item options-filter phone-lead"
           :label="$t('asset_types.title')"
           :options="assetTypeOptions"
           v-model:hidden="hiddenAssetTypeIds"
@@ -23,7 +27,7 @@
         />
         <span class="filler"></span>
         <button-simple
-          class="flexrow-item"
+          class="flexrow-item phone-keep"
           icon="refresh"
           :title="$t('main.reload')"
           @click="reset"
@@ -77,6 +81,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
+import { useHelpPage } from '@/composables/helpPage'
 import {
   STATS_DISPLAY_MODE_OPTIONS,
   useStatsPage
@@ -205,6 +210,7 @@ useHead({
     return `${production}${episode} | ${t('asset_types.production_title')} - Kitsu`
   })
 })
+useHelpPage('guides/production/managing-asset-types/')
 </script>
 
 <style lang="scss" scoped>

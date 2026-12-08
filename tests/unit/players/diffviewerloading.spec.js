@@ -1,22 +1,35 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createStore } from 'vuex'
 
 import i18n from '@/lib/i18n'
 // Pre-load the real store to avoid a circular-import race from child components.
 import '@/lib/auth'
 
-const diff = vi.hoisted(() => ({ loaded: false }))
-
-vi.mock('diff2html', () => {
-  diff.loaded = true
-  return { html: () => '' }
+const diff = vi.hoisted(() => {
+  const state = { loaded: false }
+  state.mockModule = () => {
+    state.loaded = true
+    return { html: () => '' }
+  }
+  return state
 })
+
+vi.mock('diff2html', () => diff.mockModule())
 
 // Only diff previews need diff2html and its styles: no player may load them
 // with every movie or picture.
 describe('Diff viewer loading', () => {
-  // Keep these first: diff2html stays loaded once a test shows a diff.
+  // diff2html stays loaded once a test shows a diff: each test imports the
+  // players afresh. vi.resetModules() keeps the mocked module of an earlier
+  // import: mock it again.
+  beforeEach(async () => {
+    vi.resetModules()
+    diff.loaded = false
+    vi.doMock('diff2html', () => diff.mockModule())
+    await import('@/lib/auth')
+  })
+
   it.each([
     [
       'PlaylistPlayer',

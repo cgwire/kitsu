@@ -1,9 +1,14 @@
 <template>
-  <panel-layout class="main-schedule">
+  <panel-layout
+    class="main-schedule"
+    :filters-shown="showMoreFilters"
+    phone-fold
+    tablet-fold
+  >
     <template #filters>
       <div class="schedule-toolbar">
-        <div class="toolbar-row">
-          <div class="flexrow-item">
+        <div class="toolbar-row phone-row">
+          <div class="flexrow-item phone-lead">
             <date-field
               :label="$t('main.start_date')"
               week-days-disabled
@@ -11,7 +16,7 @@
               @update:model-value="onUpdateSelectedStartDate"
             />
           </div>
-          <div class="flexrow-item">
+          <div class="flexrow-item phone-lead">
             <date-field
               :label="$t('main.end_date')"
               week-days-disabled
@@ -63,7 +68,7 @@
             @reset="resetFilters"
           />
         </div>
-        <div class="toolbar-row" v-show="showMoreFilters">
+        <div class="toolbar-row phone-row" v-show="showMoreFilters">
           <div class="flexrow-item">
             <label class="label">{{ $t('productions.title') }}</label>
             <combobox-options
@@ -121,6 +126,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useHelpPage } from '@/composables/helpPage'
 import colors from '@/lib/colors'
 import { episodifyRoute, getProductionSchedulePath } from '@/lib/path'
 import {
@@ -503,6 +509,7 @@ onMounted(() => {
 useHead({
   title: computed(() => `${t('schedule.title_main')} - Kitsu`)
 })
+useHelpPage('guides/scheduling/schedules/')
 </script>
 
 <style lang="scss" scoped>

@@ -3,14 +3,18 @@
     <div
       ref="scheduleRef"
       class="schedule unselectable"
-      :class="`zoom-level-${zoomLevel}`"
+      :class="[`zoom-level-${zoomLevel}`, { 'names-over': isNamesOver }]"
+      :style="{ '--name-floor': `${nameFloor}px` }"
       @wheel="onScheduleWheel"
     >
       <div
         ref="entityListRef"
         class="entities"
+        :class="{ 'without-milestones': !withMilestones }"
         @mousedown="startBrowsingY"
-        @touchstart="startBrowsingY"
+        @touchstart="
+          isNamesOver ? startBrowsing($event) : startBrowsingY($event)
+        "
         v-show="!hideEntities"
       >
         <div
@@ -203,7 +207,7 @@
                         @mousedown.stop
                         @touchstart.stop
                         @click="$emit('plan-entity', rootElement, childElement)"
-                        v-if="reassignable"
+                        v-if="reassignable && !isPhone"
                       >
                         {{ $t(planEntityLabelKey(rootElement)) }}
                       </button>
@@ -450,7 +454,6 @@
             class="timeline-content"
             :style="timelineStyle"
             @mousedown="startBrowsing"
-            @touchstart="startBrowsing"
           >
             <div
               ref="timelineSubStartRef"
@@ -717,9 +720,11 @@ import {
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import colors from '@/lib/colors'
 import { getMilestoneColor, groupMilestonesByDate } from '@/lib/milestones'
 import { subItemsOf, ZOOM_FULL, ZOOM_WEEKS } from '@/lib/productionSchedule'
+import { getScheduleBackground } from '@/lib/scheduleBackground'
 import {
   addBusinessDays,
   daysToMinutes,
@@ -727,6 +732,8 @@ import {
   formatDisplayDate,
   getBusinessDays,
   getDayOffRange,
+  getWorkingDays,
+  isWorkingDay,
   minutesToDays,
   parseDate
 } from '@/lib/time'
@@ -741,6 +748,7 @@ import Spinner from '@/components/widgets/Spinner.vue'
 
 const store = useStore()
 const { t } = useI18n()
+const { isPhone, isTabletWidth } = usePhoneLayout()
 
 // Props / Emits
 // --------------------------------------------------------------------------
@@ -1000,9 +1008,17 @@ const currentProduction = computed(() => store.getters.currentProduction)
 const dateFormat = computed(() => store.getters.dateFormat)
 const departmentMap = computed(() => store.getters.departmentMap)
 const isDarkTheme = computed(() => store.getters.isDarkTheme)
+// a phone only reads the schedule: a thumb that scrolls it moves nothing
 const canEditMilestones = computed(
-  () => store.getters.isCurrentUserProductionManager && !props.readonly
+  () =>
+    store.getters.isCurrentUserProductionManager &&
+    !props.readonly &&
+    !isPhone.value
 )
+// No room for a column of names at 1024px and less, phones and tablets:
+// they go over the timeline, each on a floor above its bar.
+const isNamesOver = computed(() => isTabletWidth.value && !props.hideEntities)
+const nameFloor = computed(() => (isNamesOver.value ? NAME_FLOOR : 0))
 const milestonesByDate = computed(() =>
   props.milestones
     ? groupMilestonesByDate(props.milestones)
@@ -1074,6 +1090,8 @@ const DATE_SCROLL_SHIFT = 295
 const CLICK_TOLERANCE = 4
 // a wheel counted in lines (Firefox with a mouse) steps a row per line
 const ROW_HEIGHT = 40
+// room above a bar for its name, once the names go over the timeline
+const NAME_FLOOR = 22
 // share of the earlier wheel deltas kept to weigh the axis of the next one
 const WHEEL_AXIS_DECAY = 0.8
 // a pause this long between two wheel events starts a new swipe
@@ -1156,7 +1174,7 @@ const daysAvailable = computed(() => {
     day.off = daysOff.has(text)
     day.newWeek = isoWeekday === 1
     day.newMonth = day.date() === 1
-    day.weekend = isoWeekday === 6 || isoWeekday === 7
+    day.weekend = !isWorkingDay(day)
     day.weekNumber = weekNumber
     day.text = text
     day.monthText = monthTexts.get(month)
@@ -1192,10 +1210,10 @@ const weeksAvailable = computed(() => {
   while (monday.isSameOrBefore(lastDay)) {
     const week = monday.clone()
     week.weekText = week.format('YYYY-MM-DD')
-    week.label = `${week.weekText} to ${week
-      .clone()
-      .add(6, 'days')
-      .format('YYYY-MM-DD')}`
+    week.label = t('schedule.week_range', {
+      start: displayDate(week),
+      end: displayDate(week.clone().add(6, 'days'))
+    })
     week.weekNumber = week.isoWeek()
     week.newMonth =
       weeks.length === 0 || week.month() !== weeks[weeks.length - 1].month()
@@ -1234,13 +1252,21 @@ const totalManDays = computed(() => {
 const timelineStyle = computed(() => {
   const firstDay = daysAvailable.value[0]
   const multiplier = firstDay ? -1 * (firstDay.isoWeekday() - 1) : 0
-  return {
+  const style = {
     'background-position-x': `${multiplier * cellWidth.value}px`,
     // the week background tile spans two columns
     ...(isFullZoom.value && {
       'background-size': `${2 * cellWidth.value}px 1px`
     })
   }
+  if (!isWeekMode.value) {
+    style['background-image'] = getScheduleBackground(
+      cellWidth.value,
+      getWorkingDays(),
+      isDarkTheme.value
+    )
+  }
+  return style
 })
 
 const timelinePositionStyle = computed(() => {
@@ -2137,12 +2163,14 @@ const syncSelection = pressedItem => {
   if (isChanged) resetSelection(synced)
 }
 
-const canMove = timeElement => timeElement.editable && !props.readonly
+const canMove = timeElement =>
+  timeElement.editable && !props.readonly && !isPhone.value
 
 const moveTimebar = (timeElement, event) => {
-  event.preventDefault() // avoid scroll of schedule on touch
   // the cut tool turns a press into a cut, dragging would fight it
   if (props.cutMode) return
+  // avoid scroll of schedule on touch, while the bar follows the finger
+  if (canMove(timeElement)) event.preventDefault()
   if (
     !isChangeStartDate.value &&
     !isChangeEndDate.value &&
@@ -2614,9 +2642,11 @@ const timelineSubchildrenStyle = timeElement => {
     ? children.reduce((acc, subChildren) => acc + getNbLines(subChildren), 0)
     : 1
   const marginBottom = Math.max(children.length, 1) * 10
+  // a floor for the name of the entity, one for each of its assignees
+  const floors = (1 + children.length) * nameFloor.value
   return {
-    height: `${40 + 40 * nbLines + marginBottom + 2}px`,
-    'padding-top': '13px'
+    height: `${40 + 40 * nbLines + marginBottom + 2 + floors}px`,
+    'padding-top': `${13 + nameFloor.value}px`
   }
 }
 
@@ -3374,30 +3404,6 @@ defineExpose({
     }
   }
 
-  .schedule.zoom-level-2 {
-    .timeline-content {
-      background-image: url('@/assets/background/schedule-dark-1-weekend.svg');
-    }
-  }
-
-  .schedule.zoom-level-3 {
-    .timeline-content {
-      background-image: url('@/assets/background/schedule-dark-2-weekend.svg');
-    }
-  }
-
-  .schedule.zoom-level-4 {
-    .timeline-content {
-      background-image: url('@/assets/background/schedule-dark-3-weekend.svg');
-    }
-  }
-
-  .schedule.zoom-level-5 {
-    .timeline-content {
-      background-image: url('@/assets/background/schedule-dark-4-weekend.svg');
-    }
-  }
-
   .timeline {
     .timeline-header {
       background: transparent;
@@ -3841,36 +3847,24 @@ defineExpose({
 }
 
 .zoom-level-2 {
-  .timeline-content {
-    background-image: url('@/assets/background/schedule-white-1-weekend.svg');
-  }
   .day {
     width: 20px;
   }
 }
 
 .schedule.zoom-level-3 {
-  .timeline-content {
-    background-image: url('@/assets/background/schedule-white-2-weekend.svg');
-  }
   .day {
     width: 40px;
   }
 }
 
 .schedule.zoom-level-4 {
-  .timeline-content {
-    background-image: url('@/assets/background/schedule-white-3-weekend.svg');
-  }
   .day {
     width: 60px;
   }
 }
 
 .schedule.zoom-level-5 {
-  .timeline-content {
-    background-image: url('@/assets/background/schedule-white-4-weekend.svg');
-  }
   .day {
     width: 120px;
   }
@@ -4392,21 +4386,181 @@ input[type='number'] {
     background-color: #414349;
   }
 }
-@media screen and (max-width: 768px) {
-  .entities,
+// On a phone or a tablet the names go over the timeline (see isNamesOver):
+// their column becomes a layer that lets the touches through, and each row
+// grows by a floor (--name-floor) where its name is written, above its bar.
+.schedule.names-over {
+  // (!important: the pages pad the column of names, there is none left)
+  padding-left: 0 !important;
+
+  .entities {
+    background: transparent;
+    bottom: 0;
+    left: 0;
+    min-width: 0;
+    pointer-events: none;
+    position: absolute;
+    right: 0;
+    // under the dates: the names scroll out below them
+    top: 85px;
+
+    &.without-milestones {
+      top: 54px;
+    }
+
+    .entity-line {
+      max-width: none;
+      min-width: 0;
+    }
+
+    // the timeline shows its own
+    .children-loader {
+      visibility: hidden;
+    }
+
+    // a tablet still plans and estimates: the button and the fields answer
+    .plan-entity,
+    input {
+      pointer-events: auto;
+    }
+  }
+
+  // (its expand-all button goes with it: a page that shows one offers it
+  // in its own toolbar there, as ProductionSchedule does)
   .total-man-days {
-    min-width: 180px;
+    display: none;
   }
 
-  .entities .entity-line {
-    max-width: 180px;
-    min-width: 180px;
+  .entity-name-list,
+  .entity-name-list.without-milestones {
+    padding-top: 0;
   }
 
-  .child-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
+  // What still answers a finger, no wider than its text. A swipe that
+  // starts there browses the rows (startBrowsing): without touch-action
+  // the browser scrolled the timeline under it too, twice as far.
+  .expand,
+  .root-element-name,
+  .root-element-link,
+  .child-element-name {
+    flex: none;
+    pointer-events: auto;
+    touch-action: none;
+  }
+
+  // the name stands in the floor, the 40px under it are those of the bar
+  // (!important: the tints and the borders of the column are inline styles)
+  .entity-name.root,
+  .child-name .entity-name {
+    background: none !important;
+    border-color: transparent !important;
+    font-size: 1em;
+    height: calc(40px + var(--name-floor));
+    padding: 0 0.25em 40px;
+  }
+
+  // the floor parts the rows: no gap between them
+  .entity-line:not(.child-line) {
+    margin-bottom: 0;
+  }
+
+  .entity-name.root {
+    font-weight: 600;
+
+    .expand {
+      height: var(--name-floor);
+      margin: 0 0.25em 0 0 !important;
+
+      svg {
+        height: var(--name-floor);
+        width: 18px;
+      }
+    }
+
+    .avatar {
+      display: none;
+    }
+
+    .root-element-name {
+      max-width: calc(100% - 4em);
+      padding-left: 0.4em;
+    }
+  }
+
+  .child-name .entity-name {
+    font-size: 0.9em;
+
+    span,
+    a {
+      display: block;
+      max-width: 100%;
+      overflow: hidden;
+      padding-left: 1.6em;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .entities .children,
+  .child {
+    background: none !important;
+    border-color: transparent !important;
+  }
+
+  // an assignee: the name alone, the floor above the bars of its row
+  .subchild-label {
+    align-items: flex-start;
+    background: none;
+    box-shadow: none;
+    font-size: 0.9em;
+    line-height: var(--name-floor);
+    margin-bottom: calc(10px + var(--name-floor));
+    margin-left: 0;
+    padding: 0 0 0 1.6em;
     white-space: nowrap;
+
+    :deep(.avatar) {
+      display: none;
+    }
+
+    // no bar under it: no floor either
+    &.empty {
+      margin-bottom: 10px;
+    }
+  }
+
+  .timeline {
+    flex: 1;
+
+    .timeline-content-wrapper .timeline-content {
+      .entity-line.root-element,
+      .entity-line.child-line:not(.multiline) {
+        height: calc(40px + var(--name-floor));
+      }
+
+      .timebar-wrapper {
+        top: calc(4px + var(--name-floor));
+
+        &.thinner {
+          top: calc(14px + var(--name-floor));
+        }
+      }
+
+      // (the bar of an entity above its assignees follows the padding of
+      // its row, the bars of an assignee their own row)
+      .entity-line.child-line:not(.multiline)
+        > :deep(.timebar:not(.timebar-subchildren)) {
+        top: calc(13px + var(--name-floor));
+      }
+
+      :deep(.subchild) {
+        margin-top: var(--name-floor);
+      }
+
+      :deep(.subchild + .subchild) {
+        margin-top: calc(10px + var(--name-floor));
+      }
+    }
   }
 }
 </style>

@@ -144,6 +144,9 @@ defineExpose({ getValue, setValue, focus, clearSearch })
 
 .search-field {
   margin-right: 0.2em;
+  // lets the input shrink in a narrow wrapper, instead of pushing the clear
+  // button out of it
+  min-width: 0;
   width: 100%;
 }
 

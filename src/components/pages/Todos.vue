@@ -19,7 +19,7 @@
               isActiveTab('timesheets') ||
               isActiveTab('calendar') ||
               isActiveTab('productivity'),
-            collapsed: isPhone && areFiltersFolded
+            collapsed: isTabletWidth && areFiltersFolded
           }"
           v-show="!isActiveTab('daysoff')"
         >
@@ -215,6 +215,7 @@
     </div>
 
     <div class="column side-column" v-if="nbSelectedTasks > 0">
+      <side-panel-close @click="store.dispatch('clearSelectedTasks')" />
       <task-info :task="selectedTasks.values().next().value" with-actions />
     </div>
 
@@ -271,6 +272,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useBoardStatuses } from '@/composables/board'
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import { useProductivity } from '@/composables/productivity'
 import { useTaskFilters } from '@/composables/taskFilters'
 import { logRequestFailure } from '@/lib/errors'
@@ -291,6 +293,7 @@ import ProductivityChart from '@/components/widgets/ProductivityChart.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import UserCalendar from '@/components/widgets/UserCalendar.vue'
 
 // The task panel weighs more than the rest of the page: it loads once the
@@ -302,6 +305,8 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
+// phones and tablets fold the filters behind a funnel
+const { isPhoneWidth, isTabletWidth } = usePhoneLayout()
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
 
 // Props
@@ -319,9 +324,6 @@ const currentSection = ref('todos')
 const daysOff = ref([])
 const isDaysOffLoadingError = ref(false)
 const dayOffError = ref(false)
-// Phones get neither the pending nor the validated tab, and fold the filters
-const phoneQuery = window.matchMedia?.('(max-width: 768px)')
-const isPhone = ref(Boolean(phoneQuery?.matches))
 const areFiltersFolded = ref(true)
 const productionId = ref(undefined)
 const {
@@ -465,13 +467,13 @@ const todoTabs = computed(() => {
           name: 'productivity'
         }
       : undefined,
-    isPhone.value
+    isPhoneWidth.value
       ? undefined
       : {
           label: `${t('tasks.pending')} (${pendingTasks.value.length})`,
           name: 'pending'
         },
-    isPhone.value
+    isPhoneWidth.value
       ? undefined
       : {
           label: `${t('tasks.validated')} (${
@@ -511,11 +513,6 @@ const isTimeSpentsLoadingError = computed(
 // Functions
 // --------------------------------------------------------------------------
 const isActiveTab = tab => currentSection.value === tab
-
-const onPhoneChange = event => {
-  isPhone.value = event.matches
-  updateActiveTab()
-}
 
 const isPending = task =>
   taskStatusMap.value.get(task.task_status_id)?.is_feedback_request
@@ -585,7 +582,8 @@ const isAvailableSection = section => {
     'timesheets'
   ]
   if (props.withProductivity) availableSections.push('productivity')
-  const isHiddenOnPhone = isPhone.value && ['pending', 'done'].includes(section)
+  const isHiddenOnPhone =
+    isPhoneWidth.value && ['pending', 'done'].includes(section)
   return availableSections.includes(section) && !isHiddenOnPhone
 }
 
@@ -737,6 +735,9 @@ const onAssignation = eventData => {
 
 // Watchers
 // --------------------------------------------------------------------------
+// phones get neither the pending nor the validated tab
+watch(isPhoneWidth, () => updateActiveTab())
+
 watch(productionId, () => {
   saveFilters()
   router.push({
@@ -761,7 +762,6 @@ watch(
 // Lifecycle
 // --------------------------------------------------------------------------
 onMounted(async () => {
-  phoneQuery?.addEventListener?.('change', onPhoneChange)
   socket.on('task:assign', onAssignation)
   socket.on('task:unassign', onAssignation)
   if (!route.query.productionId && storedFilters.productionId) {
@@ -784,7 +784,6 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
-  phoneQuery?.removeEventListener?.('change', onPhoneChange)
   socket.off('task:assign', onAssignation)
   socket.off('task:unassign', onAssignation)
   reloadAfterAssignations.cancel()

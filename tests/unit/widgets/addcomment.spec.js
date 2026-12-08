@@ -151,11 +151,13 @@ describe('AddComment', () => {
 
   beforeEach(() => mountComment())
 
-  // A form listens on the document until it is unmounted.
+  // A form listens on the document until it is unmounted, and keeps its text
+  // as the draft of its task, which the next form would open with.
   afterEach(() => {
     if (wrapper.exists()) {
       wrapper.unmount()
     }
+    localStorage.clear()
   })
 
   it('renders the status tab as active by default', () => {
@@ -234,6 +236,20 @@ describe('AddComment', () => {
     const postButton = wrapper.find('.post-button')
     await postButton.trigger('click')
     expect(wrapper.emitted('add-comment')).toBeTruthy()
+  })
+
+  it.each([
+    ['Ctrl', { ctrlKey: true }],
+    ['Cmd', { metaKey: true }],
+    ['Ctrl+Cmd', { ctrlKey: true, metaKey: true }]
+  ])('posts the comment once on %s+Enter', async (_, modifiers) => {
+    wrapper.unmount()
+    await mountComment({}, { AtTextarea: false })
+    const textarea = wrapper.find('textarea')
+    await textarea.setValue('Ready')
+    await textarea.trigger('keyup.enter', modifiers)
+
+    expect(wrapper.emitted('add-comment')).toHaveLength(1)
   })
 
   // The stubs name vue-at after its component name, AtTextarea.

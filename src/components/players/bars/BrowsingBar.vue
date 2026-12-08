@@ -27,7 +27,7 @@
     />
 
     <button-simple
-      class="flexrow-item"
+      class="flexrow-item add-preview-button"
       icon="plus"
       :title="$t('playlists.actions.files_add')"
       @click="$emit('add-preview-clicked')"

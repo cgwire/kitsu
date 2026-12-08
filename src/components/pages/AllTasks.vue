@@ -3,6 +3,7 @@
     class="all-tasks"
     :class="{ collapsed: !showFilters }"
     side
+    side-drawer
     :side-focused="hasSelection"
   >
     <template #filters>
@@ -110,12 +111,7 @@
       />
     </template>
     <template #side>
-      <button-simple
-        class="back-to-list"
-        icon="left"
-        :text="$t('main.back')"
-        @click="store.dispatch('clearSelectedTasks')"
-      />
+      <side-panel-close @click="store.dispatch('clearSelectedTasks')" />
       <task-info :task="selectedTasks.values().next().value">
         <status-stats :stats="statusStatsList" v-if="!isLoading" />
       </task-info>
@@ -140,6 +136,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import { toSortedQueryString } from '@/lib/query'
 import { sortPeople } from '@/lib/sorting'
 import { getStatusColor } from '@/lib/stats'
@@ -158,12 +155,14 @@ import DateField from '@/components/widgets/DateField.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import StatusStats from '@/components/widgets/StatusStats.vue'
 import TasksStatsLine from '@/components/widgets/TasksStatsLine.vue'
 
 // Composables
 // --------------------------------------------------------------------------
 const { t } = useI18n()
+const { isPhoneWidth } = usePhoneLayout()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
@@ -290,10 +289,13 @@ const params = computed(() => ({
   due_date: filters.dueDate
 }))
 
-// The toggle shows how many filters its folded row holds.
+// The toggle shows how many filters it folds: its second row and, on a
+// phone, the status and the task type.
 const secondRowFilterCount = computed(
   () =>
     [
+      isPhoneWidth.value && filters.taskStatusId,
+      isPhoneWidth.value && filters.taskTypeId,
       filters.studioId,
       filters.departmentId,
       filters.person?.length,
@@ -476,12 +478,6 @@ useHead({ title: computed(() => `${t('tasks.all_tasks')} - Kitsu`) })
   padding-top: 6px;
 }
 
-// small screens only: the back button brings the list back in place of the
-// task panel
-.back-to-list {
-  display: none;
-}
-
 // measured on the live rows: the status and task-type labels carry a 5px
 // padding-top the other labels lack, which the old 7px padding hack on the
 // production combobox compensated approximately
@@ -544,11 +540,6 @@ useHead({ title: computed(() => `${t('tasks.all_tasks')} - Kitsu`) })
   .burndown-chart,
   .burndown-stats {
     display: none;
-  }
-
-  .back-to-list {
-    display: flex;
-    margin-bottom: 0.5em;
   }
 }
 </style>

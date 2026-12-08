@@ -35,6 +35,7 @@ import '@/lib/auth'
 
 import { downloadBlob } from '@/lib/download'
 import errors from '@/lib/errors'
+import { DEFAULT_WORKING_DAYS, setWorkingDays } from '@/lib/time'
 
 import assetStore from '@/store/modules/assets'
 import assetTypeStore from '@/store/modules/assettypes'
@@ -598,6 +599,93 @@ describe('ProductionSchedule page', () => {
 
   describe('filters reset', () => {
     const toggle = wrapper => wrapper.findComponent({ name: 'FiltersToggle' })
+
+    // on a phone the view mode and the funnel take the first line, the rest
+    // of the toolbar unfolds with the filters
+    it('folds its toolbar behind the same toggle on a phone', async () => {
+      const { wrapper } = await mountPage()
+      const panel = wrapper.find('.filters-panel')
+
+      expect(panel.classes()).toContain('phone-fold')
+      // a tablet folds it too, and keeps the version, the zoom and the
+      // entities on its first line
+      expect(panel.classes()).toContain('tablet-fold')
+      expect(panel.findAll('.tablet-keep')).toHaveLength(3)
+      expect(panel.find('.zoom-level').classes()).toContain('tablet-keep')
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+      expect(panel.findAll('.toolbar-row.phone-row')).toHaveLength(2)
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
+      expect(panel.classes()).not.toContain('phone-unfolded')
+
+      toggle(wrapper).vm.$emit('update:modelValue', true)
+      await wrapper.vm.$nextTick()
+
+      expect(panel.classes()).toContain('phone-unfolded')
+    })
+
+    // a phone folds the entities and the task types behind the toggle
+    it('counts the filters a phone folds', async () => {
+      const desktop = await mountPage({
+        query: { type: 'Shot', hiddenTypes: 'tt-animation' }
+      })
+      expect(toggle(desktop.wrapper).props('count')).toBe(0)
+      desktop.wrapper.unmount()
+
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({
+          matches: true,
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const phone = await mountPage({
+        query: { type: 'Shot', hiddenTypes: 'tt-animation' }
+      })
+      expect(toggle(phone.wrapper).props('count')).toBe(2)
+      phone.wrapper.unmount()
+
+      // a tablet folds the task types only
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(query => ({
+          matches: query === '(max-width: 1024px)',
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const tablet = await mountPage({
+        query: { type: 'Shot', hiddenTypes: 'tt-animation' }
+      })
+      expect(toggle(tablet.wrapper).props('count')).toBe(1)
+      tablet.wrapper.unmount()
+      vi.unstubAllGlobals()
+    })
+
+    // Under 1024px the names go over the timeline and the schedule hides its
+    // totals, the expand-all button with them: the toolbar offers it.
+    it('offers to expand all the rows from its toolbar on a tablet', async () => {
+      const desktop = await mountPage()
+      expect(desktop.wrapper.find('.filters-panel .expand-all').exists()).toBe(
+        false
+      )
+      desktop.wrapper.unmount()
+
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(query => ({
+          matches: query === '(max-width: 1024px)',
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const { wrapper } = await mountPage()
+      const button = wrapper.find('.filters-panel .expand-all')
+      expect(button.exists()).toBe(true)
+      expect(button.classes()).not.toContain('tablet-keep')
+      wrapper.unmount()
+      vi.unstubAllGlobals()
+    })
 
     it('shows only when a filter is set', async () => {
       const { wrapper } = await mountPage()
@@ -2775,6 +2863,38 @@ describe('ProductionSchedule page', () => {
       ])
       expect(propsRow.nbTasksOutOfRange).toBe(2)
       assetStore.cache.assetMap.clear()
+    })
+
+    // A bar without end date, due date, or estimation ends on the first
+    // working day of the studio after its start.
+    it('ends a bar without end date on the next working day of the studio', async () => {
+      setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+      propAssets.forEach(asset => assetStore.cache.assetMap.set(asset.id, asset))
+      try {
+        const { wrapper } = await mountAssignments({
+          actions: {
+            loadTasks: vi.fn(() => [
+              {
+                id: 'task-thursday',
+                entity_id: propAssets[0].id,
+                assignees: [],
+                // Thursday 5 February
+                start_date: '2026-02-05'
+              }
+            ])
+          }
+        })
+        const modelingRow = rowsOf(wrapper)[0]
+        findSchedule(wrapper).vm.$emit('root-element-expanded', modelingRow)
+        await waitForLoad()
+
+        const [propsRow] = modelingRow.children
+        const [bar] = propsRow.children.get('unassigned')
+        expect(format(bar.endDate)).toBe('2026-02-08')
+      } finally {
+        setWorkingDays(DEFAULT_WORKING_DAYS)
+        assetStore.cache.assetMap.clear()
+      }
     })
 
     it('counts the tasks of the real mode without a real start as undated', async () => {

@@ -1,6 +1,6 @@
 <template>
   <tr class="datatable-row">
-    <td class="datatable-row-header total-header" colspan="3">
+    <td class="datatable-row-header total-header card-head" colspan="3">
       <div class="pa05">
         {{ $t('main.total') }}
       </div>
@@ -13,10 +13,18 @@
           convertedExpenses[month.format('YYYY-MM')]?.toLocaleString(localeCode)
         }}
       </td>
-      <td class="total-cost costs expenses" v-if="isShowingExpenses">
+      <td
+        class="total-cost costs expenses"
+        :data-label="$t('budget.costs')"
+        v-if="isShowingExpenses"
+      >
         {{ convertedExpenses.total?.toLocaleString(localeCode) }}
       </td>
-      <td class="total-cost" v-if="isShowingExpenses">
+      <td
+        class="total-cost"
+        :data-label="$t('budget.previsional_costs')"
+        v-if="isShowingExpenses"
+      >
         {{ donePrevisional.total?.toLocaleString(localeCode) }}
       </td>
       <td
@@ -25,6 +33,7 @@
           positive: donePrevisional.total > convertedExpenses.total,
           negative: donePrevisional.total < convertedExpenses.total
         }"
+        :data-label="$t('budget.difference')"
         v-if="isShowingExpenses"
       >
         {{
@@ -55,7 +64,7 @@
         )
       }}
     </td>
-    <td class="total-cost">
+    <td class="total-cost card-total">
       {{ getTotalMonthCost('total') }}
     </td>
     <td

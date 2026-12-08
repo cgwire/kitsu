@@ -831,9 +831,11 @@ describe('App', () => {
       })
     })
 
-    // Zou sends no event again once the socket is back: the columns are read
-    // again after a drop, not on the first connection.
+    // Zou sends no event again once the socket is back: the user, the studio
+    // settings, and the columns are read again after a drop, not on the first
+    // connection.
     describe('socket drop', () => {
+      const getOrganisation = () => Promise.resolve()
       const refreshProcessingPreviewFiles = () => Promise.resolve()
       const reloadUser = () => Promise.resolve()
 
@@ -841,6 +843,7 @@ describe('App', () => {
         const resyncMetadataDescriptors = vi.fn()
         const { socket } = await mountApp({
           actions: {
+            getOrganisation,
             refreshProcessingPreviewFiles,
             reloadUser,
             resyncMetadataDescriptors
@@ -863,6 +866,7 @@ describe('App', () => {
         const readUser = vi.fn()
         const { socket } = await mountApp({
           actions: {
+            getOrganisation,
             refreshProcessingPreviewFiles,
             reloadUser: readUser,
             resyncMetadataDescriptors: vi.fn()
@@ -889,6 +893,7 @@ describe('App', () => {
         const rejections = await recordUnhandledRejections(async () => {
           const { socket } = await mountApp({
             actions: {
+              getOrganisation,
               refreshProcessingPreviewFiles,
               reloadUser: () => Promise.reject(error),
               resyncMetadataDescriptors: vi.fn()
@@ -902,12 +907,83 @@ describe('App', () => {
         expect(consoleError).toHaveBeenCalledWith(error)
       })
 
+      // A change of the studio settings while the socket was down.
+      it('reads the studio settings again once the socket comes back', async () => {
+        const readOrganisation = vi.fn()
+        const { socket } = await mountApp({
+          actions: {
+            getOrganisation: readOrganisation,
+            refreshProcessingPreviewFiles,
+            reloadUser,
+            resyncMetadataDescriptors: vi.fn()
+          }
+        })
+
+        emitSocketEvent(socket, 'connect')
+        await flushPromises()
+        expect(readOrganisation).not.toHaveBeenCalled()
+
+        emitSocketEvent(socket, 'disconnect', 'transport close')
+        expect(readOrganisation).not.toHaveBeenCalled()
+        emitSocketEvent(socket, 'connect')
+        await flushPromises()
+        expect(readOrganisation).toHaveBeenCalledTimes(1)
+      })
+
+      it('logs a failed read of the studio settings once the socket comes back', async () => {
+        const consoleError = vi
+          .spyOn(console, 'error')
+          .mockImplementation(() => {})
+        const error = new Error('Request has been terminated')
+        errors.markRequestFailure(error)
+
+        const rejections = await recordUnhandledRejections(async () => {
+          const { socket } = await mountApp({
+            actions: {
+              getOrganisation: () => Promise.reject(error),
+              refreshProcessingPreviewFiles,
+              reloadUser,
+              resyncMetadataDescriptors: vi.fn()
+            }
+          })
+          emitSocketEvent(socket, 'disconnect', 'transport close')
+          emitSocketEvent(socket, 'connect')
+        })
+
+        expect(rejections).toEqual([])
+        expect(consoleError).toHaveBeenCalledWith(error)
+      })
+
+      it('leaves a bug in the read of the studio settings to Sentry', async () => {
+        const consoleError = vi
+          .spyOn(console, 'error')
+          .mockImplementation(() => {})
+        const bug = new TypeError('Cannot read properties of undefined')
+
+        const rejections = await recordUnhandledRejections(async () => {
+          const { socket } = await mountApp({
+            actions: {
+              getOrganisation: () => Promise.reject(bug),
+              refreshProcessingPreviewFiles,
+              reloadUser,
+              resyncMetadataDescriptors: vi.fn()
+            }
+          })
+          emitSocketEvent(socket, 'disconnect', 'transport close')
+          emitSocketEvent(socket, 'connect')
+        })
+
+        expect(rejections).toEqual([bug])
+        expect(consoleError).not.toHaveBeenCalledWith(bug)
+      })
+
       // The context loads before the socket connects, which may take several
       // attempts.
       it('reads the columns again after a failed first connection', async () => {
         const resyncMetadataDescriptors = vi.fn()
         const { socket } = await mountApp({
           actions: {
+            getOrganisation,
             refreshProcessingPreviewFiles,
             reloadUser,
             resyncMetadataDescriptors
@@ -941,6 +1017,7 @@ describe('App', () => {
         ) => {
           const { socket } = await mountApp({
             actions: {
+              getOrganisation,
               loadStaleMetadataDescriptors,
               refreshProcessingPreviewFiles,
               reloadUser,
@@ -1040,6 +1117,7 @@ describe('App', () => {
             .mockResolvedValue()
           const { socket } = await mountApp({
             actions: {
+              getOrganisation,
               loadStaleMetadataDescriptors,
               refreshProcessingPreviewFiles,
               reloadUser,
@@ -1229,7 +1307,7 @@ describe('App', () => {
           eventData: {},
           action: 'getOrganisation',
           payload: undefined,
-          getters: { isCurrentUserAdmin: () => true }
+          getters: {}
         }
       ]
 
@@ -1280,6 +1358,19 @@ describe('App', () => {
           expect(consoleError).not.toHaveBeenCalledWith(bug)
         }
       )
+    })
+
+    // Every user counts due dates over the working days of the studio.
+    it('reloads the organisation for a user who is not an admin', async () => {
+      const getOrganisation = vi.fn(() => Promise.resolve())
+      const { socket } = await mountApp({
+        actions: { getOrganisation },
+        getters: { isCurrentUserAdmin: () => false }
+      })
+
+      emitSocketEvent(socket, 'organisation:update', {})
+
+      expect(getOrganisation).toHaveBeenCalledTimes(1)
     })
 
     // Someone else's comment moves the task it names, its todo included.

@@ -249,6 +249,11 @@ kbd {
 }
 
 @media screen and (max-width: 768px) {
+  // the margins of the other modals on a phone
+  :deep(.modal-content) {
+    max-width: calc(100vw - 1em);
+  }
+
   .shortcut-groups {
     grid-template-columns: 1fr;
   }

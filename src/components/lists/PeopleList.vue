@@ -65,7 +65,7 @@
               "
               v-if="isBots"
             >
-              {{ person.expiration_date }}
+              {{ formatDisplayDate(person.expiration_date, dateFormat) }}
               <alert-triangle-icon class="icon mr05" />
             </td>
             <td
@@ -155,6 +155,7 @@ import { useStore } from 'vuex'
 import { useGrabList } from '@/composables/grabList'
 import { getCountryName } from '@/lib/countries'
 import { localeCode } from '@/lib/lang'
+import { formatDisplayDate } from '@/lib/time'
 
 import DepartmentNamesCell from '@/components/cells/DepartmentNamesCell.vue'
 import PeopleUserCell from '@/components/cells/PeopleUserCell.vue'
@@ -198,6 +199,7 @@ const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
 
 // Computed
 // --------------------------------------------------------------------------
+const dateFormat = computed(() => store.getters.dateFormat)
 const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
 
 const usersLabelKey = computed(() =>
@@ -316,13 +318,15 @@ const isSoonExpired = expirationDate =>
   margin-top: 0;
 }
 
-@media screen and (max-width: 768px) {
-  .datatable-wrapper {
-    background: transparent;
-    border: 0;
-    overflow-x: visible;
+// a tablet has no room for the first column of the desktop
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .user {
+    min-width: 280px;
+    width: 280px;
   }
+}
 
+@media screen and (max-width: 768px) {
   .footer-info {
     display: none;
   }

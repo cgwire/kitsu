@@ -7,6 +7,7 @@ vi.mock('@/store/api/client', () => ({
   default: {
     pdel: vi.fn(),
     pget: vi.fn(),
+    pgetNdjson: vi.fn(),
     ppost: vi.fn(),
     pput: vi.fn()
   }
@@ -258,6 +259,20 @@ describe('store/api endpoints', () => {
 
       expect(newsList).toEqual({ data: [], total: 0, stats: [] })
       expect(client.pget).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('people updateOrganisation', () => {
+    test('sends the working days of the studio', () => {
+      peopleApi.updateOrganisation({
+        id: 'organisation-1',
+        name: 'Studio',
+        working_days: [1, 1, 1, 1, 0, 0, 1]
+      })
+      expect(client.pput).toHaveBeenCalledWith(
+        '/api/data/organisations/organisation-1',
+        expect.objectContaining({ working_days: [1, 1, 1, 1, 0, 0, 1] })
+      )
     })
   })
 
@@ -740,6 +755,33 @@ describe('store/api endpoints', () => {
       const [, data] = client.pput.mock.calls[0]
       expect(data).not.toHaveProperty('out_only_if_task_status_ids')
       expect(data.in_conditions.operator).toBe('and')
+    })
+  })
+
+  describe('casting listings', () => {
+    it('groups the compact links by entity', async () => {
+      client.pgetNdjson.mockResolvedValueOnce([
+        { entity_id: 's1', asset_id: 'a1', asset_name: 'Bob' },
+        { entity_id: 's1', asset_id: 'a2', asset_name: 'Tree' },
+        { entity_id: 's2', asset_id: 'a1', asset_name: 'Bob' }
+      ])
+      const castings = await breakdownApi.getSequenceCasting('p1', 'q1')
+      expect(client.pgetNdjson).toHaveBeenCalledWith(
+        '/api/data/projects/p1/sequences/q1/casting'
+      )
+      expect(castings).toEqual({
+        s1: [
+          { asset_id: 'a1', asset_name: 'Bob', name: 'Bob' },
+          { asset_id: 'a2', asset_name: 'Tree', name: 'Tree' }
+        ],
+        s2: [{ asset_id: 'a1', asset_name: 'Bob', name: 'Bob' }]
+      })
+    })
+
+    it('keeps the map of an older Zou', async () => {
+      const legacy = { s1: [{ asset_id: 'a1', name: 'Bob' }] }
+      client.pgetNdjson.mockResolvedValueOnce(legacy)
+      expect(await breakdownApi.getAssetTypeCasting('p1', 't1')).toBe(legacy)
     })
   })
 })

@@ -1,7 +1,7 @@
 <template>
   <div class="data-list">
     <div class="datatable-wrapper">
-      <table class="datatable">
+      <table class="datatable datatable--cards">
         <thead class="datatable-head">
           <tr>
             <th scope="col" class="name">
@@ -34,7 +34,7 @@
             :key="statusAutomation.id"
             v-for="statusAutomation in statusAutomations"
           >
-            <td scope="row" class="name entity-type">
+            <td class="name entity-type card-head">
               <div class="flexrow">
                 <span
                   class="flexrow-item"
@@ -51,13 +51,19 @@
                 </span>
               </div>
             </td>
-            <td class="conditions">
+            <td
+              class="conditions"
+              :data-label="$t('status_automations.fields.conditions')"
+            >
               <status-automation-conditions
                 :status-automation="statusAutomation"
                 :with-priority-warnings="withPriorityWarnings"
               />
             </td>
-            <td class="input-separator">
+            <td
+              class="input-separator"
+              :data-label="$t('status_automations.fields.out_field_type')"
+            >
               {{
                 statusAutomation.out_field_type === 'ready_for'
                   ? $t('status_automations.change_ready_for')
@@ -66,26 +72,25 @@
             </td>
             <task-type-cell
               class="out-task-type"
+              :data-label="$t('status_automations.fields.out_task_type')"
               :task-type="getTaskType(statusAutomation.out_task_type_id)"
             />
             <task-status-cell
               class="out-task-status"
+              :data-label="$t('status_automations.fields.out_task_status')"
               v-if="statusAutomation.out_field_type === 'status'"
               :entry="taskStatusMap.get(statusAutomation.out_task_status_id)"
             />
             <td class="name out-task-status" v-else></td>
             <td
               class="guard"
-              :class="{
-                'is-empty': getGuardStatuses(statusAutomation).length === 0
-              }"
+              :data-label="
+                getGuardStatuses(statusAutomation).length > 0
+                  ? $t('status_automations.fields.out_only_if_task_status_ids')
+                  : null
+              "
             >
-              <template v-if="getGuardStatuses(statusAutomation).length > 0">
-                <span class="mobile-label">
-                  {{
-                    $t('status_automations.fields.out_only_if_task_status_ids')
-                  }}:
-                </span>
+              <div>
                 <span
                   class="tag"
                   :key="taskStatus.id"
@@ -97,12 +102,12 @@
                 >
                   {{ taskStatus.short_name }}
                 </span>
-              </template>
+              </div>
             </td>
-            <td class="import-last-revision">
-              <span class="mobile-label">
-                {{ $t('status_automations.fields.import_last_revision') }}:
-              </span>
+            <td
+              class="import-last-revision"
+              :data-label="$t('status_automations.fields.import_last_revision')"
+            >
               {{ formatBoolean(statusAutomation.import_last_revision) }}
             </td>
             <row-actions-cell
@@ -229,11 +234,6 @@ td.name {
   text-transform: uppercase;
 }
 
-.separator {
-  width: 150px;
-  min-width: 150px;
-}
-
 .out-task-type {
   width: 150px;
   min-width: 150px;
@@ -244,126 +244,18 @@ td.name {
   min-width: 150px;
 }
 
-.thead {
-  width: 100%;
-}
-
 .nb-status-automations {
   color: var(--text);
 }
 
-.mobile-label {
-  display: none;
-}
-
-@media screen and (max-width: 768px) {
-  .datatable-wrapper {
-    overflow-x: visible;
-    border: 0;
-    background: transparent;
-  }
-
-  table.datatable {
-    display: block;
-    background: transparent;
-  }
-
-  .datatable-head {
-    display: none;
-  }
-
-  .datatable-body {
-    display: block;
-  }
-
-  .data-list .datatable .datatable-row,
-  .data-list .datatable .datatable-row:nth-child(even),
-  .data-list .datatable .datatable-row:hover,
-  .data-list .datatable .datatable-row:last-child {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    grid-template-areas:
-      'entity entity'
-      'conditions conditions'
-      'separator separator'
-      'out-type out-status';
-    align-items: center;
-    gap: 0.5em;
-    padding: 0.75em;
-    margin-bottom: 0.5em;
-    background-color: var(--background) !important;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-  }
-
-  .data-list .datatable .datatable-row td,
-  .data-list .datatable .datatable-row :deep(td),
-  .data-list .datatable .datatable-row:last-child td,
-  .data-list .datatable .datatable-row:last-child:nth-child(even) td,
-  .data-list .datatable .datatable-row:last-child:hover td {
-    display: block;
-    width: auto;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    background-color: transparent !important;
-  }
-
-  td.entity-type {
-    grid-area: entity;
-    font-weight: 600;
-    font-size: 1.1em;
-  }
-
-  .conditions {
-    grid-area: conditions;
-  }
-
-  .input-separator {
-    grid-area: separator;
-    color: var(--text-alt);
-    font-style: italic;
-    font-size: 0.9em;
-  }
-
-  .out-task-type {
-    grid-area: out-type;
-  }
-
-  .out-task-status {
-    grid-area: out-status;
-    justify-self: end;
-  }
-
-  // A full row each after the output, so that a card without a guard gets
-  // no empty row, and no extra gap, for it.
-  .guard,
-  .import-last-revision {
-    grid-column: 1 / -1;
-  }
-
-  td.guard.is-empty {
-    display: none !important;
-  }
-
-  .import-last-revision {
-    padding-top: 0.25em !important;
-    color: var(--text-alt);
-    font-size: 0.9em;
-  }
-
-  .mobile-label {
-    display: inline;
-    font-weight: 500;
-  }
-
-  .actions,
-  :deep(.actions) {
-    display: none !important;
-  }
-
-  :deep(.tag) {
-    margin: 0;
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
+  // the cards zero the side margins of a tag: these ones come in a row
+  .guard div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+    justify-content: flex-end;
   }
 }
 </style>

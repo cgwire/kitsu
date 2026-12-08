@@ -415,6 +415,38 @@ onUnmounted(() => {
   }
 }
 
+// A tablet shows the icon of the search alone: the field opens with the
+// focus, of a click on the icon or of the shortcut.
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .global-search-field {
+    transition: width 0.2s ease;
+    width: 42px;
+
+    &:focus-within {
+      width: 180px;
+    }
+
+    // the click goes through the icon to the field under it
+    .search-icon {
+      pointer-events: none;
+    }
+
+    input {
+      cursor: pointer;
+    }
+
+    input:focus {
+      cursor: text;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .global-search-field {
+    transition: none;
+  }
+}
+
 .search-loader {
   opacity: 0.5;
   padding-top: 0.8em;

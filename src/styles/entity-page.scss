@@ -124,14 +124,38 @@
     max-height: 85%;
   }
 
-  .drawer-backdrop {
-    display: none;
-  }
-
   @media screen and (max-width: 768px) {
+    // The name on a line of its own, as wide as the panel: beside the
+    // thumbnail and the links it had a third of it.
+    .page-header {
+      flex-wrap: wrap;
+
+      .back-link:first-child {
+        margin-left: 0;
+      }
+    }
+
+    // Smaller than on a desktop, to keep the line of the links low. Its size
+    // is inline.
+    .entity-thumbnail,
+    .entity-thumbnail :deep(img) {
+      height: 48px !important;
+      max-height: 48px !important;
+      max-width: 80px !important;
+      min-height: 48px !important;
+      min-width: 80px !important;
+      // no room under a picture for the descenders of its line
+      vertical-align: top;
+      width: 80px !important;
+    }
+
     .entity-title {
+      flex: 1 1 100%;
       font-size: 1.3em;
       line-height: 1.5em;
+      margin: 0.3em 0 0;
+      order: 1;
+      word-break: break-word;
     }
 
     .edit-button {
@@ -160,59 +184,13 @@
     }
   }
 
-  // Under 1024px the side panel slides in from the right over the page, like
-  // the news feed drawer. The backdrop catches outside taps to close.
+  // Under 1024px the side panel is the drawer of the layout (side-drawer).
   @media (max-width: 1024px) {
     // The xyz-in entry animation fills forward and leaves an identity
     // transform on the page, which would turn it into the containing block
-    // and stacking context of the fixed drawer below.
+    // and stacking context of that fixed drawer.
     .entity-page {
       animation-fill-mode: none;
-    }
-
-    // as many classes as the rule of the layout that makes the column a frame
-    .entity-page.panel-layout.paneled-side :deep(.side-column) {
-      background: var(--background-panel);
-      bottom: 0;
-      padding: 0;
-      box-shadow: -8px 0 24px rgba(0, 0, 0, 0.2);
-      display: flex;
-      flex-direction: column;
-      margin-top: 0 !important;
-      max-width: min(100vw, 420px) !important;
-      // TaskInfo writes its resizable panel width inline on the side column.
-      min-width: 0 !important;
-      overflow-y: auto;
-      position: fixed;
-      right: 0;
-      top: 60px;
-      transform: translateX(100%);
-      transition: transform 0.25s ease;
-      width: min(100vw, 420px) !important;
-      z-index: 250;
-    }
-
-    .entity-page.panel-layout.paneled-side.drawer-open :deep(.side-column) {
-      transform: translateX(0);
-    }
-
-    .drawer-backdrop {
-      background: rgba(0, 0, 0, 0.4);
-      bottom: 0;
-      display: block;
-      left: 0;
-      opacity: 0;
-      pointer-events: none;
-      position: fixed;
-      right: 0;
-      top: 0;
-      transition: opacity 0.25s ease;
-      z-index: 249;
-
-      &.is-open {
-        opacity: 1;
-        pointer-events: auto;
-      }
     }
   }
 }

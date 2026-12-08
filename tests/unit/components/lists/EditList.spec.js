@@ -2,6 +2,7 @@ vi.mock('@/store', () => ({ default: {} }))
 
 import { flushPromises } from '@vue/test-utils'
 
+import DescriptionCell from '@/components/cells/DescriptionCell.vue'
 import EditList from '@/components/lists/EditList.vue'
 
 import {
@@ -53,7 +54,7 @@ describe('lists/EditList', () => {
     })
   })
 
-  // App.vue gives the label of a field header the room left, as on the
+  // app.scss gives the label of a field header the room left, as on the
   // sortable headers of the other lists: the "+" ends the cell.
   test('pushes the "+" of the name header to the right', async () => {
     const wrapper = await mountEntityList(EditList, {
@@ -68,6 +69,37 @@ describe('lists/EditList', () => {
     expect(header.exists()).toBe(true)
     expect(header.element.firstElementChild.className).toBe('flexrow-item')
     expect(header.find('button-simple-stub').attributes('icon')).toBe('plus')
+    wrapper.unmount()
+  })
+
+  // The Edits page saves the description on field-changed, which useEntityList
+  // emits for the list: EditList.vue has no emit call for it.
+  test('hands the description change of a row to the page', async () => {
+    const displayedEdits = ['edit-1', 'edit-2'].map(id => ({
+      id,
+      name: id,
+      description: 'Rough cut',
+      data: {}
+    }))
+    const entry = displayedEdits[1]
+    const wrapper = await mountEntityList(EditList, {
+      getters: {
+        currentProduction: production,
+        displayedEditsCount: displayedEdits.length,
+        isCurrentUserProductionManager: true,
+        isEditDescription: true
+      },
+      props: { displayedEdits }
+    })
+
+    const cell = wrapper.findAllComponents(DescriptionCell)[1]
+    expect(cell.props('editable')).toBe(true)
+
+    cell.vm.$emit('description-changed', 'Final cut')
+
+    expect(wrapper.emitted('field-changed')).toEqual([
+      [{ entry, fieldName: 'description', value: 'Final cut' }]
+    ])
     wrapper.unmount()
   })
 })

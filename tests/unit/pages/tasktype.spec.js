@@ -17,6 +17,7 @@ vi.mock('vue-i18n', async importOriginal => ({
 // Pre-load the real store to avoid circular-import race from child components.
 import '@/lib/auth'
 import csv from '@/lib/csv'
+import { DEFAULT_WORKING_DAYS, setWorkingDays } from '@/lib/time'
 import assetStore from '@/store/modules/assets'
 import episodeStore from '@/store/modules/episodes'
 import scheduleStore from '@/store/modules/schedule'
@@ -36,6 +37,7 @@ import ComboboxStatusMultiple from '@/components/widgets/ComboboxStatusMultiple.
 import DateField from '@/components/widgets/DateField.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 
 import { BrokenFileReader, GoneFileReader } from '../fixtures/file-reader'
 import { buildRefusal } from '../fixtures/refusal'
@@ -830,6 +832,27 @@ describe('TaskType page', () => {
       expect(window.history.length).toBe(historyLength)
     })
 
+    // on a phone: the way back and the name, then the search and the funnel,
+    // and the views and the actions unfold with the filters
+    it('folds its header behind the toggle of the filters on a phone', async () => {
+      await mountSelectable('')
+      const panel = wrapper.find('.filters-panel')
+
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+      expect(panel.find('.back-link').classes()).toContain('phone-keep')
+      expect(panel.find('.task-type-name').classes()).toContain('phone-keep')
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
+      expect(panel.find('.search-field').classes()).toContain('phone-lead')
+      expect(panel.find('.actions').classes()).toContain('phone-row')
+      expect(panel.classes()).not.toContain('phone-unfolded')
+
+      wrapper.findComponent(FiltersToggle).vm.$emit('update:modelValue', true)
+      await flushPromises()
+
+      expect(panel.classes()).toContain('phone-unfolded')
+    })
+
     it('lays the page out in panels, the task picked on the side', async () => {
       await mountSelectable('')
       const layout = wrapper.findComponent(PanelLayout)
@@ -881,7 +904,7 @@ describe('TaskType page', () => {
       expect(side.findComponent({ name: 'TaskInfo' }).exists()).toBe(true)
       // on a phone the task shows in place of the list, with a way back
       expect(layout.props('sideFocused')).toBe(true)
-      await side.findComponent('.back-to-list').trigger('click')
+      await side.findComponent(SidePanelClose).trigger('click')
       await flushPromises()
       expect(wrapper.find('.side-column').exists()).toBe(false)
     })
@@ -3095,6 +3118,25 @@ describe('TaskType page, schedule bars', () => {
     bar._dragOrigEndDate = bar.endDate.clone()
     bar._dragOrigEstimation = bar.estimation
   }
+
+  // A due date before the start gives way to the first working day of the
+  // studio after the start.
+  it('ends a bar due before its start on the next working day of the studio', async () => {
+    const { start_date, due_date } = scheduleTask
+    // Thursday 8 October, due on Monday 5
+    Object.assign(scheduleTask, {
+      start_date: '2026-10-08T00:00:00',
+      due_date: '2026-10-05T00:00:00'
+    })
+    setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+    try {
+      await mountSchedule()
+      expect(span(findBar())).toEqual(['2026-10-08', '2026-10-11'])
+    } finally {
+      Object.assign(scheduleTask, { start_date, due_date })
+      setWorkingDays(DEFAULT_WORKING_DAYS)
+    }
+  })
 
   // The row of a person spans their bars: the bars pointed to a copy of it,
   // so a move re-spanned a row no one sees.

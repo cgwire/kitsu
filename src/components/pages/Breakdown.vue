@@ -1,21 +1,30 @@
 <template>
-  <panel-layout class="breakdown" :side="isCurrentUserManager">
+  <panel-layout
+    class="breakdown"
+    phone-fold
+    :phone-fold-count="foldedFilterCount"
+    :side="isCurrentUserManager"
+    side-drawer
+    tablet-fold
+  >
     <template #filters>
       <div class="flexrow casting-toolbar">
         <combobox-styled
-          class="mr1"
+          class="mr1 phone-keep"
           :label="$t('main.for')"
           :options="castingTypeOptions"
           v-model="castingType"
           v-if="!isEpisodeCasting"
         />
         <combobox-styled
+          class="phone-lead"
           :label="$t('shots.fields.sequence')"
           :options="castingSequencesOptions"
           v-model="sequenceId"
           v-if="isShotCasting"
         />
         <combobox-styled
+          class="phone-lead"
           :label="$t('tasks.fields.asset_type')"
           :options="castingAssetTypesOptions"
           v-model="assetTypeId"
@@ -23,12 +32,13 @@
         />
         <combobox-styled
           class="ml1"
+          :class="{ 'phone-lead': isEpisodeCasting }"
           :label="$t('breakdown.filters.label')"
           :options="lineFilterOptions"
           v-model="lineFilter"
         />
         <combobox-task-type
-          class="ml1 desktop-only"
+          class="ml1 desktop-only tablet-keep"
           :label="$t('assets.fields.ready_for')"
           :task-type-list="readyForTaskTypes"
           :with-margin="false"
@@ -44,16 +54,16 @@
         />
         <span class="filler"></span>
         <button-simple
-          class="flexrow-item desktop-only"
+          class="flexrow-item desktop-only phone-keep"
           icon="undo"
           :disabled="!canUndo"
           :title="$t('breakdown.undo')"
           @click="undoCasting"
           v-if="isCurrentUserManager"
         />
-        <show-infos-button class="flexrow-item desktop-only" />
+        <show-infos-button class="flexrow-item desktop-only tablet-keep" />
         <button-simple
-          class="flexrow-item"
+          class="flexrow-item tablet-keep"
           :title="
             isTextMode
               ? $t('breakdown.picture_mode')
@@ -65,7 +75,7 @@
           @click="toggleTextMode"
         />
         <button-simple
-          class="flexrow-item"
+          class="flexrow-item tablet-keep"
           icon="big-thumbnail"
           :is-on="isBigMode"
           :title="$t('tasks.big_thumbnails')"
@@ -452,6 +462,8 @@ import { useStore } from 'vuex'
 
 import { useBreakdownLoader } from '@/composables/breakdownLoader'
 import { useCellSave } from '@/composables/cellSave'
+import { useHelpPage } from '@/composables/helpPage'
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import clipboard from '@/lib/clipboard'
 import csv from '@/lib/csv'
 import { getOwnValue } from '@/lib/models'
@@ -523,6 +535,7 @@ const { episodeId, isLoading, load } = useBreakdownLoader(store, () =>
   onEntitiesLoaded()
 )
 const { cellSaveErrorText, saveCell } = useCellSave()
+const { isPhoneWidth, isTabletWidth } = usePhoneLayout()
 
 // State
 // --------------------------------------------------------------------------
@@ -648,6 +661,19 @@ const shotMetadataDescriptors = computed(
 )
 
 const isEpisodeCasting = computed(() => currentEpisode.value?.id === 'all')
+
+// the line filter leads the header of an episode casting: a phone folds it
+// on the other ones. A tablet folds the asset search too, which a phone
+// does not show.
+const foldedFilterCount = computed(
+  () =>
+    Number(!isEpisodeCasting.value && lineFilter.value !== 'all') +
+    Number(
+      isTabletWidth.value &&
+        !isPhoneWidth.value &&
+        Boolean(castedAssetSearch.value.trim())
+    )
+)
 
 const isAssetCasting = computed(
   () => !isEpisodeCasting.value && castingType.value === 'asset'
@@ -1749,6 +1775,7 @@ useHead({
       : `${currentProduction.value.name} | ${t('breakdown.title')} - Kitsu`
   )
 })
+useHelpPage('guides/production/breakdown-casting/')
 </script>
 
 <style lang="scss" scoped>
@@ -1993,28 +2020,10 @@ useHead({
   border-radius: 10px;
 }
 
-// Tablet: the asset picker leaves more room to the casting.
-@media screen and (max-width: 1000px) {
-  .breakdown :deep(.side-column) {
-    max-width: 300px;
-    width: 300px;
-  }
-}
-
 // Mobile is read-only: the casting alone, as one card per entity (see
 // ShotLine), without the asset picker, the exports and the info columns.
 @media screen and (max-width: 768px) {
-  .casting-toolbar {
-    flex-wrap: wrap;
-    gap: 0.5em;
-
-    // The gap spaces the buttons: the last one displayed is not the last
-    // child, so it would keep its right margin.
-    .flexrow-item {
-      margin-right: 0;
-    }
-  }
-
+  // (the layout folds the toolbar behind a funnel)
   .list-options,
   .desktop-only,
   .casting-header {

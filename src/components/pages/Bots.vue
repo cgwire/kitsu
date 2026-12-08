@@ -1,15 +1,15 @@
 <template>
-  <panel-layout class="bots">
+  <panel-layout class="bots" phone-fold :phone-fold-count="foldedFilterCount">
     <template #filters>
       <div class="flexrow filters">
         <search-field
           ref="searchFieldRef"
-          class="search flexrow-item"
+          class="search flexrow-item phone-lead"
           @change="onSearchChange"
           placeholder="ex: gazu bot"
         />
         <combobox-department
-          class="flexrow-item is-hidden-mobile"
+          class="flexrow-item"
           all-departments-label
           :label="$t('main.department')"
           v-model="selectedDepartment"
@@ -21,9 +21,9 @@
           :options="roleOptions"
           v-model="role"
         />
-        <div class="flexrow filter-actions">
+        <div class="flexrow filter-actions phone-row">
           <button-simple
-            class="flexrow-item"
+            class="flexrow-item is-hidden-mobile"
             :text="$t('bots.new_bot')"
             :is-responsive="true"
             icon="plus"
@@ -196,6 +196,11 @@ const displayedPeople = computed(() => store.getters.displayedPeople)
 const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
 const isPeopleLoading = computed(() => store.getters.isPeopleLoading)
 const isPeopleLoadingError = computed(() => store.getters.isPeopleLoadingError)
+
+// the filters a phone folds behind its funnel
+const foldedFilterCount = computed(
+  () => [selectedDepartment.value, role.value !== 'all'].filter(Boolean).length
+)
 
 const hasFilters = computed(() =>
   Boolean(
@@ -502,7 +507,6 @@ useHead({ title: computed(() => `${t('bots.title')} - Kitsu`) })
 
 @media screen and (max-width: 768px) {
   // Mobile is read-only: no creation.
-  .filter-actions,
   .new-button {
     display: none;
   }

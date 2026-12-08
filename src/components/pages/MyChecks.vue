@@ -1,20 +1,24 @@
 <template>
   <panel-layout
     class="my-checks"
-    :class="{ collapsed: !showFilters }"
+    :filters-shown="showFilters"
+    phone-fold
     :side="nbSelectedTasks === 1"
+    side-drawer
+    :side-focused="nbSelectedTasks === 1"
+    tablet-fold
   >
     <template #filters>
       <div class="filters flexrow">
         <combobox-production
-          class="combobox-production flexrow-item"
+          class="flexrow-item phone-lead"
           :label="$t('main.production')"
           :production-list="productionList"
           v-model="filters.productionId"
         />
 
         <combobox
-          class="flexrow-item collapsible"
+          class="flexrow-item"
           :label="$t('shots.fields.episode')"
           :options="episodeOptions"
           v-model="filters.episodeId"
@@ -22,21 +26,21 @@
         />
 
         <combobox-task-type
-          class="flexrow-item selector collapsible"
+          class="flexrow-item selector tablet-keep"
           :label="$t('news.task_type')"
           :task-type-list="taskTypeList"
           v-model="filters.taskTypeId"
         />
 
         <combobox-status
-          class="flexrow-item selector collapsible"
+          class="flexrow-item selector tablet-keep"
           :label="$t('news.task_status')"
           :task-status-list="taskStatusList"
           v-model="filters.taskStatusId"
         />
 
         <people-field
-          class="flexrow-item selector collapsible"
+          class="flexrow-item selector"
           :label="$t('main.person')"
           :people="personList"
           small
@@ -44,7 +48,7 @@
         />
 
         <combobox
-          class="flexrow-item collapsible"
+          class="flexrow-item"
           :label="$t('main.show')"
           :options="filterOptions"
           locale-key-prefix="tasks."
@@ -52,7 +56,7 @@
         />
 
         <combobox
-          class="flexrow-item collapsible"
+          class="flexrow-item"
           :label="$t('main.sorted_by')"
           :options="sortOptions"
           locale-key-prefix="tasks.fields."
@@ -104,6 +108,7 @@
       />
     </template>
     <template #side>
+      <side-panel-close @click="store.dispatch('clearSelectedTasks')" />
       <task-info :task="selectedTasks.values().next().value" />
     </template>
 
@@ -132,6 +137,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import { toSortedQueryString } from '@/lib/query'
 import { sortPeople } from '@/lib/sorting'
 import { getStartOfWeek } from '@/lib/week'
@@ -147,6 +153,7 @@ import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 
 const ViewPlaylistModal = defineAsyncComponent(
   () => import('@/components/modals/ViewPlaylistModal.vue')
@@ -154,6 +161,7 @@ const ViewPlaylistModal = defineAsyncComponent(
 
 // Composables
 const { t } = useI18n()
+const { isPhone, isTabletWidth } = usePhoneLayout()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
@@ -295,9 +303,16 @@ const episodeOptions = computed(() => [
     }))
 ])
 
+// The toggle shows how many settings it folds: its second row and, on a
+// phone or a tablet, every filter but the production. A tablet keeps the
+// task type and the status next to the production (see tablet-keep).
 const secondRowFilterCount = computed(
   () =>
     [
+      isTabletWidth.value && filters.episodeId,
+      isPhone.value && filters.taskTypeId,
+      isPhone.value && filters.taskStatusId,
+      isTabletWidth.value && filters.person,
       filters.currentFilter !== DEFAULT_FILTER,
       filters.currentSort !== DEFAULT_SORT
     ].filter(Boolean).length
@@ -512,11 +527,6 @@ useHead({ title: computed(() => `${t('tasks.my_checks')} - Kitsu`) })
   }
 }
 
-// every filter shows on a desktop: the toggle only folds them on phones
-.filters :deep(.filters-toggle) {
-  display: none;
-}
-
 .title-row {
   align-items: center;
 
@@ -525,41 +535,19 @@ useHead({ title: computed(() => `${t('tasks.my_checks')} - Kitsu`) })
   }
 }
 
-@media screen and (max-width: 768px),
-  screen and (max-height: 500px) and (orientation: landscape) {
-  .filters {
-    row-gap: 0.5em;
-
-    .filler,
-    :deep(.reset-filters) {
-      display: none;
-    }
-
-    :deep(.filters-toggle) {
-      display: inline-flex;
-    }
-  }
-
-  .combobox-production {
-    flex: 1;
-    min-width: 0;
-
-    :deep(.production-combo),
-    :deep(.select-input) {
-      min-width: 0;
-      width: 100%;
-    }
-  }
-
-  .collapsed .collapsible {
+// Phones and tablets fold the filters behind the toggle (see phone-fold in
+// PanelLayout): a desktop shows them all.
+@media screen and (min-width: 1025px) {
+  .filters :deep(.filters-toggle) {
     display: none;
   }
+}
 
-  // unfolded, each filter takes a line under the production one
-  .filters > .collapsible {
-    flex: 0 0 100%;
-    margin-right: 0;
-    order: 1;
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
+  // the toggle stays alone beside the production
+  .filters :deep(.reset-filters) {
+    display: none;
   }
 
   .title-row {
@@ -568,6 +556,14 @@ useHead({ title: computed(() => `${t('tasks.my_checks')} - Kitsu`) })
     .title {
       flex: 0 0 100%;
       margin-bottom: 0.5em;
+    }
+
+    // its label and its count are wider than a 320px phone
+    .playlist-button {
+      height: auto;
+      max-width: 100%;
+      min-height: 2.25em;
+      white-space: normal;
     }
   }
 }

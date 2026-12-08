@@ -58,6 +58,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useHelpPage } from '@/composables/helpPage'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
@@ -268,17 +269,11 @@ onMounted(async () => {
 // Head
 
 useHead({ title: computed(() => `${t('departments.title')} - Kitsu`) })
+useHelpPage('guides/team-management/managing-departments/')
 </script>
 
 <style lang="scss" scoped>
 .department-list {
   margin-top: 0;
-}
-
-@media screen and (max-width: 768px) {
-  .departments {
-    padding-left: 0.5em;
-    padding-right: 0.5em;
-  }
 }
 </style>

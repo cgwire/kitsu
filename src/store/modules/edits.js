@@ -560,10 +560,6 @@ const actions = {
     })
   },
 
-  loadEditHistory({ commit, state }, editId) {
-    return editsApi.loadEditHistory(editId)
-  },
-
   changeEditSort({ commit, rootGetters }, sortInfo) {
     const taskStatusMap = rootGetters.taskStatus
     const taskTypeMap = rootGetters.taskTypeMap

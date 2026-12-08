@@ -2,6 +2,8 @@ import { flushPromises, mount, shallowMount } from '@vue/test-utils'
 import { VueDatePicker } from '@vuepic/vue-datepicker'
 import { createStore } from 'vuex'
 
+import { DEFAULT_WORKING_DAYS, setWorkingDays } from '@/lib/time'
+
 import DateField from '@/components/widgets/DateField.vue'
 
 import { resetFullScreen, setFullScreenElement } from '../fixtures/full-screen'
@@ -73,6 +75,46 @@ describe('DateField', () => {
       })
 
       expect(findPicker(wrapper).props('weekStart')).toBe(6)
+    })
+  })
+
+  // The schedules and the day-off form keep the days off of the studio week
+  // out of their pickers.
+  describe('weekDaysDisabled', () => {
+    afterEach(() => {
+      setWorkingDays(DEFAULT_WORKING_DAYS)
+    })
+
+    const disabledWeekDays = wrapper =>
+      findPicker(wrapper).props('filters').weekDays
+
+    it('disables no day of the week by default', () => {
+      setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+      const wrapper = mountField({})
+
+      expect(disabledWeekDays(wrapper)).toEqual([])
+    })
+
+    it('disables Saturday and Sunday for a week of Monday to Friday', () => {
+      const wrapper = mountField({ weekDaysDisabled: true })
+
+      expect(disabledWeekDays(wrapper)).toEqual([6, 0])
+    })
+
+    it('disables the days off of the studio week', () => {
+      setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+      const wrapper = mountField({ weekDaysDisabled: true })
+
+      expect(disabledWeekDays(wrapper)).toEqual([5, 6])
+    })
+
+    it('follows a change of the studio week', async () => {
+      const wrapper = mountField({ weekDaysDisabled: true })
+
+      setWorkingDays([1, 1, 1, 1, 1, 1, 0])
+      await flushPromises()
+
+      expect(disabledWeekDays(wrapper)).toEqual([0])
     })
   })
 
@@ -261,6 +303,109 @@ describe('DateField', () => {
 
       expect(wrapper.emitted('update:model-value')).toEqual([[null]])
       expect(wrapper.emitted('change')).toEqual([[null]])
+    })
+  })
+
+  // The profile picks one of the moment formats of lib/time
+  describe('date format', () => {
+    let wrapper = null
+
+    const mountWithFormat = (props, getters = {}) => {
+      wrapper = mount(DateField, {
+        props,
+        attachTo: document.body,
+        global: {
+          plugins: [
+            createStore({
+              getters: {
+                isDarkTheme: () => false,
+                user: () => ({ locale: 'en_US' }),
+                ...getters
+              }
+            })
+          ]
+        }
+      })
+      return wrapper
+    }
+    const inputText = async () => {
+      await flushPromises()
+      return wrapper.find('input').element.value
+    }
+
+    afterEach(() => {
+      wrapper?.unmount()
+      wrapper = null
+    })
+
+    it.each([
+      ['DD/MM/YYYY', '30/11/2026'],
+      ['MM/DD/YYYY', '11/30/2026'],
+      ['YYYY-MM-DD', '2026-11-30']
+    ])('writes the date in the %s format of the user', async (format, text) => {
+      mountWithFormat(
+        { modelValue: new Date(2026, 10, 30) },
+        { dateFormat: () => format }
+      )
+
+      expect(await inputText()).toBe(text)
+    })
+
+    it('writes the date in the format of the user before the calendar loads', async () => {
+      mountWithFormat(
+        { lazy: true, modelValue: new Date(2026, 10, 30) },
+        { dateFormat: () => 'DD/MM/YYYY' }
+      )
+
+      expect(await inputText()).toBe('30/11/2026')
+    })
+
+    it('writes a range in the format of the user', async () => {
+      mountWithFormat(
+        {
+          modelValue: [new Date(2026, 10, 30), new Date(2026, 11, 2)],
+          range: true
+        },
+        { dateFormat: () => 'DD/MM/YYYY' }
+      )
+
+      expect(await inputText()).toBe('30/11/2026 - 02/12/2026')
+    })
+
+    it('writes an unknown format of the user as YYYY-MM-DD', async () => {
+      mountWithFormat(
+        { modelValue: new Date(2026, 10, 30) },
+        { dateFormat: () => 'D MMM YY' }
+      )
+
+      expect(await inputText()).toBe('2026-11-30')
+    })
+
+    it.each([
+      ['the picker', false],
+      ['a lazy field', true]
+    ])('reads a date given to %s in the format of the user', async (_, lazy) => {
+      mountWithFormat(
+        { lazy, modelValue: new Date(2026, 10, 30) },
+        { dateFormat: () => 'DD/MM/YYYY' }
+      )
+      await flushPromises()
+
+      await wrapper.find('input').setValue('09/08/2026')
+      await flushPromises()
+
+      expect(wrapper.emitted('update:model-value')).toEqual([
+        [new Date(2026, 7, 9)]
+      ])
+    })
+
+    it('keeps the format the field is given', async () => {
+      mountWithFormat(
+        { format: 'EEEE', modelValue: new Date(2026, 10, 30) },
+        { dateFormat: () => 'DD/MM/YYYY' }
+      )
+
+      expect(await inputText()).toBe('Monday')
     })
   })
 

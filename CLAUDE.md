@@ -44,7 +44,7 @@ src/
   store/
     api/            # API client modules (studios.js, etc.)
     modules/        # Vuex store modules (studios.js, etc.)
-  styles/           # Theme custom properties (theme.scss), shared SCSS partials
+  styles/           # Global styles (app.scss, loaded by App.vue), theme custom properties (theme.scss), shared SCSS partials
 ```
 
 ## Component conventions
@@ -328,9 +328,9 @@ Define a new custom property in `src/styles/theme.scss` (light value on `:root`,
 
 ### Datatable pattern
 
-Tables use `.data-list > .datatable-wrapper > table.datatable`. The wrapper handles `overflow: auto` and `border-radius` globally from `App.vue`.
+Tables use `.data-list > .datatable-wrapper > table.datatable`. The wrapper handles `overflow: auto` and `border-radius` globally from `src/styles/app.scss`.
 
-Beware: global `.datatable-row` styles in `App.vue` paint backgrounds on `td` directly, so mobile overrides need `!important` at the `td` level.
+Beware: global `.datatable-row` styles in `src/styles/app.scss` paint backgrounds on `td` directly, so mobile overrides need `!important` at the `td` level.
 
 ### Responsive
 

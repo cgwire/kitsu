@@ -2,8 +2,9 @@
   <panel-layout
     class="asset entity-page xyz-in"
     xyz="fade"
-    :class="{ 'drawer-open': isDrawerOpen }"
     :side="hasSidePanel"
+    side-drawer
+    :side-focused="isDrawerOpen"
     v-if="currentProduction"
   >
     <template #filters>
@@ -469,6 +470,7 @@
     </template>
 
     <template #side>
+      <side-panel-close @click="closeDrawer" />
       <task-info
         :task="currentTask"
         entity-type="Asset"
@@ -477,17 +479,7 @@
       >
         <entity-news class="news-column" :entity="currentAsset" />
       </task-info>
-      <template v-else>
-        <button
-          class="drawer-close"
-          type="button"
-          :title="$t('main.close')"
-          @click="closeConcept"
-        >
-          <x-icon :size="20" />
-        </button>
-        <task-info entity-type="Concept" :task="currentConceptTask" />
-      </template>
+      <task-info entity-type="Concept" :task="currentConceptTask" v-else />
     </template>
 
     <div
@@ -524,8 +516,7 @@ import {
   ChevronRightIcon,
   ClapperboardIcon,
   CornerLeftUpIcon,
-  ImageIcon,
-  XIcon
+  ImageIcon
 } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import {
@@ -543,6 +534,7 @@ import { useStore } from 'vuex'
 
 import { useCastingView } from '@/composables/castingView'
 import { isListOfPageLoaded, useEntity } from '@/composables/entity'
+import { useHelpPage } from '@/composables/helpPage'
 import { isNotFound } from '@/lib/errors'
 import { sortByName } from '@/lib/sorting'
 import assetStore from '@/store/modules/assets'
@@ -572,6 +564,7 @@ import ErrorText from '@/components/widgets/ErrorText.vue'
 import MetadataValue from '@/components/widgets/MetadataValue.vue'
 import PageSubtitle from '@/components/widgets/PageSubtitle.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 
@@ -896,6 +889,7 @@ onMounted(() => {
 // Head
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${title.value} - Kitsu`) })
+useHelpPage('guides/production/manage-assets/')
 </script>
 
 <style lang="scss" scoped>
@@ -927,41 +921,9 @@ useHead({ title: computed(() => `${title.value} - Kitsu`) })
   padding: 4px 4px 1em;
 }
 
-.drawer-close {
-  display: none;
-}
-
 @media screen and (max-width: 768px) {
   .ready-for {
     display: none;
-  }
-}
-
-// the panel of a concept has no close button of its own
-@media (max-width: 1024px) {
-  .drawer-close {
-    align-items: center;
-    background: var(--background);
-    border: 1px solid var(--border);
-    border-radius: 50%;
-    color: var(--text);
-    cursor: pointer;
-    display: flex;
-    flex-shrink: 0;
-    height: 36px;
-    justify-content: center;
-    padding: 6px;
-    position: absolute;
-    right: 12px;
-    top: 8px;
-    width: 36px;
-    z-index: 2;
-
-    &:hover {
-      background: var(--background-hover);
-      border-color: var(--border-strong);
-      color: var(--text-strong);
-    }
   }
 }
 </style>

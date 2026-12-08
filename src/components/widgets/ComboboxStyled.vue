@@ -353,7 +353,9 @@ watch(
   overflow-y: auto;
   position: absolute;
   width: inherit;
-  top: 38px;
+  // under the combo whatever its height: a fixed offset covered the bottom
+  // of a taller one
+  top: 100%;
   z-index: 2000;
 
   // Anchor the list to the right edge so it grows leftward instead of

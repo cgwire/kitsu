@@ -4,6 +4,8 @@
     class="task-page xyz-in"
     xyz="fade"
     :side="!loadError"
+    side-drawer
+    :side-focused="isCommentsShown"
   >
     <template #tabs>
       <div class="page-header">
@@ -21,7 +23,7 @@
 
           <div class="flexrow-item flexrow task-type">
             <router-link
-              class="flexrow-item mt05"
+              class="flexrow-item mt05 header-nav"
               :title="$t('tasks.previous')"
               :to="previousEntityTaskPath"
               v-if="previousEntityTaskPath"
@@ -30,7 +32,7 @@
             </router-link>
 
             <router-link
-              class="flexrow-item mt05"
+              class="flexrow-item mt05 header-nav"
               :title="$t('tasks.next')"
               :to="nextEntityTaskPath"
               v-if="nextEntityTaskPath"
@@ -45,7 +47,7 @@
             />
           </div>
 
-          <span class="flexrow-item ml2">
+          <span class="flexrow-item ml2 header-thumbnail">
             <entity-thumbnail
               class="entity-thumbnail"
               :entity="currentEntity"
@@ -69,7 +71,7 @@
           </h1>
 
           <div class="flexrow-item flexrow task-status">
-            <span class="flexrow-item">
+            <span class="flexrow-item status-label">
               {{ $t('tasks.current_status') }}
             </span>
             <validation-tag
@@ -78,7 +80,7 @@
               is-static
             />
             <span
-              class="flexrow-item"
+              class="flexrow-item status-label"
               v-if="assignees.length > 0 && !isCurrentUserClient"
             >
               {{ $t('tasks.fields.assignees') }}:
@@ -105,7 +107,7 @@
             />
 
             <router-link
-              class="flexrow-item"
+              class="flexrow-item header-nav"
               :title="$t('main.previous_entity')"
               :to="previousTaskPath"
               v-if="previousTaskPath"
@@ -114,7 +116,7 @@
             </router-link>
 
             <router-link
-              class="flexrow-item"
+              class="flexrow-item header-nav"
               :title="$t('main.next_entity')"
               :to="nextTaskPath"
               v-if="nextTaskPath"
@@ -195,6 +197,12 @@
                 {{ $t('tasks.set_preview_error') }}
               </span>
             </div>
+            <button-simple
+              class="comments-button"
+              icon="comment"
+              :title="$t('comments.title')"
+              @click="isCommentsShown = true"
+            />
             <view-playlist-modal
               active
               sort
@@ -210,9 +218,10 @@
                 ref="preview-player"
                 :can-comment="isCommentingAllowed"
                 :entity-preview-files="taskEntityPreviews"
-                extra-wide
+                :extra-wide="!isPhoneWidth"
                 :fps="currentFps"
                 :last-preview-files="taskPreviews || []"
+                :light="isPhoneWidth"
                 :link="currentPreviewComment?.links?.[0]"
                 :previews="currentPreview.previews"
                 :read-only="isPreviewPlayerReadOnly"
@@ -338,6 +347,7 @@
     </template>
 
     <template #side>
+      <side-panel-close @click="isCommentsShown = false" />
       <div class="comments-column">
         <div v-if="task">
           <div>
@@ -524,6 +534,7 @@ import { useStore } from 'vuex'
 
 import { isListOfPageLoaded } from '@/composables/entity'
 import { useFullScreenTarget } from '@/composables/fullScreen'
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import { isCommentReplyable } from '@/lib/comments'
 import drafts from '@/lib/drafts'
 import {
@@ -562,12 +573,14 @@ import EditCommentModal from '@/components/modals/EditCommentModal.vue'
 import EntityLoadError from '@/components/pages/entities/EntityLoadError.vue'
 import PreviewPlayer from '@/components/players/players/PreviewPlayer.vue'
 import AddComment from '@/components/widgets/AddComment.vue'
+import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import Comment from '@/components/widgets/Comment.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import SubscribeButton from '@/components/widgets/SubscribeButton.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
@@ -587,6 +600,7 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
+const { isPhoneWidth } = usePhoneLayout()
 const instance = getCurrentInstance()
 const socket = instance.appContext.config.globalProperties.$socket
 
@@ -607,6 +621,9 @@ const failedActionCommentId = ref(null)
 const selectedPreviewId = ref(route.params.preview_id || null)
 const previewForms = ref([])
 const currentFrame = ref(0)
+// once asked, a phone shows the comments in place of the page and a tablet
+// in a drawer over it
+const isCommentsShown = ref(false)
 const isUseCurrentFrame = ref(false)
 const hookupPlaylistTaskIds = ref([])
 // The file the trash of the player removes and the revision its "+" adds a
@@ -2341,6 +2358,11 @@ useHead({
   }
 }
 
+// for a phone or a tablet, which show the comments once asked
+.comments-button {
+  display: none;
+}
+
 // The header runs over the two columns, in the place of the tabs of a page:
 // it holds too much for the width of the preview alone.
 .page-header {
@@ -2455,19 +2477,132 @@ useHead({
   white-space: nowrap;
 }
 
-@media screen and (max-width: 1000px) {
-  // Two columns leave the preview no room: the page scrolls as a whole, its
-  // header, its preview, then the comments, which the layout hides with the
-  // side on a phone.
+// Phones and tablets: two columns leave the preview no room. The header
+// takes two lines and the preview the width of the page. The comments show
+// once asked: in place of the page on a phone, in the drawer of the layout on
+// a tablet.
+@media screen and (max-width: 1024px) {
+  // Two lines, as the header of an entity page. The link back, the thumbnail,
+  // the links to the tasks around and the status; then the name and, on the
+  // right, the type of the task and the assignees.
+  .header-title {
+    // what does not fit on its line wraps on the right
+    justify-content: flex-end;
+
+    // keeps the type of the task and the assignees on the right of the name
+    &::before {
+      content: '';
+      flex: 1;
+      order: 4;
+    }
+
+    // ends the first line: a short name would follow the status
+    &::after {
+      content: '';
+      flex: 0 0 100%;
+      order: 2;
+    }
+  }
+
+  .back-link {
+    margin-right: 0.5em;
+  }
+
+  .header-thumbnail {
+    margin-left: 0;
+    margin-right: auto;
+  }
+
+  // no room under a picture for the descenders of its line
+  .entity-thumbnail {
+    margin-right: 0;
+    vertical-align: top;
+  }
+
+  // their children join the lines of the header
+  .task-type,
+  .task-status {
+    display: contents;
+  }
+
+  .header-title .task-type > *,
+  .header-title .task-status > * {
+    margin: 0 0 0 0.5em;
+    order: 2;
+  }
+
+  // the four links to the tasks around, side by side
+  .header-title .header-nav {
+    order: 1;
+  }
+
+  // as wide as its text, to leave the type of the task its line
+  .title {
+    flex: 0 1 auto;
+    font-size: 1.3em;
+    margin: 0.3em 0;
+    order: 3;
+    padding-right: 0.5em;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  .header-title .task-type > :not(.header-nav) {
+    margin: 0;
+    order: 5;
+  }
+
+  .header-title .task-status > .avatar-wrapper {
+    order: 6;
+  }
+
+  // the tag and the avatars speak for themselves
+  .header-title .task-status > .status-label {
+    display: none;
+  }
+
+  // The comments show once their button is pressed, as the side panel of the
+  // other pages: it sits beside the revisions.
+  .comments-button {
+    display: inline-flex;
+    margin-left: auto;
+  }
+
+  .set-main-preview + .comments-button {
+    margin-left: 0.5em;
+  }
+
+  // room for the cross above the comment form
+  .comments-column {
+    padding-top: 52px;
+  }
+
+  // (.task-page: one class more than the rule of the cross itself)
+  .task-page .side-panel-close {
+    right: 15px;
+    top: 15px;
+  }
+}
+
+// out of the flow, the drawer of a tablet leaves its column to the preview
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .task-page.panel-layout.with-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media screen and (max-width: 768px) {
+  // the page scrolls as a whole: its header, then its preview
   .task-page.panel-layout {
     display: block;
     overflow-x: hidden;
     overflow-y: auto;
   }
 
+  // (the margin of a phone, on the right as on the left)
   .task-page.panel-layout.with-side :deep(.main-column) {
     overflow: visible;
-    padding-right: 1em;
+    padding-right: 0.5em;
   }
 
   .task-page.panel-layout :deep(.side-column) {
@@ -2482,33 +2617,26 @@ useHead({
     height: auto;
     overflow: visible;
   }
-}
 
-@media screen and (max-width: 768px) {
   .action-button {
     display: none;
   }
 
-  .title {
-    font-size: 1.3em;
+  // the comments show in place of the page
+  .task-page.panel-layout:not(.side-focused) :deep(.side-column) {
+    display: none;
   }
 
-  .header-title {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .header-title .flexrow-item {
-    margin-bottom: 0.5em;
-  }
-
-  .task-status {
-    margin-left: 0;
+  // under the header, a panel as the one of the preview, not a sheet
+  .task-page.panel-layout.side-focused :deep(.side-column) {
+    background: transparent;
+    padding: 0.5em 0.5em 0;
   }
 
   // read-only
   .set-preview-button,
-  .use-current-frame {
+  .use-current-frame,
+  .preview-column :deep(.add-preview-button) {
     display: none;
   }
 }

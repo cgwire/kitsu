@@ -43,31 +43,12 @@
     }
   }
 
+  // (the layout folds the filters of a phone behind a funnel)
   @media screen and (max-width: 768px) {
-    row-gap: 0.5em;
-
-    .flexrow-item {
-      margin-right: 0.5em;
-    }
-
     @if $with-search {
-      // The search field takes the first line: detach it from the filters.
       .search-field {
-        flex-basis: 100%;
-        margin-right: 0;
         max-width: none;
       }
-
-      // The two option filters share a line, the comboboxes wrap after them.
-      .options-filter {
-        flex: 1 1 40%;
-      }
-    }
-
-    // When the buttons wrap under the filters, they stay on the right edge.
-    .button {
-      margin-left: auto;
-      margin-right: 0;
     }
 
     .reset-filters {
@@ -113,15 +94,10 @@
     padding: 0.4em;
   }
 
-  @media screen and (max-width: 768px) {
+  @media screen and (max-width: 768px),
+    screen and (max-height: 500px) and (orientation: landscape) {
     .data-list {
       margin-top: 1em;
-    }
-
-    .datatable-wrapper {
-      background: transparent;
-      border: 0;
-      overflow-x: visible;
     }
 
     // The global card layout only styles td: a total row headed by a th

@@ -47,6 +47,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useHelpPage } from '@/composables/helpPage'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
@@ -185,17 +186,11 @@ onMounted(() => {
 // Head
 
 useHead({ title: computed(() => `${t('asset_types.title')} - Kitsu`) })
+useHelpPage('guides/production/managing-asset-types/')
 </script>
 
 <style lang="scss" scoped>
 .asset-type-list {
   margin-top: 0;
-}
-
-@media screen and (max-width: 768px) {
-  .asset-types {
-    padding-left: 0.5em;
-    padding-right: 0.5em;
-  }
 }
 </style>

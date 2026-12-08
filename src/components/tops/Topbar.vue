@@ -74,7 +74,7 @@
           </div>
         </div>
         <div
-          class="nav-item"
+          class="nav-item production-back"
           v-else-if="lastProduction && $route.path !== '/open-productions'"
         >
           <router-link
@@ -123,7 +123,7 @@
           {{ $t('timesheets.timelog_title') }}
         </router-link>
         <global-search-field
-          class="flexrow-item mr0 global-search"
+          class="flexrow-item global-search"
           v-if="mainConfig.indexer_configured && !isCurrentUserClient"
         />
         <div class="nav-item" v-if="!isCurrentUserClient">
@@ -141,7 +141,7 @@
           <a
             class="help-button"
             :title="$t('main.documentation')"
-            href="https://kitsu.cg-wire.com/"
+            :href="helpPageUrl"
             target="_blank"
           >
             <help-circle-icon />
@@ -331,6 +331,7 @@ import { useStore } from 'vuex'
 
 import { version as kitsuVersion } from '@/../package.json'
 import { useDesktopNotifications } from '@/composables/desktopNotifications'
+import { useHelpPageUrl } from '@/composables/helpPage'
 import errors from '@/lib/errors'
 import {
   buildDesktopNotificationPayload,
@@ -361,7 +362,7 @@ const SHOT_SECTIONS = ['shots']
 
 const SEPARATOR = { label: 'separator', value: 'separator' }
 
-const { t } = useI18n()
+const { locale, t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
@@ -400,6 +401,7 @@ const currentEpisode = computed(() => store.getters.currentEpisode)
 const currentProduction = computed(() => store.getters.currentProduction)
 const episodeOptionGroups = computed(() => store.getters.episodeOptionGroups)
 const episodes = computed(() => store.getters.episodes)
+const helpPageUrl = useHelpPageUrl(locale)
 const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
 const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
 const isCurrentUserManager = computed(() => store.getters.isCurrentUserManager)
@@ -1340,6 +1342,22 @@ onBeforeUnmount(() => {
   margin-top: 3px;
 }
 
+// The search field, the icons and the avatar stand 16px from one another
+// (the bell is 40px wide around its 24px icon), the avatar 20px from the
+// edge of the screen.
+.nav-right .nav-item {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.nav-right .global-search {
+  margin-right: 8px;
+}
+
+.nav-right .nav-item:last-child {
+  padding-right: 20px;
+}
+
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
   .nav-item:has(.changelog-button),
@@ -1352,8 +1370,36 @@ onBeforeUnmount(() => {
     padding-right: 0.25rem;
   }
 
-  .studio-logo-wrapper {
-    margin-right: 0;
+  // The logo and the avatar stand 14px from the edges, like the items of the
+  // bar from one another.
+  // (.nav outweighs the margins of the logo, set further down)
+  .nav .studio-logo-wrapper {
+    margin-left: 14px;
+  }
+
+  .nav-right .nav-item:last-child {
+    padding-right: 14px;
+  }
+
+  // the badge of the bell hangs over its right side, 3px from the avatar
+  .nav-right .notification-bell {
+    margin-right: 0.75rem;
+  }
+
+  // A chevron is a thin stroke in the middle of its icon: the blank around
+  // it counts in the gaps, which these bring back near 14px.
+  .topbar-menu .flexrow-item {
+    margin-right: 3px;
+  }
+
+  // (the paddings keep the link wide enough for a finger)
+  .production-back {
+    margin: 0 -8px 0 -14px;
+    padding: 0 8px 0 5px;
+  }
+
+  .production-back + .page-title {
+    padding-left: 5px;
   }
 
   // Bulma's .nav-item is a flex box that never shrinks: the ellipsis needs
@@ -1380,6 +1426,19 @@ onBeforeUnmount(() => {
 
   .nav-right {
     display: flex;
+    flex: 0 0 auto;
+  }
+}
+
+// On a tablet too the left side takes the room the right one leaves: half
+// the bar was too short for the selectors of a TV show, which scrolled.
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .nav-left {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .nav-right {
     flex: 0 0 auto;
   }
 }

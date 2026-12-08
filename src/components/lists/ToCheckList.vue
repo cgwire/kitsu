@@ -592,12 +592,6 @@ input[type='number'] {
 
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
-  .datatable-wrapper {
-    background: transparent;
-    border: 0;
-    overflow-x: visible;
-  }
-
   // the production avatar tops the entity head
   .datatable-body td.production.card-head {
     padding-bottom: 0;

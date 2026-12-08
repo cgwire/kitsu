@@ -161,14 +161,21 @@
     }
   }
 
-  @media screen and (max-width: 768px) {
-    // The page grows with its cards: at a fixed height, the list panel
-    // overflows it and its bottom margin never shows.
-    .task-page.page {
-      height: auto;
-      min-height: 100%;
-      padding-left: 0.5em;
-      padding-right: 0.5em;
+  // Narrower than its controls, the row wraps: on one line it squeezed the
+  // search field to nothing and ran out of the page.
+  // Phones and tablets fold the filters behind a funnel: the search and the
+  // funnel on a line, the others under it once unfolded.
+  @media screen and (max-width: 1024px) {
+    .todos-filters {
+      > .flexrow {
+        align-items: flex-end;
+        flex-wrap: wrap;
+        row-gap: 0.5em;
+      }
+
+      .filler {
+        display: none;
+      }
     }
 
     // the funnel of the other pages, next to the search
@@ -183,20 +190,6 @@
 
     .todos-filters.collapsed .collapsible {
       display: none;
-    }
-
-    .todos-filters {
-      padding: 0.5em;
-
-      > .flexrow {
-        align-items: flex-end;
-        flex-wrap: wrap;
-        row-gap: 0.5em;
-      }
-
-      .filler {
-        display: none;
-      }
     }
 
     // the gap left of the funnel, which margin-left: auto pushes right. The
@@ -217,6 +210,48 @@
         flex: 1;
         min-width: 0;
         width: auto;
+      }
+    }
+  }
+
+  @media screen and (max-width: 768px) {
+    // The page grows with its cards: at a fixed height, the list panel
+    // overflows it and its bottom margin never shows.
+    .task-page.page {
+      height: auto;
+      min-height: 100%;
+      padding-left: 0.5em;
+      padding-right: 0.5em;
+    }
+
+    .todos-filters {
+      padding: 0.5em;
+    }
+
+    // The task panel is a sheet that takes the screen under the topbar, its
+    // cross floating in its corner, like the side panel of the other pages.
+    // It stays under the menus of the topbar.
+    .side-column:not(.productivity-side-column) {
+      background: var(--background-panel);
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      left: 0;
+      margin-top: 0;
+      max-width: none;
+      // TaskInfo writes the width of its resizable panel inline
+      min-width: 0 !important;
+      padding: 0;
+      position: fixed;
+      right: 0;
+      top: 60px;
+      width: auto;
+      z-index: 200;
+
+      :deep(.side-wrapper) {
+        flex: 1;
+        height: auto;
+        min-height: 0;
       }
     }
 

@@ -322,6 +322,7 @@ import {
   GENERIC_IMPORT_COLUMNS as genericColumns,
   useEntityPage
 } from '@/composables/entityPage'
+import { useHelpPage } from '@/composables/helpPage'
 import { getExportDescriptors } from '@/lib/descriptors'
 import { isNotFound } from '@/lib/errors'
 import shotStore from '@/store/modules/shots'
@@ -855,6 +856,7 @@ useHead({
     return `${currentProduction.value.name} | ${title}`
   })
 })
+useHelpPage('guides/production-structure/manage-shots/')
 </script>
 
 <style lang="scss" scoped>

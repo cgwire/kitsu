@@ -1,6 +1,6 @@
 <template>
   <tr class="datatable-row">
-    <td class="datatable-row-header" colspan="3">
+    <td class="datatable-row-header card-head" colspan="3">
       {{ $t('software_licenses.title') }}
     </td>
     <td></td>
@@ -17,10 +17,18 @@
           ]?.toLocaleString(localeCode)
         }}
       </td>
-      <td class="total-cost remaining-previsional" v-if="isShowingExpenses">
+      <td
+        class="total-cost remaining-previsional"
+        :data-label="$t('budget.costs')"
+        v-if="isShowingExpenses"
+      >
         {{ departmentSoftwareLicenseExpense.toLocaleString(localeCode) }}
       </td>
-      <td class="total-cost" v-if="isShowingExpenses">
+      <td
+        class="total-cost"
+        :data-label="$t('budget.previsional_costs')"
+        v-if="isShowingExpenses"
+      >
         {{
           departmentSoftwareLicenseDonePrevisional.toLocaleString(localeCode)
         }}
@@ -35,6 +43,7 @@
             departmentSoftwareLicenseDonePrevisional <
             departmentSoftwareLicenseExpense
         }"
+        :data-label="$t('budget.difference')"
         v-if="isShowingExpenses"
       >
         {{
@@ -70,7 +79,7 @@
         ).toLocaleString(localeCode)
       }}
     </td>
-    <td class="total-cost">
+    <td class="total-cost card-total">
       {{ softwareLicensesCosts[departmentEntry.id]?.total || '' }}
     </td>
     <td

@@ -5,6 +5,7 @@ import { usePhoneLayout } from '@/composables/phoneLayout'
 
 const PORTRAIT = '(max-width: 768px)'
 const LANDSCAPE = '(max-height: 500px) and (orientation: landscape)'
+const TABLET = '(max-width: 1024px)'
 
 const stubMatchMedia = matches => {
   const lists = {}
@@ -54,6 +55,38 @@ describe('composables/phoneLayout', () => {
     expect(isPhone.value).toBe(true)
     expect(isPhoneLandscape.value).toBe(true)
     scope.stop()
+  })
+
+  // what the styles written for 768px and less follow: a wide phone lying
+  // down keeps the desktop ones
+  test('tells a narrow screen from a wide phone lying down', () => {
+    stubMatchMedia({ [PORTRAIT]: true })
+    const narrow = runInScope()
+    expect(narrow.isPhoneWidth.value).toBe(true)
+    narrow.scope.stop()
+
+    stubMatchMedia({ [LANDSCAPE]: true })
+    const lyingDown = runInScope()
+    expect(lyingDown.isPhoneWidth.value).toBe(false)
+    lyingDown.scope.stop()
+  })
+
+  // what the styles written for 1024px and less follow: a tablet is no phone
+  test('tells a tablet from a desktop and from a phone', () => {
+    stubMatchMedia({ [TABLET]: true })
+    const tablet = runInScope()
+    expect(tablet.isTabletWidth.value).toBe(true)
+    expect(tablet.isPhone.value).toBe(false)
+    tablet.scope.stop()
+
+    const lists = stubMatchMedia({})
+    const desktop = runInScope()
+    expect(desktop.isTabletWidth.value).toBe(false)
+    lists[TABLET].matches = true
+    lists[TABLET].listeners.forEach(listener => listener({ matches: true }))
+    expect(desktop.isTabletWidth.value).toBe(true)
+    desktop.scope.stop()
+    expect(lists[TABLET].removeEventListener).toHaveBeenCalled()
   })
 
   test('follows a rotation', () => {

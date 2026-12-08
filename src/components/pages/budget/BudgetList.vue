@@ -16,6 +16,7 @@
       </p>
       <p class="has-text-centered mt1">
         <button-simple
+          class="is-hidden-mobile"
           :text="$t('budget.add_entry')"
           @click="$emit('add-budget-entry')"
         />
@@ -24,7 +25,7 @@
 
     <div class="data-list filler" v-else>
       <div ref="body" class="datatable-wrapper flexcolumn filler">
-        <table class="datatable">
+        <table class="datatable datatable--cards">
           <budget-list-header
             :is-showing-expenses="isShowingExpenses"
             :months-between-start-and-now="monthsBetweenStartAndNow"
@@ -48,6 +49,7 @@
             >
               <budget-department-row
                 v-bind="commonRowProps"
+                :class="{ 'group-end': isGroupEnd(departmentEntry) }"
                 :department-entry="departmentEntry"
                 :is-showing-items="isShowingItems"
                 :is-collapsed="!!collapsedDepartments[departmentEntry.id]"
@@ -66,6 +68,7 @@
 
                 <budget-software-license-row
                   v-bind="commonRowProps"
+                  :class="{ 'group-end': !departmentEntry.persons.length }"
                   :department-entry="departmentEntry"
                   :software-licenses-costs="softwareLicensesCosts"
                   v-if="isShowingItems"
@@ -74,12 +77,15 @@
                 <budget-person-row
                   :key="personEntry.budget_entry_id || personEntry.person_id"
                   v-bind="commonRowProps"
+                  :class="{
+                    'group-end': index === departmentEntry.persons.length - 1
+                  }"
                   :department-entry="departmentEntry"
                   :person-entry="personEntry"
                   @add-person-exception="$emit('add-person-exception', $event)"
                   @delete-budget-entry="$emit('delete-budget-entry', $event)"
                   @edit-budget-entry="$emit('edit-budget-entry', $event)"
-                  v-for="personEntry in departmentEntry.persons"
+                  v-for="(personEntry, index) in departmentEntry.persons"
                 />
               </template>
             </template>
@@ -160,6 +166,12 @@ const commonRowProps = computed(() => ({
 
 // Functions
 // --------------------------------------------------------------------------
+// On a phone a department and its rows make one card: the last row shown
+// closes it, the department itself when nothing shows under it.
+const isGroupEnd = departmentEntry =>
+  Boolean(collapsedDepartments.value[departmentEntry.id]) ||
+  (!props.isShowingItems && !departmentEntry.persons.length)
+
 const toggleDepartment = departmentId => {
   collapsedDepartments.value[departmentId] =
     !collapsedDepartments.value[departmentId]
@@ -176,3 +188,129 @@ onMounted(() => {
     preferences.getObjectPreference(preferenceKey.value) || {}
 })
 </script>
+
+<style lang="scss" scoped>
+// A phone reads the budget as a summary: a card for the total, then one per
+// department, its rows as lines of two floors (name and total, then the
+// post, the seniority and the salary times the months). The shared cards of
+// app.scss hide every cell without a hook: the months, the projection.
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
+  .datatable.datatable--cards .datatable-body {
+    // the rows of a department join in one card
+    .datatable-row,
+    .datatable-row:last-child,
+    .datatable-row:hover {
+      align-items: baseline;
+      border-radius: 0;
+      border-top-width: 0;
+      flex-flow: row wrap;
+      margin-bottom: 0;
+      padding: 0.6em 0.75em;
+    }
+
+    .datatable-row:first-child,
+    .datatable-row.department-row {
+      border-radius: 10px 10px 0 0;
+      border-top-width: 1px;
+    }
+
+    .datatable-row.group-end {
+      border-radius: 0 0 10px 10px;
+      margin-bottom: 0.5em;
+    }
+
+    .datatable-row:first-child,
+    .datatable-row.department-row.group-end {
+      border-radius: 10px;
+      margin-bottom: 0.5em;
+    }
+
+    .datatable-row.department-row {
+      // (the chevron is taller than the text: no shared baseline)
+      align-items: center;
+      background: var(--department-color, var(--background)) !important;
+
+      :deep(td),
+      :deep(td[data-label]::before) {
+        color: $white;
+      }
+
+      // the desktop paints and sizes the name alone
+      :deep(.department-header-content) {
+        background: none !important;
+        max-width: none;
+        min-width: 0;
+        padding: 0;
+      }
+    }
+
+    // first floor: the two cells fill it, what follows goes under
+    :deep(td.card-head) {
+      flex: 1 0 calc(100% - 7em);
+      order: -3;
+      padding: 0;
+    }
+
+    :deep(td.card-total) {
+      display: block;
+      flex: 0 0 7em;
+      order: -2;
+      padding: 0;
+      text-align: right;
+    }
+
+    .datatable-row:first-child :deep(td.card-head) {
+      font-weight: bold;
+
+      .pa05 {
+        padding: 0;
+      }
+    }
+
+    // second floor of a person: post · seniority · salary × months
+    :deep(td.card-meta) {
+      color: var(--text-alt);
+      display: block;
+      flex: none;
+      font-size: 0.9em;
+      order: -1;
+      padding: 0.2em 0 0;
+      text-align: left;
+    }
+
+    :deep(td.seniority::before),
+    :deep(td.base-salary-header::before) {
+      content: '·';
+      margin: 0 0.4em;
+    }
+
+    :deep(td.duration-header::before) {
+      content: '×';
+      margin: 0 0.3em;
+    }
+
+    // ends the second floor, so that the expenses start a new one: a flex
+    // line takes the next cell as long as its base width fits
+    .datatable-row::after {
+      content: '';
+      flex-basis: 100%;
+      order: -1;
+    }
+
+    // the expenses: three figures side by side, each under its label
+    :deep(td[data-label]) {
+      align-items: flex-start;
+      flex: 1 0 30%;
+      flex-direction: column;
+      gap: 0;
+      padding: 0.5em 0 0;
+      text-align: left;
+
+      &::before {
+        font-size: 0.7em;
+      }
+    }
+  }
+}
+</style>

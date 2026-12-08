@@ -1,6 +1,8 @@
 import { flushPromises } from '@vue/test-utils'
 import { reactive } from 'vue'
 
+import { DEFAULT_WORKING_DAYS, setWorkingDays } from '@/lib/time'
+
 import Quota from '@/components/pages/quota/Quota.vue'
 
 import { mountEntityPage } from '../../../fixtures/entity-page'
@@ -136,6 +138,46 @@ const mountLoading = async (getters, computeQuota) => {
 const quotasOf = ids =>
   Object.fromEntries([...ids, 'total'].map(id => [id, periods()]))
 
+// A phone shows a card per entry: the name on top, a chip per column and
+// the average closing the card. The styles read these hooks.
+describe('Quota phone cards', () => {
+  const firstRow = wrapper => wrapper.findAll('tr.datatable-row')[0]
+  const labels = row => row.findAll('td').map(cell => cell.attributes('data-label'))
+
+  test('labels the average and each month', async () => {
+    const wrapper = await mountQuota()
+
+    expect(wrapper.find('table').classes()).toContain('datatable--cards')
+    // a card of chips, between the name and the average that closes it
+    expect(wrapper.find('table').classes()).toContain('datatable--chips')
+    expect(firstRow(wrapper).find('th').classes()).toContain('card-head')
+    const cells = labels(firstRow(wrapper))
+    expect(cells[0]).toBe('quota.average')
+    expect(firstRow(wrapper).findAll('td')[0].classes()).toContain('average')
+    expect(firstRow(wrapper).findAll('td')[0].classes()).toContain('card-foot')
+    expect(cells.slice(1)).toHaveLength(12)
+    expect(cells.slice(1).every(Boolean)).toBe(true)
+  })
+
+  test('labels each week with its number', async () => {
+    const wrapper = await mountQuota({ detailLevel: 'week', year: 2025 })
+
+    expect(labels(firstRow(wrapper)).slice(1, 4)).toEqual(['1', '2', '3'])
+  })
+
+  test('labels each day with its number', async () => {
+    const wrapper = await mountQuota({
+      detailLevel: 'day',
+      year: 2025,
+      month: 9
+    })
+
+    const cells = labels(firstRow(wrapper))
+    expect(cells.slice(1)).toHaveLength(30)
+    expect(cells.slice(1, 4)).toEqual(['1', '2', '3'])
+  })
+})
+
 describe('Quota loading', () => {
   // Productions share their task types: a switch can keep the task type.
   test('loads the quotas of a production switched to', async () => {
@@ -193,6 +235,27 @@ describe('Quota loading', () => {
 
     expect(wrapper.find('.datatable-body').exists()).toBe(false)
     expect(wrapper.find('.empty-quota').exists()).toBe(true)
+  })
+})
+
+describe('Quota days off of the studio week', () => {
+  afterEach(() => {
+    setWorkingDays(DEFAULT_WORKING_DAYS)
+  })
+
+  // September 2026, in a studio that works from Sunday to Thursday: Friday 4
+  // and Saturday 5 are its first days off
+  test('grays the days off of the studio week', async () => {
+    setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+    const wrapper = await mountQuota({ detailLevel: 'day', year: 2026, month: 9 })
+
+    const [row] = wrapper.findAll('.datatable-row')
+    const grayedDays = row
+      .findAll('td')
+      .slice(1)
+      .map((cell, index) => (cell.classes('weekend') ? index + 1 : null))
+      .filter(Boolean)
+    expect(grayedDays.slice(0, 4)).toEqual([4, 5, 11, 12])
   })
 })
 

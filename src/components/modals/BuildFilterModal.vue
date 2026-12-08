@@ -1125,18 +1125,10 @@ defineExpose({
 }
 
 @media screen and (max-width: 768px) {
+  // centred as the other modals, clear of the topbar
   .modal-content {
-    margin: 1rem 0.5rem;
-    max-height: calc(100vh - 2rem);
-    width: auto;
-  }
-
-  .box {
-    padding: 1.5em;
-  }
-
-  .title {
-    font-size: 1.5em;
+    margin-top: 0;
+    max-height: calc(100vh - 140px);
   }
 
   .task-type-filter,

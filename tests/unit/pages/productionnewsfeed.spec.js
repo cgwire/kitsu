@@ -184,6 +184,24 @@ describe('pages/ProductionNewsFeed', () => {
 
   // The end date takes in its whole day: Zou keeps the news created before
   // the start of the next one, at midnight in Paris.
+  // the phone header of the layout follows the funnel of the filters
+  it('folds its filters behind their funnel on a phone', async () => {
+    const { wrapper } = await mountPage(
+      '/productions/production-1/news-feed'
+    )
+    const panel = wrapper.find('.filters-panel')
+
+    expect(panel.classes()).toContain('phone-fold')
+    expect(panel.find('.phone-toggle').exists()).toBe(false)
+    expect(panel.classes()).not.toContain('phone-unfolded')
+
+    await wrapper
+      .findComponent({ name: 'NewsFilters' })
+      .vm.$emit('update:filtersDisplayed', true)
+
+    expect(panel.classes()).toContain('phone-unfolded')
+  })
+
   it('asks for the news up to the end of the end date', async () => {
     const { router } = await mountPage(
       `/productions/${production.id}/news-feed?before=2026-09-16`
@@ -284,6 +302,26 @@ describe('pages/ProductionNewsFeed', () => {
       await settle()
 
       expect(store.getters.newsList).toHaveLength(2)
+    })
+
+    it('closes the task drawer with the cross of the side panels', async () => {
+      const { wrapper } = await mountPage(feedPath)
+      // the drawer of the layout: a sheet on a phone
+      const layout = wrapper.find('.panel-layout')
+      expect(layout.classes()).toContain('side-drawer')
+      expect(layout.classes()).not.toContain('side-focused')
+      wrapper.findAllComponents(NewsRow)[0].vm.$emit('select', newsList[0])
+      await flushPromises()
+      expect(wrapper.find('.drawer-backdrop').classes()).toContain('is-open')
+      expect(layout.classes()).toContain('side-focused')
+
+      await wrapper
+        .find('.side-column')
+        .findComponent({ name: 'SidePanelClose' })
+        .trigger('click')
+
+      expect(wrapper.find('.drawer-backdrop').classes()).not.toContain('is-open')
+      expect(layout.classes()).not.toContain('side-focused')
     })
 
     it('keeps the task drawer open when the news shown is deleted', async () => {

@@ -56,6 +56,28 @@
             type="number"
             v-model="form.hours_by_day"
           />
+          <div class="field">
+            <label class="label" id="working-days-label">
+              {{ $t('settings.fields.working_days') }}
+            </label>
+            <div
+              class="working-days"
+              role="group"
+              aria-labelledby="working-days-label"
+            >
+              <boolean-field
+                class="day-field"
+                :key="index"
+                :disabled="isLastWorkingDay(index)"
+                :label="weekdayName"
+                :model-value="String(form.working_days[index] > 0)"
+                @update:model-value="
+                  value => setWorkingDay(index, value === 'true')
+                "
+                v-for="(weekdayName, index) in weekdayNames"
+              />
+            </div>
+          </div>
         </card>
 
         <card
@@ -145,11 +167,16 @@
 
 <script setup>
 import { useHead } from '@unhead/vue'
+import moment from 'moment-timezone'
 import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
+import { localeCode } from '@/lib/lang'
+import { DEFAULT_WORKING_DAYS } from '@/lib/time'
+
 import ChangeAvatarModal from '@/components/modals/ChangeAvatarModal.vue'
+import BooleanField from '@/components/widgets/BooleanField.vue'
 import Card from '@/components/widgets/Card.vue'
 import Checkbox from '@/components/widgets/Checkbox.vue'
 import TextField from '@/components/widgets/TextField.vue'
@@ -170,7 +197,8 @@ const form = reactive({
   timesheets_locked: false,
   use_original_file_name: false,
   format_duration_in_hours: false,
-  dark_theme_by_default: false
+  dark_theme_by_default: false,
+  working_days: [...DEFAULT_WORKING_DAYS]
 })
 const errors = reactive({
   studio: false,
@@ -195,6 +223,17 @@ const modals = reactive({
 const organisation = computed(() => store.getters.organisation)
 const organisationLogoPath = computed(() => store.getters.organisationLogoPath)
 
+// Monday first, as the studio week is stored. localeCode moves with the
+// language of moment, back too when the messages of a language fail to load.
+const weekdayNames = computed(() => {
+  localeCode.value // eslint-disable-line no-unused-expressions
+  return [1, 2, 3, 4, 5, 6, 0].map(day => moment.weekdaysShort(day))
+})
+
+const nbWorkingDays = computed(
+  () => form.working_days.filter(value => value > 0).length
+)
+
 // Functions
 
 const checkWebhook = () => {
@@ -207,6 +246,14 @@ const checkWebhook = () => {
   }
   errors.webhook_error = true
   return false
+}
+
+// A week without a working day has no business day to count dates on.
+const isLastWorkingDay = index =>
+  form.working_days[index] > 0 && nbWorkingDays.value === 1
+
+const setWorkingDay = (index, isWorking) => {
+  form.working_days[index] = isWorking ? 1 : 0
 }
 
 const hideAvatarModal = () => {
@@ -287,7 +334,8 @@ watch(
       format_duration_in_hours: Boolean(
         organisation.value.format_duration_in_hours
       ),
-      dark_theme_by_default: Boolean(organisation.value.dark_theme_by_default)
+      dark_theme_by_default: Boolean(organisation.value.dark_theme_by_default),
+      working_days: [...organisation.value.working_days]
     })
   },
   { immediate: true }
@@ -399,14 +447,25 @@ useHead({ title: computed(() => `${t('settings.title')} - Kitsu`) })
   gap: 1.5rem;
 }
 
+.working-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+
+  .day-field {
+    margin: 0;
+  }
+}
+
 .toggle-row {
   margin-bottom: 1rem;
 }
 
 @media screen and (max-width: 768px) {
+  // the page already keeps the margins of a phone
   .settings-content {
-    margin: 1.5rem auto;
-    padding: 0 0.75rem;
+    margin: 0 auto;
+    padding: 0;
   }
 }
 </style>

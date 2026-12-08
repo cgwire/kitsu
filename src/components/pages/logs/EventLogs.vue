@@ -1,12 +1,18 @@
 <template>
-  <panel-layout class="event-logs" :class="{ collapsed: !showFilters }">
+  <panel-layout
+    class="event-logs"
+    :class="{ collapsed: !showFilters }"
+    :filters-shown="showFilters"
+    phone-fold
+    tablet-fold
+  >
     <template #tabs>
       <slot />
     </template>
     <template #filters>
       <div class="flexrow filters">
         <date-field
-          class="date-range flexrow-item"
+          class="date-range flexrow-item phone-lead"
           :can-delete="false"
           :label="$t('logs.date_range_label')"
           :max-date="today"
@@ -16,7 +22,7 @@
           @change="onDateRangeChange"
         />
         <people-field
-          class="flexrow-item field collapsible"
+          class="flexrow-item field"
           multiple
           search-email
           :label="$t('logs.people_label')"
@@ -26,7 +32,7 @@
           @select="onPeopleSelect"
         />
         <combobox-production
-          class="flexrow-item collapsible"
+          class="flexrow-item"
           :label="$t('main.production')"
           :production-list="productionList"
           v-model="selectedProductionId"
@@ -34,14 +40,14 @@
         />
         <span class="filler"></span>
         <button-simple
-          class="flexrow-item"
+          class="flexrow-item phone-keep"
           icon="refresh"
           :is-loading="loading.events"
           :title="$t('main.reload')"
           @click="loadEvents"
         />
         <button-simple
-          class="flexrow-item export-button"
+          class="flexrow-item export-button phone-keep"
           :disabled="!events.length"
           icon="download"
           :title="$t('main.csv.export_file')"
@@ -168,6 +174,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import { useTime } from '@/composables/time'
 import csv from '@/lib/csv'
 import {
@@ -207,6 +214,7 @@ const ENTITY_LINK_KEYS = {
 }
 
 const { t } = useI18n()
+const { isTabletWidth } = usePhoneLayout()
 const { today, timezone, formatDate } = useTime()
 const route = useRoute()
 const router = useRouter()
@@ -246,9 +254,13 @@ const people = computed(() => store.getters.people)
 const personMap = computed(() => store.getters.personMap)
 const productionMap = computed(() => store.getters.productionMap)
 
+// The toggle shows how many filters it folds: its second row and, on a
+// phone or a tablet, the users and the production.
 const secondRowFilterCount = computed(
   () =>
     [
+      isTabletWidth.value && asArray(route.query.person_ids).length,
+      isTabletWidth.value && selectedProductionId.value,
       selectedObjects.value.length,
       selectedActions.value.length,
       onlyFiles.value
@@ -546,7 +558,7 @@ useHead({ title: computed(() => `${t('logs.audit.title')} - Kitsu`) })
     height: 42px;
   }
 
-  // App.vue sizes the date input under #app
+  // app.scss sizes the date input under #app
   :deep(.datepicker input) {
     height: 42px !important;
   }
@@ -654,33 +666,19 @@ useHead({ title: computed(() => `${t('logs.audit.title')} - Kitsu`) })
   padding: 1em;
 }
 
-@media screen and (max-width: 768px) {
-  .filters {
-    align-items: flex-end;
-    row-gap: 0.5em;
-
-    .filler,
-    :deep(.reset-filters) {
-      display: none;
-    }
-  }
-
+// Phones and tablets fold the users and the production behind the toggle,
+// with its second row (see phone-fold in PanelLayout).
+@media screen and (max-width: 1024px) {
   // the .field bottom margin of DateField lifted it above the buttons
   .date-range {
-    flex: 1;
     margin-bottom: 0;
-    min-width: 0;
   }
+}
 
-  .collapsed .collapsible {
+@media screen and (max-width: 768px) {
+  // the toggle stays alone beside the reload
+  .filters :deep(.reset-filters) {
     display: none;
-  }
-
-  // unfolded, each filter takes a line under the date range
-  .filters > .collapsible {
-    flex: 0 0 100%;
-    margin-right: 0;
-    order: 1;
   }
 
   .export-button {

@@ -1,7 +1,7 @@
 <template>
   <div class="data-list">
     <div class="datatable-wrapper">
-      <table class="datatable">
+      <table class="datatable datatable--cards">
         <thead class="datatable-head">
           <tr>
             <th scope="col" class="name">
@@ -30,24 +30,34 @@
         </thead>
         <tbody class="datatable-body" v-if="entries.length > 0">
           <tr class="datatable-row" v-for="entry in entries" :key="entry.id">
-            <td class="name" :data-label="$t('software_licenses.fields.name')">
+            <td class="name card-head">
               {{ entry.name }}
             </td>
             <td
               class="short-name"
-              :data-label="$t('software_licenses.fields.short_name')"
+              :data-label="
+                entry.short_name
+                  ? $t('software_licenses.fields.short_name')
+                  : null
+              "
             >
               {{ entry.short_name }}
             </td>
             <td
               class="extension"
-              :data-label="$t('software_licenses.fields.extension')"
+              :data-label="
+                entry.file_extension
+                  ? $t('software_licenses.fields.extension')
+                  : null
+              "
             >
               {{ entry.file_extension }}
             </td>
             <td
               class="version"
-              :data-label="$t('software_licenses.fields.version')"
+              :data-label="
+                entry.version ? $t('software_licenses.fields.version') : null
+              "
             >
               {{ entry.version }}
             </td>
@@ -127,77 +137,5 @@ defineEmits(['delete-clicked', 'edit-clicked'])
 .remaining-amount.negative {
   color: $red;
   font-weight: bold;
-}
-
-@media screen and (max-width: 768px) {
-  // Stack each row as a card, mirroring the AssetTypeList mobile layout.
-  :deep(.datatable-wrapper) {
-    background: transparent;
-    border: 0;
-    overflow-x: visible;
-  }
-
-  .datatable,
-  .datatable-body {
-    display: block;
-    width: 100%;
-  }
-
-  .datatable-head {
-    display: none;
-  }
-
-  // Override App.vue's global `:last-child { background: transparent !important }`
-  // rule, which would otherwise leave the last card with only its border drawn.
-  .datatable-row,
-  .datatable-row:last-child {
-    background: var(--background) !important;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    display: block;
-    margin-bottom: 0.75em;
-    padding: 0.85em 1em;
-  }
-
-  .dark .datatable-row,
-  .dark .datatable-row:last-child {
-    background: var(--background-alt) !important;
-  }
-
-  .datatable-row td {
-    background-color: transparent !important;
-    border: 0;
-    display: block;
-    height: auto;
-    max-width: none;
-    min-width: 0;
-    padding: 0.4em 0;
-    text-align: left;
-    width: auto;
-  }
-
-  .datatable-row td[data-label]::before {
-    color: var(--text-alt);
-    content: attr(data-label);
-    display: block;
-    font-size: 0.75em;
-    letter-spacing: 0.06em;
-    margin-bottom: 0.2em;
-    text-transform: uppercase;
-  }
-
-  .datatable-row .name {
-    font-size: 1.05em;
-    font-weight: 600;
-    padding-top: 0;
-
-    &::before {
-      display: none;
-    }
-  }
-
-  .datatable-row .actions {
-    display: none;
-  }
 }
 </style>

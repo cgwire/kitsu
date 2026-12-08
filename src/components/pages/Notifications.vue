@@ -2,23 +2,27 @@
   <panel-layout
     class="notifications-page"
     :class="{ collapsed: !showFilters }"
+    :filters-shown="showFilters"
+    phone-fold
     side
+    side-drawer
+    :side-focused="Boolean(currentTask)"
   >
     <template #filters>
       <div class="filters flexrow">
         <combobox-task-type
-          class="flexrow-item task-type-filter"
+          class="flexrow-item phone-lead"
           :label="$t('news.task_type')"
           :task-type-list="taskTypeList"
           v-model="parameters.taskTypeId"
         />
         <combobox-status
-          class="flexrow-item collapsible"
+          class="flexrow-item"
           :label="$t('news.task_status')"
           :task-status-list="taskStatusList"
           v-model="parameters.taskStatusId"
         />
-        <div class="actions flexrow">
+        <div class="actions flexrow phone-row">
           <button-simple
             class="flexrow-item"
             :text="$t('notifications.show_comments')"
@@ -390,6 +394,7 @@
     </template>
 
     <template #side>
+      <side-panel-close @click="closeTask" />
       <task-info :task="currentTask" />
     </template>
   </panel-layout>
@@ -423,6 +428,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useDesktopNotifications } from '@/composables/desktopNotifications'
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import {
   buildEntityRoute,
   buildPlaylistRoute,
@@ -450,6 +456,7 @@ import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import ProductionName from '@/components/widgets/ProductionName.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 import ValidationTag from '@/components/widgets/ValidationTag.vue'
 
@@ -466,6 +473,7 @@ const FOLDED_FILTER_KEYS = ['typeMode', 'statusMode', 'watchingMode']
 const SKELETON_ROWS = 6
 
 const { t } = useI18n()
+const { isPhoneWidth } = usePhoneLayout()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
@@ -558,8 +566,11 @@ const canMarkAllAsRead = computed(
 )
 
 // The toggle shows how many filters its folded row holds.
+// (a phone folds the task status too)
 const foldedFilterCount = computed(
-  () => FOLDED_FILTER_KEYS.filter(key => parameters[key]).length
+  () =>
+    FOLDED_FILTER_KEYS.filter(key => parameters[key]).length +
+    (isPhoneWidth.value && parameters.taskStatusId ? 1 : 0)
 )
 
 const hasFilters = computed(() => FILTER_KEYS.some(key => parameters[key]))
@@ -1257,37 +1268,6 @@ a {
 }
 
 @media screen and (max-width: 768px) {
-  .collapsed .collapsible {
-    display: none;
-  }
-
-  // The task type and the funnel lead the row: the status, then the buttons,
-  // follow them, on the lines they need.
-  .actions {
-    margin: 0;
-    order: 3;
-  }
-
-  .task-type-filter {
-    flex: 1 1 150px;
-    min-width: 0;
-
-    // the combobox pins itself to 200px
-    :deep(.task-type-combo) {
-      min-width: 0;
-      width: 100%;
-    }
-  }
-
-  .filters > .filters-buttons {
-    margin-right: 1rem;
-    order: 1;
-  }
-
-  .filters > .collapsible {
-    order: 2;
-  }
-
   // Strip non-essential elements on narrow screens (date, entity
   // thumbnail, read toggle) and breathe the remaining content with
   // more padding.

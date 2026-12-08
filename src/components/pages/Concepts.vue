@@ -1,19 +1,24 @@
 <template>
   <panel-layout
     class="concepts"
-    :class="{ 'drawer-open': isDrawerOpen }"
+    :filters-shown="showExtraFilters"
+    phone-fold
     plain-side
     side
+    side-drawer
+    :side-focused="isDrawerOpen"
+    tablet-fold
     @dragover="onFileDragover"
   >
     <template #filters>
-      <div class="filters" :class="{ folded: !showExtraFilters }">
+      <div class="filters">
         <combobox-status
+          class="phone-keep"
           :label="$t('main.status')"
           :task-status-list="taskStatusList"
           v-model="filters.taskStatusId"
         />
-        <span class="field">
+        <span class="field phone-lead">
           <label class="label">
             {{ $t('concepts.fields.publisher') }}
           </label>
@@ -24,12 +29,11 @@
           />
         </span>
         <combobox
-          class="extra-filter"
           :label="$t('concepts.fields.asset_type')"
           :options="assetTypeOptions"
           v-model="filters.assetTypeId"
         />
-        <span class="field extra-filter">
+        <span class="field">
           <label class="label">
             {{ $t('concepts.fields.asset') }}
           </label>
@@ -47,7 +51,6 @@
           </multiselect>
         </span>
         <combobox
-          class="extra-filter"
           :label="$t('main.sorted_by')"
           locale-key-prefix="concepts.fields."
           :options="sortByOptions"
@@ -260,6 +263,7 @@
     ></div>
 
     <template #side>
+      <side-panel-close @click="clearSelection" />
       <task-info entity-type="Concept" :task="currentTask" with-actions>
         <template #selection>
           <ul class="selected-concepts">
@@ -300,6 +304,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { pauseEvent } from '@/composables/dom'
+import { useHelpPage } from '@/composables/helpPage'
 import { logRequestFailure } from '@/lib/errors'
 import files from '@/lib/files'
 import func from '@/lib/func'
@@ -325,6 +330,7 @@ import ConceptFolderTile from '@/components/widgets/ConceptFolderTile.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 
 const { t } = useI18n()
@@ -1021,6 +1027,7 @@ useHead({
     () => `${currentProduction.value?.name} | ${t('concepts.title')} - Kitsu`
   )
 })
+useHelpPage('guides/production/manage-concepts/')
 </script>
 
 <style lang="scss" scoped>
@@ -1261,67 +1268,10 @@ useHead({
   }
 }
 
-.drawer-backdrop {
-  display: none;
-}
-
-@media (max-width: 1000px) {
-  .filters {
-    gap: 1em 12px;
-
-    :deep(.filters-toggle) {
-      display: inline-flex;
-    }
-
-    &.folded .extra-filter {
-      display: none;
-    }
-  }
-
-  // Under 1000px the side panel slides in from the right over the page,
-  // like the Asset page drawers. The backdrop catches outside taps.
-  .concepts.panel-layout :deep(.side-column) {
-    background: var(--background);
-    bottom: 0;
-    display: flex;
-    flex-direction: column;
-    margin-top: 0 !important;
-    max-width: min(100vw, 420px) !important;
-    // TaskInfo writes its resizable panel width inline on the side column.
-    min-width: 0 !important;
-    overflow-y: auto;
-    position: fixed;
-    right: 0;
-    top: 60px;
-    transform: translateX(100%);
-    transition: transform 0.25s ease;
-    width: min(100vw, 420px) !important;
-    z-index: 250;
-  }
-
-  // shut, the drawer would cast its shadow over the edge of the page
-  .concepts.panel-layout.drawer-open :deep(.side-column) {
-    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.2);
-    transform: translateX(0);
-  }
-
-  .drawer-backdrop {
-    background: rgba(0, 0, 0, 0.4);
-    bottom: 0;
-    display: block;
-    left: 0;
-    opacity: 0;
-    pointer-events: none;
-    position: fixed;
-    right: 0;
-    top: 0;
-    transition: opacity 0.25s ease;
-    z-index: 249;
-
-    &.is-open {
-      opacity: 1;
-      pointer-events: auto;
-    }
+@media (max-width: 1024px) {
+  // the layout folds the filters there (see phone-fold in PanelLayout)
+  .filters :deep(.filters-toggle) {
+    display: inline-flex;
   }
 }
 
@@ -1352,13 +1302,6 @@ useHead({
     span {
       display: none;
     }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .concepts :deep(.side-column),
-  .drawer-backdrop {
-    transition: none;
   }
 }
 </style>

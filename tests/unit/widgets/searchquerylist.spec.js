@@ -548,6 +548,39 @@ describe('SearchQueryList, searches of the page query', () => {
       task_type_id: 'type-1'
     })
   })
+
+  // Nothing else on a phone leaves a search: its reset button is hidden.
+  test('leaves the query of the search the page runs', async () => {
+    const wrapper = await mountPageList({ url: '/?task_type_id=type-1' })
+
+    await wrapper.find('.tag.active').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.vm.$router.currentRoute.value.query).toEqual({})
+  })
+
+  // In a browser the push of the link lands before its click reaches the
+  // tag: the tag must not take it for a second click and leave the search.
+  test('stays on the search its link just opened', async () => {
+    const wrapper = await mountPageList()
+    const link = wrapper.findAllComponents(RouterLinkStub).at(-1)
+
+    await wrapper.vm.$router.push(link.props('to'))
+    await link.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.vm.$router.currentRoute.value.query).toEqual({
+      task_type_id: 'type-1'
+    })
+  })
+
+  test('links the search the page runs to the page without its query', async () => {
+    const wrapper = await mountPageList({ url: '/?task_type_id=type-1' })
+    const link = wrapper.find('.tag.active').findComponent(RouterLinkStub)
+
+    expect(link.props('to').query).toEqual({})
+  })
+
   test('marks the search the page runs, whatever the order', async () => {
     const both = {
       ...pageSearch,
@@ -608,6 +641,20 @@ describe('SearchQueryList, searches of the page query', () => {
       expect(wrapper.vm.$router.currentRoute.value.query).toEqual({
         folder: 'folder-1',
         task_type_id: 'type-1'
+      })
+    })
+
+    test('leaves its query and keeps them', async () => {
+      const wrapper = await mountPageList({
+        keptQueryKeys,
+        url: '/?folder=folder-1&task_type_id=type-1'
+      })
+
+      await tag(wrapper).trigger('click')
+      await flushPromises()
+
+      expect(wrapper.vm.$router.currentRoute.value.query).toEqual({
+        folder: 'folder-1'
       })
     })
 
@@ -1688,8 +1735,27 @@ describe('SearchQueryList, order', () => {
   // jsdom lays nothing out: every tag starts at 0 and has no width
   const before = { clientX: -1, clientY: -1 }
   const after = { clientX: 1, clientY: 1 }
+  // The data a drag carries, as a drop would read it
+  const dataTransfer = (data = {}) => ({
+    data,
+    clearData() {
+      Object.keys(data).forEach(type => delete data[type])
+    },
+    setData(type, value) {
+      data[type] = value
+    }
+  })
+  // A drag that starts on selected text starts on its text node, and the
+  // browser fills in the text before the page sees the drag.
+  const dragText = (tag, transfer) => {
+    const textNode = tag.find('.filter-label').element.firstChild
+    expect(textNode.nodeType).toBe(Node.TEXT_NODE)
+    const dragStart = new Event('dragstart', { bubbles: true })
+    dragStart.dataTransfer = transfer
+    textNode.dispatchEvent(dragStart)
+  }
   const drag = async (tag, target, side) => {
-    await tag.trigger('dragstart', { dataTransfer: { setData: () => {} } })
+    await tag.trigger('dragstart', { dataTransfer: dataTransfer() })
     await target.trigger('dragover', side)
     await target.trigger('drop')
   }
@@ -1778,7 +1844,7 @@ describe('SearchQueryList, order', () => {
     const { saved, wrapper } = await mountOrdered()
     const [a, , c] = searchTags(wrapper)
 
-    await c.trigger('dragstart', { dataTransfer: { setData: () => {} } })
+    await c.trigger('dragstart', { dataTransfer: dataTransfer() })
     await a.trigger('dragover', before)
 
     expect(labels(searchTags(wrapper))).toEqual(['c', 'a', 'b'])
@@ -1800,7 +1866,7 @@ describe('SearchQueryList, order', () => {
     const { saved, wrapper } = await mountOrdered()
     const [a, , c] = searchTags(wrapper)
 
-    await c.trigger('dragstart', { dataTransfer: { setData: () => {} } })
+    await c.trigger('dragstart', { dataTransfer: dataTransfer() })
     await a.trigger('dragover', before)
     await c.trigger('dragend')
 
@@ -1877,6 +1943,37 @@ describe('SearchQueryList, order', () => {
     await drag(h2, h1, before)
 
     // the group that holds them stays where it is
+    expect(saved()).toEqual([{ rows: ['h2', 'h1'], isGroup: false }])
+  })
+
+  test('moves a search dragged by its selected name', async () => {
+    const { saved, wrapper } = await mountOrdered()
+    const [a, , c] = searchTags(wrapper)
+    const transfer = dataTransfer({ 'text/plain': 'c' })
+
+    dragText(c, transfer)
+    await a.trigger('dragover', before)
+    await a.trigger('drop')
+
+    expect(saved()).toEqual([{ rows: ['c', 'a', 'b'], isGroup: false }])
+    // the name would drop in a field
+    expect(transfer.data).toEqual({ 'application/x-kitsu-search': 'c' })
+  })
+
+  test('moves a search of a group dragged by its selected name', async () => {
+    const held = { search_filter_group_id: group.id }
+    const { saved, wrapper } = await mountOrdered({
+      queries: [named(search, 'h1', held), named(search, 'h2', held)],
+      groups: [named(group, group.id), named(group, 'other')]
+    })
+    await groupTags(wrapper)[0].trigger('click')
+    const [h1, h2] = wrapper.findAll('.group-list .tag')
+
+    dragText(h2, dataTransfer())
+    await h1.trigger('dragover', before)
+    await h1.trigger('drop')
+
+    // the group that holds it leaves it the drag
     expect(saved()).toEqual([{ rows: ['h2', 'h1'], isGroup: false }])
   })
 
@@ -2008,13 +2105,13 @@ describe('SearchQueryList, order', () => {
 
   test('starts a drag that drops no text in a field', async () => {
     const { wrapper } = await mountOrdered()
-    const setData = vi.fn()
+    const transfer = dataTransfer()
 
     await searchTags(wrapper)[0].trigger('dragstart', {
-      dataTransfer: { setData }
+      dataTransfer: transfer
     })
 
-    expect(setData.mock.calls).toEqual([['application/x-kitsu-search', 'a']])
+    expect(transfer.data).toEqual({ 'application/x-kitsu-search': 'a' })
   })
 
   test('tells how to move a row, and where a move put it', async () => {

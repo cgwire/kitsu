@@ -53,6 +53,16 @@ describe('players/BrowsingBar', () => {
     }
   )
 
+  // the task page hides it on a phone, which only reads
+  it('marks the button that adds a file', () => {
+    const wrapper = mountBar('png')
+    const add = wrapper
+      .findAllComponents({ name: 'ButtonSimple' })
+      .find(button => button.attributes('icon') === 'plus')
+
+    expect(add.classes()).toContain('add-preview-button')
+  })
+
   it('browses the files of a sound out of a light bar', () => {
     const previews = [{ extension: 'mp3' }, { extension: 'wav' }]
     const wrapper = mountBar('mp3', { light: false, previews })

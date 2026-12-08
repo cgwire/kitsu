@@ -2,6 +2,8 @@ import { shallowMount } from '@vue/test-utils'
 import { vi } from 'vitest'
 import { createStore } from 'vuex'
 
+import { DEFAULT_WORKING_DAYS, setWorkingDays } from '@/lib/time'
+
 import PeopleTimesheetList from '@/components/lists/PeopleTimesheetList.vue'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
@@ -26,14 +28,14 @@ const months = [
   'Dec'
 ]
 
-const mountList = props =>
+const mountList = (props, dayOffMap = {}) =>
   shallowMount(PeopleTimesheetList, {
     global: {
       plugins: [
         createStore({
           getters: {
             dateFormat: () => 'YYYY-MM-DD',
-            dayOffMap: () => ({}),
+            dayOffMap: () => dayOffMap,
             firstTimesheetYear: () => 2020,
             organisation: () => ({ hours_by_day: 8 }),
             use12HourClock: () => false
@@ -78,6 +80,19 @@ describe('lists/PeopleTimesheetList', () => {
     }
   )
 
+  // the shared card of chips: the name heads it, the total closes it
+  test('marks the head and the foot of each card of chips', () => {
+    const wrapper = mountList({ detailLevel: 'month', year: 2025, month: 1 })
+
+    expect(wrapper.find('table').classes()).toContain('datatable--chips')
+    const rows = wrapper.findAll('tbody tr.datatable-row')
+    expect(rows.length).toBeGreaterThan(1)
+    rows.forEach(row => {
+      expect(row.find('th').classes()).toContain('card-head')
+      expect(row.find('td.total').classes()).toContain('card-foot')
+    })
+  })
+
   // the sheet fills the panel: its empty message shows on it, not under it
   test('tells an empty list on its sheet', () => {
     const period = { detailLevel: 'month', year: 2025, month: 1 }
@@ -91,6 +106,21 @@ describe('lists/PeopleTimesheetList', () => {
 
   // the totals open the grid, next to the names, so that they stay in view
   // while the periods scroll
+  // The sheet takes the height of its panel: a skeleton next to it showed
+  // under an empty frame.
+  test('loads on its sheet', () => {
+    const wrapper = mountList({
+      detailLevel: 'month',
+      year: 2025,
+      month: 1,
+      isLoading: true
+    })
+
+    expect(wrapper.find('.datatable-wrapper table-info-stub').exists()).toBe(
+      true
+    )
+  })
+
   test('the totals lead the rows and the columns', () => {
     const wrapper = mountList({ detailLevel: 'month', year: 2025, month: 1 })
 
@@ -106,5 +136,45 @@ describe('lists/PeopleTimesheetList', () => {
     const personCells = rows[1].findAll('th, td')
     expect(personCells[1].classes()).toContain('total')
     expect(personCells[1].text()).toBe('2')
+  })
+
+  // The studio works from Sunday to Thursday: Friday 3 January 2025 is a day
+  // off of its week, where no hour is expected
+  describe('days off of the studio week', () => {
+    afterEach(() => {
+      setWorkingDays(DEFAULT_WORKING_DAYS)
+    })
+
+    test('gray their columns and expect no hours on them', () => {
+      setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+      const wrapper = mountList({ detailLevel: 'day', year: 2025, month: 1 })
+
+      const cells = wrapper.findAll('tbody tr')[1].findAll('td.daytime')
+      expect(
+        cells
+          .filter(cell => cell.classes('weekend'))
+          .map(cell => cell.attributes('data-label'))
+      ).toEqual(['3', '4', '10', '11', '17', '18', '24', '25', '31'])
+      const friday = cells.find(cell => cell.attributes('data-label') === '3')
+      expect(friday.find('.duration').classes()).toContain('warning')
+    })
+
+    // A person day off on a day off of the studio frees no expected hour:
+    // in March 2025, the 7th is a Friday and the 9th a Sunday
+    test('lower the expected hours for a person day off on a working day only', () => {
+      setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+      const getTitle = daysOff =>
+        mountList(
+          { detailLevel: 'month', year: 2025, month: 1 },
+          { 'person-1': daysOff }
+        )
+          .findAll('tbody tr')[1]
+          .find('.duration')
+          .attributes('title')
+
+      const title = getTitle({})
+      expect(getTitle({ '2025-03-07': true })).toEqual(title)
+      expect(getTitle({ '2025-03-09': true })).not.toEqual(title)
+    })
   })
 })

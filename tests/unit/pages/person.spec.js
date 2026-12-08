@@ -168,6 +168,27 @@ describe('Person page', () => {
     localStorage.removeItem('person:section')
   })
 
+  it('closes the task panel with the cross of the side panels', async () => {
+    const clearSelectedTasks = vi.fn()
+    const task = { id: 'task-1' }
+    const wrapper = await mountPage({
+      actions: { clearSelectedTasks },
+      getters: {
+        nbSelectedTasks: () => 1,
+        selectedTasks: () => new Map([[task.id, task]])
+      }
+    })
+    clearSelectedTasks.mockClear()
+
+    await wrapper
+      .find('.side-column')
+      .findComponent({ name: 'SidePanelClose' })
+      .trigger('click')
+
+    expect(clearSelectedTasks).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
   describe('saved searches', () => {
     it('opens the search filter modal on Save', async () => {
       const SearchQueryList = buildSearchQueryListStub()
@@ -228,6 +249,22 @@ describe('Person page', () => {
       expect(wrapper.find('.todos-filters').classes()).not.toContain(
         'collapsed'
       )
+      wrapper.unmount()
+      vi.unstubAllGlobals()
+    })
+
+    it('folds the filters on a tablet too', async () => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(query => ({
+          matches: query === '(max-width: 1024px)',
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const wrapper = await mountPage()
+
+      expect(wrapper.find('.todos-filters').classes()).toContain('collapsed')
       wrapper.unmount()
       vi.unstubAllGlobals()
     })
@@ -314,18 +351,23 @@ describe('Person page', () => {
       })
 
       it('leaves the validated tab when the screen shrinks', async () => {
-        let onChange
+        const phone = {
+          matches: false,
+          addEventListener: (_, listener) => (phone.onChange = listener),
+          removeEventListener: () => {}
+        }
         vi.stubGlobal(
           'matchMedia',
-          vi.fn(() => ({
-            matches: false,
-            addEventListener: (_, listener) => (onChange = listener),
-            removeEventListener: () => {}
-          }))
+          vi.fn(query =>
+            query === '(max-width: 768px)'
+              ? phone
+              : { matches: false, addEventListener: () => {} }
+          )
         )
         const wrapper = await mountPage({ query: { section: 'done' } })
         expect(wrapper.vm.activeTab).toBe('done')
-        onChange({ matches: true })
+        phone.matches = true
+        phone.onChange()
         await flushPromises()
         expect(wrapper.vm.activeTab).toBe('todos')
         wrapper.unmount()

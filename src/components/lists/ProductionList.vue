@@ -99,7 +99,7 @@
               </th>
             </tr>
             <template :key="entry.id" v-for="entry in section.productions">
-              <tr class="datatable-row">
+              <tr class="datatable-row" :class="{ 'with-stats': hasStats }">
                 <th class="name datatable-row-header" scope="row">
                   <production-name-cell
                     :with-avatar="true"
@@ -158,10 +158,7 @@
                   :hide-delete="true"
                 />
               </tr>
-              <tr
-                class="datatable-row stats-row"
-                v-if="Object.keys(productionStats).length > 0"
-              >
+              <tr class="datatable-row stats-row" v-if="hasStats">
                 <td
                   :colspan="7 + visibleProjectMetadataDescriptors.length"
                   class="datatable-row-stats"
@@ -352,6 +349,8 @@ const personMap = computed(
       ])
     )
 )
+const hasStats = computed(() => Object.keys(props.productionStats).length > 0)
+
 const searchQuery = computed(() => props.search.trim().toLowerCase())
 
 const matchSearch = production =>
@@ -632,13 +631,8 @@ const onProjectMetadataInCell = ({ entry, descriptor, value }) => {
   gap: 0.3em;
 }
 
-@media screen and (max-width: 768px) {
-  :deep(.datatable-wrapper) {
-    background: transparent;
-    border: 0;
-    overflow-x: visible;
-  }
-
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
   .datatable-type-header th {
     display: block;
     padding: 0.5em 0;
@@ -678,10 +672,30 @@ const onProjectMetadataInCell = ({ entry, descriptor, value }) => {
     }
   }
 
-  // Mobile is read-only: no stats row (its loading button lives in the
-  // page header, hidden on mobile).
-  .stats-row {
-    display: none;
+  // the stats close the card of their production
+  .datatable.datatable--cards {
+    .datatable-row.with-stats {
+      border-bottom: 0;
+      border-radius: 10px 10px 0 0;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .datatable-row.stats-row {
+      border-radius: 0 0 10px 10px;
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .datatable-body td.datatable-row-stats {
+      display: block;
+      width: 100%;
+
+      :deep(.project-stats) {
+        background: transparent;
+        padding: 0;
+      }
+    }
   }
 }
 </style>

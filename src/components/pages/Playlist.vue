@@ -4,7 +4,7 @@
       <div
         ref="playlistList"
         class="playlist-list-column column"
-        :class="{ toggled: isListToggled }"
+        :class="{ toggled: isListToggled, 'playlist-open': isPlaylistOpen }"
         @scroll.passive="onPlaylistListScroll"
       >
         <div class="flexrow top-section">
@@ -17,7 +17,7 @@
           />
           <span class="filler" v-if="!isListToggled"></span>
           <button-simple
-            class="flexrow-item"
+            class="flexrow-item list-toggle"
             :title="$t('playlists.actions.playlist_list')"
             style="flex: 0"
             :icon="isListToggled ? 'right' : 'left'"
@@ -38,7 +38,7 @@
         </div>
 
         <button
-          class="button"
+          class="button new-playlist-button"
           @click="showAddModal"
           key="new-playlist-button"
           v-if="
@@ -123,7 +123,7 @@
       </div>
 
       <div
-        class="playlist-column no-selection"
+        class="playlist-column no-selection recent-playlists"
         v-if="playlists.length > 0 && !currentPlaylist.id && !loading.playlist"
       >
         <div
@@ -216,7 +216,18 @@
           @annotation-changed="onAnnotationChanged"
           @annotations-refreshed="onAnnotationsRefreshed"
           @new-entity-dropped="onNewEntityDropped"
-        />
+        >
+          <template #header-start>
+            <router-link
+              class="back-to-list"
+              :aria-label="$t('main.back')"
+              :title="$t('main.back')"
+              :to="{ ...playlistsPath, query: allEntityQuery }"
+            >
+              <chevron-left-icon :size="20" />
+            </router-link>
+          </template>
+        </playlist-player>
 
         <div
           v-if="
@@ -523,7 +534,7 @@
   </div>
 </template>
 <script setup>
-import { PlusIcon, XIcon } from '@lucide/vue'
+import { ChevronLeftIcon, PlusIcon, XIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import moment from 'moment-timezone'
 import { firstBy } from 'thenby'
@@ -543,6 +554,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useFullScreenTarget } from '@/composables/fullScreen'
+import { useHelpPage } from '@/composables/helpPage'
+import { usePhoneLayout } from '@/composables/phoneLayout'
+import crisp from '@/lib/crisp'
 import { logRequestFailure } from '@/lib/errors'
 import { removeModelFromList, updateModelFromList } from '@/lib/models'
 import { getPlaylistPath as buildPlaylistPath } from '@/lib/path'
@@ -572,6 +586,7 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
+const { isPhoneWidth, isTabletWidth } = usePhoneLayout()
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
 
 const sortOptions = ['updated_at', 'created_at', 'name'].map(name => ({
@@ -707,6 +722,11 @@ const allEntityQuery = computed(() =>
   ['shot', 'episode'].includes(allForEntity.value)
     ? { for_entity: allForEntity.value }
     : {}
+)
+
+// a phone then shows the playlist in place of the list
+const isPlaylistOpen = computed(
+  () => Boolean(currentPlaylist.value.id) || loading.playlist
 )
 
 // The entire episode and movie additions add every loaded shot: those of
@@ -1864,6 +1884,35 @@ const SOCKET_EVENTS = {
 // Watchers
 // --------------------------------------------------------------------------
 
+// On a phone the support chat bubble covers the comment field of the player
+// and the last button of its bar.
+let isChatHidden = false
+const setChatHidden = hidden => {
+  if (hidden !== isChatHidden) {
+    isChatHidden = hidden
+    crisp.setChatVisibility(hidden ? false : store.getters.isSupportChat)
+  }
+}
+
+watch(() => isPlaylistOpen.value && isPhoneWidth.value, setChatHidden, {
+  immediate: true
+})
+
+// On a tablet an open playlist takes the room of the list, folded to its
+// strip: beside the whole list the bars of the player ran out of the page.
+watch(
+  isPlaylistOpen,
+  isOpen => {
+    if (isTabletWidth.value && !isPhoneWidth.value) isListToggled.value = isOpen
+  },
+  { immediate: true }
+)
+
+// a phone hides the button that unfolds the list
+watch(isPhoneWidth, phone => {
+  if (phone) isListToggled.value = false
+})
+
 watch(
   () => route.fullPath,
   () => setCurrentPlaylist()
@@ -1945,6 +1994,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   isUnmounted = true
+  setChatHidden(false)
   Object.entries(SOCKET_EVENTS).forEach(([eventName, handler]) => {
     socket.off(eventName, handler)
   })
@@ -1954,6 +2004,7 @@ onBeforeUnmount(() => {
 // --------------------------------------------------------------------------
 
 useHead({ title: pageTitle })
+useHelpPage('guides/review-publishing/playlist/')
 </script>
 
 <style lang="scss" scoped>
@@ -2217,6 +2268,63 @@ h2 {
     .thumbnail-picture {
       margin-top: 1px;
     }
+  }
+}
+
+// the way back to the list, for the phones that show one column at a time
+.back-to-list {
+  display: none;
+}
+
+// A phone shows one column at a time: the list, read-only, then the playlist
+// it opens.
+@media screen and (max-width: 768px) {
+  .page .columns {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+  }
+
+  .playlist-list-column {
+    border-right: 0;
+    flex: 1 1 auto;
+    max-width: none;
+    padding: 0.5em;
+
+    &.playlist-open {
+      display: none;
+    }
+
+    .list-toggle,
+    .new-playlist-button {
+      display: none;
+    }
+  }
+
+  // the recent playlists repeat the list
+  .playlist-column.recent-playlists {
+    display: none;
+  }
+
+  .playlist-column.no-selection {
+    padding: 1em 0.5em;
+
+    .empty-explanation {
+      font-size: 1rem;
+      margin-top: 0;
+    }
+
+    .big {
+      display: none;
+    }
+  }
+
+  .back-to-list {
+    align-items: center;
+    align-self: stretch;
+    color: $white-grey;
+    display: flex;
+    padding: 0 0.5em;
   }
 }
 

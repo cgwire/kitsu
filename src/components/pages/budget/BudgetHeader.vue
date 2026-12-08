@@ -17,7 +17,7 @@
       <p>
         {{ $t('budget.no_budget_found') }}
       </p>
-      <p class="mt1 has-text-centered create-budget-button">
+      <p class="mt1 has-text-centered create-budget-button is-hidden-mobile">
         <button-simple
           :text="$t('budget.create_budget')"
           is-big
@@ -26,8 +26,8 @@
       </p>
     </div>
 
-    <div class="flexrow budget-actions" v-else>
-      <h3 class="selected-budget flexrow-item">
+    <div class="flexrow budget-actions phone-row" v-else>
+      <h3 class="selected-budget flexrow-item phone-lead">
         <combobox-styled
           :aria-label="$t('budget.title')"
           :options="budgetOptions"
@@ -36,13 +36,13 @@
         />
       </h3>
       <button-simple
-        class="mr05"
+        class="mr05 is-hidden-mobile"
         :title="$t('budget.edit_budget')"
         icon="pencil"
         @click="$emit('edit-budget')"
       />
       <button-simple
-        class="mr05"
+        class="mr05 is-hidden-mobile"
         :title="$t('budget.delete_budget')"
         icon="trash"
         @click="$emit('delete-budget')"
@@ -65,12 +65,13 @@
       </span>
       <div class="filler"></div>
       <button-simple
-        class="flexrow-item"
+        class="flexrow-item is-hidden-mobile"
         icon="export"
         :title="$t('main.csv.export_file')"
         @click="$emit('export-budget')"
       />
       <button-simple
+        class="is-hidden-mobile"
         :text="$t('budget.new_version')"
         icon="plus"
         @click="$emit('new-version')"
@@ -151,5 +152,32 @@ defineEmits([
 .budget-actions .button {
   color: var(--text);
   height: 42px;
+}
+
+// on a phone the message has the size of the text
+@media screen and (max-width: 768px) {
+  .no-budget p {
+    font-size: 1rem;
+  }
+
+  // as tall as the funnel beside it, at the size of the text
+  .selected-budget {
+    font-size: 1rem;
+
+    :deep(.combo) {
+      display: flex;
+      flex-direction: column;
+      height: 42px;
+      justify-content: center;
+      margin-top: 0;
+    }
+  }
+
+  // unfolded, the two views take the width of the panel: at their own
+  // widths they made a ragged column
+  .budget-actions .button {
+    flex: 1 1 100%;
+    margin-right: 0;
+  }
 }
 </style>

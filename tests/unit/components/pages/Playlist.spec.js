@@ -4,6 +4,8 @@ import { nextTick, reactive } from 'vue'
 import { createStore } from 'vuex'
 
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
+const crisp = vi.hoisted(() => ({ setChatVisibility: vi.fn() }))
+vi.mock('@/lib/crisp', () => ({ default: crisp }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
 const routeHolder = vi.hoisted(() => ({ route: null, router: null }))
 vi.mock('vue-router', () => ({
@@ -793,6 +795,166 @@ describe('Playlist page, deletion navigation', () => {
       params: { production_id: 'p1', episode_id: 'all', playlist_id: 'pl-2' },
       query: { for_entity: 'episode' }
     })
+  })
+})
+
+// A phone shows one column at a time: the list, then the playlist it opens.
+describe('Playlist page, phone view', () => {
+  it('keeps the list alone without a playlist', async () => {
+    const { wrapper } = await mountPage({
+      state: { playlists: [{ id: 'pl-1', name: 'Dailies' }] }
+    })
+    await flushPromises()
+
+    expect(wrapper.find('.playlist-list-column').classes()).not.toContain(
+      'playlist-open'
+    )
+    // the recent playlists repeat the list
+    expect(wrapper.find('.playlist-column').classes()).toContain(
+      'recent-playlists'
+    )
+    expect(wrapper.find('.back-to-list').exists()).toBe(false)
+    // read-only: no creation, and nothing to fold the list for
+    expect(wrapper.find('.new-playlist-button').exists()).toBe(true)
+    expect(wrapper.find('.list-toggle').exists()).toBe(true)
+  })
+
+  it('shows the playlist in place of the list, with a way back', async () => {
+    // the way back leads the header of the player
+    const { wrapper } = await openPlaylist(
+      {},
+      {
+        stubs: {
+          PlaylistPlayer: {
+            template: '<div><slot name="header-start" /></div>'
+          }
+        }
+      }
+    )
+    await flushPromises()
+
+    expect(wrapper.find('.playlist-list-column').classes()).toContain(
+      'playlist-open'
+    )
+    const back = wrapper.findComponent('.playlist-column .back-to-list')
+    // (the stub of the link has no props: its target is an attribute)
+    expect(back.vm.$attrs.to).toMatchObject({ name: 'playlists' })
+    // an icon alone: its name is the label
+    expect(back.attributes('aria-label')).toBe('main.back')
+  })
+
+  describe('support chat', () => {
+    const stubPhone = matches =>
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({
+          matches,
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+    const getters = { isSupportChat: () => true }
+
+    beforeEach(() => crisp.setChatVisibility.mockClear())
+    afterEach(() => vi.unstubAllGlobals())
+
+    // its bubble covers the comment field and the last button of the bar
+    it('hides the chat while a playlist is open on a phone', async () => {
+      stubPhone(true)
+      const { wrapper } = await openPlaylist({}, { getters })
+      await flushPromises()
+      expect(crisp.setChatVisibility).toHaveBeenLastCalledWith(false)
+
+      wrapper.unmount()
+      expect(crisp.setChatVisibility).toHaveBeenLastCalledWith(true)
+    })
+
+    it('leaves the chat alone on the list and off a phone', async () => {
+      stubPhone(true)
+      await mountPage({
+        getters,
+        state: { playlists: [{ id: 'pl-1', name: 'Dailies' }] }
+      })
+      await flushPromises()
+      stubPhone(false)
+      await openPlaylist({}, { getters })
+      await flushPromises()
+
+      expect(crisp.setChatVisibility).not.toHaveBeenCalled()
+    })
+  })
+})
+
+// Beside the whole list, a tablet left the player 520px: its bars ran out of
+// the page.
+describe('Playlist page, tablet view', () => {
+  const PHONE = '(max-width: 768px)'
+  let mediaLists = {}
+  const stubTablet = () => {
+    mediaLists = {}
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(query => {
+        const listeners = []
+        mediaLists[query] = {
+          matches: query === '(max-width: 1024px)',
+          listeners,
+          addEventListener: (name, listener) => listeners.push(listener),
+          removeEventListener: () => {}
+        }
+        return mediaLists[query]
+      })
+    )
+  }
+  const isFolded = wrapper =>
+    wrapper.find('.playlist-list-column').classes().includes('toggled')
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('folds the list while a playlist is open', async () => {
+    stubTablet()
+    const { wrapper } = await openPlaylist()
+    await flushPromises()
+
+    expect(isFolded(wrapper)).toBe(true)
+  })
+
+  // a phone hides the button that unfolds the list
+  it('unfolds the list when the screen narrows to a phone', async () => {
+    stubTablet()
+    // the page asks its player for a new layout when the list moves
+    const onWindowResize = vi.fn()
+    const { wrapper } = await openPlaylist(
+      {},
+      {
+        stubs: {
+          PlaylistPlayer: {
+            template: '<div />',
+            methods: { onWindowResize }
+          }
+        }
+      }
+    )
+    await flushPromises()
+
+    mediaLists[PHONE].matches = true
+    mediaLists[PHONE].listeners.forEach(listener => listener())
+    await flushPromises()
+    expect(isFolded(wrapper)).toBe(false)
+    expect(onWindowResize).toHaveBeenCalled()
+  })
+
+  it('keeps the list whole without a playlist, and on a wider screen', async () => {
+    const { wrapper: desktop } = await openPlaylist()
+    await flushPromises()
+    expect(isFolded(desktop)).toBe(false)
+
+    stubTablet()
+    const { wrapper } = await mountPage({
+      state: { playlists: [{ id: 'pl-1', name: 'Dailies' }] }
+    })
+    await flushPromises()
+    expect(isFolded(wrapper)).toBe(false)
   })
 })
 

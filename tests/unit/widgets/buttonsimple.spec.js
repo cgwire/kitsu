@@ -14,6 +14,8 @@ describe('ButtonSimple', () => {
 
     expect(text.text()).toBe('New shot')
     expect(text.classes()).toEqual(['visuallyhidden-touch'])
+    // the hook of the rule that centers the icon left alone
+    expect(wrapper.classes()).toContain('is-responsive')
   })
 
   it('shows its text on every screen by default', () => {
@@ -22,6 +24,7 @@ describe('ButtonSimple', () => {
     })
 
     expect(wrapper.find('span').classes()).toEqual([])
+    expect(wrapper.classes()).not.toContain('is-responsive')
   })
 
   it('draws the Lucide briefcase for the briefcase icon', () => {

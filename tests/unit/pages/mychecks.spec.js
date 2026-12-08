@@ -66,23 +66,25 @@ describe('pages/MyChecks', () => {
   describe('phone header', () => {
     test('keeps the production filter out of the fold', async () => {
       const wrapper = await mountPage()
+      // the fold of the layout, on phones and tablets
+      const panel = wrapper.find('.filters-panel')
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.classes()).toContain('tablet-fold')
       expect(
         wrapper.findComponent({ name: 'ComboboxProduction' }).classes()
-      ).not.toContain('collapsible')
-      expect(
-        wrapper.findComponent({ name: 'ComboboxTaskType' }).classes()
-      ).toContain('collapsible')
-      expect(wrapper.findComponent({ name: 'PeopleField' }).classes()).toContain(
-        'collapsible'
-      )
+      ).toContain('phone-lead')
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
     })
 
     test('folds the other filters behind the toggle', async () => {
       const wrapper = await mountPage()
-      expect(wrapper.classes()).toContain('collapsed')
+      const panel = wrapper.find('.filters-panel')
+      expect(panel.classes()).not.toContain('phone-unfolded')
+      // its own toggle, which also clears the filters: not the layout one
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
 
       await findToggle(wrapper).vm.$emit('update:modelValue', true)
-      expect(wrapper.classes()).not.toContain('collapsed')
+      expect(panel.classes()).toContain('phone-unfolded')
     })
 
     test('puts the playlist button on its own line', async () => {
@@ -119,6 +121,30 @@ describe('pages/MyChecks', () => {
       expect(
         wrapper.find('.side-column').findComponent({ name: 'TaskInfo' }).exists()
       ).toBe(true)
+    })
+
+    // On a tablet the task panel slides over the list, on a phone it takes
+    // the screen: its cross gives the list back.
+    test('opens the task panel over the list, with a cross to close it', async () => {
+      const wrapper = await mountPage({
+        getters: {
+          nbSelectedTasks: () => 1,
+          selectedTasks: () => new Map([['task-1', { id: 'task-1' }]])
+        }
+      })
+      wrapper.vm.$store.dispatch.mockClear()
+
+      expect(wrapper.classes()).toContain('side-drawer')
+      expect(wrapper.classes()).toContain('side-focused')
+
+      await wrapper
+        .find('.side-column')
+        .findComponent({ name: 'SidePanelClose' })
+        .trigger('click')
+
+      expect(wrapper.vm.$store.dispatch).toHaveBeenCalledWith(
+        'clearSelectedTasks'
+      )
     })
   })
 
@@ -201,6 +227,52 @@ describe('pages/MyChecks', () => {
         count: 1,
         resettable: true
       })
+    })
+
+    // a phone folds the task type, the status and the person too
+    test('counts the filters a phone folds on its toggle', async () => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({
+          matches: true,
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const wrapper = await mountPage({
+        query: {
+          task_type_id: 'type-1',
+          task_status_id: 'status-1',
+          sort: 'due_date'
+        }
+      })
+
+      expect(findToggle(wrapper).props('count')).toBe(3)
+      vi.unstubAllGlobals()
+    })
+
+    // a tablet keeps the task type and the status on the line of the
+    // production: its toggle folds the others
+    test('counts the filters a tablet folds on its toggle', async () => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(query => ({
+          matches: query === '(max-width: 1024px)',
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const wrapper = await mountPage({
+        query: {
+          task_type_id: 'type-1',
+          task_status_id: 'status-1',
+          sort: 'due_date'
+        }
+      })
+
+      expect(findToggle(wrapper).props('count')).toBe(1)
+      expect(wrapper.findAll('.filters .tablet-keep')).toHaveLength(2)
+      vi.unstubAllGlobals()
     })
 
     test('offers no reset without a filter', async () => {

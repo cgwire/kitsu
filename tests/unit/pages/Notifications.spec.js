@@ -162,6 +162,49 @@ describe('Notifications.vue', () => {
       expect(wrapper.classes()).not.toContain('collapsed')
     })
 
+    // on a phone the task type and the funnel take the first line: the
+    // buttons unfold under it with the other filters, one control each
+    it('folds its filters behind the same toggle on a phone', async () => {
+      const panel = wrapper.find('.filters-panel')
+
+      expect(panel.classes()).toContain('phone-fold')
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
+      expect(panel.findComponent(ComboboxTaskType).classes()).toContain(
+        'phone-lead'
+      )
+      expect(panel.find('.actions').classes()).toContain('phone-row')
+      expect(panel.find('.phone-keep').exists()).toBe(false)
+      expect(panel.classes()).not.toContain('phone-unfolded')
+
+      await toggle().vm.$emit('update:modelValue', true)
+
+      expect(panel.classes()).toContain('phone-unfolded')
+    })
+
+    // a phone folds the task status too
+    it('counts the task status on the toggle of a phone', async () => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({
+          matches: true,
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      wrapper.unmount()
+      wrapper = mountPage(store)
+      await nextTick()
+
+      wrapper
+        .findComponent({ name: 'ComboboxStatus' })
+        .vm.$emit('update:modelValue', 'status-1')
+      await flushPromises()
+
+      expect(toggle().props('count')).toBe(1)
+      vi.unstubAllGlobals()
+    })
+
     it('counts the folded filters that are set, and clears them all', async () => {
       const taskType = () => wrapper.findComponent(ComboboxTaskType)
       const type = () => wrapper.findComponent(ComboboxStyled)
@@ -510,6 +553,29 @@ describe('Notifications.vue', () => {
 
       expect(panelTask()?.id).toBe('task-1')
       expect(isSelected(rows()[0])).toBe(true)
+    })
+
+    // On a tablet the task panel slides over the list, on a phone it takes
+    // the screen: its cross gives the list back.
+    it('opens the task panel over the list, with a cross to close it', async () => {
+      const { finish } = await mountWithDeferredLoads()
+
+      expect(wrapper.classes()).toContain('side-drawer')
+      expect(wrapper.classes()).not.toContain('side-focused')
+
+      await rows()[0].trigger('click')
+      await finish('task-1')
+
+      expect(wrapper.classes()).toContain('side-focused')
+
+      await wrapper
+        .find('.side-column')
+        .findComponent({ name: 'SidePanelClose' })
+        .trigger('click')
+
+      expect(wrapper.classes()).not.toContain('side-focused')
+      expect(panelTask()).toBe(null)
+      expect(rows().some(isSelected)).toBe(false)
     })
 
     it('loads a task again on a click after its load failed', async () => {

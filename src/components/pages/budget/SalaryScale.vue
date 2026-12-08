@@ -224,10 +224,13 @@ input[type='number'] {
   margin-bottom: 0.4em;
 }
 
+// the field has the fixed share: a label longer than the others took its
+// width from its own field only
 .seniority-label {
   color: var(--text);
-  flex: 0 0 5em;
+  flex: 1;
   font-size: 0.95em;
+  min-width: 0;
 }
 
 // Match the global `td .input-editor` styling — the mobile rendering
@@ -237,7 +240,7 @@ input[type='number'] {
   border: 1px solid var(--border);
   border-radius: 6px;
   color: var(--text);
-  flex: 1;
+  flex: 0 0 60%;
   height: 2.25em;
   min-width: 0;
   padding: 0.4em 0.6em;
@@ -258,6 +261,14 @@ input[type='number'] {
   }
 }
 
+// with the 10px of the page, the table stands 1em under the topbar on a
+// tablet, like every list
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .data-list {
+    margin-top: 4px;
+  }
+}
+
 @media screen and (max-width: 768px) {
   .desktop-only {
     display: none;
@@ -265,7 +276,6 @@ input[type='number'] {
 
   .mobile-list {
     display: block;
-    padding: 0 0.5em;
   }
 
   .page :deep(.title) {

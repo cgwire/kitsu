@@ -116,6 +116,48 @@ const peakOpacity = i => {
   }
 }
 
+// Where the lists turn into cards (the query of datatable--cards in app.scss),
+// so does their skeleton: a head and three lines, as wide as the phone.
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
+  .skeleton-row {
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 0.5em;
+    padding: 1.25em;
+
+    .dark & {
+      background: var(--background-alt);
+    }
+
+    // three cards are as tall as the eight rows they replace
+    &:nth-child(n + 4) {
+      display: none;
+    }
+  }
+
+  .skeleton-block {
+    &.name {
+      flex: 1;
+      min-width: 0;
+      width: auto;
+    }
+
+    &.cell,
+    &.cell.big {
+      flex: 0 0 100%;
+      height: 10px;
+    }
+
+    &.cell ~ .cell ~ .cell ~ .cell,
+    &.actions {
+      display: none;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .skeleton-row,
   .skeleton-block {

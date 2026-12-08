@@ -1,7 +1,7 @@
 <template>
   <div class="data-list">
     <div class="datatable-wrapper">
-      <table class="datatable">
+      <table class="datatable datatable--cards datatable--tablet-name">
         <thead class="datatable-head">
           <tr>
             <th scope="col" class="name">
@@ -21,7 +21,7 @@
         </thead>
         <tbody class="datatable-body" v-if="entries.length > 0">
           <tr class="datatable-row" v-for="entry in entries" :key="entry.id">
-            <td class="name" :data-label="$t('departments.fields.name')">
+            <td class="name card-head">
               {{ entry.name }}
             </td>
             <td class="color" :data-label="$t('departments.fields.color')">
@@ -31,7 +31,11 @@
             </td>
             <td
               class="items"
-              :data-label="$t('departments.hardware_used_by_artists')"
+              :data-label="
+                linkedHardwareItems[entry.id]?.length
+                  ? $t('departments.hardware_used_by_artists')
+                  : null
+              "
             >
               {{
                 linkedHardwareItems[entry.id]?.map(item => item.name).join(', ')
@@ -39,7 +43,11 @@
             </td>
             <td
               class="items"
-              :data-label="$t('departments.software_used_by_artists')"
+              :data-label="
+                linkedSoftwareLicenses[entry.id]?.length
+                  ? $t('departments.software_used_by_artists')
+                  : null
+              "
             >
               {{
                 linkedSoftwareLicenses[entry.id]
@@ -110,89 +118,5 @@ defineEmits(['delete-clicked', 'edit-clicked'])
   min-width: 200px;
   max-width: 200px;
   padding: 1em;
-}
-
-@media screen and (max-width: 768px) {
-  .name {
-    min-width: auto;
-    padding: 0.5em;
-  }
-
-  .items {
-    min-width: auto;
-    padding: 0.5em;
-  }
-
-  .datatable-body td,
-  .datatable-head th {
-    padding: 0.5em;
-  }
-}
-
-@media screen and (max-width: 768px) {
-  // Stack each row as a card, mirroring the AssetTypeList mobile layout.
-  :deep(.datatable-wrapper) {
-    background: transparent;
-    border: 0;
-    overflow-x: visible;
-  }
-
-  .datatable,
-  .datatable-body {
-    display: block;
-    width: 100%;
-  }
-
-  .datatable-head {
-    display: none;
-  }
-
-  .datatable-row {
-    background: var(--background);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    display: block;
-    margin-bottom: 0.75em;
-    padding: 0.85em 1em;
-  }
-
-  .dark .datatable-row {
-    background: var(--background-alt);
-  }
-
-  .datatable-row td {
-    border: 0;
-    display: block;
-    height: auto;
-    max-width: none;
-    min-width: 0;
-    padding: 0.4em 0;
-    text-align: left;
-    width: auto;
-  }
-
-  .datatable-row td[data-label]::before {
-    color: var(--text-alt);
-    content: attr(data-label);
-    display: block;
-    font-size: 0.75em;
-    letter-spacing: 0.06em;
-    margin-bottom: 0.2em;
-    text-transform: uppercase;
-  }
-
-  .datatable-row .name {
-    font-size: 1.05em;
-    font-weight: 600;
-    padding-top: 0;
-
-    &::before {
-      display: none;
-    }
-  }
-
-  .datatable-row .actions {
-    display: none;
-  }
 }
 </style>

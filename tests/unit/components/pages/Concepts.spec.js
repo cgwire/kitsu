@@ -222,6 +222,10 @@ describe('Concepts page', () => {
       expect(closed.wrapper.find('.drawer-backdrop').classes()).not.toContain(
         'is-open'
       )
+      // the drawer of the layout: a sheet on a phone
+      const closedLayout = closed.wrapper.find('.panel-layout')
+      expect(closedLayout.classes()).toContain('side-drawer')
+      expect(closedLayout.classes()).not.toContain('side-focused')
 
       const { dispatch, wrapper } = await mountPage({
         concepts,
@@ -229,8 +233,17 @@ describe('Concepts page', () => {
         stubs
       })
       expect(wrapper.find('.drawer-backdrop').classes()).toContain('is-open')
+      expect(wrapper.find('.panel-layout').classes()).toContain('side-focused')
 
       await wrapper.find('.drawer-backdrop').trigger('click')
+      expect(dispatch).toHaveBeenCalledWith('clearSelectedConcepts')
+
+      // a phone drawer hides its backdrop: the cross of the side panels
+      dispatch.mockClear()
+      await wrapper
+        .find('.side-column')
+        .findComponent({ name: 'SidePanelClose' })
+        .trigger('click')
       expect(dispatch).toHaveBeenCalledWith('clearSelectedConcepts')
     })
 
@@ -841,6 +854,28 @@ describe('Concepts page', () => {
 
     const toggleOf = wrapper => wrapper.findComponent({ name: 'FiltersToggle' })
 
+    // on a phone the status, the publisher and the funnel take the first
+    // line, the extra filters unfold under them
+    test('folds its filters behind the same toggle on a phone', async () => {
+      const { wrapper } = await mountPage({
+        concepts: [buildConcept('concept-1')]
+      })
+      const panel = wrapper.find('.filters-panel')
+
+      expect(panel.classes()).toContain('phone-fold')
+      // a tablet folds the same filters
+      expect(panel.classes()).toContain('tablet-fold')
+      expect(panel.find('.phone-toggle').exists()).toBe(false)
+      expect(panel.findAll('.phone-keep')).toHaveLength(1)
+      expect(panel.findAll('.phone-lead')).toHaveLength(1)
+      expect(panel.classes()).not.toContain('phone-unfolded')
+
+      toggleOf(wrapper).vm.$emit('update:modelValue', true)
+      await wrapper.vm.$nextTick()
+
+      expect(panel.classes()).toContain('phone-unfolded')
+    })
+
     // The sort is how the page shows the concepts, not a filter.
     test('counts the extra filters set and offers a reset', async () => {
       const bare = await mountPage({
@@ -1135,19 +1170,6 @@ describe('Concepts page', () => {
       'SET_PREVIEW_FILES_TO_BROWSE',
       ['preview-1']
     )
-  })
-
-  test('folds the extra filters until asked for more', async () => {
-    const { wrapper } = await mountPage()
-    const filters = wrapper.find('.filters')
-
-    expect(filters.classes()).toContain('folded')
-    expect(filters.findAll('.extra-filter')).toHaveLength(3)
-
-    await wrapper
-      .findComponent({ name: 'FiltersToggle' })
-      .vm.$emit('update:modelValue', true)
-    expect(filters.classes()).not.toContain('folded')
   })
 
   test('offers the concept upload in the folder bar and in the empty state', async () => {

@@ -65,6 +65,13 @@ useModal(toRef(props, 'active'), emit)
 .modal-content .box {
   padding: 2em;
 }
+
+@media screen and (max-width: 768px) {
+  .modal-content .box {
+    padding: 1em;
+  }
+}
+
 .modal-content .box p.text {
   margin-bottom: 1em;
 }

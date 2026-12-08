@@ -1524,6 +1524,12 @@ describe.each(
     expect(side.findComponent({ name: 'TaskInfo' }).props('entityType')).toBe(
       name
     )
+    // the layout makes it a drawer on a tablet and a sheet on a phone, shut
+    // while no task is selected
+    expect(wrapper.classes()).toContain('side-drawer')
+    expect(wrapper.classes()).not.toContain('side-focused')
+    expect(wrapper.classes()).not.toContain('drawer-open')
+    expect(side.findComponent({ name: 'SidePanelClose' }).exists()).toBe(true)
   })
 
   test('opens on the tasks, the metadata in the tab after', async () => {
@@ -1577,6 +1583,9 @@ describe('Asset page, panel of the concepts', () => {
       .find('.side-column')
       .findAllComponents({ name: 'TaskInfo' })
     expect(panels.map(panel => panel.props('entityType'))).toEqual(['Concept'])
+    expect(
+      wrapper.find('.side-column').findComponent({ name: 'SidePanelClose' }).exists()
+    ).toBe(true)
   })
 })
 

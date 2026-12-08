@@ -394,4 +394,20 @@ const sortStatuses = statuses =>
   margin-top: 0.5em;
   min-width: 120px;
 }
+
+@media screen and (max-width: 768px) {
+  // the figures on one line, their bar under them
+  .task-type-stat {
+    flex-wrap: wrap;
+  }
+
+  .task-type-wrapper {
+    min-width: 0;
+  }
+
+  .task-type-stat .color-wrapper {
+    flex: 0 0 100%;
+    margin: 0.3em 0 0.5em;
+  }
+}
 </style>

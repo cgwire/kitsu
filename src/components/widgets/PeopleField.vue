@@ -192,6 +192,7 @@ defineExpose({ clear, focus })
 
 <style lang="scss" scoped>
 .people-field {
+  max-width: 100%;
   position: relative;
 
   &:not(.wide) {

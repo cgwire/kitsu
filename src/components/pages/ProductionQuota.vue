@@ -2,8 +2,12 @@
   <panel-layout
     class="quotas"
     :class="{ collapsed: !showFilters }"
+    :filters-shown="showFilters"
+    phone-fold
     :side="showInfo && Boolean(currentPerson)"
+    side-drawer
     :side-focused="showInfo && Boolean(currentPerson)"
+    tablet-fold
   >
     <template #tabs>
       <route-tabs :active-tab="activeTab" :tabs="tabs" />
@@ -11,14 +15,14 @@
     <template #filters>
       <div class="flexrow filters">
         <combobox-task-type
-          class="flexrow-item"
+          class="flexrow-item phone-lead"
           :label="$t('quota.type_label')"
           :task-type-list="taskTypeList"
           v-model="params.taskTypeId"
           v-if="activeTab === 'tasktypes'"
         />
         <people-field
-          class="person-field flexrow-item"
+          class="person-field flexrow-item phone-lead"
           :clearable="false"
           :disabled="isCurrentUserArtist"
           :label="$t('main.person')"
@@ -27,20 +31,20 @@
           v-if="activeTab === 'persons'"
         />
         <combobox
-          class="flexrow-item"
+          class="flexrow-item tablet-keep"
           :label="$t('quota.detail_label')"
           :options="detailLevelOptions"
           v-model="detailLevelString"
         />
         <combobox
-          class="flexrow-item"
+          class="flexrow-item tablet-keep"
           :label="$t('quota.month_label')"
           :options="monthOptions"
           v-model="monthString"
           v-if="detailLevelString === 'day'"
         />
         <combobox
-          class="flexrow-item"
+          class="flexrow-item tablet-keep"
           :label="$t('quota.year_label')"
           :options="yearOptions"
           v-model="yearString"
@@ -63,7 +67,7 @@
         />
         <div class="filler"></div>
         <button-simple
-          class="flexrow-item"
+          class="flexrow-item phone-keep"
           :title="$t('quota.export_quotas')"
           icon="download"
           @click="exportQuotas"
@@ -163,6 +167,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useHelpPage } from '@/composables/helpPage'
 import csv from '@/lib/csv'
 import errors from '@/lib/errors'
 import { episodifyRoute as addEpisodeToRoute } from '@/lib/path'
@@ -634,6 +639,7 @@ useHead({
     () => `${currentProduction.value?.name} | ${t('quota.title')} - Kitsu`
   )
 })
+useHelpPage('guides/tracking-reporting/quotas/')
 </script>
 
 <style lang="scss" scoped>
@@ -726,6 +732,11 @@ useHead({
     :deep(.reset-filters) {
       display: none;
     }
+  }
+
+  // kept on one line, the label ran out of a 320px panel
+  .max-quota-input :deep(.label) {
+    white-space: normal;
   }
 }
 </style>

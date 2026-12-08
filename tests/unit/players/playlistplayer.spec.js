@@ -135,6 +135,7 @@ const mountPlayer = ({
   taskMap = new Map(),
   taskTypeMap = new Map(),
   user = { id: 'user-1', timezone: 'Europe/Paris', departments: [] },
+  slots = {},
   stubs = {}
 } = {}) => {
   const store = createStore({
@@ -178,6 +179,7 @@ const mountPlayer = ({
   return shallowMount(PlaylistPlayer, {
     attachTo: document.body,
     props: { playlist: playlistProp, entities, ...props },
+    slots,
     global: {
       plugins: [store],
       stubs: {
@@ -3126,6 +3128,31 @@ describe('PlaylistPlayer.vue', () => {
         )
         .props('active')
 
+    // A phone reads a playlist: the header keeps one line, with the way
+    // back the page hands over, and none of the manager actions.
+    it('leads with the slot of the page and marks what a phone hides', async () => {
+      wrapper = mountPlayer({
+        playlistProp: clientPlaylist,
+        slots: { 'header-start': '<a class="way-back">back</a>' }
+      })
+      await flushPromises()
+      const header = wrapper.get('.playlist-header')
+
+      expect(header.element.firstElementChild.classList).toContain('way-back')
+      const buttons = wrapper
+        .findAllComponents({ name: 'ButtonSimple' })
+        .filter(button => button.element.closest('.playlist-header'))
+      const hidden = buttons
+        .filter(button => button.classes('is-hidden-mobile'))
+        .map(button => button.props('icon'))
+      expect(hidden).toEqual(['bell', 'link', 'plus', 'edit', 'trash'])
+      expect(
+        buttons
+          .filter(button => !button.classes('is-hidden-mobile'))
+          .map(button => button.props('icon'))
+      ).toEqual(['back', 'forward'])
+    })
+
     it('enables them once the playlist is loaded', async () => {
       wrapper = mountPlayer({ playlistProp: clientPlaylist })
       await flushPromises()
@@ -4994,6 +5021,43 @@ describe('PlaylistPlayer.vue', () => {
       ).toBeUndefined()
     })
 
+    // a tablet has no room for the whole bar: it takes the one of a client,
+    // and keeps the drawing tools
+    it('keeps the secondary controls off the bar of a tablet', async () => {
+      window.matchMedia = query => ({
+        matches: query === '(max-width: 1024px)',
+        addEventListener: () => {},
+        removeEventListener: () => {}
+      })
+      wrapper = mountPlayer({
+        entities: [{ ...entity, preview_file_extension: 'mp4' }]
+      })
+      await flushPromises()
+      const playbackBar = wrapper.findComponent({ name: 'PlayerPlaybackBar' })
+      const annotationBar = wrapper.findComponent({ name: 'PlayerAnnotationBar' })
+
+      expect(playbackBar.props('isWaveformDisplayed')).toBeUndefined()
+      expect(
+        playbackBar.props('isShowAnnotationsWhilePlaying')
+      ).toBeUndefined()
+      expect(annotationBar.props('isAnnotationsDisplayed')).toBeUndefined()
+      expect(annotationBar.props('isOnionSkinOn')).toBeUndefined()
+      expect(annotationBar.props('phone')).toBe(false)
+      expect(
+        wrapper.findComponent({ name: 'PlayerComparisonBar' }).exists()
+      ).toBe(false)
+      wrapper.unmount()
+
+      wrapper = mountPlayer({
+        stubs: { PlayerPlaybackBar: PlaybackBarWithSlot }
+      })
+      await flushPromises()
+      delete window.matchMedia
+      expect(
+        wrapper.find('[title="playlists.actions.change_task_type"]').exists()
+      ).toBe(false)
+    })
+
     it('offers the playlist zip in the header to a client only', async () => {
       wrapper = mountPlayer({ isClient: true })
       await flushPromises()
@@ -5720,6 +5784,18 @@ describe('PlaylistPlayer.vue', () => {
       expect(wrapper.classes()).toContain('phone')
     })
 
+    // its comments are open, and its bar has the entity buttons to fit
+    it('keeps the comments toggle off the bar of a temporary playlist', async () => {
+      stubPhone({ portrait: true })
+      wrapper = mountTemp()
+      await flushPromises()
+      expect(
+        wrapper
+          .findComponent({ name: 'PlayerAnnotationBar' })
+          .props('showCommentsButton')
+      ).toBe(false)
+    })
+
     it('drops the comparison and the save', async () => {
       stubPhone({ portrait: true })
       wrapper = mountTemp({ props: { canSave: true } })
@@ -5873,6 +5949,24 @@ describe('PlaylistPlayer.vue', () => {
         expect(isPanelShown()).toBe(true)
       })
 
+      // a small tablet is a phone in portrait only: past 768px the button
+      // asks the browser for the full screen, and no longer leaves this one
+      it('leaves the full screen when the screen is no longer a phone', async () => {
+        stubPhone({ portrait: true })
+        wrapper = mountTemp()
+        await flushPromises()
+        await fullScreenButton().trigger('click')
+        expect(wrapper.classes()).toContain('phone-full-screen')
+
+        mediaLists[PORTRAIT].matches = false
+        mediaLists[PORTRAIT].listeners.forEach(listener =>
+          listener({ matches: false })
+        )
+        await flushPromises()
+        expect(wrapper.classes()).not.toContain('phone-full-screen')
+        expect(isPanelShown()).toBe(true)
+      })
+
       it('leaves the full screen on a rotation to portrait', async () => {
         stubPhone({ landscape: true })
         wrapper = mountTemp()
@@ -5914,14 +6008,80 @@ describe('PlaylistPlayer.vue', () => {
       ).toBe('false')
     })
 
-    it('leaves the playlist page alone on a phone', async () => {
-      stubPhone({ portrait: true })
-      wrapper = mountPlayer({ entities: [movie] })
-      await flushPromises()
-      expect(wrapper.classes()).not.toContain('phone')
-      expect(
-        wrapper.findComponent({ name: 'PlayerPlaybackBar' }).props('phone')
-      ).toBe(false)
+    describe('on the playlist page', () => {
+      it('lays the player out for a phone too', async () => {
+        stubPhone({ portrait: true })
+        wrapper = mountPlayer({ entities: [movie] })
+        await flushPromises()
+        expect(wrapper.classes()).toContain('phone')
+        expect(
+          wrapper.findComponent({ name: 'PlayerPlaybackBar' }).props('phone')
+        ).toBe(true)
+        expect(
+          wrapper.findComponent({ name: 'PlayerAnnotationBar' }).props('phone')
+        ).toBe(true)
+      })
+
+      // the page reads first: its comments wait behind the button of the bar
+      it('opens the comments from the button of the bar', async () => {
+        stubPhone({ portrait: true })
+        wrapper = mountPlayer({ entities: [movie] })
+        await flushPromises()
+        const bar = wrapper.findComponent({ name: 'PlayerAnnotationBar' })
+        const panel = () => wrapper.find('.task-info-column')
+        expect(bar.props('showCommentsButton')).toBe(true)
+        expect(panel().attributes('silent')).toBe('true')
+
+        bar.vm.$emit('comment-clicked')
+        await flushPromises()
+        expect(panel().attributes('silent')).toBe('false')
+        expect(bar.props('isCommentsHidden')).toBe(false)
+      })
+
+      it('drops the controls that change the playlist', async () => {
+        stubPhone({ portrait: true })
+        wrapper = mountPlayer({
+          entities: [movie],
+          stubs: { PlayerPlaybackBar: PlaybackBarWithSlot }
+        })
+        await flushPromises()
+        expect(wrapper.find('[icon="check"]').exists()).toBe(false)
+        expect(wrapper.find('[icon="download"]').exists()).toBe(false)
+        expect(
+          wrapper.findComponent({ name: 'PlayerComparisonBar' }).exists()
+        ).toBe(false)
+      })
+
+      // The page folds at 768px: wider, a phone held in landscape gets the
+      // desktop page, and the desktop player with it.
+      it('keeps the desktop player on a wide landscape phone', async () => {
+        stubPhone({ landscape: true })
+        wrapper = mountPlayer({ entities: [movie] })
+        await flushPromises()
+        expect(wrapper.classes()).not.toContain('phone')
+        expect(wrapper.classes()).not.toContain('phone-landscape')
+      })
+
+      // the topbar and the header of the page stay above the player
+      it('fills its own box, not the window, in full screen', async () => {
+        stubPhone({ portrait: true })
+        vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(
+          0
+        )
+        wrapper = mountPlayer({ entities: [movie] })
+        await flushPromises()
+        Object.defineProperty(wrapper.element, 'offsetHeight', {
+          get: () => 420
+        })
+        await wrapper
+          .find('[title="playlists.actions.fullscreen"]')
+          .trigger('click')
+        await flushPromises()
+        expect(wrapper.classes()).toContain('phone-full-screen')
+        expect(wrapper.find('.video-container').element.style.height).toBe(
+          '420px'
+        )
+      })
     })
 
     // resetHeight clears the canvas: a resize must load the drawings again

@@ -288,7 +288,7 @@
         </div>
 
         <div
-          class="menu-item mr05"
+          class="menu-item mr05 clear-selection"
           :title="$t('main.clear_selection')"
           role="button"
           tabindex="0"

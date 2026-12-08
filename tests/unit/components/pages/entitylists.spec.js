@@ -140,6 +140,19 @@ describe.each(pages)(
       shotStore.cache.shotMap.clear()
     })
 
+    test('saves the new description of an entry', async () => {
+      const save = vi.fn(() => Promise.resolve({}))
+      const { wrapper } = await mount(save)
+
+      await changeField(wrapper)
+      await flushPromises()
+
+      expect(save).toHaveBeenCalledExactlyOnceWith({
+        id: entry.id,
+        description: 'Wide'
+      })
+    })
+
     test('tells a cell save Zou refuses', async () => {
       const { wrapper } = await mount(() => Promise.reject(buildRefusal()))
 

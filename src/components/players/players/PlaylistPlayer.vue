@@ -13,6 +13,7 @@
     tabindex="-1"
   >
     <div ref="header" class="playlist-header flexrow" v-if="!tempMode">
+      <slot name="header-start"></slot>
       <div
         class="flexrow-item for-client"
         v-if="playlist && playlist.for_client && !isCurrentUserClient"
@@ -83,7 +84,7 @@
       <!-- During a load, the playlist is still the one shown before, or an
            empty one: these buttons would act on it. -->
       <button-simple
-        class="playlist-button topbar-button flexrow-item full-button"
+        class="playlist-button topbar-button flexrow-item full-button is-hidden-mobile"
         icon="bell"
         :text="$t('playlists.notify_clients')"
         @click="onNotifyClientsClicked"
@@ -91,7 +92,7 @@
         v-if="isCurrentUserManager && playlist.for_client"
       />
       <button-simple
-        class="playlist-button topbar-button flexrow-item full-button"
+        class="playlist-button topbar-button flexrow-item full-button is-hidden-mobile"
         :class="{ 'has-active-links': hasActiveShareLinks }"
         icon="link"
         :text="$t('playlists.share')"
@@ -102,7 +103,7 @@
 
       <template v-if="isAllowToEdit">
         <button-simple
-          class="playlist-button topbar-button flexrow-item full-button"
+          class="playlist-button topbar-button flexrow-item full-button is-hidden-mobile"
           icon="plus"
           :text="addEntitiesText"
           @click="onAddEntitiesClicked"
@@ -111,14 +112,14 @@
         />
         <button-simple
           @click="$emit('edit-clicked')"
-          class="edit-button playlist-button flexrow-item"
+          class="edit-button playlist-button flexrow-item is-hidden-mobile"
           :title="$t('playlists.actions.edit')"
           icon="edit"
           :disabled="isLoading"
         />
         <button-simple
           @click="showDeleteModal"
-          class="delete-button playlist-button flexrow-item"
+          class="delete-button playlist-button flexrow-item is-hidden-mobile"
           :title="$t('playlists.actions.delete')"
           icon="trash"
           :disabled="isLoading"
@@ -561,12 +562,13 @@
         @update:current-3-d-animation="onAnimationSelected"
         v-model:is-hd="isHd"
         v-model:is-muted="isMuted"
-        v-model:is-show-annotations-while-playing="
-          isShowAnnotationsWhilePlaying
+        :is-show-annotations-while-playing="
+          isTablet ? undefined : isShowAnnotationsWhilePlaying
         "
-        :is-waveform-displayed="
-          isCurrentUserClient ? undefined : isWaveformDisplayed
+        @update:is-show-annotations-while-playing="
+          isShowAnnotationsWhilePlaying = $event
         "
+        :is-waveform-displayed="isLightBar ? undefined : isWaveformDisplayed"
         @update:is-waveform-displayed="isWaveformDisplayed = $event"
         v-model:speed="speed"
         v-model:volume="volume"
@@ -634,14 +636,17 @@
             ></div>
           </div>
 
-          <div class="separator" v-if="!isFullMode && !isPhone"></div>
+          <div
+            class="separator"
+            v-if="!isFullMode && !isPhone && !isTablet"
+          ></div>
           <button-simple
             class="playlist-button flexrow-item"
             :title="$t('playlists.actions.change_task_type')"
             icon="check"
             @click="showTaskTypeModal"
             :disabled="isLoading"
-            v-if="!tempMode && !isFullMode && !isCurrentUserClient"
+            v-if="!tempMode && !isFullMode && !isPhone && !isLightBar"
           />
         </template>
       </player-playback-bar>
@@ -651,7 +656,7 @@
           (isCurrentPreviewMovie || isCurrentPreviewPicture) &&
           !isFullMode &&
           !isPhone &&
-          !isCurrentUserClient
+          !isLightBar
         "
       >
         <player-comparison-bar
@@ -707,7 +712,7 @@
         :full-screen="fullScreen"
         :is-3-d-model="isCurrentPreviewModel"
         :is-annotations-displayed="
-          isCurrentUserClient ? undefined : isAnnotationsDisplayed
+          isLightBar ? undefined : isAnnotationsDisplayed
         "
         :is-comments-hidden="isCommentsHidden"
         :is-concept="false"
@@ -725,7 +730,7 @@
         :pencil-width="pencilWidth"
         :production-backgrounds="productionBackgrounds"
         :read-only="readOnly"
-        :show-comments-button="true"
+        :show-comments-button="!(tempMode && isPhone)"
         :text-color="textColor"
         :text-size="textSize"
         v-model:current-background="currentBackground"
@@ -733,7 +738,7 @@
         v-model:is-environment-skybox="isEnvironmentSkybox"
         v-model:is-eraser-mode-on="isEraserModeOn"
         v-model:is-laser-mode-on="isLaserModeOn"
-        :is-onion-skin-on="isCurrentUserClient ? undefined : isOnionSkinOn"
+        :is-onion-skin-on="isLightBar ? undefined : isOnionSkinOn"
         @update:is-onion-skin-on="isOnionSkinOn = $event"
         v-model:onion-skin-frames="onionSkinFrames"
         v-model:picture-background-color="pictureBackgroundColor"
@@ -1207,11 +1212,20 @@ const { currentTimeRaw, isHd, isMuted, isPlaying, isRepeating, speed, volume } =
   usePlayerTransport()
 // Set before the watchers: a quality change warms the movies again.
 isHd.value = Boolean(store.getters.organisation?.hd_by_default)
-// only the temporary playlist reviews on phones: the playlist page stays
+// The playlist page folds at 768px (see Playlist.vue): wider, a phone held
+// in landscape gets the desktop page there, and the desktop player with it.
 const phoneLayout = usePhoneLayout()
-const isPhone = computed(() => props.tempMode && phoneLayout.isPhone.value)
+const isPhone = computed(() =>
+  props.tempMode ? phoneLayout.isPhone.value : phoneLayout.isPhoneWidth.value
+)
 const isPhoneLandscape = computed(
   () => props.tempMode && phoneLayout.isPhoneLandscape.value
+)
+// A tablet has no room for the whole bar: it takes the one of a client
+// (see isLightBar), without the comparison, the waveform, the onion skin and
+// the annotation toggles, and keeps the drawing tools.
+const isTablet = computed(
+  () => phoneLayout.isTabletWidth.value && !isPhone.value
 )
 const handleIn = ref(0)
 const handleOut = ref(0)
@@ -1287,6 +1301,7 @@ const episodeMap = computed(() => store.getters.episodeMap)
 const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
 const isCurrentUserArtist = computed(() => store.getters.isCurrentUserArtist)
 const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
+const isLightBar = computed(() => isCurrentUserClient.value || isTablet.value)
 // Playlist-wide actions (share, notify clients, save, build) keep the
 // global role: playlists are read-only apart from comments/annotations,
 // and a temp playlist can mix entities from several productions.
@@ -2994,16 +3009,19 @@ const onRepeatClicked = () => {
   updateRoomStatus()
 }
 
-// phones review on the go: comments open, low definition whatever the
-// studio default, and no entity strip next to the media in landscape
+// phones review on the go: low definition whatever the studio default, and
+// no entity strip next to the media in landscape. The temporary playlist
+// opens its comments; the page reads first, and keeps them behind the button
+// of the bar.
 const applyPhoneDefaults = () => {
-  isCommentsHidden.value = false
+  if (props.tempMode) isCommentsHidden.value = false
   isHd.value = false
   if (isPhoneLandscape.value) isEntitiesHidden.value = true
 }
 
-// iPhones cannot put an element full screen: phones fill the modal with
-// the media instead, and get their panels back on the way out.
+// iPhones cannot put an element full screen: phones fill the modal, or the
+// player of the page, with the media instead, and get their panels back on
+// the way out.
 let panelsBeforePhoneFullScreen = null
 const togglePhoneFullScreen = () => {
   if (isPhoneFullScreen.value) {
@@ -4475,12 +4493,14 @@ const getMediaHeight = availableHeight => {
   return height
 }
 
-// The modal takes the whole screen on phones. In portrait the page scrolls
-// and the media takes a 16/9 box; in landscape or full screen it takes what
-// the bars leave.
+// The modal takes the whole screen on phones, the player of the page what
+// the topbar leaves. In portrait the page scrolls and the media takes a 16/9
+// box; in landscape or full screen it takes what the bars leave.
 const getPhoneMediaHeight = () => {
   if (isPhoneLandscape.value || isPhoneFullScreen.value) {
-    return getMediaHeight(window.innerHeight)
+    return getMediaHeight(
+      props.tempMode ? window.innerHeight : container.value?.offsetHeight || 0
+    )
   }
   return Math.round(((videoContainer.value?.offsetWidth || 0) * 9) / 16)
 }
@@ -5677,6 +5697,8 @@ watch(isPhoneFullScreen, () => resetHeight())
 
 watch(isPhone, phone => {
   if (phone) applyPhoneDefaults()
+  // past 768px the button asks the browser for the full screen
+  else if (isPhoneFullScreen.value) togglePhoneFullScreen()
   resetHeight()
 })
 
@@ -5910,6 +5932,52 @@ const playerProxy = {
   }
 }
 
+// A phone reads a playlist: its name and the move between the entities hold
+// on one line, what else stays goes under it. So does a narrow tablet, where
+// the buttons ran out of the player.
+@media screen and (max-width: 1000px) {
+  .playlist-header {
+    flex-wrap: wrap;
+
+    .playlist-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    // the filler breaks the line, the client mark follows the name down
+    .filler {
+      flex-basis: 100%;
+      order: 1;
+    }
+
+    .for-client {
+      margin: 0 0 0.5em 0.5em;
+      order: 2;
+    }
+
+    .filler ~ * {
+      margin: 0 0 0.5em 0.5em;
+      order: 3;
+    }
+
+    // (its own font size would make its margin half as wide again)
+    .preview-room {
+      flex-wrap: wrap;
+      font-size: 1em;
+    }
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .playlist-header .playlist-name {
+    font-size: 1.2em;
+    padding-left: 0;
+  }
+}
+
 .playlisted-entities,
 .playlist-footer {
   background: $dark-grey-light;
@@ -6027,6 +6095,12 @@ const playerProxy = {
 // The footer lacks room (see useBarRoom): the playlist progress shows the
 // entity played.
 .playlist-footer.lacks-room .narrow-hidden {
+  display: none;
+}
+
+// its separators give their room too: on a narrow tablet the last button
+// stood half out of the page
+.playlist-footer.lacks-room :deep(.separator) {
   display: none;
 }
 
@@ -6173,6 +6247,11 @@ const playerProxy = {
 
 .playlist-player.phone:not(.phone-landscape) {
   overflow-y: auto;
+
+  // (the page only) the header stays above the entity strip
+  > .playlist-header {
+    order: -2;
+  }
 
   // the row of the media and the comments hands its children to the column
   > .filler {

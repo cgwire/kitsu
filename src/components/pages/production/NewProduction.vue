@@ -523,7 +523,7 @@ import { useStore } from 'vuex'
 import csv from '@/lib/csv'
 import { logRequestFailure } from '@/lib/errors'
 import { removeModelFromList } from '@/lib/models'
-import { formatSimpleDate } from '@/lib/time'
+import { formatDisplayDate } from '@/lib/time'
 import { sortByName } from '@/lib/sorting'
 import {
   PRODUCTION_STYLE_OPTIONS,
@@ -816,9 +816,11 @@ const nbShotsToImport = computed(() => {
   return 0
 })
 
-const startDatePlaceholder = computed(() => formatSimpleDate(moment()))
+const startDatePlaceholder = computed(() =>
+  formatDisplayDate(moment(), store.getters.dateFormat)
+)
 const endDatePlaceholder = computed(() =>
-  formatSimpleDate(moment().add(3, 'month'))
+  formatDisplayDate(moment().add(3, 'month'), store.getters.dateFormat)
 )
 
 const deleteFromList = (object, listName) => {
@@ -1245,6 +1247,13 @@ span.input-separator {
   }
 }
 
+// the task type and the link to the library: under the first when the
+// column, half of the page, is too narrow for both
+.flexrow.mb1 {
+  flex-wrap: wrap;
+  row-gap: 0.5em;
+}
+
 @media screen and (max-width: 1000px) {
   .new-production.page {
     padding: 0.5em 1.5em;
@@ -1266,7 +1275,7 @@ span.input-separator {
 
 @media screen and (max-width: 768px) {
   .new-production.page {
-    padding: 0.5em 1em;
+    padding: 0.5em;
     padding-top: 50px;
   }
 

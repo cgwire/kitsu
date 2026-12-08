@@ -38,6 +38,11 @@
   --poster-color: #000;
   --purple: #cfd1ff;
   --shared-color: #f9e04b;
+  // The amber of the days off, as on the calendar of the user
+  --day-off-background: rgba(235, 170, 0, 0.14);
+  --day-off-border: rgba(235, 170, 0, 0.7);
+  --day-off-icon: #d99a00;
+  --day-off-text: #7a5200;
   // The scroll bar thumb of the suggestion lists of the comment fields. Only
   // the dark theme reads it: the light value repeats the one of vue-at.
   --scrollbar-thumb-alt: #c4c4c4;
@@ -84,6 +89,10 @@
   --selectable-accent-rgb: 115, 117, 188;
   --purple: #5e60ba;
   --scrollbar-thumb-alt: #5e6169;
+  --day-off-background: rgba(255, 200, 80, 0.14);
+  --day-off-border: rgba(255, 200, 80, 0.55);
+  --day-off-icon: #ffc53d;
+  --day-off-text: #ffd479;
 }
 
 // Datepicker theming goes through vue-datepicker's own variables, set on

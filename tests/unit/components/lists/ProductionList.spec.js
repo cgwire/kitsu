@@ -111,6 +111,23 @@ describe('lists/ProductionList', () => {
     wrapper.unmount()
   })
 
+  // The hook of the phone styles: the stats close the card of their
+  // production instead of standing in a card of their own.
+  test('marks the rows that their stats follow', () => {
+    const productions = [production(1, 'Alpha')]
+    const withStats = mountList({
+      productions,
+      productionStats: { 'production-1': { amount: 3 } }
+    }).wrapper
+    const withoutStats = mountList({ productions }).wrapper
+
+    const nameRow = wrapper => wrapper.find('tr.datatable-row').classes()
+    expect(nameRow(withStats)).toContain('with-stats')
+    expect(nameRow(withoutStats)).not.toContain('with-stats')
+    withStats.unmount()
+    withoutStats.unmount()
+  })
+
   // A column named "Constructor" has the field name of a property every
   // object inherits.
   test('groups the productions without a Constructor value under None', () => {
@@ -491,7 +508,7 @@ describe('lists/ProductionList', () => {
     wrapper.unmount()
   })
 
-  // App.vue gives the label of a field header the room left, as on the
+  // app.scss gives the label of a field header the room left, as on the
   // sortable headers of the entity lists: the "+" ends the cell.
   test('pushes the "+" of the name header to the right', () => {
     const { wrapper } = mountList({

@@ -29,9 +29,10 @@
                 isTimelogShown ||
                 isActiveTab('calendar') ||
                 isActiveTab('productivity'),
-              'is-schedule': isActiveTab('schedule'),
               collapsed:
-                isPhone && areFiltersFolded && !isActiveTab('productivity')
+                isTabletWidth &&
+                areFiltersFolded &&
+                !isActiveTab('productivity')
             }"
           >
             <div class="flexrow">
@@ -250,6 +251,7 @@
     </div>
 
     <div class="column side-column" v-if="nbSelectedTasks === 1">
+      <side-panel-close @click="store.dispatch('clearSelectedTasks')" />
       <task-info :task="selectedTasks.values().next().value" />
     </div>
 
@@ -308,6 +310,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useBoardStatuses } from '@/composables/board'
+import { useHelpPage } from '@/composables/helpPage'
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import { useProductivity } from '@/composables/productivity'
 import { getBarOrigin, useScheduleSave } from '@/composables/scheduleSave'
 import { useTaskFilters } from '@/composables/taskFilters'
@@ -341,6 +345,7 @@ import ProductivityChart from '@/components/widgets/ProductivityChart.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
+import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import UserCalendar from '@/components/widgets/UserCalendar.vue'
 
@@ -348,6 +353,8 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
+// phones and tablets fold the filters behind a funnel
+const { isPhoneWidth, isTabletWidth } = usePhoneLayout()
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
 const { saveBar, scheduleSaveErrorText } = useScheduleSave(bar => bar.name)
 
@@ -365,8 +372,6 @@ const isDoneTasksLoadingError = ref(false)
 const isTasksLoading = ref(false)
 const isTasksLoadingError = ref(false)
 const person = ref(null)
-const phoneQuery = window.matchMedia?.('(max-width: 768px)')
-const isPhone = ref(Boolean(phoneQuery?.matches))
 const areFiltersFolded = ref(true)
 const productionId = ref(undefined)
 const selectedDate = ref(moment().format('YYYY-MM-DD'))
@@ -701,7 +706,7 @@ const todoTabs = computed(() => {
       label: t('schedule.title'),
       name: 'schedule'
     },
-    isPhone.value
+    isPhoneWidth.value
       ? undefined
       : {
           label: `${t('tasks.validated')} (${
@@ -723,11 +728,6 @@ const todoTabs = computed(() => {
 // Functions
 // --------------------------------------------------------------------------
 const isActiveTab = tab => init.value && activeTab.value === tab
-
-const onPhoneChange = event => {
-  isPhone.value = event.matches
-  updateActiveTab()
-}
 
 // The stored filters are shared by every person page. When the done tasks
 // fail, the to-do tasks alone decide: a type kept for the done tasks would
@@ -1008,7 +1008,7 @@ const isAvailableSection = section => {
   const availableSections = ['board', 'calendar', 'done', 'schedule']
   if (canSeeProductivity.value) availableSections.push('productivity')
   if (canSeeTimelog.value) availableSections.push('timesheets')
-  const isHiddenOnPhone = isPhone.value && section === 'done'
+  const isHiddenOnPhone = isPhoneWidth.value && section === 'done'
   return availableSections.includes(section) && !isHiddenOnPhone
 }
 
@@ -1143,6 +1143,9 @@ const onAssignation = eventData => {
 
 // Watchers
 // --------------------------------------------------------------------------
+// phones do not get the done tab
+watch(isPhoneWidth, () => updateActiveTab())
+
 watch(
   () => route.params.person_id,
   personId => {
@@ -1188,7 +1191,6 @@ watch(zoomLevel, () => {
 // Lifecycle
 // --------------------------------------------------------------------------
 onMounted(async () => {
-  phoneQuery?.addEventListener?.('change', onPhoneChange)
   socket.on('task:assign', onAssignation)
   socket.on('task:unassign', onAssignation)
 
@@ -1222,7 +1224,6 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   isPageLeft = true
-  phoneQuery?.removeEventListener?.('change', onPhoneChange)
   socket.off('task:assign', onAssignation)
   socket.off('task:unassign', onAssignation)
 })
@@ -1238,6 +1239,7 @@ onUnmounted(() => {
 // Head
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${person.value?.name || '...'} - Kitsu`) })
+useHelpPage('guides/team-management/managing-teams/')
 </script>
 
 <style lang="scss" scoped>
@@ -1271,15 +1273,6 @@ useHead({ title: computed(() => `${person.value?.name || '...'} - Kitsu`) })
   :deep(.select),
   :deep(.select-input) {
     height: 40px;
-  }
-}
-
-// the zoom field of the schedule tab no longer fits the row there; the row
-// of the other tabs still does, and wrapping would break it before
-@media screen and (max-width: 1000px) {
-  .todos-filters.is-schedule > .flexrow {
-    flex-wrap: wrap;
-    row-gap: 0.5em;
   }
 }
 

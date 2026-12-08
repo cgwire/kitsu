@@ -362,7 +362,7 @@ useHead({ title: computed(() => `${t('logs.logins.title')} - Kitsu`) })
     padding-top: 0;
   }
 
-  // App.vue sizes the date input under #app
+  // app.scss sizes the date input under #app
   :deep(.datepicker input) {
     height: 42px !important;
   }
@@ -401,12 +401,6 @@ useHead({ title: computed(() => `${t('logs.logins.title')} - Kitsu`) })
     flex: 0 0 100%;
     margin-right: 0;
     order: 1;
-  }
-
-  .datatable-wrapper {
-    background: transparent;
-    border: 0;
-    overflow-x: visible;
   }
 }
 </style>

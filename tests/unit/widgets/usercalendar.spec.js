@@ -1,12 +1,14 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { createStore } from 'vuex'
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('vue-i18n', async importOriginal => ({
   ...(await importOriginal()),
   useI18n: () => ({ t: key => key })
 }))
+
+import { DEFAULT_WORKING_DAYS, setWorkingDays } from '@/lib/time'
 
 import UserCalendar from '@/components/widgets/UserCalendar.vue'
 
@@ -39,7 +41,8 @@ const mountCalendar = async (
     task: taskOverrides = {},
     previewFileStatusMap,
     props = {},
-    firstDayOfWeek = 1
+    firstDayOfWeek = 1,
+    dateFormat = 'YYYY-MM-DD'
   } = {}
 ) => {
   const today = toDateKey(new Date())
@@ -62,6 +65,7 @@ const mountCalendar = async (
       }
     },
     getters: {
+      dateFormat: () => dateFormat,
       firstDayOfWeek: state => state.firstDayOfWeek,
       previewFileStatusMap: () => previewFileStatusMap,
       productionMap: () => new Map(),
@@ -79,7 +83,7 @@ const mountCalendar = async (
 }
 
 describe('UserCalendar', () => {
-  beforeAll(() => {
+  beforeEach(() => {
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -89,7 +93,7 @@ describe('UserCalendar', () => {
     )
   })
 
-  afterAll(() => {
+  afterEach(() => {
     vi.unstubAllGlobals()
   })
 
@@ -175,6 +179,26 @@ describe('UserCalendar', () => {
     wrapper.unmount()
   })
 
+  it('writes the period of a day off in the date format of the user', async () => {
+    const day = new Date()
+    const date = toDateKey(day)
+    const wrapper = await mountCalendar(todoStatus, {
+      dateFormat: 'DD/MM/YYYY',
+      props: { daysOff: [{ id: 'day-off-1', date, end_date: date }] }
+    })
+    const shownDate = [
+      String(day.getDate()).padStart(2, '0'),
+      String(day.getMonth() + 1).padStart(2, '0'),
+      day.getFullYear()
+    ].join('/')
+
+    // The weekend shading draws the same marker, without a title.
+    expect(wrapper.find('.calendar-day-off[title]').attributes('title')).toBe(
+      `timesheets.day_off (${shownDate})`
+    )
+    wrapper.unmount()
+  })
+
   it('shows the error of a failed load under its toolbar', async () => {
     const wrapper = await mountCalendar(todoStatus, {
       props: { isError: true }
@@ -189,6 +213,51 @@ describe('UserCalendar', () => {
     const wrapper = await mountCalendar(todoStatus)
     expect(wrapper.find('.error').exists()).toBe(false)
     wrapper.unmount()
+  })
+
+  describe('days off of the studio week', () => {
+    afterEach(() => {
+      setWorkingDays(DEFAULT_WORKING_DAYS)
+    })
+
+    const grayedDays = wrapper => [
+      ...new Set(
+        wrapper
+          .findAll('td.fc-daygrid-day')
+          .filter(cell => cell.find('.fc-bg-event').exists())
+          .map(cell =>
+            cell.classes().find(name => /^fc-day-[a-z]{3}$/.test(name))
+          )
+      )
+    ]
+
+    it('grays Saturday and Sunday by default', async () => {
+      const wrapper = await mountCalendar(todoStatus)
+      expect(grayedDays(wrapper).sort()).toEqual(['fc-day-sat', 'fc-day-sun'])
+      wrapper.unmount()
+    })
+
+    it('grays the days off of the studio week', async () => {
+      setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+      const wrapper = await mountCalendar(todoStatus)
+      expect(grayedDays(wrapper).sort()).toEqual(['fc-day-fri', 'fc-day-sat'])
+      wrapper.unmount()
+    })
+
+    it('follows a change of the studio week', async () => {
+      const wrapper = await mountCalendar(todoStatus)
+      setWorkingDays([1, 1, 1, 1, 0, 0, 1])
+      await flushPromises()
+      expect(grayedDays(wrapper).sort()).toEqual(['fc-day-fri', 'fc-day-sat'])
+      wrapper.unmount()
+    })
+
+    it('grays no day when the studio works every day', async () => {
+      setWorkingDays([1, 1, 1, 1, 1, 1, 1])
+      const wrapper = await mountCalendar(todoStatus)
+      expect(grayedDays(wrapper)).toEqual([])
+      wrapper.unmount()
+    })
   })
 
   describe('toolbar', () => {
@@ -269,8 +338,6 @@ describe('UserCalendar', () => {
   })
 
   describe('on a phone', () => {
-    afterEach(() => vi.unstubAllGlobals())
-
     it('opens on the list view', async () => {
       vi.stubGlobal(
         'matchMedia',
