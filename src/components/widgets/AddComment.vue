@@ -1137,6 +1137,29 @@ defineExpose({
 <style lang="scss" scoped>
 @use 'sass:color';
 
+.media {
+  align-items: flex-start;
+  display: flex;
+  text-align: left;
+
+  :deep(.content:not(:last-child)) {
+    margin-bottom: 0.75rem;
+  }
+
+  & + .media {
+    border-top: 1px solid rgba(var(--border-rgb), 0.5);
+    margin-top: 1rem;
+    padding-top: 1rem;
+  }
+}
+
+.media-content {
+  flex-basis: auto;
+  flex-grow: 1;
+  flex-shrink: 1;
+  text-align: left;
+}
+
 .dark textarea:disabled {
   background: #555;
 }

@@ -47,6 +47,21 @@ defineProps({
 </script>
 
 <style lang="scss" scoped>
+.menu-label {
+  color: var(--text);
+  font-size: 0.8em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+
+  &:not(:first-child) {
+    margin-top: 1em;
+  }
+
+  &:not(:last-child) {
+    margin-bottom: 1em;
+  }
+}
+
 // The .tab blocks come from the slot and carry the scope of the page, hence
 // the :deep() rules to style them from here.
 

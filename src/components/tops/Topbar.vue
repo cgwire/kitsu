@@ -1149,6 +1149,63 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
+.nav-left,
+.nav-right {
+  align-items: stretch;
+  flex-basis: 0;
+  flex-grow: 1;
+  flex-shrink: 0;
+}
+
+.nav-left {
+  display: flex;
+  justify-content: flex-start;
+  overflow: hidden;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.nav-right {
+  justify-content: flex-end;
+
+  @media screen and (min-width: 769px) {
+    display: flex;
+  }
+}
+
+.nav-item {
+  align-items: center;
+  display: flex;
+  flex-grow: 0;
+  flex-shrink: 0;
+  font-size: 1rem;
+  justify-content: center;
+  padding: 0.5rem 0.75rem;
+
+  @media screen and (max-width: 768px) {
+    justify-content: flex-start;
+  }
+
+  // The bell and the avatar render their link and image themselves
+  :deep(a) {
+    flex-grow: 1;
+    flex-shrink: 0;
+  }
+
+  :deep(img) {
+    max-height: 1.75rem;
+  }
+}
+
+.nav-item :deep(a),
+a.nav-item {
+  color: var(--text);
+
+  &:hover {
+    color: #363636;
+  }
+}
+
 .dark {
   a,
   .user-menu ul a {
@@ -1163,8 +1220,8 @@ onBeforeUnmount(() => {
     border-bottom: 1px solid #2f3136;
   }
 
-  .changelog-button,
-  .help-button {
+  .nav-item .changelog-button,
+  .nav-item .help-button {
     color: $grey;
 
     &:hover {
@@ -1178,6 +1235,10 @@ onBeforeUnmount(() => {
 }
 
 .nav {
+  align-items: stretch;
+  background-color: var(--background);
+  display: flex;
+  text-align: center;
   box-shadow: 0 0 6px rgba(0, 0, 0, 0.2);
   left: 0;
   max-height: 60px;
@@ -1286,8 +1347,9 @@ onBeforeUnmount(() => {
   color: $grey;
 }
 
-.changelog-button,
-.help-button {
+// .nav-item outweighs the link color of the nav items
+.nav-item .changelog-button,
+.nav-item .help-button {
   color: $light-grey;
 
   &:hover {

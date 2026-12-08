@@ -2132,6 +2132,10 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
+.menu {
+  font-size: 1rem;
+}
+
 .dark {
   .action-topbar {
     background: $dark-grey-light;

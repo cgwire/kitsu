@@ -2317,6 +2317,10 @@ useHead({
 </script>
 
 <style lang="scss" scoped>
+.block:not(:last-child) {
+  margin-bottom: 1.5rem;
+}
+
 // The controls of the bar are as tall as the combobox of the revisions,
 // which carries a top margin the buttons lack. Its chevron keeps a margin on
 // its right: the revision gets as much room on its left.

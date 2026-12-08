@@ -41,6 +41,12 @@ const peakOpacity = i => {
 </script>
 
 <style lang="scss" scoped>
+.card-header {
+  align-items: stretch;
+  box-shadow: 0 1px 2px rgba(10, 10, 10, 0.1);
+  display: flex;
+}
+
 .kanban-loading-skeleton {
   display: flex;
   gap: 16px;
