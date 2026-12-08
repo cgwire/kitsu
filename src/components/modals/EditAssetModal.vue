@@ -283,7 +283,13 @@ const resetForm = () => {
   }
 }
 
-watch(() => props.assetToEdit, resetForm)
+// A copy of the same asset, read again by the page, keeps what was typed.
+watch(
+  () => props.assetToEdit,
+  (asset, previousAsset) => {
+    if (!asset?.id || asset.id !== previousAsset?.id) resetForm()
+  }
+)
 
 watch(assetCreated, value => {
   assetSuccessText.value = isEditing.value

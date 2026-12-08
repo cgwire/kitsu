@@ -194,7 +194,13 @@ watch(
   }
 )
 
-watch(() => props.editToEdit, resetForm)
+// A copy of the same edit, read again by the page, keeps what was typed.
+watch(
+  () => props.editToEdit,
+  (edit, previousEdit) => {
+    if (!edit?.id || edit.id !== previousEdit?.id) resetForm()
+  }
+)
 
 // Lifecycle
 

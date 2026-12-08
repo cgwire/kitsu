@@ -777,8 +777,7 @@ const confirmEditAsset = async form => {
   try {
     await store.dispatch('editAsset', data)
     // The store writes the changes into its cached asset out of sight of Vue: a
-    // copy shows them, unless the page moved on to another asset. Not after a
-    // refusal: the modal, open on the error, would reset what was typed.
+    // copy shows them, unless the page moved on to another asset.
     const asset = assetStore.cache.assetMap.get(data.id)
     if (asset && currentAsset.value?.id === data.id) {
       // The casting loads onto the asset shown, not onto the cached one.

@@ -161,7 +161,13 @@ const resetForm = () => {
 
 watch(() => props.active, resetForm)
 
-watch(() => props.sequenceToEdit, resetForm)
+// A copy of the same sequence, read again by the page, keeps what was typed.
+watch(
+  () => props.sequenceToEdit,
+  (sequence, previousSequence) => {
+    if (!sequence?.id || sequence.id !== previousSequence?.id) resetForm()
+  }
+)
 
 // Lifecycle
 

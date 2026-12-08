@@ -229,7 +229,13 @@ watch(
   }
 )
 
-watch(() => props.shotToEdit, resetForm)
+// A copy of the same shot, read again by the page, keeps what was typed.
+watch(
+  () => props.shotToEdit,
+  (shot, previousShot) => {
+    if (!shot?.id || shot.id !== previousShot?.id) resetForm()
+  }
+)
 
 onMounted(resetForm)
 </script>

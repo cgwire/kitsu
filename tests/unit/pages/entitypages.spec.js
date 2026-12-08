@@ -1345,8 +1345,8 @@ describe.each(pages)(
       expect(console.error).toHaveBeenCalledWith(new Error('Bad Request'))
     })
 
-    // The modal stays open on the error, and resets its form for a new
-    // entity: what was typed would go.
+    // A refusal saves nothing: the page keeps the entity it gave the modal,
+    // open on the error.
     test('leaves its modal the entity it edits', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {})
       entityMap.set('entity-1', { id: 'entity-1', name: 'E01', tasks: [] })

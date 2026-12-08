@@ -186,7 +186,13 @@ watch(
   }
 )
 
-watch(() => props.episodeToEdit, resetForm)
+// A copy of the same episode, read again by the page, keeps what was typed.
+watch(
+  () => props.episodeToEdit,
+  (episode, previousEpisode) => {
+    if (!episode?.id || episode.id !== previousEpisode?.id) resetForm()
+  }
+)
 
 // Lifecycle
 

@@ -279,6 +279,53 @@ describe.each(modals)('modals/$name, description shortcut', ({ modal, entityProp
   })
 })
 
+// A detail page passes its entity again when it reads it again, as the copy
+// held by the list its arrows walk.
+describe.each(modals)('modals/$name, entity passed again', ({ modal, entityProp }) => {
+  const mountWith = async entity => {
+    const wrapper = shallowMountWithI18n(modal, {
+      global: { plugins: [store], renderStubDefaultSlot: true },
+      props: { active: true, [entityProp]: entity }
+    })
+    await nextTick()
+    return wrapper
+  }
+
+  const nameValue = wrapper =>
+    wrapper
+      .findAllComponents(TextField)
+      .find(field => field.props('label') === 'Name')
+      .props('modelValue')
+
+  test('keeps what was typed when the entity comes back as a copy', async () => {
+    const wrapper = await mountWith({ id: 'entity-1', name: 'Tree', data: {} })
+    await typeInField(wrapper, 'Name', 'Oak')
+
+    await wrapper.setProps({ [entityProp]: { id: 'entity-1', name: 'Tree', data: {} } })
+
+    expect(nameValue(wrapper)).toBe('Oak')
+  })
+
+  test('shows another entity in place of what was typed', async () => {
+    const wrapper = await mountWith({ id: 'entity-1', name: 'Tree', data: {} })
+    await typeInField(wrapper, 'Name', 'Oak')
+
+    await wrapper.setProps({ [entityProp]: { id: 'entity-2', name: 'Bush', data: {} } })
+
+    expect(nameValue(wrapper)).toBe('Bush')
+  })
+
+  // The asset form stays open after a creation, for the next one.
+  test('empties a creation when the page passes a new one', async () => {
+    const wrapper = await mountWith({ name: '' })
+    await typeInField(wrapper, 'Name', 'Oak')
+
+    await wrapper.setProps({ [entityProp]: { name: '' } })
+
+    expect(nameValue(wrapper)).toBe('')
+  })
+})
+
 // The asset form stays open after a creation, for the next asset: the page
 // tells it when that creation still saves.
 test('modals/EditAssetModal sends nothing on Enter while the last creation saves', async () => {
