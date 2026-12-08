@@ -198,11 +198,15 @@ const focus = () => {
   inputRef.value.focus()
 }
 
+const select = () => {
+  inputRef.value.select()
+}
+
 const checkValidity = () => {
   return inputRef.value.checkValidity()
 }
 
-defineExpose({ focus, checkValidity })
+defineExpose({ focus, select, checkValidity })
 </script>
 <style lang="scss" scoped>
 .input.is-size-2 {

@@ -106,13 +106,13 @@
             <div class="shot-tabs mb1">
               <button
                 :class="['tab-button', { active: shotMode === 'single' }]"
-                @click="shotMode = 'single'"
+                @click="selectShotMode('single')"
               >
                 {{ $t('shots.single_tab') }}
               </button>
               <button
                 :class="['tab-button', { active: shotMode === 'bulk' }]"
-                @click="shotMode = 'bulk'"
+                @click="selectShotMode('bulk')"
               >
                 {{ $t('shots.bulk_tab') }}
               </button>
@@ -143,7 +143,8 @@
                   :placeholder="$t('shots.fields.placeholder')"
                   ref="addShotInput"
                   type="text"
-                  @keyup.enter="addShot"
+                  @keydown.enter="onShotEnterDown"
+                  @keyup.enter="onShotEnterUp"
                   v-model="names.shot"
                 />
               </div>
@@ -165,12 +166,14 @@
             <template v-else>
               <div class="bulk-fields">
                 <text-field
+                  ref="bulkStartField"
                   input-class=" is-small"
                   :label="$t('shots.fields.start')"
                   :placeholder="$t('shots.fields.placeholder')"
                   :errored="bulkStartError"
                   :error-text="$t('shots.bulk_invalid_start')"
                   v-model="bulk.start"
+                  @enter="generateShots"
                 />
                 <text-field
                   input-class=" is-small"
@@ -180,6 +183,7 @@
                   :max="500"
                   :step="1"
                   v-model="bulk.count"
+                  @enter="generateShots"
                 />
                 <text-field
                   input-class=" is-small"
@@ -188,6 +192,7 @@
                   :min="1"
                   :step="1"
                   v-model="bulk.step"
+                  @enter="generateShots"
                 />
                 <p v-if="bulkError" class="error">
                   {{ $t('shots.bulk_error') }}
@@ -236,12 +241,13 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, toRef, watch } from 'vue'
+import { computed, nextTick, reactive, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useModal } from '@/composables/modal'
+import { isSendingEnter } from '@/lib/keyboard'
 import { sortByName } from '@/lib/sorting'
 import stringHelpers from '@/lib/string'
 import shotStore from '@/store/modules/shots'
@@ -271,6 +277,7 @@ const shotStepOptions = [
 const addEpisodeInput = ref(null)
 const addSequenceInput = ref(null)
 const addShotInput = ref(null)
+const bulkStartField = ref(null)
 
 const names = reactive({ episode: '', sequence: '', shot: '' })
 const loading = reactive({
@@ -288,6 +295,7 @@ const shotMode = ref('single')
 const bulk = reactive({ start: '', count: 10, step: 1 })
 const bulkError = ref(false)
 let autoBulkStart = ''
+let isShotEnterPressed = false
 
 const currentProduction = computed(() => store.getters.currentProduction)
 const displayedEpisodes = computed(() => store.getters.displayedEpisodes)
@@ -371,6 +379,17 @@ const focusAddSequence = () => {
 
 const focusAddShot = () => {
   addShotInput.value?.focus()
+}
+
+const selectShotMode = async mode => {
+  shotMode.value = mode
+  await nextTick()
+  if (mode === 'bulk') {
+    bulkStartField.value?.focus()
+    bulkStartField.value?.select()
+  } else {
+    focusAddShot()
+  }
 }
 
 const selectSequence = sequenceId => {
@@ -476,6 +495,17 @@ const addShot = () => {
       parseInt(shotStep.value)
     )
   })
+}
+
+// Only an Enter pressed in the field adds the shot: a button acts on the
+// keydown, so the Enter that picks the Single tab comes up in this field.
+const onShotEnterDown = event => {
+  if (isSendingEnter(event)) isShotEnterPressed = true
+}
+
+const onShotEnterUp = () => {
+  if (isShotEnterPressed) addShot()
+  isShotEnterPressed = false
 }
 
 watch(

@@ -106,10 +106,13 @@ describe('ManageShotsModal bulk creation', () => {
       }
     })
     wrapper = mountWithI18n(ManageShotsModal, {
+      attachTo: document.body,
       props: { active: false },
       global: { plugins: [store] }
     })
     await wrapper.setProps({ active: true })
+    // The opening focuses the sequence field after a delay
+    vi.runOnlyPendingTimers()
     await wrapper.findAll('.tab-button')[1].trigger('click')
   }
 
@@ -120,12 +123,14 @@ describe('ManageShotsModal bulk creation', () => {
     wrapper.findAll('.entity-line')[1].trigger('click')
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     bulkCreateShots.mockReset()
     createdShots = []
   })
 
   afterEach(() => {
     wrapper.unmount()
+    vi.useRealTimers()
     vi.restoreAllMocks()
     shotStore.cache.shots = []
   })
@@ -229,6 +234,117 @@ describe('ManageShotsModal bulk creation', () => {
     await count.setValue('')
     expect(preview.text()).toBe('')
   })
+
+  test('focuses the shot field of the tab picked', async () => {
+    await openBulk([])
+    const start = bulkInputs()[0].element
+    expect(document.activeElement).toBe(start)
+    expect([start.selectionStart, start.selectionEnd]).toEqual([0, 4])
+
+    await wrapper.findAll('.tab-button')[0].trigger('click')
+    expect(document.activeElement).toBe(
+      wrapper.find('input[placeholder="SH01"]').element
+    )
+  })
+
+  test.each([
+    ['Start', 0],
+    ['Count', 1],
+    ['Step', 2]
+  ])('generates the shots on Enter in the %s field', async (_, index) => {
+    await openBulk([])
+    await bulkInputs()[1].setValue(2)
+    const field = bulkInputs()[index]
+    await field.trigger('keydown', { key: 'Enter' })
+    await field.trigger('keyup', { key: 'Enter' })
+    await flushPromises()
+    expect(bulkCreateShots).toHaveBeenCalledWith(
+      expect.objectContaining({ shotNames: ['SH01', 'SH02'] })
+    )
+  })
+
+  // A button acts on the keydown of Enter: its keyup comes up in the field the
+  // tab focuses.
+  test('the Enter that picks the Single tab does not add a shot', async () => {
+    await openBulk([])
+    const [singleTab, bulkTab] = wrapper.findAll('.tab-button')
+    await singleTab.trigger('click')
+    await wrapper.find('input[placeholder="SH01"]').setValue('SH05')
+    await bulkTab.trigger('click')
+
+    await singleTab.trigger('keydown', { key: 'Enter' })
+    await singleTab.trigger('click')
+    const shotField = wrapper.find('input[placeholder="SH01"]')
+    expect(document.activeElement).toBe(shotField.element)
+    await shotField.trigger('keydown', { key: 'Enter', repeat: true })
+    await shotField.trigger('keyup', { key: 'Enter' })
+    expect(wrapper.emitted('add-shot')).toBeUndefined()
+
+    await shotField.trigger('keydown', { key: 'Enter' })
+    await shotField.trigger('keyup', { key: 'Enter' })
+    expect(wrapper.emitted('add-shot')).toHaveLength(1)
+  })
+
+  test('the Enter that picks the Single tab does not add a shot after an earlier one', async () => {
+    await openBulk([])
+    await wrapper.setProps({
+      onAddShot: (shot, done) => {
+        const created = buildShot(shot.name)
+        shotStore.cache.shots = [...shotStore.cache.shots, created]
+        done(created)
+      }
+    })
+    const [singleTab, bulkTab] = wrapper.findAll('.tab-button')
+    await singleTab.trigger('click')
+    const shotField = wrapper.find('input[placeholder="SH01"]')
+    await shotField.setValue('SH05')
+    await shotField.trigger('keydown', { key: 'Enter' })
+    await shotField.trigger('keyup', { key: 'Enter' })
+    expect(wrapper.emitted('add-shot')).toHaveLength(1)
+
+    await bulkTab.trigger('click')
+    await singleTab.trigger('keydown', { key: 'Enter' })
+    await singleTab.trigger('click')
+    await wrapper
+      .find('input[placeholder="SH01"]')
+      .trigger('keyup', { key: 'Enter' })
+    expect(wrapper.emitted('add-shot')).toHaveLength(1)
+  })
+
+  test('the Enter that picks the Bulk tab does not generate shots', async () => {
+    await openBulk([])
+    const [singleTab, bulkTab] = wrapper.findAll('.tab-button')
+    await singleTab.trigger('click')
+
+    await bulkTab.trigger('keydown', { key: 'Enter' })
+    await bulkTab.trigger('click')
+    const start = bulkInputs()[0]
+    expect(document.activeElement).toBe(start.element)
+    await start.trigger('keyup', { key: 'Enter' })
+    await flushPromises()
+    expect(bulkCreateShots).not.toHaveBeenCalled()
+
+    await start.trigger('keydown', { key: 'Enter' })
+    await start.trigger('keyup', { key: 'Enter' })
+    await flushPromises()
+    expect(bulkCreateShots).toHaveBeenCalledTimes(1)
+  })
+
+  test.each([
+    ['Chrome', { isComposing: true }],
+    ['Safari', { keyCode: 229 }]
+  ])(
+    'the Enter that confirms an IME word does not add a shot (%s)',
+    async (_, composition) => {
+      await openBulk([])
+      await wrapper.findAll('.tab-button')[0].trigger('click')
+      const shotField = wrapper.find('input[placeholder="SH01"]')
+      await shotField.setValue('SH05')
+      await shotField.trigger('keydown', { key: 'Enter', ...composition })
+      await shotField.trigger('keyup', { key: 'Enter' })
+      expect(wrapper.emitted('add-shot')).toBeUndefined()
+    }
+  )
 
   test('starts after the last shot of the sequence once generated', async () => {
     await openBulk([buildShot('SH01'), buildShot('SH02'), buildShot('SH10')])
