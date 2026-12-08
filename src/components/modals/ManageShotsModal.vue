@@ -234,6 +234,7 @@
 
 <script setup>
 import { computed, reactive, ref, toRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
@@ -246,6 +247,7 @@ import Combobox from '@/components/widgets/Combobox.vue'
 import PageTitle from '@/components/widgets/PageTitle.vue'
 import TextField from '@/components/widgets/TextField.vue'
 
+const { t } = useI18n()
 const router = useRouter()
 const store = useStore()
 
@@ -280,8 +282,9 @@ const selectedEpisodeId = ref(null)
 const selectedSequenceId = ref(null)
 const shotStep = ref('1')
 const shotMode = ref('single')
-const bulk = reactive({ start: '', count: 20, step: 10 })
+const bulk = reactive({ start: '', count: 10, step: 1 })
 const bulkError = ref(false)
+let autoBulkStart = ''
 
 const currentProduction = computed(() => store.getters.currentProduction)
 const displayedEpisodes = computed(() => store.getters.displayedEpisodes)
@@ -308,6 +311,21 @@ const isAddSequenceAllowed = computed(() => {
 const bulkStartError = computed(
   () => bulk.start.length > 0 && !/\d+$/.test(bulk.start)
 )
+
+// Without a numbered shot in the sequence, the example name takes the step as
+// its number: SH10 for a step of 10.
+const suggestedBulkStart = computed(() => {
+  const step = Number.isInteger(bulk.step) && bulk.step > 0 ? bulk.step : 1
+  const lastNumberedShot = [...displayedShots.value]
+    .reverse()
+    .find(shot => /\d+$/.test(shot.name))
+  if (lastNumberedShot) {
+    return stringHelpers.generateNextName(lastNumberedShot.name, step)
+  }
+  return t('shots.fields.placeholder').replace(/\d+$/, digits =>
+    String(step).padStart(digits.length, '0')
+  )
+})
 
 const bulkPreviewNames = computed(() => {
   if (
@@ -376,6 +394,7 @@ const generateShots = async () => {
   if (!isBulkGenerateAllowed.value) return
   loading.bulkGenerate = true
   bulkError.value = false
+  const startUsed = bulk.start
   const sequence = displayedSequences.value.find(
     s => s.id === selectedSequenceId.value
   )
@@ -390,7 +409,11 @@ const generateShots = async () => {
     })
     await store.dispatch('loadShots')
     selectSequence(selectedSequenceId.value)
-    bulk.start = ''
+    // A start typed while the shots were being created stays
+    if (bulk.start === startUsed) {
+      autoBulkStart = suggestedBulkStart.value
+      bulk.start = autoBulkStart
+    }
   } catch (err) {
     console.error(err)
     bulkError.value = true
@@ -468,6 +491,19 @@ watch(
       }
     }, 100)
   }
+)
+
+// A start the user typed stays: only the one the modal put there follows the
+// sequence and the step. Two sequences can share a suggestion, SH01 when empty.
+watch(
+  [suggestedBulkStart, selectedSequenceId],
+  ([suggestion]) => {
+    if (!bulk.start || bulk.start === autoBulkStart) {
+      autoBulkStart = suggestion
+      bulk.start = suggestion
+    }
+  },
+  { immediate: true }
 )
 
 watch(selectedEpisodeId, () => {

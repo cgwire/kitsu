@@ -1,8 +1,11 @@
 vi.mock('@/store', () => ({ default: {} }))
 
-import { shallowMount } from '@vue/test-utils'
+import { flushPromises, shallowMount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import { createStore } from 'vuex'
+
+import { mountWithI18n } from '../fixtures/i18n'
+import shotStore from '@/store/modules/shots'
 
 import ManageShotsModal from '@/components/modals/ManageShotsModal.vue'
 
@@ -68,5 +71,249 @@ describe('ManageShotsModal', () => {
   test('opening on a production without any sequence does not fail', async () => {
     await open({ isTVShow: false, sequences: [] })
     expect(errors).toEqual([])
+  })
+})
+
+describe('ManageShotsModal bulk creation', () => {
+  const sequences = [
+    { id: 'sequence-1', name: 'SQ01' },
+    { id: 'sequence-2', name: 'SQ02' }
+  ]
+  const bulkCreateShots = vi.fn()
+  let createdShots
+  let wrapper
+
+  const buildShot = (name, sequenceId = 'sequence-1') => ({
+    id: `${sequenceId}-${name}`,
+    name,
+    sequence_id: sequenceId
+  })
+
+  const openBulk = async shots => {
+    shotStore.cache.shots = shots
+    const store = createStore({
+      getters: {
+        currentProduction: () => ({ id: 'production-1' }),
+        displayedEpisodes: () => [],
+        displayedSequences: () => sequences,
+        isTVShow: () => false
+      },
+      actions: {
+        bulkCreateShots: (_, payload) => bulkCreateShots(payload),
+        loadShots: () => {
+          shotStore.cache.shots = [...shotStore.cache.shots, ...createdShots]
+        }
+      }
+    })
+    wrapper = mountWithI18n(ManageShotsModal, {
+      props: { active: false },
+      global: { plugins: [store] }
+    })
+    await wrapper.setProps({ active: true })
+    await wrapper.findAll('.tab-button')[1].trigger('click')
+  }
+
+  const bulkInputs = () => wrapper.findAll('.bulk-fields input')
+  const previewNames = () =>
+    wrapper.findAll('.bulk-list .entity-line').map(line => line.text())
+  const selectSecondSequence = () =>
+    wrapper.findAll('.entity-line')[1].trigger('click')
+
+  beforeEach(() => {
+    bulkCreateShots.mockReset()
+    createdShots = []
+  })
+
+  afterEach(() => {
+    wrapper.unmount()
+    vi.restoreAllMocks()
+    shotStore.cache.shots = []
+  })
+
+  test('starts an empty sequence at the first shot, ten shots by one', async () => {
+    await openBulk([])
+    const [start, count, step] = bulkInputs()
+    expect(start.element.value).toBe('SH01')
+    expect(count.element.value).toBe('10')
+    expect(step.element.value).toBe('1')
+    expect(previewNames()).toEqual([
+      'SH01',
+      'SH02',
+      'SH03',
+      'SH04',
+      'SH05',
+      'SH06',
+      'SH07',
+      'SH08',
+      'SH09',
+      'SH10'
+    ])
+  })
+
+  test('starts after the last numbered shot of the sequence', async () => {
+    await openBulk([
+      buildShot('SH01'),
+      buildShot('SH02'),
+      buildShot('SH02A'),
+      buildShot('SH40', 'sequence-2')
+    ])
+    expect(bulkInputs()[0].element.value).toBe('SH03')
+  })
+
+  test('follows the step and the sequence while the start is untouched', async () => {
+    await openBulk([buildShot('SH03', 'sequence-2')])
+    const [start, , step] = bulkInputs()
+    await step.setValue(10)
+    expect(start.element.value).toBe('SH10')
+    expect(previewNames().slice(0, 3)).toEqual(['SH10', 'SH20', 'SH30'])
+
+    await selectSecondSequence()
+    expect(start.element.value).toBe('SH13')
+  })
+
+  test('keeps a start typed by the user', async () => {
+    await openBulk([buildShot('SH03', 'sequence-2')])
+    const [start, , step] = bulkInputs()
+    await start.setValue('SQ01_SH0100')
+    await step.setValue(10)
+    await selectSecondSequence()
+    expect(start.element.value).toBe('SQ01_SH0100')
+  })
+
+  test('refills an emptied start from the sequence picked next', async () => {
+    await openBulk([buildShot('SH03', 'sequence-2')])
+    const [start] = bulkInputs()
+    await start.setValue('')
+    await selectSecondSequence()
+    expect(start.element.value).toBe('SH04')
+  })
+
+  test('refills an emptied start in a sequence with the same suggestion', async () => {
+    await openBulk([])
+    const [start] = bulkInputs()
+    await start.setValue('')
+    await selectSecondSequence()
+    expect(start.element.value).toBe('SH01')
+  })
+
+  test('starts after the last shot of the sequence once generated', async () => {
+    await openBulk([buildShot('SH01'), buildShot('SH02'), buildShot('SH10')])
+    const [start, count] = bulkInputs()
+    await start.setValue('SH03')
+    await count.setValue(2)
+    createdShots = [buildShot('SH03'), buildShot('SH04')]
+    await wrapper.find('.bulk-fields ~ .field .button').trigger('click')
+    await flushPromises()
+    expect(bulkCreateShots).toHaveBeenCalledWith(
+      expect.objectContaining({ shotNames: ['SH03', 'SH04'] })
+    )
+    expect(start.element.value).toBe('SH11')
+
+    await selectSecondSequence()
+    expect(start.element.value).toBe('SH01')
+  })
+
+  test('moves the start by the step once generated', async () => {
+    await openBulk([buildShot('SH10'), buildShot('SH50')])
+    const [start, count, step] = bulkInputs()
+    await step.setValue(10)
+    await start.setValue('SH20')
+    await count.setValue(2)
+    createdShots = [buildShot('SH20'), buildShot('SH30')]
+    await wrapper.find('.bulk-fields ~ .field .button').trigger('click')
+    await flushPromises()
+    expect(start.element.value).toBe('SH60')
+  })
+
+  test('follows a sequence picked while the shots are being created', async () => {
+    let finishCreation
+    bulkCreateShots.mockReturnValue(
+      new Promise(resolve => {
+        finishCreation = resolve
+      })
+    )
+    await openBulk([buildShot('SH03', 'sequence-2')])
+    const [start, count] = bulkInputs()
+    await count.setValue(2)
+    createdShots = [buildShot('SH01'), buildShot('SH02')]
+    await wrapper.find('.bulk-fields ~ .field .button').trigger('click')
+    await selectSecondSequence()
+    finishCreation()
+    await flushPromises()
+    expect(start.element.value).toBe('SH04')
+  })
+
+  test('keeps a start typed while the shots are being created', async () => {
+    let finishCreation
+    bulkCreateShots.mockReturnValue(
+      new Promise(resolve => {
+        finishCreation = resolve
+      })
+    )
+    await openBulk([])
+    const [start, count] = bulkInputs()
+    await count.setValue(2)
+    createdShots = [buildShot('SH01'), buildShot('SH02')]
+    await wrapper.find('.bulk-fields ~ .field .button').trigger('click')
+    await start.setValue('SH50')
+    finishCreation()
+    await flushPromises()
+    expect(start.element.value).toBe('SH50')
+  })
+
+  test('starts after a shot added on the Single tab since', async () => {
+    await openBulk([])
+    const [start, count] = bulkInputs()
+    await count.setValue(2)
+    createdShots = [buildShot('SH01'), buildShot('SH02')]
+    await wrapper.find('.bulk-fields ~ .field .button').trigger('click')
+    await flushPromises()
+    expect(start.element.value).toBe('SH03')
+
+    await wrapper.setProps({
+      onAddShot: (shot, done) => {
+        const created = buildShot(shot.name)
+        shotStore.cache.shots = [...shotStore.cache.shots, created]
+        done(created)
+      }
+    })
+    const [singleTab, bulkTab] = wrapper.findAll('.tab-button')
+    await singleTab.trigger('click')
+    const shotField = wrapper.find('input[placeholder="SH01"]')
+    await shotField.setValue('SH03')
+    await shotField.trigger('keydown', { key: 'Enter' })
+    await shotField.trigger('keyup', { key: 'Enter' })
+    expect(wrapper.emitted('add-shot')).toHaveLength(1)
+    await bulkTab.trigger('click')
+    expect(bulkInputs()[0].element.value).toBe('SH04')
+  })
+
+  test('starts after the shots left when the modal opens again', async () => {
+    await openBulk([])
+    const [, count] = bulkInputs()
+    await count.setValue(2)
+    createdShots = [buildShot('SH01'), buildShot('SH02')]
+    await wrapper.find('.bulk-fields ~ .field .button').trigger('click')
+    await flushPromises()
+
+    await wrapper.setProps({ active: false })
+    shotStore.cache.shots = []
+    await wrapper.setProps({ active: true })
+    expect(bulkInputs()[0].element.value).toBe('SH01')
+  })
+
+  test('keeps the start when the creation fails', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    bulkCreateShots.mockRejectedValue(new Error('Server error'))
+    await openBulk([])
+    const [start] = bulkInputs()
+    await start.setValue('SH20')
+    await wrapper.find('.bulk-fields ~ .field .button').trigger('click')
+    await flushPromises()
+    expect(consoleError).toHaveBeenCalledWith(new Error('Server error'))
+    expect(start.element.value).toBe('SH20')
+    expect(wrapper.find('.bulk-fields .error').text()).toBe(
+      'The bulk creation failed. Please try again.'
+    )
   })
 })
