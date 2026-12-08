@@ -1768,7 +1768,6 @@ export default {
 
     brief: {
       edit_error: 'An error occurred while editing the brief.',
-      edit_hint: 'Double-click the brief to edit it.',
       empty: 'There is no brief yet. How about creating one?',
       title: 'Brief'
     },

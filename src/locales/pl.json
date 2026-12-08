@@ -1700,7 +1700,6 @@
       },
       "brief": {
         "edit_error": "Wystąpił błąd podczas edycji briefu.",
-        "edit_hint": "Kliknij dwukrotnie brief, aby go edytować.",
         "empty": "Nie ma jeszcze briefu. Może go utworzysz?",
         "title": "Brief"
       },

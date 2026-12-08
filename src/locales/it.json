@@ -1256,7 +1256,6 @@
       "edit_error": "Si è verificato un errore durante la modifica della produzione. Contatta il nostro team di supporto.",
       "brief": {
         "title": "Brief",
-        "edit_hint": "Fai doppio clic sul brief per modificarlo.",
         "empty": "Non c'è ancora nessun brief. Perché non crearne uno?",
         "edit_error": "Si è verificato un errore durante la modifica del brief."
       },

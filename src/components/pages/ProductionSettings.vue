@@ -503,8 +503,7 @@ useHelpPage('guides/production-structure/manage-productions/')
 }
 
 @media screen and (max-width: 768px) {
-  .add-task-status,
-  :deep(.production-brief .edit-hint) {
+  .add-task-status {
     display: none;
   }
 

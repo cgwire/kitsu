@@ -1256,7 +1256,6 @@
       "edit_error": "Hiba történt a produkció szerkesztésekor. Kérlek keresd fel a támogató csapatunkat.",
       "brief": {
         "title": "Brief",
-        "edit_hint": "Kattints duplán a briefre a szerkesztéséhez.",
         "empty": "Jelenleg nincs még brief. Hozz létre egyet!",
         "edit_error": "Hiba történt a brief szerkesztésekor."
       },
