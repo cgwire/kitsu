@@ -196,6 +196,40 @@ describe('ManageShotsModal bulk creation', () => {
     expect(start.element.value).toBe('SH01')
   })
 
+  test('says what to fill in while a field is empty', async () => {
+    const hint =
+      'Fill in the Start, Count, and Step fields to see the shots to create.'
+    await openBulk([])
+    const [start, count, step] = bulkInputs()
+    const preview = wrapper.find('.bulk-list')
+    expect(preview.text()).not.toContain(hint)
+
+    await start.setValue('')
+    expect(preview.text()).toBe(hint)
+
+    await start.setValue('SH01')
+    await count.setValue('')
+    expect(preview.text()).toBe(hint)
+
+    // The field turns red on its own
+    await count.setValue(0)
+    expect(preview.text()).toBe('')
+    await count.setValue(10)
+    await step.setValue(1.5)
+    expect(preview.text()).toBe('')
+    await step.setValue('')
+    expect(preview.text()).toBe(hint)
+
+    await step.setValue(1)
+    await start.setValue('Intro')
+    expect(preview.text()).toBe('')
+    expect(wrapper.find('.bulk-fields .error').text()).toBe(
+      'Start name must end with a number.'
+    )
+    await count.setValue('')
+    expect(preview.text()).toBe('')
+  })
+
   test('starts after the last shot of the sequence once generated', async () => {
     await openBulk([buildShot('SH01'), buildShot('SH02'), buildShot('SH10')])
     const [start, count] = bulkInputs()

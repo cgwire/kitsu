@@ -1734,6 +1734,7 @@
       "bulk_error": "A criação em massa falhou. Tente novamente.",
       "bulk_generate": "Gerar",
       "bulk_invalid_start": "O nome inicial deve terminar com um número.",
+      "bulk_preview_empty": "Preencha os campos Início, Quantidade e Passo para ver os shots que serão criados.",
       "bulk_tab": "Em massa",
       "casting": "Casting do shot",
       "delete_text": "Tem certeza de que deseja remover {name} de seu banco de dados?",

@@ -1734,6 +1734,7 @@
       "bulk_error": "批次建立失敗。請重試。",
       "bulk_generate": "產生",
       "bulk_invalid_start": "起始名稱必須以數字結尾。",
+      "bulk_preview_empty": "填寫「起始」、「數量」和「步進」欄位以查看要建立的鏡頭。",
       "bulk_tab": "批次",
       "casting": "鏡頭選角",
       "delete_text": "您確定要從您的資料庫移除{name}嗎？",

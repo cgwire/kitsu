@@ -194,6 +194,9 @@
                 </p>
               </div>
               <div class="list bulk-list">
+                <p class="bulk-hint" v-if="isBulkFieldEmpty && !bulkStartError">
+                  {{ $t('shots.bulk_preview_empty') }}
+                </p>
                 <div
                   v-for="name in bulkPreviewNames"
                   :key="name"
@@ -310,6 +313,11 @@ const isAddSequenceAllowed = computed(() => {
 
 const bulkStartError = computed(
   () => bulk.start.length > 0 && !/\d+$/.test(bulk.start)
+)
+
+// A decimal or out of range number already turns its field red
+const isBulkFieldEmpty = computed(
+  () => !bulk.start || bulk.count === null || bulk.step === null
 )
 
 // Without a numbered shot in the sequence, the example name takes the step as
@@ -629,6 +637,12 @@ input::placeholder {
 .bulk-list.list {
   margin-top: 1em;
   max-height: 200px;
+}
+
+.bulk-hint {
+  color: var(--text-alt);
+  font-style: italic;
+  padding: 0.3em;
 }
 
 .entity-line.collision {

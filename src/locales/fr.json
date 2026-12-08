@@ -1734,6 +1734,7 @@
       "bulk_error": "La création en masse a échoué. Veuillez réessayer.",
       "bulk_generate": "Générer",
       "bulk_invalid_start": "Le nom de départ doit se terminer par un nombre.",
+      "bulk_preview_empty": "Renseignez les champs Départ, Nombre et Pas pour voir les plans à créer.",
       "bulk_tab": "En masse",
       "casting": "Casting",
       "delete_text": "Êtes-vous sûr de vouloir supprimer {name} de la base de données ?",

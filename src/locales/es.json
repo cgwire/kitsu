@@ -1734,6 +1734,7 @@
       "bulk_error": "La creación en masa ha fallado. Inténtelo de nuevo.",
       "bulk_generate": "Generar",
       "bulk_invalid_start": "El nombre inicial debe terminar con un número.",
+      "bulk_preview_empty": "Complete los campos Inicio, Cantidad y Paso para ver las tomas que se crearán.",
       "bulk_tab": "En masa",
       "casting": "Casting de la toma",
       "delete_text": "¿Está seguro de que desea eliminar {name} de su base de datos?",

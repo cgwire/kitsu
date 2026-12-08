@@ -1734,6 +1734,7 @@
       "bulk_error": "Masseoprettelsen mislykkedes. Prøv igen.",
       "bulk_generate": "Generér",
       "bulk_invalid_start": "Startnavnet skal ende med et tal.",
+      "bulk_preview_empty": "Udfyld felterne Start, Antal og Trin for at se de shots, der skal oprettes.",
       "bulk_tab": "Masse",
       "casting": "Shot-casting",
       "delete_text": "Er du sikker på, at du vil fjerne {name} fra din database?",

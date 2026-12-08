@@ -1734,6 +1734,7 @@
       "bulk_error": "De bulkcreatie is mislukt. Probeer het opnieuw.",
       "bulk_generate": "Genereren",
       "bulk_invalid_start": "De startnaam moet eindigen op een cijfer.",
+      "bulk_preview_empty": "Vul de velden Start, Aantal en Stap in om de aan te maken opnamen te zien.",
       "bulk_tab": "Bulk",
       "casting": "Opnamecasting",
       "delete_text": "Weet je zeker dat je {name} uit de database wilt verwijderen?",

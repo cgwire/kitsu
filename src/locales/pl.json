@@ -2205,6 +2205,7 @@
       "bulk_error": "Zbiorcze tworzenie nie powiodło się. Spróbuj ponownie.",
       "bulk_generate": "Generuj",
       "bulk_invalid_start": "Nazwa początkowa musi kończyć się liczbą.",
+      "bulk_preview_empty": "Wypełnij pola Początek, Liczba i Krok, aby zobaczyć ujęcia do utworzenia.",
       "bulk_tab": "Zbiorczo",
       "casting": "Casting ujęcia",
       "cancel_text": "Czy na pewno chcesz zarchiwizować {name}?",
