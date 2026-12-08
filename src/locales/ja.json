@@ -821,6 +821,23 @@
       },
       "to_status": "→"
     },
+    "onboarding": {
+      "close": "チェックリストを隠す",
+      "complete": "準備が整いました。このチェックリストは閉じてかまいません。",
+      "open": "はじめにのチェックリストを表示（完了したステップ: {count}/{total}）",
+      "progress": "完了したステップ: {count}/{total}",
+      "read_guide": "ガイドを読む",
+      "step_done": "完了:",
+      "step_pending": "未完了:",
+      "steps": {
+        "production": "新しいプロダクションを作成",
+        "profile": "プロフィールを設定",
+        "shot": "最初のショットを作成",
+        "task_assignment": "最初のタスクをアサイン",
+        "team_member": "最初のチームメンバーを招待"
+      },
+      "title": "Kitsu をはじめよう"
+    },
     "people": {
       "active": "アクティブ",
       "add_member_to_team": "チームにメンバーを追加",

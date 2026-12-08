@@ -381,6 +381,10 @@ const actions = {
     return tasksApi.countTasks(filters)
   },
 
+  hasTaskAssignedBy({}, personId) {
+    return tasksApi.hasTaskAssignedBy(personId)
+  },
+
   loadOpenTasks({}, filters) {
     return tasksApi.getOpenTasks(filters)
   },

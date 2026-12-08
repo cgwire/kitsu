@@ -299,6 +299,14 @@ describe('Topbar.vue', () => {
     })
   })
 
+  it('puts the button of the closed onboarding checklist by the bell', () => {
+    const button = wrapper.find('onboarding-button-stub')
+    expect(button.classes()).toContain('nav-item')
+    expect(button.element.nextElementSibling.tagName).toBe(
+      'NOTIFICATION-BELL-STUB'
+    )
+  })
+
   // Artists land on pages without production: the fallback production of the
   // store must not be configured for them.
   it('configures no production on a page without one', () => {

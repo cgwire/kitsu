@@ -95,7 +95,8 @@ const actions = {
   async setMainConfig({ commit }) {
     let config = {}
     try {
-      config = await client.getConfig()
+      // Superagent hands a null body for an answer that is not JSON.
+      config = (await client.getConfig()) ?? {}
     } catch (error) {
       console.error(error)
     }

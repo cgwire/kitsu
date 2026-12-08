@@ -821,6 +821,23 @@
       },
       "to_status": "다음으로"
     },
+    "onboarding": {
+      "close": "체크리스트 숨기기",
+      "complete": "준비가 끝났습니다. 이 체크리스트를 닫아도 됩니다.",
+      "open": "시작하기 체크리스트 보기 (완료한 단계: {count}/{total})",
+      "progress": "완료한 단계: {count}/{total}",
+      "read_guide": "가이드 읽기",
+      "step_done": "완료:",
+      "step_pending": "할 일:",
+      "steps": {
+        "production": "새 프로덕션 만들기",
+        "profile": "프로필 설정하기",
+        "shot": "첫 샷 만들기",
+        "task_assignment": "첫 작업 할당하기",
+        "team_member": "첫 팀원 초대하기"
+      },
+      "title": "Kitsu 시작하기"
+    },
     "people": {
       "active": "활성",
       "add_member_to_team": "팀에 구성원 추가",

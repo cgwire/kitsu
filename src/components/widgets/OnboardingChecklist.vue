@@ -1,0 +1,338 @@
+<template>
+  <section
+    class="onboarding-checklist"
+    :aria-label="$t('onboarding.title')"
+    v-if="isAlertVisible"
+  >
+    <div class="onboarding-content">
+      <div class="onboarding-header">
+        <h2 class="onboarding-title">{{ $t('onboarding.title') }}</h2>
+        <p class="onboarding-progress">
+          {{
+            isComplete
+              ? $t('onboarding.complete')
+              : $t('onboarding.progress', {
+                  count: nbDoneSteps,
+                  total: steps.length
+                })
+          }}
+        </p>
+        <progress-bar class="onboarding-bar" :progress="progress" />
+        <button
+          class="onboarding-close"
+          type="button"
+          :aria-label="$t('onboarding.close')"
+          :title="$t('onboarding.close')"
+          @click="dismiss"
+        >
+          <x-icon :size="18" aria-hidden="true" />
+        </button>
+      </div>
+
+      <ol class="onboarding-steps">
+        <li
+          :class="{
+            'onboarding-step': true,
+            done: step.isDone,
+            current: step.id === currentStepId
+          }"
+          :aria-current="step.id === currentStepId ? 'step' : null"
+          :key="step.id"
+          v-for="(step, index) in steps"
+        >
+          <span class="step-marker" aria-hidden="true">
+            <check-icon :size="14" :stroke-width="3" v-if="step.isDone" />
+            <template v-else>{{ index + 1 }}</template>
+          </span>
+          <router-link class="step-link" :to="step.route">
+            <span class="step-label">
+              <span class="visuallyhidden">
+                {{
+                  step.isDone
+                    ? $t('onboarding.step_done')
+                    : $t('onboarding.step_pending')
+                }}
+              </span>
+              {{ $t(step.labelKey) }}
+            </span>
+          </router-link>
+          <a
+            class="step-guide"
+            :href="getGuideUrl(step)"
+            :title="$t('onboarding.read_guide')"
+            rel="noopener"
+            target="_blank"
+            v-if="!step.isDone"
+          >
+            <help-circle-icon :size="16" aria-hidden="true" />
+            <span class="visuallyhidden">
+              {{ $t('onboarding.read_guide') }}: {{ $t(step.labelKey) }}
+            </span>
+          </a>
+        </li>
+      </ol>
+    </div>
+  </section>
+</template>
+
+<script setup>
+import { CheckIcon, HelpCircleIcon, XIcon } from '@lucide/vue'
+import { computed, onMounted, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import { useStore } from 'vuex'
+
+import { buildDocumentationUrl } from '@/composables/helpPage'
+import { useOnboarding } from '@/composables/onboarding'
+
+import ProgressBar from '@/components/widgets/ProgressBar.vue'
+
+// Composables
+// --------------------------------------------------------------------------
+
+const { locale } = useI18n()
+const route = useRoute()
+const store = useStore()
+
+const {
+  steps,
+  nbDoneSteps,
+  isComplete,
+  progress,
+  isAlertVisible,
+  refresh,
+  dismiss
+} = useOnboarding(store)
+
+// Computed
+// --------------------------------------------------------------------------
+
+const userId = computed(() => store.getters.user?.id)
+
+const currentStepId = computed(() => steps.value.find(step => !step.isDone)?.id)
+
+// Functions
+// --------------------------------------------------------------------------
+
+const getGuideUrl = step => buildDocumentationUrl(step.docPath, locale.value)
+
+// Watchers
+// --------------------------------------------------------------------------
+
+// A step is mostly done on another page: each navigation checks the pending
+// ones again.
+watch(
+  () => route.fullPath,
+  () => refresh()
+)
+
+watch(userId, () => refresh({ isForced: true }))
+
+// Lifecycle
+// --------------------------------------------------------------------------
+
+onMounted(() => refresh({ isForced: true }))
+</script>
+
+<style lang="scss" scoped>
+// In the flow of Main.vue, between the topbar and the page: see .main there
+.onboarding-checklist {
+  background: var(--background);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  flex: none;
+  padding: 1em 2em 1.2em;
+}
+
+.onboarding-content {
+  max-width: 1280px;
+}
+
+.onboarding-header {
+  align-items: center;
+  display: flex;
+  gap: 1em;
+  margin-bottom: 0.9em;
+}
+
+// (the global h2 rule underlines it and pushes it down)
+.onboarding-title {
+  border: 0;
+  color: var(--text-strong);
+  font-size: 1.1em;
+  font-weight: 600;
+  margin: 0;
+  padding: 0;
+}
+
+.onboarding-progress {
+  color: var(--text-alt);
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+// (the track of ProgressBar fades into the background of the band)
+.onboarding-header .onboarding-bar {
+  background: var(--border);
+  flex: 0 1 200px;
+}
+
+.onboarding-close {
+  background: none;
+  border: none;
+  border-radius: 50%;
+  color: var(--text-alt);
+  cursor: pointer;
+  display: flex;
+  margin-left: auto;
+  padding: 0.3em;
+
+  &:hover {
+    background: var(--background-hover);
+    color: var(--text);
+  }
+}
+
+// One row of steps, in their order: as many columns as steps
+.onboarding-steps {
+  display: grid;
+  gap: 0.75em;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.onboarding-step {
+  align-items: flex-start;
+  background: var(--background-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex;
+  gap: 0.7em;
+  padding: 0.7em 0.6em 0.7em 0.9em;
+  position: relative;
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: var(--background-hover);
+  }
+}
+
+.step-marker {
+  align-items: center;
+  border: 2px solid var(--border-alt);
+  border-radius: 50%;
+  color: var(--text-alt);
+  display: flex;
+  flex-shrink: 0;
+  font-size: 0.85em;
+  font-weight: 600;
+  height: 24px;
+  justify-content: center;
+  width: 24px;
+}
+
+.step-link {
+  color: inherit;
+  flex: 1;
+  min-width: 0;
+  // centred on the marker while the label holds one line
+  padding-top: 2px;
+
+  // the whole card opens the page
+  &::after {
+    border-radius: 8px;
+    bottom: 0;
+    content: '';
+    left: 0;
+    position: absolute;
+    right: 0;
+    top: 0;
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 2px solid $green;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.step-label {
+  color: var(--text-strong);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+// over the link of the card
+.step-guide {
+  border-radius: 50%;
+  color: var(--text-alt);
+  display: flex;
+  flex-shrink: 0;
+  padding: 4px;
+  position: relative;
+  z-index: 1;
+
+  &:hover {
+    background: var(--background);
+    color: $green;
+  }
+}
+
+// the next step to do
+.onboarding-step.current {
+  border-color: $green;
+  box-shadow: inset 0 0 0 1px $green;
+
+  .step-marker {
+    background: $green;
+    border-color: $green;
+    color: $white;
+  }
+}
+
+.onboarding-step.done {
+  background: transparent;
+
+  &:hover {
+    background: var(--background-hover);
+  }
+
+  .step-marker {
+    border-color: $green;
+    color: $green;
+  }
+
+  .step-label {
+    color: var(--text-alt);
+    font-weight: 400;
+    text-decoration: line-through;
+  }
+}
+
+// Too narrow for every step on one row: a grid of them
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .onboarding-checklist {
+    padding-left: 1em;
+    padding-right: 1em;
+  }
+
+  .onboarding-steps {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+// The phone is read-only: no step can be done there.
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
+  .onboarding-checklist {
+    display: none;
+  }
+}
+</style>

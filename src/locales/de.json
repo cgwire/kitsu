@@ -821,6 +821,23 @@
       },
       "to_status": "auf"
     },
+    "onboarding": {
+      "close": "Checkliste ausblenden",
+      "complete": "Alles erledigt. Sie können diese Checkliste schließen.",
+      "open": "Checkliste für den Einstieg anzeigen (erledigte Schritte: {count}/{total})",
+      "progress": "Erledigte Schritte: {count}/{total}",
+      "read_guide": "Anleitung lesen",
+      "step_done": "Erledigt:",
+      "step_pending": "Offen:",
+      "steps": {
+        "production": "Eine neue Produktion erstellen",
+        "profile": "Ihr Profil einrichten",
+        "shot": "Ihren ersten Shot erstellen",
+        "task_assignment": "Ihre erste Aufgabe zuweisen",
+        "team_member": "Ihr erstes Teammitglied einladen"
+      },
+      "title": "Erste Schritte mit Kitsu"
+    },
     "people": {
       "active": "Aktiv",
       "add_member_to_team": "Ein Mitglied zum Team hinzufügen",
