@@ -5,7 +5,6 @@ import { createHead } from '@unhead/vue/client'
 import { sync } from 'vuex-router-sync'
 
 import '@/styles/reset.css'
-import '@/styles/bulma.css'
 import '@/styles/theme.scss'
 
 import App from '@/App.vue'

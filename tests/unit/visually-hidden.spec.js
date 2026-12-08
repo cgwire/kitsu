@@ -13,7 +13,6 @@ const read = path =>
 const appCss = compileString(
   read('src/variables.scss') + read('src/styles/app.scss')
 ).css
-const bulmaCss = read('src/styles/bulma.css')
 
 // The declarations of the rule whose selector list holds the selector. Sass
 // writes one declaration per line.
@@ -47,7 +46,7 @@ describe('visuallyhidden-touch', () => {
 
   it('hides the text below the Bulma desktop breakpoint', () => {
     expect(touch, 'a max-width media rule').toBeDefined()
-    expect(bulmaCss).toContain(
+    expect(appCss).toContain(
       `@media screen and (min-width: ${Number(touch?.maxWidth) + 1}px)`
     )
   })
