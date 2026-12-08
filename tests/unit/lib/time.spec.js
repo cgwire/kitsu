@@ -316,9 +316,17 @@ describe('time', () => {
   })
 
   test('getDayRange', () => {
-    expect(getDayRange(2018, 8, 2019, 9)).toEqual(range(1, 31))
-    expect(getDayRange(2019, 7, 2019, 9)).toEqual(range(1, 31))
-    expect(getDayRange(2019, 9, 2019, 9)).toEqual(range(1, 10))
+    // The app reads today in the zone of the profile. At the frozen clock,
+    // Kiritimati is already on the 11th, while UTC and the CI zone are on the
+    // 10th
+    moment.tz.setDefault('Pacific/Kiritimati')
+    try {
+      expect(getDayRange(2018, 8, 2019, 9)).toEqual(range(1, 31))
+      expect(getDayRange(2019, 7, 2019, 9)).toEqual(range(1, 31))
+      expect(getDayRange(2019, 9, 2019, 9)).toEqual(range(1, 11))
+    } finally {
+      moment.tz.setDefault()
+    }
   })
 
   test('getFirstStartDate', () => {
