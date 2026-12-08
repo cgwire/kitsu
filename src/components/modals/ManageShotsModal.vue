@@ -350,6 +350,7 @@ const bulkPreviewNames = computed(() => {
     !Number.isInteger(bulk.count) ||
     !Number.isInteger(bulk.step) ||
     bulk.count < 1 ||
+    bulk.count > 500 ||
     bulk.step < 1
   ) {
     return []

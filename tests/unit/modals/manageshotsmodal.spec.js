@@ -375,6 +375,24 @@ describe('ManageShotsModal bulk creation', () => {
     expect(start.element.value).toBe('SH60')
   })
 
+  test('generates nothing over 500 shots', async () => {
+    await openBulk([])
+    const [, count] = bulkInputs()
+    await count.setValue(500)
+    expect(previewNames()).toHaveLength(500)
+
+    await count.setValue(501)
+    expect(previewNames()).toEqual([])
+    expect(wrapper.find('.bulk-list').text()).toBe('')
+    expect(
+      wrapper.find('.bulk-fields ~ .field .button').attributes('disabled')
+    ).toBeDefined()
+    await count.trigger('keydown', { key: 'Enter' })
+    await count.trigger('keyup', { key: 'Enter' })
+    await flushPromises()
+    expect(bulkCreateShots).not.toHaveBeenCalled()
+  })
+
   test('follows a sequence picked while the shots are being created', async () => {
     let finishCreation
     bulkCreateShots.mockReturnValue(
