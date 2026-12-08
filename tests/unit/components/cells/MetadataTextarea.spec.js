@@ -137,6 +137,19 @@ describe('cells/MetadataTextarea', () => {
       expect(mousedown.defaultPrevented).toBe(true)
     })
 
+    // A drag from the mask or a right click on it ends with no click: the
+    // popup stays open, and Escape must still reach it.
+    test('keeps the editor focus on a press on the mask', async () => {
+      mountCell()
+      await openAt(rect)
+      const mousedown = new MouseEvent('mousedown', {
+        bubbles: true,
+        cancelable: true
+      })
+      document.querySelector('.metadata-textarea-mask').dispatchEvent(mousedown)
+      expect(mousedown.defaultPrevented).toBe(true)
+    })
+
     test.each([
       ['Tab', {}],
       ['Shift+Tab', { shiftKey: true }]
