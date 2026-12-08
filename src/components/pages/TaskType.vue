@@ -595,6 +595,14 @@ let isScrollResetAsked = false
 // The store getters follow the route: a load still running when the page
 // is left stops at its next step instead of acting on the next page.
 let isUnmounted = false
+// The topbar corrects the episode of a link once its own request for the
+// episodes answers, before the first entity load of the page, during a load,
+// or after it.
+let entitiesLoadCount = 0
+let episodeCorrectionCount = 0
+// The first load reads the episode of the store: a correction before it
+// needs no load of its own.
+let isFirstLoadAsked = false
 // The query of a navigation still on its way: route.query only changes
 // once it lands, and a write of one key meanwhile builds on this one.
 let pendingQuery = null
@@ -1086,44 +1094,58 @@ const initData = force => {
     loading.entities = true
     return
   }
-  if (tasks.value.length < 2) {
-    loading.entities = true
-    errors.entities = false
-    store
-      .dispatch('initTaskType', force)
-      .then(() => (isUnmounted ? null : setCurrentScheduleItem()))
-      .then(() => {
-        if (isUnmounted) return
-        loading.entities = false
-        resetTasks()
-        focusSearchField({ preventScroll: true })
-        applySearchAndScheduleState()
-        setTimeout(() => {
-          setSearchFromUrl()
-          resetTaskTypeDates()
-        }, 200)
-
-        applyQueryView()
-      })
-      .catch(err => {
-        console.error(err)
-        loading.entities = false
-        errors.entities = true
-      })
-  } else {
-    loading.entities = true
-    setCurrentScheduleItem().then(() => {
-      if (isUnmounted) return
-      resetTaskTypeDates()
-      loading.entities = false
-      applySearchAndScheduleState()
-      applyQueryView()
-    })
-  }
+  // The store knows the production and the episode of the entities it
+  // holds, the page does not: unless a production change forces the load,
+  // the store decides whether they need one.
+  isFirstLoadAsked = true
+  loadEntities(force)
 }
 
-// A return to the page finds its entities still loaded and skips their
-// load: both paths read the URL.
+const loadEntities = force => {
+  entitiesLoadCount += 1
+  let seenCorrectionCount = episodeCorrectionCount
+  // Asked again after a correction, the store loads the entities of the
+  // corrected episode when it holds those of another one.
+  const loadEpisodeEntities = isForced => {
+    seenCorrectionCount = episodeCorrectionCount
+    return store
+      .dispatch('initTaskType', isForced)
+      .then(() =>
+        isUnmounted || seenCorrectionCount === episodeCorrectionCount
+          ? null
+          : loadEpisodeEntities(false)
+      )
+  }
+  loading.entities = true
+  errors.entities = false
+  loadEpisodeEntities(force)
+    .then(() => (isUnmounted ? null : setCurrentScheduleItem()))
+    .then(() => {
+      if (isUnmounted) return
+      loading.entities = false
+      resetTasks()
+      focusSearchField({ preventScroll: true })
+      applySearchAndScheduleState()
+      setTimeout(() => {
+        setSearchFromUrl()
+        resetTaskTypeDates()
+      }, 200)
+
+      applyQueryView()
+    })
+    .catch(err => {
+      console.error(err)
+      loading.entities = false
+      errors.entities = true
+    })
+    .finally(() => {
+      entitiesLoadCount -= 1
+      if (!isUnmounted && seenCorrectionCount !== episodeCorrectionCount) {
+        loadEntities(false)
+      }
+    })
+}
+
 const applyQueryView = () => {
   if (!setFilters(readQueryView(route.query))) applyTaskFilters()
 
@@ -2390,6 +2412,17 @@ watch(
 watch(currentProduction, () => {
   initData(true)
 })
+
+// The first episode the store resolves is the one a running load waits for:
+// only a later one is a correction.
+watch(
+  () => currentEpisode.value?.id,
+  (episodeId, previousEpisodeId) => {
+    if (!episodeId || !previousEpisodeId) return
+    episodeCorrectionCount += 1
+    if (isFirstLoadAsked && entitiesLoadCount === 0) loadEntities(false)
+  }
+)
 
 watch(nbSelectedTasks, () => {
   updateTaskInQuery()
