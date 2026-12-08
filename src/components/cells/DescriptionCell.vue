@@ -46,7 +46,9 @@
           >
             <div
               class="tooltip-text"
+              ref="tooltipText"
               tabindex="-1"
+              @keydown.enter.self="onTextEnter"
               v-html="renderMarkdown(entry.description)"
               v-if="!isEditing"
             ></div>
@@ -89,6 +91,7 @@ const isEditing = ref(false)
 const isOpen = ref(false)
 const cellRef = ref(null)
 const text = ref(null)
+const tooltipText = ref(null)
 const tooltipPosition = ref({ top: 0, left: 0 })
 
 const tooltipStyle = computed(() => ({
@@ -131,10 +134,23 @@ const onClick = event => {
 
 // A held Enter repeats its keydown, and the cell gets the focus back from
 // the Ctrl+Enter that ends an edit: a repeat would close the tooltip, the
-// next one would open it again.
+// next one would open it again. The keys scroll a long description from
+// its text only, which a click can focus but Tab cannot reach.
 const onCellEnter = event => {
   if (!event.repeat) {
     onClick(event)
+    if (isOpen.value) {
+      nextTick(() => tooltipText.value?.focus({ preventScroll: true }))
+    }
+  }
+}
+
+// From its text, Enter closes the tooltip as from the cell. The text gets
+// the repeats of the Enter that opened the tooltip, and a link of the text
+// keeps its own Enter.
+const onTextEnter = event => {
+  if (!event.repeat) {
+    onClose()
   }
 }
 
@@ -230,8 +246,9 @@ span.description-shorten-text {
   box-shadow: 0 0 3px 0 $grey;
   z-index: 1000;
 
-  // A click focuses the tooltip, for its Escape, or its text, for the keys
-  // to scroll it: a frame around them would only be noise.
+  // A click focuses the tooltip, for its Escape, or its text, as Enter
+  // does, for the keys to scroll it: a frame around them would only be
+  // noise.
   &:focus,
   .tooltip-text:focus {
     outline: none;

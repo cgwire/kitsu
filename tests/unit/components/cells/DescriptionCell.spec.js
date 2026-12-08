@@ -124,12 +124,13 @@ describe('DescriptionCell', () => {
   })
 
   // A held key repeats its keydown on the focused element. Enter on the cell
-  // opens or closes its tooltip, and an edit ended with Ctrl+Enter gives the
-  // cell the focus.
-  const holdEnter = async (wrapper, modifiers = {}) => {
+  // opens or closes its tooltip, and on the text of the tooltip closes it.
+  // An edit ended with Ctrl+Enter gives the cell the focus, Enter on the
+  // cell gives it to the text.
+  const holdEnter = async (modifiers = {}) => {
     const opened = []
     for (let repeat = 0; repeat < 3; repeat++) {
-      await wrapper.trigger('keydown', {
+      await new DOMWrapper(document.activeElement).trigger('keydown', {
         key: 'Enter',
         repeat: true,
         ...modifiers
@@ -144,7 +145,7 @@ describe('DescriptionCell', () => {
     await editor.trigger('keydown', { key: 'Enter', ctrlKey: true })
     expect(document.activeElement).toBe(wrapper.element)
 
-    expect(await holdEnter(wrapper, { ctrlKey: true })).toEqual([
+    expect(await holdEnter({ ctrlKey: true })).toEqual([
       true,
       true,
       true
@@ -160,7 +161,7 @@ describe('DescriptionCell', () => {
     await wrapper.trigger('keydown', { key: 'Enter' })
     expect(document.querySelector('.tooltip')).not.toBeNull()
 
-    expect(await holdEnter(wrapper)).toEqual([true, true, true])
+    expect(await holdEnter()).toEqual([true, true, true])
   })
 
   // The mask of the open tooltip covers the whole page: a click outside
@@ -356,6 +357,74 @@ describe('DescriptionCell', () => {
     clickTooltipText()
 
     expect(document.activeElement).toBe(document.querySelector('.tooltip-text'))
+  })
+
+  // Without a mouse, nothing else would bring the focus there.
+  test('focuses the text of its tooltip opened with Enter, for the keys to scroll it', async () => {
+    const wrapper = mount(DescriptionCell, {
+      attachTo: document.body,
+      global: { plugins: [store] },
+      props: { entry: { description: 'A long description' } }
+    })
+    wrapper.element.focus()
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+
+    try {
+      await wrapper.trigger('keydown', { key: 'Enter' })
+
+      const text = document.querySelector('.tooltip-text')
+      expect(document.activeElement).toBe(text)
+      // The tooltip can stick out of the window: the page stays where it is.
+      expect(focus.mock.contexts).toEqual([text])
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+    } finally {
+      focus.mockRestore()
+    }
+  })
+
+  test('closes its tooltip on Enter from its text, and focuses the cell', async () => {
+    const wrapper = mount(DescriptionCell, {
+      attachTo: document.body,
+      global: { plugins: [store] },
+      props: { entry: { description: 'A long description' } }
+    })
+    await wrapper.trigger('keydown', { key: 'Enter' })
+    const text = new DOMWrapper(document.activeElement)
+    expect(text.classes()).toContain('tooltip-text')
+
+    await text.trigger('keydown', { key: 'Enter' })
+
+    expect(document.querySelector('.tooltip')).toBeNull()
+    expect(document.activeElement).toBe(wrapper.element)
+  })
+
+  // Enter on a link follows it.
+  test('keeps its tooltip open on Enter from one of its links', async () => {
+    const wrapper = mount(DescriptionCell, {
+      attachTo: document.body,
+      global: { plugins: [store] },
+      props: { entry: { description: 'See [docs](https://example.com)' } }
+    })
+    await wrapper.trigger('keydown', { key: 'Enter' })
+    const link = new DOMWrapper(document.querySelector('.tooltip-text a'))
+    link.element.focus()
+
+    await link.trigger('keydown', { key: 'Enter' })
+
+    expect(document.querySelector('.tooltip')).not.toBeNull()
+  })
+
+  test('leaves the focus on the cell when a click opens its tooltip', async () => {
+    const wrapper = mount(DescriptionCell, {
+      attachTo: document.body,
+      global: { plugins: [store] },
+      props: { entry: { description: 'A long description' } }
+    })
+    wrapper.element.focus()
+
+    await wrapper.trigger('click')
+
+    expect(document.activeElement).toBe(wrapper.element)
   })
 
   // Around the editor, a click lands on the tooltip itself.
