@@ -118,8 +118,6 @@
       />
       <error-text :text="cellSaveErrorText" v-if="cellSaveErrorText" />
 
-      <spinner class="mt1" v-if="isLoading" />
-
       <div class="flexrow list-options" v-if="isShowInfosBreakdown">
         <table-metadata-selector-menu
           namespace="breakdown"
@@ -149,8 +147,15 @@
         />
       </div>
 
-      <div class="casting-list" v-if="!isLoading">
-        <div class="shot-lines">
+      <div class="casting-list" :class="{ 'is-loading': isLoading }">
+        <breakdown-skeleton
+          :big-mode="isBigMode"
+          :columns="castingAssetTypes.length || undefined"
+          :name-width="columnWidth.name"
+          :text-mode="isTextMode"
+          v-if="isLoading"
+        />
+        <div class="shot-lines" v-else>
           <div class="casting-header flexrow">
             <div
               class="entity-header"
@@ -348,7 +353,12 @@
           />
         </div>
 
-        <spinner v-if="isLoading || isAssetsLoading" />
+        <breakdown-skeleton
+          variant="picker"
+          :big-mode="isBigMode"
+          :text-mode="isTextMode"
+          v-if="isLoading || isAssetsLoading"
+        />
         <template v-else>
           <div
             class="type-assets"
@@ -479,6 +489,7 @@ import EditLabelModal from '@/components/modals/EditLabelModal.vue'
 import ImportModal from '@/components/modals/ImportModal.vue'
 import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import AvailableAssetBlock from '@/components/pages/breakdown/AvailableAssetBlock.vue'
+import BreakdownSkeleton from '@/components/pages/breakdown/BreakdownSkeleton.vue'
 import CastingTypeTotal from '@/components/pages/breakdown/CastingTypeTotal.vue'
 import ShotLine from '@/components/pages/breakdown/ShotLine.vue'
 import ButtonHrefLink from '@/components/widgets/ButtonHrefLink.vue'
@@ -490,7 +501,6 @@ import ErrorText from '@/components/widgets/ErrorText.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import ShowInfosButton from '@/components/widgets/ShowInfosButton.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
 import TableMetadataSelectorMenu from '@/components/widgets/TableMetadataSelectorMenu.vue'
 
 const SHOT_DISPLAY_HEADERS = {
@@ -1993,6 +2003,11 @@ useHelpPage('guides/production/breakdown-casting/')
 
 .casting-list {
   overflow: auto;
+
+  // the skeleton is cut at the bottom of the panel: nothing to scroll yet
+  &.is-loading {
+    overflow: hidden;
+  }
 
   // A sticky element never leaves its containing block: the lines must be as
   // tall and as wide as their content (a stretched flex item is as tall as

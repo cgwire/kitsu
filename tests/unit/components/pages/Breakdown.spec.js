@@ -42,6 +42,7 @@ import EditAssetModal from '@/components/modals/EditAssetModal.vue'
 import ImportModal from '@/components/modals/ImportModal.vue'
 import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import Breakdown from '@/components/pages/Breakdown.vue'
+import BreakdownSkeleton from '@/components/pages/breakdown/BreakdownSkeleton.vue'
 import ShotLine from '@/components/pages/breakdown/ShotLine.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
@@ -251,6 +252,37 @@ describe('Breakdown page, loading', () => {
     expect(actions.setCastingSequence.mock.calls[0][1]).toBe('all')
     expect(wrapper.vm.episodeId).toBe('ep-a')
     expect(wrapper.vm.isLoading).toBe(false)
+  })
+
+  // The frame of the casting stays: the lines take the place of the skeleton
+  // without moving the page.
+  test('draws the casting and the asset picker as skeletons while it loads', async () => {
+    let finishLoad
+    const { wrapper } = mountPage({
+      actions: {
+        loadAssets: vi.fn(
+          () => new Promise(resolve => (finishLoad = resolve))
+        )
+      }
+    })
+    await flushPromises()
+
+    const casting = wrapper
+      .find('.list-panel .casting-list')
+      .findComponent(BreakdownSkeleton)
+    const picker = wrapper
+      .find('.side-column .assets-column')
+      .findComponent(BreakdownSkeleton)
+    expect(casting.props()).toMatchObject({ variant: 'casting', nameWidth: 250 })
+    expect(picker.props('variant')).toBe('picker')
+    expect(wrapper.find('.shot-lines').exists()).toBe(false)
+
+    finishLoad()
+    await flushPromises()
+
+    expect(wrapper.findComponent(BreakdownSkeleton).exists()).toBe(false)
+    expect(wrapper.find('.casting-list .shot-lines').exists()).toBe(true)
+    wrapper.unmount()
   })
 
   // Coming from the Assets page, the store already holds the assets of its
