@@ -77,6 +77,12 @@ export const isSendingEnter = event =>
   !event.isComposing &&
   event.keyCode !== 229
 
+// Ctrl+Enter, or Cmd+Enter on macOS, that sends a text, read on keydown too:
+// Safari and Firefox on macOS fire no keyup for a key pressed while Cmd is
+// held.
+export const isSendShortcut = event =>
+  (event.ctrlKey || event.metaKey) && isSendingEnter(event)
+
 // Ctrl/Cmd + Z or Y read as the browser's undo or redo command: 'undo',
 // 'redo', or null. Both must be swallowed wherever a player, or a menu over
 // the page, owns the keyboard: left alone, Chromium replays the last edit made

@@ -17,8 +17,7 @@
       <textarea-field
         :label="$t('shots.fields.description')"
         v-model="form.description"
-        @keyup.ctrl.enter="runConfirmation"
-        @keyup.meta.enter="runConfirmation"
+        @keydown.enter="onDescriptionEnter"
       />
       <text-field
         :label="$t('shots.fields.nb_frames')"
@@ -85,7 +84,7 @@
       "
       :is-loading="isLoading"
       :is-error="isError"
-      @confirm="confirmClicked"
+      @confirm="runConfirmation"
       @cancel="$emit('cancel')"
     />
   </base-modal>
@@ -98,6 +97,7 @@ import { useStore } from 'vuex'
 
 import { sanitizeInteger } from '@/composables/format'
 import { dropRemovedDataKeys } from '@/lib/descriptors'
+import { isSendShortcut } from '@/lib/keyboard'
 import { getOwnValue } from '@/lib/models'
 
 import BaseModal from '@/components/modals/BaseModal.vue'
@@ -118,7 +118,7 @@ const props = defineProps({
   shotToEdit: { type: Object, default: () => ({}) }
 })
 
-const emit = defineEmits(['cancel', 'confirm', 'confirm-and-stay'])
+const emit = defineEmits(['cancel', 'confirm'])
 
 const form = ref({ data: {} })
 const nameField = ref(null)
@@ -156,17 +156,17 @@ const formToSend = () => ({
   )
 })
 
-const confirmClicked = () => {
+const runConfirmation = () => {
+  if (props.isLoading) return
   emit('confirm', formToSend())
 }
 
-const confirmAndStayClicked = () => {
-  emit('confirm-and-stay', formToSend())
-}
-
-const runConfirmation = () => {
-  if (isEditing.value) confirmClicked()
-  else confirmAndStayClicked()
+// Ctrl+Enter, or Cmd+Enter on a Mac. A single listener, so that a press with
+// both keys held sends the form once.
+const onDescriptionEnter = event => {
+  if (isSendShortcut(event)) {
+    runConfirmation()
+  }
 }
 
 const resetForm = () => {
@@ -229,7 +229,13 @@ watch(
   }
 )
 
-watch(() => props.shotToEdit, resetForm)
+// A copy of the same shot, read again by the page, keeps what was typed.
+watch(
+  () => props.shotToEdit,
+  (shot, previousShot) => {
+    if (!shot?.id || shot.id !== previousShot?.id) resetForm()
+  }
+)
 
 onMounted(resetForm)
 </script>

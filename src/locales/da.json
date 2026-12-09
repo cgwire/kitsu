@@ -1256,7 +1256,6 @@
       "edit_error": "Der opstod en fejl under redigering af produktionen. Kontakt venligst vores supportteam.",
       "brief": {
         "title": "Brief",
-        "edit_hint": "Dobbeltklik på briefen for at redigere den.",
         "empty": "Der er endnu ingen brief. Hvad med at oprette en?",
         "edit_error": "Der opstod en fejl under redigeringen af briefen."
       },

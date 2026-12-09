@@ -1256,7 +1256,6 @@
       "edit_error": "Beim Bearbeiten der Produktion ist ein Fehler aufgetreten. Bitte kontaktieren Sie unser Support-Team.",
       "brief": {
         "title": "Briefing",
-        "edit_hint": "Doppelklicken Sie auf das Briefing, um es zu bearbeiten.",
         "empty": "Es gibt noch kein Briefing. Was halten Sie davon, eines zu erstellen?",
         "edit_error": "Bei der Bearbeitung des Briefings ist ein Fehler aufgetreten."
       },

@@ -1256,7 +1256,6 @@
       "edit_error": "Ocorreu um erro durante a edição da produção. Entre em contato com nossa equipe de suporte.",
       "brief": {
         "title": "Brief",
-        "edit_hint": "Clique duas vezes no brief para editá-lo.",
         "empty": "Ainda não há um brief. Que tal criar um?",
         "edit_error": "Ocorreu um erro ao editar o brief."
       },

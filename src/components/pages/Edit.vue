@@ -93,7 +93,7 @@
             icon="edit"
             :title="$t('edits.edit_title')"
             @click="showEditModal"
-            v-if="isCurrentUserManager"
+            v-if="isCurrentUserManager && currentEdit"
           />
           <div class="table-body metadata-infos">
             <table class="datatable no-header" v-if="currentEdit">
@@ -352,8 +352,7 @@ const confirmEditEdit = async form => {
   try {
     await store.dispatch('editEdit', data)
     // The store writes the changes into its cached edit out of sight of Vue: a
-    // copy shows them, unless the page moved on to another edit. Not after a
-    // refusal: the modal, open on the error, would reset what was typed.
+    // copy shows them, unless the page moved on to another edit.
     const edit = editStore.cache.editMap.get(data.id)
     if (edit && currentEdit.value?.id === data.id) {
       currentEdit.value = { ...edit }
@@ -402,6 +401,13 @@ const {
 
 // Watchers
 // --------------------------------------------------------------------------
+// Back or Forward can show another edit, or none, while the form is open: the
+// form would switch to that edit and drop what was typed, or have nothing to
+// save.
+watch(currentEdit, (edit, previousEdit) => {
+  if (edit?.id !== previousEdit?.id) modals.edit = false
+})
+
 watch(currentSection, () => {
   if (currentSection.value === 'schedule' && scheduleItems.value.length > 0) {
     scrollScheduleToStart()

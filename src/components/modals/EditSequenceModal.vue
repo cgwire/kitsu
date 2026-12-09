@@ -10,8 +10,7 @@
       />
       <textarea-field
         :label="$t('sequences.fields.description')"
-        @keyup.ctrl.enter="runConfirmation"
-        @keyup.meta.enter="runConfirmation"
+        @keydown.enter="onDescriptionEnter"
         v-model="form.description"
       />
       <text-field
@@ -56,6 +55,7 @@ import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
 import { dropRemovedDataKeys } from '@/lib/descriptors'
+import { isSendShortcut } from '@/lib/keyboard'
 import { getOwnValue } from '@/lib/models'
 
 import BaseModal from '@/components/modals/BaseModal.vue'
@@ -124,7 +124,16 @@ const formToSend = () => ({
 })
 
 const runConfirmation = () => {
+  if (props.isLoading) return
   emit('confirm', formToSend())
+}
+
+// Ctrl+Enter, or Cmd+Enter on a Mac. A single listener, so that a press with
+// both keys held sends the form once.
+const onDescriptionEnter = event => {
+  if (isSendShortcut(event)) {
+    runConfirmation()
+  }
 }
 
 const resetForm = () => {
@@ -152,7 +161,13 @@ const resetForm = () => {
 
 watch(() => props.active, resetForm)
 
-watch(() => props.sequenceToEdit, resetForm)
+// A copy of the same sequence, read again by the page, keeps what was typed.
+watch(
+  () => props.sequenceToEdit,
+  (sequence, previousSequence) => {
+    if (!sequence?.id || sequence.id !== previousSequence?.id) resetForm()
+  }
+)
 
 // Lifecycle
 

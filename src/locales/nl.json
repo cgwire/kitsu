@@ -1256,7 +1256,6 @@
       "edit_error": "Er is een fout opgetreden tijdens het bewerken van de productie. Neem contact op met ons ondersteuningsteam.",
       "brief": {
         "title": "Briefing",
-        "edit_hint": "Dubbelklik op de briefing om deze te bewerken.",
         "empty": "Er is nog geen briefing. Zullen we er een maken?",
         "edit_error": "Er is een fout opgetreden tijdens het bewerken van de briefing."
       },

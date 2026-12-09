@@ -18,8 +18,7 @@
       <textarea-field
         :label="$t('edits.fields.description')"
         v-model="form.description"
-        @keyup.ctrl.enter="runConfirmation"
-        @keyup.meta.enter="runConfirmation"
+        @keydown.enter="onDescriptionEnter"
       />
       <text-field
         :label="$t('shots.fields.resolution')"
@@ -49,7 +48,7 @@
       "
       :is-loading="isLoading"
       :is-error="isError"
-      @confirm="confirmClicked"
+      @confirm="runConfirmation"
       @cancel="$emit('cancel')"
     />
   </base-modal>
@@ -61,6 +60,7 @@ import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
 import { dropRemovedDataKeys } from '@/lib/descriptors'
+import { isSendShortcut } from '@/lib/keyboard'
 import { getOwnValue } from '@/lib/models'
 
 import BaseModal from '@/components/modals/BaseModal.vue'
@@ -83,7 +83,7 @@ const props = defineProps({
   isLoading: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['cancel', 'confirm', 'confirm-and-stay'])
+const emit = defineEmits(['cancel', 'confirm'])
 
 // State
 
@@ -142,19 +142,16 @@ const formToSend = () => ({
   )
 })
 
-const confirmClicked = () => {
+const runConfirmation = () => {
+  if (props.isLoading) return
   emit('confirm', formToSend())
 }
 
-const confirmAndStayClicked = () => {
-  emit('confirm-and-stay', formToSend())
-}
-
-const runConfirmation = () => {
-  if (isEditing.value) {
-    confirmClicked()
-  } else {
-    confirmAndStayClicked()
+// Ctrl+Enter, or Cmd+Enter on a Mac. A single listener, so that a press with
+// both keys held sends the form once.
+const onDescriptionEnter = event => {
+  if (isSendShortcut(event)) {
+    runConfirmation()
   }
 }
 
@@ -197,7 +194,13 @@ watch(
   }
 )
 
-watch(() => props.editToEdit, resetForm)
+// A copy of the same edit, read again by the page, keeps what was typed.
+watch(
+  () => props.editToEdit,
+  (edit, previousEdit) => {
+    if (!edit?.id || edit.id !== previousEdit?.id) resetForm()
+  }
+)
 
 // Lifecycle
 

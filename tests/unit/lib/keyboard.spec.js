@@ -3,6 +3,7 @@ import {
   isFreeEscape,
   isSearchShortcut,
   isSendingEnter,
+  isSendShortcut,
   undoRedoCommand
 } from '@/lib/keyboard'
 
@@ -211,6 +212,34 @@ describe('lib/keyboard', () => {
 
     it('ignores another key', () => {
       expect(enter({ key: 'a', keyCode: 65 })).toBe(false)
+    })
+  })
+
+  describe('isSendShortcut', () => {
+    const press = init =>
+      isSendShortcut(
+        new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, ...init })
+      )
+
+    it.each([
+      ['Ctrl', { ctrlKey: true }],
+      ['Cmd', { metaKey: true }],
+      ['Ctrl+Cmd', { ctrlKey: true, metaKey: true }]
+    ])('takes %s+Enter', (_, modifiers) => {
+      expect(press(modifiers)).toBe(true)
+    })
+
+    it('ignores Enter alone', () => {
+      expect(press()).toBe(false)
+    })
+
+    it('ignores the repeats of a held key', () => {
+      expect(press({ metaKey: true, repeat: true })).toBe(false)
+    })
+
+    it('ignores the Enter that confirms an IME composition', () => {
+      expect(press({ metaKey: true, isComposing: true })).toBe(false)
+      expect(press({ ctrlKey: true, keyCode: 229 })).toBe(false)
     })
   })
 

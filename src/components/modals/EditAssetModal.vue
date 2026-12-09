@@ -25,8 +25,7 @@
       <textarea-field
         :label="$t('assets.fields.description')"
         v-model="form.description"
-        @keyup.ctrl.enter="runConfirmation"
-        @keyup.meta.enter="runConfirmation"
+        @keydown.enter="onDescriptionEnter"
       />
       <text-field
         :label="$t('shots.fields.resolution')"
@@ -105,6 +104,7 @@ import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
 import { dropRemovedDataKeys } from '@/lib/descriptors'
+import { isSendShortcut } from '@/lib/keyboard'
 import { getOwnValue } from '@/lib/models'
 
 import BaseModal from '@/components/modals/BaseModal.vue'
@@ -157,6 +157,7 @@ const productionAssetTypeOptions = computed(
 )
 
 const isEditing = computed(() => Boolean(props.assetToEdit?.id))
+const isSaving = computed(() => props.isLoading || props.isLoadingStay)
 
 // An asset can have a type its production does not offer: the form keeps it,
 // or a save would move the asset to the first type offered.
@@ -221,18 +222,26 @@ const buildPayload = () => ({
 })
 
 const confirmClicked = () => {
-  if (!validateForm()) return
+  if (isSaving.value || !validateForm()) return
   emit('confirm', buildPayload())
 }
 
 const confirmAndStayClicked = () => {
-  if (!validateForm()) return
+  if (isSaving.value || !validateForm()) return
   emit('confirm-and-stay', buildPayload())
 }
 
 const runConfirmation = () => {
   if (isEditing.value) confirmClicked()
   else confirmAndStayClicked()
+}
+
+// Ctrl+Enter, or Cmd+Enter on a Mac. A single listener, so that a press with
+// both keys held sends the form once.
+const onDescriptionEnter = event => {
+  if (isSendShortcut(event)) {
+    runConfirmation()
+  }
 }
 
 const getEntityTypeIdDefaultValue = () =>
@@ -274,7 +283,13 @@ const resetForm = () => {
   }
 }
 
-watch(() => props.assetToEdit, resetForm)
+// A copy of the same asset, read again by the page, keeps what was typed.
+watch(
+  () => props.assetToEdit,
+  (asset, previousAsset) => {
+    if (!asset?.id || asset.id !== previousAsset?.id) resetForm()
+  }
+)
 
 watch(assetCreated, value => {
   assetSuccessText.value = isEditing.value

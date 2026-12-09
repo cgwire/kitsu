@@ -940,6 +940,75 @@ describe('Episode page, episode its list lacks', () => {
   })
 })
 
+// With no entity, the edit form would open as the form of a new one.
+describe.each(pages)('$name page, edit without an entity', ({ editModal, entityMap, entityParam, page }) => {
+  const editButton = wrapper =>
+    wrapper.findAllComponents(ButtonSimple).find(button => button.props('icon') === 'edit')
+
+  // The next entity belongs to a production the topbar still loads.
+  const goToNextProduction = () => {
+    routeHolder.route.params = {
+      ...routeHolder.route.params,
+      production_id: 'production-2',
+      [entityParam]: 'entity-2'
+    }
+  }
+
+  afterEach(() => {
+    entityMap.clear()
+  })
+
+  test('shows no edit button while the next entity loads', async () => {
+    entityMap.set('entity-1', { id: 'entity-1', name: 'E01', tasks: [] })
+    const { wrapper } = await mountPage(page, entityParam, production)
+    expect(editButton(wrapper)).toBeDefined()
+
+    goToNextProduction()
+    await flushPromises()
+
+    expect(wrapper.find('.entity-title').text()).toBe('main.loading')
+    expect(editButton(wrapper)).toBeUndefined()
+  })
+
+  // Back can open such an entity while the form is open.
+  test('closes the edit form while the next entity loads', async () => {
+    entityMap.set('entity-1', { id: 'entity-1', name: 'E01', tasks: [] })
+    const { wrapper } = await mountPage(page, entityParam, production)
+    await editButton(wrapper).vm.$emit('click')
+    expect(wrapper.findComponent(editModal).props('active')).toBe(true)
+
+    goToNextProduction()
+    await flushPromises()
+
+    expect(wrapper.findComponent(editModal).props('active')).toBe(false)
+  })
+})
+
+// Back or Forward can show another entity while the form is open: the form
+// would switch to it and drop what was typed.
+describe.each(pages)('$name page, edit of another entity', ({ editModal, entityMap, entityParam, page }) => {
+  afterEach(() => {
+    entityMap.clear()
+  })
+
+  test('closes the edit form when Back opens another entity of the production', async () => {
+    entityMap.set('entity-1', { id: 'entity-1', name: 'E01', tasks: [] })
+    entityMap.set('entity-2', { id: 'entity-2', name: 'E02', tasks: [] })
+    const { wrapper } = await mountPage(page, entityParam, production)
+    await wrapper
+      .findAllComponents(ButtonSimple)
+      .find(button => button.props('icon') === 'edit')
+      .vm.$emit('click')
+    expect(wrapper.findComponent(editModal).props('active')).toBe(true)
+
+    routeHolder.route.params = { ...routeHolder.route.params, [entityParam]: 'entity-2' }
+    await flushPromises()
+
+    expect(wrapper.find('.entity-title').text()).toContain('E02')
+    expect(wrapper.findComponent(editModal).props('active')).toBe(false)
+  })
+})
+
 describe.each(pages)(
   '$name page, edit modal',
   ({ editAction, editModal, entityMap, entityParam, page }) => {
@@ -1276,8 +1345,8 @@ describe.each(pages)(
       expect(console.error).toHaveBeenCalledWith(new Error('Bad Request'))
     })
 
-    // The modal stays open on the error, and resets its form for a new
-    // entity: what was typed would go.
+    // A refusal saves nothing: the page keeps the entity it gave the modal,
+    // open on the error.
     test('leaves its modal the entity it edits', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {})
       entityMap.set('entity-1', { id: 'entity-1', name: 'E01', tasks: [] })
@@ -1343,7 +1412,7 @@ describe('Asset page, edit of an asset deleted elsewhere', () => {
 // another episode: an entity loaded by id, a list loaded elsewhere.
 describe.each(pages.filter(({ listAction }) => listAction))(
   '$name page, list of the page',
-  ({ entityMap, entityParam, listAction, name, page }) => {
+  ({ editModal, entityMap, entityParam, listAction, name, page }) => {
     afterEach(() => {
       entityMap.clear()
     })
@@ -1371,6 +1440,28 @@ describe.each(pages.filter(({ listAction }) => listAction))(
 
       expect(loadList).toHaveBeenCalledTimes(1)
       expect(wrapper.find('.entity-title').text()).toContain('E01 bis')
+    })
+
+    test('keeps the edit form open on the object of that list', async () => {
+      entityMap.set('entity-1', entity())
+      let resolveList
+      const { wrapper } = await mountPage(page, entityParam, production, {
+        [listAction]: () =>
+          new Promise(resolve => {
+            resolveList = resolve
+          })
+      })
+      await wrapper
+        .findAllComponents(ButtonSimple)
+        .find(button => button.props('icon') === 'edit')
+        .vm.$emit('click')
+
+      entityMap.set('entity-1', entity({ name: 'E01 bis' }))
+      resolveList()
+      await flushPromises()
+
+      expect(wrapper.find('.entity-title').text()).toContain('E01 bis')
+      expect(wrapper.findComponent(editModal).props('active')).toBe(true)
     })
 
     test('keeps the list the store holds for its episode', async () => {

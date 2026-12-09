@@ -247,7 +247,22 @@ describe('AddComment', () => {
     await mountComment({}, { AtTextarea: false })
     const textarea = wrapper.find('textarea')
     await textarea.setValue('Ready')
-    await textarea.trigger('keyup.enter', modifiers)
+    // Safari and Firefox fire no keyup for a key pressed while Cmd is held.
+    await textarea.trigger('keydown', { key: 'Enter', keyCode: 13, ...modifiers })
+
+    expect(wrapper.emitted('add-comment')).toHaveLength(1)
+  })
+
+  // Chrome fires the keyup, after the repeats of a held key.
+  it('posts the comment once on a held Cmd+Enter and its release', async () => {
+    wrapper.unmount()
+    await mountComment({}, { AtTextarea: false })
+    const textarea = wrapper.find('textarea')
+    await textarea.setValue('Ready')
+    const enter = { key: 'Enter', keyCode: 13, metaKey: true }
+    await textarea.trigger('keydown', enter)
+    await textarea.trigger('keydown', { ...enter, repeat: true })
+    await textarea.trigger('keyup', enter)
 
     expect(wrapper.emitted('add-comment')).toHaveLength(1)
   })
@@ -904,8 +919,9 @@ describe('AddComment', () => {
         expect(isListOpen()).toBe(true)
 
         const field = wrapper.find('textarea')
-        await field.trigger('keydown.enter', { [modifier]: true })
-        await field.trigger('keyup.enter', { [modifier]: true })
+        const enter = { key: 'Enter', keyCode: 13, [modifier]: true }
+        await field.trigger('keydown', enter)
+        await field.trigger('keyup', enter)
 
         expect(isListOpen()).toBe(false)
         expect(wrapper.emitted('add-comment')[0][0]).toBe('Ready @')
@@ -918,8 +934,8 @@ describe('AddComment', () => {
       await typeComment('Ready @')
       const field = wrapper.find('textarea')
       await field.trigger('keydown', { keyCode: 50 })
-      await field.trigger('keydown.enter', { ctrlKey: true })
-      await field.trigger('keyup.enter', { ctrlKey: true })
+      await field.trigger('keydown', { key: 'Enter', keyCode: 13, ctrlKey: true })
+      await field.trigger('keyup', { key: 'Enter', keyCode: 13, ctrlKey: true })
 
       await vi.advanceTimersByTimeAsync(200)
       expect(isListOpen()).toBe(false)
@@ -929,8 +945,8 @@ describe('AddComment', () => {
     it('keeps its list closed after a send until the next input', async () => {
       await typeComment('Ready @')
       const field = wrapper.find('textarea')
-      await field.trigger('keydown.enter', { ctrlKey: true })
-      await field.trigger('keyup.enter', { ctrlKey: true })
+      await field.trigger('keydown', { key: 'Enter', keyCode: 13, ctrlKey: true })
+      await field.trigger('keyup', { key: 'Enter', keyCode: 13, ctrlKey: true })
       await vi.advanceTimersByTimeAsync(200)
 
       await field.trigger('keydown', { keyCode: 50 })

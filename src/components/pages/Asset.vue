@@ -116,7 +116,7 @@
             icon="edit"
             :title="$t('assets.edit_title')"
             @click="showEditModal"
-            v-if="isCurrentUserManager"
+            v-if="isCurrentUserManager && currentAsset"
           />
           <div class="table-body metadata-infos">
             <table class="datatable no-header" v-if="currentAsset">
@@ -777,8 +777,7 @@ const confirmEditAsset = async form => {
   try {
     await store.dispatch('editAsset', data)
     // The store writes the changes into its cached asset out of sight of Vue: a
-    // copy shows them, unless the page moved on to another asset. Not after a
-    // refusal: the modal, open on the error, would reset what was typed.
+    // copy shows them, unless the page moved on to another asset.
     const asset = assetStore.cache.assetMap.get(data.id)
     if (asset && currentAsset.value?.id === data.id) {
       // The casting loads onto the asset shown, not onto the cached one.
@@ -871,6 +870,13 @@ const {
 
 // Watchers
 // --------------------------------------------------------------------------
+// Back or Forward can show another asset, or none, while the form is open: the
+// form would switch to that asset and drop what was typed, or have nothing to
+// save.
+watch(currentAsset, (asset, previousAsset) => {
+  if (asset?.id !== previousAsset?.id) modals.edit = false
+})
+
 watch(currentSection, () => {
   if (currentSection.value === 'schedule' && scheduleItems.value.length > 0) {
     scrollScheduleToStart()

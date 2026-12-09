@@ -614,7 +614,7 @@ describe('ActionPanel, status change', () => {
     confirmButton(wrapper).attributes('aria-disabled') === 'true' &&
     confirmButton(wrapper).classes().includes('is-disabled')
   const pressCtrlEnter = wrapper =>
-    commentField(wrapper).trigger('keyup.ctrl.enter')
+    commentField(wrapper).trigger('keydown', { key: 'Enter', ctrlKey: true })
   // `trigger` cannot set the click count: `detail` is read-only on its event.
   const clickButtonAtCount = async (wrapper, clickCount) => {
     confirmButton(wrapper).element.dispatchEvent(
@@ -796,7 +796,10 @@ describe('ActionPanel, status change', () => {
       const { store, wrapper } = await mountOnShots()
       await chooseStatus(wrapper, 'status-retake')
 
-      await commentField(wrapper).trigger(`keyup.${modifier}.enter`)
+      await commentField(wrapper).trigger('keydown', {
+        key: 'Enter',
+        [`${modifier}Key`]: true
+      })
 
       expect(modal(wrapper).props('active')).toBe(true)
       expect(statusChanges(store)).toEqual([])
