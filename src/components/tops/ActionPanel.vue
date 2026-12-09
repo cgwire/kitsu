@@ -1139,8 +1139,8 @@ const taskTypeMap = computed(() => store.getters.taskTypeMap)
 const user = computed(() => store.getters.user)
 
 // Role gating follows the production of the displayed tasks, not the
-// globally selected one: this panel also serves cross-production views
-// (Todos, All Tasks, checks, notifications).
+// globally selected one: this panel also serves My Tasks, which spans
+// productions.
 const currentUserProductionRole = computed(() =>
   store.getters.currentUserRoleForProduction(props.productionId)
 )
@@ -1185,11 +1185,7 @@ const isCurrentViewEdit = computed(
 
 const isCurrentViewConcept = computed(() => route.path.includes('concept'))
 
-const isCurrentViewPerson = computed(() => route.path.includes('people/'))
-
-const isCurrentViewTodos = computed(
-  () => route.path.includes('my-tasks') || isCurrentViewPerson.value
-)
+const isCurrentViewTodos = computed(() => route.path.includes('my-tasks'))
 
 const isCurrentViewTaskType = computed(() => route.path.includes('task-type'))
 
@@ -1532,9 +1528,7 @@ const availableBars = computed(() => {
       isTaskSelection.value &&
       !isCurrentUserArtist.value,
     priorities:
-      (isCurrentViewSingleEntity.value ||
-        isCurrentViewEntity.value ||
-        isCurrentViewPerson.value) &&
+      (isCurrentViewSingleEntity.value || isCurrentViewEntity.value) &&
       (isCurrentUserManager.value || isSupervisorInDepartment.value) &&
       !isEntitySelection.value &&
       isTaskSelection.value,
@@ -1592,19 +1586,29 @@ const availableBars = computed(() => {
   ])
 })
 
-// Zou refuses an artist a status they cannot use, even the one a task holds:
-// a comment of theirs cannot leave it on such a task. An artist there is the
-// role user on the production of each task: neither a vendor nor an admin.
+// Zou refuses an artist or a client a status they cannot use, even the one a
+// task holds: a comment of theirs cannot leave it on such a task. The role is
+// the one on the production of each task, user for an artist: Zou restricts
+// neither a vendor nor an admin.
 const canKeepStatus = computed(() => {
-  const { currentUserRoleForProduction, isCurrentUserAdmin } = store.getters
+  const {
+    currentUserRoleForProduction,
+    isCurrentUserAdmin,
+    isTaskStatusAllowedForCurrentUser
+  } = store.getters
   return (
     isCurrentUserAdmin ||
     selectedTaskIds.value.every(taskId => {
       const task = taskMap.value.get(taskId)
       return (
         !task ||
-        currentUserRoleForProduction(task.project_id) !== 'user' ||
-        taskStatusMap.value.get(task.task_status_id)?.is_artist_allowed
+        !['user', 'client'].includes(
+          currentUserRoleForProduction(task.project_id)
+        ) ||
+        isTaskStatusAllowedForCurrentUser(
+          task.project_id,
+          taskStatusMap.value.get(task.task_status_id)
+        )
       )
     })
   )
@@ -1962,11 +1966,15 @@ const getAvailableStatuses = () => {
   if (!isCurrentViewTodos.value) {
     return taskStatusForCurrentUser.value.filter(isForCurrentView)
   }
-  const statusLists = Array.from(selectedTasks.value.values())
-    .map(task => productionMap.value.get(task.project_id)?.task_statuses)
-    .filter(Boolean)
-  const availableStatus = new Set(intersection(statusLists))
-  return taskStatusForCurrentUser.value.filter(
+  // Each production of the selection has its own statuses, and the role of
+  // the user there decides which ones they may use.
+  const statusLists = selectionProductionIds.value.map(productionId =>
+    store.getters.getTaskStatusForCurrentUser(productionId)
+  )
+  const availableStatus = new Set(
+    intersection(statusLists.map(statuses => statuses.map(({ id }) => id)))
+  )
+  return statusLists[0].filter(
     status => availableStatus.has(status.id) && isForCurrentView(status)
   )
 }

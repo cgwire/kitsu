@@ -22,6 +22,23 @@ const initialState = {
 
 const state = initialState
 
+// The edit form of a concept comment gives no production: it takes the one
+// of the route.
+const getProductionId = (projectId, rootState) =>
+  projectId || rootState?.route?.params?.production_id
+
+const isTaskStatusAllowedForRole = (taskStatus, role, production) => {
+  if (['admin', 'manager', 'supervisor'].includes(role)) {
+    return true
+  } else if (role === 'client') {
+    return (
+      Boolean(taskStatus) && isTaskStatusClientAllowed(production, taskStatus)
+    )
+  } else {
+    return Boolean(taskStatus?.is_artist_allowed)
+  }
+}
+
 const getters = {
   taskStatus: (
     state // Wrong naming, keep it for compatibility
@@ -52,28 +69,32 @@ const getters = {
     }
   },
 
+  // Zou checks a status against the role of the user on the production of
+  // the task, which the route does not give on My Tasks.
+  isTaskStatusAllowedForCurrentUser:
+    (state, getters, rootState, rootGetters) => (projectId, taskStatus) => {
+      const productionId = getProductionId(projectId, rootState)
+      return isTaskStatusAllowedForRole(
+        taskStatus,
+        rootGetters.currentUserRoleForProduction(productionId),
+        rootGetters.productionMap.get(productionId)
+      )
+    },
+
   getTaskStatusForCurrentUser:
     (state, getters, rootState, rootGetters) =>
     (projectId, forConcept = false) => {
-      let statuses = forConcept
+      const productionId = getProductionId(projectId, rootState)
+      const role = rootGetters.currentUserRoleForProduction(productionId)
+      const production = rootGetters.productionMap.get(productionId)
+      const statuses = forConcept
         ? getters.taskStatuses
-        : rootGetters.getProductionTaskStatuses(projectId)
-      statuses = statuses.filter(
-        status => Boolean(status.for_concept) === forConcept
+        : rootGetters.getProductionTaskStatuses(productionId)
+      return statuses.filter(
+        status =>
+          Boolean(status.for_concept) === forConcept &&
+          isTaskStatusAllowedForRole(status, role, production)
       )
-      if (
-        rootGetters.isCurrentUserManager ||
-        rootGetters.isCurrentUserSupervisor
-      ) {
-        return statuses
-      } else if (rootGetters.isCurrentUserClient) {
-        const production = rootGetters.productionMap.get(projectId)
-        return statuses.filter(taskStatus =>
-          isTaskStatusClientAllowed(production, taskStatus)
-        )
-      } else {
-        return statuses.filter(taskStatus => taskStatus.is_artist_allowed)
-      }
     },
 
   getTaskStatus: state => id => {

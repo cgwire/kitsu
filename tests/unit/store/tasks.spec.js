@@ -344,20 +344,67 @@ describe('Tasks store', () => {
     describe('changeSelectedTaskStatus', () => {
       const context = () => ({
         commit: vi.fn(),
-        rootGetters: { currentProduction: { id: 'production-1' } },
+        rootGetters: {},
         state: {
           selectedTasks: new Map([
             ['task-1', true],
             ['task-2', true]
           ]),
           taskMap: new Map([
-            ['task-1', { id: 'task-1', task_status_id: 'status-wip' }],
-            ['task-2', { id: 'task-2', task_status_id: 'status-retake' }]
+            [
+              'task-1',
+              {
+                id: 'task-1',
+                project_id: 'production-1',
+                task_status_id: 'status-wip'
+              }
+            ],
+            [
+              'task-2',
+              {
+                id: 'task-2',
+                project_id: 'production-1',
+                task_status_id: 'status-retake'
+              }
+            ]
           ])
         }
       })
       const sentComments = () =>
         tasksApi.commentTasks.mock.calls.flatMap(([, comments]) => comments)
+
+      // My Tasks lists the tasks of several productions, not only those of
+      // the current one.
+      test('sends the tasks of each production to the route of their production', async () => {
+        const { commit, state } = context()
+        state.taskMap.get('task-2').project_id = 'production-2'
+
+        await tasksStore.actions.changeSelectedTaskStatus(
+          {
+            commit,
+            rootGetters: { currentProduction: { id: 'production-3' } },
+            state
+          },
+          { taskStatusId: 'status-done', comment: '' }
+        )
+
+        expect(
+          tasksApi.commentTasks.mock.calls.map(([projectId, comments]) => [
+            projectId,
+            comments.map(comment => comment.object_id)
+          ])
+        ).toEqual([
+          ['production-1', ['task-1']],
+          ['production-2', ['task-2']]
+        ])
+        const savedTaskIds = commit.mock.calls
+          .filter(
+            ([type, { comment }]) =>
+              type === 'NEW_TASK_COMMENT_END' && !comment.isPending
+          )
+          .map(([, { taskId }]) => taskId)
+        expect(savedTaskIds).toEqual(['task-1', 'task-2'])
+      })
 
       test('leaves out the tasks already on the chosen status', async () => {
         await tasksStore.actions.changeSelectedTaskStatus(context(), {
@@ -417,13 +464,25 @@ describe('Tasks store', () => {
         expect(savedComments).toHaveLength(2)
       })
 
-      test('sends no task without a chosen status nor a comment', async () => {
+      test('sends no request without a chosen status or a comment', async () => {
         await tasksStore.actions.changeSelectedTaskStatus(context(), {
           taskStatusId: '',
           comment: ''
         })
 
-        expect(sentComments()).toEqual([])
+        expect(tasksApi.commentTasks).not.toHaveBeenCalled()
+      })
+
+      test('sends no request when every task already has the chosen status', async () => {
+        const unchanged = context()
+        unchanged.state.taskMap.get('task-2').task_status_id = 'status-wip'
+
+        await tasksStore.actions.changeSelectedTaskStatus(unchanged, {
+          taskStatusId: 'status-wip',
+          comment: ''
+        })
+
+        expect(tasksApi.commentTasks).not.toHaveBeenCalled()
       })
     })
 

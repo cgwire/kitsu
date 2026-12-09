@@ -754,9 +754,8 @@ const actions = {
 
   // Without a status, each task keeps its own and only the comment goes out.
   changeSelectedTaskStatus(context, { taskStatusId, comment }) {
-    const { commit, state, rootGetters } = context
+    const { commit, state } = context
     const tasksToChange = []
-    const production = rootGetters.currentProduction
     Array.from(state.selectedTasks.keys()).forEach(taskId => {
       const task = state.taskMap.get(taskId)
       const isChanged =
@@ -772,6 +771,14 @@ const actions = {
         })
       }
     })
+    // Zou takes the tasks of a single production per batch, and My Tasks
+    // lists those of several.
+    const batches = tasksToChange.reduce((result, taskComment) => {
+      const projectId = state.taskMap.get(taskComment.object_id).project_id
+      const batch = result.get(projectId) || []
+      batch.push(taskComment)
+      return result.set(projectId, batch)
+    }, new Map())
     const takePendingCommentsBack = showCommentsAtOnce(
       context,
       tasksToChange.map(taskComment => ({
@@ -780,25 +787,30 @@ const actions = {
         text: taskComment.comment
       }))
     )
-    return tasksApi.commentTasks(production.id, tasksToChange).then(
-      comments => {
-        // Zou leaves out the tasks the user may not comment: they are back
-        // as they were.
-        takePendingCommentsBack()
-        comments.forEach(comment => {
-          commit(NEW_TASK_COMMENT_END, { comment, taskId: comment.object_id })
-        })
-        return comments
-      },
-      err => {
-        takePendingCommentsBack()
+    return Promise.allSettled(
+      [...batches].map(([projectId, taskComments]) =>
+        tasksApi.commentTasks(projectId, taskComments)
+      )
+    ).then(answers => {
+      // Zou leaves out the tasks the user may not comment: they are back as
+      // they were.
+      takePendingCommentsBack()
+      const comments = answers
+        .filter(answer => answer.status === 'fulfilled')
+        .flatMap(answer => answer.value)
+      comments.forEach(comment => {
+        commit(NEW_TASK_COMMENT_END, { comment, taskId: comment.object_id })
+      })
+      const failure = answers.find(answer => answer.status === 'rejected')
+      if (failure) {
         reloadAfterFailure(
           context,
           tasksToChange.map(taskComment => taskComment.object_id)
         )
-        throw err
+        throw failure.reason
       }
-    )
+      return comments
+    })
   },
 
   // Artists do not see the client comments: the last one of each selected

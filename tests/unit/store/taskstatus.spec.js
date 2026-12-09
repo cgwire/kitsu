@@ -12,6 +12,7 @@ const statuses = [
 ]
 
 const clientGetters = production => ({
+  currentUserRoleForProduction: () => 'client',
   isCurrentUserClient: true,
   currentProduction: production,
   productionMap: new Map([[production.id, production]]),
@@ -58,6 +59,71 @@ describe('taskstatus store', () => {
       expect(result.map(s => s.id)).toEqual(['s1'])
     })
 
+    // My Tasks lists the tasks of several productions: Zou checks a status
+    // against the role of the user on the production of the task.
+    test('getTaskStatusForCurrentUser follows the role on the production of projectId', () => {
+      const done = {
+        id: 's3',
+        name: 'Done',
+        is_client_allowed: false,
+        is_artist_allowed: false
+      }
+      const roles = { p2: 'user', p3: 'admin', p4: 'manager' }
+      const rootGetters = {
+        currentUserRoleForProduction: productionId =>
+          roles[productionId] || 'supervisor',
+        getProductionTaskStatuses: () => [...statuses, done],
+        productionMap: new Map()
+      }
+      const statusIdsOf = (projectId, rootState = {}) =>
+        store.getters
+          .getTaskStatusForCurrentUser({}, {}, rootState, rootGetters)(projectId)
+          .map(status => status.id)
+
+      expect(statusIdsOf('p1')).toEqual(['s1', 's2', 's3'])
+      expect(statusIdsOf('p2')).toEqual(['s1', 's2'])
+      expect(statusIdsOf('p3')).toEqual(['s1', 's2', 's3'])
+      expect(statusIdsOf('p4')).toEqual(['s1', 's2', 's3'])
+      expect(statusIdsOf(null, { route: { params: { production_id: 'p2' } } }))
+        .toEqual(['s1', 's2'])
+    })
+
+    // The edit form of a concept comment gives no production.
+    test('getTaskStatusForCurrentUser takes the production of the route without projectId', () => {
+      const conceptStatuses = statuses.map(status => ({
+        ...status,
+        for_concept: true
+      }))
+      const result = store.getters.getTaskStatusForCurrentUser(
+        {},
+        { taskStatuses: conceptStatuses },
+        { route: { params: { production_id: 'p1' } } },
+        clientGetters(production)
+      )(null, true)
+      expect(result.map(s => s.id)).toEqual(['s1'])
+    })
+
+    test('getTaskStatusForCurrentUser lists the statuses of projectId, or of the route production without it', () => {
+      const rootGetters = {
+        currentUserRoleForProduction: () => 'supervisor',
+        getProductionTaskStatuses: productionId =>
+          ({ p1: [statuses[0]], p2: [statuses[1]] })[productionId] || statuses,
+        productionMap: new Map()
+      }
+      const statusIdsOf = projectId =>
+        store.getters
+          .getTaskStatusForCurrentUser(
+            {},
+            {},
+            { route: { params: { production_id: 'p1' } } },
+            rootGetters
+          )(projectId)
+          .map(s => s.id)
+
+      expect(statusIdsOf('')).toEqual(['s1'])
+      expect(statusIdsOf('p2')).toEqual(['s2'])
+    })
+
     test('clients fall back to the studio value without override', () => {
       const result = store.getters.taskStatusForCurrentUser(
         {},
@@ -66,6 +132,23 @@ describe('taskstatus store', () => {
         clientGetters({ id: 'p3' })
       )
       expect(result.map(s => s.id)).toEqual(['s2'])
+    })
+
+    // A task can hold a new status that the map has not loaded yet.
+    test('isTaskStatusAllowedForCurrentUser refuses an artist or a client an unknown status', () => {
+      const allowedFor = role =>
+        store.getters.isTaskStatusAllowedForCurrentUser(
+          {},
+          {},
+          {},
+          {
+            ...clientGetters(production),
+            currentUserRoleForProduction: () => role
+          }
+        )('p1', undefined)
+
+      expect(allowedFor('client')).toBe(false)
+      expect(allowedFor('user')).toBe(false)
     })
   })
 

@@ -4,6 +4,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 import drafts from '@/lib/drafts'
 import tasksStore from '@/store/modules/tasks'
+import taskStatusStore from '@/store/modules/taskstatus'
 
 import AddComment from '@/components/widgets/AddComment.vue'
 
@@ -91,6 +92,8 @@ describe('AddComment', () => {
         departmentMap: () => new Map(),
         getProductionDepartmentIds: () => () => [],
         isTaskRevisionTaken: () => () => false,
+        isTaskStatusAllowedForCurrentUser:
+          taskStatusStore.getters.isTaskStatusAllowedForCurrentUser,
         productionMap: () =>
           new Map([
             [
@@ -102,7 +105,6 @@ describe('AddComment', () => {
               }
             ]
           ]),
-        taskStatusForCurrentUser: () => taskStatusList,
         taskStatusMap: () =>
           new Map(taskStatusList.map(s => [s.id, s])),
         taskTypeMap: () =>
@@ -177,6 +179,72 @@ describe('AddComment', () => {
     await mountComment({ isCurrentUserClient: () => true })
     expect(wrapper.findAll('.tab-row span')).toHaveLength(1)
     expect(draftComment.mode).toBe('status')
+  })
+
+  // The task panel offers the statuses the role of the user on the production
+  // of the task allows, and My Tasks lists the tasks of several productions.
+  describe('status the form starts from', () => {
+    const retake = {
+      id: 'task-status-3',
+      name: 'Retake',
+      short_name: 'RETAKE',
+      color: '#FF3860',
+      is_artist_allowed: false,
+      is_client_allowed: false,
+      is_feedback_request: false
+    }
+
+    const startOnRetake = async (isStudioArtist, productionRole) => {
+      wrapper.unmount()
+      await mountComment({
+        isCurrentUserArtist: () => isStudioArtist,
+        currentUserRoleForProduction: () => productionId =>
+          productionId === 'production-1' ? productionRole : null,
+        taskStatusMap: () =>
+          new Map([...taskStatusList, retake].map(s => [s.id, s]))
+      })
+      await wrapper.setProps({
+        task: { ...task, id: 'task-2', task_status_id: retake.id },
+        taskStatus: [taskStatusList[1], taskStatusList[0]]
+      })
+      return draftComment.task_status_id
+    }
+
+    it('leaves a status the role on the production of the task forbids', async () => {
+      expect(await startOnRetake(false, 'user')).toBe('task-status-2')
+    })
+
+    it('keeps a status the role on the production of the task allows', async () => {
+      expect(await startOnRetake(true, 'supervisor')).toBe(retake.id)
+    })
+
+    it('leaves a status the production of the task closes to clients', async () => {
+      wrapper.unmount()
+      await mountComment({
+        isCurrentUserClient: () => true,
+        currentUserRoleForProduction: () => productionId =>
+          productionId === 'production-1' ? 'client' : null,
+        productionMap: () =>
+          new Map([
+            [
+              'production-1',
+              {
+                id: 'production-1',
+                name: 'Test',
+                is_publish_default_for_artists: false,
+                task_statuses_link: {
+                  'task-status-1': { is_client_allowed: false }
+                }
+              }
+            ]
+          ])
+      })
+      await wrapper.setProps({
+        task: { ...task, id: 'task-2' },
+        taskStatus: [taskStatusList[1], taskStatusList[0]]
+      })
+      expect(draftComment.task_status_id).toBe('task-status-2')
+    })
   })
 
   // Zou names no file in its refusal: the page hands the name over.
