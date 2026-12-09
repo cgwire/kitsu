@@ -792,6 +792,7 @@ const buildReadOnlyShapeInner = async (annotation, obj, canvas) => {
     fill: obj.fill || 'transparent',
     height: obj.height,
     hoverCursor: 'default',
+    id: obj.id,
     left: (obj.left || 0) * scale + offsetX,
     radius: obj.radius,
     scaleX: (obj.scaleX || 1) * scale,
@@ -807,7 +808,6 @@ const buildReadOnlyShapeInner = async (annotation, obj, canvas) => {
 
   if (type === 'path') {
     const path = new Path(obj.path, base)
-    path.set('id', obj.id)
     path.set('canvasWidth', canvasWidth)
     path.set('canvasHeight', canvasHeight)
     addSerialization(path)
@@ -850,7 +850,6 @@ const buildReadOnlyShapeInner = async (annotation, obj, canvas) => {
       padding: obj.padding,
       textAlign: obj.textAlign
     })
-    text.set('id', obj.id)
     addSerialization(text)
     return text
   }

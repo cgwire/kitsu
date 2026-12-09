@@ -1353,7 +1353,12 @@ const actions = {
       commit(UNASSIGN_TASKS, [taskId])
     )
     return tasksApi.unassignTasks(selectedTaskIds).then(
-      () => edits.keep(),
+      clearedTaskIds => {
+        // Zou answers with the tasks it cleared, and skips a refused one.
+        const cleared = new Set(clearedTaskIds)
+        edits.keep(selectedTaskIds.filter(taskId => cleared.has(taskId)))
+        edits.undo(selectedTaskIds.filter(taskId => !cleared.has(taskId)))
+      },
       err => {
         edits.undo()
         reloadAfterFailure(context, selectedTaskIds)
@@ -1733,7 +1738,8 @@ const mutations = {
       task_status: taskStatusStore.cache.taskStatusMap.get(
         comment.task_status_id
       ),
-      checklist: comment.checklist || []
+      checklist: comment.checklist || [],
+      links: comment.links
     })
   },
 
@@ -2015,7 +2021,7 @@ const mutations = {
   },
 
   [UPDATE_TASK](state, { task, nbAssetsReady, taskStatusId }) {
-    if (nbAssetsReady) task.nb_assets_ready = nbAssetsReady
+    if (nbAssetsReady !== undefined) task.nb_assets_ready = nbAssetsReady
     if (taskStatusId) task.task_status_id = taskStatusId
   },
 
@@ -2169,6 +2175,7 @@ const mutations = {
       // renders with a broken avatar until the page is reloaded.
       helpers.enrichCommentAuthors(comment)
       localComment.replies = comment.replies
+      localComment.for_client = comment.for_client
     }
   },
 

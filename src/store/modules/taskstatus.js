@@ -16,11 +16,13 @@ const cache = {
   taskStatusMap: new Map()
 }
 
-const initialState = {
+// A factory, not a literal: the mutations push into the list in place, and
+// RESET_ALL must not hand the same array back.
+const initialState = () => ({
   taskStatuses: []
-}
+})
 
-const state = initialState
+const state = initialState()
 
 // The edit form of a concept comment gives no production: it takes the one
 // of the route.
@@ -219,7 +221,7 @@ const mutations = {
   },
 
   [RESET_ALL](state) {
-    Object.assign(state, { ...initialState })
+    Object.assign(state, initialState())
     cache.taskStatusMap.clear()
   }
 }

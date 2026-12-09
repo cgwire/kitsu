@@ -575,7 +575,8 @@ describe('Tasks store, writes shown before Zou answers', () => {
 
       expect(task('task-1').assignees).toEqual([])
 
-      request.resolve()
+      // Zou answers with the tasks it cleared.
+      request.resolve(['task-1'])
       await unassignment
 
       expect(task('task-1').assignees).toEqual([])
