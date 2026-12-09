@@ -628,7 +628,10 @@ const resumePanZoom = () => {
 }
 
 const setSpeed = rate => {
-  if (video.value) video.value.playbackRate = rate
+  if (!video.value) return
+  // A new source resets playbackRate to defaultPlaybackRate.
+  video.value.defaultPlaybackRate = rate
+  video.value.playbackRate = rate
 }
 
 const setVolume = volume => {
