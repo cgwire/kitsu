@@ -293,6 +293,7 @@
           :active="modals.addPreview"
           :is-loading="loading.addPreview"
           :is-error="errors.addPreview"
+          :is-multiple="!isSinglePreviewPerRevision"
           :expected-frames="entityFrames"
           :fps="currentFps"
           @cancel="closeAddPreviewModal"
@@ -664,6 +665,13 @@ const nbSelectedEntities = computed(() => selectedEntities.value?.size || 0)
 
 const currentProductionId = computed(
   () => props.task?.project_id || currentProduction.value?.id
+)
+
+// Zou refuses a second file in a revision when the production allows one.
+const isSinglePreviewPerRevision = computed(
+  () =>
+    !!productionMap.value.get(props.task?.project_id)
+      ?.is_single_preview_per_revision
 )
 
 const currentTeam = computed(() => {
@@ -1110,7 +1118,12 @@ const focusCommentTextarea = () => {
 }
 
 const selectFile = forms => {
-  previewForms.value = previewForms.value.concat(forms)
+  // A drop of text or of a link holds no file.
+  if (forms.length === 0) return
+  // A drop of several files keeps the first one, like the one-file picker.
+  previewForms.value = isSinglePreviewPerRevision.value
+    ? forms.slice(0, 1)
+    : previewForms.value.concat(forms)
 }
 
 const onPreviewFormRemoved = previewForm => {

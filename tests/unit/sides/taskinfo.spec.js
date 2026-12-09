@@ -2765,6 +2765,112 @@ describe('TaskInfo.vue', () => {
       expect(store.commit).not.toHaveBeenCalledWith('CLEAR_UPLOAD_PROGRESS')
     })
 
+    // Like the real modal, it picks several files unless told otherwise.
+    const AddPreviewModalStub = {
+      props: { isMultiple: { type: Boolean, default: true } },
+      template: '<div />',
+      methods: { reset: () => {} }
+    }
+
+    const previewModal = wrapper =>
+      wrapper.findComponent({ ref: 'add-preview-modal' })
+
+    const publishedFiles = store =>
+      store.dispatch.mock.calls
+        .find(([type]) => type === 'commentTaskWithPreview')[1]
+        .forms.map(form => form.get('file').name)
+
+    it('publishes every file dropped in its comment box', async () => {
+      const { wrapper, store } = await mountCommentingPanel()
+
+      commentBox(wrapper).vm.$emit('file-drop', [
+        previewForm('sh010.mp4'),
+        previewForm('sh010.png')
+      ])
+      commentBox(wrapper).vm.$emit('file-drop', [previewForm('sh010-alt.png')])
+      await publish(wrapper)
+
+      expect(publishedFiles(store)).toEqual([
+        'sh010.mp4',
+        'sh010.png',
+        'sh010-alt.png'
+      ])
+    })
+
+    it('lets its preview modal pick several files', async () => {
+      const { wrapper } = await mountCommentingPanel({
+        stubs: { AddPreviewModal: AddPreviewModalStub }
+      })
+      expect(previewModal(wrapper).props('isMultiple')).toBe(true)
+    })
+
+    // Zou refuses a second file in a revision when the production allows one.
+    describe('in a production allowing one file per revision', () => {
+      const mountSingleFilePanel = (options = {}) =>
+        mountCommentingPanel({
+          ...options,
+          getterOverrides: {
+            productionMap: () =>
+              new Map([
+                [
+                  'production-1',
+                  { fps: 30, is_single_preview_per_revision: true }
+                ]
+              ])
+          }
+        })
+
+      it('publishes the first file of a drop of several', async () => {
+        const { wrapper, store } = await mountSingleFilePanel()
+
+        commentBox(wrapper).vm.$emit('file-drop', [
+          previewForm('sh010.mp4'),
+          previewForm('sh010.png')
+        ])
+        await publish(wrapper)
+
+        expect(publishedFiles(store)).toEqual(['sh010.mp4'])
+      })
+
+      it('replaces the file of its comment box with the one dropped next', async () => {
+        const { wrapper, store } = await mountSingleFilePanel()
+
+        commentBox(wrapper).vm.$emit('file-drop', [previewForm('sh010.mp4')])
+        commentBox(wrapper).vm.$emit('file-drop', [previewForm('sh010-v2.mp4')])
+        await publish(wrapper)
+
+        expect(publishedFiles(store)).toEqual(['sh010-v2.mp4'])
+      })
+
+      it('replaces the file of its comment box with the one its modal picked', async () => {
+        const { wrapper, store } = await mountSingleFilePanel()
+
+        commentBox(wrapper).vm.$emit('file-drop', [previewForm('sh010.mp4')])
+        previewModal(wrapper).vm.$emit('confirm', [previewForm('sh010-v2.mp4')])
+        await publish(wrapper)
+
+        expect(publishedFiles(store)).toEqual(['sh010-v2.mp4'])
+      })
+
+      // A drop of text or of a link holds no file.
+      it('keeps the file of its comment box on a drop without any', async () => {
+        const { wrapper, store } = await mountSingleFilePanel()
+
+        commentBox(wrapper).vm.$emit('file-drop', [previewForm('sh010.mp4')])
+        commentBox(wrapper).vm.$emit('file-drop', [])
+        await publish(wrapper)
+
+        expect(publishedFiles(store)).toEqual(['sh010.mp4'])
+      })
+
+      it('lets its preview modal pick one file only', async () => {
+        const { wrapper } = await mountSingleFilePanel({
+          stubs: { AddPreviewModal: AddPreviewModalStub }
+        })
+        expect(previewModal(wrapper).props('isMultiple')).toBe(false)
+      })
+    })
+
     // Zou names no file in its refusal: the store tells which one it was.
     describe('refused by Zou', () => {
       const refusal = (status, message) =>

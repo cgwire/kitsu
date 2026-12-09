@@ -443,6 +443,7 @@
       :active="modals.addPreview"
       :is-loading="loading.addPreview"
       :is-error="errors.addPreview"
+      :is-multiple="!isSinglePreviewPerRevision"
       :fps="currentFps"
       :expected-frames="entityFrames"
       :title="previewModalTitle"
@@ -803,6 +804,13 @@ const taskType = computed(() => taskTypeMap.value.get(task.value?.task_type_id))
 
 const previewModalTitle = computed(() =>
   task.value ? `${task.value.entity_name} / ${taskType.value?.name || ''}` : ''
+)
+
+// Zou refuses a second file in a revision when the production allows one.
+const isSinglePreviewPerRevision = computed(
+  () =>
+    !!productionMap.value.get(task.value?.project_id)
+      ?.is_single_preview_per_revision
 )
 
 // Ported from taskMixin: an entity can override the production fps via
@@ -1706,7 +1714,12 @@ const onCancelDeleteComment = () => {
 // Functions (previews)
 // --------------------------------------------------------------------------
 const selectFile = forms => {
-  previewForms.value = previewForms.value.concat(forms)
+  // A drop of text or of a link holds no file.
+  if (forms.length === 0) return
+  // A drop of several files keeps the first one, like the one-file picker.
+  previewForms.value = isSinglePreviewPerRevision.value
+    ? forms.slice(0, 1)
+    : previewForms.value.concat(forms)
 }
 
 // The task of the page may not be the one of the revision shown yet.

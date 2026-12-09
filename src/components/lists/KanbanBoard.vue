@@ -140,6 +140,7 @@
       :confirm-label="$t('tasks.publish_files')"
       :is-loading="loading.addPreview"
       :is-error="errors.addPreview"
+      :is-multiple="!isSinglePreviewPerRevision"
       :title="
         modals.task
           ? `${modals.task.entity_name} / ${taskTypeMap.get(modals.task.task_type_id)?.name || ''}`
@@ -257,6 +258,13 @@ const visibleColumns = computed(() =>
 
 const taskIndexMap = computed(
   () => new Map(props.tasks.map((task, index) => [task.id, index]))
+)
+
+// Zou refuses a second file in a revision when the production allows one.
+const isSinglePreviewPerRevision = computed(
+  () =>
+    !!productionMap.value.get(modals.task?.project_id)
+      ?.is_single_preview_per_revision
 )
 
 // Functions
