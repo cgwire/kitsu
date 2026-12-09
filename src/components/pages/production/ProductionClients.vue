@@ -182,6 +182,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 
 import { useTime } from '@/composables/time'
+import { logRequestFailure } from '@/lib/errors'
 import { sortTaskStatuses, sortTaskTypes } from '@/lib/sorting'
 import { parseDate } from '@/lib/time'
 
@@ -306,8 +307,8 @@ const run = async (action, { keepPassword = false } = {}) => {
     )
     return result
   } catch (err) {
-    console.error(err)
     hasError.value = true
+    logRequestFailure(err)
   } finally {
     isWorking.value = false
   }
@@ -348,9 +349,9 @@ const save = async action => {
   try {
     await action()
   } catch (err) {
-    console.error(err)
     saveError.value = true
     checkboxKey.value++
+    logRequestFailure(err)
   } finally {
     isSaving.value = false
   }
@@ -398,8 +399,8 @@ const loadAccount = async () => {
       productionId.value
     )
   } catch (err) {
-    console.error(err)
     hasError.value = true
+    logRequestFailure(err)
   }
 }
 
@@ -408,7 +409,7 @@ const load = async () => {
   account.value = null
   isLoaded.value = false
   if (!productionId.value) return
-  store.dispatch('loadProductionTeam').catch(console.error)
+  store.dispatch('loadProductionTeam').catch(logRequestFailure)
   if (isEnabled.value) await loadAccount()
   isLoaded.value = true
 }

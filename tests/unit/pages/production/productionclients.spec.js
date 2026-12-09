@@ -1,6 +1,6 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { createStore } from 'vuex'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
@@ -12,10 +12,14 @@ import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import PeopleName from '@/components/widgets/PeopleName.vue'
 import ValidationTag from '@/components/widgets/ValidationTag.vue'
 
+import { buildRefusal } from '../../fixtures/refusal'
+import { recordUnhandledRejections } from '../../fixtures/unhandled-rejections'
+
 const iso = date => date.toISOString().slice(0, 19)
 const inOneHour = () => iso(new Date(Date.now() + 3600 * 1000))
 
 const mountClients = async ({
+  config = {},
   enabled = true,
   responses = {},
   production = { id: 'prod-1' },
@@ -34,6 +38,7 @@ const mountClients = async ({
   })
   const wrapper = shallowMount(ProductionClients, {
     global: {
+      config,
       plugins: [store],
       mocks: { $t: (k, p) => k + (p?.time || '') },
       // The client access sections live in this child: render it for real
@@ -102,7 +107,7 @@ describe('ProductionClients', () => {
   })
 
   it('keeps the create button from a failed account load', async () => {
-    const error = new Error('down')
+    const error = buildRefusal(502)
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     const { wrapper } = await mountClients({
       responses: {
@@ -192,7 +197,7 @@ describe('ProductionClients', () => {
 
   it('shows a save error when editProduction fails', async () => {
     const { wrapper, store } = await mountClients()
-    const error = new Error('boom')
+    const error = buildRefusal(502)
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     store.dispatch.mockRejectedValue(error)
     wrapper.findComponent(Checkbox).vm.$emit('change', true)
@@ -333,7 +338,7 @@ describe('ProductionClients', () => {
     const { wrapper, store } = await mountClients({
       responses: { getPreviewAccount: account() }
     })
-    const error = new Error('boom')
+    const error = buildRefusal(502)
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     wrapper.findComponent('.delete-button').vm.$emit('click')
     store.dispatch.mockImplementation(async name => {
@@ -345,6 +350,87 @@ describe('ProductionClients', () => {
     expect(consoleError).toHaveBeenCalledWith(error)
     expect(wrapper.findComponent(ConfirmModal).props('active')).toBe(true)
     expect(wrapper.findComponent(ConfirmModal).props('isError')).toBe(true)
+  })
+
+  it('logs a team load Zou refuses', async () => {
+    const error = buildRefusal(502)
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const rejections = await recordUnhandledRejections(() =>
+      mountClients({
+        responses: { loadProductionTeam: () => Promise.reject(error) }
+      })
+    )
+    expect(rejections).toEqual([])
+    expect(consoleError.mock.calls).toEqual([[error]])
+  })
+
+  // The API client reports a failed request: anything else is a bug, which
+  // must reach Sentry, while the page tells the failure as for a refusal.
+  describe('bugs', () => {
+    const bug = new TypeError("Cannot read properties of null (reading 'id')")
+    const throwBug = () => Promise.reject(bug)
+    let consoleError
+
+    beforeEach(() => {
+      consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    })
+
+    it('leaves a bug of the team load to Sentry', async () => {
+      const rejections = await recordUnhandledRejections(() =>
+        mountClients({ responses: { loadProductionTeam: throwBug } })
+      )
+      expect(rejections).toEqual([bug])
+      expect(consoleError).not.toHaveBeenCalled()
+    })
+
+    it('leaves a bug of the account load to Sentry', async () => {
+      let wrapper
+      const rejections = await recordUnhandledRejections(async () => {
+        const mounted = await mountClients({
+          responses: { getPreviewAccount: throwBug }
+        })
+        wrapper = mounted.wrapper
+      })
+      expect(rejections).toEqual([bug])
+      expect(consoleError).not.toHaveBeenCalled()
+      expect(wrapper.find('.preview .error').exists()).toBe(true)
+    })
+
+    it('leaves a bug of an account action to Sentry', async () => {
+      const errorHandler = vi.fn()
+      const { wrapper } = await mountClients({
+        config: { errorHandler },
+        responses: {
+          getPreviewAccount: account(),
+          deletePreviewAccount: throwBug
+        }
+      })
+      wrapper.findComponent('.delete-button').vm.$emit('click')
+      wrapper.findComponent(ConfirmModal).vm.$emit('confirm')
+      await flushPromises()
+      expect(errorHandler.mock.calls.map(([err]) => err)).toEqual([bug])
+      expect(consoleError).not.toHaveBeenCalled()
+      expect(wrapper.findComponent(ConfirmModal).props()).toMatchObject({
+        active: true,
+        isError: true,
+        isLoading: false
+      })
+    })
+
+    it('leaves a bug of a save to Sentry', async () => {
+      const errorHandler = vi.fn()
+      const { wrapper } = await mountClients({
+        config: { errorHandler },
+        responses: { editProduction: throwBug }
+      })
+      const before = wrapper.findComponent('.access-stats')
+      before.vm.$emit('change', false)
+      await flushPromises()
+      expect(errorHandler.mock.calls.map(([err]) => err)).toEqual([bug])
+      expect(consoleError).not.toHaveBeenCalled()
+      expect(wrapper.find('.save-error').exists()).toBe(true)
+      expect(before.exists()).toBe(false)
+    })
   })
 
   describe('client access', () => {
@@ -415,7 +501,7 @@ describe('ProductionClients', () => {
 
     it('resets the checkbox on a save error', async () => {
       const { wrapper, store } = await mountClients()
-      const error = new Error('boom')
+      const error = buildRefusal(502)
       const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
       store.dispatch.mockRejectedValue(error)
       const before = wrapper.findComponent('.access-stats')
