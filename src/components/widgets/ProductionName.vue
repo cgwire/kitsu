@@ -79,8 +79,15 @@ const thumbnailPath = computed(() => {
   margin: 0;
 }
 
+// Rounded square like OpenProductions, to tell projects from people
+.avatar,
+.avatar img {
+  border-radius: 25%;
+}
+
 .avatar {
   flex-shrink: 0;
+  font-weight: bold;
 }
 
 .avatar-name {
