@@ -851,9 +851,11 @@ const configureProduction = async routeProductionId => {
     if (route.params.production_id !== routeProductionId) return
     const query = route.query
     currentProjectSection.value = getCurrentSectionFromRoute()
+    // The page of an episode opens on an episode of the production only: a
+    // pseudo-episode has no page of its own.
     if (
       EPISODE_PAGE_ROUTES.includes(route.name) &&
-      !isKnownEpisode(route.params.episode_id)
+      !episodes.value.some(({ id }) => id === route.params.episode_id)
     ) {
       redirectToKnownEpisode()
       return
@@ -1017,17 +1019,25 @@ const updateCombosFromRoute = (resolvedEpisodeId = null) => {
   const episodeId = routeEpisodeId ?? currentEpisode.value?.id
   currentProductionId.value = route.params.production_id
   currentProjectSection.value = section
-  // A pseudo-episode the section does not offer opens the running
-  // episode, the same fallback as a direct link: Back from a corrected
-  // link must not land on a third episode.
+  // A link to a pseudo-episode the section does not offer opens the same page
+  // whether or not it switches the production, once the episodes are loaded:
+  // the episode list for the page of an episode, all the assets, or else the
+  // running episode, or all on a production without episodes.
   if (
     routeEpisodeId &&
     ['all', 'main'].includes(episodeId) &&
     !keepsPseudoEpisode(section, episodeId, pluginId) &&
-    episodes.value.length > 0
+    isEpisodeListLoaded.value
   ) {
-    currentEpisodeId.value = runningEpisodeId()
-    replaceRouteEpisode(currentEpisodeId.value)
+    currentEpisodeId.value = section === 'assets' ? 'all' : runningEpisodeId()
+    // On a production without episodes, the fallback is all, which the URL
+    // may already name: only the page of an episode has to leave it then.
+    if (
+      currentEpisodeId.value !== episodeId ||
+      EPISODE_PAGE_ROUTES.includes(route.name)
+    ) {
+      replaceRouteEpisode(currentEpisodeId.value)
+    }
   } else {
     currentEpisodeId.value = episodeId
   }

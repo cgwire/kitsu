@@ -679,13 +679,15 @@ describe('Topbar.vue', () => {
         episodes = defaultEpisodes(),
         currentEpisode = null,
         productionStyle = undefined,
+        productionType = 'tvshow',
         holdEpisodes = false,
         otherProductions = []
       } = {}
     ) => {
+      const isTVShow = productionType === 'tvshow'
       const production = {
         id: 'production-1',
-        production_type: 'tvshow',
+        production_type: productionType,
         production_style: productionStyle,
         task_types: []
       }
@@ -694,8 +696,9 @@ describe('Topbar.vue', () => {
         currentProduction: () => production,
         // The same array every time: tests prune it to simulate a deletion.
         episodes: () => episodes,
-        isEpisodeListLoaded: () => !holdEpisodes,
-        isTVShow: () => true,
+        // the topbar loads the episodes of a TV show only
+        isEpisodeListLoaded: () => isTVShow && !holdEpisodes,
+        isTVShow: () => isTVShow,
         productionEditTaskTypes: () => [],
         productionMap: () =>
           new Map([production, ...otherProductions].map(p => [p.id, p]))
@@ -954,6 +957,208 @@ describe('Topbar.vue', () => {
         name: 'episodes',
         params: { production_id: 'production-1' }
       })
+      wrapper.unmount()
+    })
+
+    // From another production too: an episode page has no stand-in.
+    it.each(['all', 'main'])(
+      'opens the episode list from an episode page on %s from another production',
+      async episodeId => {
+        const { wrapper, replaceSpy, route } = mountFor('sequences', episodeId)
+        route.path = `/productions/production-1/episodes/${episodeId}`
+        route.name = 'episode'
+        replaceSpy.mockClear()
+
+        await wrapper.vm.configureProduction('production-1')
+        await flushPromises()
+
+        expect(replaceSpy).toHaveBeenCalledTimes(1)
+        expect(replaceSpy).toHaveBeenCalledWith({
+          name: 'episodes',
+          params: { production_id: 'production-1' }
+        })
+        wrapper.unmount()
+      }
+    )
+
+    // The page of an episode the production has stays open.
+    it.each([
+      'episode',
+      'episode-episode-task',
+      'episode-episode-task-preview'
+    ])(
+      'keeps the %s page of an episode from another production',
+      async name => {
+        const { wrapper, replaceSpy, route } = mountFor(
+          'sequences',
+          'episode-1'
+        )
+        route.path = '/productions/production-1/episodes/episode-1'
+        route.name = name
+        replaceSpy.mockClear()
+
+        await wrapper.vm.configureProduction('production-1')
+        await flushPromises()
+
+        expect(wrapper.vm.currentEpisodeId).toBe('episode-1')
+        expect(replaceSpy).not.toHaveBeenCalledWith(
+          expect.objectContaining({ name: 'episodes' })
+        )
+        wrapper.unmount()
+      }
+    )
+
+    // A production without episodes is corrected too: neither the episode
+    // list nor all the entities need one.
+    it.each([
+      ['main', 'configureEpisode'],
+      ['main', 'configureProduction'],
+      ['all', 'configureEpisode'],
+      ['all', 'configureProduction']
+    ])(
+      'opens the episode list from an episode page on %s of a production without episodes (%s)',
+      async (episodeId, configure) => {
+        const { wrapper, replaceSpy, route } = mountFor('sequences', episodeId, {
+          episodes: []
+        })
+        route.path = `/productions/production-1/episodes/${episodeId}`
+        route.name = 'episode'
+        replaceSpy.mockClear()
+
+        await wrapper.vm[configure]('production-1')
+        await flushPromises()
+
+        expect(replaceSpy).toHaveBeenCalledTimes(1)
+        expect(replaceSpy).toHaveBeenCalledWith({
+          name: 'episodes',
+          params: { production_id: 'production-1' }
+        })
+        wrapper.unmount()
+      }
+    )
+
+    it.each(['configureEpisode', 'configureProduction'])(
+      'opens all the shots on main of a production without episodes (%s)',
+      async configure => {
+        const { wrapper, replaceSpy } = mountFor('shots', 'main', {
+          episodes: []
+        })
+        replaceSpy.mockClear()
+
+        await wrapper.vm[configure]('production-1')
+        await flushPromises()
+
+        expect(wrapper.vm.currentEpisodeId).toBe('all')
+        expect(replaceSpy).toHaveBeenCalledTimes(1)
+        expect(replaceSpy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            params: { production_id: 'production-1', episode_id: 'all' }
+          })
+        )
+        wrapper.unmount()
+      }
+    )
+
+    // The sequences offer neither pseudo-episode: on a production without
+    // episodes, all is the page they fall back to, replaced once.
+    it.each(['configureEpisode', 'configureProduction'])(
+      'replaces the sequences on main of a production without episodes once (%s)',
+      async configure => {
+        const { wrapper, replaceSpy } = mountFor('sequences', 'main', {
+          episodes: []
+        })
+        replaceSpy.mockClear()
+
+        await wrapper.vm[configure]('production-1')
+        await flushPromises()
+
+        expect(wrapper.vm.currentEpisodeId).toBe('all')
+        expect(replaceSpy).toHaveBeenCalledTimes(1)
+        expect(replaceSpy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            params: { production_id: 'production-1', episode_id: 'all' }
+          })
+        )
+        wrapper.unmount()
+      }
+    )
+
+    it('leaves the sequences on all of a production without episodes alone', () => {
+      const { wrapper, replaceSpy } = mountFor('sequences', 'all', {
+        episodes: []
+      })
+      replaceSpy.mockClear()
+
+      wrapper.vm.updateCombosFromRoute()
+
+      expect(wrapper.vm.currentEpisodeId).toBe('all')
+      expect(replaceSpy).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
+    // The topbar loads the episodes of a TV show only: another production has
+    // none to correct the link with.
+    it.each([
+      ['episode', ''],
+      ['episode-assets', '/assets']
+    ])(
+      'leaves the %s page on main alone on another type of production',
+      async (name, path) => {
+        const { wrapper, replaceSpy, route } = mountFor('assets', 'main', {
+          episodes: [],
+          productionStyle: 'video-game',
+          productionType: 'short'
+        })
+        route.path = `/productions/production-1/episodes/main${path}`
+        route.name = name
+        replaceSpy.mockClear()
+
+        await wrapper.vm.configureProduction('production-1')
+        await flushPromises()
+
+        expect(replaceSpy).not.toHaveBeenCalled()
+        wrapper.unmount()
+      }
+    )
+
+    // The assets offer all: the main pack a video-game production lacks
+    // opens all of them, as from another production.
+    it.each([
+      ['with chapters', defaultEpisodes()],
+      ['without chapters', []]
+    ])(
+      'opens all the assets of a video-game production on main, %s',
+      (_, episodes) => {
+        const { wrapper, replaceSpy } = mountFor('assets', 'main', {
+          episodes,
+          productionStyle: 'video-game'
+        })
+        replaceSpy.mockClear()
+
+        wrapper.vm.updateCombosFromRoute()
+
+        expect(wrapper.vm.currentEpisodeId).toBe('all')
+        expect(replaceSpy).toHaveBeenCalledTimes(1)
+        expect(replaceSpy).toHaveBeenCalledWith({
+          name: 'episode-assets',
+          params: { production_id: 'production-1', episode_id: 'all' },
+          query: { search: 'hero' }
+        })
+        wrapper.unmount()
+      }
+    )
+
+    // Only the assets: the asset types open the running episode, as from
+    // another production.
+    it('opens the running episode of the asset types of a video-game production on main', () => {
+      const { wrapper, route } = mountFor('asset-types', 'main', {
+        productionStyle: 'video-game'
+      })
+      route.name = 'episode-production-asset-types'
+
+      wrapper.vm.updateCombosFromRoute()
+
+      expect(wrapper.vm.currentEpisodeId).toBe('episode-2')
       wrapper.unmount()
     })
 
