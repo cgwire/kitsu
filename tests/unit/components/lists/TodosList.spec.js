@@ -207,6 +207,96 @@ describe('lists/TodosList', () => {
     }
   })
 
+  // A value removed from the choices of a list or tag list column stays on
+  // the entities that hold it.
+  test.each([
+    ['taglist', 'REUT,REUT PARTIAL,OK', 'OK, REUT'],
+    ['list', 'OK partiel', '']
+  ])(
+    'shows only the values still among the choices of a %s column',
+    async (dataType, value, expected) => {
+      const descriptor = {
+        id: 'descriptor-1',
+        name: 'Validation',
+        field_name: 'validation',
+        entity_type: 'Shot',
+        data_type: dataType,
+        departments: ['department-1'],
+        choices: ['OK', 'REUT']
+      }
+      const wrapper = mountList({ isLoading: true, tasks: [] }, undefined, {
+        getters: {
+          openProductions: () => [
+            { id: 'production-1', descriptors: [descriptor] }
+          ],
+          user: () => ({ id: 'user-1', departments: ['department-1'] })
+        }
+      })
+      await wrapper.setProps({
+        isLoading: false,
+        tasks: [
+          {
+            ...task,
+            task_type_for_entity: 'Shot',
+            entity_data: { validation: value }
+          }
+        ]
+      })
+
+      expect(wrapper.find('tbody td.metadata-descriptor').text()).toBe(
+        expected
+      )
+
+      wrapper.unmount()
+    }
+  )
+
+  // Zou names the field of a column after its name: a column of the task type
+  // and a column of the shot both called Validation share it, the task holding
+  // its value in data and the shot in entity_data.
+  test.each([
+    ['the shot value', { validation: 'OK' }, 'OK'],
+    ['nothing when the shot has none', {}, '']
+  ])(
+    'shows %s in a shot column of the name of a task column',
+    async (_, entityData, expected) => {
+      const descriptor = {
+        id: 'descriptor-1',
+        name: 'Validation',
+        field_name: 'validation',
+        entity_type: 'Shot',
+        data_type: 'string',
+        departments: ['department-1'],
+        choices: []
+      }
+      const wrapper = mountList({ isLoading: true, tasks: [] }, undefined, {
+        getters: {
+          openProductions: () => [
+            { id: 'production-1', descriptors: [descriptor] }
+          ],
+          user: () => ({ id: 'user-1', departments: ['department-1'] })
+        }
+      })
+      await wrapper.setProps({
+        isLoading: false,
+        tasks: [
+          {
+            ...task,
+            task_type_for_entity: 'Shot',
+            data: { validation: 'RETAKE' },
+            entity_data: entityData
+          }
+        ]
+      })
+
+      expect(wrapper.find('tbody td.metadata-descriptor').text()).toBe(
+        expected
+      )
+
+      wrapper.unmount()
+    }
+  )
+
   test('can show the empty message without the illustration', () => {
     const wrapper = mountList({
       emptyText: 'Nothing waiting',

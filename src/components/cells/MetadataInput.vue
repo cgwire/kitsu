@@ -184,6 +184,7 @@ import {
   getDescriptorChecklistValues,
   getDescriptorChoicesOptions,
   getMetadataChecklistValues,
+  getMetadataDisplayValue,
   getMetadataFieldValue,
   isSupervisorInDepartments
 } from '@/lib/descriptors'
@@ -330,7 +331,7 @@ const displayValue = computed(() => {
   if (props.descriptor.data_type === 'date') {
     return formatDisplayDate(value)
   }
-  return value
+  return getMetadataDisplayValue(props.descriptor, value)
 })
 
 // The input accepts any absolute URL, javascript: included.

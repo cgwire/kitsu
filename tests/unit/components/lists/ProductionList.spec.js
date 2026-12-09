@@ -434,7 +434,8 @@ describe('lists/ProductionList', () => {
     expect(getSectionTitles(wrapper)).toEqual([
       'Animation (1)',
       'Animation, VFX (2)',
-      'None (2)'
+      'VFX (1)',
+      'None (1)'
     ])
     wrapper.unmount()
   })

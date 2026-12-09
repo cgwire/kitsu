@@ -10,6 +10,7 @@ import taskStatusStore from '@/store/modules/taskstatus'
 import { getEntityCsvLines } from '@/lib/csv'
 import {
   createColumnChangeLog,
+  getEntityDescriptors,
   getExportDescriptors,
   logColumnChange,
   removeMetadataField,
@@ -178,7 +179,7 @@ const helpers = {
       entryIndex: cache.editIndex,
       taskTypes,
       taskStatuses,
-      descriptors: production?.descriptors || [],
+      descriptors: getEntityDescriptors(production, 'Edit'),
       persons,
       query
     })

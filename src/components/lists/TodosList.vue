@@ -227,9 +227,12 @@
                 </div>
                 <p v-else>
                   {{
-                    getMetadataFieldValue(
+                    getMetadataDisplayValue(
                       getMetadataDescriptor(fieldName, entry),
-                      entry
+                      getMetadataFieldValue(
+                        getMetadataDescriptor(fieldName, entry),
+                        entry
+                      )
                     )
                   }}
                 </p>
@@ -320,6 +323,7 @@ import { useTaskHelpers } from '@/composables/tasks'
 import {
   getDescriptorChecklistValues,
   getMetadataChecklistValues,
+  getMetadataDisplayValue,
   getMetadataFieldValue
 } from '@/lib/descriptors'
 import { getOwnValue } from '@/lib/models'

@@ -50,13 +50,13 @@ describe.each(lists)(
   'lists/%s metadata cell titles',
   (_, component, type, rowProps) => {
     const displayed = `displayed${type[0].toUpperCase()}${type.slice(1)}s`
-    const mountList = data =>
+    const mountList = (data, column = constructorColumn) =>
       mountEntityList(component, {
         getters: {
           currentProduction: production,
           getAssetTypeWorkflow: () => [],
           [`${type}FilledColumns`]: filledColumns,
-          [`${type}MetadataDescriptors`]: [constructorColumn],
+          [`${type}MetadataDescriptors`]: [column],
           [`${displayed}Count`]: 1,
           [`${displayed}Length`]: 1
         },
@@ -66,8 +66,8 @@ describe.each(lists)(
         }
       })
 
-    const cellTitle = async data => {
-      const wrapper = await mountList(data)
+    const cellTitle = async (data, column) => {
+      const wrapper = await mountList(data, column)
       const cell = wrapper.find('tbody td.metadata-descriptor')
       expect(cell.exists()).toBe(true)
       const title = cell.attributes('title')
@@ -90,6 +90,33 @@ describe.each(lists)(
 
     test('shows the value of a Constructor cell as its tooltip', async () => {
       expect(await cellTitle({ constructor: 'Unit 2' })).toBe('Unit 2')
+    })
+
+    // A value removed from the choices of a column stays on the entities
+    // that hold it: the cells leave it out, their tooltips too.
+    const tagsColumn = {
+      id: 'descriptor-1',
+      field_name: 'tags',
+      name: 'Tags',
+      data_type: 'taglist',
+      choices: ['REUT'],
+      departments: []
+    }
+
+    test('leaves the tags no longer among the choices out of the tooltip', async () => {
+      const data = { tags: 'REUT PARTIAL,REUT' }
+      expect(await cellTitle(data, tagsColumn)).toBe('REUT')
+    })
+
+    test('leaves them out of the tooltip of a stuck cell', async () => {
+      stickColumns(type)
+      const data = { tags: 'REUT PARTIAL,REUT' }
+      expect(await cellTitle(data, tagsColumn)).toBe('REUT')
+    })
+
+    test('leaves a list value no longer among the choices out of the tooltip', async () => {
+      const listColumn = { ...tagsColumn, data_type: 'list' }
+      expect(await cellTitle({ tags: 'REUT PARTIAL' }, listColumn)).toBe('')
     })
   }
 )

@@ -13,6 +13,7 @@ import taskTypesStore from '@/store/modules/tasktypes'
 
 import {
   createColumnChangeLog,
+  getEntityDescriptors,
   getExportDescriptors,
   logColumnChange,
   removeMetadataField,
@@ -263,7 +264,7 @@ const helpers = {
       assetTypes: state.assetTypes,
       ...getAssetFilterTaskTypes(taskTypes),
       taskStatuses,
-      descriptors: production?.descriptors || [],
+      descriptors: getEntityDescriptors(production, 'Asset'),
       persons,
       query
     })
@@ -1218,7 +1219,7 @@ const mutations = {
       assetTypes: state.assetTypes,
       ...getAssetFilterTaskTypes(taskTypes),
       taskStatuses,
-      descriptors: production?.descriptors || [],
+      descriptors: getEntityDescriptors(production, 'Asset'),
       persons,
       query
     })

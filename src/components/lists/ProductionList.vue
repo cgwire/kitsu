@@ -281,6 +281,7 @@ import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
 import { useFormat } from '@/composables/format'
+import { getMetadataDisplayValue } from '@/lib/descriptors'
 import { getOwnValue } from '@/lib/models'
 import { PRODUCTION_STYLE_OPTIONS } from '@/lib/productions'
 
@@ -538,11 +539,7 @@ const getGroup = production => {
     )
   }
   if (dataType === 'taglist') {
-    const tags = raw
-      .split(',')
-      .filter(tag => tag && choices.includes(tag))
-      .sort()
-      .join(', ')
+    const tags = getMetadataDisplayValue(descriptor, value)
     return tags ? valueGroup('text', tags, tags) : noValueGroup()
   }
   if (dataType === 'person') {

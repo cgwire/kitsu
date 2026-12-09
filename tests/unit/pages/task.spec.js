@@ -6403,6 +6403,29 @@ describe('Task.vue metadata values', () => {
     expect(row.findAll('td')[1].text()).toEqual('')
   })
 
+  // A value removed from the choices of a column stays on the tasks that
+  // hold it: the page leaves it out, as the list cells do.
+  it.each([
+    ['taglist', 'REUT PARTIAL,REUT,BG', 'BG, REUT'],
+    ['list', 'REUT PARTIAL', '']
+  ])(
+    'renders a %s value without the choices removed since',
+    async (dataType, value, shown) => {
+      const { wrapper } = await mountPage({
+        task: buildTask({ data: { field: value } }),
+        getterOverrides: {
+          taskMetadataDescriptors: () => [
+            descriptorOf(dataType, { choices: ['REUT', 'BG'] })
+          ]
+        }
+      })
+      const row = wrapper
+        .findAll('tr.datatable-row')
+        .find(candidate => candidate.find('.field-label').text() === 'Field')
+      expect(row.findAll('td')[1].text()).toEqual(shown)
+    }
+  )
+
   // A column named "Constructor" has the field name of a property every
   // object inherits.
   it.each(['string', 'person', 'url'])(

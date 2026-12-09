@@ -362,7 +362,12 @@
               <td
                 class="metadata-descriptor datatable-row-header"
                 @keyup.ctrl="onInputKeyUp"
-                :title="getOwnValue(asset.data, descriptor.field_name)"
+                :title="
+                  getMetadataDisplayValue(
+                    descriptor,
+                    getOwnValue(asset.data, descriptor.field_name)
+                  )
+                "
                 :style="{
                   'z-index':
                     descriptor.data_type === 'taglist'
@@ -519,7 +524,12 @@
                 <td
                   class="metadata-descriptor"
                   @keyup.ctrl="onInputKeyUp"
-                  :title="getOwnValue(asset.data, descriptor.field_name)"
+                  :title="
+                    getMetadataDisplayValue(
+                      descriptor,
+                      getOwnValue(asset.data, descriptor.field_name)
+                    )
+                  "
                   :key="'desc' + asset.id + '-' + descriptor.id"
                   v-for="(
                     descriptor, j
@@ -616,7 +626,10 @@ import { useStore } from 'vuex'
 import emptyAssetIllustration from '@/assets/illustrations/empty_asset.png'
 import { useEntityList } from '@/composables/entityList'
 import { useFormat } from '@/composables/format'
-import { getMetadataFieldValue } from '@/lib/descriptors'
+import {
+  getMetadataDisplayValue,
+  getMetadataFieldValue
+} from '@/lib/descriptors'
 import { getOwnValue } from '@/lib/models'
 import { getTaskHref } from '@/lib/path'
 import { sortTaskTypes } from '@/lib/sorting'
