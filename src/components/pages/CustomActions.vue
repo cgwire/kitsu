@@ -1,19 +1,21 @@
 <template>
-  <div class="custom-actions page fixed-page">
-    <list-page-header
-      class="mt2 mb1"
-      :new-entry-label="$t('custom_actions.new_custom_action')"
-      @export-clicked="onExportClicked"
-      @new-clicked="onNewClicked"
-    />
-
-    <custom-action-list
-      :entries="customActions"
-      :is-loading="loading.list"
-      :is-error="errors.list"
-      @edit-clicked="onEditClicked"
-      @delete-clicked="onDeleteClicked"
-    />
+  <panel-layout class="custom-actions">
+    <template #tabs>
+      <list-page-header
+        :new-entry-label="$t('custom_actions.new_custom_action')"
+        @export-clicked="onExportClicked"
+        @new-clicked="onNewClicked"
+      />
+    </template>
+    <template #list>
+      <custom-action-list
+        :entries="customActions"
+        :is-loading="loading.list"
+        :is-error="errors.list"
+        @edit-clicked="onEditClicked"
+        @delete-clicked="onDeleteClicked"
+      />
+    </template>
 
     <edit-custom-action-modal
       active
@@ -35,7 +37,7 @@
       @confirm="confirmDeleteCustomAction"
       v-if="modals.del"
     />
-  </div>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -47,6 +49,7 @@ import { useStore } from 'vuex'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import CustomActionList from '@/components/lists/CustomActionList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditCustomActionModal from '@/components/modals/EditCustomActionModal.vue'
@@ -171,3 +174,13 @@ onMounted(async () => {
 
 useHead({ title: computed(() => `${t('custom_actions.title')} - Kitsu`) })
 </script>
+
+<style lang="scss" scoped>
+@media screen and (max-width: 768px) {
+  // read-only on a phone: the header is gone, and its row already stands
+  // the list under the topbar
+  .custom-actions.panel-layout :deep(.main-column) {
+    padding-top: 0;
+  }
+}
+</style>

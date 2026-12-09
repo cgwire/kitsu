@@ -1,24 +1,25 @@
 <template>
-  <div class="software-licenses page fixed-page">
-    <list-page-header
-      class="mt2 mb1"
-      :active-tab="activeTab"
-      :tabs="tabs"
-      :new-entry-label="$t('software_licenses.new_software_license')"
-      :is-exportable="isActiveTab"
-      @export-clicked="onExportClicked"
-      @new-clicked="onNewClicked"
-    />
-
-    <software-license-list
-      class="software-license-list"
-      :entries="softwareLicensesList"
-      :is-loading="loading.list"
-      :is-error="errors.list"
-      :remaining-software-licenses="remainingSoftwareLicenses"
-      @edit-clicked="onEditClicked"
-      @delete-clicked="onDeleteClicked"
-    />
+  <panel-layout class="software-licenses">
+    <template #tabs>
+      <list-page-header
+        :active-tab="activeTab"
+        :tabs="tabs"
+        :new-entry-label="$t('software_licenses.new_software_license')"
+        :is-exportable="isActiveTab"
+        @export-clicked="onExportClicked"
+        @new-clicked="onNewClicked"
+      />
+    </template>
+    <template #list>
+      <software-license-list
+        :entries="softwareLicensesList"
+        :is-loading="loading.list"
+        :is-error="errors.list"
+        :remaining-software-licenses="remainingSoftwareLicenses"
+        @edit-clicked="onEditClicked"
+        @delete-clicked="onDeleteClicked"
+      />
+    </template>
 
     <edit-software-license-modal
       :active="modals.edit"
@@ -38,7 +39,7 @@
       @cancel="modals.del = false"
       @confirm="confirmDeleteSoftwareLicense"
     />
-  </div>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -51,6 +52,7 @@ import { useStore } from 'vuex'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import SoftwareLicenseList from '@/components/lists/SoftwareLicenseList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditSoftwareLicenseModal from '@/components/modals/EditSoftwareLicenseModal.vue'
@@ -217,9 +219,3 @@ onMounted(async () => {
 
 useHead({ title: computed(() => `${t('software_licenses.title')} - Kitsu`) })
 </script>
-
-<style lang="scss" scoped>
-.software-license-list {
-  margin-top: 0;
-}
-</style>

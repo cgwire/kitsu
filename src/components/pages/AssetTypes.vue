@@ -1,23 +1,24 @@
 <template>
-  <div class="asset-types page fixed-page">
-    <list-page-header
-      class="mt2 mb1"
-      :active-tab="activeTab"
-      :tabs="tabs"
-      :new-entry-label="$t('asset_types.new_asset_type')"
-      :is-exportable="isActiveTab"
-      @export-clicked="onExportClicked"
-      @new-clicked="onNewClicked"
-    />
-
-    <asset-type-list
-      class="asset-type-list"
-      :entries="assetTypesList"
-      :is-loading="loading.list"
-      :is-error="errors.list"
-      @edit-clicked="onEditClicked"
-      @delete-clicked="onDeleteClicked"
-    />
+  <panel-layout class="asset-types">
+    <template #tabs>
+      <list-page-header
+        :active-tab="activeTab"
+        :tabs="tabs"
+        :new-entry-label="$t('asset_types.new_asset_type')"
+        :is-exportable="isActiveTab"
+        @export-clicked="onExportClicked"
+        @new-clicked="onNewClicked"
+      />
+    </template>
+    <template #list>
+      <asset-type-list
+        :entries="assetTypesList"
+        :is-loading="loading.list"
+        :is-error="errors.list"
+        @edit-clicked="onEditClicked"
+        @delete-clicked="onDeleteClicked"
+      />
+    </template>
 
     <edit-asset-type-modal
       :active="modals.edit"
@@ -37,7 +38,7 @@
       @cancel="modals.del = false"
       @confirm="confirmDeleteAssetType"
     />
-  </div>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -51,6 +52,7 @@ import { useHelpPage } from '@/composables/helpPage'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import AssetTypeList from '@/components/lists/AssetTypeList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditAssetTypeModal from '@/components/modals/EditAssetTypeModal.vue'
@@ -188,9 +190,3 @@ onMounted(() => {
 useHead({ title: computed(() => `${t('asset_types.title')} - Kitsu`) })
 useHelpPage('guides/production/managing-asset-types/')
 </script>
-
-<style lang="scss" scoped>
-.asset-type-list {
-  margin-top: 0;
-}
-</style>

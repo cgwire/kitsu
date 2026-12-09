@@ -80,26 +80,11 @@ defineEmits(['export-clicked', 'new-clicked'])
   }
 }
 
-// on a tablet the header stands 1em under the topbar, like a panel
-@media screen and (min-width: 769px) and (max-width: 1024px) {
-  .list-page-header {
-    margin-top: 1em;
-  }
-}
-
 // Read-only on a phone: no button, so a header without tabs has nothing left
-// to show. The header, or the list after it, sits 0.5em under the topbar.
+// to show.
 @media screen and (max-width: 768px) {
-  .list-page-header {
-    margin-top: 0.5em;
-
-    &:not(.has-tabs) {
-      display: none;
-
-      + :deep(.data-list) {
-        margin-top: 0.5em;
-      }
-    }
+  .list-page-header:not(.has-tabs) {
+    display: none;
   }
 
   .export-button,

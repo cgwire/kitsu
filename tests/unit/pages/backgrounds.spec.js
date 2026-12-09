@@ -46,7 +46,7 @@ const mountPage = async store => {
   await router.push('/backgrounds')
   await router.isReady()
   wrapper = shallowMountWithI18n(Backgrounds, {
-    global: { plugins: [store, router] }
+    global: { plugins: [store, router], stubs: { PanelLayout: false } }
   })
   await flushPromises()
 }

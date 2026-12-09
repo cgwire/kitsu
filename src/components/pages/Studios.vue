@@ -1,23 +1,24 @@
 <template>
-  <div class="studios page fixed-page">
-    <list-page-header
-      class="mt2 mb1"
-      :active-tab="activeTab"
-      :tabs="tabs"
-      :new-entry-label="$t('studios.new_studios')"
-      :is-exportable="isActiveTab"
-      @export-clicked="onExportClicked"
-      @new-clicked="onNewClicked"
-    />
-
-    <studio-list
-      class="studio-list"
-      :entries="displayedStudios"
-      :is-loading="loading.studios"
-      :is-error="errors.studios"
-      @edit-clicked="onEditClicked"
-      @delete-clicked="onDeleteClicked"
-    />
+  <panel-layout class="studios">
+    <template #tabs>
+      <list-page-header
+        :active-tab="activeTab"
+        :tabs="tabs"
+        :new-entry-label="$t('studios.new_studios')"
+        :is-exportable="isActiveTab"
+        @export-clicked="onExportClicked"
+        @new-clicked="onNewClicked"
+      />
+    </template>
+    <template #list>
+      <studio-list
+        :entries="displayedStudios"
+        :is-loading="loading.studios"
+        :is-error="errors.studios"
+        @edit-clicked="onEditClicked"
+        @delete-clicked="onDeleteClicked"
+      />
+    </template>
 
     <edit-studios-modal
       :active="modals.edit"
@@ -37,7 +38,7 @@
       @cancel="modals.del = false"
       @confirm="confirmDeleteStudio"
     />
-  </div>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -51,6 +52,7 @@ import { useHelpPage } from '@/composables/helpPage'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import StudioList from '@/components/lists/StudioList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditStudiosModal from '@/components/modals/EditStudiosModal.vue'
@@ -188,9 +190,3 @@ onMounted(async () => {
 useHead({ title: computed(() => `${t('studios.title')} - Kitsu`) })
 useHelpPage('guides/production-structure/manage-studios/')
 </script>
-
-<style lang="scss" scoped>
-.studio-list {
-  margin-top: 0;
-}
-</style>

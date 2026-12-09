@@ -1,24 +1,25 @@
 <template>
-  <div class="status-automations page fixed-page">
-    <list-page-header
-      class="mt2 mb2"
-      :active-tab="activeTab"
-      :tabs="tabs"
-      :new-entry-label="$t('status_automations.new_status_automation')"
-      :is-exportable="isActiveTab"
-      @export-clicked="onExportClicked"
-      @new-clicked="onNewClicked"
-    />
-
-    <status-automation-list
-      class="status-automation-list"
-      :entries="statusAutomationsList"
-      :is-editable="true"
-      :is-loading="loading.list"
-      :is-error="errors.list"
-      @edit-clicked="onEditClicked"
-      @delete-clicked="onDeleteClicked"
-    />
+  <panel-layout class="status-automations">
+    <template #tabs>
+      <list-page-header
+        :active-tab="activeTab"
+        :tabs="tabs"
+        :new-entry-label="$t('status_automations.new_status_automation')"
+        :is-exportable="isActiveTab"
+        @export-clicked="onExportClicked"
+        @new-clicked="onNewClicked"
+      />
+    </template>
+    <template #list>
+      <status-automation-list
+        :entries="statusAutomationsList"
+        :is-editable="true"
+        :is-loading="loading.list"
+        :is-error="errors.list"
+        @edit-clicked="onEditClicked"
+        @delete-clicked="onDeleteClicked"
+      />
+    </template>
 
     <edit-status-automation-modal
       :active="modals.edit"
@@ -39,7 +40,7 @@
       @cancel="modals.del = false"
       @confirm="confirmDeleteStatusAutomation"
     />
-  </div>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -59,6 +60,7 @@ import {
 } from '@/lib/statusautomations'
 import stringHelpers from '@/lib/string'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditStatusAutomationModal from '@/components/modals/EditStatusAutomationModal.vue'
 import ListPageHeader from '@/components/widgets/ListPageHeader.vue'
@@ -240,9 +242,3 @@ useHead({
 })
 useHelpPage('guides/task-configuration/status-automation/')
 </script>
-
-<style lang="scss" scoped>
-.status-automation-list {
-  margin-top: 0;
-}
-</style>
