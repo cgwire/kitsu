@@ -790,6 +790,57 @@ describe('store/api endpoints', () => {
     expect(nbTasks).toBe(12)
   })
 
+  describe('onboarding checks', () => {
+    // /data/shots lists every shot: the generic entity listing paginates and
+    // counts them.
+    test('counts the shots with a one row page of the Shot entities', async () => {
+      client.pget
+        .mockResolvedValueOnce([{ id: 'shot-type-1', name: 'Shot' }])
+        .mockResolvedValueOnce({ data: [{ id: 'shot-1' }], total: 7 })
+
+      const nbShots = await shotsApi.countShots()
+
+      expect(client.pget.mock.calls).toEqual([
+        ['/api/data/entity-types?name=Shot'],
+        ['/api/data/entities?entity_type_id=shot-type-1&page=1&limit=1']
+      ])
+      expect(nbShots).toBe(7)
+    })
+
+    test('counts no shot when the Shot entity type is missing', async () => {
+      client.pget.mockResolvedValueOnce([])
+
+      expect(await shotsApi.countShots()).toBe(0)
+      expect(client.pget).toHaveBeenCalledOnce()
+    })
+
+    // Zou records the assigner at creation too: a task created but never
+    // assigned has no assignee.
+    test('finds a task the person assigned among the last ones they touched', async () => {
+      client.pget.mockResolvedValueOnce({
+        data: [
+          { id: 'task-1', assignees: [] },
+          { id: 'task-2', assignees: ['person-2'] }
+        ],
+        total: 2
+      })
+
+      expect(await tasksApi.hasTaskAssignedBy('person-1')).toBe(true)
+      expect(client.pget).toHaveBeenCalledWith(
+        '/api/data/tasks?assigner_id=person-1&relations=true&page=1&limit=50'
+      )
+    })
+
+    test('finds no assignment among tasks created without assignee', async () => {
+      client.pget.mockResolvedValueOnce({
+        data: [{ id: 'task-1', assignees: [] }],
+        total: 1
+      })
+
+      expect(await tasksApi.hasTaskAssignedBy('person-1')).toBe(false)
+    })
+  })
+
   describe('status automations', () => {
     const form = {
       id: 'automation-1',

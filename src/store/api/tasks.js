@@ -20,6 +20,22 @@ export default {
       .then(result => result.total)
   },
 
+  // Zou sets the assigner at creation too: only a task with assignees was
+  // assigned. An assignment updates the task, which moves it to the first
+  // page.
+  hasTaskAssignedBy(personId) {
+    const path = '/api/data/tasks'
+    const filters = {
+      assigner_id: personId,
+      relations: true,
+      page: 1,
+      limit: 50
+    }
+    return client
+      .pget(buildQueryString(path, filters))
+      .then(({ data }) => data.some(task => task.assignees?.length > 0))
+  },
+
   getOpenTasks(filters) {
     const path = '/api/data/tasks/open-tasks'
     return client.pget(buildQueryString(path, filters))

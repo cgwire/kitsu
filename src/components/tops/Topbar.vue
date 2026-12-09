@@ -136,6 +136,7 @@
             <zap-icon />
           </a>
         </div>
+        <onboarding-button class="nav-item onboarding-button" />
         <notification-bell class="nav-item notification-bell" />
         <div class="nav-item">
           <a
@@ -345,6 +346,7 @@ import TopbarEpisodeList from '@/components/tops/TopbarEpisodeList.vue'
 import TopbarProductionList from '@/components/tops/TopbarProductionList.vue'
 import TopbarSectionList from '@/components/tops/TopbarSectionList.vue'
 import NotificationBell from '@/components/widgets/NotificationBell.vue'
+import OnboardingButton from '@/components/widgets/OnboardingButton.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 
 // Pages about one episode: no other episode can stand in for a missing one.

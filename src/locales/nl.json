@@ -822,6 +822,23 @@
       },
       "to_status": "naar"
     },
+    "onboarding": {
+      "close": "Checklist verbergen",
+      "complete": "Je bent klaar. Je kunt deze checklist sluiten.",
+      "open": "Checklist om te beginnen tonen (voltooide stappen: {count}/{total})",
+      "progress": "Voltooide stappen: {count}/{total}",
+      "read_guide": "Lees de handleiding",
+      "step_done": "Voltooid:",
+      "step_pending": "Te doen:",
+      "steps": {
+        "production": "Een nieuwe productie aanmaken",
+        "profile": "Je profiel instellen",
+        "shot": "Je eerste opname aanmaken",
+        "task_assignment": "Je eerste taak toewijzen",
+        "team_member": "Je eerste teamlid uitnodigen"
+      },
+      "title": "Aan de slag met Kitsu"
+    },
     "people": {
       "active": "Actief",
       "add_member_to_team": "Voeg een lid toe aan het team",

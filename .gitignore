@@ -1,6 +1,6 @@
 # Logs
 *.log
-
+.env
 # Dependencies: npm only, so no yarn lockfile
 node_modules/
 yarn.lock

@@ -822,6 +822,23 @@
       "playlist_is_ready": "La playlist è pronta",
       "playlist_ready_text": "Una nuova playlist è pronta per la revisione:"
     },
+    "onboarding": {
+      "close": "Nascondi la checklist",
+      "complete": "Tutto pronto. Puoi chiudere questa checklist.",
+      "open": "Mostra la checklist per iniziare (passaggi completati: {count}/{total})",
+      "progress": "Passaggi completati: {count}/{total}",
+      "read_guide": "Leggi la guida",
+      "step_done": "Completato:",
+      "step_pending": "Da fare:",
+      "steps": {
+        "production": "Crea una nuova produzione",
+        "profile": "Configura il tuo profilo",
+        "shot": "Crea il tuo primo shot",
+        "task_assignment": "Assegna il tuo primo task",
+        "team_member": "Invita il tuo primo membro del team"
+      },
+      "title": "Inizia con Kitsu"
+    },
     "people": {
       "active": "Attivi",
       "add_member_to_team": "Aggiungi un membro al team",

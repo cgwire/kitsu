@@ -12,6 +12,20 @@ const DOCUMENTATION_LANGUAGES = ['fr', 'ja']
 const helpPages = shallowRef([])
 
 /**
+ * URL of a page of the documentation, in the given language when the
+ * documentation has it, else in English.
+ *
+ * @param {string} path - path of the page under the documentation root
+ * @param {string} language - locale of the interface
+ */
+export const buildDocumentationUrl = (path, language) => {
+  const root = DOCUMENTATION_LANGUAGES.includes(language)
+    ? `${DOCUMENTATION_URL}${language}/`
+    : DOCUMENTATION_URL
+  return `${root}${path ? path.replace(/^\/+/, '') : ''}`
+}
+
+/**
  * URL of the documentation page registered by the page on screen, in the
  * language of the interface when the documentation has it, else in English.
  *
@@ -19,13 +33,9 @@ const helpPages = shallowRef([])
  */
 export const useHelpPageUrl = locale =>
   computed(() => {
-    const language = toValue(locale)
-    const root = DOCUMENTATION_LANGUAGES.includes(language)
-      ? `${DOCUMENTATION_URL}${language}/`
-      : DOCUMENTATION_URL
     const page = helpPages.value[helpPages.value.length - 1]
     const path = page ? toValue(page.path) : ''
-    return `${root}${path ? path.replace(/^\/+/, '') : ''}`
+    return buildDocumentationUrl(path, toValue(locale))
   })
 
 /**

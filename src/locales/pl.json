@@ -1232,6 +1232,23 @@
       "title": "Powiadomienia",
       "watching": "obserwowane"
     },
+    "onboarding": {
+      "close": "Ukryj listę kontrolną",
+      "complete": "Wszystko gotowe. Możesz zamknąć tę listę kontrolną.",
+      "open": "Pokaż listę kontrolną na start (ukończone kroki: {count}/{total})",
+      "progress": "Ukończone kroki: {count}/{total}",
+      "read_guide": "Przeczytaj przewodnik",
+      "step_done": "Ukończono:",
+      "step_pending": "Do zrobienia:",
+      "steps": {
+        "production": "Utwórz nową produkcję",
+        "profile": "Skonfiguruj swój profil",
+        "shot": "Utwórz swoje pierwsze ujęcie",
+        "task_assignment": "Przypisz swoje pierwsze zadanie",
+        "team_member": "Zaproś pierwszego członka zespołu"
+      },
+      "title": "Pierwsze kroki w Kitsu"
+    },
     "people": {
       "active": "Aktywni",
       "add_member_to_team": "Dodaj członka do zespołu",

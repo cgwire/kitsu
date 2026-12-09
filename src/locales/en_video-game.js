@@ -102,6 +102,11 @@ export default {
     delete_shots: 'Delete maps'
   },
 
+  onboarding: {
+    steps: {
+      shot: 'Create your first map'
+    }
+  },
 
   playlists: {
     add_sequences: 'Add levels',

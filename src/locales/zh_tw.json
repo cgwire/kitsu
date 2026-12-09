@@ -822,6 +822,23 @@
       },
       "to_status": "至"
     },
+    "onboarding": {
+      "close": "隱藏清單",
+      "complete": "一切就緒。您可以關閉此清單。",
+      "open": "顯示入門清單（已完成步驟：{count}/{total}）",
+      "progress": "已完成步驟：{count}/{total}",
+      "read_guide": "閱讀指南",
+      "step_done": "已完成：",
+      "step_pending": "待完成：",
+      "steps": {
+        "production": "建立新製作項目",
+        "profile": "設定您的個人檔案",
+        "shot": "建立您的第一個鏡頭",
+        "task_assignment": "指派您的第一個任務",
+        "team_member": "邀請您的第一位團隊成員"
+      },
+      "title": "開始使用 Kitsu"
+    },
     "people": {
       "active": "啟用中",
       "add_member_to_team": "向團隊新增成員",

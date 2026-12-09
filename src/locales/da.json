@@ -822,6 +822,23 @@
       },
       "to_status": "til"
     },
+    "onboarding": {
+      "close": "Skjul tjeklisten",
+      "complete": "Du er klar. Du kan lukke denne tjekliste.",
+      "open": "Vis tjeklisten for at komme i gang (fuldførte trin: {count}/{total})",
+      "progress": "Fuldførte trin: {count}/{total}",
+      "read_guide": "Læs vejledningen",
+      "step_done": "Fuldført:",
+      "step_pending": "Mangler:",
+      "steps": {
+        "production": "Opret en ny produktion",
+        "profile": "Opsæt din profil",
+        "shot": "Opret dit første shot",
+        "task_assignment": "Tildel din første opgave",
+        "team_member": "Inviter dit første teammedlem"
+      },
+      "title": "Kom i gang med Kitsu"
+    },
     "people": {
       "active": "Aktiv",
       "add_member_to_team": "Tilføj et medlem til teamet",

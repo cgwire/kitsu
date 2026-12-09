@@ -822,6 +822,23 @@
       },
       "to_status": "para"
     },
+    "onboarding": {
+      "close": "Ocultar a lista de verificação",
+      "complete": "Tudo pronto. Você pode fechar esta lista de verificação.",
+      "open": "Mostrar a lista para começar (etapas concluídas: {count}/{total})",
+      "progress": "Etapas concluídas: {count}/{total}",
+      "read_guide": "Ler o guia",
+      "step_done": "Concluído:",
+      "step_pending": "A fazer:",
+      "steps": {
+        "production": "Criar uma nova produção",
+        "profile": "Configurar seu perfil",
+        "shot": "Criar seu primeiro shot",
+        "task_assignment": "Atribuir sua primeira tarefa",
+        "team_member": "Convidar seu primeiro membro da equipe"
+      },
+      "title": "Comece a usar o Kitsu"
+    },
     "people": {
       "active": "Ativo",
       "add_member_to_team": "Adicionar um membro à equipe",

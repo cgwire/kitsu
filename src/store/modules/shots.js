@@ -387,6 +387,10 @@ const getters = {
 }
 
 const actions = {
+  countShots() {
+    return shotsApi.countShots()
+  },
+
   getPendingShots({ commit }, daily = false) {
     const shots = []
     cache.shots.forEach(shot => {

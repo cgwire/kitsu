@@ -822,6 +822,23 @@
       "playlist_is_ready": "La playlist est prête",
       "playlist_ready_text": "Une nouvelle playlist est prête à être consultée :"
     },
+    "onboarding": {
+      "close": "Masquer la liste",
+      "complete": "Tout est prêt. Vous pouvez fermer cette liste.",
+      "open": "Afficher la liste pour bien démarrer (étapes terminées : {count}/{total})",
+      "progress": "Étapes terminées : {count}/{total}",
+      "read_guide": "Lire le guide",
+      "step_done": "Terminé :",
+      "step_pending": "À faire :",
+      "steps": {
+        "production": "Créer une nouvelle production",
+        "profile": "Configurer votre profil",
+        "shot": "Créer votre premier plan",
+        "task_assignment": "Assigner votre première tâche",
+        "team_member": "Inviter votre premier membre d’équipe"
+      },
+      "title": "Bien démarrer avec Kitsu"
+    },
     "people": {
       "active": "Actifs",
       "add_member_to_team": "Ajouter un membre à l'équipe",

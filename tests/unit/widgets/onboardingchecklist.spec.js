@@ -1,0 +1,256 @@
+import { flushPromises } from '@vue/test-utils'
+import { vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { createStore } from 'vuex'
+
+import i18n, { loadLocaleMessages } from '@/lib/i18n'
+import { loadOnboardingProgress, saveOnboardingProgress } from '@/lib/onboarding'
+
+import OnboardingChecklist from '@/components/widgets/OnboardingChecklist.vue'
+
+import { mountWithI18n } from '../fixtures/i18n'
+
+// The onboarding state is shared by the whole app: each test runs as a user
+// of its own.
+let userCount = 0
+const makeUser = (data = {}) => ({
+  id: `checklist-user-${++userCount}`,
+  role: 'admin',
+  has_avatar: false,
+  ...data
+})
+
+const makeStore = ({
+  user = makeUser(),
+  nbShots = 0,
+  openProductions = []
+} = {}) => {
+  const actions = {
+    countShots: vi.fn(() => Promise.resolve(nbShots)),
+    hasTaskAssignedBy: vi.fn(() => Promise.resolve(false))
+  }
+  const store = createStore({
+    state: () => ({ user }),
+    getters: {
+      user: state => state.user,
+      activePeople: () => [],
+      currentProduction: () => null,
+      openProductions: () => openProductions
+    },
+    mutations: {
+      SET_USER: (state, nextUser) => {
+        state.user = nextUser
+      }
+    },
+    actions
+  })
+  return { store, actions }
+}
+
+const Page = { template: '<div />' }
+
+const makeRouter = () =>
+  createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', name: 'home', component: Page },
+      { path: '/profile', name: 'profile', component: Page },
+      { path: '/people', name: 'people', component: Page },
+      { path: '/productions/new', name: 'new-production', component: Page },
+      { path: '/open-productions', name: 'open-productions', component: Page },
+      {
+        path: '/productions/:production_id/shots',
+        name: 'shots',
+        component: Page
+      }
+    ]
+  })
+
+const mountChecklist = async ({ store = makeStore().store } = {}) => {
+  const router = makeRouter()
+  router.push('/')
+  await router.isReady()
+  const wrapper = mountWithI18n(OnboardingChecklist, {
+    global: { plugins: [store, router] }
+  })
+  await flushPromises()
+  return { wrapper, router }
+}
+
+describe('OnboardingChecklist', () => {
+  const wrappers = []
+
+  const mount = async options => {
+    const result = await mountChecklist(options)
+    wrappers.push(result.wrapper)
+    return result
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    wrappers.splice(0).forEach(wrapper => wrapper.unmount())
+    i18n.global.locale.value = 'en'
+    localStorage.clear()
+    vi.useRealTimers()
+  })
+
+  test('lists the steps with their progress', async () => {
+    const { store } = makeStore({ user: makeUser({ has_avatar: true }) })
+    const { wrapper } = await mount({ store })
+
+    expect(wrapper.find('.onboarding-title').text()).toBe(
+      'Get started with Kitsu'
+    )
+    expect(wrapper.find('.onboarding-progress').text()).toBe(
+      'Steps done: 1/5'
+    )
+    const steps = wrapper.findAll('.onboarding-step')
+    expect(steps.map(step => step.find('.step-label').text())).toEqual([
+      'Done: Set up your profile',
+      'To do: Invite your first team member',
+      'To do: Create a new production',
+      'To do: Create your first shot',
+      'To do: Assign your first task'
+    ])
+    expect(steps[0].classes()).toContain('done')
+    expect(steps[1].classes()).not.toContain('done')
+  })
+
+  test('numbers the steps and points at the next one to do', async () => {
+    const { store } = makeStore({ user: makeUser({ has_avatar: true }) })
+    const { wrapper } = await mount({ store })
+
+    const steps = wrapper.findAll('.onboarding-step')
+    expect(steps.map(step => step.find('.step-marker').text())).toEqual([
+      '',
+      '2',
+      '3',
+      '4',
+      '5'
+    ])
+    expect(steps.map(step => step.classes().includes('current'))).toEqual([
+      false,
+      true,
+      false,
+      false,
+      false
+    ])
+    expect(steps[1].attributes('aria-current')).toBe('step')
+    expect(steps[2].attributes('aria-current')).toBeUndefined()
+    // a step done needs its guide no more
+    expect(steps[0].find('.step-guide').exists()).toBe(false)
+    expect(steps[1].find('.step-guide').exists()).toBe(true)
+  })
+
+  test('opens the page of the app where each step is done', async () => {
+    const { store } = makeStore({
+      openProductions: [{ id: 'production-1', production_type: 'short' }]
+    })
+    const { wrapper } = await mount({ store })
+
+    const links = wrapper.findAll('.step-link')
+    expect(links.map(link => link.attributes('href'))).toEqual([
+      '/profile',
+      '/people',
+      '/productions/new',
+      '/productions/production-1/shots?search=',
+      '/productions/production-1/shots?search='
+    ])
+    expect(links[1].text()).toBe('To do: Invite your first team member')
+  })
+
+  test('links each step to its guide, in the language of the user', async () => {
+    await loadLocaleMessages('fr')
+    i18n.global.locale.value = 'fr'
+    const { wrapper } = await mount()
+
+    const links = wrapper.findAll('.step-guide')
+    expect(links.map(link => link.attributes('href'))).toEqual([
+      'https://kitsu.cg-wire.com/fr/guides/team-management/profile-settings/',
+      'https://kitsu.cg-wire.com/fr/guides/team-management/managing-teams/',
+      'https://kitsu.cg-wire.com/fr/guides/production-structure/manage-productions/',
+      'https://kitsu.cg-wire.com/fr/guides/production-structure/manage-shots/',
+      'https://kitsu.cg-wire.com/fr/guides/production/assign-tasks/'
+    ])
+    expect(links[0].attributes('target')).toBe('_blank')
+    expect(links[0].attributes('rel')).toBe('noopener')
+  })
+
+  test('shows the guide as a help icon, named for the step', async () => {
+    const { wrapper } = await mount()
+
+    const guide = wrapper.find('.step-guide')
+    expect(guide.attributes('title')).toBe('Read the guide')
+    expect(guide.find('svg').exists()).toBe(true)
+    // its only text is the one of the screen readers
+    expect(guide.text()).toBe(guide.find('.visuallyhidden').text())
+    expect(guide.text()).toBe('Read the guide: Set up your profile')
+  })
+
+  test('hides itself when closed, and remembers it', async () => {
+    const { store } = makeStore()
+    const { wrapper } = await mount({ store })
+
+    await wrapper.find('.onboarding-close').trigger('click')
+
+    expect(wrapper.find('.onboarding-checklist').exists()).toBe(false)
+    expect(loadOnboardingProgress(store.getters.user.id).isDismissed).toBe(true)
+  })
+
+  test('stays hidden for a user who closed it before', async () => {
+    const user = makeUser()
+    saveOnboardingProgress(user.id, { doneStepIds: [], isDismissed: true })
+    const { wrapper } = await mount({ store: makeStore({ user }).store })
+
+    expect(wrapper.find('.onboarding-checklist').exists()).toBe(false)
+  })
+
+  test('checks the pending steps again after a navigation', async () => {
+    const { store, actions } = makeStore()
+    const { wrapper, router } = await mount({ store })
+    actions.countShots.mockResolvedValue(1)
+
+    vi.advanceTimersByTime(10000)
+    await router.push('/people')
+    await flushPromises()
+
+    expect(wrapper.find('.onboarding-progress').text()).toBe(
+      'Steps done: 1/5'
+    )
+  })
+
+  test('says all is set once every step is done', async () => {
+    const user = makeUser()
+    saveOnboardingProgress(user.id, {
+      doneStepIds: [
+        'profile',
+        'team_member',
+        'production',
+        'shot',
+        'task_assignment'
+      ],
+      isDismissed: false
+    })
+    const { wrapper } = await mount({ store: makeStore({ user }).store })
+
+    expect(wrapper.find('.onboarding-progress').text()).toBe(
+      'You are all set. You can close this checklist.'
+    )
+  })
+
+  test('shows the checklist of the next user who logs in', async () => {
+    const { store } = makeStore()
+    const { wrapper } = await mount({ store })
+    await wrapper.find('.onboarding-close').trigger('click')
+
+    store.commit('SET_USER', makeUser({ has_avatar: true }))
+    await flushPromises()
+
+    expect(wrapper.find('.onboarding-progress').text()).toBe(
+      'Steps done: 1/5'
+    )
+  })
+})

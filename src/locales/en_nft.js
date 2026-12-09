@@ -69,6 +69,11 @@ export default {
     delete_shots: 'Delete NFTs'
   },
 
+  onboarding: {
+    steps: {
+      shot: 'Create your first NFT'
+    }
+  },
 
   playlists: {
     add_shots: 'Add NFTs'
