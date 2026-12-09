@@ -2532,6 +2532,173 @@
       "unit": "Jednostka",
       "year": "Rok"
     },
+    "tours": {
+      "close": "Zamknij przewodnik",
+      "click": "Kliknij „{button}”.",
+      "done": "Zakończ",
+      "help": "Pomoc",
+      "progress": "{current} z {total}",
+      "restart": "Przejdź przewodnik ponownie",
+      "resume": "Wznów przewodnik",
+      "start": "Przewodnik po tej stronie",
+      "asset_types": {
+        "actions": {
+          "text": "Najedź kursorem na wiersz typu, aby wyświetlić jego przyciski: edytuj go lub usuń.",
+          "title": "Edytowanie i usuwanie typów assetów"
+        },
+        "form": {
+          "text": "Nazwij typ, a następnie wybierz typy zadań, przez które przechodzą jego assety.",
+          "title": "Formularz typu assetu"
+        },
+        "intro": {
+          "text": "Typy assetów porządkują assety każdej produkcji: postacie, rekwizyty, scenografie, efekty. Każdy typ określa typy zadań swoich assetów, więc przejrzysta lista utrzymuje porządek na stronach assetów i oszczędza konfiguracji przy każdej nowej produkcji.",
+          "title": "Typy assetów"
+        },
+        "new": {
+          "text": "Dodaj typ dla każdej rodziny assetów, które tworzy Twoje studio.",
+          "title": "Dodawanie typu assetu"
+        }
+      },
+      "assets": {
+        "actions": {
+          "text": "Najedź kursorem na wiersz assetu, aby wyświetlić jego przyciski: edytuj nazwę, typ lub opis albo usuń asset.",
+          "title": "Edycja i usuwanie assetów"
+        },
+        "form": {
+          "text": "Wybierz typ i nazwę dla swojego pierwszego assetu.",
+          "title": "Formularz assetu"
+        },
+        "intro": {
+          "text": "Assety to elementy, z których powstaje produkcja: postacie, rekwizyty, scenografie, efekty. Ta strona pokazuje je wszystkie ze statusem każdego z ich zadań, dzięki czemu cały zespół widzi, co jest gotowe, a co wymaga jeszcze pracy.",
+          "title": "Lista assetów"
+        },
+        "new": {
+          "text": "Zacznij od jednego assetu. Później zaimportuj całą listę z pliku CSV za pomocą przycisku importu.",
+          "title": "Utwórz asset"
+        },
+        "panel": {
+          "text": "Komentuj zadanie, zmieniaj jego status i przesyłaj podglądy tutaj, bez opuszczania listy.",
+          "title": "Panel zadania"
+        },
+        "status": {
+          "instruction": "Kliknij status.",
+          "text": "Każdy typ zadania ma swoją kolumnę, a każda komórka zawiera zadanie assetu z jego statusem. Otwórz zadanie, aby nad nim pracować.",
+          "title": "Otwórz zadanie"
+        }
+      },
+      "back": {
+        "text": "Wznów ten przewodnik lub przejdź go ponownie w dowolnej chwili z menu pomocy.",
+        "title": "Powrót do przewodnika"
+      },
+      "open_productions": {
+        "intro": {
+          "text": "Ta strona główna wyświetla otwarte produkcje, w których bierzesz udział. Wszystko inne w Kitsu dzieje się wewnątrz produkcji: otwórz jedną, aby przejść do jej list, zadań i recenzji.",
+          "title": "Twoje produkcje"
+        }
+      },
+      "people": {
+        "form": {
+          "text": "Wpisz imię, nazwisko i e-mail osoby, a następnie dodaj jej działy, np. Modelowanie lub Animacja. Utwórz konto i wyślij zaproszenie jednym kliknięciem: osoba otrzyma e-mail, aby ustawić hasło.",
+          "title": "Działy i zaproszenie"
+        },
+        "intro": {
+          "text": "Każdy, kto pracuje nad Twoimi produkcjami, potrzebuje konta. Rola określa, co dana osoba może robić, a działy grupują ludzi według specjalności: supervisorzy zarządzają zadaniami swoich działów, a każdą listę można filtrować według działu.",
+          "title": "Zespół studia"
+        },
+        "new": {
+          "text": "Dodaj członka zespołu, podając jego adres e-mail.",
+          "title": "Zapraszanie członka zespołu"
+        }
+      },
+      "productions": {
+        "intro": {
+          "text": "Każdy film, serial lub gra studia to produkcja. Ta strona wyświetla je wszystkie, otwarte i zamknięte, aby zmieniać ich ustawienia lub zamykać je po dostarczeniu.",
+          "title": "Produkcje"
+        },
+        "new": {
+          "text": "Krótki kreator ustawia nazwę, typ i daty, a następnie typy assetów, typy zadań i statusy.",
+          "title": "Tworzenie produkcji"
+        }
+      },
+      "profile": {
+        "avatar": {
+          "text": "Twoje zdjęcie wyświetla się obok Twoich komentarzy i na przypisanych Ci zadaniach.",
+          "title": "Dodaj swoje zdjęcie"
+        },
+        "avatar_form": {
+          "text": "Wybierz zdjęcie, wykadruj je i zapisz.",
+          "title": "Twoje zdjęcie"
+        },
+        "intro": {
+          "text": "Tutaj ustawiasz imię i nazwisko, zdjęcie, język i powiadomienia. Zdjęcie pomaga zespołowi Cię rozpoznać, a własne hasło chroni produkcje.",
+          "title": "Twój profil"
+        },
+        "password": {
+          "text": "Zastąp otrzymane hasło własnym, liczącym co najmniej 8 znaków.",
+          "title": "Zmiana hasła"
+        }
+      },
+      "shots": {
+        "actions": {
+          "text": "Najedź kursorem na wiersz ujęcia, aby wyświetlić jego przyciski: edytuj nazwę, sekwencję lub zakres klatek albo usuń ujęcie.",
+          "title": "Edytowanie i usuwanie ujęć"
+        },
+        "form": {
+          "instruction": "Kliknij „{button}”, gdy ujęcia zostaną utworzone.",
+          "text": "Dodaj sekwencję i zaznacz ją, a następnie dodaj jej ujęcia pojedynczo lub jako numerowany zakres. Jeśli produkcja ma odcinki, zacznij od odcinka.",
+          "title": "Sekwencje i ujęcia"
+        },
+        "intro": {
+          "text": "Ta strona wyświetla wszystkie ujęcia produkcji, pogrupowane według sekwencji, ze statusem każdego z ich zadań. Tutaj cały zespół śledzi postęp produkcji, ujęcie po ujęciu.",
+          "title": "Lista ujęć"
+        },
+        "new": {
+          "text": "Sekwencje i ich ujęcia tworzy się w tym samym oknie.",
+          "title": "Tworzenie sekwencji i ujęć"
+        }
+      },
+      "task_status": {
+        "actions": {
+          "text": "Najedź kursorem na wiersz statusu, aby wyświetlić jego przyciski: edytuj go lub usuń. Statusu domyślnego nie można usunąć.",
+          "title": "Edytowanie i usuwanie statusów"
+        },
+        "form": {
+          "text": "Wybierz nazwę, krótką nazwę i kolor. Opcje określają znaczenie statusu, np. prośbę o recenzję lub oznaczenie zadania jako ukończonego.",
+          "title": "Formularz statusu"
+        },
+        "intro": {
+          "text": "Status pokazuje, na jakim etapie jest każde zadanie: do zrobienia, w toku, czeka na akceptację, retake, ukończone. Każda produkcja wybiera swoje statusy z tej listy, a one sterują listami zadań, recenzjami i statystykami.",
+          "title": "Statusy zadań"
+        },
+        "new": {
+          "text": "Dodaj status dla każdego etapu procesu akceptacji.",
+          "title": "Dodawanie statusu"
+        }
+      },
+      "task_types": {
+        "actions": {
+          "text": "Najedź kursorem na wiersz typu zadania, aby wyświetlić jego przyciski: edytuj go lub usuń, gdy żadne zadanie już go nie używa.",
+          "title": "Edytowanie i usuwanie typów zadań"
+        },
+        "form": {
+          "text": "Nazwij typ zadania, a następnie wybierz jego kolor i odpowiedzialny dział.",
+          "title": "Formularz typu zadania"
+        },
+        "intro": {
+          "text": "Typy zadań to etapy pipeline'u, takie jak modelowanie, layout czy animacja. Każdy z nich dodaje kolumnę zadań do list assetów lub ujęć produkcji, które go używają.",
+          "title": "Typy zadań"
+        },
+        "new": {
+          "text": "Typ zadania dodany z tej karty jest typem zadania dla ujęć.",
+          "title": "Dodawanie typu zadania"
+        },
+        "shots": {
+          "instruction": "Kliknij kartę „{tab}”.",
+          "text": "Assety, ujęcia, sekwencje, odcinki i montaże mają własne typy zadań.",
+          "title": "Typy zadań ujęć"
+        }
+      }
+    },
     "days_off": {
       "title": "Dni wolne",
       "upcoming": "Nadchodzące",

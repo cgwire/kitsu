@@ -1,0 +1,232 @@
+import { effectScope, nextTick, ref } from 'vue'
+
+import { TOURS_KEY, useCurrentTour, useTour } from '@/composables/tour'
+import localPreferences from '@/lib/preferences'
+
+const popoverTitle = () =>
+  document.querySelector('.driver-popover-title')?.textContent
+const waitForTitle = title => vi.waitFor(() => expect(popoverTitle()).toBe(title))
+const waitForNoTour = () =>
+  vi.waitFor(() => expect(document.querySelector('.driver-popover')).toBeNull())
+const clickPopoverButton = name =>
+  document.querySelector(`.driver-popover-${name}-btn`).click()
+const readStates = () => localPreferences.getObjectPreference(TOURS_KEY) || {}
+
+const buildSteps = ({ isFormOpen = ref(false) } = {}) => [
+  { id: 'intro', title: 'Intro', description: 'The page' },
+  {
+    id: 'action',
+    element: '#action',
+    title: 'Action',
+    instruction: 'Click the button.',
+    advanceOn: 'click'
+  },
+  {
+    id: 'form',
+    element: '#form',
+    title: 'Form',
+    instruction: 'Close the form.',
+    waitForElement: 1000,
+    advanceWhen: () => !isFormOpen.value
+  },
+  { id: 'end', element: '#end', title: 'End' }
+]
+
+describe('composables/tour', () => {
+  const scopes = []
+
+  const registerTour = ({ id = 'assets', isReady = true, steps } = {}) => {
+    const scope = effectScope()
+    scope.run(() =>
+      useTour({ id, isReady, steps: steps ?? (() => buildSteps()) })
+    )
+    scopes.push(scope)
+    return scope
+  }
+
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <div class="theme">
+        <button id="action">Act</button>
+        <div id="end">End</div>
+      </div>
+    `
+  })
+
+  afterEach(async () => {
+    scopes.splice(0).forEach(scope => scope.stop())
+    await waitForNoTour()
+    localStorage.clear()
+    delete window.matchMedia
+    document.body.innerHTML = ''
+  })
+
+  describe('auto start', () => {
+    test('starts a tour never seen once the page is ready', async () => {
+      const isReady = ref(false)
+      registerTour({ isReady })
+      await nextTick()
+      expect(document.querySelector('.driver-popover')).toBeNull()
+
+      isReady.value = true
+      await waitForTitle('Intro')
+    })
+
+    test('does not start a tour the user closed or finished', async () => {
+      localPreferences.setObjectPreference(TOURS_KEY, {
+        assets: { status: 'paused', step: 'action' },
+        shots: { status: 'done' }
+      })
+      registerTour({ id: 'assets' })
+      registerTour({ id: 'shots' })
+      await nextTick()
+      await Promise.resolve()
+      expect(document.querySelector('.driver-popover')).toBeNull()
+    })
+
+    test('stays off on a phone', async () => {
+      window.matchMedia = vi.fn(query => ({
+        matches: query === '(max-width: 768px)',
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn()
+      }))
+      registerTour()
+      await nextTick()
+      await Promise.resolve()
+      expect(document.querySelector('.driver-popover')).toBeNull()
+      expect(useCurrentTour().tourId.value).toBeNull()
+    })
+  })
+
+  describe('steps', () => {
+    test('keeps Next disabled on an action step until the action', async () => {
+      registerTour()
+      await waitForTitle('Intro')
+      clickPopoverButton('next')
+      await waitForTitle('Action')
+      expect(
+        document.querySelector('.driver-popover-next-btn').ariaDisabled
+      ).toBe('true')
+
+      const isFormOpen = ref(false)
+      // the form the button opens
+      document.querySelector('#action').addEventListener('click', () => {
+        document.body.insertAdjacentHTML('beforeend', '<div id="form"></div>')
+        isFormOpen.value = true
+      })
+      document.querySelector('#action').click()
+      await waitForTitle('Form')
+    })
+
+    test('moves on when the condition of the step turns true', async () => {
+      const isFormOpen = ref(true)
+      document.body.insertAdjacentHTML('beforeend', '<div id="form"></div>')
+      localPreferences.setObjectPreference(TOURS_KEY, {
+        assets: { status: 'paused', step: 'action' }
+      })
+      registerTour({ steps: () => buildSteps({ isFormOpen }) })
+      useCurrentTour().startTour()
+      await waitForTitle('Action')
+      document.querySelector('#action').click()
+      await waitForTitle('Form')
+
+      isFormOpen.value = false
+      await waitForTitle('End')
+    })
+  })
+
+  describe('state', () => {
+    test('saves the step a closed tour stopped at', async () => {
+      registerTour()
+      await waitForTitle('Intro')
+      clickPopoverButton('next')
+      await waitForTitle('Action')
+
+      clickPopoverButton('close')
+      await waitForNoTour()
+      expect(readStates().assets).toEqual({ status: 'paused', step: 'action' })
+      expect(useCurrentTour().status.value).toBe('paused')
+    })
+
+    test('keeps the tour when Escape closes a modal', async () => {
+      registerTour()
+      await waitForTitle('Intro')
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        '<div class="modal is-active"><div class="modal-content"></div></div>'
+      )
+      const escape = { key: 'Escape', code: 'Escape', bubbles: true }
+      window.dispatchEvent(new KeyboardEvent('keydown', escape))
+      window.dispatchEvent(new KeyboardEvent('keyup', escape))
+      await nextTick()
+      expect(popoverTitle()).toBe('Intro')
+    })
+
+    test('pauses the tour when its page goes away', async () => {
+      const scope = registerTour()
+      await waitForTitle('Intro')
+      scope.stop()
+      await waitForNoTour()
+      expect(readStates().assets).toEqual({ status: 'paused', step: 'intro' })
+    })
+
+    test('marks the tour done after its last step', async () => {
+      localPreferences.setObjectPreference(TOURS_KEY, {
+        assets: { status: 'paused', step: 'end' }
+      })
+      registerTour()
+      useCurrentTour().startTour()
+      await waitForTitle('End')
+      clickPopoverButton('next')
+      await waitForNoTour()
+      expect(readStates().assets).toEqual({ status: 'done' })
+      expect(useCurrentTour().status.value).toBe('done')
+    })
+  })
+
+  describe('useCurrentTour', () => {
+    test('gives the tour of the page on screen', () => {
+      localPreferences.setObjectPreference(TOURS_KEY, {
+        assets: { status: 'done' }
+      })
+      const { status, tourId } = useCurrentTour()
+      expect(tourId.value).toBeNull()
+
+      registerTour({ id: 'assets', isReady: false })
+      expect(tourId.value).toBe('assets')
+      expect(status.value).toBe('done')
+
+      registerTour({ id: 'shots', isReady: false })
+      expect(tourId.value).toBe('shots')
+      expect(status.value).toBe('new')
+    })
+
+    test('resumes a closed tour at its step', async () => {
+      localPreferences.setObjectPreference(TOURS_KEY, {
+        assets: { status: 'paused', step: 'end' }
+      })
+      registerTour()
+      useCurrentTour().startTour()
+      await waitForTitle('End')
+      expect(useCurrentTour().isRunning.value).toBe(true)
+    })
+
+    test('resumes a step shown by an action from that action', async () => {
+      localPreferences.setObjectPreference(TOURS_KEY, {
+        assets: { status: 'paused', step: 'form' }
+      })
+      registerTour()
+      useCurrentTour().startTour()
+      await waitForTitle('Action')
+    })
+
+    test('restarts a finished tour from its first step', async () => {
+      localPreferences.setObjectPreference(TOURS_KEY, {
+        assets: { status: 'done' }
+      })
+      registerTour()
+      useCurrentTour().startTour()
+      await waitForTitle('Intro')
+    })
+  })
+})

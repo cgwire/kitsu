@@ -75,6 +75,7 @@
               />
               <button-simple
                 class="flexrow-item"
+                data-tour="new-shots"
                 :text="$t('shots.new_shots')"
                 icon="plus"
                 @click="showManageShots"
@@ -104,6 +105,7 @@
         />
         <shot-list
           ref="shot-list"
+          data-tour="shot-list"
           :department-filter="departmentFilter"
           :displayed-shots="displayedShotsBySequence"
           :display-settings="displaySettings"
@@ -144,6 +146,7 @@
     </div>
 
     <manage-shots-modal
+      data-tour="shot-form"
       :active="modals.isManageDisplayed"
       @add-episode="addEpisode"
       @add-sequence="addSequence"
@@ -323,6 +326,7 @@ import {
   useEntityPage
 } from '@/composables/entityPage'
 import { useHelpPage } from '@/composables/helpPage'
+import { useShotsTour } from '@/composables/tours/shots'
 import { getExportDescriptors } from '@/lib/descriptors'
 import { isNotFound } from '@/lib/errors'
 import shotStore from '@/store/modules/shots'
@@ -857,6 +861,12 @@ useHead({
   })
 })
 useHelpPage('guides/production-structure/manage-shots/')
+useShotsTour({
+  isReady: computed(() => !initialLoading.value && !isShotsLoading.value),
+  isManager: isCurrentUserManager,
+  isAllEpisodes,
+  isFormOpen: computed(() => modals.isManageDisplayed)
+})
 </script>
 
 <style lang="scss" scoped>

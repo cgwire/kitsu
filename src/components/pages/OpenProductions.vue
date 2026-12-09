@@ -97,6 +97,7 @@
       </h1>
       <button
         class="button"
+        data-tour="new-production"
         @click="newProductionPage"
         v-if="isCurrentUserAdmin"
       >
@@ -201,7 +202,11 @@
           {{ $t('productions.home.empty') }}
         </p>
         <p class="has-text-centered mt1">
-          <button class="button big-button" @click="newProductionPage">
+          <button
+            class="button big-button"
+            data-tour="new-production"
+            @click="newProductionPage"
+          >
             {{ $t('productions.home.create_new') }}
           </button>
         </p>
@@ -228,6 +233,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useOpenProductionsTour } from '@/composables/tours/productions'
 import colors from '@/lib/colors'
 import { buildNameIndex } from '@/lib/indexing'
 import preferences from '@/lib/preferences'
@@ -416,6 +422,7 @@ onMounted(() => {
 // --------------------------------------------------------------------------
 
 useHead({ title: computed(() => `${t('productions.home.title')} - Kitsu`) })
+useOpenProductionsTour({ isAdmin: isCurrentUserAdmin })
 </script>
 
 <style lang="scss" scoped>

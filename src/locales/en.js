@@ -2643,6 +2643,174 @@ export default {
     year: 'Year'
   },
 
+  tours: {
+    close: 'Close the tour',
+    click: 'Click "{button}".',
+    done: 'Finish',
+    help: 'Help',
+    progress: '{current} of {total}',
+    restart: 'Take the tour again',
+    resume: 'Resume the tour',
+    start: 'Take the tour of this page',
+    asset_types: {
+      actions: {
+        text: 'Hover over the row of a type to show its buttons: edit it, or delete it.',
+        title: 'Edit and delete asset types'
+      },
+      form: {
+        text: 'Name the type, then pick the task types its assets go through.',
+        title: 'The asset type form'
+      },
+      intro: {
+        text: 'Asset types sort the assets of every production: characters, props, sets, effects. Each type sets the task types of its assets, so a clear list keeps the asset pages tidy and saves setup work on each new production.',
+        title: 'Asset types'
+      },
+      new: {
+        text: 'Add a type for each family of assets your studio builds.',
+        title: 'Add an asset type'
+      }
+    },
+    assets: {
+      actions: {
+        text: 'Hover over the row of an asset to show its buttons: edit its name, type or description, or delete it.',
+        title: 'Edit and delete assets'
+      },
+      form: {
+        text: 'Pick a type and a name for your first asset.',
+        title: 'The asset form'
+      },
+      intro: {
+        text: 'Assets are the building blocks of the production: characters, props, sets, effects. This page lists them all with the status of each of their tasks, so the whole team sees what is done and what still needs work.',
+        title: 'The asset list'
+      },
+      new: {
+        text: 'Start with a single asset. Later, import a whole list from a CSV file with the import button.',
+        title: 'Create an asset'
+      },
+      panel: {
+        text: 'Comment on the task, change its status and upload previews here, without leaving the list.',
+        title: 'The task panel'
+      },
+      status: {
+        instruction: 'Click a status.',
+        text: 'Each task type has a column, and each cell holds the task of the asset with its status. Open a task to work on it.',
+        title: 'Open a task'
+      }
+    },
+    back: {
+      text: 'Resume this tour or take it again at any time from the help menu.',
+      title: 'Back to the tour'
+    },
+    open_productions: {
+      intro: {
+        text: 'This home page lists the open productions you take part in. Everything else in Kitsu happens inside a production: open one to reach its lists, its tasks and its reviews.',
+        title: 'Your productions'
+      }
+    },
+    people: {
+      form: {
+        text: 'Enter the name and email of the person, then add their departments, such as Modeling or Animation. Create the account and send the invitation in one click: they get an email to set their password.',
+        title: 'Departments and invitation'
+      },
+      intro: {
+        text: 'Everyone who works on your productions needs an account. The role sets what each person can do, and the departments group people by craft: supervisors manage the tasks of their departments, and every list filters by department.',
+        title: 'The studio team'
+      },
+      new: {
+        text: 'Add a team member with their email address.',
+        title: 'Invite a team member'
+      }
+    },
+    productions: {
+      intro: {
+        text: 'Each film, series or game of the studio is a production. This page lists them all, open and closed, to change their settings or close them once delivered.',
+        title: 'The productions'
+      },
+      new: {
+        text: 'A short wizard sets its name, type and dates, then its asset types, task types and statuses.',
+        title: 'Create a production'
+      }
+    },
+    profile: {
+      avatar: {
+        text: 'Your picture shows next to your comments and on the tasks assigned to you.',
+        title: 'Add your picture'
+      },
+      avatar_form: {
+        text: 'Pick a photo and frame it, then save it.',
+        title: 'Your picture'
+      },
+      intro: {
+        text: 'Your name, picture, language and notifications are set here. A picture helps the team recognize you, and a password of your own keeps the productions safe.',
+        title: 'Your profile'
+      },
+      password: {
+        text: 'Replace the password you were given with one of your own, at least 8 characters long.',
+        title: 'Change your password'
+      }
+    },
+    shots: {
+      actions: {
+        text: 'Hover over the row of a shot to show its buttons: edit its name, sequence or frame range, or delete it.',
+        title: 'Edit and delete shots'
+      },
+      form: {
+        instruction: 'Click "{button}" once your shots are created.',
+        text: 'Add a sequence and select it, then add its shots one by one or as a numbered range. When the production has episodes, start with the episode.',
+        title: 'Sequences and shots'
+      },
+      intro: {
+        text: 'This page lists every shot of the production, grouped by sequence, with the status of each of its tasks. The whole team follows the progress of the production here, shot by shot.',
+        title: 'The shot list'
+      },
+      new: {
+        text: 'Sequences and their shots are created in the same window.',
+        title: 'Create sequences and shots'
+      }
+    },
+    task_status: {
+      actions: {
+        text: 'Hover over the row of a status to show its buttons: edit it, or delete it. The default status cannot be deleted.',
+        title: 'Edit and delete statuses'
+      },
+      form: {
+        text: 'Pick a name, a short name and a color. The options set what the status means, such as asking for a review or marking the task as done.',
+        title: 'The status form'
+      },
+      intro: {
+        text: 'A status tells where each task stands: to do, in progress, waiting for approval, retake, done. Each production picks its statuses from this list, and they drive the to-do lists, the reviews and the statistics.',
+        title: 'Task statuses'
+      },
+      new: {
+        text: 'Add a status for each stage of your review process.',
+        title: 'Add a status'
+      }
+    },
+    task_types: {
+      actions: {
+        text: 'Hover over the row of a task type to show its buttons: edit it, or delete it once no task uses it.',
+        title: 'Edit and delete task types'
+      },
+      form: {
+        text: 'Name the task type, then pick its color and the department in charge.',
+        title: 'The task type form'
+      },
+      intro: {
+        text: 'Task types are the steps of the pipeline, such as modeling, layout or animation. Each one adds a column of tasks to the asset or shot lists of the productions that use it.',
+        title: 'Task types'
+      },
+      new: {
+        text: 'A task type added from this tab is a shot task type.',
+        title: 'Add a task type'
+      },
+      shots: {
+        instruction: 'Click the "{tab}" tab.',
+        text: 'Assets, shots, sequences, episodes and edits each have their own task types.',
+        title: 'Task types of shots'
+      }
+    }
+  },
+
   days_off: {
     title: 'Days Off',
     period: 'Period',

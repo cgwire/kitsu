@@ -2032,6 +2032,173 @@
       "confirm_unset_day_offs": "I giorni di ferie sono attualmente applicati dal {start} al {end}. Sei sicuro di voler rimuovere questo periodo?",
       "off": "Ferie"
     },
+    "tours": {
+      "close": "Chiudi il tour",
+      "click": "Clicca su \"{button}\".",
+      "done": "Fine",
+      "help": "Aiuto",
+      "progress": "{current} di {total}",
+      "restart": "Rifai il tour",
+      "resume": "Riprendi il tour",
+      "start": "Fai il tour di questa pagina",
+      "asset_types": {
+        "actions": {
+          "text": "Passa il mouse sulla riga di un tipo per mostrarne i pulsanti: modificalo o eliminalo.",
+          "title": "Modificare ed eliminare tipi di asset"
+        },
+        "form": {
+          "text": "Dai un nome al tipo, poi scegli i tipi di task che attraversano i suoi asset.",
+          "title": "Il modulo del tipo di asset"
+        },
+        "intro": {
+          "text": "I tipi di asset ordinano gli asset di ogni produzione: personaggi, oggetti di scena, set, effetti. Ogni tipo stabilisce i tipi di task dei suoi asset: una lista chiara mantiene ordinate le pagine degli asset e fa risparmiare configurazione a ogni nuova produzione.",
+          "title": "Tipi di asset"
+        },
+        "new": {
+          "text": "Aggiungi un tipo per ogni famiglia di asset che il tuo studio realizza.",
+          "title": "Aggiungere un tipo di asset"
+        }
+      },
+      "assets": {
+        "actions": {
+          "text": "Passa il mouse sulla riga di un asset per mostrarne i pulsanti: modifica nome, tipo o descrizione, oppure eliminalo.",
+          "title": "Modifica ed elimina asset"
+        },
+        "form": {
+          "text": "Scegli un tipo e un nome per il tuo primo asset.",
+          "title": "Il modulo dell'asset"
+        },
+        "intro": {
+          "text": "Gli asset sono i mattoni della produzione: personaggi, oggetti di scena, set, effetti. Questa pagina li elenca tutti con lo stato di ciascuno dei loro task, così tutto il team vede cosa è finito e cosa resta da fare.",
+          "title": "L'elenco degli asset"
+        },
+        "new": {
+          "text": "Inizia con un solo asset. In seguito, importa un elenco completo da un file CSV con il pulsante di importazione.",
+          "title": "Crea un asset"
+        },
+        "panel": {
+          "text": "Commenta il task, cambia il suo stato e carica le anteprime qui, senza lasciare l'elenco.",
+          "title": "Il pannello del task"
+        },
+        "status": {
+          "instruction": "Clicca su uno stato.",
+          "text": "Ogni tipo di task ha una colonna, e ogni cella contiene il task dell'asset con il suo stato. Apri un task per lavorarci.",
+          "title": "Apri un task"
+        }
+      },
+      "back": {
+        "text": "Riprendi questo tour o rifallo in qualsiasi momento dal menu di aiuto.",
+        "title": "Torna al tour"
+      },
+      "open_productions": {
+        "intro": {
+          "text": "Questa pagina iniziale elenca le produzioni aperte a cui partecipi. Tutto il resto di Kitsu avviene all'interno di una produzione: aprine una per accedere alle sue liste, ai suoi task e alle sue revisioni.",
+          "title": "Le tue produzioni"
+        }
+      },
+      "people": {
+        "form": {
+          "text": "Inserisci il nome e l'email della persona, poi aggiungi i suoi reparti, come Modellazione o Animazione. Crea l'account e invia l'invito con un clic: riceverà un'email per scegliere la sua password.",
+          "title": "Reparti e invito"
+        },
+        "intro": {
+          "text": "Chiunque lavori alle tue produzioni ha bisogno di un account. Il ruolo stabilisce cosa può fare ogni persona, e i reparti raggruppano le persone per mestiere: i supervisori gestiscono i task dei loro reparti, e ogni lista si filtra per reparto.",
+          "title": "Il team dello studio"
+        },
+        "new": {
+          "text": "Aggiungi un membro del team con il suo indirizzo email.",
+          "title": "Invitare un membro del team"
+        }
+      },
+      "productions": {
+        "intro": {
+          "text": "Ogni film, serie o gioco dello studio è una produzione. Questa pagina le elenca tutte, aperte e chiuse, per modificarne le impostazioni o chiuderle una volta consegnate.",
+          "title": "Le produzioni"
+        },
+        "new": {
+          "text": "Una breve procedura guidata ne stabilisce nome, tipo e date, poi i tipi di asset, i tipi di task e gli stati.",
+          "title": "Creare una produzione"
+        }
+      },
+      "profile": {
+        "avatar": {
+          "text": "La tua foto compare accanto ai tuoi commenti e sui task che ti sono assegnati.",
+          "title": "Aggiungere la tua foto"
+        },
+        "avatar_form": {
+          "text": "Scegli una foto e inquadrala, poi salvala.",
+          "title": "La tua foto"
+        },
+        "intro": {
+          "text": "Qui imposti nome, foto, lingua e notifiche. Una foto aiuta il team a riconoscerti, e una password tutta tua protegge le produzioni.",
+          "title": "Il tuo profilo"
+        },
+        "password": {
+          "text": "Sostituisci la password che hai ricevuto con una tua, di almeno 8 caratteri.",
+          "title": "Cambiare la tua password"
+        }
+      },
+      "shots": {
+        "actions": {
+          "text": "Passa il mouse sulla riga di uno shot per mostrarne i pulsanti: modificane il nome, la sequenza o l'intervallo di frame, oppure eliminalo.",
+          "title": "Modificare ed eliminare shot"
+        },
+        "form": {
+          "instruction": "Clicca su \"{button}\" una volta creati i tuoi shot.",
+          "text": "Aggiungi una sequenza e selezionala, poi aggiungi i suoi shot uno per uno o come intervallo numerato. Se la produzione ha episodi, inizia dall'episodio.",
+          "title": "Sequenze e shot"
+        },
+        "intro": {
+          "text": "Questa pagina elenca tutti gli shot della produzione, raggruppati per sequenza, con lo stato di ciascuno dei loro task. Qui tutto il team segue l'avanzamento della produzione, shot per shot.",
+          "title": "La lista degli shot"
+        },
+        "new": {
+          "text": "Le sequenze e i loro shot si creano nella stessa finestra.",
+          "title": "Creare sequenze e shot"
+        }
+      },
+      "task_status": {
+        "actions": {
+          "text": "Passa il mouse sulla riga di uno stato per mostrarne i pulsanti: modificalo o eliminalo. Lo stato predefinito non può essere eliminato.",
+          "title": "Modificare ed eliminare stati"
+        },
+        "form": {
+          "text": "Scegli un nome, un nome breve e un colore. Le opzioni stabiliscono il significato dello stato, come richiedere una revisione o segnare il task come completato.",
+          "title": "Il modulo dello stato"
+        },
+        "intro": {
+          "text": "Uno stato indica a che punto è ogni task: da fare, in corso, in attesa di approvazione, retake, completato. Ogni produzione sceglie i suoi stati da questa lista, e questi guidano le liste dei task, le revisioni e le statistiche.",
+          "title": "Stati dei task"
+        },
+        "new": {
+          "text": "Aggiungi uno stato per ogni fase del tuo processo di revisione.",
+          "title": "Aggiungere uno stato"
+        }
+      },
+      "task_types": {
+        "actions": {
+          "text": "Passa il mouse sulla riga di un tipo di task per mostrarne i pulsanti: modificalo, oppure eliminalo quando nessun task lo usa più.",
+          "title": "Modificare ed eliminare tipi di task"
+        },
+        "form": {
+          "text": "Dai un nome al tipo di task, poi scegline il colore e il reparto responsabile.",
+          "title": "Il modulo del tipo di task"
+        },
+        "intro": {
+          "text": "I tipi di task sono le fasi della pipeline, come la modellazione, il layout o l'animazione. Ognuno aggiunge una colonna di task alle liste di asset o di shot delle produzioni che lo usano.",
+          "title": "Tipi di task"
+        },
+        "new": {
+          "text": "Un tipo di task aggiunto da questa scheda è un tipo di task per gli shot.",
+          "title": "Aggiungere un tipo di task"
+        },
+        "shots": {
+          "instruction": "Clicca sulla scheda \"{tab}\".",
+          "text": "Asset, shot, sequenze, episodi e montaggi hanno ciascuno i propri tipi di task.",
+          "title": "Tipi di task degli shot"
+        }
+      }
+    },
     "wrong_browser": {
       "title": "Il tuo browser non è supportato da Kitsu",
       "outdated": "Il tuo browser ({browser}) è troppo vecchio: aggiornalo all'ultima versione oppure installa un browser moderno e aggiornato (Chrome, Firefox, Safari, Edge o Opera)."

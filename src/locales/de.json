@@ -2032,6 +2032,173 @@
       "off": "Frei",
       "day_off_no_logging": "Keine Zeiterfassung an einem freien Tag"
     },
+    "tours": {
+      "close": "Tour schließen",
+      "click": "Klicken Sie auf „{button}“.",
+      "done": "Fertig",
+      "help": "Hilfe",
+      "progress": "{current} von {total}",
+      "restart": "Tour erneut starten",
+      "resume": "Tour fortsetzen",
+      "start": "Tour durch diese Seite starten",
+      "asset_types": {
+        "actions": {
+          "text": "Bewegen Sie die Maus über die Zeile eines Typs, um seine Schaltflächen anzuzeigen: Bearbeiten oder löschen Sie ihn.",
+          "title": "Asset-Typen bearbeiten und löschen"
+        },
+        "form": {
+          "text": "Benennen Sie den Typ und wählen Sie dann die Aufgabentypen, die seine Assets durchlaufen.",
+          "title": "Das Asset-Typ-Formular"
+        },
+        "intro": {
+          "text": "Asset-Typen ordnen die Assets jeder Produktion: Figuren, Requisiten, Sets, Effekte. Jeder Typ legt die Aufgabentypen seiner Assets fest. Eine klare Liste hält die Asset-Seiten übersichtlich und spart Einrichtungsarbeit bei jeder neuen Produktion.",
+          "title": "Asset-Typen"
+        },
+        "new": {
+          "text": "Fügen Sie einen Typ für jede Asset-Familie hinzu, die Ihr Studio baut.",
+          "title": "Einen Asset-Typ hinzufügen"
+        }
+      },
+      "assets": {
+        "actions": {
+          "text": "Bewegen Sie die Maus über die Zeile eines Assets, um seine Schaltflächen anzuzeigen: Bearbeiten Sie seinen Namen, Typ oder seine Beschreibung, oder löschen Sie es.",
+          "title": "Assets bearbeiten und löschen"
+        },
+        "form": {
+          "text": "Wählen Sie einen Typ und einen Namen für Ihr erstes Asset.",
+          "title": "Das Asset-Formular"
+        },
+        "intro": {
+          "text": "Assets sind die Bausteine der Produktion: Figuren, Requisiten, Sets, Effekte. Diese Seite listet sie alle mit dem Status jeder ihrer Aufgaben auf, damit das ganze Team sieht, was fertig ist und was noch Arbeit braucht.",
+          "title": "Die Asset-Liste"
+        },
+        "new": {
+          "text": "Beginnen Sie mit einem einzelnen Asset. Später importieren Sie mit der Import-Schaltfläche eine ganze Liste aus einer CSV-Datei.",
+          "title": "Asset erstellen"
+        },
+        "panel": {
+          "text": "Kommentieren Sie die Aufgabe, ändern Sie ihren Status und laden Sie hier Vorschauen hoch, ohne die Liste zu verlassen.",
+          "title": "Das Aufgabenpanel"
+        },
+        "status": {
+          "instruction": "Klicken Sie auf einen Status.",
+          "text": "Jeder Aufgabentyp hat eine Spalte, und jede Zelle enthält die Aufgabe des Assets mit ihrem Status. Öffnen Sie eine Aufgabe, um daran zu arbeiten.",
+          "title": "Aufgabe öffnen"
+        }
+      },
+      "back": {
+        "text": "Setzen Sie diese Tour fort oder starten Sie sie jederzeit erneut über das Hilfemenü.",
+        "title": "Zurück zur Tour"
+      },
+      "open_productions": {
+        "intro": {
+          "text": "Diese Startseite listet die offenen Produktionen auf, an denen Sie mitwirken. Alles andere in Kitsu findet innerhalb einer Produktion statt: Öffnen Sie eine, um zu ihren Listen, Aufgaben und Abnahmen zu gelangen.",
+          "title": "Ihre Produktionen"
+        }
+      },
+      "people": {
+        "form": {
+          "text": "Geben Sie Name und E-Mail der Person ein und fügen Sie dann ihre Abteilungen hinzu, etwa Modeling oder Animation. Erstellen Sie das Konto und senden Sie die Einladung mit einem Klick: Die Person erhält eine E-Mail, um ihr Passwort festzulegen.",
+          "title": "Abteilungen und Einladung"
+        },
+        "intro": {
+          "text": "Alle, die an Ihren Produktionen arbeiten, brauchen ein Konto. Die Rolle legt fest, was jede Person tun darf, und die Abteilungen gruppieren die Personen nach Gewerk: Supervisoren verwalten die Aufgaben ihrer Abteilungen, und jede Liste lässt sich nach Abteilung filtern.",
+          "title": "Das Studio-Team"
+        },
+        "new": {
+          "text": "Fügen Sie ein Teammitglied mit seiner E-Mail-Adresse hinzu.",
+          "title": "Ein Teammitglied einladen"
+        }
+      },
+      "productions": {
+        "intro": {
+          "text": "Jeder Film, jede Serie und jedes Spiel des Studios ist eine Produktion. Diese Seite listet sie alle auf, offen und geschlossen, um ihre Einstellungen zu ändern oder sie nach der Lieferung zu schließen.",
+          "title": "Die Produktionen"
+        },
+        "new": {
+          "text": "Ein kurzer Assistent legt Name, Typ und Termine fest, dann die Asset-Typen, Aufgabentypen und Status.",
+          "title": "Eine Produktion erstellen"
+        }
+      },
+      "profile": {
+        "avatar": {
+          "text": "Ihr Bild erscheint neben Ihren Kommentaren und auf den Ihnen zugewiesenen Aufgaben.",
+          "title": "Ihr Bild hinzufügen"
+        },
+        "avatar_form": {
+          "text": "Wählen Sie ein Foto, richten Sie den Ausschnitt ein und speichern Sie es.",
+          "title": "Ihr Bild"
+        },
+        "intro": {
+          "text": "Hier legen Sie Ihren Namen, Ihr Bild, Ihre Sprache und Ihre Benachrichtigungen fest. Ein Bild hilft dem Team, Sie zu erkennen, und ein eigenes Passwort schützt die Produktionen.",
+          "title": "Ihr Profil"
+        },
+        "password": {
+          "text": "Ersetzen Sie das Ihnen gegebene Passwort durch Ihr eigenes, mit mindestens 8 Zeichen.",
+          "title": "Ihr Passwort ändern"
+        }
+      },
+      "shots": {
+        "actions": {
+          "text": "Bewegen Sie die Maus über die Zeile eines Shots, um seine Schaltflächen anzuzeigen: Bearbeiten Sie seinen Namen, seine Sequenz oder seinen Frame-Bereich, oder löschen Sie ihn.",
+          "title": "Shots bearbeiten und löschen"
+        },
+        "form": {
+          "instruction": "Klicken Sie auf „{button}“, sobald Ihre Shots erstellt sind.",
+          "text": "Fügen Sie eine Sequenz hinzu und wählen Sie sie aus, dann fügen Sie ihre Shots einzeln oder als nummerierten Bereich hinzu. Hat die Produktion Episoden, beginnen Sie mit der Episode.",
+          "title": "Sequenzen und Shots"
+        },
+        "intro": {
+          "text": "Diese Seite listet alle Shots der Produktion auf, nach Sequenz gruppiert, mit dem Status jeder ihrer Aufgaben. Hier verfolgt das ganze Team den Fortschritt der Produktion, Shot für Shot.",
+          "title": "Die Shot-Liste"
+        },
+        "new": {
+          "text": "Sequenzen und ihre Shots werden im selben Fenster erstellt.",
+          "title": "Sequenzen und Shots erstellen"
+        }
+      },
+      "task_status": {
+        "actions": {
+          "text": "Bewegen Sie die Maus über die Zeile eines Status, um seine Schaltflächen anzuzeigen: Bearbeiten oder löschen Sie ihn. Der Standardstatus kann nicht gelöscht werden.",
+          "title": "Status bearbeiten und löschen"
+        },
+        "form": {
+          "text": "Wählen Sie einen Namen, einen Kurznamen und eine Farbe. Die Optionen legen fest, was der Status bedeutet, etwa eine Abnahme anfordern oder die Aufgabe als erledigt markieren.",
+          "title": "Das Status-Formular"
+        },
+        "intro": {
+          "text": "Ein Status zeigt, wo jede Aufgabe steht: zu erledigen, in Arbeit, wartet auf Abnahme, Retake, erledigt. Jede Produktion wählt ihre Status aus dieser Liste, und sie steuern die Aufgabenlisten, die Abnahmen und die Statistiken.",
+          "title": "Aufgabenstatus"
+        },
+        "new": {
+          "text": "Fügen Sie einen Status für jede Stufe Ihres Abnahmeprozesses hinzu.",
+          "title": "Einen Status hinzufügen"
+        }
+      },
+      "task_types": {
+        "actions": {
+          "text": "Bewegen Sie die Maus über die Zeile eines Aufgabentyps, um seine Schaltflächen anzuzeigen: Bearbeiten Sie ihn, oder löschen Sie ihn, sobald keine Aufgabe ihn mehr verwendet.",
+          "title": "Aufgabentypen bearbeiten und löschen"
+        },
+        "form": {
+          "text": "Benennen Sie den Aufgabentyp und wählen Sie dann seine Farbe und die zuständige Abteilung.",
+          "title": "Das Aufgabentyp-Formular"
+        },
+        "intro": {
+          "text": "Aufgabentypen sind die Schritte der Pipeline, etwa Modeling, Layout oder Animation. Jeder fügt den Asset- oder Shot-Listen der Produktionen, die ihn verwenden, eine Spalte mit Aufgaben hinzu.",
+          "title": "Aufgabentypen"
+        },
+        "new": {
+          "text": "Ein in diesem Tab hinzugefügter Aufgabentyp ist ein Shot-Aufgabentyp.",
+          "title": "Einen Aufgabentyp hinzufügen"
+        },
+        "shots": {
+          "instruction": "Klicken Sie auf den Tab „{tab}“.",
+          "text": "Assets, Shots, Sequenzen, Episoden und Montagen haben jeweils eigene Aufgabentypen.",
+          "title": "Aufgabentypen von Shots"
+        }
+      }
+    },
     "wrong_browser": {
       "title": "Ihr Browser wird von Kitsu nicht unterstützt",
       "outdated": "Ihr Browser ({browser}) ist zu alt: Bitte aktualisieren Sie ihn auf die neueste Version oder installieren Sie einen modernen, aktuellen Browser (Chrome, Firefox, Safari, Edge oder Opera)."

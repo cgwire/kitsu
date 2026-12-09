@@ -2032,6 +2032,173 @@
       "off": "Libre",
       "day_off_no_logging": "No se puede registrar tiempo en un día libre"
     },
+    "tours": {
+      "close": "Cerrar el recorrido",
+      "click": "Haga clic en \"{button}\".",
+      "done": "Terminar",
+      "help": "Ayuda",
+      "progress": "{current} de {total}",
+      "restart": "Repetir el recorrido",
+      "resume": "Continuar el recorrido",
+      "start": "Hacer el recorrido de esta página",
+      "asset_types": {
+        "actions": {
+          "text": "Pase el ratón sobre la fila de un tipo para mostrar sus botones: edítelo o bórrelo.",
+          "title": "Editar y borrar tipos de recurso"
+        },
+        "form": {
+          "text": "Ponga nombre al tipo y elija los tipos de tarea por los que pasan sus recursos.",
+          "title": "El formulario de tipo de recurso"
+        },
+        "intro": {
+          "text": "Los tipos de recurso clasifican los recursos de cada producción: personajes, objetos, decorados, efectos. Cada tipo fija los tipos de tarea de sus recursos, así que una lista clara mantiene ordenadas las páginas de recursos y ahorra configuración en cada nueva producción.",
+          "title": "Tipos de recurso"
+        },
+        "new": {
+          "text": "Añada un tipo para cada familia de recursos que fabrica su estudio.",
+          "title": "Añadir un tipo de recurso"
+        }
+      },
+      "assets": {
+        "actions": {
+          "text": "Pase el ratón sobre la fila de un recurso para mostrar sus botones: edite su nombre, tipo o descripción, o bórrelo.",
+          "title": "Editar y borrar recursos"
+        },
+        "form": {
+          "text": "Elija un tipo y un nombre para su primer recurso.",
+          "title": "El formulario de recurso"
+        },
+        "intro": {
+          "text": "Los recursos son las piezas de la producción: personajes, utilería, decorados, efectos. Esta página los muestra todos con el estado de cada una de sus tareas, para que todo el equipo vea qué está hecho y qué queda por hacer.",
+          "title": "La lista de recursos"
+        },
+        "new": {
+          "text": "Empiece con un solo recurso. Más adelante, importe una lista completa desde un archivo CSV con el botón de importación.",
+          "title": "Crear un recurso"
+        },
+        "panel": {
+          "text": "Comente la tarea, cambie su estado y suba vistas previas aquí, sin salir de la lista.",
+          "title": "El panel de la tarea"
+        },
+        "status": {
+          "instruction": "Haga clic en un estado.",
+          "text": "Cada tipo de tarea tiene una columna, y cada celda contiene la tarea del recurso con su estado. Abra una tarea para trabajar en ella.",
+          "title": "Abrir una tarea"
+        }
+      },
+      "back": {
+        "text": "Continúe este recorrido o repítalo en cualquier momento desde el menú de ayuda.",
+        "title": "Volver al recorrido"
+      },
+      "open_productions": {
+        "intro": {
+          "text": "Esta página de inicio lista las producciones abiertas en las que participa. Todo lo demás en Kitsu ocurre dentro de una producción: abra una para acceder a sus listas, sus tareas y sus revisiones.",
+          "title": "Sus producciones"
+        }
+      },
+      "people": {
+        "form": {
+          "text": "Introduzca el nombre y el correo electrónico de la persona y añada sus departamentos, como Modelado o Animación. Cree la cuenta y envíe la invitación con un solo clic: recibirá un correo para elegir su contraseña.",
+          "title": "Departamentos e invitación"
+        },
+        "intro": {
+          "text": "Todas las personas que trabajan en sus producciones necesitan una cuenta. El rol fija lo que puede hacer cada persona, y los departamentos agrupan a las personas por oficio: los supervisores gestionan las tareas de sus departamentos, y cada lista se filtra por departamento.",
+          "title": "El equipo del estudio"
+        },
+        "new": {
+          "text": "Añada a un miembro del equipo con su dirección de correo electrónico.",
+          "title": "Invitar a un miembro del equipo"
+        }
+      },
+      "productions": {
+        "intro": {
+          "text": "Cada película, serie o juego del estudio es una producción. Esta página las lista todas, abiertas y cerradas, para cambiar sus ajustes o cerrarlas una vez entregadas.",
+          "title": "Las producciones"
+        },
+        "new": {
+          "text": "Un breve asistente fija su nombre, su tipo y sus fechas, y luego sus tipos de recurso, tipos de tarea y estados.",
+          "title": "Crear una producción"
+        }
+      },
+      "profile": {
+        "avatar": {
+          "text": "Su foto aparece junto a sus comentarios y en las tareas que se le asignan.",
+          "title": "Añadir su foto"
+        },
+        "avatar_form": {
+          "text": "Elija una foto, encuádrela y guárdela.",
+          "title": "Su foto"
+        },
+        "intro": {
+          "text": "Aquí se ajustan su nombre, su foto, su idioma y sus notificaciones. Una foto ayuda al equipo a reconocerle, y una contraseña propia protege las producciones.",
+          "title": "Su perfil"
+        },
+        "password": {
+          "text": "Sustituya la contraseña que recibió por una propia, de al menos 8 caracteres.",
+          "title": "Cambiar su contraseña"
+        }
+      },
+      "shots": {
+        "actions": {
+          "text": "Pase el ratón sobre la fila de una toma para mostrar sus botones: edite su nombre, su secuencia o su rango de fotogramas, o bórrela.",
+          "title": "Editar y borrar tomas"
+        },
+        "form": {
+          "instruction": "Haga clic en \"{button}\" una vez creadas sus tomas.",
+          "text": "Añada una secuencia y selecciónela, y luego añada sus tomas una a una o como un rango numerado. Si la producción tiene episodios, empiece por el episodio.",
+          "title": "Secuencias y tomas"
+        },
+        "intro": {
+          "text": "Esta página lista todas las tomas de la producción, agrupadas por secuencia, con el estado de cada una de sus tareas. Aquí todo el equipo sigue el avance de la producción, toma a toma.",
+          "title": "La lista de tomas"
+        },
+        "new": {
+          "text": "Las secuencias y sus tomas se crean en la misma ventana.",
+          "title": "Crear secuencias y tomas"
+        }
+      },
+      "task_status": {
+        "actions": {
+          "text": "Pase el ratón sobre la fila de un estado para mostrar sus botones: edítelo o bórrelo. El estado por defecto no se puede borrar.",
+          "title": "Editar y borrar estados"
+        },
+        "form": {
+          "text": "Elija un nombre, un nombre corto y un color. Las opciones fijan lo que significa el estado, como pedir una revisión o marcar la tarea como terminada.",
+          "title": "El formulario de estado"
+        },
+        "intro": {
+          "text": "Un estado indica en qué punto está cada tarea: por hacer, en curso, pendiente de aprobación, retake, terminada. Cada producción elige sus estados de esta lista, y estos guían las listas de tareas, las revisiones y las estadísticas.",
+          "title": "Estados de tarea"
+        },
+        "new": {
+          "text": "Añada un estado para cada etapa de su proceso de revisión.",
+          "title": "Añadir un estado"
+        }
+      },
+      "task_types": {
+        "actions": {
+          "text": "Pase el ratón sobre la fila de un tipo de tarea para mostrar sus botones: edítelo, o bórrelo cuando ninguna tarea lo use.",
+          "title": "Editar y borrar tipos de tarea"
+        },
+        "form": {
+          "text": "Ponga nombre al tipo de tarea y elija su color y el departamento responsable.",
+          "title": "El formulario de tipo de tarea"
+        },
+        "intro": {
+          "text": "Los tipos de tarea son las etapas del pipeline, como el modelado, el layout o la animación. Cada uno añade una columna de tareas a las listas de recursos o de tomas de las producciones que lo usan.",
+          "title": "Tipos de tarea"
+        },
+        "new": {
+          "text": "Un tipo de tarea añadido desde esta pestaña es un tipo de tarea de toma.",
+          "title": "Añadir un tipo de tarea"
+        },
+        "shots": {
+          "instruction": "Haga clic en la pestaña \"{tab}\".",
+          "text": "Los recursos, tomas, secuencias, episodios y montajes tienen cada uno sus propios tipos de tarea.",
+          "title": "Tipos de tarea de las tomas"
+        }
+      }
+    },
     "wrong_browser": {
       "title": "Su navegador no es compatible con Kitsu",
       "outdated": "Su navegador ({browser}) es demasiado antiguo: actualícelo a su última versión o instale un navegador moderno y actualizado (Chrome, Firefox, Safari, Edge u Opera)."

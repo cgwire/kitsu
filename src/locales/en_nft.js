@@ -162,5 +162,39 @@ export default {
   tasks: {
     create_tasks_shot: 'Add tasks for current NFTs',
     create_tasks_shot_explanation: 'You are about to create a new task for each NFT of the current production for the given task type. Do you want to continue?'
+  },
+
+  tours: {
+    shots: {
+      actions: {
+        text: 'Hover over the row of an NFT to show its buttons: edit its name, sequence or frame range, or delete it.',
+        title: 'Edit and delete NFTs'
+      },
+      form: {
+        instruction: 'Click "{button}" once your NFTs are created.',
+        text: 'Add a sequence and select it, then add its NFTs one by one or as a numbered range. When the production has episodes, start with the episode.',
+        title: 'Sequences and NFTs'
+      },
+      intro: {
+        text: 'This page lists every NFT of the production, grouped by sequence, with the status of each of its tasks. The whole team follows the progress of the production here, NFT by NFT.',
+        title: 'The NFT list'
+      },
+      new: {
+        text: 'Sequences and their NFTs are created in the same window.',
+        title: 'Create sequences and NFTs'
+      }
+    },
+    task_types: {
+      intro: {
+        text: 'Task types are the steps of the pipeline, such as modeling, layout or animation. Each one adds a column of tasks to the asset or NFT lists of the productions that use it.'
+      },
+      new: {
+        text: 'A task type added from this tab is an NFT task type.'
+      },
+      shots: {
+        text: 'Assets, NFTs, sequences, episodes and edits each have their own task types.',
+        title: 'Task types of NFTs'
+      }
+    }
   }
 }

@@ -2032,6 +2032,173 @@
       "off": "Szabadnap",
       "unit": "Egység"
     },
+    "tours": {
+      "close": "Bemutató bezárása",
+      "click": "Kattints a(z) \"{button}\" gombra.",
+      "done": "Befejezés",
+      "help": "Súgó",
+      "progress": "{current} / {total}",
+      "restart": "Bemutató újraindítása",
+      "resume": "Bemutató folytatása",
+      "start": "Az oldal bemutatója",
+      "asset_types": {
+        "actions": {
+          "text": "Vidd az egeret egy típus sora fölé a gombjai megjelenítéséhez: szerkeszd vagy töröld.",
+          "title": "Asset típusok szerkesztése és törlése"
+        },
+        "form": {
+          "text": "Nevezd el a típust, majd válaszd ki a feladat típusokat, amelyeken az assetjei végigmennek.",
+          "title": "Az asset típus űrlapja"
+        },
+        "intro": {
+          "text": "Az asset típusok rendezik minden produkció assetjeit: karakterek, kellékek, díszletek, effektek. Minden típus meghatározza az assetjei feladat típusait, így egy átlátható lista rendben tartja az asset oldalakat, és minden új produkciónál beállítási munkát spórol.",
+          "title": "Asset típusok"
+        },
+        "new": {
+          "text": "Adj hozzá egy típust a stúdiód által készített assetek minden családjához.",
+          "title": "Asset típus hozzáadása"
+        }
+      },
+      "assets": {
+        "actions": {
+          "text": "Vidd az egeret egy asset sora fölé a gombjai megjelenítéséhez: szerkeszd a nevét, típusát vagy leírását, vagy töröld.",
+          "title": "Asset-ek szerkesztése és törlése"
+        },
+        "form": {
+          "text": "Válassz típust és nevet az első asset számára.",
+          "title": "Az asset űrlapja"
+        },
+        "intro": {
+          "text": "Az asset-ek a produkció építőkövei: karakterek, kellékek, díszletek, effektek. Ez az oldal mindet felsorolja, minden feladatuk állapotával együtt, így az egész csapat látja, mi készült el és min kell még dolgozni.",
+          "title": "Az asset-ek listája"
+        },
+        "new": {
+          "text": "Kezdd egyetlen asset-tel. Később az importálás gombbal egy teljes listát is importálhatsz CSV-fájlból.",
+          "title": "Asset létrehozása"
+        },
+        "panel": {
+          "text": "Itt hozzászólhatsz a feladathoz, módosíthatod az állapotát és előnézeteket tölthetsz fel, a lista elhagyása nélkül.",
+          "title": "A feladat panelje"
+        },
+        "status": {
+          "instruction": "Kattints egy állapotra.",
+          "text": "Minden feladat típusnak saját oszlopa van, és minden cella az asset feladatát mutatja az állapotával. Nyiss meg egy feladatot, hogy dolgozz rajta.",
+          "title": "Feladat megnyitása"
+        }
+      },
+      "back": {
+        "text": "A súgó menüből bármikor folytathatod vagy újrakezdheted ezt a bemutatót.",
+        "title": "Vissza a bemutatóhoz"
+      },
+      "open_productions": {
+        "intro": {
+          "text": "Ez a kezdőoldal azokat a nyitott produkciókat listázza, amelyekben részt veszel. A Kitsuban minden más egy produkción belül történik: nyiss meg egyet a listái, feladatai és jóváhagyásai eléréséhez.",
+          "title": "A produkcióid"
+        }
+      },
+      "people": {
+        "form": {
+          "text": "Add meg a személy nevét és e-mail címét, majd add hozzá az osztályait, például Modellezés vagy Animáció. Hozd létre a fiókot, és küldd el a meghívót egy kattintással: e-mailt kap, hogy beállítsa a jelszavát.",
+          "title": "Osztályok és meghívó"
+        },
+        "intro": {
+          "text": "Mindenkinek, aki a produkcióidon dolgozik, fiókra van szüksége. A szerepkör határozza meg, mit tehet az adott személy, az osztályok pedig szakma szerint csoportosítják az embereket: a supervisorok az osztályaik feladatait kezelik, és minden lista szűrhető osztály szerint.",
+          "title": "A stúdió csapata"
+        },
+        "new": {
+          "text": "Adj hozzá egy csapattagot az e-mail címével.",
+          "title": "Csapattag meghívása"
+        }
+      },
+      "productions": {
+        "intro": {
+          "text": "A stúdió minden filmje, sorozata vagy játéka egy produkció. Ez az oldal mindet listázza, a nyitottakat és a lezártakat is, hogy módosíthasd a beállításaikat, vagy lezárhasd őket leadás után.",
+          "title": "A produkciók"
+        },
+        "new": {
+          "text": "Egy rövid varázsló beállítja a nevét, típusát és dátumait, majd az asset típusait, feladat típusait és állapotait.",
+          "title": "Produkció létrehozása"
+        }
+      },
+      "profile": {
+        "avatar": {
+          "text": "A képed a hozzászólásaid mellett és a hozzád rendelt feladatokon jelenik meg.",
+          "title": "Add hozzá a képedet"
+        },
+        "avatar_form": {
+          "text": "Válassz egy fotót, állítsd be a kivágását, majd mentsd el.",
+          "title": "A képed"
+        },
+        "intro": {
+          "text": "Itt állíthatod be a neved, a képed, a nyelvet és az értesítéseket. Egy kép segít a csapatnak felismerni téged, a saját jelszavad pedig védi a produkciókat.",
+          "title": "A profilod"
+        },
+        "password": {
+          "text": "Cseréld le a kapott jelszót a sajátodra, amely legalább 8 karakter hosszú.",
+          "title": "Jelszó módosítása"
+        }
+      },
+      "shots": {
+        "actions": {
+          "text": "Vidd az egeret egy shot sora fölé a gombjai megjelenítéséhez: szerkeszd a nevét, a szekvenciáját vagy a frame-tartományát, vagy töröld.",
+          "title": "Shot-ok szerkesztése és törlése"
+        },
+        "form": {
+          "instruction": "Kattints a(z) \"{button}\" gombra, ha létrehoztad a shot-okat.",
+          "text": "Adj hozzá egy szekvenciát, és jelöld ki, majd add hozzá a shot-jait egyenként vagy számozott tartományként. Ha a produkciónak vannak epizódjai, kezdd az epizóddal.",
+          "title": "Szekvenciák és shot-ok"
+        },
+        "intro": {
+          "text": "Ez az oldal a produkció összes shot-ját listázza szekvencia szerint csoportosítva, minden feladatuk állapotával. Itt követi a teljes csapat a produkció haladását, shotról shotra.",
+          "title": "A shot-lista"
+        },
+        "new": {
+          "text": "A szekvenciákat és a shot-jaikat ugyanabban az ablakban hozod létre.",
+          "title": "Szekvenciák és shot-ok létrehozása"
+        }
+      },
+      "task_status": {
+        "actions": {
+          "text": "Vidd az egeret egy állapot sora fölé a gombjai megjelenítéséhez: szerkeszd vagy töröld. Az alapértelmezett állapot nem törölhető.",
+          "title": "Állapotok szerkesztése és törlése"
+        },
+        "form": {
+          "text": "Válassz nevet, rövid nevet és színt. A beállítások határozzák meg, mit jelent az állapot, például jóváhagyás kérését vagy a feladat késznek jelölését.",
+          "title": "Az állapot űrlapja"
+        },
+        "intro": {
+          "text": "Az állapot megmutatja, hol tart az adott feladat: teendő, folyamatban, jóváhagyásra vár, retake, kész. Minden produkció ebből a listából választja ki az állapotait, és ezek irányítják a feladatlistákat, a jóváhagyásokat és a statisztikákat.",
+          "title": "Feladat állapotok"
+        },
+        "new": {
+          "text": "Adj hozzá egy állapotot a jóváhagyási folyamatod minden szakaszához.",
+          "title": "Állapot hozzáadása"
+        }
+      },
+      "task_types": {
+        "actions": {
+          "text": "Vidd az egeret egy feladat típus sora fölé a gombjai megjelenítéséhez: szerkeszd, vagy töröld, ha már egyetlen feladat sem használja.",
+          "title": "Feladat típusok szerkesztése és törlése"
+        },
+        "form": {
+          "text": "Nevezd el a feladat típust, majd válaszd ki a színét és a felelős osztályt.",
+          "title": "A feladat típus űrlapja"
+        },
+        "intro": {
+          "text": "A feladat típusok a pipeline lépései, például a modellezés, a layout vagy az animáció. Mindegyik egy feladatoszlopot ad az őt használó produkciók asset- vagy shot-listáihoz.",
+          "title": "Feladat típusok"
+        },
+        "new": {
+          "text": "Az ezen a fülön hozzáadott feladat típus shot feladat típus lesz.",
+          "title": "Feladat típus hozzáadása"
+        },
+        "shots": {
+          "instruction": "Kattints a(z) \"{tab}\" fülre.",
+          "text": "Az asseteknek, shot-oknak, szekvenciáknak, epizódoknak és vágásoknak mind saját feladat típusaik vannak.",
+          "title": "A shot-ok feladat típusai"
+        }
+      }
+    },
     "wrong_browser": {
       "title": "A böngésződet nem támogatja a Kitsu",
       "outdated": "A böngésződ ({browser}) túl régi: frissítsd a legújabb verzióra, vagy telepíts egy modern, naprakész böngészőt (Chrome, Firefox, Safari, Edge vagy Opera)."

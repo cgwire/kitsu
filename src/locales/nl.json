@@ -2032,6 +2032,173 @@
       "off": "Vrij",
       "day_off_no_logging": "Geen tijdregistratie op een vrije dag"
     },
+    "tours": {
+      "close": "Rondleiding sluiten",
+      "click": "Klik op \"{button}\".",
+      "done": "Voltooien",
+      "help": "Help",
+      "progress": "{current} van {total}",
+      "restart": "Rondleiding opnieuw volgen",
+      "resume": "Rondleiding hervatten",
+      "start": "Rondleiding door deze pagina",
+      "asset_types": {
+        "actions": {
+          "text": "Beweeg de muis over de rij van een type om de knoppen te tonen: bewerk of verwijder het type.",
+          "title": "Assettypes bewerken en verwijderen"
+        },
+        "form": {
+          "text": "Geef het type een naam en kies dan de taaktypes die de assets doorlopen.",
+          "title": "Het assettypeformulier"
+        },
+        "intro": {
+          "text": "Assettypes ordenen de assets van elke productie: personages, rekwisieten, decors, effecten. Elk type bepaalt de taaktypes van zijn assets, dus een heldere lijst houdt de assetpagina's overzichtelijk en bespaart instelwerk bij elke nieuwe productie.",
+          "title": "Assettypes"
+        },
+        "new": {
+          "text": "Voeg een type toe voor elke familie assets die je studio maakt.",
+          "title": "Een assettype toevoegen"
+        }
+      },
+      "assets": {
+        "actions": {
+          "text": "Beweeg de muis over de rij van een asset om de knoppen te tonen: bewerk de naam, het type of de omschrijving, of verwijder de asset.",
+          "title": "Assets bewerken en verwijderen"
+        },
+        "form": {
+          "text": "Kies een type en een naam voor je eerste asset.",
+          "title": "Het assetformulier"
+        },
+        "intro": {
+          "text": "Assets zijn de bouwstenen van de productie: personages, rekwisieten, decors, effecten. Deze pagina toont ze allemaal met de status van elk van hun taken, zodat het hele team ziet wat klaar is en wat nog werk nodig heeft.",
+          "title": "De assetlijst"
+        },
+        "new": {
+          "text": "Begin met één asset. Importeer later een hele lijst uit een CSV-bestand met de importknop.",
+          "title": "Een asset aanmaken"
+        },
+        "panel": {
+          "text": "Reageer op de taak, wijzig de status en upload hier previews, zonder de lijst te verlaten.",
+          "title": "Het taakpaneel"
+        },
+        "status": {
+          "instruction": "Klik op een status.",
+          "text": "Elk taaktype heeft een kolom, en elke cel bevat de taak van de asset met de status ervan. Open een taak om eraan te werken.",
+          "title": "Een taak openen"
+        }
+      },
+      "back": {
+        "text": "Hervat deze rondleiding of volg hem opnieuw wanneer je wilt via het helpmenu.",
+        "title": "Terug naar de rondleiding"
+      },
+      "open_productions": {
+        "intro": {
+          "text": "Deze startpagina toont de open producties waaraan je meewerkt. Al het andere in Kitsu gebeurt binnen een productie: open er een om bij de lijsten, taken en reviews te komen.",
+          "title": "Je producties"
+        }
+      },
+      "people": {
+        "form": {
+          "text": "Vul de naam en het e-mailadres van de persoon in en voeg dan de afdelingen toe, zoals Modeling of Animatie. Maak het account aan en verstuur de uitnodiging met één klik: de persoon krijgt een e-mail om een wachtwoord in te stellen.",
+          "title": "Afdelingen en uitnodiging"
+        },
+        "intro": {
+          "text": "Iedereen die aan je producties werkt, heeft een account nodig. De rol bepaalt wat iemand mag doen, en de afdelingen groeperen mensen per vak: supervisors beheren de taken van hun afdelingen, en elke lijst filtert op afdeling.",
+          "title": "Het studioteam"
+        },
+        "new": {
+          "text": "Voeg een teamlid toe met zijn of haar e-mailadres.",
+          "title": "Een teamlid uitnodigen"
+        }
+      },
+      "productions": {
+        "intro": {
+          "text": "Elke film, serie of game van de studio is een productie. Deze pagina toont ze allemaal, open en gesloten, om de instellingen te wijzigen of ze na levering te sluiten.",
+          "title": "De producties"
+        },
+        "new": {
+          "text": "Een korte wizard stelt de naam, het type en de data in, en daarna de assettypes, taaktypes en statussen.",
+          "title": "Een productie aanmaken"
+        }
+      },
+      "profile": {
+        "avatar": {
+          "text": "Je foto staat naast je opmerkingen en op de taken die aan jou zijn toegewezen.",
+          "title": "Je foto toevoegen"
+        },
+        "avatar_form": {
+          "text": "Kies een foto, kader hem in en sla hem op.",
+          "title": "Je foto"
+        },
+        "intro": {
+          "text": "Hier stel je je naam, foto, taal en meldingen in. Een foto helpt het team je te herkennen, en een eigen wachtwoord beschermt de producties.",
+          "title": "Je profiel"
+        },
+        "password": {
+          "text": "Vervang het wachtwoord dat je hebt gekregen door je eigen wachtwoord van minstens 8 tekens.",
+          "title": "Je wachtwoord wijzigen"
+        }
+      },
+      "shots": {
+        "actions": {
+          "text": "Beweeg de muis over de rij van een opname om de knoppen te tonen: bewerk de naam, de sequentie of het framebereik, of verwijder de opname.",
+          "title": "Opnamen bewerken en verwijderen"
+        },
+        "form": {
+          "instruction": "Klik op \"{button}\" zodra je opnamen zijn aangemaakt.",
+          "text": "Voeg een sequentie toe en selecteer die, voeg dan de opnamen één voor één of als genummerd bereik toe. Heeft de productie afleveringen, begin dan met de aflevering.",
+          "title": "Sequenties en opnamen"
+        },
+        "intro": {
+          "text": "Deze pagina toont alle opnamen van de productie, gegroepeerd per sequentie, met de status van elk van hun taken. Hier volgt het hele team de voortgang van de productie, opname per opname.",
+          "title": "De opnamelijst"
+        },
+        "new": {
+          "text": "Sequenties en hun opnamen maak je aan in hetzelfde venster.",
+          "title": "Sequenties en opnamen aanmaken"
+        }
+      },
+      "task_status": {
+        "actions": {
+          "text": "Beweeg de muis over de rij van een status om de knoppen te tonen: bewerk of verwijder de status. De standaardstatus kan niet worden verwijderd.",
+          "title": "Statussen bewerken en verwijderen"
+        },
+        "form": {
+          "text": "Kies een naam, een korte naam en een kleur. De opties bepalen wat de status betekent, zoals om een review vragen of de taak als klaar markeren.",
+          "title": "Het statusformulier"
+        },
+        "intro": {
+          "text": "Een status geeft aan waar elke taak staat: te doen, bezig, wacht op goedkeuring, retake, klaar. Elke productie kiest haar statussen uit deze lijst, en ze sturen de takenlijsten, de reviews en de statistieken.",
+          "title": "Taakstatussen"
+        },
+        "new": {
+          "text": "Voeg een status toe voor elke fase van je reviewproces.",
+          "title": "Een status toevoegen"
+        }
+      },
+      "task_types": {
+        "actions": {
+          "text": "Beweeg de muis over de rij van een taaktype om de knoppen te tonen: bewerk het, of verwijder het zodra geen enkele taak het nog gebruikt.",
+          "title": "Taaktypes bewerken en verwijderen"
+        },
+        "form": {
+          "text": "Geef het taaktype een naam en kies dan de kleur en de verantwoordelijke afdeling.",
+          "title": "Het taaktypeformulier"
+        },
+        "intro": {
+          "text": "Taaktypes zijn de stappen van de pipeline, zoals modeling, layout of animatie. Elk taaktype voegt een kolom met taken toe aan de asset- of opnamelijsten van de producties die het gebruiken.",
+          "title": "Taaktypes"
+        },
+        "new": {
+          "text": "Een taaktype dat je op dit tabblad toevoegt, is een taaktype voor opnamen.",
+          "title": "Een taaktype toevoegen"
+        },
+        "shots": {
+          "instruction": "Klik op het tabblad \"{tab}\".",
+          "text": "Assets, opnamen, sequenties, afleveringen en montages hebben elk hun eigen taaktypes.",
+          "title": "Taaktypes van opnamen"
+        }
+      }
+    },
     "wrong_browser": {
       "title": "Je browser wordt niet ondersteund door Kitsu",
       "outdated": "Je browser ({browser}) is te oud: werk hem bij naar de nieuwste versie of installeer een moderne, actuele browser (Chrome, Firefox, Safari, Edge of Opera)."

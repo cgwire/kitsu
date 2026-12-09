@@ -246,5 +246,39 @@ export default {
     fields: {
       sequence: 'Level'
     }
+  },
+
+  tours: {
+    shots: {
+      actions: {
+        text: 'Hover over the row of a map to show its buttons: edit its name, level or frame range, or delete it.',
+        title: 'Edit and delete maps'
+      },
+      form: {
+        instruction: 'Click "{button}" once your maps are created.',
+        text: 'Add a level and select it, then add its maps one by one or as a numbered range. When the production has chapters, start with the chapter.',
+        title: 'Levels and maps'
+      },
+      intro: {
+        text: 'This page lists every map of the production, grouped by level, with the status of each of its tasks. The whole team follows the progress of the production here, map by map.',
+        title: 'The map list'
+      },
+      new: {
+        text: 'Levels and their maps are created in the same window.',
+        title: 'Create levels and maps'
+      }
+    },
+    task_types: {
+      intro: {
+        text: 'Task types are the steps of the pipeline, such as modeling, layout or animation. Each one adds a column of tasks to the asset or map lists of the productions that use it.'
+      },
+      new: {
+        text: 'A task type added from this tab is a map task type.'
+      },
+      shots: {
+        text: 'Assets, maps, levels, chapters and edits each have their own task types.',
+        title: 'Task types of maps'
+      }
+    }
   }
 }

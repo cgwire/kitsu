@@ -2032,6 +2032,173 @@
       "off": "Fri",
       "day_off_no_logging": "Ingen tidsregistrering på en fridag"
     },
+    "tours": {
+      "close": "Luk rundturen",
+      "click": "Klik på \"{button}\".",
+      "done": "Afslut",
+      "help": "Hjælp",
+      "progress": "{current} af {total}",
+      "restart": "Tag rundturen igen",
+      "resume": "Fortsæt rundturen",
+      "start": "Tag en rundtur på denne side",
+      "asset_types": {
+        "actions": {
+          "text": "Hold musen over rækken for en type for at vise dens knapper: rediger den, eller slet den.",
+          "title": "Rediger og slet asset-typer"
+        },
+        "form": {
+          "text": "Navngiv typen, og vælg derefter de opgavetyper, dens assets gennemgår.",
+          "title": "Formularen til asset-typer"
+        },
+        "intro": {
+          "text": "Asset-typer sorterer assets i hver produktion: figurer, rekvisitter, kulisser, effekter. Hver type fastlægger opgavetyperne for sine assets, så en klar liste holder asset-siderne overskuelige og sparer opsætning ved hver ny produktion.",
+          "title": "Asset-typer"
+        },
+        "new": {
+          "text": "Tilføj en type for hver familie af assets, dit studie laver.",
+          "title": "Tilføj en asset-type"
+        }
+      },
+      "assets": {
+        "actions": {
+          "text": "Hold musen over rækken for en asset for at vise dens knapper: rediger dens navn, type eller beskrivelse, eller slet den.",
+          "title": "Rediger og slet assets"
+        },
+        "form": {
+          "text": "Vælg en type og et navn til din første asset.",
+          "title": "Asset-formularen"
+        },
+        "intro": {
+          "text": "Assets er produktionens byggesten: figurer, rekvisitter, kulisser, effekter. Denne side viser dem alle med status for hver af deres opgaver, så hele holdet kan se, hvad der er færdigt, og hvad der stadig mangler.",
+          "title": "Listen over assets"
+        },
+        "new": {
+          "text": "Start med en enkelt asset. Senere kan du importere en hel liste fra en CSV-fil med importknappen.",
+          "title": "Opret en asset"
+        },
+        "panel": {
+          "text": "Kommenter opgaven, skift dens status og upload previews her uden at forlade listen.",
+          "title": "Opgavepanelet"
+        },
+        "status": {
+          "instruction": "Klik på en status.",
+          "text": "Hver opgavetype har en kolonne, og hver celle indeholder assetens opgave med dens status. Åbn en opgave for at arbejde på den.",
+          "title": "Åbn en opgave"
+        }
+      },
+      "back": {
+        "text": "Fortsæt rundturen, eller tag den igen når som helst fra hjælpemenuen.",
+        "title": "Tilbage til rundturen"
+      },
+      "open_productions": {
+        "intro": {
+          "text": "Denne startside viser de åbne produktioner, du deltager i. Alt andet i Kitsu foregår inde i en produktion: åbn en for at komme til dens lister, opgaver og gennemgange.",
+          "title": "Dine produktioner"
+        }
+      },
+      "people": {
+        "form": {
+          "text": "Indtast personens navn og e-mail, og tilføj derefter personens afdelinger, fx Modellering eller Animation. Opret kontoen, og send invitationen med ét klik: personen får en e-mail til at vælge sin adgangskode.",
+          "title": "Afdelinger og invitation"
+        },
+        "intro": {
+          "text": "Alle, der arbejder på jeres produktioner, skal have en konto. Rollen bestemmer, hvad hver person må, og afdelingerne grupperer folk efter fag: supervisorer styrer opgaverne i deres afdelinger, og alle lister kan filtreres efter afdeling.",
+          "title": "Studiets team"
+        },
+        "new": {
+          "text": "Tilføj et teammedlem med vedkommendes e-mailadresse.",
+          "title": "Inviter et teammedlem"
+        }
+      },
+      "productions": {
+        "intro": {
+          "text": "Hver film, serie eller spil i studiet er en produktion. Denne side viser dem alle, åbne og lukkede, så du kan ændre deres indstillinger eller lukke dem efter levering.",
+          "title": "Produktionerne"
+        },
+        "new": {
+          "text": "En kort guide fastlægger navn, type og datoer og derefter asset-typer, opgavetyper og statusser.",
+          "title": "Opret en produktion"
+        }
+      },
+      "profile": {
+        "avatar": {
+          "text": "Dit billede vises ved dine kommentarer og på de opgaver, du er tildelt.",
+          "title": "Tilføj dit billede"
+        },
+        "avatar_form": {
+          "text": "Vælg et foto, beskær det, og gem det.",
+          "title": "Dit billede"
+        },
+        "intro": {
+          "text": "Her indstiller du dit navn, dit billede, dit sprog og dine notifikationer. Et billede hjælper teamet med at genkende dig, og din egen adgangskode beskytter produktionerne.",
+          "title": "Din profil"
+        },
+        "password": {
+          "text": "Erstat den adgangskode, du har fået, med din egen på mindst 8 tegn.",
+          "title": "Skift din adgangskode"
+        }
+      },
+      "shots": {
+        "actions": {
+          "text": "Hold musen over rækken for et shot for at vise dets knapper: rediger dets navn, sekvens eller frame-interval, eller slet det.",
+          "title": "Rediger og slet shots"
+        },
+        "form": {
+          "instruction": "Klik på \"{button}\", når dine shots er oprettet.",
+          "text": "Tilføj en sekvens, og vælg den, og tilføj derefter dens shots ét ad gangen eller som et nummereret interval. Har produktionen episoder, så start med episoden.",
+          "title": "Sekvenser og shots"
+        },
+        "intro": {
+          "text": "Denne side viser alle produktionens shots, grupperet efter sekvens, med status for hver af deres opgaver. Her følger hele teamet produktionens fremdrift, shot for shot.",
+          "title": "Listen over shots"
+        },
+        "new": {
+          "text": "Sekvenser og deres shots oprettes i samme vindue.",
+          "title": "Opret sekvenser og shots"
+        }
+      },
+      "task_status": {
+        "actions": {
+          "text": "Hold musen over rækken for en status for at vise dens knapper: rediger den, eller slet den. Standardstatussen kan ikke slettes.",
+          "title": "Rediger og slet statusser"
+        },
+        "form": {
+          "text": "Vælg et navn, et kort navn og en farve. Indstillingerne bestemmer, hvad statussen betyder, fx at bede om en gennemgang eller markere opgaven som færdig.",
+          "title": "Statusformularen"
+        },
+        "intro": {
+          "text": "En status viser, hvor hver opgave står: at gøre, i gang, venter på godkendelse, retake, færdig. Hver produktion vælger sine statusser fra denne liste, og de styrer opgavelisterne, gennemgangene og statistikken.",
+          "title": "Opgavestatusser"
+        },
+        "new": {
+          "text": "Tilføj en status for hvert trin i jeres godkendelsesproces.",
+          "title": "Tilføj en status"
+        }
+      },
+      "task_types": {
+        "actions": {
+          "text": "Hold musen over rækken for en opgavetype for at vise dens knapper: rediger den, eller slet den, når ingen opgave længere bruger den.",
+          "title": "Rediger og slet opgavetyper"
+        },
+        "form": {
+          "text": "Navngiv opgavetypen, og vælg derefter dens farve og den ansvarlige afdeling.",
+          "title": "Formularen til opgavetyper"
+        },
+        "intro": {
+          "text": "Opgavetyper er trinene i pipelinen, fx modellering, layout eller animation. Hver af dem tilføjer en kolonne med opgaver til asset- eller shot-listerne i de produktioner, der bruger den.",
+          "title": "Opgavetyper"
+        },
+        "new": {
+          "text": "En opgavetype, der tilføjes fra denne fane, er en opgavetype for shots.",
+          "title": "Tilføj en opgavetype"
+        },
+        "shots": {
+          "instruction": "Klik på fanen \"{tab}\".",
+          "text": "Assets, shots, sekvenser, episoder og montager har hver deres egne opgavetyper.",
+          "title": "Opgavetyper for shots"
+        }
+      }
+    },
     "wrong_browser": {
       "title": "Din browser understøttes ikke af Kitsu",
       "outdated": "Din browser ({browser}) er for gammel: opdater den venligst til den nyeste version, eller installer en moderne, opdateret browser (Chrome, Firefox, Safari, Edge eller Opera)."

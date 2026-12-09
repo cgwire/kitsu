@@ -2,6 +2,7 @@
   <div class="task-types page fixed-page">
     <list-page-header
       class="mt2"
+      data-tour="task-type-header"
       :active-tab="activeTab"
       :tabs="tabs"
       :new-entry-label="$t('task_types.new_task_type')"
@@ -12,12 +13,14 @@
 
     <route-tabs
       class="mt1"
+      data-tour="task-type-entities"
       :active-tab="entityTab"
       :tabs="entityTabs"
       route-key="entity"
     />
 
     <task-type-list
+      data-tour="task-type-list"
       :entries="listTaskTypes"
       :is-loading="loading.taskTypes || loading.departments"
       :is-error="errors.taskTypes || errors.departments"
@@ -27,6 +30,7 @@
     />
 
     <edit-task-type-modal
+      data-tour="task-type-form"
       :active="modals.edit"
       :for-entity="forEntity"
       :is-loading="loading.edit"
@@ -58,6 +62,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useTaskTypesTour } from '@/composables/tours/taskTypes'
 import csv from '@/lib/csv'
 import func from '@/lib/func'
 import stringHelpers from '@/lib/string'
@@ -298,4 +303,9 @@ onMounted(async () => {
 
 useHead({ title: computed(() => `${t('task_types.title')} - Kitsu`) })
 useHelpPage('guides/task-configuration/managing-task-types/')
+useTaskTypesTour({
+  isReady: computed(() => !loading.taskTypes && !loading.departments),
+  entityTab,
+  isFormOpen: computed(() => modals.edit)
+})
 </script>
