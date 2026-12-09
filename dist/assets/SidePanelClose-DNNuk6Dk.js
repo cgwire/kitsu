@@ -1,0 +1,2 @@
+import{I as e,M as t,Mt as n,d as r,rt as i}from"./vue-vendor-J_5NedAI.js";import{t as a}from"./x-D_JUvtZE.js";import{t as o}from"./_plugin-vue_export-helper-BDNMzG2s.js";r();var s=[`aria-label`,`title`],c=o({__name:`SidePanelClose`,setup(r){return(r,o)=>(i(),t(`button`,{class:`side-panel-close`,type:`button`,"aria-label":r.$t(`main.close`),title:r.$t(`main.close`)},[e(n(a),{size:20})],8,s))}},[[`__scopeId`,`data-v-560c9669`]]);export{c as t};
+//# sourceMappingURL=SidePanelClose-DNNuk6Dk.js.map

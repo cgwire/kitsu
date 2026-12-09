@@ -1,2 +1,0 @@
-import{t as e}from"./createLucideIcon-BkjiOAVy.js";var t=e({name:`circle`,size:24,node:[[`circle`,{cx:`12`,cy:`12`,r:`10`,key:`1mglay`}]]}),n=e({name:`rectangle-horizontal`,size:24,node:[[`rect`,{x:`2`,y:`5`,width:`20`,height:`14`,rx:`2`,key:`qneu4z`}]]});export{t as n,n as t};
-//# sourceMappingURL=rectangle-horizontal-Cv8EYVGX.js.map
