@@ -9,7 +9,7 @@ vi.mock('@/composables/format', () => ({
 
 import EntityNews from '@/components/pages/entities/EntityNews.vue'
 import EmptySection from '@/components/widgets/EmptySection.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 
 import { recordUnhandledRejections } from '../fixtures/unhandled-rejections'
@@ -210,7 +210,7 @@ describe('EntityNews', () => {
     handlerOf(socket, 'connect')()
     await flushPromises()
 
-    expect(wrapper.findComponent(Spinner).exists()).toBe(false)
+    expect(wrapper.findComponent(LinesLoadingSkeleton).exists()).toBe(false)
     expect(wrapper.findAll('.timeline-entry')).toHaveLength(1)
     answer([news, { ...news, id: 'news-2' }])
     await flushPromises()
@@ -287,7 +287,7 @@ describe('EntityNews', () => {
     await flushPromises()
 
     expect(consoleError.mock.calls).toEqual([[failure]])
-    expect(wrapper.findComponent(Spinner).exists()).toBe(false)
+    expect(wrapper.findComponent(LinesLoadingSkeleton).exists()).toBe(false)
     expect(wrapper.findAll('.timeline-entry')).toHaveLength(1)
   })
 

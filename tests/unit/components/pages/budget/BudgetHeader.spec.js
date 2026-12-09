@@ -26,6 +26,21 @@ describe('BudgetHeader', () => {
     ).toEqual(['pencil', 'trash', 'export', 'plus'])
   })
 
+  // The skeleton has the row of the real header: the version, its two
+  // icons, the two views, then the export and the new version on the right.
+  it('draws its controls while the budgets load', () => {
+    const wrapper = shallowMount(BudgetHeader, {
+      props: { budgetOptions: [], isErrorExpenses: false, isLoading: true },
+      global: { mocks: { $t: key => key } }
+    })
+    const row = wrapper.find('.budget-actions[aria-hidden="true"]')
+
+    expect(
+      row.findAll('.skeleton-block').map(block => block.classes().at(-1))
+    ).toEqual(['version', 'icon', 'icon', 'view', 'view', 'icon', 'view'])
+    expect(wrapper.findComponent({ name: 'ButtonSimple' }).exists()).toBe(false)
+  })
+
   it('hides the creation of the first budget on a phone', () => {
     const wrapper = shallowMount(BudgetHeader, {
       props: { budget: {}, budgetOptions: [], isErrorExpenses: false },

@@ -6,7 +6,7 @@
     v-if="variant === 'picker'"
   >
     <div
-      class="skeleton-group"
+      class="skeleton-group skeleton-enter"
       :style="{ '--row-index': index }"
       :key="`skeleton-group-${index}`"
       v-for="(tiles, index) in PICKER_GROUPS"
@@ -15,12 +15,16 @@
         <span class="skeleton-block" />
       </div>
       <div class="skeleton-tiles">
-        <span class="skeleton-tile" :key="i" v-for="i in tiles" />
+        <span
+          class="skeleton-block skeleton-tile"
+          :key="i"
+          v-for="i in tiles"
+        />
       </div>
     </div>
   </div>
   <div
-    class="casting-skeleton"
+    class="casting-skeleton skeleton-fade"
     :class="{ 'big-mode': bigMode, 'text-mode': textMode }"
     aria-hidden="true"
     v-else
@@ -35,7 +39,7 @@
       </div>
     </div>
     <div
-      class="skeleton-row"
+      class="skeleton-row skeleton-enter"
       :style="{ '--row-index': i - 1 }"
       :key="`skeleton-row-${i}`"
       v-for="i in rows"
@@ -121,20 +125,7 @@ const tileCount = (row, column) => (row + 2 * column) % 3
   }
 }
 
-.skeleton-block,
-.skeleton-tile {
-  // Compositor-driven so the skeleton keeps breathing even while the
-  // main thread parses the incoming payload (issue #2123).
-  animation: skeleton-pulse 1.6s ease-in-out infinite;
-  animation-delay: calc(var(--row-index, 0) * 150ms);
-}
-
 .skeleton-block {
-  background: rgba(var(--skeleton-rgb), 0.45);
-  border-radius: 8px;
-  display: block;
-  flex-shrink: 0;
-  height: 12px;
   width: 60px;
 }
 
@@ -162,24 +153,9 @@ const tileCount = (row, column) => (row + 2 * column) % 3
 }
 
 .skeleton-row {
-  animation: skeleton-row-in 0.4s ease-out forwards;
-  animation-delay: calc(var(--row-index) * 150ms);
   border-bottom: 1px solid $light-grey;
   display: flex;
   font-size: 1.1em;
-  opacity: 0;
-
-  &:nth-last-child(3) {
-    --peak-opacity: 0.75;
-  }
-
-  &:nth-last-child(2) {
-    --peak-opacity: 0.5;
-  }
-
-  &:last-child {
-    --peak-opacity: 0.25;
-  }
 }
 
 .skeleton-name {
@@ -285,27 +261,6 @@ const tileCount = (row, column) => (row + 2 * column) % 3
   width: 90px;
 }
 
-@keyframes skeleton-row-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: var(--peak-opacity, 1);
-    transform: translateY(0);
-  }
-}
-
-@keyframes skeleton-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.4;
-  }
-}
-
 // One card per entity, as the lines: a head, then one section per asset type
 // with a casting.
 @media screen and (max-width: 768px) {
@@ -349,15 +304,6 @@ const tileCount = (row, column) => (row + 2 * column) % 3
     .dark & {
       background: transparent;
     }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-row,
-  .skeleton-block,
-  .skeleton-tile {
-    animation: none;
-    opacity: 1;
   }
 }
 </style>

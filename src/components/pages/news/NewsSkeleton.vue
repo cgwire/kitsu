@@ -1,7 +1,7 @@
 <template>
-  <div class="loading-skeleton">
+  <div class="loading-skeleton" aria-hidden="true">
     <div
-      class="skeleton-card timeline-entry"
+      class="skeleton-card"
       :style="{ '--row-index': i - 1 }"
       :key="`skeleton-${i}`"
       v-for="i in rows"
@@ -28,13 +28,13 @@ defineProps({
 
 .skeleton-card {
   // The pulse animates the same opacity as the entry animation, so it
-  // only starts once the 0.4s fade-in is over (its 0% frame matches the
+  // only starts once the 0.3s fade-in is over (its 0% frame matches the
   // fade-in end value): no visible jump between the two.
   animation:
-    skeleton-card-in 0.4s ease-out forwards,
+    skeleton-in 0.3s ease-out forwards,
     skeleton-pulse 1.6s ease-in-out infinite;
   animation-delay:
-    calc(var(--row-index) * 150ms), calc(var(--row-index) * 150ms + 0.4s);
+    calc(var(--row-index) * 60ms), calc(var(--row-index) * 60ms + 0.3s);
   background: rgba(var(--skeleton-rgb), 0.45);
   border-radius: 0.5em;
   height: 48px;
@@ -59,27 +59,6 @@ defineProps({
 
 .dark .skeleton-card .dot {
   background: $blue;
-}
-
-@keyframes skeleton-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes skeleton-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.4;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

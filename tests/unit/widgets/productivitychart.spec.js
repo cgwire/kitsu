@@ -5,6 +5,7 @@ import { createStore } from 'vuex'
 import { DEFAULT_WORKING_DAYS, setWorkingDays } from '@/lib/time'
 import { today } from '@/lib/timesheet'
 
+import ChartLoadingSkeleton from '@/components/widgets/ChartLoadingSkeleton.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import ProductivityChart from '@/components/widgets/ProductivityChart.vue'
 
@@ -316,10 +317,10 @@ describe('ProductivityChart', () => {
     })
   })
 
-  it('shows a spinner while loading', () => {
+  it('draws the chart as a skeleton while loading', () => {
     const wrapper = mountChart({ isLoading: true })
     expect(chart(wrapper).exists()).toBe(false)
-    expect(wrapper.find('.spinner').exists()).toBe(true)
+    expect(wrapper.findComponent(ChartLoadingSkeleton).exists()).toBe(true)
   })
 
   describe('quotas metric', () => {

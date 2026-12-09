@@ -147,13 +147,13 @@
         />
       </div>
 
-      <div class="casting-list" :class="{ 'is-loading': isLoading }">
+      <div class="casting-list" :class="{ 'is-loading': isListLoading }">
         <breakdown-skeleton
           :big-mode="isBigMode"
           :columns="castingAssetTypes.length || undefined"
           :name-width="columnWidth.name"
           :text-mode="isTextMode"
-          v-if="isLoading"
+          v-if="isListLoading"
         />
         <div class="shot-lines" v-else>
           <div class="casting-header flexrow">
@@ -566,6 +566,7 @@ const editedAsset = ref(null)
 const editedAssetLinkLabel = ref(null)
 const editedEntityId = ref(null)
 const isBigMode = ref(false)
+const isCastingLoading = ref(false)
 const isOnlyCurrentEpisode = ref(false)
 const isTextMode = ref(false)
 const libraryDisplayed = ref(false)
@@ -619,6 +620,8 @@ const pendingCastingLoads = new Map()
 
 // Computed
 // --------------------------------------------------------------------------
+
+const isListLoading = computed(() => isLoading.value || isCastingLoading.value)
 
 const assetMetadataDescriptors = computed(
   () => store.getters.assetMetadataDescriptors
@@ -880,17 +883,30 @@ const leaveEpisodeRoute = () => {
   }
 }
 
+// The lines are known before their casting: they stay under the skeleton
+// until it is there, and no longer come up empty.
+const waitForFirstCasting = casting => {
+  isCastingLoading.value = true
+  casting.finally(() => {
+    isCastingLoading.value = false
+  })
+}
+
 const onEntitiesLoaded = () => {
   store.dispatch('displayMoreAssets')
   fillAssetList()
   store.dispatch('setCastingAssetTypes')
   if (assetTypeId.value) {
-    store.dispatch('setCastingAssetType', assetTypeId.value)
+    waitForFirstCasting(
+      store.dispatch('setCastingAssetType', assetTypeId.value)
+    )
   } else if (
     !isTVShow.value ||
     (episodeId.value && !['main', 'all'].includes(episodeId.value))
   ) {
-    store.dispatch('setCastingSequence', sequenceId.value || 'all')
+    waitForFirstCasting(
+      store.dispatch('setCastingSequence', sequenceId.value || 'all')
+    )
   }
   resetSequenceOption()
   resetSelection()

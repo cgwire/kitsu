@@ -195,7 +195,7 @@
       <p class="info">{{ $t('quota.no_quota') }}</p>
     </div>
 
-    <table-info :is-loading="isLoading" />
+    <table-info :is-loading="isLoading" variant="grid" />
   </div>
 </template>
 

@@ -56,7 +56,7 @@
       </span>
     </div>
     <div class="productivity-body">
-      <spinner class="spinner" v-if="isLoading" />
+      <chart-loading-skeleton v-if="isLoading" />
       <div class="loading-error" v-else-if="isError">
         {{ $t('main.loading_error') }}
       </div>
@@ -100,9 +100,9 @@ import {
   today
 } from '@/lib/timesheet'
 
+import ChartLoadingSkeleton from '@/components/widgets/ChartLoadingSkeleton.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import InfoQuestionMark from '@/components/widgets/InfoQuestionMark.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
 
 // Composables
 // --------------------------------------------------------------------------
@@ -520,10 +520,6 @@ onMounted(scrollToLatestWeeks)
 
 .chart-inner {
   height: 100%;
-}
-
-.spinner {
-  margin: 2em auto;
 }
 
 .loading-error {

@@ -161,7 +161,7 @@ describe('StatusAutomationList', () => {
     expect(wrapper.find('td.guard .tag').exists()).toBe(false)
 
     taskStatusMap.set('wip', { id: 'wip', name: 'WIP', short_name: 'wip' })
-    await wrapper.setProps({ isLoading: true })
+    await wrapper.setProps({ isError: true })
 
     expect(wrapper.findAll('td.guard .tag').map(tag => tag.text())).toEqual([
       'wip'

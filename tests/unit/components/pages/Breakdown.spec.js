@@ -285,6 +285,33 @@ describe('Breakdown page, loading', () => {
     wrapper.unmount()
   })
 
+  // The lines are known before their casting: shown at once, they came up
+  // empty, then filled.
+  test('keeps the lines under their skeleton until their casting is there', async () => {
+    let finishCasting
+    const { wrapper } = mountPage({
+      actions: {
+        setCastingSequence: vi.fn(
+          () => new Promise(resolve => (finishCasting = resolve))
+        )
+      }
+    })
+    await flushPromises()
+
+    const skeletons = wrapper.findAllComponents(BreakdownSkeleton)
+    expect(skeletons.map(skeleton => skeleton.props('variant'))).toEqual([
+      'casting'
+    ])
+    expect(wrapper.find('.shot-lines').exists()).toBe(false)
+
+    finishCasting()
+    await flushPromises()
+
+    expect(wrapper.findComponent(BreakdownSkeleton).exists()).toBe(false)
+    expect(wrapper.find('.casting-list .shot-lines').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   // Coming from the Assets page, the store already holds the assets of its
   // episode: showing them until the production-wide load replaces them looks
   // like a list loading twice.

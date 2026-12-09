@@ -432,9 +432,13 @@
           </div>
         </div>
 
-        <div class="has-text-centered" v-if="isTaskLoading">
-          <spinner />
-        </div>
+        <lines-loading-skeleton
+          lead="avatar"
+          :lines="3"
+          :rows="4"
+          is-card
+          v-if="isTaskLoading"
+        />
       </div>
     </template>
 
@@ -579,10 +583,10 @@ import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import Comment from '@/components/widgets/Comment.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
 import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
 import SubscribeButton from '@/components/widgets/SubscribeButton.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 import ValidationTag from '@/components/widgets/ValidationTag.vue'

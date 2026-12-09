@@ -54,6 +54,35 @@ describe.each([
   ['ProductionAssetTypeList', ProductionAssetTypeList, { assetTypeStats: {} }],
   ['SequenceStatsList', SequenceStatsList, { sequenceStats: {} }]
 ])('lists/%s', (name, component, props) => {
+  // The loading skeleton draws a name over its count, then one pie per
+  // column: those of the task types come with the stats, so the list gives
+  // their number.
+  test('tells its skeleton what the columns hold', () => {
+    const wrapper = mountList(component, {
+      ...props,
+      isLoading: true,
+      validationColumns: ['modeling', 'rigging', 'layout']
+    })
+
+    expect(
+      wrapper
+        .findAll('thead th')
+        .map(cell => cell.attributes('data-skeleton'))
+        .filter(shape => shape !== 'none')
+    ).toEqual(['name-count', 'stats'])
+    expect(wrapper.find('thead th.actions').attributes('data-skeleton')).toBe(
+      'none'
+    )
+    const info = wrapper.findComponent({ name: 'TableInfo' })
+    expect(info.props()).toMatchObject({ cells: 3, extraShape: 'stats' })
+  })
+
+  test('draws five columns of pies before its first stats', () => {
+    const wrapper = mountList(component, { ...props, isLoading: true })
+    const info = wrapper.findComponent({ name: 'TableInfo' })
+    expect(info.props('cells')).toBe(5)
+  })
+
   // scope is only valid on header cells.
   test('puts no scope on data cells', () => {
     const wrapper = mountList(component, { ...props, showAll: true })

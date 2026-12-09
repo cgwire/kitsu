@@ -3,7 +3,7 @@
     <!-- while refiltering, the previous chart stays mounted so chartkick
          swaps the data in place: recreating the canvas mid layout used to
          stall the first paint -->
-    <spinner class="spinner" v-if="isLoading && !burndown" />
+    <chart-loading-skeleton v-if="isLoading && !burndown" />
     <div class="loading-error" v-else-if="isError">
       {{ $t('main.loading_error') }}
     </div>
@@ -63,7 +63,7 @@ import {
   utcDayToLocalDate
 } from '@/lib/time'
 
-import Spinner from '@/components/widgets/Spinner.vue'
+import ChartLoadingSkeleton from '@/components/widgets/ChartLoadingSkeleton.vue'
 import ToggleButton from '@/components/widgets/ToggleButton.vue'
 
 // the plugin is registered globally but only draws when a chart passes a
@@ -419,10 +419,6 @@ const chartLibrary = computed(() => {
   flex: 1;
   min-height: 250px;
   padding: 2.5em;
-}
-
-.spinner {
-  margin: 2em auto;
 }
 
 .loading-error {

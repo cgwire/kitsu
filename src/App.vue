@@ -923,3 +923,4 @@ onMounted(async () => {
 </script>
 
 <style lang="scss" src="@/styles/app.scss"></style>
+<style lang="scss" src="@/styles/skeleton.scss"></style>

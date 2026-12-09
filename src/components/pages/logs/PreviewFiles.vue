@@ -16,9 +16,11 @@
       </p>
     </template>
     <template #list>
-      <div class="has-text-centered" v-if="loading.previewFiles">
-        <spinner />
-      </div>
+      <list-loading-skeleton
+        :cells="5"
+        :with-actions="false"
+        v-if="loading.previewFiles"
+      />
       <p class="empty" v-else-if="!previewFiles.length">
         {{ $t('logs.preview_files.empty_list') }}
       </p>
@@ -47,7 +49,7 @@ import { useStore } from 'vuex'
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import PreviewFileList from '@/components/lists/PreviewFileList.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
+import ListLoadingSkeleton from '@/components/widgets/ListLoadingSkeleton.vue'
 
 const PAGE_SIZE = 100
 

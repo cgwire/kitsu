@@ -6,6 +6,7 @@ import { createStore } from 'vuex'
 import '@/lib/auth'
 import { markRequestFailure } from '@/lib/errors'
 import GlobalSearchField from '@/components/tops/GlobalSearchField.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 
 import { resetFullScreen, setFullScreenElement } from '../fixtures/full-screen'
 
@@ -175,12 +176,12 @@ describe('GlobalSearchField', () => {
       await type('chair')
       await answer(searches[0], found('Chain'))
 
-      expect(wrapper.find('.search-loader').exists()).toBe(true)
+      expect(wrapper.findComponent(LinesLoadingSkeleton).exists()).toBe(true)
       expect(shownNames()).toEqual([])
 
       await answer(searches[1], found('Chair'))
 
-      expect(wrapper.find('.search-loader').exists()).toBe(false)
+      expect(wrapper.findComponent(LinesLoadingSkeleton).exists()).toBe(false)
       expect(shownNames()).toEqual(['Props / Chair'])
     })
 
@@ -194,11 +195,11 @@ describe('GlobalSearchField', () => {
       await flushPromises()
 
       expect(console.error).toHaveBeenCalledWith(failure)
-      expect(wrapper.find('.search-loader').exists()).toBe(true)
+      expect(wrapper.findComponent(LinesLoadingSkeleton).exists()).toBe(true)
 
       await answer(searches[1], found('Chair'))
 
-      expect(wrapper.find('.search-loader').exists()).toBe(false)
+      expect(wrapper.findComponent(LinesLoadingSkeleton).exists()).toBe(false)
       expect(shownNames()).toEqual(['Props / Chair'])
     })
 

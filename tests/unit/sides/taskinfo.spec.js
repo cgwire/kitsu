@@ -21,7 +21,7 @@ import EditCommentModal from '@/components/modals/EditCommentModal.vue'
 import AddComment from '@/components/widgets/AddComment.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import Comment from '@/components/widgets/Comment.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import drafts from '@/lib/drafts'
 import { markRequestFailure } from '@/lib/errors'
 import i18n, { loadLocaleMessages } from '@/lib/i18n'
@@ -257,7 +257,7 @@ describe('TaskInfo.vue', () => {
         loads[index][outcome]()
         return flushPromises()
       }
-      const spinnerShown = () => wrapper.findComponent(Spinner).exists()
+      const skeletonShown = () => wrapper.findComponent(LinesLoadingSkeleton).exists()
       const showTask = id => wrapper.setProps({ task: buildTask({ id }) })
 
       beforeEach(async () => {
@@ -278,12 +278,12 @@ describe('TaskInfo.vue', () => {
         vi.restoreAllMocks()
       })
 
-      it('keeps the spinner until the comments of the task shown come', async () => {
+      it('keeps the skeleton until the comments of the task shown come', async () => {
         await settle(0, 'resolve')
-        expect(spinnerShown()).toBe(true)
+        expect(skeletonShown()).toBe(true)
 
         await settle(1, 'resolve')
-        expect(spinnerShown()).toBe(false)
+        expect(skeletonShown()).toBe(false)
       })
 
       it('shows no loading error of the task left', async () => {
@@ -293,7 +293,7 @@ describe('TaskInfo.vue', () => {
 
         await settle(0, 'reject')
         expect(consoleError).toHaveBeenCalledWith(failure)
-        expect(spinnerShown()).toBe(true)
+        expect(skeletonShown()).toBe(true)
 
         await settle(1, 'resolve')
         expect(wrapper.find('.no-comment').text()).toBe('tasks.no_comment')
@@ -309,7 +309,7 @@ describe('TaskInfo.vue', () => {
         await settle(0, 'reject')
 
         expect(consoleError).toHaveBeenCalledWith(failure)
-        expect(spinnerShown()).toBe(false)
+        expect(skeletonShown()).toBe(false)
         expect(wrapper.find('.no-comment').text()).toBe('tasks.no_comment')
       })
     })
@@ -437,7 +437,7 @@ describe('TaskInfo.vue', () => {
       vi.restoreAllMocks()
     })
 
-    it('stops the spinner and reports the error', async () => {
+    it('drops the skeleton and reports the error', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {})
       const { wrapper, store } = await mountPanel({ props: { silent: true } })
       store.dispatch.mockImplementation(type =>
@@ -449,7 +449,7 @@ describe('TaskInfo.vue', () => {
       await wrapper.setProps({ silent: false })
       await flushPromises()
 
-      expect(wrapper.findComponent(Spinner).exists()).toBe(false)
+      expect(wrapper.findComponent(LinesLoadingSkeleton).exists()).toBe(false)
       expect(wrapper.find('.no-comment').text()).toBe('main.loading_error')
     })
   })

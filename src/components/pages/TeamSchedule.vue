@@ -117,6 +117,7 @@
         :hide-man-days="true"
         :hierarchy="scheduleItems"
         :is-estimation-linked="true"
+        :is-loading="loading.schedule"
         :multiline="true"
         :reassignable="true"
         :start-date="startDate"
@@ -248,9 +249,11 @@
             </button>
           </div>
         </template>
-        <div v-else-if="loading.unassignedTasks">
-          <spinner class="mt2" />
-        </div>
+        <lines-loading-skeleton
+          lead="thumbnail"
+          :lines="3"
+          v-else-if="loading.unassignedTasks"
+        />
         <div v-else-if="errors.unassignedTasks">
           <table-info is-error />
           <div class="has-text-centered pa1">
@@ -331,6 +334,7 @@ import DepartmentName from '@/components/widgets/DepartmentName.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import ProductionName from '@/components/widgets/ProductionName.vue'

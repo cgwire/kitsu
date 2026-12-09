@@ -146,6 +146,23 @@ describe('lists/KanbanBoard', () => {
       expect(wrapper.find('.board-empty').exists()).toBe(false)
       wrapper.unmount()
     })
+
+    // The list of columns fills the board: empty, it pushed the skeleton
+    // to the bottom.
+    test('leaves the board to the skeleton while it loads', () => {
+      const wrapper = mountBoard({ props: { isLoading: true }, tasks: [] })
+      expect(wrapper.find('.board-columns').exists()).toBe(false)
+      expect(wrapper.find('.board-empty').exists()).toBe(false)
+      wrapper.unmount()
+    })
+
+    // As the lists do: the tasks of an earlier read do not stay under the
+    // skeleton of the next one.
+    test('hides the tasks it holds during a later read', () => {
+      const wrapper = mountBoard({ props: { isLoading: true } })
+      expect(wrapper.find('.board-columns').exists()).toBe(false)
+      wrapper.unmount()
+    })
   })
 
   describe('move to a feedback request status', () => {

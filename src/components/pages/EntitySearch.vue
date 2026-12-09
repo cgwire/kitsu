@@ -56,9 +56,13 @@
       <div class="has-text-centered" v-else-if="noSearchFilters">
         {{ $t('main.search.no_filter') }}
       </div>
-      <div v-else-if="isLoading">
-        <spinner />
-      </div>
+      <cards-loading-skeleton
+        :groups="2"
+        :cards="3"
+        :card-width="300"
+        :preview-height="200"
+        v-else-if="isLoading"
+      />
       <div class="has-text-centered error" v-else-if="isError">
         {{ $t('main.loading_error') }}
       </div>
@@ -208,6 +212,7 @@ import { logRequestFailure } from '@/lib/errors'
 import { isSearchShortcut } from '@/lib/keyboard'
 import { getEntityPath } from '@/lib/path'
 
+import CardsLoadingSkeleton from '@/components/widgets/CardsLoadingSkeleton.vue'
 import Checkbox from '@/components/widgets/Checkbox.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxProduction from '@/components/widgets/ComboboxProduction.vue'

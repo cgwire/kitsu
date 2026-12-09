@@ -31,7 +31,10 @@
 
     <div class="info-stats">
       <div class="info-stat" :title="expectedTitle" v-if="!isLoadingError">
-        <span class="info-stat-value" :class="{ skeleton: isLoading }">
+        <span
+          class="info-stat-value"
+          :class="{ 'skeleton skeleton-block': isLoading }"
+        >
           <template v-if="!isLoading">
             <span :class="{ warning: total > expected }">{{
               format(total)
@@ -47,7 +50,10 @@
         class="info-stat"
         v-if="withDaysOff && !isLoadingError && currentLevel !== 'day'"
       >
-        <span class="info-stat-value" :class="{ skeleton: isLoading }">
+        <span
+          class="info-stat-value"
+          :class="{ 'skeleton skeleton-block': isLoading }"
+        >
           <template v-if="!isLoading">{{ dayOffCount }}</template>
         </span>
         <span class="info-stat-label">

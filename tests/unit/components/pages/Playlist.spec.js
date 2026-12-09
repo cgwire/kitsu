@@ -717,7 +717,9 @@ describe('Playlist page, failed reload', () => {
     expect(wrapper.findComponent(ErrorText).exists()).toBe(true)
     const center = wrapper.find('.no-selection')
     expect(center.exists()).toBe(true)
-    expect(center.findComponent({ name: 'Spinner' }).exists()).toBe(false)
+    expect(
+      center.findComponent({ name: 'LinesLoadingSkeleton' }).exists()
+    ).toBe(false)
     expect(center.find('.empty-explanation').exists()).toBe(false)
     expect(center.find('button.big').exists()).toBe(false)
   })
@@ -739,7 +741,7 @@ describe('Playlist page, failed reload', () => {
   })
 
   // The columns wait for the first run: a failed one must not keep them
-  // on their spinner.
+  // on their skeleton.
   it('shows the loading error of a failed first load', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
 
@@ -750,7 +752,12 @@ describe('Playlist page, failed reload', () => {
     await flushPromises()
 
     expect(wrapper.findComponent(ErrorText).exists()).toBe(true)
-    expect(wrapper.findAllComponents({ name: 'Spinner' })).toHaveLength(0)
+    expect(
+      wrapper.findAllComponents({ name: 'LinesLoadingSkeleton' })
+    ).toHaveLength(0)
+    expect(
+      wrapper.findAllComponents({ name: 'CardsLoadingSkeleton' })
+    ).toHaveLength(0)
   })
 })
 
@@ -768,7 +775,9 @@ describe('Playlist page, production not loaded yet', () => {
     expect(page.actions.loadPlaylists).not.toHaveBeenCalled()
     expect(page.wrapper.findComponent(ErrorText).exists()).toBe(false)
     const center = page.wrapper.find('.no-selection')
-    expect(center.findComponent({ name: 'Spinner' }).exists()).toBe(true)
+    expect(
+      center.findComponent({ name: 'LinesLoadingSkeleton' }).exists()
+    ).toBe(true)
 
     await moveScope(page.store, { currentProduction: { id: 'p1' } })
     await flushPromises()
@@ -4068,7 +4077,7 @@ describe('Playlist page, entries without preview', () => {
 })
 
 // The browser still delivers a scroll queued before the unmount, or before the
-// spinner replaced the entities to add, once their template ref is null.
+// skeleton replaced the entities to add, once their template ref is null.
 describe('Playlist page, side column scroll', () => {
   const catchErrors = wrapper => {
     const errorHandler = vi.fn()

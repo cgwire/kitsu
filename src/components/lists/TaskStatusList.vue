@@ -5,7 +5,7 @@
         <thead class="datatable-head">
           <tr>
             <th scope="col" class="grab"></th>
-            <th scope="col" class="short-name">
+            <th scope="col" class="short-name" data-skeleton="status">
               {{ $t('task_status.fields.short_name') }}
             </th>
             <th scope="col" class="name">
@@ -44,6 +44,7 @@
           @end="updateTaskStatusPriorities"
           @start="onRowDragged"
           @unchoose="onRowReleased"
+          v-if="!isLoading"
           v-model="taskStatuses"
         >
           <template #item="{ element: status }">
@@ -116,7 +117,7 @@
       :with-thumbnail="false"
     />
 
-    <p class="has-text-centered nb-task-status">
+    <p class="has-text-centered nb-task-status" v-if="!isLoading">
       {{ entries.length }}
       {{ $t('task_status.number', { count: entries.length }) }}
     </p>

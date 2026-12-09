@@ -9,9 +9,19 @@
         @click="contactSheetMode = !contactSheetMode"
       />
     </div>
-    <div class="has-text-centered" v-if="isLoading">
-      <spinner />
-    </div>
+    <cards-loading-skeleton
+      :groups="2"
+      :cards="4"
+      :card-width="150"
+      :preview-height="100"
+      :lines="1"
+      v-if="isLoading && contactSheetMode"
+    />
+    <list-loading-skeleton
+      :cells="7"
+      :with-actions="false"
+      v-else-if="isLoading"
+    />
     <div v-else-if="previewFiles.length > 0">
       <div class="contact-sheet flexcolumn" v-if="contactSheetMode">
         <div
@@ -161,9 +171,10 @@ import PeopleNameCell from '@/components/cells/PeopleNameCell.vue'
 import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
 import EntityPreviewFileCard from '@/components/pages/entities/EntityPreviewFileCard.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
+import CardsLoadingSkeleton from '@/components/widgets/CardsLoadingSkeleton.vue'
 import EmptySection from '@/components/widgets/EmptySection.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
+import ListLoadingSkeleton from '@/components/widgets/ListLoadingSkeleton.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 
 const store = useStore()

@@ -31,9 +31,12 @@
         />
       </div>
       <error-text :text="$t('chats.leave_error')" :hidden="!errors.leave" />
-      <div class="has-text-centered filler" v-if="loading.chat">
-        <spinner class="mt1" />
-      </div>
+      <lines-loading-skeleton
+        class="filler"
+        lead="avatar"
+        :rows="4"
+        v-if="loading.chat"
+      />
       <entity-chat-days
         ref="chatDays"
         :messages="messages"
@@ -148,8 +151,8 @@ import EntityChatDays from '@/components/pages/entities/EntityChatDays.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import EmojiButton from '@/components/widgets/EmojiButton.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
 
 // Composables
 const store = useStore()

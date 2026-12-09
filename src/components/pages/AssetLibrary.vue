@@ -46,11 +46,14 @@
         with-route-query
       />
       <div class="entities">
-        <table-info
-          :is-loading="loading.sharedAssets"
-          :is-error="errors.sharedAssets"
-          v-if="loading.sharedAssets || errors.sharedAssets"
+        <cards-loading-skeleton
+          :card-width="160"
+          :groups="2"
+          :lines="1"
+          :preview-height="100"
+          v-if="loading.sharedAssets"
         />
+        <table-info is-error v-else-if="errors.sharedAssets" />
         <div
           class="has-text-centered"
           v-else-if="!displayedSharedAssets.length"
@@ -134,6 +137,7 @@ import { useStore } from 'vuex'
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import ManageLibrary from '@/components/sides/ManageLibrary.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
+import CardsLoadingSkeleton from '@/components/widgets/CardsLoadingSkeleton.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxProduction from '@/components/widgets/ComboboxProduction.vue'
 import EntityPreview from '@/components/widgets/EntityPreview.vue'

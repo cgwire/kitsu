@@ -104,7 +104,7 @@
             </div>
           </router-link>
         </div>
-        <spinner class="mt2" v-else />
+        <lines-loading-skeleton lead="thumbnail" :rows="6" v-else />
         <div
           class="pa1"
           v-if="playlists.length >= 20 && !loading.playlists && isMorePlaylists"
@@ -171,7 +171,16 @@
             </div>
           </router-link>
         </div>
-        <spinner class="mt2" v-else />
+        <cards-loading-skeleton
+          class="mt2"
+          :cards="4"
+          :card-width="300"
+          :lines="1"
+          :preview-height="170"
+          :with-title="false"
+          fluid
+          v-else
+        />
       </div>
 
       <div
@@ -198,7 +207,7 @@
             </button>
           </template>
         </div>
-        <spinner class="mt2" v-else />
+        <lines-loading-skeleton lead="thumbnail" :rows="6" v-else />
       </div>
 
       <div class="playlist-column column" v-else>
@@ -353,9 +362,13 @@
           "
           @scroll.passive="onBodyScroll"
         >
-          <spinner
+          <cards-loading-skeleton
             class="mt2"
             key="entity-loader"
+            :groups="2"
+            :card-width="150"
+            :lines="1"
+            :preview-height="100"
             v-if="
               isShotsLoading ||
               isAssetsLoading ||
@@ -578,10 +591,12 @@ import BuildFilterModal from '@/components/modals/BuildFilterModal.vue'
 import EditPlaylistModal from '@/components/modals/EditPlaylistModal.vue'
 import PlaylistPlayer from '@/components/players/players/PlaylistPlayer.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
+import CardsLoadingSkeleton from '@/components/widgets/CardsLoadingSkeleton.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import LightEntityThumbnail from '@/components/widgets/LightEntityThumbnail.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import PageSubtitle from '@/components/widgets/PageSubtitle.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
@@ -1598,7 +1613,7 @@ const onUpdateToLatestVersion = () =>
 
 const onBodyScroll = event => {
   const content = entityListContentRef.value
-  // The spinner replaces the list while its entities load.
+  // The skeleton replaces the list while its entities load.
   if (!content) return
   const maxHeight = content.scrollHeight - content.offsetHeight
   if (maxHeight < event.target.scrollTop) {

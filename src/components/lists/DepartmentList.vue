@@ -7,7 +7,7 @@
             <th scope="col" class="name">
               {{ $t('departments.fields.name') }}
             </th>
-            <th scope="col" class="color">
+            <th scope="col" class="color" data-skeleton="color">
               {{ $t('departments.fields.color') }}
             </th>
             <th scope="col">
@@ -19,7 +19,7 @@
             <th scope="col" class="actions"></th>
           </tr>
         </thead>
-        <tbody class="datatable-body" v-if="entries.length > 0">
+        <tbody class="datatable-body" v-if="!isLoading && entries.length > 0">
           <tr class="datatable-row" v-for="entry in entries" :key="entry.id">
             <td class="name card-head">
               {{ entry.name }}
@@ -69,7 +69,7 @@
       :cells="2"
       :with-thumbnail="false"
     />
-    <p class="has-text-centered nb-departments">
+    <p class="has-text-centered nb-departments" v-if="!isLoading">
       {{ entries.length }}
       {{ $t('departments.number', { count: entries.length }) }}
     </p>

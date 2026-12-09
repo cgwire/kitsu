@@ -87,6 +87,23 @@ const getSectionTitles = wrapper =>
     .map(header => header.text().replace(/\s+/g, ' '))
 
 describe('lists/ProductionList', () => {
+  // The productions of the menus are there before the page reads its own:
+  // under the skeleton they would show a list that is still loading.
+  test('leaves the list to the skeleton while it loads', async () => {
+    const closed = { ...production(2, 'Bravo'), project_status_name: 'Closed' }
+    const { wrapper } = mountList({
+      productions: [production(1, 'Alpha'), closed]
+    })
+    expect(wrapper.findAll('tbody')).toHaveLength(2)
+
+    await wrapper.setProps({ isLoading: true })
+
+    expect(wrapper.find('thead').exists()).toBe(true)
+    expect(wrapper.find('tbody').exists()).toBe(false)
+    expect(wrapper.find('.nb-productions').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   // The stats follow the menus of their own production.
   test('hands each production to its stats', () => {
     const { wrapper } = mountList({

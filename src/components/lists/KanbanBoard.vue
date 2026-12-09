@@ -17,7 +17,7 @@
       @touchend="onBoardScrollEnd"
       @mouseleave="onBoardScrollEnd"
       @touchcancel="onBoardScrollEnd"
-      v-else
+      v-else-if="visibleColumns.length && !isLoading"
     >
       <li
         class="board-column"
