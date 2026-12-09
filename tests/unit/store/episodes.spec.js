@@ -19,6 +19,8 @@ import shotsApi from '@/store/api/shots'
 import episodesStore from '@/store/modules/episodes'
 import client from '@/store/api/client'
 
+import { buildRefusal } from '../fixtures/refusal'
+
 describe('Episodes store', () => {
   describe('LOAD_EPISODES_END with no episodes', () => {
     test.each(['all', 'main'])(
@@ -802,6 +804,45 @@ describe('Episodes store, production switch', () => {
     store.commit('SET_CURRENT_PRODUCTION', 'production-2')
 
     expect(store.getters.episodeSearchText).toBe('')
+  })
+})
+
+describe.each([
+  ['loadEpisodeStats', 'getEpisodeStats'],
+  ['loadEpisodeRetakeStats', 'getEpisodeRetakeStats']
+])('Episodes store, failed %s', (action, request) => {
+  const load = err => {
+    vi.spyOn(shotsApi, request).mockRejectedValue(err)
+    return episodesStore.actions[action](
+      {
+        commit: vi.fn(),
+        rootGetters: {
+          currentUserRoleForProduction: () => 'manager',
+          isCurrentUserAdmin: false
+        }
+      },
+      'production-1'
+    )
+  }
+
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  test('logs a load Zou refuses', async () => {
+    const failure = buildRefusal(502)
+    await expect(load(failure)).resolves.toBeUndefined()
+    expect(console.error.mock.calls).toEqual([[failure]])
+  })
+
+  test('leaves a bug to the page', async () => {
+    const bug = new TypeError('Cannot read properties of undefined')
+    await expect(load(bug)).rejects.toBe(bug)
+    expect(console.error).not.toHaveBeenCalled()
   })
 })
 

@@ -132,6 +132,7 @@ import {
   useStatsPage
 } from '@/composables/statsPage'
 import csv from '@/lib/csv'
+import { logRequestFailure } from '@/lib/errors'
 import preferences from '@/lib/preferences'
 import { sortByName } from '@/lib/sorting'
 import { aggregateRetakeStats, omitRetakeStatsColumns } from '@/lib/stats'
@@ -311,10 +312,11 @@ const reset = async () => {
     await store.dispatch('loadEpisodeStats', currentProduction.value.id)
     await store.dispatch('loadEpisodeRetakeStats', currentProduction.value.id)
   } catch (err) {
-    console.error(err)
     isLoadingError.value = true
+    logRequestFailure(err)
+  } finally {
+    isLoading.value = false
   }
-  isLoading.value = false
 }
 
 // Watchers
@@ -345,10 +347,11 @@ onMounted(async () => {
     await store.dispatch('initEpisodeStats')
     onSearchChange()
   } catch (err) {
-    console.error(err)
     isLoadingError.value = true
+    logRequestFailure(err)
+  } finally {
+    isLoading.value = false
   }
-  isLoading.value = false
 })
 
 // Head

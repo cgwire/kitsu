@@ -1,5 +1,7 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
 
+import { logRequestFailure } from '@/lib/errors'
+
 /*
  * Loads what the breakdown page needs for the current production and episode,
  * and keeps it in line with the scope of the store: the topbar can move the
@@ -61,7 +63,7 @@ export const useBreakdownLoader = (store, onLoaded) => {
       if (isDisposed) return
       onLoaded()
     } catch (err) {
-      console.error(err)
+      logRequestFailure(err)
     } finally {
       isLoading.value = false
       // The watchers ignore a change made during the load: pick it up here or

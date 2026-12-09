@@ -18,6 +18,9 @@ import ComboboxTaskTypeOptions from '@/components/widgets/ComboboxTaskTypeOption
 import ComboboxVisibleOptions from '@/components/widgets/ComboboxVisibleOptions.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 
+import { buildRefusal } from '../../fixtures/refusal'
+import { recordUnhandledRejections } from '../../fixtures/unhandled-rejections'
+
 const status = count => ({
   done: { name: 'done', color: '#22d160', count, frames: 0, drawings: 0 }
 })
@@ -63,10 +66,18 @@ const router = createRouter({
 
 let wrapper
 
-const mountPage = async ({ getters = {}, query = {} } = {}) => {
+const mountPage = async ({
+  config = {},
+  dispatch,
+  getters = {},
+  query = {}
+} = {}) => {
   const store = createStore({
+    state: () => ({
+      currentProduction: { id: 'production-1', name: 'Wing It' }
+    }),
     getters: {
-      currentProduction: () => ({ id: 'production-1', name: 'Wing It' }),
+      currentProduction: state => state.currentProduction,
       departmentMap: () => new Map(),
       displayedEpisodes: () => [e01, e02],
       episodeMap: () => new Map([e01, e02].map(e => [e.id, e])),
@@ -84,13 +95,14 @@ const mountPage = async ({ getters = {}, query = {} } = {}) => {
       ...getters
     }
   })
-  store.dispatch = vi.fn(() => Promise.resolve())
+  store.dispatch = dispatch || vi.fn(() => Promise.resolve())
   await router.push({ path: '/productions/production-1/episode-stats', query })
   await router.isReady()
   const push = vi.spyOn(router, 'push')
   const replace = vi.spyOn(router, 'replace')
   wrapper = shallowMount(EpisodeStats, {
     global: {
+      config,
       plugins: [store, router],
       stubs: { PanelLayout: false, SearchField: false }
     }
@@ -314,6 +326,65 @@ describe('EpisodeStats page', () => {
     wrapper?.unmount()
     wrapper = null
     vi.restoreAllMocks()
+  })
+
+  describe('failed loads', () => {
+    const bug = new TypeError("Cannot read properties of null (reading 'id')")
+    const failOn = (action, err) =>
+      vi.fn(name =>
+        name === action ? Promise.reject(err) : Promise.resolve()
+      )
+    const switchProduction = store => {
+      store.state.currentProduction = { id: 'production-2', name: 'Other' }
+      return flushPromises()
+    }
+
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+    })
+
+    afterEach(() => {
+      wrapper?.unmount()
+      wrapper = null
+      vi.restoreAllMocks()
+    })
+
+    test('shows and logs an episode list Zou refuses', async () => {
+      const failure = buildRefusal(502)
+      const errorHandler = vi.fn()
+      await mountPage({
+        config: { errorHandler },
+        dispatch: failOn('initEpisodeStats', failure)
+      })
+      expect(listProps()).toMatchObject({ isError: true, isLoading: false })
+      expect(console.error.mock.calls).toEqual([[failure]])
+      expect(errorHandler).not.toHaveBeenCalled()
+    })
+
+    // The API client reports a failed request: anything else is a bug, which
+    // must reach Sentry.
+    test('shows a bug of the first load and leaves it to Sentry', async () => {
+      const errorHandler = vi.fn()
+      await mountPage({
+        config: { errorHandler },
+        dispatch: failOn('initEpisodeStats', bug)
+      })
+      expect(listProps()).toMatchObject({ isError: true, isLoading: false })
+      expect(errorHandler.mock.calls.map(([err]) => err)).toEqual([bug])
+      expect(console.error).not.toHaveBeenCalled()
+    })
+
+    test('shows a bug of a production load and leaves it to Sentry', async () => {
+      const { store } = await mountPage({
+        dispatch: failOn('loadEpisodeStats', bug)
+      })
+      const rejections = await recordUnhandledRejections(() =>
+        switchProduction(store)
+      )
+      expect(listProps()).toMatchObject({ isError: true, isLoading: false })
+      expect(rejections).toEqual([bug])
+      expect(console.error).not.toHaveBeenCalled()
+    })
   })
 
   test('applies the search of the URL at mount, without a history entry', async () => {

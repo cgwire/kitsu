@@ -143,6 +143,7 @@ import { useStore } from 'vuex'
 
 import { useCellSave } from '@/composables/cellSave'
 import { useHelpPage } from '@/composables/helpPage'
+import { logRequestFailure } from '@/lib/errors'
 import { filterPeople, roleOptions } from '@/lib/people'
 import { sortPeople } from '@/lib/sorting'
 
@@ -275,7 +276,7 @@ const importTeamFromDepartment = () => {
 }
 
 const loadTeamRoles = () => {
-  store.dispatch('loadProductionTeam').catch(console.error)
+  store.dispatch('loadProductionTeam').catch(logRequestFailure)
 }
 
 const updateRole = async ({ person: member, role }) => {

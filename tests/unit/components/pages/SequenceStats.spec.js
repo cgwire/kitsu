@@ -20,6 +20,9 @@ import ComboboxVisibleOptions from '@/components/widgets/ComboboxVisibleOptions.
 import SearchField from '@/components/widgets/SearchField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 
+import { buildRefusal } from '../../fixtures/refusal'
+import { recordUnhandledRejections } from '../../fixtures/unhandled-rejections'
+
 const status = (count, frames) => ({
   done: { name: 'done', color: '#22d160', count, frames, drawings: 0 }
 })
@@ -57,15 +60,20 @@ const router = createRouter({
 let wrapper
 
 const mountPage = async ({
+  config = {},
   dispatch,
   getters = {},
   query = {},
   stubs = {}
 } = {}) => {
   const store = createStore({
+    state: () => ({
+      currentEpisode: null,
+      currentProduction: { id: 'production-1', name: 'Wing It' }
+    }),
     getters: {
-      currentEpisode: () => null,
-      currentProduction: () => ({ id: 'production-1', name: 'Wing It' }),
+      currentEpisode: state => state.currentEpisode,
+      currentProduction: state => state.currentProduction,
       departmentMap: () => new Map(departments.map(d => [d.id, d])),
       displayedSequences: () => [sq01, sq02],
       clientAccess: () => ({ isTaskTypeVisible: () => true }),
@@ -95,6 +103,7 @@ const mountPage = async ({
   const replace = vi.spyOn(router, 'replace')
   wrapper = shallowMount(SequenceStats, {
     global: {
+      config,
       plugins: [store, router],
       stubs: { PanelLayout: false, SearchField: false, ...stubs }
     }
@@ -246,12 +255,29 @@ describe('SequenceStats page', () => {
     vi.restoreAllMocks()
   })
 
+  test('shows the page with the search of the URL when the first load fails', async () => {
+    const failure = buildRefusal(502)
+    const errorHandler = vi.fn()
+    const { store } = await mountPage({
+      config: { errorHandler },
+      dispatch: vi.fn(action =>
+        action === 'initSequences' ? Promise.reject(failure) : Promise.resolve()
+      ),
+      query: { search: 'sq01' }
+    })
+    expect(listProps().isLoading).toBe(false)
+    expect(store.dispatch).toHaveBeenCalledWith('setSequenceStatsSearch', 'sq01')
+    expect(console.error.mock.calls).toEqual([[failure]])
+    expect(errorHandler).not.toHaveBeenCalled()
+  })
+
   test('stops loading when a reload fails', async () => {
+    const failure = buildRefusal(502)
     let failing = false
     await mountPage({
       dispatch: vi.fn(action =>
         failing && action === 'loadShots'
-          ? Promise.reject(new Error(action))
+          ? Promise.reject(failure)
           : Promise.resolve()
       )
     })
@@ -259,6 +285,87 @@ describe('SequenceStats page', () => {
     await findButton('refresh').vm.$emit('click')
     await flushPromises()
     expect(listProps().isLoading).toBe(false)
+    expect(console.error.mock.calls).toEqual([[failure]])
+  })
+
+  describe('bugs of a load', () => {
+    // The API client reports a failed request: anything else is a bug, which
+    // must reach Sentry without leaving the page loading.
+    const bug = new TypeError("Cannot read properties of null (reading 'id')")
+    const failAfterMount = () => {
+      const state = { failing: false }
+      const dispatch = vi.fn(action =>
+        state.failing && action === 'loadShots'
+          ? Promise.reject(bug)
+          : Promise.resolve()
+      )
+      return { state, dispatch }
+    }
+
+    // Without a production, the load and the search both break on it: the error
+    // of the search must not take the place of the first one.
+    test('leaves a bug of the first load to Sentry and stops loading', async () => {
+      const errorHandler = vi.fn()
+      const searchBug = new TypeError(
+        "Cannot read properties of null (reading 'descriptors')"
+      )
+      await mountPage({
+        config: { errorHandler },
+        dispatch: vi.fn(action => {
+          if (action === 'setSequenceStatsSearch') throw searchBug
+          return action === 'initSequences'
+            ? Promise.reject(bug)
+            : Promise.resolve()
+        }),
+        query: { search: 'sq01' }
+      })
+      expect(errorHandler.mock.calls.map(([err]) => err)).toEqual([bug])
+      expect(listProps().isLoading).toBe(false)
+      expect(console.error).not.toHaveBeenCalled()
+    })
+
+    test('leaves a bug of a reload to Sentry and stops loading', async () => {
+      const errorHandler = vi.fn()
+      const { state, dispatch } = failAfterMount()
+      await mountPage({ config: { errorHandler }, dispatch })
+      state.failing = true
+      await findButton('refresh').vm.$emit('click')
+      await flushPromises()
+      expect(errorHandler.mock.calls.map(([err]) => err)).toEqual([bug])
+      expect(listProps().isLoading).toBe(false)
+    })
+
+    test('leaves a bug of an episode load to Sentry and stops loading', async () => {
+      const errorHandler = vi.fn()
+      // The first load is still running when the episode comes.
+      let shotLoads = 0
+      const dispatch = vi.fn(action => {
+        if (action !== 'loadShots') return Promise.resolve()
+        shotLoads += 1
+        return shotLoads === 1 ? new Promise(() => {}) : Promise.reject(bug)
+      })
+      const { store } = await mountPage({
+        config: { errorHandler },
+        dispatch,
+        getters: { isTVShow: () => true }
+      })
+      expect(listProps().isLoading).toBe(true)
+      store.state.currentEpisode = { id: 'ep-1', name: 'E01' }
+      await flushPromises()
+      expect(errorHandler.mock.calls.map(([err]) => err)).toEqual([bug])
+      expect(listProps().isLoading).toBe(false)
+    })
+
+    test('leaves a bug of a production load to Sentry', async () => {
+      const { state, dispatch } = failAfterMount()
+      const { store } = await mountPage({ dispatch })
+      state.failing = true
+      const rejections = await recordUnhandledRejections(async () => {
+        store.state.currentProduction = { id: 'production-2', name: 'Other' }
+        await flushPromises()
+      })
+      expect(rejections).toEqual([bug])
+    })
   })
 
   test('applies the search of the URL at mount, without a history entry', async () => {

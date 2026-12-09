@@ -114,6 +114,7 @@ import {
   useStatsPage
 } from '@/composables/statsPage'
 import csv from '@/lib/csv'
+import { logRequestFailure } from '@/lib/errors'
 import { sortByName } from '@/lib/sorting'
 import stringHelpers from '@/lib/string'
 
@@ -219,7 +220,7 @@ const loadSequences = async () => {
     await store.dispatch('loadShots')
     await store.dispatch('initSequences')
   } catch (err) {
-    console.error(err)
+    logRequestFailure(err)
   }
 }
 
@@ -229,9 +230,10 @@ const reloadData = async () => {
     await store.dispatch('loadShots')
     store.dispatch('computeSequenceStats')
   } catch (err) {
-    console.error(err)
+    logRequestFailure(err)
+  } finally {
+    initialLoading.value = false
   }
-  initialLoading.value = false
 }
 
 const setSearchFromUrl = () => {
@@ -279,8 +281,11 @@ watch(currentProduction, () => {
 
 watch(currentEpisode, async () => {
   if (isTVShow.value && currentEpisode.value) {
-    await loadSequences()
-    initialLoading.value = false
+    try {
+      await loadSequences()
+    } finally {
+      initialLoading.value = false
+    }
   }
 })
 
@@ -303,8 +308,11 @@ watch(
 // Lifecycle
 // --------------------------------------------------------------------------
 onMounted(async () => {
-  await loadSequences()
-  initialLoading.value = false
+  try {
+    await loadSequences()
+  } finally {
+    initialLoading.value = false
+  }
   setSearchFromUrl()
   onSearchChange()
 })

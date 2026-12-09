@@ -5,6 +5,8 @@ import { createStore } from 'vuex'
 
 import { useBreakdownLoader } from '@/composables/breakdownLoader'
 
+import { buildRefusal } from '../fixtures/refusal'
+
 const production = { id: 'p1', production_type: 'tvshow' }
 const otherProduction = { id: 'p2', production_type: 'tvshow' }
 
@@ -257,16 +259,30 @@ describe('useBreakdownLoader', () => {
   // The episodes fetch can fail like any other: the loader must come back to
   // life, or the watchers stay muted behind a stuck loading flag.
   test('releases the loading flag when the episodes fetch fails', async () => {
+    const failure = buildRefusal(502)
     const { loader } = setup({
       state: { currentEpisode: null },
-      actions: {
-        loadEpisodes: vi.fn(() => Promise.reject(new Error('down')))
-      }
+      actions: { loadEpisodes: vi.fn(() => Promise.reject(failure)) }
     })
 
     await loader.load()
 
     expect(loader.isLoading.value).toBe(false)
+    expect(console.error.mock.calls).toEqual([[failure]])
+  })
+
+  // The API client reports a failed request: anything else is a bug, which
+  // must reach Sentry.
+  test('leaves a bug of a load to Sentry and releases the flag', async () => {
+    const bug = new TypeError("Cannot read properties of null (reading 'id')")
+    const { loader } = setup({
+      actions: { loadSequences: vi.fn(() => Promise.reject(bug)) }
+    })
+
+    await expect(loader.load()).rejects.toBe(bug)
+
+    expect(loader.isLoading.value).toBe(false)
+    expect(console.error).not.toHaveBeenCalled()
   })
 
   test('loads the new scope when it changes between two loads', async () => {
