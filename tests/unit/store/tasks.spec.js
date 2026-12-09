@@ -215,6 +215,28 @@ describe('Tasks store', () => {
       expect(reply.person.initials).toEqual('SM')
     })
 
+    test('UPDATE_COMMENT_REPLIES applies the draft flag of an update', () => {
+      const state = {
+        taskComments: {
+          'task-1': [{ id: 'comment-studio', replies: [], is_draft: true }]
+        }
+      }
+      tasksStore.mutations.UPDATE_COMMENT_REPLIES(state, {
+        id: 'comment-studio',
+        object_id: 'task-1',
+        replies: []
+      })
+      expect(state.taskComments['task-1'][0].is_draft).toBe(true)
+
+      tasksStore.mutations.UPDATE_COMMENT_REPLIES(state, {
+        id: 'comment-studio',
+        object_id: 'task-1',
+        replies: [],
+        is_draft: false
+      })
+      expect(state.taskComments['task-1'][0].is_draft).toBe(false)
+    })
+
     test('UPDATE_COMMENT_REPLIES ignores a comment absent from the store', () => {
       const state = { taskComments: { 'task-1': [] } }
       expect(() =>

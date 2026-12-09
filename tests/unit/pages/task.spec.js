@@ -4091,7 +4091,8 @@ describe('Task.vue comment actions', () => {
   it.each([
     ['ack-comment', 'ackComment'],
     ['pin-comment', 'pinComment'],
-    ['toggle-for-client', 'toggleCommentForClient']
+    ['toggle-for-client', 'toggleCommentForClient'],
+    ['toggle-draft', 'toggleCommentDraft']
   ])('logs a failed %s', async (event, action) => {
     const consoleError = vi
       .spyOn(console, 'error')

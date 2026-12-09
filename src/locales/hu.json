@@ -181,6 +181,10 @@
       "save": "Hozzászólás mentése",
       "title": "Hozzászólások",
       "toggle_for_client": "Ügyfél-láthatóság",
+      "draft_off": "A szöveg látható a csapat számára. Kattintson a közzététel visszatartásához",
+      "draft_on": "A szöveg nincs közzétéve, csak a vezetés látja. Kattintson a csapat számára láthatóvá tételhez",
+      "unpublished_badge": "Nincs közzétéve",
+      "publish_comment": "Közzététel",
       "player": {
         "audio_unavailable": "A hang nem érhető el",
         "image_unavailable": "A kép nem érhető el",

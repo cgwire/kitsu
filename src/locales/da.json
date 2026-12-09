@@ -181,6 +181,10 @@
       "save": "Gem kommentaren",
       "title": "Kommentarer",
       "toggle_for_client": "Klientsynlighed",
+      "draft_off": "Tekst synlig for teamet. Klik for at holde teksten upubliceret",
+      "draft_on": "Tekst upubliceret, kun synlig for ledelsen. Klik for at gøre teksten synlig for teamet",
+      "unpublished_badge": "Upubliceret",
+      "publish_comment": "Publicér",
       "player": {
         "audio_unavailable": "Lyd utilgængelig",
         "image_unavailable": "Billede utilgængeligt",

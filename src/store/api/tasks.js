@@ -80,7 +80,8 @@ export default {
       comment: data.comment,
       checklist: data.checklist || [],
       links: data.links,
-      for_client: data.forClient || false
+      for_client: data.forClient || false,
+      is_draft: data.isDraft || false
     }
     if (data.attachment?.length) {
       commentData = new FormData()
@@ -91,6 +92,7 @@ export default {
       commentData.set('comment', data.comment)
       commentData.set('checklist', JSON.stringify(data.checklist || []))
       commentData.set('for_client', data.forClient ? 'true' : 'false')
+      commentData.set('is_draft', data.isDraft ? 'true' : 'false')
     }
     const path = `/api/actions/tasks/${data.taskId}/comment`
     return commentData instanceof FormData
@@ -101,6 +103,12 @@ export default {
   updateCommentForClient(commentId, forClient) {
     return client.pput(`/api/data/comments/${commentId}`, {
       for_client: forClient
+    })
+  },
+
+  updateCommentDraft(commentId, isDraft) {
+    return client.pput(`/api/data/comments/${commentId}`, {
+      is_draft: isDraft
     })
   },
 
