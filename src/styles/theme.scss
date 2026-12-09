@@ -1,13 +1,10 @@
 :root {
   --background: #ffffff;
-  --background-rgb: 255, 255, 255;
   --background-alt: #f6f6f6;
   --background-alt-2: #fff;
-  --background-alt-rgb: 246, 246, 246;
   --background-block: #ffffff;
   --background-page: #f6f6f6;
   --background-hover: #efefef;
-  --background-hover-rgb: 240, 255, 240;
   --background-input: #ffffff;
   --background-tag: #eee;
   --background-tag-action: #{$light-grey};
@@ -29,14 +26,12 @@
   --text-strong: #{$black};
   --text-panel: #{$dark-grey-lightmore};
   --text-placeholder: #bbb;
-  --text-selectable: #9fa2fb;
   --text-selected: #8f91eb;
   // Focus rings, hover borders, active icons, toggled icon buttons, and
   // translucent drop overlays. In the dark theme they need more light than
   // --background-selectable, which stays dark enough to carry text.
   --selectable-accent: #e3e6ff;
   --selectable-accent-rgb: 227, 230, 255;
-  --poster-color: #000;
   --purple: #cfd1ff;
   --shared-color: #f9e04b;
   // The amber of the days off, as on the calendar of the user
@@ -55,20 +50,16 @@
 .dark,
 .dp--theme-dark {
   --background: #36393f;
-  --background-rgb: 54, 57, 63;
   --background-alt: #46494f;
   --background-alt-2: #46494f;
-  --background-alt-rgb: 70, 73, 79;
   --background-block: #46494f;
   --background-hover: #4f525a;
-  --background-hover-rgb: 94, 97, 105;
   --background-page: #36393f;
   --background-input: #{$dark-grey-light};
   --background-tag: #36393f;
   --background-tag-action: #{$dark-grey-light};
   --background-tag-button: #4e5159;
   --background-selectable: #585a84;
-  --background-selectable-alt: #878b97;
   --background-selected: #5e60ba;
   --background-disabled: #25282e;
   --background-panel: #25282e;
@@ -85,7 +76,6 @@
   --text-strong: #fefefe;
   --text-panel: #fefefe;
   --text-placeholder: #777;
-  --text-selectable: #bec0fa;
   --text-selected: #9ea0fa;
   --selectable-accent: #7375bc;
   --selectable-accent-rgb: 115, 117, 188;

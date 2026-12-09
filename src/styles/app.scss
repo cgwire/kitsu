@@ -96,15 +96,15 @@ a.box:active {
 }
 
 .button .icon.is-small:first-child:not(:last-child) {
-  margin-left: 0rem;
+  margin-left: 0;
 }
 
 .button .icon.is-small:last-child:not(:first-child) {
-  margin-right: 0rem;
+  margin-right: 0;
 }
 
 .button .icon.is-small:first-child:last-child {
-  margin-left: calc(-1px + 0rem);
+  margin-left: -1px;
 }
 
 .button:hover {
@@ -1699,10 +1699,7 @@ textarea.input:focus {
 // Utilities
 // --------------------------------------------------------------------------
 
-.hidden {
-  display: none !important;
-}
-
+.hidden,
 .is-hidden {
   display: none !important;
 }
@@ -1721,7 +1718,8 @@ textarea.input:focus {
   display: inline-block;
 }
 
-.is-pulled-right {
+.is-pulled-right,
+.pull-right {
   float: right;
 }
 
@@ -1861,10 +1859,6 @@ textarea.input:focus {
 
 .strong {
   font-weight: bold;
-}
-
-.pull-right {
-  float: right;
 }
 
 .ellipsis {
@@ -3121,7 +3115,7 @@ th.validation-cell {
   border-color: $dark-purple;
 }
 
-// Day-cell theming (selected/hover/today) lives in variables.scss on the
+// Day-cell theming (selected/hover/today) lives in theme.scss on the
 // dp theme classes: the menu teleports to <body>, #app rules never
 // reach it. Only the input below renders in place.
 #app .dp--input {
