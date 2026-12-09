@@ -222,6 +222,16 @@ describe('OnboardingChecklist', () => {
     )
   })
 
+  test('ticks the profile step once the avatar is uploaded', async () => {
+    const { store } = makeStore()
+    const { wrapper } = await mount({ store })
+
+    store.commit('SET_USER', { ...store.getters.user, has_avatar: true })
+    await flushPromises()
+
+    expect(wrapper.find('.onboarding-step').classes()).toContain('done')
+  })
+
   test('says all is set once every step is done', async () => {
     const user = makeUser()
     saveOnboardingProgress(user.id, {

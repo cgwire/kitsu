@@ -128,6 +128,12 @@ watch(
 
 watch(userId, () => refresh({ isForced: true }))
 
+// The avatar is uploaded on the profile page, with no navigation after it.
+watch(
+  () => store.getters.user?.has_avatar,
+  () => refresh({ isForced: true })
+)
+
 // Lifecycle
 // --------------------------------------------------------------------------
 
