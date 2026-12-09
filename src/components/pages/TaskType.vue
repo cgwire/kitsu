@@ -153,7 +153,7 @@
             icon="export"
             :title="$t('main.csv.export_file')"
             @click="onExportClick"
-            v-if="isActiveTab('tasks')"
+            v-if="currentProduction && isActiveTab('tasks')"
           />
         </div>
       </div>
@@ -307,7 +307,11 @@
           @root-element-expanded="expandPersonElement"
           @estimation-changed="updateEstimation"
           @scroll="onScheduleScroll"
-          v-if="isScheduleVisible && !displaySettings.contactSheetMode"
+          v-if="
+            currentProduction &&
+            isScheduleVisible &&
+            !displaySettings.contactSheetMode
+          "
         />
       </task-list>
 
@@ -329,6 +333,7 @@
           @item-changed="saveTaskScheduleItem"
           @root-element-expanded="expandPersonElement"
           @estimation-changed="updateEstimation"
+          v-if="currentProduction"
         />
 
         <task-list-numbers
@@ -590,6 +595,14 @@ let isScrollResetAsked = false
 // The store getters follow the route: a load still running when the page
 // is left stops at its next step instead of acting on the next page.
 let isUnmounted = false
+// The topbar corrects the episode of a link once its own request for the
+// episodes answers, before the first entity load of the page, during a load,
+// or after it.
+let entitiesLoadCount = 0
+let episodeCorrectionCount = 0
+// The first load reads the episode of the store: a correction before it
+// needs no load of its own.
+let isFirstLoadAsked = false
 // The query of a navigation still on its way: route.query only changes
 // once it lands, and a write of one key meanwhile builds on this one.
 let pendingQuery = null
@@ -936,10 +949,15 @@ const productionEndDate = computed(() =>
   parseDate(currentProduction.value.end_date)
 )
 
-const disabledDates = computed(() => ({
-  to: parseDate(currentProduction.value.start_date).toDate(),
-  from: parseDate(currentProduction.value.end_date).toDate()
-}))
+// Until the production loads (see initData), no date is out of its range.
+const disabledDates = computed(() =>
+  currentProduction.value
+    ? {
+        to: parseDate(currentProduction.value.start_date).toDate(),
+        from: parseDate(currentProduction.value.end_date).toDate()
+      }
+    : {}
+)
 
 // The pseudo-episodes have no name: they get the label of the entity type.
 const currentTaskTypeEpisodeLabel = computed(() => {
@@ -969,10 +987,17 @@ const backPath = computed(() => {
   let pathRoute
   if (isActiveTab('schedule')) {
     // Without its episode, the production schedule of a TV show has no
-    // episode selector.
+    // episode selector. Until the production and its episodes load, only the
+    // route tells it.
+    let episodeId = route.params.episode_id ?? null
+    if (currentProduction.value) {
+      episodeId = isTVShow.value
+        ? (currentEpisode.value?.id ?? route.params.episode_id ?? 'all')
+        : null
+    }
     pathRoute = episodifyRoute(
-      getProductionSchedulePath(currentProduction.value.id),
-      isTVShow.value ? (currentEpisode.value?.id ?? 'all') : null
+      getProductionSchedulePath(route.params.production_id),
+      episodeId
     )
   } else {
     const pathsByEntity = {
@@ -1062,44 +1087,65 @@ const zoomOptions = computed(() => getZoomOptions(t, [1, 2, 3, 4]))
 const initData = force => {
   resetTasks()
   focusSearchField({ preventScroll: true })
-  if (tasks.value.length < 2) {
+  // With no open production, a link to a production mounts the page before
+  // the topbar loads it: the currentProduction watcher loads the page once
+  // it does, and a production that fails to load leaves the page.
+  if (!currentProduction.value) {
     loading.entities = true
-    errors.entities = false
-    store
-      .dispatch('initTaskType', force)
-      .then(() => (isUnmounted ? null : setCurrentScheduleItem()))
-      .then(() => {
-        if (isUnmounted) return
-        loading.entities = false
-        resetTasks()
-        focusSearchField({ preventScroll: true })
-        applySearchAndScheduleState()
-        setTimeout(() => {
-          setSearchFromUrl()
-          resetTaskTypeDates()
-        }, 200)
-
-        applyQueryView()
-      })
-      .catch(err => {
-        console.error(err)
-        loading.entities = false
-        errors.entities = true
-      })
-  } else {
-    loading.entities = true
-    setCurrentScheduleItem().then(() => {
-      if (isUnmounted) return
-      resetTaskTypeDates()
-      loading.entities = false
-      applySearchAndScheduleState()
-      applyQueryView()
-    })
+    return
   }
+  // The store knows the production and the episode of the entities it
+  // holds, the page does not: unless a production change forces the load,
+  // the store decides whether they need one.
+  isFirstLoadAsked = true
+  loadEntities(force)
 }
 
-// A return to the page finds its entities still loaded and skips their
-// load: both paths read the URL.
+const loadEntities = force => {
+  entitiesLoadCount += 1
+  let seenCorrectionCount = episodeCorrectionCount
+  // Asked again after a correction, the store loads the entities of the
+  // corrected episode when it holds those of another one.
+  const loadEpisodeEntities = isForced => {
+    seenCorrectionCount = episodeCorrectionCount
+    return store
+      .dispatch('initTaskType', isForced)
+      .then(() =>
+        isUnmounted || seenCorrectionCount === episodeCorrectionCount
+          ? null
+          : loadEpisodeEntities(false)
+      )
+  }
+  loading.entities = true
+  errors.entities = false
+  loadEpisodeEntities(force)
+    .then(() => (isUnmounted ? null : setCurrentScheduleItem()))
+    .then(() => {
+      if (isUnmounted) return
+      loading.entities = false
+      resetTasks()
+      focusSearchField({ preventScroll: true })
+      applySearchAndScheduleState()
+      setTimeout(() => {
+        setSearchFromUrl()
+        resetTaskTypeDates()
+      }, 200)
+
+      applyQueryView()
+    })
+    .catch(err => {
+      console.error(err)
+      loading.entities = false
+      errors.entities = true
+    })
+    .finally(() => {
+      entitiesLoadCount -= 1
+      if (!isUnmounted && seenCorrectionCount !== episodeCorrectionCount) {
+        loadEntities(false)
+      }
+    })
+}
+
 const applyQueryView = () => {
   if (!setFilters(readQueryView(route.query))) applyTaskFilters()
 
@@ -1163,13 +1209,13 @@ const updateActiveTab = () => {
 }
 
 const getRoute = section => {
-  // A task type missing from the map is an empty object: only the route
-  // knows its id.
+  // A task type missing from the map is an empty object, and the production
+  // may not be loaded yet (see initData): only the route knows their ids.
   const taskTypeId = currentTaskType.value?.id || route.params.task_type_id
   const sectionRoute = {
     name: section,
     params: {
-      production_id: currentProduction.value.id,
+      production_id: route.params.production_id,
       task_type_id: taskTypeId
     },
     // the filters apply to every section
@@ -1184,9 +1230,14 @@ const getRoute = section => {
     sectionRoute.name = `episodes-${sectionRoute.name}`
   } else {
     sectionRoute.params.type = type
-    if (isTVShow.value && currentEpisode.value) {
+    // Until the production and its episodes load, only the route tells the
+    // episode.
+    const episodeId = currentProduction.value
+      ? isTVShow.value && (currentEpisode.value?.id ?? route.params.episode_id)
+      : route.params.episode_id
+    if (episodeId) {
       sectionRoute.name = `episode-${sectionRoute.name}`
-      sectionRoute.params.episode_id = currentEpisode.value.id
+      sectionRoute.params.episode_id = episodeId
     }
   }
 
@@ -1252,7 +1303,7 @@ const setSearchInUrl = query => {
 const onSearchChange = query => {
   if (query && query.length !== 1) {
     query = query.toLowerCase().trim()
-    const descriptors = (currentProduction.value.descriptors || []).filter(
+    const descriptors = (currentProduction.value?.descriptors || []).filter(
       d =>
         d.entity_type === entityType.value ||
         (d.entity_type === 'Task' &&
@@ -2361,6 +2412,17 @@ watch(
 watch(currentProduction, () => {
   initData(true)
 })
+
+// The first episode the store resolves is the one a running load waits for:
+// only a later one is a correction.
+watch(
+  () => currentEpisode.value?.id,
+  (episodeId, previousEpisodeId) => {
+    if (!episodeId || !previousEpisodeId) return
+    episodeCorrectionCount += 1
+    if (isFirstLoadAsked && entitiesLoadCount === 0) loadEntities(false)
+  }
+)
 
 watch(nbSelectedTasks, () => {
   updateTaskInQuery()

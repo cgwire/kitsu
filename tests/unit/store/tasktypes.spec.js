@@ -419,6 +419,93 @@ describe('Task types store', () => {
       await store.actions.initTaskType({ dispatch, rootGetters }, false)
       expect(dispatch).toHaveBeenCalledWith('loadShots')
     })
+
+    const entityLoads = [
+      ['Shot', 'shotMap', 'loadShots'],
+      ['Asset', 'assetMap', 'loadAssets'],
+      ['Edit', 'editMap', 'loadEdits'],
+      ['Sequence', 'sequenceMap', 'loadSequencesWithTasks']
+    ]
+
+    // Without an episode, the entities of a TV show load empty.
+    test.each(entityLoads)(
+      'initTaskType loads the episodes of a TV show before its %s entities',
+      async (forEntity, mapName, loadAction) => {
+        let resolveEpisodes = null
+        const dispatch = vi.fn(action =>
+          action === 'loadEpisodes'
+            ? new Promise(resolve => {
+                resolveEpisodes = resolve
+              })
+            : Promise.resolve()
+        )
+        const rootGetters = {
+          currentTaskType: { for_entity: forEntity },
+          [mapName]: new Map(),
+          episodes: [],
+          isTVShow: true
+        }
+        const loading = store.actions.initTaskType(
+          { dispatch, rootGetters },
+          false
+        )
+        expect(dispatch.mock.calls).toEqual([['loadEpisodes']])
+
+        resolveEpisodes()
+        await loading
+        expect(dispatch.mock.calls).toEqual([['loadEpisodes'], [loadAction]])
+      }
+    )
+
+    test.each(entityLoads)(
+      'initTaskType loads the %s entities of a TV show at once when its episodes are loaded',
+      async (forEntity, mapName, loadAction) => {
+        const dispatch = vi.fn().mockResolvedValue()
+        const rootGetters = {
+          currentTaskType: { for_entity: forEntity },
+          [mapName]: new Map(),
+          episodes: [{ id: 'episode-1' }],
+          isTVShow: true
+        }
+        await store.actions.initTaskType({ dispatch, rootGetters }, false)
+        expect(dispatch.mock.calls).toEqual([[loadAction]])
+      }
+    )
+
+    test.each(entityLoads)(
+      'initTaskType loads no %s entities when the episodes of a TV show fail to load',
+      async (forEntity, mapName) => {
+        const error = new Error('episodes')
+        const dispatch = vi.fn(action =>
+          action === 'loadEpisodes' ? Promise.reject(error) : Promise.resolve()
+        )
+        const rootGetters = {
+          currentTaskType: { for_entity: forEntity },
+          [mapName]: new Map(),
+          episodes: [],
+          isTVShow: true
+        }
+        await expect(
+          store.actions.initTaskType({ dispatch, rootGetters }, false)
+        ).rejects.toBe(error)
+        expect(dispatch.mock.calls).toEqual([['loadEpisodes']])
+      }
+    )
+
+    test.each(entityLoads)(
+      'initTaskType loads the %s entities of a film at once',
+      async (forEntity, mapName, loadAction) => {
+        const dispatch = vi.fn().mockResolvedValue()
+        const rootGetters = {
+          currentTaskType: { for_entity: forEntity },
+          [mapName]: new Map(),
+          episodes: [],
+          isTVShow: false
+        }
+        await store.actions.initTaskType({ dispatch, rootGetters }, false)
+        expect(dispatch.mock.calls).toEqual([[loadAction]])
+      }
+    )
   })
 
   describe('Episode task type page after the topbar', () => {

@@ -24,6 +24,11 @@ jobs:
     name: Test (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
     env:
+      # The runners run in UTC, where midnight in the zone of the browser is
+      # midnight UTC: a test of a day placed at local midnight passes there
+      # even with code that reads the day in UTC. Tokyo, 9 hours ahead and
+      # without summer time, tells them apart.
+      TZ: Asia/Tokyo
       # Vitest transform cache version (see its cache step). Change it to a
       # value no other branch would pick, such as the date and the moved
       # module: two branches changing it at the same time then conflict here.

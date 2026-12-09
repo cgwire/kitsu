@@ -47,7 +47,7 @@
               <th
                 :key="`week-${week}`"
                 scope="col"
-                class="daytime"
+                class="daytime week"
                 :class="{ today: isCurrentColumn(week) }"
                 :title="getWeekTitle(week)"
                 v-for="week in columnRange"
@@ -240,7 +240,9 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useGrabList } from '@/composables/grabList'
+import { localeCode } from '@/lib/lang'
 import {
+  formatDayMonth,
   formatDisplayDate,
   getBusinessDays,
   hoursToDays,
@@ -446,7 +448,7 @@ const getDetailRoute = (person, params) => ({
 })
 
 const getWeekStart = week =>
-  moment(`${props.year}-${week}`, 'YYYY-W').format('D MMM')
+  formatDayMonth(moment(`${props.year}-${week}`, 'YYYY-W'), localeCode.value)
 
 const getWeekTitle = week => {
   const beginning = moment(`${props.year}-${week}`, 'YYYY-W')
@@ -519,6 +521,15 @@ watch(
 .daytime {
   width: 60px;
   min-width: 60px;
+
+  // room for the longest first day of a week, "30 de mar." in Portuguese,
+  // edge to edge
+  &.week {
+    padding-left: 0;
+    padding-right: 0;
+    width: 76px;
+    min-width: 76px;
+  }
 }
 
 .time,

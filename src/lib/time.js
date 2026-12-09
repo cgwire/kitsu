@@ -148,6 +148,48 @@ export const formatShortDate = (date, dateFormat = 'YYYY-MM-DD') => {
   return moment(date).format(SHORT_DATE_FORMATS[dateFormat] ?? 'MM-DD')
 }
 
+// one formatter per language and fields: an axis or a header formats a date
+// per column at every render
+const calendarFormats = new Map()
+
+// new Date would read a 'YYYY-MM-DD' day as midnight UTC, the day before west
+// of UTC
+const calendarDay = date => {
+  if (moment.isMoment(date)) return date
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return moment.utc(date)
+  return moment(new Date(date)).local()
+}
+
+// The Intl fields of a date in the order of the language. The date is a
+// moment, read in its own zone, a timestamp, read in the zone of the browser,
+// or a 'YYYY-MM-DD' day, read in no zone. Its day is then written in UTC so no
+// zone moves it. Persian keeps the Gregorian calendar and the Latin digits of
+// the rest of the app.
+export const formatCalendarDate = (date, locale, fields) => {
+  const day = calendarDay(date)
+  const key = `${locale} ${JSON.stringify(fields)}`
+  if (!calendarFormats.has(key)) {
+    calendarFormats.set(
+      key,
+      new Intl.DateTimeFormat(`${locale}-u-ca-gregory-nu-latn`, {
+        ...fields,
+        timeZone: 'UTC'
+      })
+    )
+  }
+  return calendarFormats
+    .get(key)
+    .format(Date.UTC(day.year(), day.month(), day.date()))
+}
+
+// The day and the short month name in the order of the language
+export const formatDayMonth = (date, locale, { withYear = false } = {}) =>
+  formatCalendarDate(date, locale, {
+    day: 'numeric',
+    month: 'short',
+    ...(withYear && { year: 'numeric' })
+  })
+
 export const formatVerboseDate = (date, dateFormat = 'YYYY-MM-DD') => {
   if (!date) return ''
   return moment(date).format(dateFormat === 'DD/MM/YYYY' ? 'D MMMM YYYY' : 'LL')

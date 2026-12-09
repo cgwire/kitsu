@@ -1,12 +1,18 @@
 import { shallowMount } from '@vue/test-utils'
 import { vi } from 'vitest'
+import { nextTick } from 'vue'
 import { createStore } from 'vuex'
 
+import { localeCode } from '@/lib/lang'
 import { DEFAULT_WORKING_DAYS, setWorkingDays } from '@/lib/time'
 
 import PeopleTimesheetList from '@/components/lists/PeopleTimesheetList.vue'
 
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
+// @/lib/lang builds the app i18n with the real createI18n
+vi.mock('vue-i18n', async importOriginal => ({
+  ...(await importOriginal()),
+  useI18n: () => ({ t: key => key })
+}))
 
 vi.mock('vue-router', async importOriginal => ({
   ...(await importOriginal()),
@@ -136,6 +142,33 @@ describe('lists/PeopleTimesheetList', () => {
     const personCells = rows[1].findAll('th, td')
     expect(personCells[1].classes()).toContain('total')
     expect(personCells[1].text()).toBe('2')
+  })
+
+  describe('first day of a week', () => {
+    afterEach(() => {
+      localeCode.value = 'en'
+    })
+
+    it.each([
+      ['en', ['Dec 30', 'Jan 6']],
+      ['fr', ['30 déc.', '6 janv.']],
+      ['ja', ['12月30日', '1月6日']]
+    ])('writes the day and the month in the %s order', (locale, days) => {
+      localeCode.value = locale
+      const wrapper = mountList({ detailLevel: 'week', year: 2025, month: 1 })
+
+      const starts = wrapper.findAll('thead .week-start').map(day => day.text())
+      expect(starts.slice(0, 2)).toEqual(days)
+    })
+
+    it('follows a change of language on a mounted list', async () => {
+      const wrapper = mountList({ detailLevel: 'week', year: 2025, month: 1 })
+      localeCode.value = 'fr'
+      await nextTick()
+
+      const starts = wrapper.findAll('thead .week-start').map(day => day.text())
+      expect(starts.slice(0, 2)).toEqual(['30 déc.', '6 janv.'])
+    })
   })
 
   // The studio works from Sunday to Thursday: Friday 3 January 2025 is a day

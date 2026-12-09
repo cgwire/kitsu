@@ -1,6 +1,9 @@
+import { Chart } from 'chart.js'
+import { nextTick } from 'vue'
 import { createStore } from 'vuex'
 
 import i18n from '@/lib/i18n'
+import { localeCode } from '@/lib/lang'
 
 import BurndownChart from '@/components/widgets/BurndownChart.vue'
 import ToggleButton from '@/components/widgets/ToggleButton.vue'
@@ -172,5 +175,113 @@ describe('BurndownChart', () => {
       ]
     })
     expect(projection(wrapper)).toEqual({ '2026-10-06': 64, '2026-11-20': 1 })
+  })
+
+  describe('dates', () => {
+    // Chart.js calls the tick callback on the x scale, whose time unit
+    // chartkick picks from the span of the chart
+    const scaleIn = unit => ({ options: { time: { unit } } })
+    const libraryIn = locale => {
+      localeCode.value = locale
+      return mountChart(lateBurndown).findComponent(LineChart).props('library')
+    }
+
+    afterEach(() => {
+      localeCode.value = 'en'
+    })
+
+    it.each([
+      ['en', 'Nov 8', 'Nov 11, 2026'],
+      ['fr', '8 nov.', '11 nov. 2026'],
+      ['ja', '11月8日', '2026年11月11日']
+    ])(
+      'writes the dates of the axis and the tooltip in the %s order',
+      (locale, tick, title) => {
+        const library = libraryIn(locale)
+
+        // the chart places its days at midnight in the zone of the browser
+        const nov8 = new Date(2026, 10, 8).getTime()
+        const nov11 = new Date(2026, 10, 11).getTime()
+        expect(library.scales.x.ticks.callback.call(scaleIn('day'), nov8)).toBe(
+          tick
+        )
+        expect(
+          library.plugins.tooltip.callbacks.title([{ parsed: { x: nov11 } }])
+        ).toBe(title)
+      }
+    )
+
+    // past 300 days chartkick puts a tick on the first day of each month,
+    // past ten years on the first day of each year
+    it.each([
+      ['en', 'Mar 2026'],
+      ['fr', 'mars 2026'],
+      ['ja', '2026年3月']
+    ])('writes the month and the year of a month tick in %s', (locale, tick) => {
+      const march = new Date(2026, 2, 1).getTime()
+      expect(
+        libraryIn(locale).scales.x.ticks.callback.call(scaleIn('month'), march)
+      ).toBe(tick)
+    })
+
+    it('follows a change of language on a mounted chart', async () => {
+      const chart = mountChart(lateBurndown).findComponent(LineChart)
+      const previousLibrary = chart.props('library')
+      localeCode.value = 'fr'
+      await nextTick()
+
+      // vue-chartkick redraws the chart when it gets a new library
+      const library = chart.props('library')
+      expect(library).not.toBe(previousLibrary)
+      const nov8 = new Date(2026, 10, 8).getTime()
+      const nov11 = new Date(2026, 10, 11).getTime()
+      expect(library.scales.x.ticks.callback.call(scaleIn('day'), nov8)).toBe(
+        '8 nov.'
+      )
+      expect(
+        library.plugins.tooltip.callbacks.title([{ parsed: { x: nov11 } }])
+      ).toBe('11 nov. 2026')
+    })
+
+    it('writes the year alone on a year tick', () => {
+      const year = new Date(2026, 0, 1).getTime()
+      expect(
+        libraryIn('ja').scales.x.ticks.callback.call(scaleIn('year'), year)
+      ).toBe('2026年')
+    })
+
+    // the chart places its days at midnight in the zone of the browser, which
+    // is midnight UTC only in UTC
+    it('draws the today line and its wash on the day of the axis', () => {
+      const options = libraryIn('en').plugins.todayLine
+      const ctx = Object.fromEntries(
+        [
+          'beginPath',
+          'fillRect',
+          'fillText',
+          'lineTo',
+          'moveTo',
+          'restore',
+          'save',
+          'setLineDash',
+          'stroke'
+        ].map(name => [name, vi.fn()])
+      )
+      const chart = {
+        ctx,
+        scales: {
+          x: { getPixelForValue: value => value, left: 0, right: Infinity },
+          y: { top: 0, bottom: 100 }
+        }
+      }
+      const todayLine = Chart.registry.getPlugin('todayLine')
+
+      todayLine.beforeDatasetsDraw(chart, {}, options)
+      todayLine.afterDatasetsDraw(chart, {}, options)
+
+      const today = new Date(2026, 9, 6).getTime()
+      expect(ctx.fillRect).toHaveBeenCalledWith(today, 0, Infinity, 100)
+      expect(ctx.moveTo).toHaveBeenCalledWith(today, 0)
+    })
   })
 })
