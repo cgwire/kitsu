@@ -398,3 +398,19 @@ describe('lists/ProductionTeamList, read-only cards', () => {
     expect(role.find('.value').text()).toBe('people.role.user')
   })
 })
+
+// The color of a studio is a mark before its name, in a column of its width.
+test('lists/StudioList shows the color before the name', () => {
+  const { component, props } = lists.find(list => list.name === 'StudioList')
+  const wrapper = mountList(component, props)
+
+  expect(wrapper.findAll('thead th').map(th => th.classes()[0])).toEqual([
+    'color',
+    'name',
+    'actions'
+  ])
+  expect(wrapper.findAll('tbody td').map(td => td.classes()[0])).toEqual([
+    'color',
+    'name'
+  ])
+})

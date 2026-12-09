@@ -4,24 +4,24 @@
       <table class="datatable datatable--cards">
         <thead class="datatable-head">
           <tr>
-            <th scope="col" class="name">
-              {{ $t('studios.fields.name') }}
-            </th>
             <th scope="col" class="color" data-skeleton="color">
               {{ $t('studios.fields.color') }}
+            </th>
+            <th scope="col" class="name">
+              {{ $t('studios.fields.name') }}
             </th>
             <th scope="col" class="actions"></th>
           </tr>
         </thead>
         <tbody class="datatable-body" v-if="!isLoading && entries.length > 0">
           <tr class="datatable-row" v-for="entry in entries" :key="entry.id">
-            <td class="name card-head">
-              {{ entry.name }}
-            </td>
             <td class="color" :data-label="$t('studios.fields.color')">
               <div>
                 <span :style="{ background: entry.color }"> </span>
               </div>
+            </td>
+            <td class="name card-head">
+              {{ entry.name }}
             </td>
             <row-actions-cell
               @edit-clicked="$emit('edit-clicked', entry)"
@@ -69,8 +69,10 @@ defineEmits(['delete-clicked', 'edit-clicked'])
 }
 
 .color {
+  max-width: 80px;
+  min-width: 80px;
   text-align: center;
-  width: 60px;
+  width: 80px;
 
   span {
     display: inline-block;
