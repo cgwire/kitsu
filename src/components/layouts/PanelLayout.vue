@@ -246,8 +246,9 @@ const isUnfolded = ref(false)
 .main-column {
   border: 0;
   overflow: hidden;
-  // the 60px topbar, then the same 1em as the sides
-  padding: calc(60px + 1em) 1em 1em;
+  // the 60px topbar and 10px above and below, 7px on the sides: the width
+  // is what a list runs short of
+  padding: 70px 0.5em 10px;
 }
 
 .panels {
@@ -255,7 +256,7 @@ const isUnfolded = ref(false)
   color: var(--text);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   height: 100%;
   margin: 0 auto;
 }
@@ -269,7 +270,7 @@ const isUnfolded = ref(false)
 }
 
 .page-tabs {
-  padding: calc(60px + 1em) 1em 0;
+  padding: 70px 0.5em 0;
 
   // Bulma sets the tabs apart from what follows: the columns already do
   :deep(.tabs) {
@@ -279,7 +280,7 @@ const isUnfolded = ref(false)
 
 .with-tabs .main-column,
 .with-tabs.paneled-side .side-column {
-  padding-top: 14px;
+  padding-top: 10px;
 }
 
 .with-tabs .side-column {
@@ -353,7 +354,7 @@ const isUnfolded = ref(false)
 // the filters panel
 .panel-layout.paneled-side .side-column {
   background: transparent;
-  padding: 1em;
+  padding: 10px 0.5em;
 }
 
 .paneled-side .side-column :deep(.side.task-info) {
@@ -372,8 +373,8 @@ const isUnfolded = ref(false)
 // color).
 .panel-layout.paneled-side .side-column :deep(.extend-bar) {
   background: transparent;
-  margin-left: -14px;
-  width: 14px;
+  margin-left: -7px;
+  width: 7px;
 
   &:hover {
     background: linear-gradient(var(--border), var(--border)) center / 3px 100%
@@ -415,7 +416,7 @@ const isUnfolded = ref(false)
   }
 
   .with-tabs.side-beside-tabs.paneled-side .side-column {
-    padding-top: 1em;
+    padding-top: 10px;
   }
 
   // the gutter before the side panel belongs to its column
@@ -539,7 +540,7 @@ const isUnfolded = ref(false)
   // out of the flow, the drawer leaves the page its right margin
   .panel-layout#{$drawer}.with-side .main-column,
   .panel-layout#{$drawer}.with-side .page-tabs {
-    padding-right: 1em;
+    padding-right: 0.5em;
   }
 
   #{$drawer} .side-column {
@@ -593,7 +594,7 @@ const isUnfolded = ref(false)
 }
 
 @media screen and (max-width: 768px) {
-  // room is short on a phone: half the margins around the panels
+  // room is short on a phone: half the margins above and below the panels too
   .main-column {
     padding: calc(60px + 0.5em) 0.5em 0.5em;
   }
