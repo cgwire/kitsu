@@ -25,7 +25,6 @@
       <boolean-field
         is-field
         :label="$t('backgrounds.fields.is_default')"
-        @enter="confirmClicked"
         v-model="form.is_default"
       />
       <combobox-boolean
