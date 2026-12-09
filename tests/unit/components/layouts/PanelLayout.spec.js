@@ -84,6 +84,22 @@ describe('PanelLayout', () => {
     expect(wrapper.classes()).toContain('side-drawer')
   })
 
+  // A landscape tablet is wider than 1024px: the side panel there took a
+  // third of the page, selection or not.
+  it('marks a drawer kept on landscape tablets', () => {
+    const drawer = mountLayout({ side: true, sideDrawer: true })
+
+    expect(drawer.classes()).not.toContain('wide-drawer')
+
+    const wrapper = mountLayout({
+      side: true,
+      sideDrawer: true,
+      wideDrawer: true
+    })
+
+    expect(wrapper.classes()).toContain('wide-drawer')
+  })
+
   // A side panel of tools (an import, a chart) has no selection to open it:
   // the layout gives its drawer a handle.
   it('opens the drawer of a side the page does not focus with its own handle', async () => {

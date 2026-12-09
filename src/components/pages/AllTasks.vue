@@ -5,6 +5,7 @@
     side
     side-drawer
     :side-focused="hasSelection"
+    wide-drawer
   >
     <template #filters>
       <div class="filters flexrow">

@@ -7,6 +7,7 @@
     side
     side-drawer
     :side-focused="Boolean(currentTask)"
+    wide-drawer
   >
     <template #filters>
       <div class="filters flexrow">

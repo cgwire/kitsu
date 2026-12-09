@@ -309,6 +309,8 @@ describe('pages/ProductionNewsFeed', () => {
       // the drawer of the layout: a sheet on a phone
       const layout = wrapper.find('.panel-layout')
       expect(layout.classes()).toContain('side-drawer')
+      // up to landscape tablets: the empty panel took a third of them
+      expect(layout.classes()).toContain('wide-drawer')
       expect(layout.classes()).not.toContain('side-focused')
       wrapper.findAllComponents(NewsRow)[0].vm.$emit('select', newsList[0])
       await flushPromises()

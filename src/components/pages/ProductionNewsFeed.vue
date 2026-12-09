@@ -7,6 +7,7 @@
     side
     side-drawer
     :side-focused="isDrawerOpen"
+    wide-drawer
   >
     <template #filters>
       <news-filters

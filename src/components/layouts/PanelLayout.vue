@@ -7,6 +7,7 @@
       'side-drawer': sideDrawer,
       'side-focused': sideFocused,
       'side-open': isSideOpen,
+      'wide-drawer': wideDrawer,
       'with-side': side,
       'with-tabs': $slots.tabs
     }"
@@ -103,7 +104,9 @@ defineProps({
   // and on tablets a handle of the layout opens its drawer.
   sideFocused: { type: Boolean, default: undefined },
   // with phone-fold: tablets fold the filters like phones, up to 1024px
-  tabletFold: { type: Boolean, default: false }
+  tabletFold: { type: Boolean, default: false },
+  // with side-drawer: landscape tablets keep the drawer, up to 1366px
+  wideDrawer: { type: Boolean, default: false }
 })
 
 // State
@@ -448,10 +451,10 @@ const isUnfolded = ref(false)
 // The drawer of a tablet, as the one of the entity pages: fixed under the
 // topbar, it leaves the page its whole width and the list beside it stays
 // in reach.
-@media screen and (min-width: 769px) and (max-width: 1024px) {
+@mixin side-drawer($drawer) {
   // (as many classes as the rules that frame the column and pad it beside
   // the tabs; TaskInfo writes the width of its resizable panel inline)
-  .panel-layout.side-drawer.with-side .side-column {
+  .panel-layout#{$drawer}.with-side .side-column {
     background: var(--background-panel);
     bottom: 0;
     margin-top: 0;
@@ -474,16 +477,37 @@ const isUnfolded = ref(false)
   }
 
   // shut, the drawer would cast its shadow over the edge of the page
-  .panel-layout.side-drawer.side-focused .side-column,
-  .panel-layout.side-drawer.side-open .side-column {
+  .panel-layout#{$drawer}.side-focused .side-column,
+  .panel-layout#{$drawer}.side-open .side-column {
     box-shadow: -8px 0 24px rgba(0, 0, 0, 0.2);
     transform: none;
     transition: transform 0.25s ease;
     visibility: visible;
   }
 
+  // The backdrop of a page, a .drawer-backdrop in the default slot: it
+  // catches the taps outside the drawer, to close it.
+  #{$drawer} > :deep(.drawer-backdrop) {
+    background: rgba(0, 0, 0, 0.4);
+    bottom: 0;
+    display: block;
+    left: 0;
+    opacity: 0;
+    pointer-events: none;
+    position: fixed;
+    right: 0;
+    top: 0;
+    transition: opacity 0.25s ease;
+    z-index: 249;
+
+    &.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
   // a tab on the edge of the screen, that follows the edge of the drawer
-  .side-handle {
+  #{$drawer} .side-handle {
     align-items: center;
     background: var(--background-panel);
     border: 1px solid var(--border);
@@ -504,17 +528,17 @@ const isUnfolded = ref(false)
     z-index: 251;
   }
 
-  .side-open .side-handle {
+  #{$drawer}.side-open .side-handle {
     right: 420px;
   }
 
   // out of the flow, the drawer leaves the page its right margin
-  .panel-layout.side-drawer.with-side .main-column,
-  .panel-layout.side-drawer.with-side .page-tabs {
+  .panel-layout#{$drawer}.with-side .main-column,
+  .panel-layout#{$drawer}.with-side .page-tabs {
     padding-right: 1em;
   }
 
-  .side-drawer .side-column {
+  #{$drawer} .side-column {
     // in the drawer the task panel is the sheet itself, not a panel on it
     :deep(.side.task-info) {
       border-radius: 0;
@@ -535,8 +559,17 @@ const isUnfolded = ref(false)
       visibility: hidden;
     }
   }
+}
 
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  @include side-drawer('.side-drawer');
   @include filters-fold('.phone-fold.tablet-fold', true);
+}
+
+// A landscape tablet, 1366px for the widest: the side panel took a third of
+// it, selection or not.
+@media screen and (min-width: 1025px) and (max-width: 1366px) {
+  @include side-drawer('.wide-drawer');
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -544,7 +577,8 @@ const isUnfolded = ref(false)
   .panel-layout.side-drawer.with-side .side-column,
   .panel-layout.side-drawer.side-focused .side-column,
   .panel-layout.side-drawer.side-open .side-column,
-  .side-handle {
+  .side-drawer .side-handle,
+  .side-drawer > :deep(.drawer-backdrop) {
     transition: none;
   }
 }
