@@ -1238,12 +1238,17 @@ code {
   }
 
   .input,
+  .page,
+  .loading-info {
+    background: $dark-grey-2;
+  }
+
+  .input,
   select,
   textarea,
   .page,
   .loading-info,
   .side-column {
-    background: $dark-grey-2;
     color: $white-grey;
   }
 
@@ -1267,8 +1272,6 @@ code {
     border-color: $dark-grey;
   }
 
-  select,
-  textarea,
   .input {
     border-color: $dark-grey;
   }
@@ -1446,7 +1449,7 @@ code {
 }
 
 .side-column {
-  background: white;
+  background: var(--background);
   margin-top: 60px;
   max-width: 400px;
   width: 400px;
