@@ -12,7 +12,6 @@ import CustomActionList from '@/components/lists/CustomActionList.vue'
 import DepartmentList from '@/components/lists/DepartmentList.vue'
 import HardwareItemList from '@/components/lists/HardwareItemList.vue'
 import ProductionTeamList from '@/components/lists/ProductionTeamList.vue'
-import ProjectTemplateList from '@/components/lists/ProjectTemplateList.vue'
 import SoftwareLicenseList from '@/components/lists/SoftwareLicenseList.vue'
 import StatusAutomationList from '@/components/lists/StatusAutomationList.vue'
 import StudioList from '@/components/lists/StudioList.vue'
@@ -137,25 +136,6 @@ const lists = [
         'hardware_items.fields.inventory_amount',
         'hardware_items.fields.remaining_amount'
       ]
-    ]
-  },
-  {
-    name: 'ProjectTemplateList',
-    component: ProjectTemplateList,
-    props: {
-      entries: [
-        { id: 't1', name: 'Series', description: 'A TV show' },
-        { id: 't2', name: 'Short' }
-      ]
-    },
-    head: 'td.name',
-    labels: [
-      [
-        'productions.fields.type',
-        'productions.fields.style',
-        'project_templates.fields.description'
-      ],
-      ['productions.fields.type', 'productions.fields.style']
     ]
   },
   {
@@ -371,7 +351,6 @@ test.each([
   'AssetTypeList',
   'BackgroundList',
   'DepartmentList',
-  'ProjectTemplateList',
   'TaskTypeList'
 ])('lists/%s narrows its first column on tablets', name => {
   const { component, props } = lists.find(list => list.name === name)

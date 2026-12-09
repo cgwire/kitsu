@@ -2178,12 +2178,13 @@
     "project_templates": {
       "add_metadata": "Metaadat-oszlop hozzáadása",
       "apply": "Sablon alkalmazása",
-      "click_name_to_edit": "Kattints egy sablon nevére a konfigurációjának szerkesztéséhez.",
       "create_error": "Hiba történt a sablon mentésekor. Biztos vagy benne, hogy nincs hasonló nevű sablon?",
       "delete_error": "Hiba történt a sablon törlésekor.",
       "delete_text": "Biztosan törölni akarod ezt az adatbázisból: {name}?",
       "duplicate_name": "Már létezik produkció-sablon ezzel a névvel.",
       "edit_title": "Produkció-sablon szerkesztése",
+      "edit_template": "Sablon szerkesztése",
+      "nb_templates": "{count} sablon | {count} sablon",
       "empty": "Még nincs produkció-sablon. Hozz létre egyet az új produkciók gyors beállításához.",
       "fields": {
         "description": "Leírás",

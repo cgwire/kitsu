@@ -1,42 +1,46 @@
 <template>
-  <div class="project-templates page fixed-page">
-    <div class="flexrow mt1 templates-header">
-      <span class="flexrow-item info" v-if="projectTemplates.length > 0">
-        <info-icon class="info-icon" />
-        {{ $t('project_templates.click_name_to_edit') }}
-      </span>
-      <span class="filler"></span>
-      <list-page-header
-        class="mt1 flexrow-item"
-        :new-entry-label="$t('project_templates.new_project_template')"
-        :is-exportable="true"
-        @export-clicked="onExportClicked"
-        @new-clicked="onNewClicked"
+  <panel-layout class="project-templates">
+    <template #filters>
+      <div class="flexrow templates-header">
+        <span class="flexrow-item templates-count" v-if="!loading.list">
+          {{
+            $t('project_templates.nb_templates', {
+              count: projectTemplates.length
+            })
+          }}
+        </span>
+        <span class="filler"></span>
+        <list-page-header
+          class="flexrow-item"
+          :new-entry-label="$t('project_templates.new_project_template')"
+          :is-exportable="true"
+          @export-clicked="onExportClicked"
+          @new-clicked="onNewClicked"
+        />
+      </div>
+    </template>
+    <template #list>
+      <project-template-list
+        :entries="projectTemplates"
+        :is-loading="loading.list"
+        :is-error="errors.list"
+        @delete-clicked="onDeleteClicked"
+        v-if="loading.list || projectTemplates.length > 0"
       />
-    </div>
 
-    <project-template-list
-      class="project-template-list"
-      :entries="projectTemplates"
-      :is-loading="loading.list"
-      :is-error="errors.list"
-      @edit-clicked="onEditClicked"
-      @delete-clicked="onDeleteClicked"
-      v-if="loading.list || projectTemplates.length > 0"
-    />
-
-    <div
-      class="empty-state has-text-centered"
-      v-else-if="!loading.list && projectTemplates.length === 0"
-    >
-      <p class="empty-text">{{ $t('project_templates.empty') }}</p>
-      <button-simple
-        class="mt1"
-        :text="$t('project_templates.new_project_template')"
-        icon="plus"
-        @click="onNewClicked"
-      />
-    </div>
+      <div
+        class="empty-state has-text-centered"
+        v-else-if="!loading.list && projectTemplates.length === 0"
+      >
+        <p class="empty-text">{{ $t('project_templates.empty') }}</p>
+        <button-simple
+          class="mt1"
+          :text="$t('project_templates.new_project_template')"
+          icon="plus"
+          @click="onNewClicked"
+        />
+      </div>
+    </template>
 
     <edit-project-template-modal
       :active="modals.edit"
@@ -57,11 +61,10 @@
       @cancel="modals.del = false"
       @confirm="confirmDeleteTemplate"
     />
-  </div>
+  </panel-layout>
 </template>
 
 <script setup>
-import { InfoIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import { ref, computed, reactive, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -70,6 +73,7 @@ import { useStore } from 'vuex'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditProjectTemplateModal from '@/components/modals/EditProjectTemplateModal.vue'
@@ -130,13 +134,6 @@ const onNewClicked = () => {
   modals.edit = true
 }
 
-const onEditClicked = template => {
-  templateToEdit.value = template
-  errors.edit = false
-  errors.duplicate = false
-  modals.edit = true
-}
-
 const onCancelEdit = () => {
   modals.edit = false
   errors.duplicate = false
@@ -146,13 +143,8 @@ const confirmEditTemplate = async form => {
   loading.edit = true
   errors.edit = false
   errors.duplicate = false
-  form.id = templateToEdit.value?.id
   try {
-    if (form.id) {
-      await store.dispatch('editProjectTemplate', form)
-    } else {
-      await store.dispatch('newProjectTemplate', form)
-    }
+    await store.dispatch('newProjectTemplate', form)
     modals.edit = false
   } catch (error) {
     console.error(error)
@@ -199,23 +191,26 @@ onMounted(async () => {
 </script>
 
 <style lang="scss" scoped>
-.project-template-list {
-  margin-top: 1em;
-}
-
-.info {
-  display: flex;
+.templates-header {
   align-items: center;
-  gap: 0.5em;
-  margin-top: 1em;
-  color: var(--text-alt);
-  font-style: italic;
-  font-size: 0.9em;
+  width: 100%;
 }
 
-.info-icon {
-  width: 16px;
-  height: 16px;
+.templates-count {
+  color: var(--text-alt);
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+// A slim header, and the cards padded inside the scroll of their panel: the
+// shadow of a hovered card is not cut at its edges. Both share 16px on the
+// sides, so the buttons line up with the last column of cards.
+.project-templates :deep(.filters-panel) {
+  padding: 10px 16px;
+}
+
+.project-templates :deep(.list-panel) {
+  padding: 0;
 }
 
 .empty-state {
@@ -227,22 +222,10 @@ onMounted(async () => {
   font-size: 1.1em;
 }
 
-// on a tablet the row alone carries the 1em under the topbar
-@media screen and (min-width: 769px) and (max-width: 1024px) {
-  .templates-header .info,
-  .templates-header .list-page-header {
-    margin-top: 0;
-  }
-}
-
-// read-only on a phone: the hint and the button of this row are gone
 @media screen and (max-width: 768px) {
-  .templates-header {
+  // read-only on a phone: no panel for a header without its buttons
+  .project-templates :deep(.filters-panel) {
     display: none;
-  }
-
-  .project-templates.page > .project-template-list {
-    margin-top: 0.5em;
   }
 }
 </style>

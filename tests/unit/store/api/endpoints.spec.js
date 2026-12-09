@@ -575,6 +575,18 @@ describe('store/api endpoints', () => {
     })
   })
 
+  // the cards of the templates count their task types, asset types and
+  // statuses: zou only lists these relations on demand
+  describe('project templates list', () => {
+    test('asks for the relations of the templates', () => {
+      projectTemplatesApi.getProjectTemplates()
+
+      expect(client.pget).toHaveBeenCalledWith(
+        '/api/data/project-templates?relations=true'
+      )
+    })
+  })
+
   describe('project templates creation', () => {
     test('sends the frame in numbering flag of the template', () => {
       projectTemplatesApi.newProjectTemplate({

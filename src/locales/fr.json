@@ -2547,12 +2547,13 @@
     "project_templates": {
       "add_metadata": "Ajouter une colonne de métadonnées",
       "apply": "Appliquer le modèle",
-      "click_name_to_edit": "Cliquez sur le nom d'un modèle pour modifier sa configuration.",
       "create_error": "Une erreur est survenue lors de l'enregistrement de ce modèle. Êtes-vous sûr qu'aucun modèle ne porte un nom similaire ?",
       "delete_error": "Une erreur est survenue lors de la suppression de ce modèle.",
       "delete_text": "Êtes-vous sûr de vouloir supprimer {name} de la base de données ?",
       "duplicate_name": "Un modèle de production portant ce nom existe déjà.",
       "edit_title": "Modifier le modèle de production",
+      "edit_template": "Modifier le template",
+      "nb_templates": "{count} template | {count} templates",
       "empty": "Aucun modèle de production pour le moment. Créez-en un pour configurer rapidement de nouvelles productions.",
       "fields": {
         "description": "Description",

@@ -2547,12 +2547,13 @@
     "project_templates": {
       "add_metadata": "Añadir columna de metadatos",
       "apply": "Aplicar plantilla",
-      "click_name_to_edit": "Haga clic en el nombre de una plantilla para editar su configuración.",
       "create_error": "Se ha producido un error al guardar esta plantilla. ¿Está seguro de que no hay ninguna plantilla con un nombre similar?",
       "delete_error": "Se ha producido un error al eliminar esta plantilla.",
       "delete_text": "¿Está seguro de que desea eliminar {name} de su base de datos?",
       "duplicate_name": "Ya existe una plantilla de producción con este nombre.",
       "edit_title": "Modificar plantilla de producción",
+      "edit_template": "Editar la plantilla",
+      "nb_templates": "{count} plantilla | {count} plantillas",
       "empty": "Todavía no hay ninguna plantilla de producción. Cree una para configurar rápidamente nuevas producciones.",
       "fields": {
         "description": "Descripción",

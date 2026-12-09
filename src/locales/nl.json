@@ -2547,12 +2547,13 @@
     "project_templates": {
       "add_metadata": "Metadatakolom toevoegen",
       "apply": "Sjabloon toepassen",
-      "click_name_to_edit": "Klik op een sjabloonnaam om de configuratie ervan te bewerken.",
       "create_error": "Er is een fout opgetreden tijdens het opslaan van deze sjabloon. Weet je zeker dat er geen sjabloon met een vergelijkbare naam is?",
       "delete_error": "Er is een fout opgetreden tijdens het verwijderen van deze sjabloon.",
       "delete_text": "Weet je zeker dat je {name} uit de database wilt verwijderen?",
       "duplicate_name": "Er bestaat al een productiesjabloon met deze naam.",
       "edit_title": "Productiesjabloon bewerken",
+      "edit_template": "Sjabloon bewerken",
+      "nb_templates": "{count} sjabloon | {count} sjablonen",
       "empty": "Nog geen productiesjabloon. Maak er een om snel nieuwe producties te configureren.",
       "fields": {
         "description": "Beschrijving",

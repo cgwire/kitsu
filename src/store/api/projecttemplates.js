@@ -2,7 +2,7 @@ import client from '@/store/api/client'
 
 export default {
   getProjectTemplates() {
-    return client.pget('/api/data/project-templates')
+    return client.pget('/api/data/project-templates?relations=true')
   },
 
   getProjectTemplate(templateId) {
