@@ -125,25 +125,20 @@ pre {
 }
 
 body {
-  color: #4a4a4a;
+  color: var(--text-panel);
   font-size: 1rem;
   font-weight: 400;
   line-height: 1.5;
 }
 
 a {
-  color: #00d1b2;
   cursor: pointer;
   text-decoration: none;
   transition: none 86ms ease-out;
 }
 
-a:hover {
-  color: #363636;
-}
-
 code {
-  background-color: whitesmoke;
+  background-color: var(--background-alt);
   color: #ff3860;
   font-size: 0.8em;
   font-weight: normal;
@@ -177,13 +172,13 @@ span {
 }
 
 strong {
-  color: #363636;
+  color: var(--text-strong);
   font-weight: 700;
 }
 
 pre {
-  background-color: whitesmoke;
-  color: #4a4a4a;
+  background-color: var(--background-alt);
+  color: var(--text-panel);
   font-size: 0.8em;
   white-space: pre;
   word-wrap: normal;
@@ -209,5 +204,5 @@ table th {
 }
 
 table th {
-  color: #363636;
+  color: var(--text-strong);
 }

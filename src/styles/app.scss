@@ -32,13 +32,13 @@ a.box:hover,
 a.box:focus {
   box-shadow:
     0 2px 3px rgba(10, 10, 10, 0.1),
-    0 0 0 1px #00d1b2;
+    0 0 0 1px $green;
 }
 
 a.box:active {
   box-shadow:
     inset 0 1px 2px rgba(10, 10, 10, 0.2),
-    0 0 0 1px #00d1b2;
+    0 0 0 1px $green;
 }
 
 .button {
@@ -61,7 +61,7 @@ a.box:active {
   user-select: none;
   background-color: var(--background);
   border: 1px solid var(--border);
-  color: #363636;
+  color: var(--text-strong);
   cursor: pointer;
   justify-content: center;
   text-align: center;
@@ -110,30 +110,30 @@ a.box:active {
 }
 
 .button:hover {
-  color: #363636;
+  color: var(--text-strong);
 }
 
 .button:focus {
-  color: #363636;
+  color: var(--text-strong);
 }
 
 .button:active {
   box-shadow: inset 0 1px 2px rgba(10, 10, 10, 0.2);
-  color: #363636;
+  color: var(--text-strong);
 }
 
 .button.is-link {
   background-color: transparent;
   border-color: transparent;
-  color: #4a4a4a;
+  color: var(--text-panel);
   text-decoration: underline;
 }
 
 .button.is-link:hover,
 .button.is-link:focus,
 .button.is-link:active {
-  background-color: whitesmoke;
-  color: #363636;
+  background-color: var(--background-alt);
+  color: var(--text-strong);
 }
 
 .button.is-primary {
@@ -148,7 +148,7 @@ a.box:active {
 
 .button.is-primary:focus {
   border-color: transparent;
-  box-shadow: 0 0 0.5em rgba(0, 209, 178, 0.25);
+  box-shadow: 0 0 0.5em rgba($green, 0.25);
   color: #fff;
 }
 
@@ -349,7 +349,7 @@ a.box:active {
 }
 
 .content {
-  color: #4a4a4a;
+  color: var(--text-panel);
 }
 
 .content:not(:last-child) {
@@ -374,7 +374,7 @@ a.box:active {
 .content h4,
 .content h5,
 .content h6 {
-  color: #363636;
+  color: var(--text-strong);
   font-weight: 400;
   line-height: 1.125;
 }
@@ -458,20 +458,20 @@ a.box:active {
 }
 
 .content table th {
-  color: #363636;
+  color: var(--text-strong);
   text-align: left;
 }
 
 .content table thead td,
 .content table thead th {
   border-width: 0 0 2px;
-  color: #363636;
+  color: var(--text-strong);
 }
 
 .content table tfoot td,
 .content table tfoot th {
   border-width: 2px 0 0;
-  color: #363636;
+  color: var(--text-strong);
 }
 
 .content table tbody tr:last-child td,
@@ -498,7 +498,7 @@ a.box:active {
   vertical-align: top;
   background-color: var(--background);
   border: 1px solid var(--border);
-  color: #363636;
+  color: var(--text-strong);
   box-shadow: inset 0 1px 2px rgba(10, 10, 10, 0.1);
   max-width: 100%;
   width: 100%;
@@ -527,13 +527,13 @@ a.box:active {
 .textarea:focus,
 .textarea:active,
 .textarea.is-active {
-  border-color: #00d1b2;
+  border-color: $green;
 }
 
 .input[disabled],
 .textarea[disabled] {
-  background-color: whitesmoke;
-  border-color: whitesmoke;
+  background-color: var(--background-alt);
+  border-color: var(--background-alt);
   box-shadow: none;
   color: var(--text);
 }
@@ -570,7 +570,7 @@ a.box:active {
 }
 
 .textarea.is-primary {
-  border-color: #00d1b2;
+  border-color: $green;
 }
 
 .input.is-small {
@@ -607,7 +607,7 @@ a.box:active {
 }
 
 .select:after {
-  border: 1px solid #00d1b2;
+  border: 1px solid $green;
   border-right: 0;
   border-top: 0;
   content: ' ';
@@ -640,7 +640,7 @@ a.box:active {
   vertical-align: top;
   background-color: var(--background);
   border: 1px solid var(--border);
-  color: #363636;
+  color: var(--text-strong);
   cursor: pointer;
   display: block;
   font-size: 1em;
@@ -662,13 +662,13 @@ a.box:active {
 .select select:focus,
 .select select:active,
 .select select.is-active {
-  border-color: #00d1b2;
+  border-color: $green;
 }
 
 .select select[disabled],
 .select select.is-disabled {
-  background-color: whitesmoke;
-  border-color: whitesmoke;
+  background-color: var(--background-alt);
+  border-color: var(--background-alt);
   box-shadow: none;
   color: var(--text);
 }
@@ -698,11 +698,11 @@ a.box:active {
 }
 
 .select:hover:after {
-  border-color: #363636;
+  border-color: var(--text-strong);
 }
 
 .label {
-  color: #363636;
+  color: var(--text-strong);
   display: block;
   font-weight: bold;
 }
@@ -787,7 +787,7 @@ a.box:active {
 }
 
 .notification {
-  background-color: whitesmoke;
+  background-color: var(--background-alt);
   border-radius: 3px;
   padding: 1.25rem 2.5rem 1.25rem 1.5rem;
   position: relative;
@@ -833,15 +833,15 @@ a.box:active {
 }
 
 .progress::-webkit-progress-value {
-  background-color: #4a4a4a;
+  background-color: var(--text-panel);
 }
 
 .progress::-moz-progress-bar {
-  background-color: #4a4a4a;
+  background-color: var(--text-panel);
 }
 
 .progress.is-primary::-moz-progress-bar {
-  background-color: #00d1b2;
+  background-color: $green;
 }
 
 .progress.is-success::-moz-progress-bar {
@@ -858,7 +858,7 @@ a.box:active {
 
 .table {
   background-color: var(--background);
-  color: #363636;
+  color: var(--text-strong);
   width: 100%;
 }
 
@@ -870,7 +870,7 @@ a.box:active {
 }
 
 .table th {
-  color: #363636;
+  color: var(--text-strong);
   text-align: left;
 }
 
@@ -897,9 +897,9 @@ a.box:active {
 
 .tag {
   align-items: center;
-  background-color: whitesmoke;
+  background-color: var(--background-alt);
   border-radius: 290486px;
-  color: #4a4a4a;
+  color: var(--text-panel);
   display: inline-flex;
   font-size: 0.75rem;
   height: 2em;
@@ -944,7 +944,7 @@ a.box:active {
 }
 
 .title {
-  color: #363636;
+  color: var(--text-strong);
   font-size: 2rem;
   font-weight: 300;
   line-height: 1.125;
@@ -964,7 +964,7 @@ a.box:active {
 }
 
 .subtitle strong {
-  color: #363636;
+  color: var(--text-strong);
 }
 
 .subtitle + .title {
@@ -989,7 +989,7 @@ a.box:active {
 }
 
 .message {
-  background-color: whitesmoke;
+  background-color: var(--background-alt);
   border-radius: 3px;
   font-size: 1rem;
 }
@@ -1001,7 +1001,7 @@ a.box:active {
 .message-body {
   border: 1px solid var(--border);
   border-radius: 3px;
-  color: #4a4a4a;
+  color: var(--text-panel);
   padding: 1em 1.25em;
 }
 
@@ -1087,7 +1087,7 @@ a.box:active {
 .tabs a {
   align-items: center;
   border-bottom: 1px solid var(--border);
-  color: #4a4a4a;
+  color: var(--text-panel);
   display: flex;
   justify-content: center;
   margin-bottom: -1px;
@@ -1096,8 +1096,8 @@ a.box:active {
 }
 
 .tabs a:hover {
-  border-bottom-color: #363636;
-  color: #363636;
+  border-bottom-color: var(--text-strong);
+  color: var(--text-strong);
 }
 
 .tabs li {
@@ -2035,7 +2035,7 @@ textarea.input:focus {
 
 .container {
   max-width: 400px;
-  color: #4a4a4a;
+  color: var(--text-panel);
 }
 
 .hero .box {

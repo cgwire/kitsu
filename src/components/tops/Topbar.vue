@@ -1202,7 +1202,7 @@ a.nav-item {
   color: var(--text);
 
   &:hover {
-    color: #363636;
+    color: var(--text-strong);
   }
 }
 

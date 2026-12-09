@@ -453,7 +453,7 @@ onBeforeUnmount(() => {
   }
 
   &:hover {
-    color: #363636;
+    color: var(--text-strong);
   }
 }
 

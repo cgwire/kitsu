@@ -41,7 +41,7 @@ const isNotificationPage = computed(() => {
 <style lang="scss" scoped>
 .number {
   align-items: center;
-  background-color: whitesmoke;
+  background-color: var(--background-alt);
   border-radius: 290486px;
   display: inline-flex;
   font-size: 1.25rem;
