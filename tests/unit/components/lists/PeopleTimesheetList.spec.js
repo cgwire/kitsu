@@ -1,4 +1,5 @@
 import { shallowMount } from '@vue/test-utils'
+import moment from 'moment-timezone'
 import { vi } from 'vitest'
 import { nextTick } from 'vue'
 import { createStore } from 'vuex'
@@ -85,6 +86,50 @@ describe('lists/PeopleTimesheetList', () => {
       ).toEqual(labels)
     }
   )
+
+  // The app sets the zone of the profile after it loads the timesheet
+  // helpers: 20:00 UTC on 14 March 2025 is already the 15th at Kiritimati
+  test('marks today in the zone of the profile, in its month only', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2025-03-14T20:00:00Z'))
+    moment.tz.setDefault('Pacific/Kiritimati')
+    try {
+      const wrapper = mountList({ detailLevel: 'day', year: 2025, month: 3 })
+
+      expect(wrapper.findAll('thead th.daytime')).toHaveLength(15)
+      expect(wrapper.findAll('thead th.today').map(th => th.text())).toEqual([
+        '15'
+      ])
+      expect(
+        wrapper.findAll('td.today').map(td => td.attributes('data-label'))
+      ).toEqual(['15'])
+
+      await wrapper.setProps({ month: 2 })
+      expect(wrapper.findAll('thead th.daytime')).toHaveLength(28)
+      expect(wrapper.find('.today').exists()).toBe(false)
+    } finally {
+      vi.useRealTimers()
+      moment.tz.setDefault()
+    }
+  })
+
+  test('keeps the mark of today on its last column past midnight', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2025, 2, 14, 23, 50))
+    try {
+      const wrapper = mountList({ detailLevel: 'day', year: 2025, month: 3 })
+
+      vi.setSystemTime(new Date(2025, 2, 15, 0, 10))
+      await wrapper.setProps({ timesheet: { 3: { 'person-1': 240 } } })
+      expect(wrapper.find('td[data-label="3"]').text()).toBe('4')
+      expect(wrapper.findAll('thead th.daytime')).toHaveLength(14)
+      expect(
+        wrapper.findAll('.today').map(cell => cell.text())
+      ).toEqual(['14', '-'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 
   // the shared card of chips: the name heads it, the total closes it
   test('marks the head and the foot of each card of chips', () => {

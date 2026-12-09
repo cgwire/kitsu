@@ -1,12 +1,82 @@
 // @vitest-environment node
 
+import moment from 'moment-timezone'
+
+import { range } from '@/lib/time'
 import {
   getProductivityRange,
   getQuotaColumnTotals,
-  getTimeSpentColumnTotals
+  getTimeSpentColumnTotals,
+  getTimesheetColumns
 } from '@/lib/timesheet'
 
 describe('lib/timesheet', () => {
+  // The app sets the zone of the profile after this module loads, and a tab
+  // can stay open past midnight
+  describe('current column', () => {
+    const at = (time, zone) => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(time))
+      moment.tz.setDefault(zone)
+    }
+
+    const columns = (level, period) =>
+      getTimesheetColumns(level, period).columns
+    const currentColumn = (level, period) =>
+      getTimesheetColumns(level, period).currentColumn
+
+    afterEach(() => {
+      vi.useRealTimers()
+      moment.tz.setDefault()
+    })
+
+    // 20:00 UTC on 14 March 2025 is already the 15th at Kiritimati, still the
+    // 14th at Pago Pago: the CI zone, Paris and UTC each disagree with one
+    test.each([
+      ['Pacific/Kiritimati', 15],
+      ['Pacific/Pago_Pago', 14]
+    ])('reads today in the zone of the profile, %s', (zone, day) => {
+      at('2025-03-14T20:00:00Z', zone)
+      const march = { year: 2025, month: 3, firstYear: 2024 }
+      expect(columns('day', march)).toEqual(range(1, day))
+      expect(currentColumn('day', march)).toBe(day)
+    })
+
+    // Sunday 16 March 2025 ends ISO week 11, and opens week 12 in English
+    test('marks the ISO week of today', () => {
+      at('2025-03-16T12:00:00Z', 'Europe/Paris')
+      const period = { year: 2025, month: 3, firstYear: 2024 }
+      expect(columns('week', period)).toEqual(range(1, 11))
+      expect(currentColumn('week', period)).toBe(11)
+      expect(currentColumn('week', { ...period, year: 2024 })).toBeNull()
+    })
+
+    // Zou files 30 December 2025, in ISO week 1 of 2026, under week 1 of 2025
+    test('marks week 1 in the last days of December that belong to it', () => {
+      at('2025-12-30T12:00:00Z', 'Europe/Paris')
+      const period = { year: 2025, month: 12, firstYear: 2024 }
+      expect(columns('week', period)).toEqual(range(1, 52))
+      expect(currentColumn('week', period)).toBe(1)
+    })
+
+    test('moves to the next day, month, and year past midnight', () => {
+      at('2025-12-31T23:50:00+01:00', 'Europe/Paris')
+      const december = { year: 2025, month: 12, firstYear: 2024 }
+      expect(currentColumn('day', december)).toBe(31)
+
+      vi.setSystemTime(new Date('2026-01-01T00:10:00+01:00'))
+      const january = { year: 2026, month: 1, firstYear: 2024 }
+      expect(columns('day', january)).toEqual([1])
+      expect(columns('month', january)).toEqual([1])
+      expect(columns('year', january)).toEqual([2024, 2025, 2026])
+      expect(currentColumn('day', december)).toBeNull()
+      expect(currentColumn('day', january)).toBe(1)
+      expect(currentColumn('month', january)).toBe(1)
+      expect(currentColumn('month', december)).toBeNull()
+      expect(currentColumn('year', january)).toBe(2026)
+    })
+  })
+
   describe('getProductivityRange', () => {
     test('covers the month in the day view', () => {
       expect(getProductivityRange('day', { year: 2026, month: 2 })).toEqual({

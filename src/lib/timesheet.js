@@ -24,33 +24,39 @@ export const formatTimesheetValue = (value, unit, use12HourClock) =>
     ? formatAmount(value, use12HourClock)
     : Math.round(value * 10) / 10
 
-// Snapshot of the current period indices, shared by the grid and the chart
-// so their current column marker cannot disagree.
-const now = moment()
-export const today = {
-  day: now.date(),
-  month: now.month() + 1,
-  week: now.isoWeek(),
-  year: now.year()
+// The current period indices, read at each call: the app loads this module
+// before the router sets the zone of the profile, and a tab can stay open
+// past midnight.
+export const getToday = () => {
+  const now = moment()
+  return {
+    day: now.date(),
+    month: now.month() + 1,
+    week: now.isoWeek(),
+    year: now.year()
+  }
 }
 
-// The column indices of a timesheet level: years since the first one, then
-// the months, ISO weeks or days of the displayed year or month, up to today.
-export const getTimesheetColumns = (level, { year, month, firstYear }) =>
-  ({
+// The column indices of a timesheet level, up to today: years since the first
+// one, then the months, ISO weeks or days of the displayed year or month. The
+// current one comes with them, null in a past period: read later, past
+// midnight, it would not be among them.
+export const getTimesheetColumns = (level, { year, month, firstYear }) => {
+  const today = getToday()
+  const columns = {
     year: range(firstYear, today.year),
     month: getMonthRange(year, today.year, today.month),
     week: getWeekRange(year, today.year),
     day: getDayRange(year, month, today.year, today.month)
-  })[level]
-
-export const isCurrentTimesheetColumn = (level, index, { year, month }) =>
-  ({
-    year: index === today.year,
-    month: year === today.year && index === today.month,
-    week: year === today.year && index === today.week,
-    day: year === today.year && month === today.month && index === today.day
-  })[level]
+  }[level]
+  const isCurrentPeriod = {
+    year: true,
+    month: year === today.year,
+    week: year === today.year,
+    day: year === today.year && month === today.month
+  }[level]
+  return { columns, currentColumn: isCurrentPeriod ? today[level] : null }
+}
 
 export const timesheetColumnLabel = (level, index) =>
   level === 'month' ? monthToString(index) : `${index}`
