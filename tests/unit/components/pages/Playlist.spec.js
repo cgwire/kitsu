@@ -758,6 +758,28 @@ describe('Playlist page, failed reload', () => {
     expect(
       wrapper.findAllComponents({ name: 'CardsLoadingSkeleton' })
     ).toHaveLength(0)
+    expect(wrapper.find('.recent-playlist.skeleton-enter').exists()).toBe(false)
+  })
+
+  // The first load has no playlist yet: the column already draws the cards
+  // the recent playlists come in.
+  it('draws the recent playlists as cards while they load', async () => {
+    const { wrapper } = await mountPage({
+      actions: { loadPlaylists: vi.fn(() => new Promise(() => {})) }
+    })
+    await flushPromises()
+
+    const column = wrapper.find('.playlist-column.recent-playlists')
+    expect(column.exists()).toBe(true)
+    const cards = column.findAll('.recent-playlist.skeleton-enter')
+    expect(cards).toHaveLength(3)
+    expect(cards[0].find('.playlist-infos .skeleton-block').exists()).toBe(true)
+    expect(column.findComponent({ name: 'LinesLoadingSkeleton' }).exists()).toBe(
+      false
+    )
+    expect(column.findComponent({ name: 'CardsLoadingSkeleton' }).exists()).toBe(
+      false
+    )
   })
 })
 
@@ -774,10 +796,8 @@ describe('Playlist page, production not loaded yet', () => {
     expect(rejections).toEqual([])
     expect(page.actions.loadPlaylists).not.toHaveBeenCalled()
     expect(page.wrapper.findComponent(ErrorText).exists()).toBe(false)
-    const center = page.wrapper.find('.no-selection')
-    expect(
-      center.findComponent({ name: 'LinesLoadingSkeleton' }).exists()
-    ).toBe(true)
+    const column = page.wrapper.find('.playlist-column.recent-playlists')
+    expect(column.findAll('.recent-playlist.skeleton-enter')).toHaveLength(3)
 
     await moveScope(page.store, { currentProduction: { id: 'p1' } })
     await flushPromises()
