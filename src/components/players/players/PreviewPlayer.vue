@@ -213,6 +213,8 @@
         v-show="isMovie"
       />
 
+      <!-- useBarRoom adds lacks-room to this element by hand: a :class on it
+           would drop that class at its next change. -->
       <div class="buttons flexrow pull-bottom" ref="buttons">
         <player-playback-bar
           :available-3-d-animations="available3DAnimations"
@@ -257,7 +259,7 @@
           @previous-comparison-clicked="goToPreviousComparison"
         />
 
-        <div class="filler"></div>
+        <div class="filler" ref="filler"></div>
 
         <div class="entity-name mr1" v-if="fullScreen && task">
           {{ task.entity_name }}
@@ -499,6 +501,7 @@ import { isBehindModal, isModalOpenIn } from '@/composables/modal'
 import { usePanzoomSync } from '@/composables/panzoom'
 import { useAnnotation } from '@/composables/players/annotation'
 import { useAnnotationCursor } from '@/composables/players/annotationCursor'
+import { useBarRoom } from '@/composables/players/barRoom'
 import { useComparison } from '@/composables/players/comparison'
 import { useOnionSkin } from '@/composables/players/onionSkin'
 import { usePreviewShortcuts } from '@/composables/players/previewShortcuts'
@@ -670,6 +673,8 @@ const comparisonMediaElement = computed(
 )
 const progress = useTemplateRef('progress')
 const revisionPreviews = useTemplateRef('revision-previews')
+const buttonBar = useTemplateRef('buttons')
+const buttonBarFiller = useTemplateRef('filler')
 
 // — Non-reactive
 let lastIndex = 1
@@ -1670,6 +1675,11 @@ const { fullScreen, toggle: toggleFullScreen } = useFullScreen({
     }, RESIZE_DELAY)
   }
 })
+
+// The button bar hides the movie timecode only while its buttons overflow
+// it: a fixed player width cannot tell, as the buttons shown depend on the
+// role, the task and the full screen.
+useBarRoom(buttonBar, buttonBarFiller, [fullScreen])
 
 // Out of full screen, the comments panel only shows for its open modal.
 const isCommentModalOpen = computed(() =>

@@ -248,15 +248,9 @@ const frameIndicator = computed(() => {
   margin-right: 0;
 }
 
-// Hide the timecode of a movie when PreviewPlayer is narrow, or when the bar
-// of PlaylistPlayer lacks room (see useBarRoom): the frame counter next to it
-// carries enough position info on its own.
-@container preview-player (max-width: 600px) {
-  .narrow-hidden {
-    display: none;
-  }
-}
-
+// Hide the timecode of a movie when the button bar of the player lacks room
+// (see useBarRoom): the frame counter next to it carries enough position info
+// on its own.
 .lacks-room .narrow-hidden {
   display: none;
 }
