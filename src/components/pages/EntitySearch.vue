@@ -1,200 +1,139 @@
 <template>
-  <div class="entity-search page">
-    <form class="search-form" @submit.prevent="onResultSelected">
-      <div>
+  <panel-layout
+    class="entity-search"
+    phone-fold
+    :phone-fold-count="foldedFilterCount"
+  >
+    <template #filters>
+      <form class="filters flexrow" @submit.prevent="onResultSelected">
+        <div class="search-field flexrow-item phone-lead">
+          <span class="search-icon">
+            <search-icon :size="20" />
+          </span>
+          <input
+            ref="searchField"
+            class="input"
+            :placeholder="$t('search.placeholder')"
+            v-model.trim="searchQuery"
+          />
+        </div>
         <combobox-production
-          class="flexrow-item production-field"
+          class="flexrow-item"
           :label="$t('main.production')"
           :production-list="productionList"
           v-model="productionId"
         />
-      </div>
-
-      <div class="search-field">
-        <span class="search-icon">
-          <search-icon :size="20" />
-        </span>
-        <input
-          ref="searchField"
-          class="input"
-          :placeholder="$t('search.placeholder')"
-          v-model.trim="searchQuery"
-        />
-      </div>
-      <div class="search-options pa1 flexrow">
-        <checkbox
-          class="flexrow-item"
-          :toggle="true"
-          :label="$t('assets.title')"
-          @change="search"
-          v-model="searchFilter.assets"
-        />
-        <checkbox
-          class="flexrow-item"
-          :toggle="true"
-          :label="$t('shots.title')"
-          @change="search"
-          v-model="searchFilter.shots"
-        />
-
+        <div class="flexrow-item search-toggles">
+          <checkbox
+            class="search-toggle"
+            :toggle="true"
+            :label="$t('assets.title')"
+            @change="search"
+            v-model="searchFilter.assets"
+          />
+          <checkbox
+            class="search-toggle"
+            :toggle="true"
+            :label="$t('shots.title')"
+            @change="search"
+            v-model="searchFilter.shots"
+          />
+        </div>
         <div class="filler"></div>
-        <span class="flexrow-item no-margin">
-          {{ $t('search.limit') }}
-        </span>
-        <combobox
-          class="search-limit flexrow-item"
-          :options="limitOptions"
-          :with-margin="false"
-          v-model="limit"
+        <div class="flexrow-item search-limit-field">
+          <span class="limit-label">
+            {{ $t('search.limit') }}
+          </span>
+          <combobox
+            class="search-limit"
+            :options="limitOptions"
+            :with-margin="false"
+            v-model="limit"
+          />
+        </div>
+      </form>
+    </template>
+    <template #list>
+      <div class="search-results">
+        <p class="search-message" v-if="searchQuery.length < 3">
+          {{ $t('main.search.type') }}
+        </p>
+        <p class="search-message" v-else-if="shownSections.length === 0">
+          {{ $t('main.search.no_filter') }}
+        </p>
+        <cards-loading-skeleton
+          :groups="2"
+          :cards="3"
+          :card-width="300"
+          :preview-height="200"
+          v-else-if="isLoading"
         />
-      </div>
-    </form>
-    <div class="search-results mb2">
-      <div class="has-text-centered" v-if="searchQuery.length < 3">
-        {{ $t('main.search.type') }}
-      </div>
-      <div class="has-text-centered" v-else-if="noSearchFilters">
-        {{ $t('main.search.no_filter') }}
-      </div>
-      <cards-loading-skeleton
-        :groups="2"
-        :cards="3"
-        :card-width="300"
-        :preview-height="200"
-        v-else-if="isLoading"
-      />
-      <div class="has-text-centered error" v-else-if="isError">
-        {{ $t('main.loading_error') }}
-      </div>
-      <div v-else>
-        <div class="pb1" v-if="searchFilter.assets">
-          <h2 class="mt0">
-            {{ $t('assets.title') }} ({{ results.assets?.length || 0 }})
-          </h2>
-          <div class="has-text-centered" v-if="!results.assets?.length">
-            {{ $t('main.search.no_result') }}
-          </div>
-          <div class="result-list" v-else>
-            <div
-              class="result flexcolumn"
-              :class="{
-                'selected-result': flattenResults[selectedIndex] === entity
-              }"
-              :key="entity.id"
-              @mouseover="selectResultById(entity.id)"
-              v-for="entity in results.assets"
-            >
-              <entity-preview
-                :empty-height="200"
-                :empty-width="300"
-                :height="200"
-                :width="300"
-                :entity="entity"
-                is-rounded-top-border
-              />
-              <router-link
-                class="result-description"
-                :id="`result-link-${entity.id}`"
-                :to="entityPath(entity, 'asset')"
-              >
-                <div class="production-name">
-                  {{ entity.project_name }}
-                </div>
-                <div class="entity-name">
-                  {{ entity.asset_type_name }} / {{ entity.name }}
-                </div>
-                <div class="match">
-                  <span class="match-icon">
-                    <search-icon :size="15" />
-                  </span>
-                  {{ getMatchDetails(entity) }}
-                </div>
-              </router-link>
-            </div>
-          </div>
-          <p
-            class="has-text-centered mt2"
-            v-if="
-              results.assets.length !== 0 && results.assets.length % 12 === 0
-            "
+        <p class="search-message error" v-else-if="isError">
+          {{ $t('main.loading_error') }}
+        </p>
+        <template v-else>
+          <section
+            class="result-section"
+            :key="section"
+            v-for="section in shownSections"
           >
-            <button
-              class="button is-link"
-              @click="loadMoreResults('assets')"
-              v-if="!isLoadingMoreAssets"
-            >
-              {{ $t('main.load_more') }}
-            </button>
-            <spinner v-else />
-          </p>
-        </div>
-        <div class="pb1" v-if="searchFilter.shots">
-          <h2 class="mt1">
-            {{ $t('shots.title') }} ({{ results.shots?.length || 0 }})
-          </h2>
-          <div class="has-text-centered" v-if="!results.shots?.length">
-            {{ $t('main.search.no_result') }}
-          </div>
-          <div class="result-list" v-else>
-            <div
-              class="result flexcolumn"
-              :class="{
-                'selected-result': flattenResults[selectedIndex] === entity
-              }"
-              :key="entity.id"
-              @mouseover="selectResultById(entity.id)"
-              v-for="entity in results.shots"
-            >
-              <entity-preview
-                :empty-height="200"
-                :empty-width="300"
-                :height="200"
-                :width="300"
-                :entity="entity"
-                is-rounded-top-border
-              />
-              <router-link
-                class="result-description"
-                :id="`result-link-${entity.id}`"
-                :to="entityPath(entity, 'shot')"
+            <h2 class="section-title">
+              {{ $t(`${section}.title`) }} ({{ results[section].length }})
+            </h2>
+            <p class="search-message" v-if="!results[section].length">
+              {{ $t('main.search.no_result') }}
+            </p>
+            <div class="result-list" v-else>
+              <div
+                class="result"
+                :class="{ 'selected-result': selectedResult === entity }"
+                :key="entity.id"
+                @mouseover="selectResultById(entity.id)"
+                v-for="entity in results[section]"
               >
-                <div class="production-name">
-                  {{ entity.project_name }}
-                </div>
-                <div class="entity-name">
-                  <template v-if="entity.episode_name">
-                    {{ entity.episode_name }} /
-                  </template>
-                  {{ entity.sequence_name }} / {{ entity.name }}
-                </div>
-                <div class="match">
-                  <span class="match-icon">
-                    <search-icon :size="15" />
-                  </span>
-                  <span class="match-details">{{
-                    getMatchDetails(entity)
-                  }}</span>
-                </div>
-              </router-link>
+                <entity-preview
+                  :empty-height="200"
+                  :empty-width="300"
+                  :height="200"
+                  :width="300"
+                  :entity="entity"
+                  is-rounded-top-border
+                />
+                <router-link
+                  class="result-description"
+                  :id="`result-link-${entity.id}`"
+                  :to="entityPath(entity, section)"
+                >
+                  <div class="production-name">
+                    {{ entity.project_name }}
+                  </div>
+                  <div class="entity-name">
+                    {{ getEntityLabel(entity, section) }}
+                  </div>
+                  <div class="match">
+                    <search-icon class="match-icon" :size="15" />
+                    <span class="match-details">
+                      {{ getMatchDetails(entity) }}
+                    </span>
+                  </div>
+                </router-link>
+              </div>
             </div>
-          </div>
-          <p
-            class="has-text-centered mt2"
-            v-if="results.shots.length !== 0 && results.shots.length % 12 === 0"
-          >
-            <button
-              class="button is-link"
-              @click="loadMoreResults('shots')"
-              v-if="!isLoadingMoreShots"
-            >
-              {{ $t('main.load_more') }}
-            </button>
-            <spinner v-else />
-          </p>
-        </div>
+            <p class="load-more" v-if="hasMoreResults(section)">
+              <spinner v-if="isLoadingMore[section]" />
+              <button
+                class="button is-link"
+                @click="loadMoreResults(section)"
+                v-else
+              >
+                {{ $t('main.load_more') }}
+              </button>
+            </p>
+          </section>
+        </template>
       </div>
-    </div>
-  </div>
+    </template>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -212,6 +151,7 @@ import { logRequestFailure } from '@/lib/errors'
 import { isSearchShortcut } from '@/lib/keyboard'
 import { getEntityPath } from '@/lib/path'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import CardsLoadingSkeleton from '@/components/widgets/CardsLoadingSkeleton.vue'
 import Checkbox from '@/components/widgets/Checkbox.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
@@ -221,17 +161,23 @@ import Spinner from '@/components/widgets/Spinner.vue'
 
 const AVAILABLE_LIMITS = [12, 24, 48]
 
+// The search indexes, in the order of their results
+const SECTIONS = ['assets', 'shots']
+
+// Composables
+// --------------------------------------------------------------------------
+
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
 
 // State
+// --------------------------------------------------------------------------
 
 const isError = ref(false)
 const isLoading = ref(false)
-const isLoadingMoreAssets = ref(false)
-const isLoadingMoreShots = ref(false)
+const isLoadingMore = reactive({ assets: false, shots: false })
 const limit = ref(AVAILABLE_LIMITS[0])
 const productionId = ref('')
 const searchField = ref(null)
@@ -244,28 +190,35 @@ const limitOptions = AVAILABLE_LIMITS.map(value => ({
   value
 }))
 
-const results = reactive({ assets: [], shots: [], persons: [] })
-const searchFilter = reactive({ assets: true, shots: true, persons: false })
+const results = reactive({ assets: [], shots: [] })
+const searchFilter = reactive({ assets: true, shots: true })
 
 // A slow search can answer after the next one has started: only the answers
 // of the last one show, its more results included.
 let lastSearch = 0
 
 // Computed
+// --------------------------------------------------------------------------
 
 const openProductions = computed(() => store.getters.openProductions)
 const productionMap = computed(() => store.getters.productionMap)
 
-const flattenResults = computed(() => {
-  let values = []
-  if (searchFilter.assets) values = values.concat(results.assets)
-  if (searchFilter.shots) values = values.concat(results.shots)
-  if (searchFilter.persons) values = values.concat(results.persons)
-  return values
-})
+const shownSections = computed(() =>
+  SECTIONS.filter(section => searchFilter[section])
+)
 
-const noSearchFilters = computed(
-  () => !searchFilter.assets && !searchFilter.shots
+const flattenResults = computed(() =>
+  shownSections.value.flatMap(section => results[section])
+)
+
+const selectedResult = computed(() => flattenResults.value[selectedIndex.value])
+
+// the filters a phone folds, for its funnel: the limit is a view option
+const foldedFilterCount = computed(
+  () =>
+    Number(Boolean(productionId.value)) +
+    Number(!searchFilter.assets) +
+    Number(!searchFilter.shots)
 )
 
 const productionList = computed(() => [
@@ -274,97 +227,87 @@ const productionList = computed(() => [
 ])
 
 // Functions
+// --------------------------------------------------------------------------
 
 const search = () => {
   const searchId = ++lastSearch
   isLoading.value = true
   isError.value = false
-  isLoadingMoreAssets.value = false
-  isLoadingMoreShots.value = false
-  const index_names = Object.entries(searchFilter)
-    .map(([k, v]) => (v ? k : undefined))
-    .filter(Boolean)
+  isLoadingMore.assets = false
+  isLoadingMore.shots = false
 
   store
     .dispatch('searchData', {
       query: searchQuery.value,
       limit: limit.value,
       productionId: productionId.value,
-      index_names
+      index_names: shownSections.value
     })
     .then(found => {
       if (searchId === lastSearch) {
-        delete found.persons
-        Object.assign(results, found)
+        SECTIONS.forEach(section => {
+          results[section] = found[section] || []
+        })
       }
     })
     .catch(err => {
-      if (searchId === lastSearch) {
-        isError.value = true
-      }
+      if (searchId === lastSearch) isError.value = true
       logRequestFailure(err)
     })
     .finally(() => {
-      if (searchId === lastSearch) {
-        isLoading.value = false
-      }
+      if (searchId === lastSearch) isLoading.value = false
     })
 }
 
 const clearSearchResult = () => {
   results.assets = []
   results.shots = []
-  results.persons = []
 }
 
-const loadMoreResults = indexName => {
+// A full last page hints at more results on the server.
+const hasMoreResults = section => {
+  const nbResults = results[section].length
+  return nbResults > 0 && nbResults % limit.value === 0
+}
+
+const loadMoreResults = section => {
   const searchId = lastSearch
-  const loadingRef =
-    indexName === 'assets' ? isLoadingMoreAssets : isLoadingMoreShots
-  loadingRef.value = true
+  isLoadingMore[section] = true
 
   store
     .dispatch('searchData', {
       query: searchQuery.value,
       limit: limit.value,
-      offset: results[indexName].length,
+      offset: results[section].length,
       productionId: productionId.value,
-      index_names: [indexName]
+      index_names: [section]
     })
     .then(found => {
       if (searchId === lastSearch) {
-        results[indexName] = results[indexName].concat(found[indexName])
+        results[section] = results[section].concat(found[section])
       }
     })
     .catch(logRequestFailure)
     .finally(() => {
-      if (searchId === lastSearch) {
-        loadingRef.value = false
-      }
+      if (searchId === lastSearch) isLoadingMore[section] = false
     })
 }
 
 const scrollToSelection = () => {
-  const item = flattenResults.value[selectedIndex.value]
-  if (item) {
-    document.getElementById(`result-link-${item.id}`)?.scrollIntoView(false)
+  if (selectedResult.value) {
+    document
+      .getElementById(`result-link-${selectedResult.value.id}`)
+      ?.scrollIntoView(false)
   }
 }
 
-const selectPrevious = () => {
-  selectedIndex.value--
-  if (selectedIndex.value < 0) {
-    selectedIndex.value = flattenResults.value.length - 1
+// Moves the selection by step, wrapping around the ends of the results.
+const moveSelection = step => {
+  const nbResults = flattenResults.value.length
+  if (nbResults) {
+    selectedIndex.value = (selectedIndex.value + step + nbResults) % nbResults
+    scrollToSelection()
   }
-  scrollToSelection()
-}
-
-const selectNext = () => {
-  selectedIndex.value++
-  if (selectedIndex.value >= flattenResults.value.length) {
-    selectedIndex.value = 0
-  }
-  scrollToSelection()
 }
 
 const selectResultById = id => {
@@ -372,19 +315,25 @@ const selectResultById = id => {
 }
 
 const onResultSelected = () => {
-  const item = flattenResults.value[selectedIndex.value]
-  if (item) {
-    document.getElementById(`result-link-${item.id}`)?.click()
+  if (selectedResult.value) {
+    document.getElementById(`result-link-${selectedResult.value.id}`)?.click()
   }
 }
 
 const entityPath = (entity, section) => {
   const project = productionMap.value.get(entity.project_id)
-  const isTVShow = project.production_type === 'tvshow'
-  let episodeId = null
-  if (isTVShow) episodeId = entity.episode_id || 'main'
-  return getEntityPath(entity.id, entity.project_id, section, episodeId)
+  const episodeId =
+    project.production_type === 'tvshow' ? entity.episode_id || 'main' : null
+  const entityType = section === 'assets' ? 'asset' : 'shot'
+  return getEntityPath(entity.id, entity.project_id, entityType, episodeId)
 }
+
+const getEntityLabel = (entity, section) =>
+  section === 'assets'
+    ? `${entity.asset_type_name} / ${entity.name}`
+    : [entity.episode_name, entity.sequence_name, entity.name]
+        .filter(Boolean)
+        .join(' / ')
 
 const getMatchDetails = entity =>
   t('search.match_details', { target: entity.matched_terms.join(', ') })
@@ -393,23 +342,22 @@ const onKeyDown = event => {
   if (isSearchShortcut(event)) {
     searchField.value?.focus()
   } else if (event.key === 'ArrowDown') {
-    selectNext()
+    moveSelection(1)
   } else if (event.key === 'ArrowUp') {
-    selectPrevious()
+    moveSelection(-1)
   }
 }
 
 // Watchers
+// --------------------------------------------------------------------------
 
 watch(productionId, search)
 watch(limit, search)
 
 watch(searchQuery, () => {
-  if (searchQuery.value.length) {
-    router.push({ query: { search: searchQuery.value } })
-  } else {
-    router.push({ query: {} })
-  }
+  router.push({
+    query: searchQuery.value.length ? { search: searchQuery.value } : {}
+  })
 
   if (searchQuery.value.length > 2) {
     search()
@@ -421,6 +369,7 @@ watch(searchQuery, () => {
 })
 
 // Lifecycle
+// --------------------------------------------------------------------------
 
 onMounted(() => {
   window.addEventListener('keydown', onKeyDown)
@@ -437,116 +386,169 @@ onBeforeUnmount(() => {
 })
 
 // Head
+// --------------------------------------------------------------------------
 
 useHead({ title: computed(() => `${t('search.title')} - Kitsu`) })
 </script>
 
 <style lang="scss" scoped>
-.mt0 {
-  margin-top: 0;
+// Controls of unequal height (the search, a select under its label, the
+// toggles) only line up on their bottom edge.
+.filters {
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1em 0.5em;
+
+  > .flexrow-item {
+    margin-right: 0;
+  }
+
+  :deep(.field) {
+    margin-bottom: 0;
+  }
+
+  :deep(.label) {
+    margin-bottom: 5px;
+    padding-top: 0;
+  }
+
+  // the 230px of the dropdowns of the other filter rows
+  :deep(.production-combo),
+  :deep(.production-combo .select-input) {
+    min-width: 0;
+    width: 230px;
+  }
 }
 
-.search-form {
-  max-width: 800px;
-  margin: auto;
-}
-
+// The search gives its width up before the row wraps.
 .search-field {
-  padding-top: 0;
+  flex: 1 1 230px;
+  max-width: 420px;
   position: relative;
-  width: 100%;
 
   .input {
-    font-size: 1.3em;
     border-radius: 10px;
+    height: 42px;
     padding-left: 40px;
   }
 
   .search-icon {
-    position: absolute;
     color: $grey;
-    z-index: 4;
-    top: 17px;
     left: 10px;
+    position: absolute;
+    top: 11px;
+    z-index: 4;
   }
 }
 
-.production-field {
-  margin-bottom: 1em;
-  margin-top: 1em;
+// One control each, which a phone keeps on one line: the toggles, and the
+// limit with its label, centered on the 42px of the controls beside them.
+.search-toggles,
+.search-limit-field {
+  align-items: center;
+  display: flex;
+  gap: 0.5em;
+  min-height: 42px;
 }
 
-.search-options {
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0 2em;
-
-  .search-filter {
-    gap: 2em;
-  }
-
-  .search-limit {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5em;
-  }
+.search-toggle {
+  padding: 0 0.5em;
 }
 
+// the results scroll in the panel of the list
 .search-results {
-  max-width: 1260px; // 300px * 4 + gap * 3
-  margin-left: auto;
-  margin-right: auto;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
 
-  .result-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
+.search-message {
+  color: var(--text-alt);
+  padding: 2em 0;
+  text-align: center;
+}
 
-    @media screen and (max-width: 768px) {
-      justify-content: center;
-    }
+.result-section + .result-section {
+  margin-top: 2em;
+}
+
+// (the global h2 rule underlines it and pushes it down)
+.section-title {
+  border: 0;
+  color: var(--text-strong);
+  font-size: 1.15em;
+  font-weight: 600;
+  margin: 0 0 0.8em;
+  padding: 0;
+}
+
+.result-list {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fill, 300px);
+}
+
+.result {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 1em;
+  display: flex;
+  flex-direction: column;
+  transition: background 0.15s ease;
+
+  .dark & {
+    background: var(--background-alt);
   }
 
-  .result {
-    height: 300px;
-    background: var(--background);
-    border-radius: 1em;
-    box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+  &.selected-result {
+    background: var(--background-hover);
+    border-color: var(--border-alt);
+  }
+}
 
-    .dark & {
-      background: var(--background-alt);
-    }
+.result-description {
+  color: var(--text-strong);
+  flex: 1;
+  font-weight: 600;
+  padding: 0.6em 1em 0.8em;
+}
 
-    &.selected-result {
-      background: var(--background-hover);
-    }
+.production-name {
+  color: var(--text-alt);
+  font-size: 0.8em;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
 
-    .result-description {
-      max-width: 300px;
-      color: var(--text-strong);
-      font-weight: bold;
-      padding: 0.3em 1em;
+.entity-name {
+  margin: 0.1em 0 0.4em;
+  overflow-wrap: anywhere;
+}
 
-      .production-name {
-        font-size: 0.9em;
-        text-transform: uppercase;
-        font-weight: 500;
-        color: var(--text);
-      }
-    }
+.match {
+  align-items: center;
+  color: var(--text-alt);
+  display: flex;
+  font-size: 0.9em;
+  font-weight: 400;
+  gap: 0.4em;
+}
 
-    .match {
-      display: inline-flex;
-      color: var(--text-alt);
-      font-weight: normal;
-      margin-top: 0.5em;
-      opacity: 0.7;
+.match-icon {
+  flex-shrink: 0;
+}
 
-      .match-icon {
-        margin-top: 2px;
-        margin-right: 0.5em;
-      }
-    }
+.load-more {
+  margin-top: 1.5em;
+  text-align: center;
+}
+
+// A phone: the cards take the width of the panel.
+@media screen and (max-width: 768px) {
+  .result-list {
+    grid-template-columns: minmax(0, 300px);
+    justify-content: center;
   }
 }
 </style>
