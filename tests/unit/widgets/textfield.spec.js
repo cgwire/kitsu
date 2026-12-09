@@ -206,4 +206,25 @@ describe('TextField', () => {
       wrapper.unmount()
     })
   })
+
+  describe('input class', () => {
+    // Most pages start the class with a space, some do not
+    it.each([
+      ['task-status-name', false, ['input', 'flexrow-item', 'task-status-name']],
+      [
+        'task-status-name',
+        true,
+        ['input', 'flexrow-item', 'errored', 'task-status-name']
+      ],
+      [' is-small', false, ['input', 'flexrow-item', 'is-small']]
+    ])(
+      'adds "%s" to the classes of the input, errored: %s',
+      (inputClass, errored, classes) => {
+        const wrapper = mount(TextField, { props: { errored, inputClass } })
+
+        expect(wrapper.find('input').classes()).toEqual(classes)
+        wrapper.unmount()
+      }
+    )
+  })
 })
