@@ -85,7 +85,7 @@
             </th>
           </tr>
         </thead>
-        <tbody class="datatable-body">
+        <tbody class="datatable-body" v-if="!isLoading">
           <template :key="section.key" v-for="section in openSections">
             <tr class="datatable-type-header">
               <th
@@ -173,7 +173,10 @@
             </template>
           </template>
         </tbody>
-        <tbody class="datatable-body" v-if="closedProductions.length > 0">
+        <tbody
+          class="datatable-body"
+          v-if="!isLoading && closedProductions.length > 0"
+        >
           <tr class="datatable-type-header">
             <th
               scope="rowgroup"
@@ -263,7 +266,7 @@
 
     <table-info :is-loading="isLoading" :is-error="isError"> </table-info>
 
-    <p class="has-text-centered nb-productions">
+    <p class="has-text-centered nb-productions" v-if="!isLoading">
       {{ displayedCount }}
       {{ $t('productions.number', { count: displayedCount }) }}
     </p>
@@ -278,6 +281,7 @@ import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
 import { useFormat } from '@/composables/format'
+import { getMetadataDisplayValue } from '@/lib/descriptors'
 import { getOwnValue } from '@/lib/models'
 import { PRODUCTION_STYLE_OPTIONS } from '@/lib/productions'
 
@@ -535,11 +539,7 @@ const getGroup = production => {
     )
   }
   if (dataType === 'taglist') {
-    const tags = raw
-      .split(',')
-      .filter(tag => tag && choices.includes(tag))
-      .sort()
-      .join(', ')
+    const tags = getMetadataDisplayValue(descriptor, value)
     return tags ? valueGroup('text', tags, tags) : noValueGroup()
   }
   if (dataType === 'person') {

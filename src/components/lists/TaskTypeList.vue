@@ -8,7 +8,7 @@
             <th scope="col" class="department">
               {{ $t('task_types.fields.department') }}
             </th>
-            <th scope="col" class="name">
+            <th scope="col" class="name" data-skeleton="task-type">
               {{ $t('task_types.fields.name') }}
             </th>
             <th scope="col" class="short_name">
@@ -33,6 +33,7 @@
           @end="updatePriority"
           @start="onRowDragged"
           @unchoose="onRowReleased"
+          v-if="!isLoading"
           v-model="items"
         >
           <template #item="{ element: taskType }">
@@ -105,7 +106,10 @@
       :with-thumbnail="false"
     />
 
-    <p class="has-text-centered nb-task-types" v-if="entries.length > 0">
+    <p
+      class="has-text-centered nb-task-types"
+      v-if="!isLoading && entries.length > 0"
+    >
       {{ entries.length }}
       {{ $t('task_types.number', { count: entries.length }) }}
     </p>

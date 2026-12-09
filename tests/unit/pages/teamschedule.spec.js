@@ -24,7 +24,7 @@ import { buildRefusal } from '../fixtures/refusal'
 
 const ScheduleStub = {
   template: '<div />',
-  props: ['assignRule'],
+  props: ['assignRule', 'isLoading'],
   // true from the press on a bar to its drop
   data: () => ({ isEditingDates: false }),
   methods: {
@@ -302,6 +302,27 @@ describe('TeamSchedule page', () => {
       const [, window] = loadDaysOff.mock.calls[2]
       expect(window.startDate.format('YYYY-MM-DD')).toBe('2026-08-01')
       expect(window.endDate.format('YYYY-MM-DD')).toBe('2027-01-15')
+      wrapper.unmount()
+    })
+
+    // The schedule draws its skeleton until the first read is over: without
+    // the flag, three chained reads leave an empty timeline.
+    it('tells its schedule that the first read runs', async () => {
+      let answer
+      const getPersonsTasksDates = vi.fn(
+        () => new Promise(resolve => (answer = resolve))
+      )
+      const { wrapper } = await mountPage({
+        actions: { getPersonsTasksDates }
+      })
+      await flushPromises()
+      const schedule = wrapper.findComponent(ScheduleStub)
+      expect(schedule.props('isLoading')).toBe(true)
+
+      answer([])
+      await flushPromises()
+
+      expect(wrapper.vm.loading.schedule).toBe(false)
       wrapper.unmount()
     })
 

@@ -7,17 +7,17 @@
             <th class="project">
               {{ $t('tasks.fields.production') }}
             </th>
-            <th class="thumbnail"></th>
+            <th class="thumbnail" data-skeleton="thumbnail"></th>
             <th class="asset-type">
               {{ $t('tasks.fields.parent') }}
             </th>
             <th class="name">
               {{ $t('tasks.fields.entity') }}
             </th>
-            <th class="name">
+            <th class="name" data-skeleton="task-type">
               {{ $t('tasks.fields.task_type') }}
             </th>
-            <th class="status">
+            <th class="status" data-skeleton="status">
               {{ $t('tasks.fields.task_status') }}
             </th>
             <th class="assignees">

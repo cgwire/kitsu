@@ -1,4 +1,9 @@
 import {
+  getChoiceValues,
+  getColumnData,
+  isChoiceDescriptor
+} from '@/lib/descriptors'
+import {
   buildExactNameIndex,
   buildTaskStatusIndex,
   buildTaskTypeIndex,
@@ -106,71 +111,22 @@ const applyFiltersFunctions = {
     return matchTasks(tasks, filter.excluding, hasPerson)
   },
 
+  // Columns of the same name, such as a column of the task type and one of
+  // the entity on a task type page, are all read, like the task types of the
+  // same name: an entry holds a value as soon as one of them does, and is
+  // empty only when all of them are.
   descriptor(entry, filter, taskMap) {
     let isOk = false
-    // Tasks carry their own metadata in data and the linked entity's in
-    // entity_data: match on either, like getMetadataFieldValue does. Task
-    // descriptors stay in data only, so a same-named entity column does not
-    // leak into the task filter.
-    let dataValue =
-      getOwnValue(entry.data, filter.descriptor.field_name) ??
-      (filter.descriptor.entity_type === 'Task'
-        ? undefined
-        : getOwnValue(entry.entity_data, filter.descriptor.field_name))
-    const isBlank =
-      dataValue === undefined || dataValue === null || dataValue === ''
-    if (isBlank && filter.values) {
-      isOk = filter.values.includes('')
-    } else if (filter.values) {
-      if (typeof dataValue === 'string') dataValue = dataValue.toLowerCase()
-
-      // Checklist case
-      if (
-        filter.values.length === 1 &&
-        filter.values[0].match(new RegExp('(:true)|(:false)$'))
-      ) {
-        const isTrue = Boolean(filter.values[0].match(new RegExp(':true$')))
-        let value = filter.values[0].replace(
-          new RegExp('(:true)|(:false)$'),
-          ''
-        )
-        value = value.toLowerCase()
-        try {
-          dataValue = JSON.parse(dataValue)
-          isOk =
-            (dataValue[value] === undefined && !isTrue) ||
-            dataValue[value] === isTrue
-        } catch {
-          isOk = false
-        }
-
-        // Number case
-      } else if (filter.descriptor.data_type === 'number') {
-        try {
-          dataValue = parseFloat(dataValue)
-          filter.values.forEach(value => {
-            const val = parseFloat(value)
-            isOk = isOk || dataValue === val
-          })
-        } catch {
-          isOk = false
-        }
-
-        // String case
-      } else {
-        filter.values.forEach(value => {
-          dataValue = `${dataValue}`
-          value = value.toLowerCase()
-          isOk =
-            isOk ||
-            (value === '' ? dataValue === '' : dataValue.includes(value))
-        })
-      }
-    } else {
-      isOk = false
+    if (filter.values) {
+      const descriptors = filter.descriptors ?? [filter.descriptor]
+      const matches = descriptors.map(descriptor =>
+        matchDescriptor(entry, descriptor, filter.values)
+      )
+      isOk =
+        matches.includes(true) ||
+        (filter.values.includes('') && matches.every(match => match === null))
     }
-    if (filter.excluding) isOk = !isOk
-    return isOk
+    return filter.excluding ? !isOk : isOk
   },
 
   empty(entry, filter, taskMap) {
@@ -246,6 +202,95 @@ const applyFiltersFunctions = {
       }) ?? false
     return filter.excluding ? !isOk : isOk
   }
+}
+
+// Whether the cell of a column holds one of the values asked for, or null
+// when the cell is empty.
+const matchDescriptor = (entry, descriptor, filterValues) => {
+  let isOk = false
+  let dataValue = getOwnValue(
+    getColumnData(descriptor, entry),
+    descriptor.field_name
+  )
+  // A list or tag list cell shows only the values still among the choices.
+  const choiceValues = isChoiceDescriptor(descriptor)
+    ? getChoiceValues(descriptor, dataValue)
+    : null
+  const isBlank = choiceValues
+    ? choiceValues.length === 0
+    : dataValue === undefined || dataValue === null || dataValue === ''
+  if (isBlank) return null
+  if (typeof dataValue === 'string') dataValue = dataValue.toLowerCase()
+
+  // List and tag list case: whole values, REUT does not match REUT PARTIAL
+  if (choiceValues) {
+    const values = choiceValues.map(value => value.trim().toLowerCase())
+    const choices = (descriptor.choices || []).map(choice =>
+      choice.trim().toLowerCase()
+    )
+    isOk = getQueryChoices(choices, filterValues).some(value =>
+      values.includes(value)
+    )
+
+    // Checklist case
+  } else if (
+    filterValues.length === 1 &&
+    filterValues[0].match(new RegExp('(:true)|(:false)$'))
+  ) {
+    const isTrue = Boolean(filterValues[0].match(new RegExp(':true$')))
+    let value = filterValues[0].replace(new RegExp('(:true)|(:false)$'), '')
+    value = value.toLowerCase()
+    try {
+      dataValue = JSON.parse(dataValue)
+      isOk =
+        (dataValue[value] === undefined && !isTrue) ||
+        dataValue[value] === isTrue
+    } catch {
+      isOk = false
+    }
+
+    // Number case
+  } else if (descriptor.data_type === 'number') {
+    try {
+      dataValue = parseFloat(dataValue)
+      filterValues.forEach(value => {
+        const val = parseFloat(value)
+        isOk = isOk || dataValue === val
+      })
+    } catch {
+      isOk = false
+    }
+
+    // String case
+  } else {
+    filterValues.forEach(value => {
+      dataValue = `${dataValue}`
+      value = value.toLowerCase()
+      isOk =
+        isOk || (value === '' ? dataValue === '' : dataValue.includes(value))
+    })
+  }
+  return isOk
+}
+
+// The query splits its values on commas, which a list choice can hold: from
+// the first value, the longest run of values that rejoins into a choice asks
+// for that choice, and the reading goes on after it. The spaces typed around a
+// value, after a comma as the tags show, do not count, nor those an older
+// choice was saved with.
+const getQueryChoices = (choices, values) => {
+  if (values.length === 0) return []
+  const runs = values.map((_, index) =>
+    values
+      .slice(0, index + 1)
+      .join(',')
+      .trim()
+      .toLowerCase()
+  )
+  const length = runs.map(run => choices.includes(run)).lastIndexOf(true) + 1
+  return length > 0
+    ? [runs[length - 1], ...getQueryChoices(choices, values.slice(length))]
+    : getQueryChoices(choices, values.slice(1))
 }
 
 /**
@@ -580,6 +625,7 @@ export const getDescFilters = (descriptors, taskTypes, queryText) => {
       if (matchedDescriptors) {
         results.push({
           descriptor: matchedDescriptors[0],
+          descriptors: matchedDescriptors,
           values,
           type: 'descriptor',
           excluding

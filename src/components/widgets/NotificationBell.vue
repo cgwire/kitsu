@@ -39,6 +39,21 @@ const isNotificationPage = computed(() => {
 </script>
 
 <style lang="scss" scoped>
+.number {
+  align-items: center;
+  background-color: var(--background-alt);
+  border-radius: 290486px;
+  display: inline-flex;
+  font-size: 1.25rem;
+  height: 2em;
+  justify-content: center;
+  margin-right: 1.5rem;
+  min-width: 2.5em;
+  padding: 0.25rem 0.5rem;
+  text-align: center;
+  vertical-align: top;
+}
+
 .dark {
   .has-no-notifications {
     color: $grey;

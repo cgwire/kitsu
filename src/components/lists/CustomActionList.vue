@@ -19,7 +19,7 @@
             <th scope="col" class="actions">&nbsp;</th>
           </tr>
         </thead>
-        <tbody class="datatable-body">
+        <tbody class="datatable-body" v-if="!isLoading">
           <tr
             class="datatable-row"
             :key="customAction.id"
@@ -61,7 +61,7 @@
       :with-thumbnail="false"
     />
 
-    <p class="has-text-centered nb-custom-actions">
+    <p class="has-text-centered nb-custom-actions" v-if="!isLoading">
       {{ entries.length }}
       {{ $t('custom_actions.number', { count: entries.length }) }}
     </p>

@@ -183,6 +183,17 @@ describe('lists/AllTaskList', () => {
         }
       })
 
+    // The hooks of the loading skeleton: a picture, a rectangle and a tag
+    // instead of three text bars.
+    test('tells its skeleton what the columns hold', () => {
+      const shapes = mountCards()
+        .findAll('thead th')
+        .map(cell => cell.attributes('data-skeleton'))
+        .filter(Boolean)
+
+      expect(shapes).toEqual(['thumbnail', 'task-type', 'status'])
+    })
+
     test('titles a card with the parent and the entity', () => {
       const row = mountCards().find('tbody tr')
 

@@ -432,9 +432,13 @@
           </div>
         </div>
 
-        <div class="has-text-centered" v-if="isTaskLoading">
-          <spinner />
-        </div>
+        <lines-loading-skeleton
+          lead="avatar"
+          :lines="3"
+          :rows="4"
+          is-card
+          v-if="isTaskLoading"
+        />
       </div>
     </template>
 
@@ -443,6 +447,7 @@
       :active="modals.addPreview"
       :is-loading="loading.addPreview"
       :is-error="errors.addPreview"
+      :is-multiple="!isSinglePreviewPerRevision"
       :fps="currentFps"
       :expected-frames="entityFrames"
       :title="previewModalTitle"
@@ -536,6 +541,7 @@ import { isListOfPageLoaded } from '@/composables/entity'
 import { useFullScreenTarget } from '@/composables/fullScreen'
 import { usePhoneLayout } from '@/composables/phoneLayout'
 import { isCommentReplyable } from '@/lib/comments'
+import { getMetadataDisplayValue } from '@/lib/descriptors'
 import drafts from '@/lib/drafts'
 import {
   isMissingEntity,
@@ -578,10 +584,10 @@ import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import Comment from '@/components/widgets/Comment.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
 import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
 import SubscribeButton from '@/components/widgets/SubscribeButton.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 import ValidationTag from '@/components/widgets/ValidationTag.vue'
@@ -803,6 +809,13 @@ const taskType = computed(() => taskTypeMap.value.get(task.value?.task_type_id))
 
 const previewModalTitle = computed(() =>
   task.value ? `${task.value.entity_name} / ${taskType.value?.name || ''}` : ''
+)
+
+// Zou refuses a second file in a revision when the production allows one.
+const isSinglePreviewPerRevision = computed(
+  () =>
+    !!productionMap.value.get(task.value?.project_id)
+      ?.is_single_preview_per_revision
 )
 
 // Ported from taskMixin: an entity can override the production fps via
@@ -1176,7 +1189,7 @@ const getTaskMetadataValue = descriptor => {
   if (descriptor.data_type === 'person') {
     return personMap.value.get(value)?.name || ''
   }
-  return value
+  return getMetadataDisplayValue(descriptor, value)
 }
 
 const personForDescriptor = descriptor =>
@@ -1706,7 +1719,12 @@ const onCancelDeleteComment = () => {
 // Functions (previews)
 // --------------------------------------------------------------------------
 const selectFile = forms => {
-  previewForms.value = previewForms.value.concat(forms)
+  // A drop of text or of a link holds no file.
+  if (forms.length === 0) return
+  // A drop of several files keeps the first one, like the one-file picker.
+  previewForms.value = isSinglePreviewPerRevision.value
+    ? forms.slice(0, 1)
+    : previewForms.value.concat(forms)
 }
 
 // The task of the page may not be the one of the revision shown yet.
@@ -2304,6 +2322,10 @@ useHead({
 </script>
 
 <style lang="scss" scoped>
+.block:not(:last-child) {
+  margin-bottom: 1.5rem;
+}
+
 // The controls of the bar are as tall as the combobox of the revisions,
 // which carries a top margin the buttons lack. Its chevron keeps a margin on
 // its right: the revision gets as much room on its left.

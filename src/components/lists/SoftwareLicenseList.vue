@@ -28,7 +28,7 @@
             <th scope="col" class="actions"></th>
           </tr>
         </thead>
-        <tbody class="datatable-body" v-if="entries.length > 0">
+        <tbody class="datatable-body" v-if="!isLoading && entries.length > 0">
           <tr class="datatable-row" v-for="entry in entries" :key="entry.id">
             <td class="name card-head">
               {{ entry.name }}
@@ -96,7 +96,7 @@
       :with-thumbnail="false"
     />
 
-    <p class="has-text-centered nb-software-licenses">
+    <p class="has-text-centered nb-software-licenses" v-if="!isLoading">
       {{ entries.length }}
       {{ $t('software_licenses.number', { count: entries.length }) }}
     </p>

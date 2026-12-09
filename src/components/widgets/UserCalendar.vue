@@ -1,6 +1,11 @@
 <template>
-  <div class="loading-wrapper" v-if="isLoading">
-    <spinner />
+  <div class="calendar-skeleton mt1" aria-hidden="true" v-if="isLoading">
+    <span
+      class="skeleton-block"
+      :style="{ '--row-index': Math.floor((day - 1) / 7) }"
+      :key="day"
+      v-for="day in 35"
+    />
   </div>
   <div class="user-calendar mt1" v-else>
     <div class="calendar-toolbar">
@@ -172,7 +177,6 @@ import {
 } from '@/lib/time'
 
 import ErrorText from '@/components/widgets/ErrorText.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
 
 const { t } = useI18n()
 const store = useStore()
@@ -535,6 +539,18 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
+// five weeks of days, as the month grid of the calendar
+.calendar-skeleton {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(7, 1fr);
+
+  .skeleton-block {
+    border-radius: 6px;
+    height: 90px;
+  }
+}
+
 .user-calendar {
   display: flex;
   flex-direction: column;

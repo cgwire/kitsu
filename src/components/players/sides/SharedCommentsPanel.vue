@@ -110,9 +110,13 @@
     </p>
 
     <div class="comments-list" ref="commentsList">
-      <div class="loading-state" v-if="loading">
-        <spinner />
-      </div>
+      <lines-loading-skeleton
+        lead="avatar"
+        :lines="3"
+        :rows="3"
+        is-card
+        v-if="loading"
+      />
       <p class="empty-state" v-else-if="taskComments.length === 0">
         {{ $t('share.no_comments_yet') }}
       </p>
@@ -215,7 +219,7 @@ import Checklist from '@/components/widgets/Checklist.vue'
 import TaskComment from '@/components/widgets/Comment.vue'
 import ComboboxStatus from '@/components/widgets/ComboboxStatus.vue'
 import EmojiButton from '@/components/widgets/EmojiButton.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 
 const { t } = useI18n()
 const store = useStore()
@@ -1183,8 +1187,7 @@ onBeforeUnmount(() => {
   }
 }
 
-.empty-state,
-.loading-state {
+.empty-state {
   color: var(--text-muted);
   font-size: 0.9em;
   padding: 1em;

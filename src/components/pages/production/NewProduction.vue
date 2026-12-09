@@ -1130,6 +1130,28 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
+@media screen and (min-width: 769px) {
+  .column.is-half {
+    flex: none;
+    width: 50%;
+  }
+
+  .column.is-offset-one-quarter {
+    margin-left: 25%;
+  }
+}
+
+.hero-body {
+  flex-grow: 1;
+  flex-shrink: 0;
+  padding: 3rem 1.5rem;
+
+  @media screen and (min-width: 1192px) {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
 .new-production {
   font-family: Lato;
 }

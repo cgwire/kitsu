@@ -21,7 +21,7 @@ import EditCommentModal from '@/components/modals/EditCommentModal.vue'
 import AddComment from '@/components/widgets/AddComment.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import Comment from '@/components/widgets/Comment.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import drafts from '@/lib/drafts'
 import { markRequestFailure } from '@/lib/errors'
 import i18n, { loadLocaleMessages } from '@/lib/i18n'
@@ -257,7 +257,7 @@ describe('TaskInfo.vue', () => {
         loads[index][outcome]()
         return flushPromises()
       }
-      const spinnerShown = () => wrapper.findComponent(Spinner).exists()
+      const skeletonShown = () => wrapper.findComponent(LinesLoadingSkeleton).exists()
       const showTask = id => wrapper.setProps({ task: buildTask({ id }) })
 
       beforeEach(async () => {
@@ -278,12 +278,12 @@ describe('TaskInfo.vue', () => {
         vi.restoreAllMocks()
       })
 
-      it('keeps the spinner until the comments of the task shown come', async () => {
+      it('keeps the skeleton until the comments of the task shown come', async () => {
         await settle(0, 'resolve')
-        expect(spinnerShown()).toBe(true)
+        expect(skeletonShown()).toBe(true)
 
         await settle(1, 'resolve')
-        expect(spinnerShown()).toBe(false)
+        expect(skeletonShown()).toBe(false)
       })
 
       it('shows no loading error of the task left', async () => {
@@ -293,7 +293,7 @@ describe('TaskInfo.vue', () => {
 
         await settle(0, 'reject')
         expect(consoleError).toHaveBeenCalledWith(failure)
-        expect(spinnerShown()).toBe(true)
+        expect(skeletonShown()).toBe(true)
 
         await settle(1, 'resolve')
         expect(wrapper.find('.no-comment').text()).toBe('tasks.no_comment')
@@ -309,7 +309,7 @@ describe('TaskInfo.vue', () => {
         await settle(0, 'reject')
 
         expect(consoleError).toHaveBeenCalledWith(failure)
-        expect(spinnerShown()).toBe(false)
+        expect(skeletonShown()).toBe(false)
         expect(wrapper.find('.no-comment').text()).toBe('tasks.no_comment')
       })
     })
@@ -437,7 +437,7 @@ describe('TaskInfo.vue', () => {
       vi.restoreAllMocks()
     })
 
-    it('stops the spinner and reports the error', async () => {
+    it('drops the skeleton and reports the error', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {})
       const { wrapper, store } = await mountPanel({ props: { silent: true } })
       store.dispatch.mockImplementation(type =>
@@ -449,7 +449,7 @@ describe('TaskInfo.vue', () => {
       await wrapper.setProps({ silent: false })
       await flushPromises()
 
-      expect(wrapper.findComponent(Spinner).exists()).toBe(false)
+      expect(wrapper.findComponent(LinesLoadingSkeleton).exists()).toBe(false)
       expect(wrapper.find('.no-comment').text()).toBe('main.loading_error')
     })
   })
@@ -2763,6 +2763,112 @@ describe('TaskInfo.vue', () => {
         'sh010.mp4'
       ])
       expect(store.commit).not.toHaveBeenCalledWith('CLEAR_UPLOAD_PROGRESS')
+    })
+
+    // Like the real modal, it picks several files unless told otherwise.
+    const AddPreviewModalStub = {
+      props: { isMultiple: { type: Boolean, default: true } },
+      template: '<div />',
+      methods: { reset: () => {} }
+    }
+
+    const previewModal = wrapper =>
+      wrapper.findComponent({ ref: 'add-preview-modal' })
+
+    const publishedFiles = store =>
+      store.dispatch.mock.calls
+        .find(([type]) => type === 'commentTaskWithPreview')[1]
+        .forms.map(form => form.get('file').name)
+
+    it('publishes every file dropped in its comment box', async () => {
+      const { wrapper, store } = await mountCommentingPanel()
+
+      commentBox(wrapper).vm.$emit('file-drop', [
+        previewForm('sh010.mp4'),
+        previewForm('sh010.png')
+      ])
+      commentBox(wrapper).vm.$emit('file-drop', [previewForm('sh010-alt.png')])
+      await publish(wrapper)
+
+      expect(publishedFiles(store)).toEqual([
+        'sh010.mp4',
+        'sh010.png',
+        'sh010-alt.png'
+      ])
+    })
+
+    it('lets its preview modal pick several files', async () => {
+      const { wrapper } = await mountCommentingPanel({
+        stubs: { AddPreviewModal: AddPreviewModalStub }
+      })
+      expect(previewModal(wrapper).props('isMultiple')).toBe(true)
+    })
+
+    // Zou refuses a second file in a revision when the production allows one.
+    describe('in a production allowing one file per revision', () => {
+      const mountSingleFilePanel = (options = {}) =>
+        mountCommentingPanel({
+          ...options,
+          getterOverrides: {
+            productionMap: () =>
+              new Map([
+                [
+                  'production-1',
+                  { fps: 30, is_single_preview_per_revision: true }
+                ]
+              ])
+          }
+        })
+
+      it('publishes the first file of a drop of several', async () => {
+        const { wrapper, store } = await mountSingleFilePanel()
+
+        commentBox(wrapper).vm.$emit('file-drop', [
+          previewForm('sh010.mp4'),
+          previewForm('sh010.png')
+        ])
+        await publish(wrapper)
+
+        expect(publishedFiles(store)).toEqual(['sh010.mp4'])
+      })
+
+      it('replaces the file of its comment box with the one dropped next', async () => {
+        const { wrapper, store } = await mountSingleFilePanel()
+
+        commentBox(wrapper).vm.$emit('file-drop', [previewForm('sh010.mp4')])
+        commentBox(wrapper).vm.$emit('file-drop', [previewForm('sh010-v2.mp4')])
+        await publish(wrapper)
+
+        expect(publishedFiles(store)).toEqual(['sh010-v2.mp4'])
+      })
+
+      it('replaces the file of its comment box with the one its modal picked', async () => {
+        const { wrapper, store } = await mountSingleFilePanel()
+
+        commentBox(wrapper).vm.$emit('file-drop', [previewForm('sh010.mp4')])
+        previewModal(wrapper).vm.$emit('confirm', [previewForm('sh010-v2.mp4')])
+        await publish(wrapper)
+
+        expect(publishedFiles(store)).toEqual(['sh010-v2.mp4'])
+      })
+
+      // A drop of text or of a link holds no file.
+      it('keeps the file of its comment box on a drop without any', async () => {
+        const { wrapper, store } = await mountSingleFilePanel()
+
+        commentBox(wrapper).vm.$emit('file-drop', [previewForm('sh010.mp4')])
+        commentBox(wrapper).vm.$emit('file-drop', [])
+        await publish(wrapper)
+
+        expect(publishedFiles(store)).toEqual(['sh010.mp4'])
+      })
+
+      it('lets its preview modal pick one file only', async () => {
+        const { wrapper } = await mountSingleFilePanel({
+          stubs: { AddPreviewModal: AddPreviewModalStub }
+        })
+        expect(previewModal(wrapper).props('isMultiple')).toBe(false)
+      })
     })
 
     // Zou names no file in its refusal: the store tells which one it was.

@@ -4,39 +4,47 @@
       <table class="datatable datatable--cards">
         <thead class="datatable-head">
           <tr>
-            <th class="expander"></th>
-            <th scope="col" class="name datatable-row-header">
-              {{ $t('shots.fields.episode') }}
-            </th>
-            <th scope="col" class="validation">{{ $t('main.all') }}</th>
+            <th class="expander" data-skeleton="none"></th>
             <th
               scope="col"
-              class="validation validation-cell"
-              :key="columnId"
-              v-for="columnId in validationColumns"
+              class="name datatable-row-header"
+              data-skeleton="name-count"
             >
-              <div
-                class="flexrow validation-content"
-                :style="getValidationStyle(columnId)"
-              >
-                <router-link
-                  class="flexrow-item ellipsis"
-                  :title="taskTypeMap.get(columnId)?.name"
-                  :to="taskTypePath(columnId)"
-                  v-if="!isCurrentUserClient"
-                >
-                  {{ taskTypeMap.get(columnId)?.name }}
-                </router-link>
-                <span
-                  class="flexrow-item ellipsis"
-                  :title="taskTypeMap.get(columnId)?.name"
-                  v-else
-                >
-                  {{ taskTypeMap.get(columnId)?.name }}
-                </span>
-              </div>
+              {{ $t('shots.fields.episode') }}
             </th>
-            <th scope="col" class="actions"></th>
+            <th scope="col" class="validation" data-skeleton="stats">
+              {{ $t('main.all') }}
+            </th>
+            <template v-if="!isLoading">
+              <th
+                scope="col"
+                class="validation validation-cell"
+                :key="columnId"
+                v-for="columnId in validationColumns"
+              >
+                <div
+                  class="flexrow validation-content"
+                  :style="getValidationStyle(columnId)"
+                >
+                  <router-link
+                    class="flexrow-item ellipsis"
+                    :title="taskTypeMap.get(columnId)?.name"
+                    :to="taskTypePath(columnId)"
+                    v-if="!isCurrentUserClient"
+                  >
+                    {{ taskTypeMap.get(columnId)?.name }}
+                  </router-link>
+                  <span
+                    class="flexrow-item ellipsis"
+                    :title="taskTypeMap.get(columnId)?.name"
+                    v-else
+                  >
+                    {{ taskTypeMap.get(columnId)?.name }}
+                  </span>
+                </div>
+              </th>
+            </template>
+            <th scope="col" class="actions" data-skeleton="none"></th>
           </tr>
         </thead>
         <tbody class="datatable-body" v-if="!isLoading">
@@ -209,6 +217,8 @@
     <table-info
       :is-loading="isLoading"
       :is-error="isError"
+      :cells="validationColumns.length || 5"
+      extra-shape="stats"
       :with-thumbnail="false"
       :with-actions="false"
     />

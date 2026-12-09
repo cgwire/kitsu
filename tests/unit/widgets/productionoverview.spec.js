@@ -89,7 +89,7 @@ const mountOverview = (props = {}, getterOverrides = {}) => {
     props: { production, entities, playlists: [playlist(1)], ...props },
     global: {
       plugins: [router, store],
-      stubs: { LightEntityThumbnail: true, Spinner: true }
+      stubs: { LightEntityThumbnail: true }
     }
   })
 }

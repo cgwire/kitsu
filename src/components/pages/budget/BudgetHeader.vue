@@ -1,7 +1,14 @@
 <template>
   <div class="budget-header">
-    <div class="has-text-centered" v-if="isLoading">
-      <spinner />
+    <div class="flexrow budget-actions" aria-hidden="true" v-if="isLoading">
+      <span class="skeleton-block version" />
+      <span class="skeleton-block icon" />
+      <span class="skeleton-block icon" />
+      <span class="skeleton-block view" />
+      <span class="skeleton-block view" />
+      <div class="filler"></div>
+      <span class="skeleton-block icon" />
+      <span class="skeleton-block view" />
     </div>
 
     <div class="flexrow mt2" v-else-if="isError">
@@ -83,7 +90,6 @@
 <script setup>
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
 
 defineProps({
   budgetOptions: {
@@ -152,6 +158,28 @@ defineEmits([
 .budget-actions .button {
   color: var(--text);
   height: 42px;
+}
+
+// the controls of the row, at their size
+.budget-actions .skeleton-block {
+  height: 42px;
+  margin-right: 0.5em;
+
+  &.version {
+    width: 220px;
+  }
+
+  &.icon {
+    width: 42px;
+  }
+
+  &.view {
+    width: 130px;
+
+    &:last-child {
+      margin-right: 0;
+    }
+  }
 }
 
 // on a phone the message has the size of the text

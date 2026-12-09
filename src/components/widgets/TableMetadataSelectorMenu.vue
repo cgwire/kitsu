@@ -438,6 +438,25 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
+.checkbox {
+  align-items: center;
+  cursor: pointer;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  position: relative;
+  vertical-align: top;
+
+  input {
+    cursor: pointer;
+    margin-right: 0.5em;
+  }
+
+  &:hover {
+    color: var(--text-strong);
+  }
+}
+
 .column-menu {
   background: var(--background);
   border-bottom-left-radius: 10px;

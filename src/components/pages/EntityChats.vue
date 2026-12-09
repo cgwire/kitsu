@@ -5,7 +5,11 @@
   >
     <template #side>
       <div class="chat-column">
-        <spinner class="mt1" v-if="isListLoading" />
+        <lines-loading-skeleton
+          lead="thumbnail"
+          :lines="3"
+          v-if="isListLoading"
+        />
         <div class="chat-list" v-else>
           <div
             :key="chat.id"
@@ -87,7 +91,7 @@ import PageLeftSideLayout from '@/components/layouts/PageLeftSideLayout.vue'
 import EntityChat from '@/components/pages/entities/EntityChat.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 
 // Composables
 const { t } = useI18n()

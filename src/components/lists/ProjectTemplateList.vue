@@ -19,7 +19,7 @@
             <th scope="col" class="actions"></th>
           </tr>
         </thead>
-        <tbody class="datatable-body" v-if="entries.length > 0">
+        <tbody class="datatable-body" v-if="!isLoading && entries.length > 0">
           <tr class="datatable-row" v-for="entry in entries" :key="entry.id">
             <td class="name card-head">
               <router-link
@@ -61,7 +61,7 @@
       :cells="3"
       :with-thumbnail="false"
     />
-    <p class="has-text-centered nb-templates">
+    <p class="has-text-centered nb-templates" v-if="!isLoading">
       {{ entries.length }}
       {{ $t('project_templates.number', { count: entries.length }) }}
     </p>

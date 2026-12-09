@@ -450,4 +450,61 @@ describe('cells/MetadataInput', () => {
       expect(select.value).toBe('Low')
     })
   })
+
+  // A value removed from the choices of a column stays on the entities that
+  // hold it, and a task list shows the unselected rows as plain text.
+  describe('unselected row of a list or tag list column', () => {
+    const mountRow = (column, value) =>
+      mount(MetadataInput, {
+        props: {
+          descriptor: {
+            id: 'descriptor-6',
+            field_name: 'tags',
+            departments: [],
+            ...column
+          },
+          entity: { id: 'task-1', data: { tags: value } },
+          selected: false
+        },
+        global: {
+          plugins: [
+            createStore({
+              getters: {
+                currentProduction: () => ({ id: 'production-1', team: [] }),
+                isCurrentUserAdmin: () => true,
+                isCurrentUserManager: () => true,
+                isCurrentUserSupervisor: () => false,
+                selectedAssets: () => new Map(),
+                selectedEdits: () => new Map(),
+                selectedShots: () => new Map(),
+                selectedTasks: () => new Map(),
+                taskTypeMap: () => new Map(),
+                user: () => ({ departments: [] })
+              }
+            }),
+            createI18n({ legacy: false, locale: 'en' })
+          ]
+        }
+      })
+
+    test('shows the tags still among the choices, as the combobox does', () => {
+      const wrapper = mountRow(
+        { data_type: 'taglist', choices: ['REUT', 'BG'] },
+        'REUT PARTIAL,REUT,BG'
+      )
+      const cell = wrapper.find('.metadata-readonly')
+
+      expect(cell.text()).toBe('BG, REUT')
+      expect(cell.attributes('title')).toBe('BG, REUT')
+    })
+
+    test('leaves out a list value no longer among the choices', () => {
+      const wrapper = mountRow(
+        { data_type: 'list', choices: ['Low'] },
+        'Removed'
+      )
+
+      expect(wrapper.find('.metadata-readonly').text()).toBe('')
+    })
+  })
 })

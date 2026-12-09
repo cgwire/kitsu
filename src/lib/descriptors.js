@@ -13,24 +13,47 @@ export const getDescriptorChoicesOptions = (descriptor, emptyChoice = true) => {
   return values
 }
 
+export const isChoiceDescriptor = descriptor =>
+  ['list', 'taglist'].includes(descriptor?.data_type)
+
+// A value removed from the choices of a list or tag list column stays on the
+// entities that hold it, and a CSV import stores the tags as typed in the
+// file: only the values still among the choices count.
+export const getChoiceValues = (descriptor, value) => {
+  if (value == null) return []
+  const choices = descriptor.choices || []
+  const values =
+    descriptor.data_type === 'taglist'
+      ? String(value)
+          .split(',')
+          .map(tag => tag.trim())
+      : [String(value)]
+  return values.filter(choice => choice && choices.includes(choice))
+}
+
+// The tags come sorted, as the tag list combobox shows them.
+export const getMetadataDisplayValue = (descriptor, value) => {
+  if (value == null || !isChoiceDescriptor(descriptor)) return value
+  return getChoiceValues(descriptor, value).sort().join(', ')
+}
+
 export const hasDataValue = (data, fieldName) =>
   getOwnValue(data, fieldName) != null
 
+// A task row holds its own metadata in data and the metadata of its entity in
+// entity_data, null when the entity has none. Zou names the field of a column
+// after its name, so a task column and an entity column of the same name share
+// it: each column reads only the data of its kind.
+export const getColumnData = (descriptor, entry) =>
+  descriptor.entity_type !== 'Task' && 'entity_data' in entry
+    ? entry.entity_data
+    : entry.data
+
 export const getMetadataFieldValue = (descriptor, entity) => {
-  if (hasDataValue(entity.data, descriptor.field_name)) {
-    return entity.data[descriptor.field_name]
-  }
-  // Task descriptors live only in the task's own `data`. Never fall back to
-  // the linked entity's metadata (entity_data), or a same-named entity column
-  // (e.g. a "reviewer" on both Shot and the task type) would leak its value
-  // into the task column.
-  if (
-    descriptor.entity_type !== 'Task' &&
-    hasDataValue(entity.entity_data, descriptor.field_name)
-  ) {
-    return entity.entity_data[descriptor.field_name]
-  }
-  return ''
+  const data = getColumnData(descriptor, entity)
+  return hasDataValue(data, descriptor.field_name)
+    ? data[descriptor.field_name]
+    : ''
 }
 
 // A shared asset keeps the id of its own production. The list loads give the
@@ -220,13 +243,16 @@ export const getMetadataEventValue = (descriptor, entry, event) => {
   return event.target.value
 }
 
+// A production holds the columns of every entity type, and Zou keeps a column
+// name unique within one entity type only. A production stored from the
+// single-project payload has no descriptors key.
+export const getEntityDescriptors = (production, entityType) =>
+  (production?.descriptors || []).filter(d => d.entity_type === entityType)
+
 // CSV exports list the descriptor columns by name, in the header and in the
-// lines alike. A production stored from the single-project payload has no
-// descriptors key.
+// lines alike.
 export const getExportDescriptors = (production, entityType) =>
-  sortByName(
-    (production.descriptors || []).filter(d => d.entity_type === entityType)
-  )
+  sortByName(getEntityDescriptors(production, entityType))
 
 // Keys the built-in fields of an entity use in its data: frame range, trim
 // handles, frame rate, resolution, and retake cap. Zou refuses a column whose

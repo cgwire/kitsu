@@ -76,6 +76,52 @@ const labelsOf = row =>
 // A phone reads the budget as a summary: a card for the total, one per
 // department with its people as two-floor lines. The styles read these
 // hooks; a cell without one is hidden there, the months first.
+describe('BudgetList, loading', () => {
+  const spanOf = cells =>
+    cells.reduce((sum, cell) => sum + Number(cell.attributes('colspan') || 1), 0)
+
+  const mountLoading = props =>
+    mountList({
+      budgetDepartments: [],
+      extendedBudgetDepartments: [],
+      isLoading: true,
+      ...props
+    })
+
+  // The skeleton is the table itself: a total, then the departments and
+  // their people, each cell under its column of the real header.
+  it.each([false, true])(
+    'draws its rows under the header (expenses: %s)',
+    isShowingExpenses => {
+      const wrapper = mountLoading({ isShowingExpenses })
+      const rows = wrapper.findAll('tbody[aria-hidden="true"] tr')
+
+      expect(rows.map(row => row.classes().find(name => /^is-/.test(name)))).toEqual(
+        [
+          'is-total',
+          'is-department',
+          'is-person',
+          'is-person',
+          'is-person',
+          'is-department',
+          'is-person',
+          'is-person'
+        ]
+      )
+      const columns = spanOf(wrapper.findAll('thead th'))
+      rows.forEach(row => expect(spanOf(row.findAll('td'))).toBe(columns))
+      expect(rows[2].find('.skeleton-block.avatar').exists()).toBe(true)
+      expect(rows[1].find('.skeleton-block.avatar').exists()).toBe(false)
+    }
+  )
+
+  it('draws no skeleton once the entries are there', () => {
+    const wrapper = mountList()
+    expect(wrapper.find('tbody[aria-hidden="true"]').exists()).toBe(false)
+    expect(wrapper.find('.skeleton-block').exists()).toBe(false)
+  })
+})
+
 describe('BudgetList, phone summary', () => {
   it('heads each line with its name and its total', () => {
     const wrapper = mountList()

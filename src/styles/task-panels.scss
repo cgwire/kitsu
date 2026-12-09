@@ -312,6 +312,14 @@
     // the quota panel takes the card look of the time spent one here, and
     // keeps its plain look on the Quota page
     :deep(.people-quota-info) {
+      background: var(--background-panel);
+      border-left: 0;
+      border-radius: 12px;
+      color: var(--text);
+      height: auto;
+      padding: 1.5em 1.5em 1em;
+      position: relative;
+
       // rounded like the task list of the time spent panel; a collapsed
       // table ignores the radius
       .details.table {
@@ -320,14 +328,6 @@
         border-spacing: 0;
         overflow: hidden;
       }
-
-      background: var(--background-panel);
-      border-left: 0;
-      border-radius: 12px;
-      color: var(--text);
-      height: auto;
-      padding: 1.5em 1.5em 1em;
-      position: relative;
 
       > .flexrow {
         margin-right: 1em;

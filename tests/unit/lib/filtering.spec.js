@@ -2,6 +2,7 @@
 
 import {
   applyFilters,
+  getDescFilters,
   getKeyWords,
   getMultipleKeyWords,
   getExcludingKeyWords,
@@ -833,7 +834,8 @@ describe('lib/filtering', () => {
         id: 'descriptor',
         name: 'Metadata',
         field_name: 'metadata',
-        data_type: dataType
+        data_type: dataType,
+        choices: ['Choice', 'Tag']
       }
       const filters = getFilters({
         entryIndex,
@@ -850,6 +852,261 @@ describe('lib/filtering', () => {
       ]
 
       expect(applyFilters(entries, filters, new Map())).toEqual([entries[0]])
+    })
+
+    describe('list and tag list columns', () => {
+      const entries = [
+        { id: 'reut', data: { tags: 'REUT' } },
+        { id: 'partial', data: { tags: 'REUT PARTIAL' } },
+        { id: 'both', data: { tags: 'REUT,REUT PARTIAL' } },
+        { id: 'spaced', data: { tags: 'REUT, REUT PARTIAL' } },
+        { id: 'preut', data: { tags: 'PREUT' } },
+        { id: 'none', data: {} }
+      ]
+      const tags = {
+        id: 'tags',
+        name: 'Tags',
+        field_name: 'tags',
+        data_type: 'taglist',
+        choices: ['PREUT', 'REUT', 'REUT PARTIAL']
+      }
+
+      const search = (descriptor, query, list = entries) => {
+        const filters = getFilters({
+          entryIndex,
+          assetTypes,
+          taskTypes,
+          taskStatuses,
+          descriptors: [descriptor],
+          persons,
+          query
+        })
+        return applyFilters(list, filters, new Map()).map(entry => entry.id)
+      }
+
+      it('matches whole tags', () => {
+        expect(search(tags, '[Tags]=[REUT]')).toEqual(['reut', 'both', 'spaced'])
+        expect(search(tags, '[Tags]=[reut partial]')).toEqual([
+          'partial',
+          'both',
+          'spaced'
+        ])
+        expect(search(tags, '[Tags]=[REUT,PREUT]')).toEqual([
+          'reut',
+          'both',
+          'spaced',
+          'preut'
+        ])
+      })
+
+      // The tags show after a comma and a space, and a query is typed so.
+      it('matches the values typed after a space', () => {
+        expect(search(tags, '[Tags]=[PREUT, REUT PARTIAL]')).toEqual([
+          'partial',
+          'both',
+          'spaced',
+          'preut'
+        ])
+        const list = { ...tags, data_type: 'list' }
+        expect(search(list, '[Tags]=[PREUT, REUT PARTIAL]')).toEqual([
+          'partial',
+          'preut'
+        ])
+      })
+
+      it('excludes whole tags', () => {
+        expect(search(tags, '[Tags]=[-REUT]')).toEqual([
+          'partial',
+          'preut',
+          'none'
+        ])
+      })
+
+      it('leaves out the tags no longer among the choices', () => {
+        const removed = { ...tags, choices: ['PREUT', 'REUT'] }
+        expect(search(removed, '[Tags]=[REUT PARTIAL]')).toEqual([])
+        expect(search(removed, '[Tags]=[REUT PARTIAL,REUT]')).toEqual([
+          'reut',
+          'both',
+          'spaced'
+        ])
+        expect(search(removed, '[Tags]=[]')).toEqual(['partial', 'none'])
+      })
+
+      it('matches whole list values', () => {
+        const list = { ...tags, data_type: 'list' }
+        expect(search(list, '[Tags]=[REUT]')).toEqual(['reut'])
+        expect(search(list, '[Tags]=[-REUT]')).toEqual([
+          'partial',
+          'both',
+          'spaced',
+          'preut',
+          'none'
+        ])
+        const removed = { ...list, choices: ['REUT'] }
+        expect(search(removed, '[Tags]=[REUT PARTIAL]')).toEqual([])
+      })
+
+      // The query splits its values on commas, which a list choice can hold.
+      it('matches a list value holding a comma', () => {
+        const list = {
+          ...tags,
+          data_type: 'list',
+          choices: ['REUT, REUT PARTIAL']
+        }
+        expect(search(list, '[Tags]=[REUT, REUT PARTIAL]')).toEqual(['spaced'])
+        expect(search(list, '[Tags]=[ REUT, REUT PARTIAL ]')).toEqual([
+          'spaced'
+        ])
+        expect(search(list, '[Tags]=[-REUT, REUT PARTIAL]')).toEqual([
+          'reut',
+          'partial',
+          'both',
+          'preut',
+          'none'
+        ])
+      })
+
+      // The filter builder joins the values it writes on commas only: a choice
+      // holding a comma comes back in pieces, next to the other values.
+      it('reads the values that rejoin into a list choice as that choice', () => {
+        const list = {
+          ...tags,
+          data_type: 'list',
+          choices: ['REUT', 'REUT, REUT PARTIAL']
+        }
+        expect(search(list, '[Tags]=[REUT, REUT PARTIAL,REUT]')).toEqual([
+          'reut',
+          'spaced'
+        ])
+        expect(search(list, '[Tags]=[REUT,REUT, REUT PARTIAL]')).toEqual([
+          'reut',
+          'spaced'
+        ])
+      })
+
+      // REUT is a choice too, the first piece of REUT, REUT PARTIAL.
+      it('takes a list choice picked alone for that choice only', () => {
+        const list = {
+          ...tags,
+          data_type: 'list',
+          choices: ['REUT', 'REUT, REUT PARTIAL']
+        }
+        expect(search(list, '[Tags]=[REUT, REUT PARTIAL]')).toEqual(['spaced'])
+      })
+
+      // Typed with the space the cells show, REUT, REUT PARTIAL names the
+      // choice holding both rather than the two others.
+      it('takes a query naming a whole list choice for that choice alone', () => {
+        const list = {
+          ...tags,
+          data_type: 'list',
+          choices: ['REUT', 'REUT PARTIAL', 'REUT, REUT PARTIAL']
+        }
+        expect(search(list, '[Tags]=[REUT, REUT PARTIAL]')).toEqual(['spaced'])
+        expect(search(list, '[Tags]=[reut, reut partial]')).toEqual(['spaced'])
+        expect(search(list, '[Tags]=[REUT,REUT PARTIAL]')).toEqual([
+          'reut',
+          'partial'
+        ])
+      })
+
+      // The column form trims the choices, which the API and older columns
+      // may still hold with spaces around them.
+      it('matches a list choice saved with spaces around it', () => {
+        const list = { ...tags, data_type: 'list', choices: ['REUT ', 'PREUT'] }
+        const spacedEntries = [
+          { id: 'spaced', data: { tags: 'REUT ' } },
+          { id: 'preut', data: { tags: 'PREUT' } }
+        ]
+        expect(search(list, '[Tags]=[REUT]', spacedEntries)).toEqual(['spaced'])
+        expect(search(list, '[Tags]=[-REUT]', spacedEntries)).toEqual([
+          'preut'
+        ])
+      })
+
+      it('still finds part of a text value', () => {
+        const text = { ...tags, data_type: 'string', choices: [] }
+        expect(search(text, '[Tags]=[REUT]')).toEqual([
+          'reut',
+          'partial',
+          'both',
+          'spaced',
+          'preut'
+        ])
+      })
+    })
+
+    // On the page of a task type, a column of the task type can have the name
+    // of a column of the entity, with other choices. Zou names the field of a
+    // column after its name: both columns share it, the task in its data and
+    // the entity in its entity_data.
+    describe('a task column and an entity column of the same name', () => {
+      const shotTags = {
+        id: 'shot-tags',
+        name: 'Tags',
+        field_name: 'tags',
+        entity_type: 'Shot',
+        data_type: 'taglist',
+        choices: ['LAYOUT']
+      }
+      const taskTags = {
+        id: 'task-tags',
+        name: 'Tags',
+        field_name: 'tags',
+        entity_type: 'Task',
+        task_type_id: 'task-type-animation',
+        data_type: 'taglist',
+        choices: ['REUT']
+      }
+      // The tasks of "stale" and "unset" still hold LAYOUT, a choice of the
+      // entity column only: their cell shows nothing. The entity of "unset" has
+      // no data at all.
+      const tasks = [
+        { id: 'task', data: { tags: 'REUT' }, entity_data: {} },
+        { id: 'entity', data: {}, entity_data: { tags: 'LAYOUT' } },
+        { id: 'both', data: { tags: 'REUT' }, entity_data: { tags: 'LAYOUT' } },
+        { id: 'stale', data: { tags: 'LAYOUT' }, entity_data: {} },
+        { id: 'unset', data: { tags: 'LAYOUT' }, entity_data: null },
+        { id: 'none', data: {}, entity_data: {} }
+      ]
+
+      describe.each([
+        ['the entity column first', [shotTags, taskTags]],
+        ['the task column first', [taskTags, shotTags]]
+      ])('with %s', (_, descriptors) => {
+        const search = query =>
+          applyFilters(
+            tasks,
+            getDescFilters(descriptors, [], query),
+            new Map()
+          ).map(task => task.id)
+
+        it('matches a value either column holds', () => {
+          expect(search('[Tags]=[REUT]')).toEqual(['task', 'both'])
+          expect(search('[Tags]=[LAYOUT]')).toEqual(['entity', 'both'])
+        })
+
+        it('excludes a value either column holds', () => {
+          expect(search('[Tags]=[-REUT]')).toEqual([
+            'entity',
+            'stale',
+            'unset',
+            'none'
+          ])
+          expect(search('[Tags]=[-LAYOUT]')).toEqual([
+            'task',
+            'stale',
+            'unset',
+            'none'
+          ])
+        })
+
+        it('finds an entry empty only when both columns are', () => {
+          expect(search('[Tags]=[]')).toEqual(['stale', 'unset', 'none'])
+          expect(search('[Tags]=[-]')).toEqual(['task', 'entity', 'both'])
+        })
+      })
     })
 
     it('withthumbnail in query case', () => {

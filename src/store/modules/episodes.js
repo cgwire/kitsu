@@ -7,6 +7,7 @@ import taskTypesStore from '@/store/modules/tasktypes'
 import { getEntityCsvLines } from '@/lib/csv'
 import {
   createColumnChangeLog,
+  getEntityDescriptors,
   getExportDescriptors,
   logColumnChange,
   removeMetadataField,
@@ -95,7 +96,7 @@ const helpers = {
       assetTypes: [],
       taskTypes,
       taskStatuses,
-      descriptors: production?.descriptors || [],
+      descriptors: getEntityDescriptors(production, 'Episode'),
       persons,
       query
     })

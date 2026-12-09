@@ -34,12 +34,50 @@ describe('pages/budget/SalaryScale', () => {
     const wrapper = mount(SalaryScale, {
       global: {
         plugins: [store],
-        stubs: { DepartmentName: true, Spinner: true }
+        stubs: { DepartmentName: true }
       }
     })
     await flushPromises()
     return wrapper
   }
+
+  // The skeleton is the table itself: a department over nine rows, a
+  // position over three, as the scale draws them.
+  test('draws the cells of a department while the scale loads', async () => {
+    const store = createStore({
+      getters: { departments: () => [] },
+      actions: { loadSalaryScale: () => new Promise(() => {}) }
+    })
+    const wrapper = mount(SalaryScale, { global: { plugins: [store] } })
+    await flushPromises()
+
+    expect(wrapper.findAll('thead th')).toHaveLength(4)
+    const rows = wrapper.findAll('tbody[aria-hidden="true"] tr')
+    expect(rows).toHaveLength(9)
+    expect(
+      rows.map(row =>
+        row.findAll('td').map(cell => cell.attributes('rowspan') || '1')
+      )
+    ).toEqual([
+      ['9', '3', '1', '1'],
+      ['1', '1'],
+      ['1', '1'],
+      ['3', '1', '1'],
+      ['1', '1'],
+      ['1', '1'],
+      ['3', '1', '1'],
+      ['1', '1'],
+      ['1', '1']
+    ])
+    expect(wrapper.findAll('tbody .skeleton-block')).toHaveLength(22)
+    expect(wrapper.find('table input').exists()).toBe(false)
+    // a phone hides the table: its cards have their own skeleton
+    expect(wrapper.find('.list-loading-skeleton.mobile-list').exists()).toBe(
+      true
+    )
+
+    wrapper.unmount()
+  })
 
   // Read as 0, "120." saved a salary of 0 and showed it: typing 120.5 key by
   // key saved 5.

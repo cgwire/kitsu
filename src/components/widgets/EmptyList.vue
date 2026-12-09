@@ -48,6 +48,21 @@ const message = computed(() =>
 </script>
 
 <style lang="scss" scoped>
+.level-item {
+  align-items: center;
+  display: flex;
+  flex-basis: auto;
+  flex-grow: 0;
+  flex-shrink: 0;
+  justify-content: center;
+
+  @media screen and (max-width: 768px) {
+    &:not(:last-child) {
+      margin-bottom: 0.75rem;
+    }
+  }
+}
+
 .info img {
   max-width: 80vh;
 }

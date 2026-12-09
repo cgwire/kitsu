@@ -340,6 +340,31 @@ describe.each(lists)(
   }
 )
 
+// The entries of the menus are in the store before the page reads its own:
+// under the skeleton they would show a list that is still loading.
+test.each(lists.filter(list => list.name !== 'ProductionTeamList'))(
+  'lists/$name leaves its rows to the skeleton while it loads',
+  ({ component, props }) => {
+    const wrapper = mountList(component, { ...props, isLoading: true })
+    expect(wrapper.find('thead').exists()).toBe(true)
+    expect(wrapper.find('tbody tr').exists()).toBe(false)
+    expect(wrapper.find('p.has-text-centered').exists()).toBe(false)
+  }
+)
+
+// The hooks of the loading skeleton: a dot under a color, a rectangle under
+// a task type and a tag under a status, instead of a text bar.
+test.each([
+  ['DepartmentList', 'th.color', 'color'],
+  ['StudioList', 'th.color', 'color'],
+  ['TaskTypeList', 'th.name', 'task-type'],
+  ['TaskStatusList', 'th.short-name', 'status']
+])('lists/%s tells its skeleton what %s holds', (name, selector, shape) => {
+  const { component, props } = lists.find(list => list.name === name)
+  const header = mountList(component, props).find(selector)
+  expect(header.attributes('data-skeleton')).toBe(shape)
+})
+
 // The first column of the desktop is too wide for a tablet: one shared rule
 // narrows it for the tables that ask for it.
 test.each([

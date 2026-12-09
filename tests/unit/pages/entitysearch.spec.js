@@ -4,7 +4,7 @@ import { createStore } from 'vuex'
 import { markRequestFailure } from '@/lib/errors'
 
 import EntitySearch from '@/components/pages/EntitySearch.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
+import CardsLoadingSkeleton from '@/components/widgets/CardsLoadingSkeleton.vue'
 
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
@@ -48,7 +48,7 @@ describe('pages/EntitySearch', () => {
 
   const shownNames = () =>
     wrapper.findAll('.entity-name').map(line => line.text())
-  const isLoading = () => wrapper.findComponent(Spinner).exists()
+  const isLoading = () => wrapper.findComponent(CardsLoadingSkeleton).exists()
   const loadMoreButton = () => wrapper.find('button.is-link')
   const type = async query => {
     await wrapper.find('input').setValue(query)

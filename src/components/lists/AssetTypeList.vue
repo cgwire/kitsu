@@ -16,7 +16,7 @@
             <th scope="col" class="actions"></th>
           </tr>
         </thead>
-        <tbody class="datatable-body" v-if="entries.length">
+        <tbody class="datatable-body" v-if="!isLoading && entries.length">
           <tr class="datatable-row" v-for="entry in entries" :key="entry.id">
             <td class="name card-head">
               {{ entry.name }}
@@ -70,7 +70,7 @@
       :with-thumbnail="false"
     />
 
-    <p class="has-text-centered nb-asset-types">
+    <p class="has-text-centered nb-asset-types" v-if="!isLoading">
       {{ entries.length }}
       {{ $t('asset_types.number', { count: entries.length }) }}
     </p>

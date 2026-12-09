@@ -43,7 +43,7 @@
   <span v-else-if="descriptor.data_type === 'date'">
     {{ formatDisplayDate(rawValue) }}
   </span>
-  <span v-else>{{ rawValue }}</span>
+  <span v-else>{{ getMetadataDisplayValue(descriptor, rawValue) }}</span>
 </template>
 
 <script setup>
@@ -54,6 +54,7 @@ import { useFormat } from '@/composables/format'
 import {
   getDescriptorChecklistValues,
   getMetadataChecklistValues,
+  getMetadataDisplayValue,
   hasDataValue
 } from '@/lib/descriptors'
 import { safeUrl } from '@/lib/render'

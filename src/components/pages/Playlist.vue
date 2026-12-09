@@ -104,7 +104,7 @@
             </div>
           </router-link>
         </div>
-        <spinner class="mt2" v-else />
+        <lines-loading-skeleton lead="thumbnail" :rows="6" v-else />
         <div
           class="pa1"
           v-if="playlists.length >= 20 && !loading.playlists && isMorePlaylists"
@@ -126,13 +126,13 @@
 
       <div
         class="playlist-column no-selection recent-playlists"
-        v-if="playlists.length > 0 && !currentPlaylist.id && !loading.playlist"
+        v-if="
+          (playlists.length > 0 || isListLoading) &&
+          !currentPlaylist.id &&
+          !loading.playlist
+        "
       >
-        <div
-          class="flexcolumn xyz-in"
-          xyz="fade stagger"
-          v-if="!loading.playlists && !loading.playlistsInit"
-        >
+        <div class="flexcolumn xyz-in" xyz="fade stagger" v-if="!isListLoading">
           <router-link
             class="recent-playlist flexrow-item flexrow"
             :key="'recent-playlist-' + playlist.id"
@@ -171,7 +171,24 @@
             </div>
           </router-link>
         </div>
-        <spinner class="mt2" v-else />
+        <div class="skeleton-fade" aria-hidden="true" v-else>
+          <div
+            class="recent-playlist skeleton-enter"
+            :style="{ '--row-index': i - 1 }"
+            :key="`recent-skeleton-${i}`"
+            v-for="i in 3"
+          >
+            <span class="skeleton-block preview" />
+            <div class="playlist-infos flexrow">
+              <div>
+                <span class="skeleton-block title" />
+                <span class="skeleton-block date" />
+              </div>
+              <span class="filler"> </span>
+              <span class="skeleton-block task-type" />
+            </div>
+          </div>
+        </div>
       </div>
 
       <div
@@ -180,25 +197,22 @@
           playlists.length === 0 && !currentPlaylist.id && !loading.playlist
         "
       >
-        <div v-if="!loading.playlists && !loading.playlistsInit">
-          <template v-if="!errors.playlistLoading">
-            <p class="empty-explanation">
-              {{ $t('playlists.no_playlist') }}
-            </p>
-            <button
-              class="big button"
-              @click="showAddModal"
-              key="new-playlist-button"
-              v-if="
-                currentProduction &&
-                (isCurrentUserManager || isCurrentUserSupervisor)
-              "
-            >
-              {{ $t('playlists.new_playlist') }}
-            </button>
-          </template>
-        </div>
-        <spinner class="mt2" v-else />
+        <template v-if="!errors.playlistLoading">
+          <p class="empty-explanation">
+            {{ $t('playlists.no_playlist') }}
+          </p>
+          <button
+            class="big button"
+            @click="showAddModal"
+            key="new-playlist-button"
+            v-if="
+              currentProduction &&
+              (isCurrentUserManager || isCurrentUserSupervisor)
+            "
+          >
+            {{ $t('playlists.new_playlist') }}
+          </button>
+        </template>
       </div>
 
       <div class="playlist-column column" v-else>
@@ -353,9 +367,13 @@
           "
           @scroll.passive="onBodyScroll"
         >
-          <spinner
+          <cards-loading-skeleton
             class="mt2"
             key="entity-loader"
+            :groups="2"
+            :card-width="150"
+            :lines="1"
+            :preview-height="100"
             v-if="
               isShotsLoading ||
               isAssetsLoading ||
@@ -578,10 +596,12 @@ import BuildFilterModal from '@/components/modals/BuildFilterModal.vue'
 import EditPlaylistModal from '@/components/modals/EditPlaylistModal.vue'
 import PlaylistPlayer from '@/components/players/players/PlaylistPlayer.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
+import CardsLoadingSkeleton from '@/components/widgets/CardsLoadingSkeleton.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import LightEntityThumbnail from '@/components/widgets/LightEntityThumbnail.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import PageSubtitle from '@/components/widgets/PageSubtitle.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
@@ -730,6 +750,8 @@ const allEntityQuery = computed(() =>
 )
 
 // a phone then shows the playlist in place of the list
+const isListLoading = computed(() => loading.playlists || loading.playlistsInit)
+
 const isPlaylistOpen = computed(
   () => Boolean(currentPlaylist.value.id) || loading.playlist
 )
@@ -1598,7 +1620,7 @@ const onUpdateToLatestVersion = () =>
 
 const onBodyScroll = event => {
   const content = entityListContentRef.value
-  // The spinner replaces the list while its entities load.
+  // The skeleton replaces the list while its entities load.
   if (!content) return
   const maxHeight = content.scrollHeight - content.offsetHeight
   if (maxHeight < event.target.scrollTop) {
@@ -2242,6 +2264,35 @@ h2 {
     }
     span {
       display: block;
+    }
+
+    // The loading cards: the picture, then the name, the date and the task
+    // type of the band.
+    &.skeleton-enter {
+      pointer-events: none;
+
+      .preview {
+        background: rgba(var(--skeleton-rgb), 0.15);
+        border-radius: 0;
+        height: calc(100% - 65px);
+      }
+
+      .title {
+        height: 18px;
+        margin-bottom: 10px;
+        width: 220px;
+      }
+
+      .date {
+        height: 10px;
+        width: 140px;
+      }
+
+      .task-type {
+        border-radius: 0;
+        height: 24px;
+        width: 90px;
+      }
     }
   }
 

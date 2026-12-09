@@ -327,9 +327,7 @@
     />
   </settings-layout>
 
-  <div class="has-text-centered mt2" v-else-if="loading.template">
-    <spinner />
-  </div>
+  <lines-loading-skeleton class="mt2" :rows="6" v-else-if="loading.template" />
 </template>
 
 <script setup>
@@ -365,7 +363,7 @@ import TaskTypeSettings from '@/components/pages/production/TaskTypeSettings.vue
 import VideoSettingsForm from '@/components/pages/production/VideoSettingsForm.vue'
 import Checkbox from '@/components/widgets/Checkbox.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import TextareaField from '@/components/widgets/TextareaField.vue'
 import TextField from '@/components/widgets/TextField.vue'
 

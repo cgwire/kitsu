@@ -53,9 +53,12 @@
         with-route-query
       />
 
-      <div class="has-text-centered" v-if="loading.logs">
-        <spinner />
-      </div>
+      <list-loading-skeleton
+        :cells="4"
+        :with-actions="false"
+        :with-thumbnail="false"
+        v-if="loading.logs"
+      />
       <div class="empty" v-else-if="!logs.length">
         {{ $t('logs.empty_list') }}
       </div>
@@ -154,11 +157,11 @@ import {
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import DateField from '@/components/widgets/DateField.vue'
+import ListLoadingSkeleton from '@/components/widgets/ListLoadingSkeleton.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
 import PeopleName from '@/components/widgets/PeopleName.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
 
 // the tab is where the logs are read, not one of their filters
 const KEPT_QUERY_KEYS = ['tab']

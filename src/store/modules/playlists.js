@@ -82,7 +82,7 @@ const helpers = {
   }
 }
 
-const initialState = {
+const initialState = () => ({
   playlists: [],
   // The list the playlists make once loaded, see getPlaylistListKey.
   playlistListKey: null,
@@ -90,9 +90,9 @@ const initialState = {
   previewFileMap: new Map(),
   previewFileEntityMap: new Map(),
   playlistEntryMap: new Map()
-}
+})
 
-const state = { ...initialState }
+const state = initialState()
 
 const getters = {
   playlists: state => state.playlists,
@@ -739,9 +739,12 @@ const mutations = {
     if (playlist) {
       playlist.shots.forEach(entity => {
         if (entity.preview_files[taskTypeId]) {
-          const previewFile = helpers.getEntityPreviewFile(
-            entity,
-            entity.preview_files[taskTypeId]
+          // The preview an entry holds stays free for that entry: on the
+          // latest one, it must not step back a revision.
+          const previewFile = entity.preview_files[taskTypeId].find(
+            file =>
+              file.id === entity.preview_file_id ||
+              !state.playlistEntryMap.has(`${entity.id}-${file.id}`)
           )
           if (previewFile) {
             state.playlistEntryMap.delete(
@@ -755,6 +758,7 @@ const mutations = {
             entity.preview_file_height = previewFile.height
             entity.preview_file_duration = previewFile.duration
             entity.preview_file_annotations = previewFile.annotations
+            entity.preview_file_previews = previewFile.previews
             entity.extension = previewFile.extension
             entity.revision = previewFile.revision
             entity.width = previewFile.width
@@ -796,6 +800,7 @@ const mutations = {
       entity.preview_file_height = previewFile.height
       entity.preview_file_duration = previewFile.duration
       entity.preview_file_annotations = previewFile.annotations
+      entity.preview_file_previews = previewFile.previews
       entity.extension = previewFile.extension
       entity.revision = previewFile.revision
       entity.width = previewFile.width
@@ -807,8 +812,13 @@ const mutations = {
   },
 
   [ADD_PLAYLISTS](state, playlists) {
-    state.playlists = state.playlists.concat(playlists)
-    playlists.forEach(playlist => {
+    // Zou pages by offset: a playlist created or moved up during the scroll
+    // pushes the last row of a page into the next one.
+    const newPlaylists = playlists.filter(
+      playlist => !state.playlistMap.has(playlist.id)
+    )
+    state.playlists = state.playlists.concat(newPlaylists)
+    newPlaylists.forEach(playlist => {
       if (!playlist.entities) playlist.entities = []
       state.playlistMap.set(playlist.id, playlist)
     })
@@ -823,8 +833,7 @@ const mutations = {
   },
 
   [RESET_ALL](state) {
-    state.playlistEntryMap.clear()
-    Object.assign(state, { ...initialState })
+    Object.assign(state, initialState())
   }
 }
 

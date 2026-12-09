@@ -175,8 +175,7 @@ export const useSharedAnnotationCanvas = () => {
 
   // After a save: a stroke drawn while the request ran stays pending. Match
   // the additions by id, since render() rebuilds the pending objects as new
-  // instances. The canvas objects it rebuilds without an id are left to the
-  // render that follows the save.
+  // instances.
   const clearSaved = ids => {
     if (!fabricCanvas) return
     const isSaved = o => ids.includes(o.id)

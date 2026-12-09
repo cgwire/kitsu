@@ -250,9 +250,11 @@
           "
         />
         <p class="side-help">{{ sideHelp }}</p>
-        <div class="mt2" v-if="assignments.loading">
-          <spinner class="mauto" :size="20" />
-        </div>
+        <lines-loading-skeleton
+          class="mt2"
+          :rows="4"
+          v-if="assignments.loading"
+        />
         <div class="assignments" v-else-if="assignments.type">
           <form @submit.prevent="submitAssignments()">
             <div class="flexrow" v-if="assignments.type === 'entity'">
@@ -688,11 +690,11 @@ import DateField from '@/components/widgets/DateField.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import InfoQuestionMark from '@/components/widgets/InfoQuestionMark.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import PeopleName from '@/components/widgets/PeopleName.vue'
 import ProgressBar from '@/components/widgets/ProgressBar.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
 import TextField from '@/components/widgets/TextField.vue'
 
 // Composables

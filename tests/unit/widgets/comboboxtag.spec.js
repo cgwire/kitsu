@@ -79,6 +79,26 @@ describe('ComboboxTag', () => {
     expect(emittedValue).toContain('cherry')
   })
 
+  // A CSV import stores the tags as typed in the file.
+  it('reads tags written after a comma and a space', async () => {
+    const spaced = shallowMountWithI18n(ComboboxTag, {
+      props: { options, modelValue: 'apple, cherry' },
+      global: inPlace
+    })
+    expect(spaced.find('.selected-line').text()).toBe('apple, cherry')
+
+    await spaced.find('.flexrow').trigger('click')
+    const bananaOption = spaced
+      .findAll('.option-line')
+      .find(o => o.text().trim().includes('Banana'))
+    await bananaOption.trigger('click')
+
+    expect(spaced.emitted('update:model-value')).toEqual([
+      ['apple,banana,cherry']
+    ])
+    spaced.unmount()
+  })
+
   it('also emits change event on selection', async () => {
     await wrapper.find('.flexrow').trigger('click')
     const optionLines = wrapper.findAll('.option-line')
