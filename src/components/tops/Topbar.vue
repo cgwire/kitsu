@@ -1186,13 +1186,14 @@ onBeforeUnmount(() => {
     justify-content: flex-start;
   }
 
-  // The bell and the avatar render their link and image themselves
+  // The bell and the avatar render their link themselves
   :deep(a) {
     flex-grow: 1;
     flex-shrink: 0;
   }
 
-  :deep(img) {
+  // (not :deep: it would flatten the image of the avatar)
+  img {
     max-height: 1.75rem;
   }
 }
