@@ -50,20 +50,10 @@ export const getColumnData = (descriptor, entry) =>
     : entry.data
 
 export const getMetadataFieldValue = (descriptor, entity) => {
-  if (hasDataValue(entity.data, descriptor.field_name)) {
-    return entity.data[descriptor.field_name]
-  }
-  // Task descriptors live only in the task's own `data`. Never fall back to
-  // the linked entity's metadata (entity_data), or a same-named entity column
-  // (e.g. a "reviewer" on both Shot and the task type) would leak its value
-  // into the task column.
-  if (
-    descriptor.entity_type !== 'Task' &&
-    hasDataValue(entity.entity_data, descriptor.field_name)
-  ) {
-    return entity.entity_data[descriptor.field_name]
-  }
-  return ''
+  const data = getColumnData(descriptor, entity)
+  return hasDataValue(data, descriptor.field_name)
+    ? data[descriptor.field_name]
+    : ''
 }
 
 // A shared asset keeps the id of its own production. The list loads give the

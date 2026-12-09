@@ -72,6 +72,30 @@ describe('lib/descriptors', () => {
       expect(getMetadataFieldValue(descriptor, task)).toBe('task-value')
     })
 
+    // Zou names the field of a column after its name, so a task column and an
+    // entity column of the same name share it.
+    test('entity descriptor reads the entity value of a task', () => {
+      const descriptor = { field_name: 'reviewer', entity_type: 'Shot' }
+      const task = {
+        data: { reviewer: 'task-value' },
+        entity_data: { reviewer: 'shot-value' }
+      }
+      expect(getMetadataFieldValue(descriptor, task)).toBe('shot-value')
+    })
+
+    // Zou sends the data of an entity as stored, null when never set.
+    test.each([{}, null])(
+      'entity descriptor never shows a same-named task value (entity data %o)',
+      entityData => {
+        const descriptor = { field_name: 'reviewer', entity_type: 'Shot' }
+        const task = {
+          data: { reviewer: 'task-value' },
+          entity_data: entityData
+        }
+        expect(getMetadataFieldValue(descriptor, task)).toBe('')
+      }
+    )
+
     // A column named "Constructor" has the field name of a property every
     // object inherits.
     test('reads no value an entity only inherits', () => {
