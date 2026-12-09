@@ -176,8 +176,8 @@ describe('modals/EditBackgroundModal', () => {
     await selectFile(wrapper, 'sky.hdr')
     const pressEnter = async () => {
       const input = wrapper.findComponent(TextField).find('input')
-      await input.trigger('keydown.enter')
-      await input.trigger('keyup.enter')
+      await input.trigger('keydown', { key: 'Enter' })
+      await input.trigger('keyup', { key: 'Enter' })
     }
 
     await wrapper.setProps({ isLoading: true })
