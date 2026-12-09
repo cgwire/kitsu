@@ -32,7 +32,12 @@ const actions = {
       is_default,
       name
     })
-    background = await backgroundApi.uploadBackgroundImage(background, file)
+    try {
+      background = await backgroundApi.uploadBackgroundImage(background, file)
+    } catch (err) {
+      err.isUploadError = true
+      throw err
+    }
     commit(EDIT_BACKGROUND_END, background)
     return background
   },

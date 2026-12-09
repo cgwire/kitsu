@@ -15,9 +15,9 @@
             type="file"
             :accept="accept"
             :name="uploadFieldName"
-            :disabled="isSaving || disabled"
+            :disabled="disabled"
             :multiple="multiple"
-            @change="filesChange($event.target.name, $event.target.files)"
+            @change="filesChange($event.target.files)"
           />
         </label>
         <span
@@ -73,16 +73,19 @@ const props = defineProps({
 
 const emit = defineEmits(['fileselected'])
 
-const isInitial = ref(true)
-const isSaving = ref(false)
 const uploadedFiles = ref([])
 const wrapperRef = ref(null)
 const uploadInputRef = ref(null)
 
-const filesChange = (name, files) => {
+// Chromium before 150 empties the input when its picker is cancelled, then
+// fires a change without any file: the files chosen before stay selected.
+const filesChange = files => {
+  if (!files.length) return
   uploadedFiles.value = []
   const forms = []
-  for (let i = 0, numFiles = files.length; i < numFiles; i++) {
+  // A drop can bring several files to a single input: it keeps the first.
+  const numFiles = props.multiple ? files.length : 1
+  for (let i = 0; i < numFiles; i++) {
     const file = files[i]
     const formData = new FormData()
     formData.append(props.uploadFieldName, file, file.name)
@@ -101,8 +104,6 @@ const filesChange = (name, files) => {
 }
 
 const reset = () => {
-  isSaving.value = false
-  isInitial.value = true
   uploadedFiles.value = []
   if (uploadInputRef.value) {
     uploadInputRef.value.value = ''
@@ -112,8 +113,7 @@ const reset = () => {
 // A drop of text or of a link holds no file.
 const onDrop = event => {
   if (event.dataTransfer.files?.length) {
-    isSaving.value = false
-    filesChange('file', event.dataTransfer.files)
+    filesChange(event.dataTransfer.files)
   }
 }
 

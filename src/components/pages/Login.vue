@@ -101,7 +101,10 @@
             {{ $t('login.login') }}
           </a>
         </p>
-        <p class="control error" v-if="isServerError">
+        <p class="control error" v-if="isNetworkError">
+          {{ $t('login.login_network_failed') }}
+        </p>
+        <p class="control error" v-else-if="isServerError">
           {{ $t('login.login_server_failed') }}
         </p>
         <p class="control error" v-else-if="isTooMuchLoginFailedAttemps">
@@ -158,6 +161,7 @@ const passwordFieldRef = ref(null)
 const fadeAway = ref(false)
 const isInactiveUserError = ref(false)
 const isMissingOTP = ref(false)
+const isNetworkError = ref(false)
 const isServerError = ref(false)
 const isTooMuchLoginFailedAttemps = ref(false)
 const isWrongOTP = ref(false)
@@ -214,6 +218,7 @@ const confirmLogIn = async twoFactorPayload => {
   // refusal: mounted again, the step went back to the preferred method and
   // mailed a new code.
   if (!twoFactorPayload) isMissingOTP.value = false
+  isNetworkError.value = false
   isServerError.value = false
   try {
     await store.dispatch('logIn', twoFactorPayload)
@@ -242,6 +247,8 @@ const confirmLogIn = async twoFactorPayload => {
       router.push({ name: 'login-2fa' })
     } else if (err.unactive) {
       isInactiveUserError.value = true
+    } else if (err.network_error) {
+      isNetworkError.value = true
     } else if (err.server_error) {
       isServerError.value = true
     } else {

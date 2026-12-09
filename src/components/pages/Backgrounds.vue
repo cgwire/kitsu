@@ -22,6 +22,7 @@
       :active="modals.edit"
       :is-loading="loading.edit"
       :is-error="errors.edit"
+      :error-text="editErrorText"
       :background-to-edit="backgroundToEdit"
       @cancel="modals.edit = false"
       @confirm="confirmEditBackground"
@@ -40,9 +41,9 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive, watch, onMounted } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useHead } from '@unhead/vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
@@ -53,21 +54,24 @@ import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditBackgroundModal from '@/components/modals/EditBackgroundModal.vue'
 import ListPageHeader from '@/components/widgets/ListPageHeader.vue'
 
+// Composables
+// --------------------------------------------------------------------------
 const { t } = useI18n()
 const route = useRoute()
 const store = useStore()
 
 // State
-
+// --------------------------------------------------------------------------
 const activeTab = ref('active')
 const backgroundToEdit = ref({})
 const backgroundToDelete = ref({})
 const modals = reactive({ edit: false, del: false })
 const loading = reactive({ edit: false, del: false, list: false })
 const errors = reactive({ edit: false, del: false, list: false })
+const editErrorText = ref('')
 
 // Computed
-
+// --------------------------------------------------------------------------
 const backgrounds = computed(() => store.getters.backgrounds)
 const archivedBackgrounds = computed(() => store.getters.archivedBackgrounds)
 
@@ -87,6 +91,16 @@ const deleteText = computed(() =>
 )
 
 // Functions
+// --------------------------------------------------------------------------
+// Zou checks the name before it saves a background, and deletes a new one
+// whose file it cannot store.
+const getEditErrorText = (err, form) => {
+  if (err?.status !== 400) return t('backgrounds.save_error')
+  if (err.isUploadError) {
+    return t('backgrounds.file_error', { name: form.file.get('file').name })
+  }
+  return t('backgrounds.create_error')
+}
 
 const confirmEditBackground = form => {
   const isNew = !backgroundToEdit.value?.id
@@ -105,6 +119,7 @@ const confirmEditBackground = form => {
     })
     .catch(err => {
       console.error(err)
+      editErrorText.value = getEditErrorText(err, form)
       errors.edit = true
     })
     .finally(() => {
@@ -150,7 +165,7 @@ const onDeleteClicked = background => {
 }
 
 // Watchers
-
+// --------------------------------------------------------------------------
 watch(
   () => route.query.tab,
   tab => {
@@ -159,13 +174,13 @@ watch(
 )
 
 // Lifecycle
-
+// --------------------------------------------------------------------------
 onMounted(() => {
   activeTab.value = route.query.tab || 'active'
 })
 
 // Head
-
+// --------------------------------------------------------------------------
 useHead({ title: computed(() => `${t('backgrounds.title')} - Kitsu`) })
 useHelpPage('guides/production/3d-background/')
 </script>

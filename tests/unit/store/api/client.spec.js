@@ -174,6 +174,15 @@ describe('store/api/client', () => {
     expect(h.timeout).toEqual({ deadline: 600000 })
   })
 
+  // A large file on a slow connection takes longer than the ten minutes a
+  // write may last.
+  test('ppostFile waits for an upload without a time limit', async () => {
+    h.response = { body: {} }
+    await client.ppostFile('/api/pictures/p1', {}).promise
+    expect(h.calls).toEqual([{ method: 'POST', path: '/api/pictures/p1' }])
+    expect(h.timeout).toBeNull()
+  })
+
   test('a request that timed out rejects as a timeout', async () => {
     h.error = Object.assign(new Error('Timeout of 600000ms exceeded'), {
       code: 'ECONNABORTED',

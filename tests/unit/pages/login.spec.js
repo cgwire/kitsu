@@ -16,15 +16,32 @@ import { pressEnter, pressSpace } from '../fixtures/keyboard'
 
 const mountPage = (email, logIn = vi.fn(), password = '') => {
   const store = createStore({
-    state: { login: { email, password } },
+    state: { login: { email, password, isLoginError: false } },
     getters: {
       isAuthenticated: () => false,
       isDarkTheme: () => false,
-      isLoginError: () => false,
+      isLoginError: state => state.login.isLoginError,
       isLoginLoading: () => false,
       mainConfig: () => ({})
     },
-    actions: { logIn }
+    mutations: {
+      setLoginError: (state, isLoginError) => {
+        state.login.isLoginError = isLoginError
+      }
+    },
+    actions: {
+      // Like the real action, flags every failure, a lost connection or a
+      // server error included: the page shows its own message over it.
+      async logIn(context, payload) {
+        context.commit('setLoginError', false)
+        try {
+          return await logIn(context, payload)
+        } catch (err) {
+          context.commit('setLoginError', true)
+          throw err
+        }
+      }
+    }
   })
   // Only an element of the document takes the focus.
   return shallowMount(Login, {
@@ -179,6 +196,42 @@ describe('pages/Login', () => {
     expect(logIn).toHaveBeenCalledTimes(1)
   })
 
+  // With no answer the user checks their connection, with an error answer
+  // they call their administrator.
+  test.each([
+    ['network_error', 'login.login_network_failed'],
+    ['server_error', 'login.login_server_failed']
+  ])('shows the message of a %s', async (flag, key) => {
+    const logIn = vi.fn().mockRejectedValue({ [flag]: true })
+    wrapper = mountPage('jane@example.com', logIn, 'secret')
+
+    await wrapper.find('.main-button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.error').text()).toBe(key)
+  })
+
+  // Left on screen, the message would hide those of the next attempts.
+  test.each(['network_error', 'server_error'])(
+    'clears the message of a %s on the next attempt',
+    async flag => {
+      const logIn = vi
+        .fn()
+        .mockRejectedValueOnce({ [flag]: true })
+        .mockReturnValueOnce(new Promise(() => {}))
+      wrapper = mountPage('jane@example.com', logIn, 'secret')
+      const button = wrapper.find('.main-button')
+      await button.trigger('click')
+      await flushPromises()
+      expect(wrapper.find('.error').exists()).toBe(true)
+
+      await button.trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('.error').exists()).toBe(false)
+    }
+  )
+
   // Each check of a code mounted the step again: a method chosen went back to
   // the preferred one, and an email account was sent a new code.
   describe('two-factor step', () => {
@@ -266,6 +319,7 @@ describe('pages/Login', () => {
     test.each([
       ['too_many_failed_login_attemps', 'login.too_many_failed_login_attemps'],
       ['unactive', 'login.login_inactive'],
+      ['network_error', 'login.login_network_failed'],
       ['server_error', 'login.login_server_failed']
     ])('stays with the error of the page after %s', async (flag, key) => {
       const logIn = vi

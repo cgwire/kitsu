@@ -17,9 +17,9 @@ export default {
   },
 
   uploadBackgroundImage(background, formData) {
-    return client.ppost(
+    return client.ppostFile(
       `/api/pictures/preview-background-files/${background.id}`,
       formData
-    )
+    ).promise
   }
 }
