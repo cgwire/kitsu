@@ -148,6 +148,7 @@ onMounted(() => refresh({ isForced: true }))
   color: var(--text);
   flex: none;
   padding: 1em 2em 1.2em;
+  position: relative;
 }
 
 .onboarding-content {
@@ -159,13 +160,15 @@ onMounted(() => refresh({ isForced: true }))
   display: flex;
   gap: 1em;
   margin-bottom: 0.9em;
+  // the room of the close button
+  padding-right: 2.5em;
 }
 
 // (the global h2 rule underlines it and pushes it down)
 .onboarding-title {
   border: 0;
   color: var(--text-strong);
-  font-size: 1.1em;
+  font-size: 1.15em;
   font-weight: 600;
   margin: 0;
   padding: 0;
@@ -190,8 +193,11 @@ onMounted(() => refresh({ isForced: true }))
   color: var(--text-alt);
   cursor: pointer;
   display: flex;
-  margin-left: auto;
   padding: 0.3em;
+  // at the right of the band, whatever the width of its content
+  position: absolute;
+  right: 1em;
+  top: 0.8em;
 
   &:hover {
     background: var(--background-hover);
@@ -230,7 +236,7 @@ onMounted(() => refresh({ isForced: true }))
   align-items: center;
   border: 2px solid var(--border-alt);
   border-radius: 50%;
-  color: var(--text-alt);
+  color: var(--text);
   display: flex;
   flex-shrink: 0;
   font-size: 0.85em;
@@ -269,7 +275,8 @@ onMounted(() => refresh({ isForced: true }))
 }
 
 .step-label {
-  color: var(--text-strong);
+  color: var(--text-panel);
+  font-size: 0.95em;
   font-weight: 500;
   line-height: 1.3;
 }
@@ -296,9 +303,12 @@ onMounted(() => refresh({ isForced: true }))
   box-shadow: inset 0 0 0 1px $green;
 
   .step-marker {
-    background: $green;
     border-color: $green;
-    color: $white;
+    color: $green;
+  }
+
+  .step-label {
+    color: var(--text-strong);
   }
 }
 
@@ -310,27 +320,54 @@ onMounted(() => refresh({ isForced: true }))
   }
 
   .step-marker {
+    background: $green;
     border-color: $green;
-    color: $green;
+    color: $white;
   }
 
   .step-label {
-    color: var(--text-alt);
+    color: var(--text);
     font-weight: 400;
-    text-decoration: line-through;
   }
 }
 
-// Too narrow for every step on one row: a grid of them
-@media screen and (min-width: 769px) and (max-width: 1024px) {
+// Tablets and small laptops: narrower margins, for longer lines in the cards
+@media screen and (min-width: 769px) and (max-width: 1366px) {
   .onboarding-checklist {
-    padding-left: 1em;
-    padding-right: 1em;
+    padding: 0.8em 1em 1em;
+  }
+
+  .onboarding-close {
+    right: 0.5em;
+    top: 0.6em;
   }
 
   .onboarding-steps {
+    gap: 0.5em;
+  }
+
+  .onboarding-step {
+    padding: 0.6em 0.4em 0.6em 0.7em;
+  }
+}
+
+// A portrait tablet: too narrow for every step on one row, a grid of them
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .onboarding-steps {
     grid-auto-flow: row;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+// A finger needs bigger targets than the icons
+@media (pointer: coarse) {
+  .onboarding-close,
+  .step-guide {
+    padding: 10px;
+  }
+
+  .onboarding-step {
+    align-items: center;
   }
 }
 
