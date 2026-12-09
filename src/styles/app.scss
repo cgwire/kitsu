@@ -1460,38 +1460,11 @@ code {
   max-width: 300px;
 }
 
-// The backdrop of a side panel that slides over its page as a drawer, on a
-// tablet (side-drawer in PanelLayout): it catches the taps outside the
-// drawer, to close it. On a phone the panel is a sheet in place of the page.
+// The backdrop of a side panel that slides over its page as a drawer:
+// PanelLayout shows it where the panel is a drawer (side-drawer). On a phone
+// the panel is a sheet in place of the page.
 .drawer-backdrop {
   display: none;
-}
-
-@media (min-width: 769px) and (max-width: 1024px) {
-  .drawer-backdrop {
-    background: rgba(0, 0, 0, 0.4);
-    bottom: 0;
-    display: block;
-    left: 0;
-    opacity: 0;
-    pointer-events: none;
-    position: fixed;
-    right: 0;
-    top: 0;
-    transition: opacity 0.25s ease;
-    z-index: 249;
-
-    &.is-open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .drawer-backdrop {
-    transition: none;
-  }
 }
 
 // Forms

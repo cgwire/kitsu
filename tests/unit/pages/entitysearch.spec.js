@@ -81,13 +81,43 @@ describe('pages/EntitySearch', () => {
       }
     })
     wrapper = shallowMount(EntitySearch, {
-      global: { plugins: [store], stubs: { RouterLink: RouterLinkStub } }
+      global: {
+        plugins: [store],
+        stubs: { PanelLayout: false, RouterLink: RouterLinkStub }
+      }
     })
   })
 
   afterEach(() => {
     wrapper.unmount()
     vi.restoreAllMocks()
+  })
+
+  // the search and its options are the panel of filters, the results the
+  // panel of the list; a phone keeps the search and folds the options
+  it('lays the search and its results out in panels', () => {
+    const filters = wrapper.find('.filters-panel')
+
+    expect(filters.find('.search-field input').exists()).toBe(true)
+    expect(filters.find('.search-field').classes()).toContain('phone-lead')
+    expect(filters.classes()).toContain('phone-fold')
+    expect(wrapper.find('.list-panel .search-results').exists()).toBe(true)
+  })
+
+  // a phone wraps each control of the form on its own: the two toggles, and
+  // the limit with its label, are one control each so they keep together
+  it('groups the toggles and the limit with its label', () => {
+    const form = wrapper.find('.filters-panel form')
+
+    expect(form.findAll(':scope > .search-toggles .search-toggle')).toHaveLength(
+      2
+    )
+    expect(form.find(':scope > .search-limit-field .limit-label').exists()).toBe(
+      true
+    )
+    expect(form.find(':scope > .search-limit-field .search-limit').exists()).toBe(
+      true
+    )
   })
 
   test('shows the results of the last search when an older one answers last', async () => {

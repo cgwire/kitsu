@@ -2547,12 +2547,13 @@
     "project_templates": {
       "add_metadata": "新增中繼資料欄位",
       "apply": "套用範本",
-      "click_name_to_edit": "按一下範本名稱以編輯其設定。",
       "create_error": "儲存此範本時發生錯誤。您確定沒有名稱相似的範本嗎？",
       "delete_error": "刪除此範本時發生錯誤。",
       "delete_text": "您確定要從您的資料庫移除 {name} 嗎？",
       "duplicate_name": "已存在使用此名稱的製作項目範本。",
       "edit_title": "編輯製作項目範本",
+      "edit_template": "編輯範本",
+      "nb_templates": "{count} 個範本 | {count} 個範本",
       "empty": "尚無製作項目範本。建立一個以快速設定新的製作項目。",
       "fields": {
         "description": "說明",

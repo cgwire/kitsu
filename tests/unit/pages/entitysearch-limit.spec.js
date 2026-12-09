@@ -42,7 +42,11 @@ describe('pages/EntitySearch number of results', () => {
     wrapper = shallowMount(EntitySearch, {
       global: {
         plugins: [store],
-        stubs: { Combobox: false, RouterLink: RouterLinkStub }
+        stubs: {
+          Combobox: false,
+          PanelLayout: false,
+          RouterLink: RouterLinkStub
+        }
       }
     })
     await wrapper.find('.search-field input').setValue('chair')

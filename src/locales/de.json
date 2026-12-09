@@ -2547,12 +2547,13 @@
     "project_templates": {
       "add_metadata": "Metadatenspalte hinzufügen",
       "apply": "Vorlage anwenden",
-      "click_name_to_edit": "Klicken Sie auf einen Vorlagennamen, um die Konfiguration der Vorlage zu bearbeiten.",
       "create_error": "Beim Speichern dieser Vorlage ist ein Fehler aufgetreten. Sind Sie sicher, dass es keine Vorlage mit einem ähnlichen Namen gibt?",
       "delete_error": "Beim Löschen dieser Vorlage ist ein Fehler aufgetreten.",
       "delete_text": "Sind Sie sicher, dass Sie {name} aus Ihrer Datenbank entfernen möchten?",
       "duplicate_name": "Eine Produktionsvorlage mit diesem Namen existiert bereits.",
       "edit_title": "Produktionsvorlage bearbeiten",
+      "edit_template": "Vorlage bearbeiten",
+      "nb_templates": "{count} Vorlage | {count} Vorlagen",
       "empty": "Noch keine Produktionsvorlage. Erstellen Sie eine, um neue Produktionen schnell zu konfigurieren.",
       "fields": {
         "description": "Beschreibung",

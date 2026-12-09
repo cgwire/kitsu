@@ -8,6 +8,7 @@
     side-drawer
     :side-focused="showInfo && Boolean(currentPerson)"
     tablet-fold
+    wide-drawer
   >
     <template #tabs>
       <route-tabs :active-tab="activeTab" :tabs="tabs" />

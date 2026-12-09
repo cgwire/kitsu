@@ -138,6 +138,16 @@ describe('AllTasks page', () => {
 
   // Out of the box the default status is near white, unreadable on the light
   // side panel.
+  // the empty panel took a third of a landscape tablet
+  it('shows its task panel on demand up to landscape tablets', async () => {
+    const wrapper = await mountPage()
+
+    expect(wrapper.find('.all-tasks').classes()).toEqual(
+      expect.arrayContaining(['side-drawer', 'wide-drawer'])
+    )
+    wrapper.unmount()
+  })
+
   it('draws the bar of the default status in grey', async () => {
     const wrapper = await mountPage()
     expect(wrapper.findComponent(StatusStats).props('stats')).toEqual([

@@ -82,12 +82,14 @@
           class="flexrow-item field"
           all-studios-label
           :label="$t('main.studio')"
+          :width="230"
           v-model="studioId"
         />
         <combobox-department
           class="flexrow-item field"
           all-departments-label
           :label="$t('main.department')"
+          :width="230"
           v-model="departmentId"
         />
         <people-field
@@ -601,6 +603,17 @@ useHelpPage('guides/tracking-reporting/timesheets/')
 .filters :deep(.label) {
   margin-bottom: 5px;
   padding-top: 0;
+}
+
+// the four filters of the second row hold on a line of a landscape tablet
+.filters :deep(.production-combo),
+.filters :deep(.production-combo .select-input) {
+  min-width: 0;
+  width: 230px;
+}
+
+.timesheets .filters :deep(.people-field) {
+  width: 230px;
 }
 
 .filters :deep(.studio-combo),

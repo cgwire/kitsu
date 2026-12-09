@@ -51,6 +51,9 @@ describe('pages/budget/SalaryScale', () => {
     const wrapper = mount(SalaryScale, { global: { plugins: [store] } })
     await flushPromises()
 
+    // the scale is the list panel of the page, the table and the cards
+    expect(wrapper.find('.list-panel table.datatable').exists()).toBe(true)
+    expect(wrapper.find('.list-panel .mobile-list').exists()).toBe(true)
     expect(wrapper.findAll('thead th')).toHaveLength(4)
     const rows = wrapper.findAll('tbody[aria-hidden="true"] tr')
     expect(rows).toHaveLength(9)

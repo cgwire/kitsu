@@ -1,30 +1,31 @@
 <template>
-  <div class="task-types page fixed-page">
-    <list-page-header
-      class="mt2"
-      :active-tab="activeTab"
-      :tabs="tabs"
-      :new-entry-label="$t('task_types.new_task_type')"
-      :is-exportable="isActiveTab"
-      @export-clicked="onExportClicked"
-      @new-clicked="onNewClicked"
-    />
+  <panel-layout class="task-types">
+    <template #tabs>
+      <list-page-header
+        :active-tab="activeTab"
+        :tabs="tabs"
+        :new-entry-label="$t('task_types.new_task_type')"
+        :is-exportable="isActiveTab"
+        @export-clicked="onExportClicked"
+        @new-clicked="onNewClicked"
+      />
+    </template>
+    <template #list>
+      <route-tabs
+        :active-tab="entityTab"
+        :tabs="entityTabs"
+        route-key="entity"
+      />
 
-    <route-tabs
-      class="mt1"
-      :active-tab="entityTab"
-      :tabs="entityTabs"
-      route-key="entity"
-    />
-
-    <task-type-list
-      :entries="listTaskTypes"
-      :is-loading="loading.taskTypes || loading.departments"
-      :is-error="errors.taskTypes || errors.departments"
-      @update-priorities="updatePriorities"
-      @edit-clicked="onEditClicked"
-      @delete-clicked="onDeleteClicked"
-    />
+      <task-type-list
+        :entries="listTaskTypes"
+        :is-loading="loading.taskTypes || loading.departments"
+        :is-error="errors.taskTypes || errors.departments"
+        @update-priorities="updatePriorities"
+        @edit-clicked="onEditClicked"
+        @delete-clicked="onDeleteClicked"
+      />
+    </template>
 
     <edit-task-type-modal
       :active="modals.edit"
@@ -47,7 +48,7 @@
       @cancel="modals.del = false"
       @confirm="confirmDeleteTaskType"
     />
-  </div>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -62,6 +63,7 @@ import csv from '@/lib/csv'
 import func from '@/lib/func'
 import stringHelpers from '@/lib/string'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import TaskTypeList from '@/components/lists/TaskTypeList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditTaskTypeModal from '@/components/modals/EditTaskTypeModal.vue'
@@ -299,3 +301,10 @@ onMounted(async () => {
 useHead({ title: computed(() => `${t('task_types.title')} - Kitsu`) })
 useHelpPage('guides/task-configuration/managing-task-types/')
 </script>
+
+<style lang="scss" scoped>
+// Bulma sets the tabs apart from what follows: the panel already does
+.task-types .tabs {
+  margin-bottom: 0;
+}
+</style>

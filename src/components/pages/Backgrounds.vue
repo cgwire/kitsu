@@ -1,22 +1,23 @@
 <template>
-  <div class="backgrounds page fixed-page">
-    <list-page-header
-      class="mt2 mb1"
-      :active-tab="activeTab"
-      :tabs="tabs"
-      :new-entry-label="$t('backgrounds.new_background')"
-      :is-exportable="false"
-      @new-clicked="onNewClicked"
-    />
-
-    <background-list
-      class="background-list"
-      :entries="backgroundsList"
-      :is-loading="loading.list"
-      :is-error="errors.list"
-      @edit-clicked="onEditClicked"
-      @delete-clicked="onDeleteClicked"
-    />
+  <panel-layout class="backgrounds">
+    <template #tabs>
+      <list-page-header
+        :active-tab="activeTab"
+        :tabs="tabs"
+        :new-entry-label="$t('backgrounds.new_background')"
+        :is-exportable="false"
+        @new-clicked="onNewClicked"
+      />
+    </template>
+    <template #list>
+      <background-list
+        :entries="backgroundsList"
+        :is-loading="loading.list"
+        :is-error="errors.list"
+        @edit-clicked="onEditClicked"
+        @delete-clicked="onDeleteClicked"
+      />
+    </template>
 
     <edit-background-modal
       :active="modals.edit"
@@ -37,7 +38,7 @@
       @cancel="modals.del = false"
       @confirm="confirmDeleteBackground"
     />
-  </div>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -49,6 +50,7 @@ import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import BackgroundList from '@/components/lists/BackgroundList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditBackgroundModal from '@/components/modals/EditBackgroundModal.vue'
@@ -184,9 +186,3 @@ onMounted(() => {
 useHead({ title: computed(() => `${t('backgrounds.title')} - Kitsu`) })
 useHelpPage('guides/production/3d-background/')
 </script>
-
-<style lang="scss" scoped>
-.background-list {
-  margin-top: 0;
-}
-</style>

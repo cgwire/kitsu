@@ -187,7 +187,6 @@ describe('Settings pages', () => {
     ['Departments', 'edit'],
     ['Departments', 'delete'],
     ['ProjectTemplates', 'new'],
-    ['ProjectTemplates', 'edit'],
     ['ProjectTemplates', 'delete'],
     ['Studios', 'new'],
     ['Studios', 'edit'],
@@ -205,7 +204,7 @@ describe('Settings pages', () => {
     }
   )
 
-  test.each(['new', 'edit'])(
+  test.each(['new'])(
     'ProjectTemplates opens its %s form without a late taken name error',
     async kind => {
       const error = Object.assign(new Error('Bad Request'), {

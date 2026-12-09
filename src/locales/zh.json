@@ -2547,12 +2547,13 @@
     "project_templates": {
       "add_metadata": "添加元数据列",
       "apply": "应用模板",
-      "click_name_to_edit": "点击模板名称以编辑其配置。",
       "create_error": "保存此模板时发生错误。您确定没有名称相似的模板吗？",
       "delete_error": "删除此模板时发生错误。",
       "delete_text": "您确定要从您的数据库移除 {name} 吗？",
       "duplicate_name": "已存在使用此名称的制作模板。",
       "edit_title": "编辑制作模板",
+      "edit_template": "编辑模板",
+      "nb_templates": "{count} 个模板 | {count} 个模板",
       "empty": "尚无制作模板。创建一个以快速配置新制作。",
       "fields": {
         "description": "说明",

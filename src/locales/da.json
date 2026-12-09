@@ -2547,12 +2547,13 @@
     "project_templates": {
       "add_metadata": "Tilføj metadata-kolonne",
       "apply": "Anvend skabelon",
-      "click_name_to_edit": "Klik på et skabelonnavn for at redigere dets konfiguration.",
       "create_error": "Der opstod en fejl under gemning af denne skabelon. Er du sikker på, at der ikke findes en skabelon med et lignende navn?",
       "delete_error": "Der opstod en fejl under sletning af denne skabelon.",
       "delete_text": "Er du sikker på, at du vil fjerne {name} fra din database?",
       "duplicate_name": "Der findes allerede en produktionsskabelon med dette navn.",
       "edit_title": "Rediger produktionsskabelon",
+      "edit_template": "Rediger skabelonen",
+      "nb_templates": "{count} skabelon | {count} skabeloner",
       "empty": "Ingen produktionsskabelon endnu. Opret en for hurtigt at konfigurere nye produktioner.",
       "fields": {
         "description": "Beskrivelse",

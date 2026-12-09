@@ -429,10 +429,17 @@ useHead({
   }
 }
 
-// a tablet keeps the three filters on a line: the search gives its width up
-@media screen and (min-width: 769px) and (max-width: 1024px) {
+// The three filters hold on a line beside the side panel, down to a portrait
+// tablet: the search gives its width up first.
+@media screen and (min-width: 769px) {
   .filters > .phone-lead {
-    width: 240px;
+    flex: 1 1 230px;
+  }
+
+  .filters :deep(.production-combo),
+  .filters :deep(.production-combo .select-input) {
+    min-width: 0;
+    width: 230px;
   }
 }
 
