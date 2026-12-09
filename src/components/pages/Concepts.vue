@@ -74,11 +74,15 @@
         type="concepts"
         with-route-query
       />
-      <table-info
-        :is-loading="loading.loadingConcepts"
-        :is-error="errors.loadingConcepts"
-        v-if="loading.loadingConcepts || errors.loadingConcepts"
+      <cards-loading-skeleton
+        :cards="8"
+        :card-width="260"
+        :preview-height="200"
+        :with-title="false"
+        fluid
+        v-if="loading.loadingConcepts"
       />
+      <table-info is-error v-else-if="errors.loadingConcepts" />
       <div class="concept-panel" v-else>
         <div
           class="drop-mask"
@@ -323,6 +327,7 @@ import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditConceptFolderModal from '@/components/modals/EditConceptFolderModal.vue'
 import TaskInfo from '@/components/sides/TaskInfo.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
+import CardsLoadingSkeleton from '@/components/widgets/CardsLoadingSkeleton.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxStatus from '@/components/widgets/ComboboxStatus.vue'
 import ConceptCard from '@/components/widgets/ConceptCard.vue'

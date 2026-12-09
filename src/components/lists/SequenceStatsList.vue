@@ -4,10 +4,16 @@
       <table class="datatable datatable--cards">
         <thead class="datatable-head">
           <tr>
-            <th scope="col" class="name datatable-row-header">
+            <th
+              scope="col"
+              class="name datatable-row-header"
+              data-skeleton="name-count"
+            >
               {{ $t('shots.fields.sequence') }}
             </th>
-            <th scope="col" class="validation">{{ $t('main.all') }}</th>
+            <th scope="col" class="validation" data-skeleton="stats">
+              {{ $t('main.all') }}
+            </th>
             <template v-if="!isLoading">
               <th
                 scope="col"
@@ -37,7 +43,7 @@
                 </div>
               </th>
             </template>
-            <th scope="col" class="actions"></th>
+            <th scope="col" class="actions" data-skeleton="none"></th>
           </tr>
         </thead>
         <tbody class="datatable-body" v-if="!isLoading">
@@ -127,7 +133,8 @@
     <table-info
       :is-loading="isLoading"
       :is-error="isError"
-      :cells="5"
+      :cells="validationColumns.length || 5"
+      extra-shape="stats"
       :with-thumbnail="false"
       :with-actions="false"
     />

@@ -36,7 +36,13 @@
             {{ $t('productions.home.all_playlists') }}
           </router-link>
         </div>
-        <spinner v-if="isLoading" />
+        <div class="playlist-cards" aria-hidden="true" v-if="isLoading">
+          <span
+            class="skeleton-block playlist-skeleton"
+            :key="n"
+            v-for="n in 3"
+          />
+        </div>
         <div class="playlist-cards" v-else-if="playlists.length">
           <router-link
             class="playlist"
@@ -81,7 +87,7 @@
             {{ $t('productions.home.all_stats') }}
           </router-link>
         </div>
-        <spinner v-if="isLoading" />
+        <lines-loading-skeleton :rows="4" v-if="isLoading" />
         <div class="departments" v-else-if="departments.length">
           <div
             class="department"
@@ -118,7 +124,7 @@ import { computeDepartmentStats, getChartData } from '@/lib/stats'
 
 import DepartmentName from '@/components/widgets/DepartmentName.vue'
 import LightEntityThumbnail from '@/components/widgets/LightEntityThumbnail.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import StatsBar from '@/components/widgets/StatsBar.vue'
 
 // Composables
@@ -356,6 +362,12 @@ const playlistPath = playlist =>
   display: grid;
   gap: 1em;
   grid-template-columns: repeat(3, 1fr);
+}
+
+.playlist-skeleton {
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  height: auto;
 }
 
 // A playlist card is its first frame, with the name laid over the bottom.

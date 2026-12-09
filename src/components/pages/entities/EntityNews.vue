@@ -1,8 +1,12 @@
 <template>
   <div class="news flexcolumn">
-    <div class="has-text-centered" v-if="isLoading">
-      <spinner />
-    </div>
+    <lines-loading-skeleton
+      class="mt1"
+      lead="avatar"
+      :lines="1"
+      :rows="6"
+      v-if="isLoading"
+    />
     <div class="timeline mt1" v-else-if="shownNews.length">
       <div
         class="timeline-entry flexrow"
@@ -67,8 +71,8 @@ import { useFormat } from '@/composables/format'
 import { logRequestFailure } from '@/lib/errors'
 
 import EmptySection from '@/components/widgets/EmptySection.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 import ValidationTag from '@/components/widgets/ValidationTag.vue'
 

@@ -23,9 +23,11 @@
       <div class="result-line" v-if="searchQuery.length < 3">
         {{ $t('main.search.type') }}
       </div>
-      <div class="search-loader" v-else-if="isLoading">
-        <spinner />
-      </div>
+      <lines-loading-skeleton
+        lead="thumbnail"
+        :rows="3"
+        v-else-if="isLoading"
+      />
       <div class="result-line error" v-else-if="isError">
         {{ $t('main.loading_error') }}
       </div>
@@ -165,9 +167,9 @@ import { getEntityPath, getPersonPath } from '@/lib/path'
 import peopleStore from '@/store/modules/people'
 
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import PeopleName from '@/components/widgets/PeopleName.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
 
 // Composables
 // --------------------------------------------------------------------------
@@ -445,10 +447,5 @@ onUnmounted(() => {
   .global-search-field {
     transition: none;
   }
-}
-
-.search-loader {
-  opacity: 0.5;
-  padding-top: 0.8em;
 }
 </style>

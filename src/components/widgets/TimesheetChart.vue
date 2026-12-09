@@ -1,6 +1,6 @@
 <template>
   <div class="timesheet-chart">
-    <spinner class="spinner" v-if="isLoading" />
+    <chart-loading-skeleton v-if="isLoading" />
     <div class="loading-error" v-else-if="isError">
       {{ $t('main.loading_error') }}
     </div>
@@ -44,7 +44,7 @@ import {
   timesheetColumnLabel
 } from '@/lib/timesheet'
 
-import Spinner from '@/components/widgets/Spinner.vue'
+import ChartLoadingSkeleton from '@/components/widgets/ChartLoadingSkeleton.vue'
 
 // Composables
 const { t } = useI18n()
@@ -223,10 +223,6 @@ const isCurrentColumn = index =>
   flex: 1;
   min-height: 250px;
   padding: 2.5em;
-}
-
-.spinner {
-  margin: 2em auto;
 }
 
 .loading-error {

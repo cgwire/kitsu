@@ -1,16 +1,12 @@
 <template>
   <div class="budget-data">
-    <div class="has-text-centered mt2" v-if="isLoading">
-      <spinner />
-    </div>
-
-    <div class="flexrow mt2" v-else-if="isError">
+    <div class="flexrow mt2" v-if="isError">
       <p class="list-error">
         {{ $t('budget.budget_entries_error') }}
       </p>
     </div>
 
-    <div class="mt2" v-else-if="budgetDepartments.length === 0">
+    <div class="mt2" v-else-if="!isLoading && budgetDepartments.length === 0">
       <p class="has-text-centered mt1">
         {{ $t('budget.no_budget_entries_found') }}
       </p>
@@ -33,10 +29,44 @@
             :months-between-production-dates="monthsBetweenProductionDates"
             @add-budget-entry="$emit('add-budget-entry')"
           />
+          <tbody aria-hidden="true" class="datatable-body" v-if="isLoading">
+            <tr
+              class="datatable-row skeleton-enter"
+              :class="`is-${kind}`"
+              :key="index"
+              :style="{ '--row-index': index }"
+              v-for="(kind, index) in SKELETON_ROWS"
+            >
+              <template v-if="kind === 'person'">
+                <td><span class="skeleton-block post" /></td>
+                <td><span class="skeleton-block post" /></td>
+                <td class="card-head">
+                  <div class="flexrow">
+                    <span class="skeleton-block avatar" />
+                    <span class="skeleton-block name" />
+                  </div>
+                </td>
+                <td><span class="skeleton-block amount" /></td>
+                <td><span class="skeleton-block amount" /></td>
+              </template>
+              <template v-else>
+                <td class="card-head" colspan="3">
+                  <span class="skeleton-block title" />
+                </td>
+                <td></td>
+                <td></td>
+              </template>
+              <td :key="column" v-for="column in skeletonAmounts">
+                <span class="skeleton-block amount" />
+              </td>
+              <td></td>
+            </tr>
+          </tbody>
           <tbody
             class="datatable-body"
             @mousedown="startBrowsing"
             @touchstart="startBrowsing"
+            v-else
           >
             <budget-total-row
               v-bind="commonRowProps"
@@ -110,7 +140,6 @@ import BudgetPersonRow from '@/components/pages/budget/BudgetPersonRow.vue'
 import BudgetSoftwareLicenseRow from '@/components/pages/budget/BudgetSoftwareLicenseRow.vue'
 import BudgetTotalRow from '@/components/pages/budget/BudgetTotalRow.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
 
 // Composables
 const store = useStore()
@@ -142,6 +171,18 @@ defineEmits([
   'edit-budget-entry'
 ])
 
+// The skeleton draws the total, then two departments and their people.
+const SKELETON_ROWS = [
+  'total',
+  'department',
+  'person',
+  'person',
+  'person',
+  'department',
+  'person',
+  'person'
+]
+
 // State
 // --------------------------------------------------------------------------
 const collapsedDepartments = ref({})
@@ -152,6 +193,17 @@ const currentProduction = computed(() => store.getters.currentProduction)
 
 const preferenceKey = computed(
   () => `budget:collapsed-departments-${currentProduction.value.id}`
+)
+
+// The amount columns of the header, after the salary and the duration:
+// the months and their totals (three after the past months and four at the
+// end with the expenses, one without).
+const skeletonAmounts = computed(() =>
+  props.isShowingExpenses
+    ? props.monthsBetweenStartAndNow.length +
+      props.monthsBetweenNowAndEnd.length +
+      7
+    : props.monthsBetweenProductionDates.length + 1
 )
 
 const commonRowProps = computed(() => ({
@@ -190,6 +242,40 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
+.skeleton-block {
+  &.post {
+    width: 50px;
+  }
+
+  &.avatar {
+    border-radius: 50%;
+    height: 20px;
+    margin-right: 0.5em;
+    width: 20px;
+  }
+
+  &.name {
+    width: 110px;
+  }
+
+  &.title {
+    height: 14px;
+    margin: 0.5em;
+    width: 130px;
+  }
+
+  // the figures are on the right of their column
+  &.amount {
+    margin-left: auto;
+    width: 40px;
+  }
+}
+
+.is-department .skeleton-block.title {
+  height: 18px;
+  width: 160px;
+}
+
 // A phone reads the budget as a summary: a card for the total, then one per
 // department, its rows as lines of two floors (name and total, then the
 // post, the seniority and the salary times the months). The shared cards of

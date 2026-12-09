@@ -276,6 +276,7 @@
           <table-info
             :is-loading="castIn.isLoading"
             :is-error="castIn.isError"
+            variant="cards"
             v-else
           />
 

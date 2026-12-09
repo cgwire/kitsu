@@ -1,144 +1,160 @@
 <template>
-  <div class="kanban-loading-skeleton">
+  <div class="kanban-loading-skeleton" aria-hidden="true">
     <div
       class="skeleton-column"
-      :key="`skeleton-col-${c}`"
-      v-for="c in columns"
+      :key="`skeleton-column-${column}`"
+      v-for="(cards, column) in LANES"
     >
-      <span class="skeleton-block column-header" />
-      <div
-        class="skeleton-card"
-        :style="{
-          '--row-index': i - 1,
-          '--peak-opacity': peakOpacity(i)
-        }"
-        :key="`skeleton-card-${c}-${i}`"
-        v-for="i in cards"
-      >
-        <div class="card-header">
-          <span class="skeleton-block avatar" />
-          <span class="skeleton-block name" />
+      <div class="column-title">
+        <span class="skeleton-block status" />
+        <span class="skeleton-block count" />
+      </div>
+      <div class="skeleton-cards skeleton-fade">
+        <div
+          class="skeleton-card skeleton-enter"
+          :key="`skeleton-card-${column}-${card}`"
+          :style="{ '--row-index': card - 1 }"
+          v-for="card in cards"
+        >
+          <div class="preview">
+            <span class="skeleton-block avatar" />
+          </div>
+          <div class="infos">
+            <span class="skeleton-block production" />
+            <div class="entity-line">
+              <span class="skeleton-block entity" />
+              <span class="skeleton-block task-type" />
+            </div>
+          </div>
         </div>
-        <span class="skeleton-block desc" />
-        <span class="skeleton-block badge" />
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-const props = defineProps({
-  columns: { type: Number, default: 4 },
-  cards: { type: Number, default: 3 }
-})
-
-const peakOpacity = i => {
-  const fromEnd = props.cards - i
-  if (fromEnd === 0) return 0.5
-  if (fromEnd === 1) return 0.75
-  return 1
-}
+// The cards of each lane: a board never fills its statuses evenly.
+const LANES = [3, 2, 3, 1]
 </script>
 
 <style lang="scss" scoped>
+// The sizes are those of the lanes and cards of KanbanBoard.
 .kanban-loading-skeleton {
+  align-items: flex-start;
   display: flex;
   gap: 16px;
-  padding: 16px;
-  align-items: flex-start;
+  overflow: hidden;
 }
 
+// the color of a lane in the board panels (task-panels.scss)
 .skeleton-column {
-  flex: 1;
-  min-width: 220px;
+  background: var(--background);
+  border-radius: 12px;
+  flex: 0 0 300px;
+
+  .dark & {
+    background: var(--background-panel);
+  }
+}
+
+.column-title {
+  align-items: center;
+  display: flex;
+  gap: 0.5em;
+  padding: 0.5em 12px 0.25em;
+}
+
+.skeleton-cards {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 12px;
-  background: rgba(var(--border-rgb), 0.15);
-  border-radius: 8px;
+  gap: 1em;
+  padding: 0.75em 12px 1em;
 }
 
 .skeleton-card {
+  background: var(--background-alt-2);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.12),
+    0 2px 8px rgba(0, 0, 0, 0.06);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: rgba(var(--border-rgb), 0.2);
-  opacity: 0;
-  animation: skeleton-card-in 0.4s ease-out forwards;
-  animation-delay: calc(var(--row-index) * 150ms);
+  min-height: 180px;
+
+  .dark & {
+    border-color: #55585d;
+  }
 }
 
-.card-header {
+.preview {
+  background: rgba(var(--border-rgb), 0.25);
+  border-radius: 10px 10px 0 0;
+  flex: 1;
+  position: relative;
+}
+
+.infos {
   display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0.6em 0.7em 0.7em;
+}
+
+.entity-line {
   align-items: center;
-  gap: 8px;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
 }
 
 .skeleton-block {
-  display: inline-block;
-  height: 12px;
-  border-radius: 8px;
-  background: rgba(var(--skeleton-rgb), 0.45);
-  animation: skeleton-pulse 1.6s ease-in-out infinite;
-  animation-delay: calc(var(--row-index, 0) * 150ms);
+  &.status {
+    border-radius: 12px;
+    height: 24px;
+    width: 52px;
+  }
 
-  &.column-header {
-    width: 60%;
-    margin-bottom: 4px;
+  &.count {
+    height: 10px;
+    width: 12px;
   }
 
   &.avatar {
-    width: 24px;
-    height: 24px;
     border-radius: 50%;
-    flex-shrink: 0;
+    height: 20px;
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    width: 20px;
   }
 
-  &.name {
-    flex: 1;
-    height: 10px;
-  }
-
-  &.desc {
-    width: 80%;
+  &.production {
     height: 8px;
+    width: 80px;
   }
 
-  &.badge {
-    width: 50px;
+  &.entity {
     height: 14px;
+    width: 120px;
+  }
+
+  // square on the left, where the real tag has its color
+  &.task-type {
+    border-radius: 0 5px 5px 0;
+    height: 25px;
+    width: 64px;
   }
 }
 
-@keyframes skeleton-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
+// a phone shows one lane, the next one peeking, with smaller cards
+@media screen and (max-width: 768px) {
+  .skeleton-column {
+    flex-basis: 75vw;
   }
-  to {
-    opacity: var(--peak-opacity, 1);
-    transform: translateY(0);
-  }
-}
 
-@keyframes skeleton-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.4;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-card,
-  .skeleton-block {
-    animation: none;
-    opacity: 1;
+  .skeleton-card {
+    min-height: 110px;
   }
 }
 </style>

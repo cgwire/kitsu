@@ -239,9 +239,7 @@
               @estimation-changed="event => saveTaskScheduleItem(event.item)"
               v-if="scheduleItems.length > 0"
             />
-            <div v-else-if="isTasksLoading">
-              <spinner />
-            </div>
+            <schedule-loading-skeleton v-else-if="isTasksLoading" />
             <div class="has-text-centered" v-else-if="!isAllTasksLoadingError">
               {{ $t('main.empty_schedule') }}
             </div>
@@ -343,10 +341,10 @@ import ErrorText from '@/components/widgets/ErrorText.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import ProductivityChart from '@/components/widgets/ProductivityChart.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
+import ScheduleLoadingSkeleton from '@/components/widgets/ScheduleLoadingSkeleton.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
 import UserCalendar from '@/components/widgets/UserCalendar.vue'
 
 const { t } = useI18n()

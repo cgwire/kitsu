@@ -259,6 +259,7 @@
           <table-info
             :is-loading="casting.isLoading"
             :is-error="casting.isError"
+            variant="cards"
             v-else
           />
         </div>

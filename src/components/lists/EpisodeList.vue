@@ -482,7 +482,12 @@
       </table>
     </div>
 
-    <table-info :is-loading="isLoading" :is-error="isError" big-cells />
+    <table-info
+      :is-loading="isLoading"
+      :is-error="isError"
+      :cells="validationColumns.length || undefined"
+      big-cells
+    />
 
     <empty-list
       :text="$t('episodes.empty_list')"

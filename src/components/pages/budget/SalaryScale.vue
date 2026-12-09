@@ -2,10 +2,7 @@
   <page-layout :side="false">
     <template #main>
       <div class="flexcolumn page">
-        <div class="has-text-centered" v-if="isLoading">
-          <spinner />
-        </div>
-        <div class="data-list desktop-only" v-else>
+        <div class="data-list desktop-only">
           <div class="datatable-wrapper">
             <table class="datatable">
               <thead class="datatable-head">
@@ -17,7 +14,29 @@
                 </tr>
               </thead>
 
-              <tbody class="datatable-body">
+              <tbody aria-hidden="true" class="datatable-body" v-if="isLoading">
+                <tr
+                  class="datatable-row skeleton-enter"
+                  :key="row"
+                  :style="{ '--row-index': row - 1 }"
+                  v-for="row in SKELETON_ROWS"
+                >
+                  <td :rowspan="SKELETON_ROWS" v-if="row === 1">
+                    <span class="skeleton-block department" />
+                  </td>
+                  <td
+                    :rowspan="seniorities.length"
+                    v-if="row % seniorities.length === 1"
+                  >
+                    <span class="skeleton-block position" />
+                  </td>
+                  <td><span class="skeleton-block seniority" /></td>
+                  <td class="skeleton-salary">
+                    <span class="skeleton-block" />
+                  </td>
+                </tr>
+              </tbody>
+              <tbody class="datatable-body" v-else>
                 <template
                   :key="department.id"
                   v-for="department in departments"
@@ -65,7 +84,14 @@
           </div>
         </div>
 
-        <div class="mobile-list" v-if="!isLoading">
+        <list-loading-skeleton
+          class="mobile-list"
+          :cells="3"
+          :with-actions="false"
+          :with-thumbnail="false"
+          v-if="isLoading"
+        />
+        <div class="mobile-list" v-else>
           <div
             class="department-card"
             v-for="department in departments"
@@ -125,12 +151,14 @@ import { readNumberInput } from '@/lib/number'
 
 import PageLayout from '@/components/layouts/PageLayout.vue'
 import DepartmentName from '@/components/widgets/DepartmentName.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
+import ListLoadingSkeleton from '@/components/widgets/ListLoadingSkeleton.vue'
 
 const store = useStore()
 
 const positions = ['supervisor', 'lead', 'artist']
 const seniorities = ['senior', 'mid', 'junior']
+// The skeleton draws the rows of one department.
+const SKELETON_ROWS = positions.length * seniorities.length
 
 // State
 
@@ -171,6 +199,30 @@ input[type='number']::-webkit-inner-spin-button {
 }
 input[type='number'] {
   -moz-appearance: textfield;
+}
+
+.skeleton-block {
+  &.department {
+    width: 110px;
+  }
+
+  &.position {
+    width: 80px;
+  }
+
+  &.seniority {
+    width: 60px;
+  }
+}
+
+// the box of the salary field: the rows keep their height
+.skeleton-salary {
+  height: 36px;
+  padding: 0 0.5rem;
+
+  .skeleton-block {
+    width: 48px;
+  }
 }
 
 // Make the desktop table fill the full content width — the global

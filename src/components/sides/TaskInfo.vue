@@ -282,9 +282,13 @@
               </div>
             </div>
 
-            <div class="has-text-centered" v-if="loading.task">
-              <spinner />
-            </div>
+            <lines-loading-skeleton
+              lead="avatar"
+              :lines="3"
+              :rows="4"
+              is-card
+              v-if="loading.task"
+            />
           </div>
         </div>
 
@@ -460,8 +464,8 @@ import AddComment from '@/components/widgets/AddComment.vue'
 import ComboboxActions from '@/components/widgets/ComboboxActions.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import Comment from '@/components/widgets/Comment.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 
 const DEFAULT_PANEL_WIDTH = 400

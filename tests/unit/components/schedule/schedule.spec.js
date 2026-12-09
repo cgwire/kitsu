@@ -3237,3 +3237,28 @@ describe('Schedule widget - on a phone', () => {
     wrapper.unmount()
   })
 })
+
+describe('Schedule widget - loading', () => {
+  // A line of the names column stands in front of a line of the timeline.
+  it('draws as many lines in both columns during its first read', () => {
+    const wrapper = mountSchedule({ hierarchy: [], isLoading: true })
+
+    expect(wrapper.findAll('.entity-name-list .skeleton-line')).toHaveLength(6)
+    expect(wrapper.findAll('.timeline-content .skeleton-line')).toHaveLength(6)
+    wrapper.unmount()
+  })
+
+  it('keeps its rows during a later read', () => {
+    const wrapper = mountSchedule({ isLoading: true })
+
+    expect(wrapper.find('.skeleton-line').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('draws no line once an empty read is over', () => {
+    const wrapper = mountSchedule({ hierarchy: [] })
+
+    expect(wrapper.find('.skeleton-line').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})

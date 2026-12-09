@@ -8,9 +8,11 @@
       <p class="description">
         {{ $t('playlists.share_modal.description') }}
       </p>
-      <div class="has-text-centered" v-if="loading.links && !shareLinks.length">
-        <spinner />
-      </div>
+      <lines-loading-skeleton
+        :lines="1"
+        :rows="2"
+        v-if="loading.links && !shareLinks.length"
+      />
       <p class="empty-links" v-else-if="!shareLinks.length">
         {{ $t('playlists.share_modal.no_links') }}
       </p>
@@ -228,7 +230,7 @@ import BaseModal from '@/components/modals/BaseModal.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import Checkbox from '@/components/widgets/Checkbox.vue'
 import DateField from '@/components/widgets/DateField.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 
 const DEFAULT_EXPIRATION_DAYS = 30
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/

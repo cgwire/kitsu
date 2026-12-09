@@ -118,8 +118,6 @@
       />
       <error-text :text="cellSaveErrorText" v-if="cellSaveErrorText" />
 
-      <spinner class="mt1" v-if="isLoading" />
-
       <div class="flexrow list-options" v-if="isShowInfosBreakdown">
         <table-metadata-selector-menu
           namespace="breakdown"
@@ -149,8 +147,15 @@
         />
       </div>
 
-      <div class="casting-list" v-if="!isLoading">
-        <div class="shot-lines">
+      <div class="casting-list" :class="{ 'is-loading': isListLoading }">
+        <breakdown-skeleton
+          :big-mode="isBigMode"
+          :columns="castingAssetTypes.length || undefined"
+          :name-width="columnWidth.name"
+          :text-mode="isTextMode"
+          v-if="isListLoading"
+        />
+        <div class="shot-lines" v-else>
           <div class="casting-header flexrow">
             <div
               class="entity-header"
@@ -348,7 +353,12 @@
           />
         </div>
 
-        <spinner v-if="isLoading || isAssetsLoading" />
+        <breakdown-skeleton
+          variant="picker"
+          :big-mode="isBigMode"
+          :text-mode="isTextMode"
+          v-if="isLoading || isAssetsLoading"
+        />
         <template v-else>
           <div
             class="type-assets"
@@ -479,6 +489,7 @@ import EditLabelModal from '@/components/modals/EditLabelModal.vue'
 import ImportModal from '@/components/modals/ImportModal.vue'
 import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import AvailableAssetBlock from '@/components/pages/breakdown/AvailableAssetBlock.vue'
+import BreakdownSkeleton from '@/components/pages/breakdown/BreakdownSkeleton.vue'
 import CastingTypeTotal from '@/components/pages/breakdown/CastingTypeTotal.vue'
 import ShotLine from '@/components/pages/breakdown/ShotLine.vue'
 import ButtonHrefLink from '@/components/widgets/ButtonHrefLink.vue'
@@ -490,7 +501,6 @@ import ErrorText from '@/components/widgets/ErrorText.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import ShowInfosButton from '@/components/widgets/ShowInfosButton.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
 import TableMetadataSelectorMenu from '@/components/widgets/TableMetadataSelectorMenu.vue'
 
 const SHOT_DISPLAY_HEADERS = {
@@ -556,6 +566,7 @@ const editedAsset = ref(null)
 const editedAssetLinkLabel = ref(null)
 const editedEntityId = ref(null)
 const isBigMode = ref(false)
+const isCastingLoading = ref(false)
 const isOnlyCurrentEpisode = ref(false)
 const isTextMode = ref(false)
 const libraryDisplayed = ref(false)
@@ -609,6 +620,8 @@ const pendingCastingLoads = new Map()
 
 // Computed
 // --------------------------------------------------------------------------
+
+const isListLoading = computed(() => isLoading.value || isCastingLoading.value)
 
 const assetMetadataDescriptors = computed(
   () => store.getters.assetMetadataDescriptors
@@ -870,17 +883,30 @@ const leaveEpisodeRoute = () => {
   }
 }
 
+// The lines are known before their casting: they stay under the skeleton
+// until it is there, and no longer come up empty.
+const waitForFirstCasting = casting => {
+  isCastingLoading.value = true
+  casting.finally(() => {
+    isCastingLoading.value = false
+  })
+}
+
 const onEntitiesLoaded = () => {
   store.dispatch('displayMoreAssets')
   fillAssetList()
   store.dispatch('setCastingAssetTypes')
   if (assetTypeId.value) {
-    store.dispatch('setCastingAssetType', assetTypeId.value)
+    waitForFirstCasting(
+      store.dispatch('setCastingAssetType', assetTypeId.value)
+    )
   } else if (
     !isTVShow.value ||
     (episodeId.value && !['main', 'all'].includes(episodeId.value))
   ) {
-    store.dispatch('setCastingSequence', sequenceId.value || 'all')
+    waitForFirstCasting(
+      store.dispatch('setCastingSequence', sequenceId.value || 'all')
+    )
   }
   resetSequenceOption()
   resetSelection()
@@ -1993,6 +2019,11 @@ useHelpPage('guides/production/breakdown-casting/')
 
 .casting-list {
   overflow: auto;
+
+  // the skeleton is cut at the bottom of the panel: nothing to scroll yet
+  &.is-loading {
+    overflow: hidden;
+  }
 
   // A sticky element never leaves its containing block: the lines must be as
   // tall and as wide as their content (a stretched flex item is as tall as

@@ -1,8 +1,11 @@
 <template>
   <div class="mt1 flexcolumn wrapper working-files">
-    <div class="has-text-centered" v-if="isLoading">
-      <spinner />
-    </div>
+    <list-loading-skeleton
+      :cells="5"
+      :with-actions="false"
+      :with-thumbnail="false"
+      v-if="isLoading"
+    />
     <div v-else-if="workingFiles.length > 0">
       <table class="datatable datatable--cards">
         <thead class="datatable-head">
@@ -82,7 +85,7 @@ import { renderFilePath, renderFileSize } from '@/lib/render'
 import PeopleNameCell from '@/components/cells/PeopleNameCell.vue'
 import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
 import EmptySection from '@/components/widgets/EmptySection.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
+import ListLoadingSkeleton from '@/components/widgets/ListLoadingSkeleton.vue'
 
 const store = useStore()
 

@@ -13,7 +13,7 @@
             <th scope="col" class="actions"></th>
           </tr>
         </thead>
-        <tbody class="datatable-body">
+        <tbody class="datatable-body" v-if="!isLoading">
           <tr class="datatable-row" v-for="entry in entries" :key="entry.id">
             <td class="name card-head">
               <span class="flexrow">
@@ -49,7 +49,7 @@
 
     <table-info :is-loading="isLoading" :is-error="isError" :cells="1" />
 
-    <p class="has-text-centered">
+    <p class="has-text-centered" v-if="!isLoading">
       {{ entries.length }}
       {{ $t('backgrounds.number', { count: entries.length }) }}
     </p>

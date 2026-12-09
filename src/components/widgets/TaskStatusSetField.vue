@@ -117,6 +117,60 @@ const removeTaskStatus = (taskStatusId, index) => {
 </script>
 
 <style lang="scss" scoped>
+.delete {
+  -webkit-touch-callout: none;
+  user-select: none;
+  appearance: none;
+  background-color: rgba(10, 10, 10, 0.2);
+  border: none;
+  border-radius: 290486px;
+  cursor: pointer;
+  display: inline-block;
+  font-size: 1rem;
+  height: 20px;
+  outline: none;
+  position: relative;
+  transform: rotate(45deg);
+  transform-origin: center center;
+  vertical-align: top;
+  width: 20px;
+
+  &::before,
+  &::after {
+    background-color: var(--background);
+    content: '';
+    display: block;
+    left: 50%;
+    position: absolute;
+    top: 50%;
+    transform: translateX(-50%) translateY(-50%);
+  }
+
+  &::before {
+    height: 2px;
+    width: 50%;
+  }
+
+  &::after {
+    height: 50%;
+    width: 2px;
+  }
+
+  &:hover,
+  &:focus {
+    background-color: rgba(10, 10, 10, 0.3);
+  }
+
+  &:active {
+    background-color: rgba(10, 10, 10, 0.4);
+  }
+
+  &.is-small {
+    height: 14px;
+    width: 14px;
+  }
+}
+
 // As the comboboxes next to it, so that the labels of a row line up.
 .field .label {
   padding-top: 5px;

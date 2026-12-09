@@ -44,6 +44,17 @@
             'without-milestones': !withMilestones
           }"
         >
+          <template v-if="isFirstLoading">
+            <div
+              aria-hidden="true"
+              class="entity-line skeleton-line skeleton-enter"
+              :key="`skeleton-${index}`"
+              :style="{ '--row-index': index }"
+              v-for="([name], index) in SKELETON_LINES"
+            >
+              <span class="skeleton-block" :style="{ width: `${name}%` }" />
+            </div>
+          </template>
           <div
             :key="`entity-${rootElement.id}`"
             class="timeline-element"
@@ -156,7 +167,7 @@
               v-if="rootElement.expanded"
             >
               <div class="children-loader" v-if="rootElement.loading">
-                <spinner class="child-spinner" :size="20" />
+                <lines-loading-skeleton :lines="1" :rows="2" />
               </div>
               <template v-else-if="subchildren">
                 <div
@@ -488,6 +499,20 @@
                 v-for="group in milestoneGroups"
               ></div>
             </template>
+            <template v-if="isFirstLoading">
+              <div
+                aria-hidden="true"
+                class="entity-line skeleton-line skeleton-enter"
+                :key="`skeleton-${index}`"
+                :style="{ '--row-index': index }"
+                v-for="([, start, length], index) in SKELETON_LINES"
+              >
+                <span
+                  class="skeleton-block"
+                  :style="{ marginLeft: `${start}px`, width: `${length}px` }"
+                />
+              </div>
+            </template>
             <div
               class="timeline-element"
               :data-id="rootElement.id"
@@ -563,7 +588,7 @@
                 v-if="rootElement.expanded && rootElement.loading"
               >
                 <div class="children-loader">
-                  <spinner class="child-spinner" :size="20" />
+                  <schedule-loading-skeleton :rows="2" :with-name="false" />
                 </div>
               </div>
 
@@ -725,10 +750,11 @@ import {
 import EditMilestoneModal from '@/components/modals/EditMilestoneModal.vue'
 import ScheduleEntityRow from '@/components/schedule/ScheduleEntityRow.vue'
 import DepartmentName from '@/components/widgets/DepartmentName.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import MilestonePopover from '@/components/widgets/MilestonePopover.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import ProductionName from '@/components/widgets/ProductionName.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
+import ScheduleLoadingSkeleton from '@/components/widgets/ScheduleLoadingSkeleton.vue'
 
 const store = useStore()
 const { t } = useI18n()
@@ -977,6 +1003,16 @@ const dayOffRangeCache = new WeakMap()
 // A fresh [] per render would change the days-off prop of every person row
 // and update them all on each schedule render.
 const NO_DAY_OFF = []
+// Skeleton of the first read, a line per row: the width of its name in
+// percent, then the start and the length of its bar in pixels.
+const SKELETON_LINES = [
+  [45, 20, 260],
+  [60, 120, 180],
+  [35, 60, 340],
+  [55, 240, 200],
+  [50, 160, 280],
+  [40, 80, 160]
+]
 
 // same render-time concern for timesheets: group them by task once per array
 const timesheetsByTaskCache = new WeakMap()
@@ -996,6 +1032,10 @@ const canEditMilestones = computed(
 )
 // No room for a column of names at 1024px and less, phones and tablets:
 // they go over the timeline, each on a floor above its bar.
+// A later read keeps its rows: only an empty schedule draws a skeleton.
+const isFirstLoading = computed(
+  () => props.isLoading && !props.hierarchy.length
+)
 const isNamesOver = computed(() => isTabletWidth.value && !props.hideEntities)
 const nameFloor = computed(() => (isNamesOver.value ? NAME_FLOOR : 0))
 const milestonesByDate = computed(() =>
@@ -3649,10 +3689,33 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: center;
+
+  // the skeleton of the rows takes the width of its column
+  > * {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.skeleton-line {
+  align-items: center;
+  display: flex;
+
+  // the bars stay in view, wherever the timeline is scrolled
+  .timeline-content & {
+    left: 0;
+    position: sticky;
+    width: 480px;
+
+    .skeleton-block {
+      border-radius: 6px;
+      height: 20px;
+    }
+  }
 }
 
 // Keep the expanded row at a stable two-line height while its tasks
-// load, so the content doesn't jump in under the spinner.
+// load, so the content doesn't jump in under the skeleton.
 .children-loading {
   align-items: center;
   display: flex;
@@ -3779,11 +3842,6 @@ defineExpose({
     padding-top: 20px;
     height: 54px;
   }
-}
-
-.child-spinner {
-  font-size: 10px;
-  margin: 15px 10px;
 }
 
 .milestone {

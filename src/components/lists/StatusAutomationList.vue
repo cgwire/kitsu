@@ -28,7 +28,7 @@
             <th scope="col" class="actions">&nbsp;</th>
           </tr>
         </thead>
-        <tbody class="datatable-body">
+        <tbody class="datatable-body" v-if="!isLoading">
           <tr
             class="datatable-row"
             :key="statusAutomation.id"
@@ -134,7 +134,7 @@
       :with-thumbnail="false"
     />
 
-    <p class="has-text-centered nb-status-automations">
+    <p class="has-text-centered nb-status-automations" v-if="!isLoading">
       {{ entries.length }}
       {{ $t('status_automations.number', { count: entries.length }) }}
     </p>

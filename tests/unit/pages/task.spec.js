@@ -26,7 +26,7 @@ import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import Comment from '@/components/widgets/Comment.vue'
 import PreviewPlayer from '@/components/players/players/PreviewPlayer.vue'
-import Spinner from '@/components/widgets/Spinner.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
 import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import SubscribeButton from '@/components/widgets/SubscribeButton.vue'
@@ -1049,7 +1049,7 @@ describe('Task.vue task that fails to load', () => {
     expect(rejections).toEqual([])
     expect(wrapper.find('.preview-column').exists()).toBe(true)
     expect(wrapper.find('.load-error').exists()).toBe(false)
-    expect(wrapper.findComponent(Spinner).exists()).toBe(false)
+    expect(wrapper.findComponent(LinesLoadingSkeleton).exists()).toBe(false)
     expect(setCurrentEpisode).not.toHaveBeenCalled()
     // The read loads the shots before the comments.
     expect(dispatched).toContain('loadTaskComments')
@@ -1496,7 +1496,7 @@ describe('Task.vue task that fails to load', () => {
     expect(wrapper.text()).not.toContain('SH01')
     expect(wrapper.findComponent(AddComment).exists()).toBe(false)
     expect(wrapper.findComponent(PreviewPlayer).exists()).toBe(false)
-    expect(wrapper.findComponent(Spinner).exists()).toBe(true)
+    expect(wrapper.findComponent(LinesLoadingSkeleton).exists()).toBe(true)
     expect(tabTitle()).toBe('main.loading - Kitsu')
 
     taskMap.set(OTHER_TASK_ID, otherTask())
@@ -1572,7 +1572,7 @@ describe('Task.vue task that fails to load', () => {
       expect(headerTitle(wrapper)).toContain('SH01')
       expect(reloadButton(wrapper)).toBeUndefined()
       expect(wrapper.findComponent(PreviewPlayer).exists()).toBe(true)
-      expect(wrapper.findComponent(Spinner).exists()).toBe(false)
+      expect(wrapper.findComponent(LinesLoadingSkeleton).exists()).toBe(false)
       expect(consoleError.mock.calls).toEqual([[saveFailure], [readFailure]])
     }
   )
@@ -2199,7 +2199,7 @@ describe('Task.vue task that fails to load', () => {
 
   // Read again on another page: left in the store, or out of it.
   it.each([true, false])(
-    'keeps the spinner of a newer load when an earlier one ends (task held: %s)',
+    'keeps the skeleton of a newer load when an earlier one ends (task held: %s)',
     async isTaskHeld => {
       if (isTaskHeld) taskMap.set(TASK_ID, buildTask())
       const commentsLoad = deferred()
@@ -2213,12 +2213,12 @@ describe('Task.vue task that fails to load', () => {
       })
 
       await goTo(router, OTHER_TASK_ID)
-      expect(wrapper.findComponent(Spinner).exists()).toBe(true)
+      expect(wrapper.findComponent(LinesLoadingSkeleton).exists()).toBe(true)
 
       commentsLoad.resolve()
       await flushPromises()
 
-      expect(wrapper.findComponent(Spinner).exists()).toBe(true)
+      expect(wrapper.findComponent(LinesLoadingSkeleton).exists()).toBe(true)
     }
   )
 
