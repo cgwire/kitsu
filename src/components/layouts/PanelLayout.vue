@@ -2,6 +2,7 @@
   <div
     class="columns fixed-page panel-layout"
     :class="{
+      'always-drawer': alwaysDrawer,
       'paneled-side': !plainSide,
       'side-beside-tabs': sideBesideTabs,
       'side-drawer': sideDrawer,
@@ -83,6 +84,9 @@ import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 // --------------------------------------------------------------------------
 
 defineProps({
+  // with side-drawer: the side panel is a drawer at every width, desktop
+  // included
+  alwaysDrawer: { type: Boolean, default: false },
   // the state of the funnel of the page, which then replaces the one of the
   // layout (always false: a phone header of one line, with nothing to unfold)
   filtersShown: { type: Boolean, default: undefined },
@@ -570,6 +574,11 @@ const isUnfolded = ref(false)
 // it, selection or not.
 @media screen and (min-width: 1025px) and (max-width: 1366px) {
   @include side-drawer('.wide-drawer');
+}
+
+// A side panel of tools a page folds away on a desktop too.
+@media screen and (min-width: 1025px) {
+  @include side-drawer('.always-drawer');
 }
 
 @media (prefers-reduced-motion: reduce) {
