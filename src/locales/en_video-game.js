@@ -200,6 +200,10 @@ export default {
   },
 
   shots: {
+    bulk_created:
+      '{count} map created: {first}. | {count} maps created: {first} to {last}.',
+    bulk_preview_empty:
+      'Fill in the Start, Count, and Step fields to see the maps to create.',
     casting: 'Map casting',
     create: 'Create a map',
     creation_explanation: 'To add maps, you first need to create a chapter and a level. Type a chapter name at the bottom of the left column, then click "Add" to create a new chapter. Select this chapter and repeat the same operation for the level. Finally, select a level and type a map name in the field at the bottom of the right column. Click the "Add" button below. Your first map is now created. You can add many more! If it\'s not a TV show, you can directly create a level.',

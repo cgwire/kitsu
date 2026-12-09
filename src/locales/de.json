@@ -1732,8 +1732,10 @@
     },
     "shots": {
       "bulk_error": "Die Massenerstellung ist fehlgeschlagen. Bitte erneut versuchen.",
+      "bulk_created": "{count} Shot erstellt: {first}. | {count} Shots erstellt: von {first} bis {last}.",
       "bulk_generate": "Generieren",
       "bulk_invalid_start": "Der Startname muss mit einer Zahl enden.",
+      "bulk_preview_empty": "Füllen Sie die Felder Start, Anzahl und Schritt aus, um die zu erstellenden Shots zu sehen.",
       "bulk_tab": "Mehrfach",
       "casting": "Shot-Casting",
       "delete_text": "Sind Sie sicher, dass Sie {name} aus Ihrer Datenbank entfernen möchten?",

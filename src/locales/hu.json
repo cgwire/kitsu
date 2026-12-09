@@ -1732,8 +1732,10 @@
     },
     "shots": {
       "bulk_error": "A tömeges létrehozás nem sikerült. Kérlek próbáld újra.",
+      "bulk_created": "{count} shot létrehozva: {first}. | {count} shot létrehozva. Első: {first}, utolsó: {last}.",
       "bulk_generate": "Generálás",
       "bulk_invalid_start": "A kezdőnévnek számra kell végződnie.",
+      "bulk_preview_empty": "Töltsd ki a Kezdet, a Darabszám és a Lépés mezőt a létrehozandó shot-ok megtekintéséhez.",
       "bulk_tab": "Tömeges",
       "casting": "Shot szereposztás",
       "delete_text": "Biztosan törölni akarod ezt az adatbázisból: {name}?",

@@ -1788,8 +1788,10 @@
       "single_tab": "단일",
       "bulk_tab": "일괄",
       "bulk_error": "일괄 생성에 실패했습니다. 다시 시도해 주세요.",
+      "bulk_created": "{first} 샷을 만들었습니다. | {first}~{last} 샷 {count}개를 만들었습니다.",
       "bulk_generate": "생성",
-      "bulk_invalid_start": "시작 이름은 숫자로 끝나야 합니다."
+      "bulk_invalid_start": "시작 이름은 숫자로 끝나야 합니다.",
+      "bulk_preview_empty": "생성할 샷을 보려면 시작, 개수, 증가 단위 필드를 입력하세요."
     },
     "server_down": {
       "retrying": "Kitsu가 계속 재시도하며, API가 응답하는 즉시 원래 페이지로 돌아갑니다.",

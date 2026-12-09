@@ -1789,7 +1789,9 @@
       "bulk_tab": "一括",
       "bulk_generate": "一括作成",
       "bulk_error": "一括作成に失敗しました。もう一度お試しください。",
-      "bulk_invalid_start": "開始の名前は数字で終わる必要があります。"
+      "bulk_created": "ショット {first} を作成しました。 | ショット {first}～{last}（{count} 個）を作成しました。",
+      "bulk_invalid_start": "開始の名前は数字で終わる必要があります。",
+      "bulk_preview_empty": "作成するショットを表示するには、「開始」「個数」「間隔」を入力してください。"
     },
     "server_down": {
       "retrying": "Kitsu は再試行を続け、API が応答し次第、元のページに戻ります。",
