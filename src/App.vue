@@ -624,10 +624,7 @@ const socketEvents = {
   },
 
   'task:delete': eventData => {
-    const task = taskMap.value.get(eventData.task_id)
-    if (task) {
-      store.commit('DELETE_TASK_END', task)
-    }
+    store.dispatch('dropDeletedTask', eventData.task_id)
   },
 
   'department:new': eventData => {

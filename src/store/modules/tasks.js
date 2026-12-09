@@ -99,6 +99,10 @@ import {
 const locks = {}
 // The comments a publication creates, until their last file is up.
 const publishingCommentIds = new Set()
+// The tasks of a batch deletion, until Zou answers, each with whether Zou
+// announced it deleted. Zou sends these events before its answer: applied at
+// once, they shrank the selection under the action panel task by task.
+const deletingTasks = new Map()
 
 let lastPendingCommentId = 0
 
@@ -669,12 +673,37 @@ const actions = {
       tasksByProject.get(task.project_id).push(task)
     })
     for (const tasks of tasksByProject.values()) {
-      await tasksApi.deleteAllTasks(
-        tasks[0].project_id,
-        null,
-        tasks.map(task => task.id)
-      )
-      tasks.forEach(task => commit(DELETE_TASK_END, task))
+      // Emptying the selection unmounts the action panel, which then lets the
+      // same tasks go into a second deletion: the first one keeps its hold.
+      const heldTasks = tasks.filter(task => !deletingTasks.has(task.id))
+      heldTasks.forEach(task => deletingTasks.set(task.id, false))
+      try {
+        await tasksApi.deleteAllTasks(
+          tasks[0].project_id,
+          null,
+          tasks.map(task => task.id)
+        )
+        tasks.forEach(task => commit(DELETE_TASK_END, task))
+      } catch (err) {
+        // Zou deletes the tasks one by one: those it announced are gone.
+        tasks
+          .filter(task => deletingTasks.get(task.id))
+          .forEach(task => commit(DELETE_TASK_END, task))
+        throw err
+      } finally {
+        heldTasks.forEach(task => deletingTasks.delete(task.id))
+      }
+    }
+  },
+
+  dropDeletedTask({ commit, state }, taskId) {
+    if (deletingTasks.has(taskId)) {
+      deletingTasks.set(taskId, true)
+    } else {
+      const task = state.taskMap.get(taskId)
+      if (task) {
+        commit(DELETE_TASK_END, task)
+      }
     }
   },
 

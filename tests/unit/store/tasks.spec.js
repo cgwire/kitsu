@@ -27,6 +27,7 @@ vi.mock('@/store/api/tasks', () => ({
           .map(taskId => ({ id: `comment-${taskId}`, object_id: taskId }))
       )
     ),
+    deleteAllTasks: vi.fn(),
     deletePreview: vi.fn(),
     deleteTaskComment: vi.fn(),
     getTask: vi.fn(),
@@ -2335,6 +2336,164 @@ describe('Tasks store, DELETE_TASK_END', () => {
     expect(state.nbSelectedTasks).toBe(0)
     expect(state.selectedValidations.has('e1-tt1')).toBe(true)
     expect(state.nbSelectedValidations).toBe(1)
+  })
+})
+
+// Zou announces each task of a batch deletion on the socket, before it
+// answers. App.vue hands these events to dropDeletedTask.
+describe('Tasks store, deletion of the selected tasks', () => {
+  const tasks = ['t1', 't2', 't3'].map(id => ({
+    id,
+    entity_id: `e-${id}`,
+    task_type_id: 'tt1',
+    project_id: 'p1'
+  }))
+  const buildState = () => ({
+    taskComments: {},
+    taskPreviews: {},
+    taskMap: new Map(tasks.map(task => [task.id, task])),
+    selectedTasks: new Map(tasks.slice(0, 2).map(task => [task.id, task])),
+    selectedValidations: new Map(),
+    nbSelectedTasks: 2,
+    nbSelectedValidations: 0
+  })
+  const context = state => ({
+    commit: (type, payload) => tasksStore.mutations[type](state, payload),
+    state
+  })
+  const announce = (state, taskId) =>
+    tasksStore.actions.dropDeletedTask(context(state), taskId)
+  const holdAnswer = () => {
+    const answer = {}
+    tasksApi.deleteAllTasks.mockReturnValueOnce(
+      new Promise((resolve, reject) => {
+        answer.resolve = resolve
+        answer.reject = reject
+      })
+    )
+    return answer
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  // A selection shrinking task by task made the task panel read the comments
+  // of a task Zou had just deleted (404).
+  test('keeps the selection as it is until Zou answers', async () => {
+    const state = buildState()
+    const answer = holdAnswer()
+
+    const deletion = tasksStore.actions.deleteSelectedTasks(context(state))
+    announce(state, 't1')
+
+    expect([...state.selectedTasks.keys()]).toEqual(['t1', 't2'])
+    expect(state.taskMap.has('t1')).toBe(true)
+
+    answer.resolve()
+    await deletion
+
+    expect(tasksApi.deleteAllTasks).toHaveBeenCalledExactlyOnceWith(
+      'p1',
+      null,
+      ['t1', 't2']
+    )
+    expect(state.selectedTasks.size).toBe(0)
+    expect([...state.selectedValidations.keys()]).toEqual([
+      'e-t1-tt1',
+      'e-t2-tt1'
+    ])
+    expect(state.taskMap.has('t1')).toBe(false)
+  })
+
+  test('takes out at once a task deleted elsewhere meanwhile', async () => {
+    const state = buildState()
+    const answer = holdAnswer()
+
+    const deletion = tasksStore.actions.deleteSelectedTasks(context(state))
+    announce(state, 't3')
+
+    expect(state.taskMap.has('t3')).toBe(false)
+
+    answer.resolve()
+    await deletion
+  })
+
+  test('ignores the deletion of a task the page has not loaded', () => {
+    const state = buildState()
+
+    announce(state, 'other-task')
+
+    expect(state.taskMap.size).toBe(3)
+    expect(state.selectedTasks.size).toBe(2)
+  })
+
+  // Zou deletes the tasks one by one: those it announced are gone.
+  test('takes out the tasks Zou announced when the deletion fails', async () => {
+    const state = buildState()
+    const answer = holdAnswer()
+    const error = Object.assign(new Error('HTTP 500'), { status: 500 })
+
+    const deletion = tasksStore.actions.deleteSelectedTasks(context(state))
+    announce(state, 't1')
+    answer.reject(error)
+
+    await expect(deletion).rejects.toBe(error)
+    expect([...state.selectedTasks.keys()]).toEqual(['t2'])
+    expect(state.taskMap.has('t1')).toBe(false)
+    expect(state.taskMap.has('t2')).toBe(true)
+  })
+
+  test('takes out at once the tasks of a deletion that ended', async () => {
+    const state = buildState()
+    const answer = holdAnswer()
+    const error = Object.assign(new Error('HTTP 500'), { status: 500 })
+    const deletion = tasksStore.actions.deleteSelectedTasks(context(state))
+    answer.reject(error)
+    await expect(deletion).rejects.toBe(error)
+
+    announce(state, 't2')
+
+    expect([...state.selectedTasks.keys()]).toEqual(['t1'])
+    expect(state.taskMap.has('t2')).toBe(false)
+  })
+
+  // Emptying the selection unmounts the action panel, which then lets the same
+  // tasks go into a second deletion while the first one runs.
+  test('keeps holding the tasks of a deletion when another one ends', async () => {
+    const state = buildState()
+    const answer = holdAnswer()
+    const error = Object.assign(new Error('HTTP 500'), { status: 500 })
+    const deletion = tasksStore.actions.deleteSelectedTasks(context(state))
+    tasksApi.deleteAllTasks.mockRejectedValueOnce(error)
+    await expect(
+      tasksStore.actions.deleteSelectedTasks(context(state))
+    ).rejects.toBe(error)
+
+    announce(state, 't2')
+
+    expect([...state.selectedTasks.keys()]).toEqual(['t1', 't2'])
+
+    answer.resolve()
+    await deletion
+  })
+
+  test('takes out a task Zou announced before another deletion took it', async () => {
+    const state = buildState()
+    const answer = holdAnswer()
+    const error = Object.assign(new Error('HTTP 500'), { status: 500 })
+    const deletion = tasksStore.actions.deleteSelectedTasks(context(state))
+    announce(state, 't1')
+    tasksApi.deleteAllTasks.mockRejectedValueOnce(error)
+    await expect(
+      tasksStore.actions.deleteSelectedTasks(context(state))
+    ).rejects.toBe(error)
+
+    answer.reject(error)
+    await expect(deletion).rejects.toBe(error)
+
+    expect([...state.selectedTasks.keys()]).toEqual(['t2'])
+    expect(state.taskMap.has('t1')).toBe(false)
   })
 })
 

@@ -180,6 +180,17 @@ describe('App', () => {
       expect(reloaded()).toHaveLength(3)
     })
 
+    // The store holds back the deletions of its own batch until Zou answers.
+    it('hands a deleted task to the store', async () => {
+      const dropDeletedTask = vi.fn()
+      const { socket } = await mountApp({ actions: { dropDeletedTask } })
+
+      emitSocketEvent(socket, 'task:delete', { task_id: 'task-1' })
+      await flushPromises()
+
+      expect(dropDeletedTask).toHaveBeenCalledWith(expect.anything(), 'task-1')
+    })
+
     // The entity may be deleted, or out of reach, by the time it loads.
     describe.each([
       {
