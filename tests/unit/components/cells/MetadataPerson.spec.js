@@ -240,6 +240,18 @@ describe('cells/MetadataPerson', () => {
       expect(wrapper.emitted('select')).toBeUndefined()
     })
 
+    // A drag from the mask or a right click on it ends with no click: the
+    // popup stays open, and Escape must still reach it.
+    it('keeps the search field focus on a press on the mask', async () => {
+      await open({ anchor })
+      const mousedown = new MouseEvent('mousedown', {
+        bubbles: true,
+        cancelable: true
+      })
+      document.querySelector('.metadata-person-mask').dispatchEvent(mousedown)
+      expect(mousedown.defaultPrevented).toBe(true)
+    })
+
     it('takes the Escape it closes on, from its empty search field', async () => {
       await open({ anchor })
       expect(findInput().value).toBe('')

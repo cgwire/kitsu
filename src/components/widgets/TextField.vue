@@ -60,6 +60,7 @@
 <script setup>
 import { computed, ref, useId } from 'vue'
 
+import { isSendingEnter } from '@/lib/keyboard'
 import { isNumberTyped } from '@/lib/number'
 
 const props = defineProps({
@@ -180,9 +181,10 @@ const emitEnter = () => {
 }
 
 // Only a press made in the field counts: the key that opens a modal comes up
-// in the field the modal focuses, and can repeat there while held.
+// in the field the modal focuses, and can repeat there while held. The Enter
+// that confirms a word typed with an input method does not count either.
 const onEnterDown = event => {
-  if (!event.repeat) isEnterPressed = true
+  if (isSendingEnter(event)) isEnterPressed = true
 }
 
 const onEnterUp = () => {
@@ -198,11 +200,15 @@ const focus = () => {
   inputRef.value.focus()
 }
 
+const select = () => {
+  inputRef.value.select()
+}
+
 const checkValidity = () => {
   return inputRef.value.checkValidity()
 }
 
-defineExpose({ focus, checkValidity })
+defineExpose({ focus, select, checkValidity })
 </script>
 <style lang="scss" scoped>
 .input.is-size-2 {

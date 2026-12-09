@@ -39,6 +39,7 @@ import ConceptFolderTile from '@/components/widgets/ConceptFolderTile.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
 import errors from '@/lib/errors'
 import assetsStore from '@/store/modules/assets'
+import taskStatusStore from '@/store/modules/taskstatus'
 
 const assets = [
   { id: 'asset-1', name: 'Tree', asset_type_name: 'Props' },
@@ -174,10 +175,27 @@ const mountPanel = async (
       // No production of these tests lists its task types: the store then
       // gives them all.
       getProductionTaskTypes: () => () => taskTypes,
+      // A production without a status list uses the statuses of the studio,
+      // as in the store.
+      getTaskStatusForCurrentUser: () => productionId => {
+        const statusIds = toSelection(productions).get(productionId)
+          ?.task_statuses
+        return statusIds?.length
+          ? statuses.filter(status => statusIds.includes(status.id))
+          : statuses
+      },
       isCurrentUserAdmin: () => isAdmin,
       isCurrentUserArtist: () => isArtist,
       isCurrentUserClient: () => false,
       isShowAssignations: () => true,
+      // The rule of the store, on the roles and productions of the test.
+      isTaskStatusAllowedForCurrentUser: (state, getters) =>
+        taskStatusStore.getters.isTaskStatusAllowedForCurrentUser(
+          {},
+          {},
+          {},
+          getters
+        ),
       nbSelectedTasks: state => state.nbSelectedTasks,
       nbSelectedValidations: state => state.nbSelectedValidations,
       productionMap: () => toSelection(productions),
@@ -614,7 +632,7 @@ describe('ActionPanel, status change', () => {
     confirmButton(wrapper).attributes('aria-disabled') === 'true' &&
     confirmButton(wrapper).classes().includes('is-disabled')
   const pressCtrlEnter = wrapper =>
-    commentField(wrapper).trigger('keyup.ctrl.enter')
+    commentField(wrapper).trigger('keydown', { key: 'Enter', ctrlKey: true })
   // `trigger` cannot set the click count: `detail` is read-only on its event.
   const clickButtonAtCount = async (wrapper, clickCount) => {
     confirmButton(wrapper).element.dispatchEvent(
@@ -796,7 +814,10 @@ describe('ActionPanel, status change', () => {
       const { store, wrapper } = await mountOnShots()
       await chooseStatus(wrapper, 'status-retake')
 
-      await commentField(wrapper).trigger(`keyup.${modifier}.enter`)
+      await commentField(wrapper).trigger('keydown', {
+        key: 'Enter',
+        [`${modifier}Key`]: true
+      })
 
       expect(modal(wrapper).props('active')).toBe(true)
       expect(statusChanges(store)).toEqual([])
@@ -1145,6 +1166,75 @@ describe('ActionPanel, status change', () => {
         expect(isButtonDisabled(wrapper)).toBe(isStopped)
       }
     )
+  })
+
+  // On My Tasks, the panel follows the role on the studio: a person may be a
+  // client on the production of a selected task. Zou refuses them a status
+  // that production closes to clients, even the one the task already holds.
+  // The setting of the production wins over the one of the studio.
+  describe('as a client of the production of a task, on My Tasks', () => {
+    const clientStatuses = [
+      {
+        id: 'status-retake',
+        name: 'Retake',
+        short_name: 'retake',
+        is_client_allowed: true
+      },
+      {
+        id: 'status-wip',
+        name: 'Work In Progress',
+        short_name: 'wip',
+        is_client_allowed: false
+      }
+    ]
+    const productions = [
+      {
+        id: 'production-2',
+        task_statuses_link: {
+          'status-retake': { is_client_allowed: false },
+          'status-wip': { is_client_allowed: true }
+        }
+      }
+    ]
+    const taskOn = (id, statusId) => ({
+      id,
+      project_id: 'production-2',
+      task_type_id: 'task-type-1',
+      task_status_id: statusId
+    })
+    const mountAsClient = selection => {
+      localStorage.setItem('todos--selected-bar', 'change-status')
+      return mountPanel([], {
+        path: '/my-tasks',
+        role: 'user',
+        projectRoles: { 'production-2': 'client' },
+        statuses: clientStatuses,
+        productions,
+        tasks: selection
+      })
+    }
+
+    test('keeps a status the production of the task opens to clients', async () => {
+      const { wrapper } = await mountAsClient([taskOn('task-1', 'status-wip')])
+
+      await commentField(wrapper).setValue('Check the timing')
+
+      expect(isButtonDisabled(wrapper)).toBe(false)
+    })
+
+    test('asks for a status when the production of a task closes its status to clients', async () => {
+      const { store, wrapper } = await mountAsClient([
+        taskOn('task-1', 'status-wip'),
+        taskOn('task-2', 'status-retake')
+      ])
+
+      await commentField(wrapper).setValue('Check the timing')
+
+      expect(isButtonDisabled(wrapper)).toBe(true)
+      await pressCtrlEnter(wrapper)
+      await flushPromises()
+      expect(statusChanges(store)).toEqual([])
+    })
   })
 
   // My Tasks lists the tasks of several productions: the bar offers the

@@ -101,7 +101,7 @@
             icon="edit"
             :title="$t('episodes.edit_title')"
             @click="showEditModal"
-            v-if="isCurrentUserManager"
+            v-if="isCurrentUserManager && currentEpisode"
           />
           <div class="table-body metadata-infos">
             <table class="datatable no-header" v-if="currentEpisode">
@@ -546,8 +546,7 @@ const confirmEditEpisode = async form => {
   try {
     await store.dispatch('editEpisode', data)
     // The store writes the changes into its cached episode out of sight of Vue:
-    // a copy shows them, unless the page moved on to another episode. Not after
-    // a refusal: the modal, open on the error, would reset what was typed.
+    // a copy shows them, unless the page moved on to another episode.
     const episode = episodeStore.cache.episodeMap.get(data.id)
     if (episode && currentEpisode.value?.id === data.id) {
       // The casting loads onto the episode shown, not onto the cached one.
@@ -605,6 +604,13 @@ const {
 
 // Watchers
 // --------------------------------------------------------------------------
+// Back or Forward can show another episode, or none, while the form is open:
+// the form would switch to that episode and drop what was typed, or have
+// nothing to save.
+watch(currentEpisode, (episode, previousEpisode) => {
+  if (episode?.id !== previousEpisode?.id) modals.edit = false
+})
+
 watch(currentSection, () => {
   if (currentSection.value === 'schedule' && scheduleItems.value.length > 0) {
     scrollScheduleToStart()

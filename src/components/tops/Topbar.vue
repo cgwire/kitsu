@@ -136,6 +136,7 @@
             <zap-icon />
           </a>
         </div>
+        <onboarding-button class="nav-item onboarding-button" />
         <notification-bell class="nav-item notification-bell" />
         <topbar-help-menu class="nav-item help-nav-item" />
         <div
@@ -335,6 +336,7 @@ import TopbarHelpMenu from '@/components/tops/TopbarHelpMenu.vue'
 import TopbarProductionList from '@/components/tops/TopbarProductionList.vue'
 import TopbarSectionList from '@/components/tops/TopbarSectionList.vue'
 import NotificationBell from '@/components/widgets/NotificationBell.vue'
+import OnboardingButton from '@/components/widgets/OnboardingButton.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 
 // Pages about one episode: no other episode can stand in for a missing one.
@@ -924,13 +926,12 @@ const isKnownEpisode = episodeId =>
   ['all', 'main'].includes(episodeId) ||
   episodes.value.some(({ id }) => id === episodeId)
 
-// A stale link (deleted episode, URL copied from another production)
-// must not reach the store: SET_CURRENT_EPISODE cannot resolve the id,
-// the combobox goes blank and a mounted page keeps the list it had.
-const redirectToKnownEpisode = () => {
-  // The pages of an episode the production lost, its detail page and its
-  // own tasks, have no stand-in: another episode under the same URL shape
-  // would mislead.
+// Replace, not push: the URL just rejected must not stay in the history, or
+// the back button lands on it and is corrected again. The page stays
+// open on the given episode, except the pages of an episode, its detail
+// page and its own tasks: they have no stand-in, another episode under the
+// same URL shape would mislead.
+const replaceRouteEpisode = episodeId => {
   const target = EPISODE_PAGE_ROUTES.includes(route.name)
     ? {
         name: 'episodes',
@@ -938,17 +939,19 @@ const redirectToKnownEpisode = () => {
       }
     : {
         name: route.name,
-        params: {
-          ...route.params,
-          episode_id: fallbackEpisodeId(
-            getCurrentSectionFromRoute(),
-            route.params.plugin_id
-          )
-        },
+        params: { ...route.params, episode_id: episodeId },
         query: route.query
       }
   router.replace(target).catch(console.error)
 }
+
+// A stale link (deleted episode, URL copied from another production)
+// must not reach the store: SET_CURRENT_EPISODE cannot resolve the id,
+// the combobox goes blank and a mounted page keeps the list it had.
+const redirectToKnownEpisode = () =>
+  replaceRouteEpisode(
+    fallbackEpisodeId(getCurrentSectionFromRoute(), route.params.plugin_id)
+  )
 
 const runningEpisodeId = () => {
   const episode =
@@ -1012,55 +1015,9 @@ const updateCombosFromRoute = (resolvedEpisodeId = null) => {
     episodes.value.length > 0
   ) {
     currentEpisodeId.value = runningEpisodeId()
-    replaceContextRoute(section, pluginId)
+    replaceRouteEpisode(currentEpisodeId.value)
   } else {
     currentEpisodeId.value = episodeId
-  }
-}
-
-// Replace, not push: the URL just rejected must not stay in the history, or
-// the back button lands on it and is coerced here again.
-const replaceContextRoute = (section, pluginId) => {
-  const production = productionMap.value.get(currentProductionId.value)
-  const isProductionTVShow = production?.production_type === 'tvshow'
-  // The router names the asset types, news feed and plugin pages
-  // differently from the sections the topbar reads off the path: a
-  // plugin page is a section named after the plugin itself.
-  const routeSection = pluginId
-    ? 'production-plugin'
-    : { assetTypes: 'production-asset-types', newsFeed: 'news-feed' }[
-        section
-      ] || section
-  const isEpisodeRoute =
-    isProductionTVShow &&
-    ![
-      'team',
-      'news-feed',
-      'production-settings',
-      'brief',
-      'budget',
-      'episodes'
-    ].includes(routeSection)
-  let name = routeSection
-  if (isEpisodeRoute) {
-    name = `episode-${routeSection}`
-  } else if (routeSection === 'episodes' && !isProductionTVShow) {
-    name = getDefaultSection()
-  }
-  if (currentProductionId.value) {
-    router
-      .replace({
-        name,
-        params: {
-          production_id: currentProductionId.value,
-          plugin_id: pluginId,
-          ...(isEpisodeRoute ? { episode_id: currentEpisodeId.value } : {})
-        },
-        ...(['assets', 'shots'].includes(section)
-          ? { query: { search: '' } }
-          : {})
-      })
-      .catch(console.error)
   }
 }
 

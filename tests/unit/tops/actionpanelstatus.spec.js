@@ -187,13 +187,26 @@ describe('ActionPanel, order of the statuses', () => {
           'status-wip': { priority: 2 }
         }
       }
+    ],
+    [
+      'production-3',
+      {
+        id: 'production-3',
+        task_statuses: ['status-wip'],
+        task_statuses_link: {}
+      }
     ]
   ])
+  const statusesOfProduction = productionId =>
+    statuses.filter(status =>
+      productionMap.get(productionId).task_statuses.includes(status.id)
+    )
 
   const openStatusList = async (
     path,
     tasks,
-    currentProductionId = 'production-1'
+    currentProductionId = 'production-1',
+    statusesForUser = statusesOfProduction
   ) => {
     const router = createRouter({
       history: createMemoryHistory(),
@@ -220,6 +233,7 @@ describe('ActionPanel, order of the statuses', () => {
         currentUserRoleForProduction: () => () => 'manager',
         getCustomActionsByType: () => () => [],
         getProductionTaskTypes: () => () => [],
+        getTaskStatusForCurrentUser: () => statusesForUser,
         isCurrentUserAdmin: () => false,
         isCurrentUserArtist: () => false,
         isCurrentUserClient: () => false,
@@ -235,7 +249,8 @@ describe('ActionPanel, order of the statuses', () => {
         selectedTasks: () => new Map(tasks.map(task => [task.id, task])),
         selectedValidations: () => new Map(),
         taskMap: () => new Map(tasks.map(task => [task.id, task])),
-        taskStatusForCurrentUser: () => statuses,
+        taskStatusForCurrentUser: () =>
+          statusesOfProduction(currentProductionId),
         taskStatusMap: () =>
           new Map(statuses.map(status => [status.id, status])),
         taskTypeMap: () => new Map(),
@@ -301,6 +316,35 @@ describe('ActionPanel, order of the statuses', () => {
     const wrapper = await openStatusList('/my-tasks', tasks)
 
     expect(listedStatuses(wrapper)).toEqual(['Retake', 'Work In Progress'])
+  })
+
+  test('offers on My Tasks the statuses the current production lacks', async () => {
+    const wrapper = await openStatusList(
+      '/my-tasks',
+      buildTasks(2),
+      'production-3'
+    )
+
+    expect(listedStatuses(wrapper)).toEqual(['Work In Progress', 'Retake'])
+  })
+
+  // Zou checks a status against the role of the user on the production of
+  // each task: an artist there may not use every status.
+  test('offers on My Tasks the statuses the role on each production allows', async () => {
+    const tasks = buildTasks(2)
+    tasks[1].project_id = 'production-2'
+
+    const wrapper = await openStatusList(
+      '/my-tasks',
+      tasks,
+      'production-1',
+      productionId =>
+        statusesOfProduction(productionId).filter(
+          status => productionId !== 'production-2' || status.id === 'status-wip'
+        )
+    )
+
+    expect(listedStatuses(wrapper)).toEqual(['Work In Progress'])
   })
 })
 
@@ -412,6 +456,7 @@ describe('ActionPanel, suggestions of the comment', () => {
             ? taskTypes.filter(taskType => taskTypeIds.includes(taskType.id))
             : taskTypes
         },
+        getTaskStatusForCurrentUser: () => () => statuses,
         isCurrentUserAdmin: () => false,
         isCurrentUserArtist: () => false,
         isCurrentUserClient: () => false,
@@ -760,8 +805,9 @@ describe('ActionPanel, suggestions of the comment', () => {
       await typeComment(wrapper, 'Ready @Lay')
       expect(isListOpen(wrapper)).toBe(true)
 
-      await commentField(wrapper).trigger('keydown.enter', { [modifier]: true })
-      await commentField(wrapper).trigger('keyup.enter', { [modifier]: true })
+      const enter = { key: 'Enter', keyCode: 13, [modifier]: true }
+      await commentField(wrapper).trigger('keydown', enter)
+      await commentField(wrapper).trigger('keyup', enter)
       wrapper.findComponent(ConfirmModal).vm.$emit('confirm')
       await flushPromises()
 

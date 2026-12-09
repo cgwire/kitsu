@@ -106,13 +106,13 @@
             <div class="shot-tabs mb1">
               <button
                 :class="['tab-button', { active: shotMode === 'single' }]"
-                @click="shotMode = 'single'"
+                @click="selectShotMode('single')"
               >
                 {{ $t('shots.single_tab') }}
               </button>
               <button
                 :class="['tab-button', { active: shotMode === 'bulk' }]"
-                @click="shotMode = 'bulk'"
+                @click="selectShotMode('bulk')"
               >
                 {{ $t('shots.bulk_tab') }}
               </button>
@@ -143,7 +143,8 @@
                   :placeholder="$t('shots.fields.placeholder')"
                   ref="addShotInput"
                   type="text"
-                  @keyup.enter="addShot"
+                  @keydown.enter="onShotEnterDown"
+                  @keyup.enter="onShotEnterUp"
                   v-model="names.shot"
                 />
               </div>
@@ -165,12 +166,14 @@
             <template v-else>
               <div class="bulk-fields">
                 <text-field
+                  ref="bulkStartField"
                   input-class=" is-small"
                   :label="$t('shots.fields.start')"
                   :placeholder="$t('shots.fields.placeholder')"
                   :errored="bulkStartError"
                   :error-text="$t('shots.bulk_invalid_start')"
                   v-model="bulk.start"
+                  @enter="generateShots"
                 />
                 <text-field
                   input-class=" is-small"
@@ -180,6 +183,7 @@
                   :max="500"
                   :step="1"
                   v-model="bulk.count"
+                  @enter="generateShots"
                 />
                 <text-field
                   input-class=" is-small"
@@ -188,12 +192,19 @@
                   :min="1"
                   :step="1"
                   v-model="bulk.step"
+                  @enter="generateShots"
                 />
                 <p v-if="bulkError" class="error">
                   {{ $t('shots.bulk_error') }}
                 </p>
               </div>
+              <p class="success bulk-created" role="status">
+                {{ bulkCreatedText }}
+              </p>
               <div class="list bulk-list">
+                <p class="bulk-hint" v-if="isBulkFieldEmpty && !bulkStartError">
+                  {{ $t('shots.bulk_preview_empty') }}
+                </p>
                 <div
                   v-for="name in bulkPreviewNames"
                   :key="name"
@@ -233,11 +244,13 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, toRef, watch } from 'vue'
+import { computed, nextTick, reactive, ref, toRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useModal } from '@/composables/modal'
+import { isSendingEnter } from '@/lib/keyboard'
 import { sortByName } from '@/lib/sorting'
 import stringHelpers from '@/lib/string'
 import shotStore from '@/store/modules/shots'
@@ -246,6 +259,7 @@ import Combobox from '@/components/widgets/Combobox.vue'
 import PageTitle from '@/components/widgets/PageTitle.vue'
 import TextField from '@/components/widgets/TextField.vue'
 
+const { t } = useI18n()
 const router = useRouter()
 const store = useStore()
 
@@ -266,6 +280,7 @@ const shotStepOptions = [
 const addEpisodeInput = ref(null)
 const addSequenceInput = ref(null)
 const addShotInput = ref(null)
+const bulkStartField = ref(null)
 
 const names = reactive({ episode: '', sequence: '', shot: '' })
 const loading = reactive({
@@ -280,8 +295,11 @@ const selectedEpisodeId = ref(null)
 const selectedSequenceId = ref(null)
 const shotStep = ref('1')
 const shotMode = ref('single')
-const bulk = reactive({ start: '', count: 20, step: 10 })
+const bulk = reactive({ start: '', count: 10, step: 1 })
 const bulkError = ref(false)
+const bulkCreatedNames = ref([])
+let autoBulkStart = ''
+let isShotEnterPressed = false
 
 const currentProduction = computed(() => store.getters.currentProduction)
 const displayedEpisodes = computed(() => store.getters.displayedEpisodes)
@@ -309,6 +327,26 @@ const bulkStartError = computed(
   () => bulk.start.length > 0 && !/\d+$/.test(bulk.start)
 )
 
+// A decimal or out of range number already turns its field red
+const isBulkFieldEmpty = computed(
+  () => !bulk.start || bulk.count === null || bulk.step === null
+)
+
+// Without a numbered shot in the sequence, the example name takes the step as
+// its number: SH10 for a step of 10.
+const suggestedBulkStart = computed(() => {
+  const step = Number.isInteger(bulk.step) && bulk.step > 0 ? bulk.step : 1
+  const lastNumberedShot = [...displayedShots.value]
+    .reverse()
+    .find(shot => /\d+$/.test(shot.name))
+  if (lastNumberedShot) {
+    return stringHelpers.generateNextName(lastNumberedShot.name, step)
+  }
+  return t('shots.fields.placeholder').replace(/\d+$/, digits =>
+    String(step).padStart(digits.length, '0')
+  )
+})
+
 const bulkPreviewNames = computed(() => {
   if (
     !bulk.start ||
@@ -316,6 +354,7 @@ const bulkPreviewNames = computed(() => {
     !Number.isInteger(bulk.count) ||
     !Number.isInteger(bulk.step) ||
     bulk.count < 1 ||
+    bulk.count > 500 ||
     bulk.step < 1
   ) {
     return []
@@ -333,6 +372,16 @@ const isBulkGenerateAllowed = computed(
     !loading.bulkGenerate
 )
 
+const bulkCreatedText = computed(() => {
+  const createdNames = bulkCreatedNames.value
+  if (createdNames.length === 0) return ''
+  return t('shots.bulk_created', {
+    count: createdNames.length,
+    first: createdNames[0],
+    last: createdNames[createdNames.length - 1]
+  })
+})
+
 const isAddShotAllowed = computed(() => {
   if (!names.shot) return false
   const exists = displayedShots.value.find(shot => names.shot === shot.name)
@@ -345,6 +394,17 @@ const focusAddSequence = () => {
 
 const focusAddShot = () => {
   addShotInput.value?.focus()
+}
+
+const selectShotMode = async mode => {
+  shotMode.value = mode
+  await nextTick()
+  if (mode === 'bulk') {
+    bulkStartField.value?.focus()
+    bulkStartField.value?.select()
+  } else {
+    focusAddShot()
+  }
 }
 
 const selectSequence = sequenceId => {
@@ -376,6 +436,10 @@ const generateShots = async () => {
   if (!isBulkGenerateAllowed.value) return
   loading.bulkGenerate = true
   bulkError.value = false
+  bulkCreatedNames.value = []
+  const startUsed = bulk.start
+  const sequenceId = selectedSequenceId.value
+  const shotNames = bulkPreviewNames.value
   const sequence = displayedSequences.value.find(
     s => s.id === selectedSequenceId.value
   )
@@ -384,13 +448,20 @@ const generateShots = async () => {
     : null
   try {
     await store.dispatch('bulkCreateShots', {
-      shotNames: bulkPreviewNames.value,
+      shotNames,
       sequenceName: sequence?.name,
       episodeName: episode?.name ?? null
     })
     await store.dispatch('loadShots')
     selectSequence(selectedSequenceId.value)
-    bulk.start = ''
+    // A start typed while the shots were being created stays
+    if (bulk.start === startUsed) {
+      autoBulkStart = suggestedBulkStart.value
+      bulk.start = autoBulkStart
+    }
+    if (selectedSequenceId.value === sequenceId) {
+      bulkCreatedNames.value = shotNames
+    }
   } catch (err) {
     console.error(err)
     bulkError.value = true
@@ -447,11 +518,23 @@ const addShot = () => {
   })
 }
 
+// Only an Enter pressed in the field adds the shot: a button acts on the
+// keydown, so the Enter that picks the Single tab comes up in this field.
+const onShotEnterDown = event => {
+  if (isSendingEnter(event)) isShotEnterPressed = true
+}
+
+const onShotEnterUp = () => {
+  if (isShotEnterPressed) addShot()
+  isShotEnterPressed = false
+}
+
 watch(
   () => props.active,
   active => {
     if (!active) return
     shotStep.value = '1'
+    bulkCreatedNames.value = []
     sequences.value = displayedSequences.value
     if (isTVShow.value) {
       if (displayedEpisodes.value.length > 0) {
@@ -469,6 +552,23 @@ watch(
     }, 100)
   }
 )
+
+// A start the user typed stays: only the one the modal put there follows the
+// sequence and the step. Two sequences can share a suggestion, SH01 when empty.
+watch(
+  [suggestedBulkStart, selectedSequenceId],
+  ([suggestion]) => {
+    if (!bulk.start || bulk.start === autoBulkStart) {
+      autoBulkStart = suggestion
+      bulk.start = suggestion
+    }
+  },
+  { immediate: true }
+)
+
+watch(selectedSequenceId, () => {
+  bulkCreatedNames.value = []
+})
 
 watch(selectedEpisodeId, () => {
   sequences.value = displayedSequences.value
@@ -544,8 +644,8 @@ defineExpose({ focusAddSequence, focusAddShot })
   padding: 1em 1em 0 1em;
 }
 
-input::placeholder {
-  color: #bbb;
+:deep(input::placeholder) {
+  color: var(--text-placeholder);
 }
 
 .subtitle {
@@ -593,6 +693,16 @@ input::placeholder {
 .bulk-list.list {
   margin-top: 1em;
   max-height: 200px;
+}
+
+.bulk-hint {
+  color: var(--text-alt);
+  font-style: italic;
+  padding: 0.3em;
+}
+
+.bulk-created:not(:empty) {
+  margin-top: 0.5em;
 }
 
 .entity-line.collision {

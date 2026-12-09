@@ -123,6 +123,13 @@ const isScopeLoaded = (rootGetters, loadingKey) => {
   return loadingKey === `${production.id}/${scope}`
 }
 
+// The topbar clears the episodes when it sets the production, then loads
+// them: without an episode, the entities of a TV show load empty.
+const loadWithEpisodes = (dispatch, rootGetters, action) =>
+  rootGetters.episodes.length === 0 && rootGetters.isTVShow
+    ? dispatch('loadEpisodes').then(() => dispatch(action))
+    : dispatch(action)
+
 const actions = {
   uploadTaskTypeEstimations({ getters, rootGetters }, formData) {
     return taskTypesApi.postTaskTypeEstimations(
@@ -201,14 +208,9 @@ const actions = {
           force ||
           !isScopeLoaded(rootGetters, rootGetters.shotsLoadingKey)
         ) {
-          if (rootGetters.episodes.length === 0 && rootGetters.isTVShow) {
-            return dispatch('loadEpisodes')
-              .then(() => dispatch('loadShots'))
-              .then(resolve)
-              .catch(reject)
-          } else {
-            return dispatch('loadShots').then(resolve).catch(reject)
-          }
+          return loadWithEpisodes(dispatch, rootGetters, 'loadShots')
+            .then(resolve)
+            .catch(reject)
         } else {
           resolve()
         }
@@ -218,14 +220,9 @@ const actions = {
           force ||
           !isScopeLoaded(rootGetters, rootGetters.assetsLoadingKey)
         ) {
-          if (rootGetters.episodes.length === 0 && rootGetters.isTVShow) {
-            return dispatch('loadEpisodes')
-              .then(() => dispatch('loadAssets'))
-              .then(resolve)
-              .catch(reject)
-          } else {
-            return dispatch('loadAssets').then(resolve).catch(reject)
-          }
+          return loadWithEpisodes(dispatch, rootGetters, 'loadAssets')
+            .then(resolve)
+            .catch(reject)
         } else {
           resolve()
         }
@@ -235,7 +232,9 @@ const actions = {
           force ||
           !isScopeLoaded(rootGetters, rootGetters.editsLoadingKey)
         ) {
-          return dispatch('loadEdits').then(resolve).catch(reject)
+          return loadWithEpisodes(dispatch, rootGetters, 'loadEdits')
+            .then(resolve)
+            .catch(reject)
         } else {
           resolve()
         }
@@ -259,7 +258,13 @@ const actions = {
           force ||
           !isScopeLoaded(rootGetters, rootGetters.sequencesLoadingKey)
         ) {
-          return dispatch('loadSequencesWithTasks').then(resolve).catch(reject)
+          return loadWithEpisodes(
+            dispatch,
+            rootGetters,
+            'loadSequencesWithTasks'
+          )
+            .then(resolve)
+            .catch(reject)
         } else {
           resolve()
         }

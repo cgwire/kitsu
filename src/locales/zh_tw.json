@@ -442,7 +442,8 @@
       "retry_fido_challenge": "重試 FIDO 挑戰",
       "unable_to_verify_fido": "沒有您的 FIDO 裝置？",
       "wrong_fido_challenge": "FIDO 挑戰驗證失敗。",
-      "login_server_failed": "登入時發生伺服器錯誤。",
+      "login_network_failed": "無法連線到伺服器。請檢查您的連線。",
+      "login_server_failed": "伺服器無法使用。請聯絡您的管理員。",
       "login_with_saml": "使用 {saml_idp_name} 進行 SSO 登入",
       "saml": "SSO 登入",
       "login_with_oidc": "使用 {oidc_idp_name} 進行 SSO 登入",
@@ -820,6 +821,23 @@
         "test_notification_title": "Kitsu 通知已啟用"
       },
       "to_status": "至"
+    },
+    "onboarding": {
+      "close": "隱藏清單",
+      "complete": "一切就緒。您可以關閉此清單。",
+      "open": "顯示入門清單（已完成步驟：{count}/{total}）",
+      "progress": "已完成步驟：{count}/{total}",
+      "read_guide": "閱讀指南",
+      "step_done": "已完成：",
+      "step_pending": "待完成：",
+      "steps": {
+        "production": "建立新製作項目",
+        "profile": "設定您的個人檔案",
+        "shot": "建立您的第一個鏡頭",
+        "task_assignment": "指派您的第一個任務",
+        "team_member": "邀請您的第一位團隊成員"
+      },
+      "title": "開始使用 Kitsu"
     },
     "people": {
       "active": "啟用中",
@@ -1256,7 +1274,6 @@
       "edit_error": "編輯製作時發生錯誤。請聯絡我們的支援團隊。",
       "brief": {
         "title": "簡介",
-        "edit_hint": "按兩下簡介即可編輯。",
         "empty": "還沒有簡介。建立一個？",
         "edit_error": "編輯簡介時發生錯誤。"
       },
@@ -1732,8 +1749,10 @@
     },
     "shots": {
       "bulk_error": "批次建立失敗。請重試。",
+      "bulk_created": "已建立鏡頭{first}。 | 已建立 {count} 個鏡頭：{first} 至 {last}。",
       "bulk_generate": "產生",
       "bulk_invalid_start": "起始名稱必須以數字結尾。",
+      "bulk_preview_empty": "填寫「起始」、「數量」和「步進」欄位以查看要建立的鏡頭。",
       "bulk_tab": "批次",
       "casting": "鏡頭選角",
       "delete_text": "您確定要從您的資料庫移除{name}嗎？",
@@ -2395,12 +2414,15 @@
       "create_error": "儲存此背景時發生錯誤。您確定沒有名稱相似的背景嗎？",
       "delete_text": "您確定要將 {name} 從資料庫中移除嗎？",
       "delete_error": "刪除此背景時發生錯誤。目前可能有已連結的資料。您確定此背景沒有連結到任何任務嗎？",
+      "file_error": "無法儲存「{name}」。它是有效的 HDRi 檔案嗎？",
       "name": "背景",
       "number": "背景 | 背景",
       "edit_background": "編輯背景",
       "new_background": "新增背景",
       "production_description": "播放器中為此製作的 3D 預覽提供的 3D 背景。",
+      "save_error": "儲存此背景時發生錯誤。",
       "title": "3D 背景",
+      "wrong_file_format": "「{name}」不是 HDRi 檔案（.hdr）。",
       "fields": {
         "is_default": "是否預設",
         "name": "名稱",

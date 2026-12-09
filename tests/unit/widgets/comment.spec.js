@@ -580,13 +580,14 @@ describe('Comment', () => {
       await textarea.trigger('paste', {
         clipboardData: { files: [], getData: () => 'S:\\8_anim\\_lib' }
       })
-      await textarea.trigger('keyup.ctrl.enter')
+      await textarea.trigger('keydown', { key: 'Enter', ctrlKey: true })
       expect(replyToComment).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({ text: '`S:\\8_anim\\_lib`' })
       )
     })
 
+    // Safari and Firefox fire no keyup for a key pressed while Cmd is held.
     test.each(['ctrl', 'meta'])('sends the reply on %s+Enter', async key => {
       const replyToComment = vi.fn()
       const wrapper = mountComment({
@@ -597,7 +598,7 @@ describe('Comment', () => {
       await wrapper.find('span.reply-button').trigger('click')
       const textarea = wrapper.find('textarea.reply')
       await textarea.setValue('Thanks')
-      await textarea.trigger(`keyup.${key}.enter`)
+      await textarea.trigger('keydown', { key: 'Enter', [`${key}Key`]: true })
       expect(replyToComment).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({ text: 'Thanks' })
@@ -615,7 +616,26 @@ describe('Comment', () => {
       await wrapper.find('span.reply-button').trigger('click')
       const textarea = wrapper.find('textarea.reply')
       await textarea.setValue('Thanks')
-      await textarea.trigger('keyup.enter', { ctrlKey: true, metaKey: true })
+      await textarea.trigger('keydown', { key: 'Enter', ctrlKey: true, metaKey: true })
+
+      expect(replyToComment).toHaveBeenCalledTimes(1)
+    })
+
+    // Chrome fires the keyup, after the repeats of a held key.
+    it('sends the reply once on a held Cmd+Enter and its release', async () => {
+      const replyToComment = vi.fn()
+      const wrapper = mountComment({
+        isReplyable: true,
+        storeOptions: { actions: { replyToComment } },
+        stubs: { AtTextarea: false }
+      })
+      await wrapper.find('span.reply-button').trigger('click')
+      const textarea = wrapper.find('textarea.reply')
+      await textarea.setValue('Thanks')
+      const enter = { key: 'Enter', metaKey: true }
+      await textarea.trigger('keydown', enter)
+      await textarea.trigger('keydown', { ...enter, repeat: true })
+      await textarea.trigger('keyup', enter)
 
       expect(replyToComment).toHaveBeenCalledTimes(1)
     })
@@ -730,7 +750,7 @@ describe('Comment', () => {
       expect(focusCalls(added)).toBe(1)
 
       // A sent reply hides the field.
-      await wrapper.find('textarea.reply').trigger('keyup.ctrl.enter')
+      await wrapper.find('textarea.reply').trigger('keydown', { key: 'Enter', ctrlKey: true })
       await vi.advanceTimersByTimeAsync(20)
       expect(wrapper.find('textarea.reply').exists()).toBe(false)
       expect(focusCalls(removed)).toBe(1)

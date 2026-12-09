@@ -10,7 +10,9 @@ import {
   addBusinessDays,
   daysToMinutes,
   durationToMinutes,
+  formatCalendarDate,
   formatDate,
+  formatDayMonth,
   formatDisplayDate,
   formatDayOffLabel,
   formatDuration,
@@ -112,6 +114,117 @@ describe('time', () => {
     expect(formatShortDate(null)).toEqual('')
   })
 
+  describe('formatDayMonth', () => {
+    it.each([
+      ['en', 'Dec 3', 'Dec 3, 2026'],
+      ['fr', '3 déc.', '3 déc. 2026'],
+      ['hu', 'dec. 3.', '2026. dec. 3.'],
+      ['ja', '12月3日', '2026年12月3日'],
+      ['zh-tw', '12月3日', '2026年12月3日'],
+      // the Gregorian calendar and Latin digits, as in the rest of the app
+      ['fa', '3 دسامبر', '3 دسامبر 2026']
+    ])('writes the day and the short month in the %s order', (locale, day, full) => {
+      const date = moment('2026-12-03')
+      expect(formatDayMonth(date, locale)).toBe(day)
+      expect(formatDayMonth(date, locale, { withYear: true })).toBe(full)
+    })
+
+    it('keeps the day of a moment in its own time zone', () => {
+      const lateEvening = moment.tz('2026-12-03 23:30', 'Pacific/Pago_Pago')
+      const earlyMorning = moment.tz('2026-12-03 00:30', 'Pacific/Kiritimati')
+      expect(formatDayMonth(lateEvening, 'en')).toBe('Dec 3')
+      expect(formatDayMonth(earlyMorning, 'en')).toBe('Dec 3')
+    })
+
+    // A worker keeps the zone it started in (see getDayOffRange across DST
+    // changes): read the first and the last hour of 3 December, or the dates
+    // given, in a process started in the zone of the browser, the profile zone
+    // set or not
+    const dayMonthIn = (timeZone, profileZone, dates) => {
+      const time = new URL('../../../src/lib/time.js', import.meta.url)
+      const script = `
+        import moment from 'moment-timezone'
+        import { formatDayMonth } from ${JSON.stringify(time.href)}
+        moment.tz.setDefault(${JSON.stringify(profileZone)})
+        const midnight = new Date(2026, 11, 3).getTime()
+        const dates =
+          ${JSON.stringify(dates)} ??
+          [0, 23].map(hours => midnight + hours * 3600 * 1000)
+        console.log(JSON.stringify({
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          days: dates.map(date => formatDayMonth(date, 'en'))
+        }))
+      `
+      const output = execFileSync(
+        process.execPath,
+        ['--input-type=module', '--eval', script],
+        { encoding: 'utf8', env: { ...process.env, TZ: timeZone } }
+      )
+      return JSON.parse(output)
+    }
+
+    it.each(['Pacific/Kiritimati', 'Pacific/Pago_Pago'])(
+      'keeps the day of a timestamp in the zone of the browser, %s',
+      timeZone => {
+        expect(dayMonthIn(timeZone)).toEqual({
+          timeZone,
+          days: ['Dec 3', 'Dec 3']
+        })
+      }
+    )
+
+    it.each(['Pacific/Kiritimati', 'Pacific/Pago_Pago'])(
+      'keeps the day of a timestamp whatever the zone of the profile, %s',
+      profileZone => {
+        // the chart draws its days at midnight in the zone of the browser
+        expect(dayMonthIn('Europe/Paris', profileZone)).toEqual({
+          timeZone: 'Europe/Paris',
+          days: ['Dec 3', 'Dec 3']
+        })
+      }
+    )
+
+    // new Date reads a day alone as midnight UTC, the day before west of UTC
+    it.each([
+      ['Pacific/Pago_Pago', 'Pacific/Kiritimati'],
+      ['Pacific/Kiritimati', 'Pacific/Pago_Pago']
+    ])(
+      'keeps the day of a YYYY-MM-DD string in %s, profile in %s',
+      (timeZone, profileZone) => {
+        expect(dayMonthIn(timeZone, profileZone, ['2026-12-03'])).toEqual({
+          timeZone,
+          days: ['Dec 3']
+        })
+      }
+    )
+
+    it('builds its formatter once per language', () => {
+      formatDayMonth(moment('2026-12-03'), 'de')
+      const build = vi.spyOn(Intl, 'DateTimeFormat')
+      try {
+        formatDayMonth(moment('2026-12-04'), 'de')
+        formatDayMonth(moment('2026-12-05'), 'de')
+        expect(build).not.toHaveBeenCalled()
+      } finally {
+        build.mockRestore()
+      }
+    })
+  })
+
+  describe('formatCalendarDate', () => {
+    it.each([
+      ['en', 'Mar 2026', '2026'],
+      ['fr', 'mars 2026', '2026'],
+      ['ja', '2026年3月', '2026年']
+    ])('writes the fields asked in the %s order', (locale, month, year) => {
+      const date = moment('2026-03-01')
+      expect(
+        formatCalendarDate(date, locale, { month: 'short', year: 'numeric' })
+      ).toBe(month)
+      expect(formatCalendarDate(date, locale, { year: 'numeric' })).toBe(year)
+    })
+  })
+
   test('formatVerboseDate', () => {
     expect(formatVerboseDate('2019-09-01')).toEqual('September 1, 2019')
     expect(formatVerboseDate('2019-09-01', 'MM/DD/YYYY')).toEqual(
@@ -203,9 +316,17 @@ describe('time', () => {
   })
 
   test('getDayRange', () => {
-    expect(getDayRange(2018, 8, 2019, 9)).toEqual(range(1, 31))
-    expect(getDayRange(2019, 7, 2019, 9)).toEqual(range(1, 31))
-    expect(getDayRange(2019, 9, 2019, 9)).toEqual(range(1, 10))
+    // The app reads today in the zone of the profile. At the frozen clock,
+    // Kiritimati is already on the 11th, while UTC and the CI zone are on the
+    // 10th
+    moment.tz.setDefault('Pacific/Kiritimati')
+    try {
+      expect(getDayRange(2018, 8, 2019, 9)).toEqual(range(1, 31))
+      expect(getDayRange(2019, 7, 2019, 9)).toEqual(range(1, 31))
+      expect(getDayRange(2019, 9, 2019, 9)).toEqual(range(1, 11))
+    } finally {
+      moment.tz.setDefault()
+    }
   })
 
   test('getFirstStartDate', () => {

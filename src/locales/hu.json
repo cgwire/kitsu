@@ -429,7 +429,8 @@
       "information_recovery_code": "Ha semmilyen más kétfaktoros hitelesítést nem tudsz használni, add meg az egyik helyreállítási kódodat a személyazonosságod igazolásához.",
       "information_totp": "Nyisd meg a kétfaktoros hitelesítő (TOTP) alkalmazást a mobil eszközödön a hitelesítési kódért.",
       "saml": "SSO belépés",
-      "login_server_failed": "Szerverhiba történt a belépéskor.",
+      "login_network_failed": "Nem sikerült elérni a szervert. Ellenőrizd a kapcsolatod.",
+      "login_server_failed": "A szerver nem elérhető. Kérlek vedd fel a kapcsolatot a rendszergazdáddal.",
       "login_with_saml": "SSO belépés ezzel: {saml_idp_name}",
       "login_with_oidc": "SSO belépés ezzel: {oidc_idp_name}",
       "oidc": "SSO belépés",
@@ -820,6 +821,23 @@
       "show_comments": "Hozzászólások mutatása",
       "to_status": "erre:",
       "watching": "követett"
+    },
+    "onboarding": {
+      "close": "Ellenőrzőlista elrejtése",
+      "complete": "Minden kész. Bezárhatod ezt az ellenőrzőlistát.",
+      "open": "Kezdő ellenőrzőlista megjelenítése (kész lépések: {count}/{total})",
+      "progress": "Kész lépések: {count}/{total}",
+      "read_guide": "Útmutató olvasása",
+      "step_done": "Kész:",
+      "step_pending": "Teendő:",
+      "steps": {
+        "production": "Új produkció létrehozása",
+        "profile": "Profilod beállítása",
+        "shot": "Első shotod létrehozása",
+        "task_assignment": "Első feladatod kiosztása",
+        "team_member": "Első csapattagod meghívása"
+      },
+      "title": "Első lépések a Kitsuval"
     },
     "people": {
       "active": "Aktív",
@@ -1256,7 +1274,6 @@
       "edit_error": "Hiba történt a produkció szerkesztésekor. Kérlek keresd fel a támogató csapatunkat.",
       "brief": {
         "title": "Brief",
-        "edit_hint": "Kattints duplán a briefre a szerkesztéséhez.",
         "empty": "Jelenleg nincs még brief. Hozz létre egyet!",
         "edit_error": "Hiba történt a brief szerkesztésekor."
       },
@@ -1732,8 +1749,10 @@
     },
     "shots": {
       "bulk_error": "A tömeges létrehozás nem sikerült. Kérlek próbáld újra.",
+      "bulk_created": "{count} shot létrehozva: {first}. | {count} shot létrehozva. Első: {first}, utolsó: {last}.",
       "bulk_generate": "Generálás",
       "bulk_invalid_start": "A kezdőnévnek számra kell végződnie.",
+      "bulk_preview_empty": "Töltsd ki a Kezdet, a Darabszám és a Lépés mezőt a létrehozandó shot-ok megtekintéséhez.",
       "bulk_tab": "Tömeges",
       "casting": "Shot szereposztás",
       "delete_text": "Biztosan törölni akarod ezt az adatbázisból: {name}?",
@@ -2494,11 +2513,14 @@
         "is_default": "Alapértelmezett",
         "name": "Név"
       },
+      "file_error": "A(z) \"{name}\" mentése nem sikerült. Biztos, hogy érvényes HDRi fájl?",
       "name": "háttér",
       "new_background": "Új háttér hozzáadása",
       "number": "háttér | háttér",
       "production_description": "A produkció 3D előnézeteihez a lejátszóban felkínált 3D hátterek.",
-      "title": "3D hátterek"
+      "save_error": "Hiba történt a háttér mentésekor.",
+      "title": "3D hátterek",
+      "wrong_file_format": "A(z) \"{name}\" nem HDRi fájl (.hdr)."
     },
     "search": {
       "limit": "Találatok maximális száma:",

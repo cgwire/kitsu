@@ -99,6 +99,10 @@ import {
 const locks = {}
 // The comments a publication creates, until their last file is up.
 const publishingCommentIds = new Set()
+// The tasks of a batch deletion, until Zou answers, each with whether Zou
+// announced it deleted. Zou sends these events before its answer: applied at
+// once, they shrank the selection under the action panel task by task.
+const deletingTasks = new Map()
 
 let lastPendingCommentId = 0
 
@@ -379,6 +383,10 @@ const actions = {
 
   countTasks({}, filters) {
     return tasksApi.countTasks(filters)
+  },
+
+  hasTaskAssignedBy({}, personId) {
+    return tasksApi.hasTaskAssignedBy(personId)
   },
 
   loadOpenTasks({}, filters) {
@@ -669,12 +677,37 @@ const actions = {
       tasksByProject.get(task.project_id).push(task)
     })
     for (const tasks of tasksByProject.values()) {
-      await tasksApi.deleteAllTasks(
-        tasks[0].project_id,
-        null,
-        tasks.map(task => task.id)
-      )
-      tasks.forEach(task => commit(DELETE_TASK_END, task))
+      // Emptying the selection unmounts the action panel, which then lets the
+      // same tasks go into a second deletion: the first one keeps its hold.
+      const heldTasks = tasks.filter(task => !deletingTasks.has(task.id))
+      heldTasks.forEach(task => deletingTasks.set(task.id, false))
+      try {
+        await tasksApi.deleteAllTasks(
+          tasks[0].project_id,
+          null,
+          tasks.map(task => task.id)
+        )
+        tasks.forEach(task => commit(DELETE_TASK_END, task))
+      } catch (err) {
+        // Zou deletes the tasks one by one: those it announced are gone.
+        tasks
+          .filter(task => deletingTasks.get(task.id))
+          .forEach(task => commit(DELETE_TASK_END, task))
+        throw err
+      } finally {
+        heldTasks.forEach(task => deletingTasks.delete(task.id))
+      }
+    }
+  },
+
+  dropDeletedTask({ commit, state }, taskId) {
+    if (deletingTasks.has(taskId)) {
+      deletingTasks.set(taskId, true)
+    } else {
+      const task = state.taskMap.get(taskId)
+      if (task) {
+        commit(DELETE_TASK_END, task)
+      }
     }
   },
 
@@ -725,9 +758,8 @@ const actions = {
 
   // Without a status, each task keeps its own and only the comment goes out.
   changeSelectedTaskStatus(context, { taskStatusId, comment }) {
-    const { commit, state, rootGetters } = context
+    const { commit, state } = context
     const tasksToChange = []
-    const production = rootGetters.currentProduction
     Array.from(state.selectedTasks.keys()).forEach(taskId => {
       const task = state.taskMap.get(taskId)
       const isChanged =
@@ -743,6 +775,14 @@ const actions = {
         })
       }
     })
+    // Zou takes the tasks of a single production per batch, and My Tasks
+    // lists those of several.
+    const batches = tasksToChange.reduce((result, taskComment) => {
+      const projectId = state.taskMap.get(taskComment.object_id).project_id
+      const batch = result.get(projectId) || []
+      batch.push(taskComment)
+      return result.set(projectId, batch)
+    }, new Map())
     const takePendingCommentsBack = showCommentsAtOnce(
       context,
       tasksToChange.map(taskComment => ({
@@ -751,25 +791,30 @@ const actions = {
         text: taskComment.comment
       }))
     )
-    return tasksApi.commentTasks(production.id, tasksToChange).then(
-      comments => {
-        // Zou leaves out the tasks the user may not comment: they are back
-        // as they were.
-        takePendingCommentsBack()
-        comments.forEach(comment => {
-          commit(NEW_TASK_COMMENT_END, { comment, taskId: comment.object_id })
-        })
-        return comments
-      },
-      err => {
-        takePendingCommentsBack()
+    return Promise.allSettled(
+      [...batches].map(([projectId, taskComments]) =>
+        tasksApi.commentTasks(projectId, taskComments)
+      )
+    ).then(answers => {
+      // Zou leaves out the tasks the user may not comment: they are back as
+      // they were.
+      takePendingCommentsBack()
+      const comments = answers
+        .filter(answer => answer.status === 'fulfilled')
+        .flatMap(answer => answer.value)
+      comments.forEach(comment => {
+        commit(NEW_TASK_COMMENT_END, { comment, taskId: comment.object_id })
+      })
+      const failure = answers.find(answer => answer.status === 'rejected')
+      if (failure) {
         reloadAfterFailure(
           context,
           tasksToChange.map(taskComment => taskComment.object_id)
         )
-        throw err
+        throw failure.reason
       }
-    )
+      return comments
+    })
   },
 
   // Artists do not see the client comments: the last one of each selected

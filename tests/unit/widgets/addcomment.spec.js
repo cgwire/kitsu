@@ -4,6 +4,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 import drafts from '@/lib/drafts'
 import tasksStore from '@/store/modules/tasks'
+import taskStatusStore from '@/store/modules/taskstatus'
 
 import AddComment from '@/components/widgets/AddComment.vue'
 
@@ -91,6 +92,8 @@ describe('AddComment', () => {
         departmentMap: () => new Map(),
         getProductionDepartmentIds: () => () => [],
         isTaskRevisionTaken: () => () => false,
+        isTaskStatusAllowedForCurrentUser:
+          taskStatusStore.getters.isTaskStatusAllowedForCurrentUser,
         productionMap: () =>
           new Map([
             [
@@ -102,7 +105,6 @@ describe('AddComment', () => {
               }
             ]
           ]),
-        taskStatusForCurrentUser: () => taskStatusList,
         taskStatusMap: () =>
           new Map(taskStatusList.map(s => [s.id, s])),
         taskTypeMap: () =>
@@ -179,6 +181,72 @@ describe('AddComment', () => {
     expect(draftComment.mode).toBe('status')
   })
 
+  // The task panel offers the statuses the role of the user on the production
+  // of the task allows, and My Tasks lists the tasks of several productions.
+  describe('status the form starts from', () => {
+    const retake = {
+      id: 'task-status-3',
+      name: 'Retake',
+      short_name: 'RETAKE',
+      color: '#FF3860',
+      is_artist_allowed: false,
+      is_client_allowed: false,
+      is_feedback_request: false
+    }
+
+    const startOnRetake = async (isStudioArtist, productionRole) => {
+      wrapper.unmount()
+      await mountComment({
+        isCurrentUserArtist: () => isStudioArtist,
+        currentUserRoleForProduction: () => productionId =>
+          productionId === 'production-1' ? productionRole : null,
+        taskStatusMap: () =>
+          new Map([...taskStatusList, retake].map(s => [s.id, s]))
+      })
+      await wrapper.setProps({
+        task: { ...task, id: 'task-2', task_status_id: retake.id },
+        taskStatus: [taskStatusList[1], taskStatusList[0]]
+      })
+      return draftComment.task_status_id
+    }
+
+    it('leaves a status the role on the production of the task forbids', async () => {
+      expect(await startOnRetake(false, 'user')).toBe('task-status-2')
+    })
+
+    it('keeps a status the role on the production of the task allows', async () => {
+      expect(await startOnRetake(true, 'supervisor')).toBe(retake.id)
+    })
+
+    it('leaves a status the production of the task closes to clients', async () => {
+      wrapper.unmount()
+      await mountComment({
+        isCurrentUserClient: () => true,
+        currentUserRoleForProduction: () => productionId =>
+          productionId === 'production-1' ? 'client' : null,
+        productionMap: () =>
+          new Map([
+            [
+              'production-1',
+              {
+                id: 'production-1',
+                name: 'Test',
+                is_publish_default_for_artists: false,
+                task_statuses_link: {
+                  'task-status-1': { is_client_allowed: false }
+                }
+              }
+            ]
+          ])
+      })
+      await wrapper.setProps({
+        task: { ...task, id: 'task-2' },
+        taskStatus: [taskStatusList[1], taskStatusList[0]]
+      })
+      expect(draftComment.task_status_id).toBe('task-status-2')
+    })
+  })
+
   // Zou names no file in its refusal: the page hands the name over.
   it('names the file Zou cannot read as a picture', async () => {
     await wrapper.setProps({ unreadablePictureName: 'sh010.png' })
@@ -247,7 +315,22 @@ describe('AddComment', () => {
     await mountComment({}, { AtTextarea: false })
     const textarea = wrapper.find('textarea')
     await textarea.setValue('Ready')
-    await textarea.trigger('keyup.enter', modifiers)
+    // Safari and Firefox fire no keyup for a key pressed while Cmd is held.
+    await textarea.trigger('keydown', { key: 'Enter', keyCode: 13, ...modifiers })
+
+    expect(wrapper.emitted('add-comment')).toHaveLength(1)
+  })
+
+  // Chrome fires the keyup, after the repeats of a held key.
+  it('posts the comment once on a held Cmd+Enter and its release', async () => {
+    wrapper.unmount()
+    await mountComment({}, { AtTextarea: false })
+    const textarea = wrapper.find('textarea')
+    await textarea.setValue('Ready')
+    const enter = { key: 'Enter', keyCode: 13, metaKey: true }
+    await textarea.trigger('keydown', enter)
+    await textarea.trigger('keydown', { ...enter, repeat: true })
+    await textarea.trigger('keyup', enter)
 
     expect(wrapper.emitted('add-comment')).toHaveLength(1)
   })
@@ -904,8 +987,9 @@ describe('AddComment', () => {
         expect(isListOpen()).toBe(true)
 
         const field = wrapper.find('textarea')
-        await field.trigger('keydown.enter', { [modifier]: true })
-        await field.trigger('keyup.enter', { [modifier]: true })
+        const enter = { key: 'Enter', keyCode: 13, [modifier]: true }
+        await field.trigger('keydown', enter)
+        await field.trigger('keyup', enter)
 
         expect(isListOpen()).toBe(false)
         expect(wrapper.emitted('add-comment')[0][0]).toBe('Ready @')
@@ -918,8 +1002,8 @@ describe('AddComment', () => {
       await typeComment('Ready @')
       const field = wrapper.find('textarea')
       await field.trigger('keydown', { keyCode: 50 })
-      await field.trigger('keydown.enter', { ctrlKey: true })
-      await field.trigger('keyup.enter', { ctrlKey: true })
+      await field.trigger('keydown', { key: 'Enter', keyCode: 13, ctrlKey: true })
+      await field.trigger('keyup', { key: 'Enter', keyCode: 13, ctrlKey: true })
 
       await vi.advanceTimersByTimeAsync(200)
       expect(isListOpen()).toBe(false)
@@ -929,8 +1013,8 @@ describe('AddComment', () => {
     it('keeps its list closed after a send until the next input', async () => {
       await typeComment('Ready @')
       const field = wrapper.find('textarea')
-      await field.trigger('keydown.enter', { ctrlKey: true })
-      await field.trigger('keyup.enter', { ctrlKey: true })
+      await field.trigger('keydown', { key: 'Enter', keyCode: 13, ctrlKey: true })
+      await field.trigger('keyup', { key: 'Enter', keyCode: 13, ctrlKey: true })
       await vi.advanceTimersByTimeAsync(200)
 
       await field.trigger('keydown', { keyCode: 50 })

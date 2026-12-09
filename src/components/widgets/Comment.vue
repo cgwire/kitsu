@@ -349,8 +349,7 @@
                     <textarea
                       ref="replyRef"
                       class="reply"
-                      @keyup.ctrl.enter="onReplyClicked"
-                      @keyup.meta.enter="onReplyClicked"
+                      @keydown.enter="onReplyEnter"
                       @dragover="onDragover"
                       @dragleave="onDragleave"
                       @paste="wrapPastedPath"
@@ -599,6 +598,7 @@ import { useStore } from 'vuex'
 
 import { isClientThread } from '@/lib/comments'
 import files from '@/lib/files'
+import { isSendShortcut } from '@/lib/keyboard'
 import { remove } from '@/lib/models'
 import { wrapPastedPath } from '@/lib/paste'
 import {
@@ -1094,7 +1094,7 @@ const onDragleave = event => {
 }
 
 const onReplyClicked = () => {
-  // Ctrl+Cmd+Enter runs both shortcuts, and a reply may still be on its way
+  // A reply may still be on its way
   if (isReplyLoading.value) return
   isReplyLoading.value = true
   store
@@ -1113,6 +1113,12 @@ const onReplyClicked = () => {
       console.error(error)
       isReplyLoading.value = false
     })
+}
+
+const onReplyEnter = event => {
+  if (isSendShortcut(event)) {
+    onReplyClicked()
+  }
 }
 
 const onDeleteReplyClicked = reply => {

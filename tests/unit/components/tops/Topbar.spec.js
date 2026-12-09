@@ -265,6 +265,45 @@ describe('Topbar.vue', () => {
     })
   })
 
+  describe('help button', () => {
+    const helpHref = () => wrapper.find('.help-button').attributes('href')
+
+    it('links to the documentation home by default', () => {
+      expect(helpHref()).toBe('https://kitsu.cg-wire.com/')
+    })
+
+    it('links to the documentation page of the current page', async () => {
+      const scope = effectScope()
+      scope.run(() => useHelpPage('guides/scheduling/schedules/'))
+      await nextTick()
+      expect(helpHref()).toBe(
+        'https://kitsu.cg-wire.com/guides/scheduling/schedules/'
+      )
+      scope.stop()
+      await nextTick()
+      expect(helpHref()).toBe('https://kitsu.cg-wire.com/')
+    })
+
+    it('links to the documentation in the language of the user', async () => {
+      const scope = effectScope()
+      scope.run(() => useHelpPage('guides/scheduling/schedules/'))
+      i18nHolder.locale.value = 'fr'
+      await nextTick()
+      expect(helpHref()).toBe(
+        'https://kitsu.cg-wire.com/fr/guides/scheduling/schedules/'
+      )
+      scope.stop()
+    })
+  })
+
+  it('puts the button of the closed onboarding checklist by the bell', () => {
+    const button = wrapper.find('onboarding-button-stub')
+    expect(button.classes()).toContain('nav-item')
+    expect(button.element.nextElementSibling.tagName).toBe(
+      'NOTIFICATION-BELL-STUB'
+    )
+  })
+
   // Artists land on pages without production: the fallback production of the
   // store must not be configured for them.
   it('configures no production on a page without one', () => {
@@ -865,12 +904,62 @@ describe('Topbar.vue', () => {
       })
     })
 
-    // The section names of the topbar differ from the route names for the
-    // asset types page: the coerced route must use the router's name.
+    // A page under the section, opened cold, stays open: only its episode
+    // changes, as on a stale link.
+    it('keeps the page under the section when coercing its pseudo-episode', async () => {
+      const { wrapper, replaceSpy, route } = mountFor('sequences', 'all')
+      route.path =
+        '/productions/production-1/episodes/all/sequences/task-types/task-type-1'
+      route.name = 'episode-task-type'
+      Object.assign(route.params, {
+        type: 'sequences',
+        task_type_id: 'task-type-1'
+      })
+      replaceSpy.mockClear()
+
+      await wrapper.vm.configureEpisode()
+      await flushPromises()
+
+      expect(replaceSpy).toHaveBeenCalledTimes(1)
+      expect(replaceSpy).toHaveBeenCalledWith({
+        name: 'episode-task-type',
+        params: {
+          production_id: 'production-1',
+          episode_id: 'episode-2',
+          type: 'sequences',
+          task_type_id: 'task-type-1'
+        },
+        query: { search: 'hero' }
+      })
+      wrapper.unmount()
+    })
+
+    // An episode page has no stand-in: a pseudo-episode there opens the
+    // episode list, as a deleted episode does.
+    it('opens the episode list from an episode page on a pseudo-episode', async () => {
+      const { wrapper, replaceSpy, route } = mountFor('sequences', 'all')
+      route.path = '/productions/production-1/episodes/all'
+      route.name = 'episode'
+      replaceSpy.mockClear()
+
+      await wrapper.vm.configureEpisode()
+      await flushPromises()
+
+      expect(replaceSpy).toHaveBeenCalledTimes(1)
+      expect(replaceSpy).toHaveBeenCalledWith({
+        name: 'episodes',
+        params: { production_id: 'production-1' }
+      })
+      wrapper.unmount()
+    })
+
+    // The topbar reads the asset types section off the path, which differs
+    // from the name of its route: the coerced route keeps the router's name.
     it('coerces the asset types page through its route name', () => {
-      const { wrapper, replaceSpy } = mountFor('asset-types', 'main', {
+      const { wrapper, replaceSpy, route } = mountFor('asset-types', 'main', {
         productionStyle: 'video-game'
       })
+      route.name = 'episode-production-asset-types'
       replaceSpy.mockClear()
       wrapper.vm.updateCombosFromRoute()
       expect(replaceSpy).toHaveBeenCalledWith(
@@ -879,9 +968,9 @@ describe('Topbar.vue', () => {
       wrapper.unmount()
     })
 
-    // A plugin page is named after its plugin in the topbar sections and
-    // after the plugin route in the router: coercing it under the plugin
-    // id builds a route name the router does not know, and throws.
+    // A plugin page is a section named after its plugin in the topbar, and
+    // the plugin route in the router: the coerced route keeps the router's
+    // name and the plugin id, or the router does not know it and throws.
     it('coerces a plugin page through its route name', () => {
       const { wrapper, replaceSpy, route } = mountFor('production-plugin', 'main', {
         productionStyle: 'video-game'

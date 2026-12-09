@@ -48,9 +48,23 @@ const auth = {
           err.unactive = true
         }
       }
-      if (!err.response || err.status >= 500) {
+      // Every error of Zou on this route is JSON: an answer without a body
+      // superagent could read comes from something else (a proxy page, a
+      // broken answer). Zou answers 409 when its authentication setup is
+      // broken.
+      if (!err.status) {
+        err.network_error = true
+      } else if (err.status >= 500 || err.status === 409 || !body) {
         err.server_error = true
       }
+      throw err
+    }
+
+    // A proxy serving the page of the app in place of Zou answers HTML,
+    // which superagent leaves unparsed.
+    if (!res.body) {
+      const err = new Error('Unreadable login answer')
+      err.server_error = true
       throw err
     }
 

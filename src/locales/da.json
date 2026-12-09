@@ -442,7 +442,8 @@
       "retry_fido_challenge": "Prøv FIDO-udfordring igen",
       "unable_to_verify_fido": "Har du ikke din FIDO-enhed?",
       "wrong_fido_challenge": "FIDO-udfordringsverifikation mislykkedes.",
-      "login_server_failed": "Der opstod en serverfejl under login.",
+      "login_network_failed": "Kunne ikke få forbindelse til serveren. Tjek din forbindelse.",
+      "login_server_failed": "Serveren er utilgængelig. Kontakt venligst din administrator.",
       "login_with_saml": "SSO-login med {saml_idp_name}",
       "saml": "SSO-login",
       "login_with_oidc": "SSO-login med {oidc_idp_name}",
@@ -820,6 +821,23 @@
         "test_notification_title": "Kitsu-notifikationer aktiveret"
       },
       "to_status": "til"
+    },
+    "onboarding": {
+      "close": "Skjul tjeklisten",
+      "complete": "Du er klar. Du kan lukke denne tjekliste.",
+      "open": "Vis tjeklisten for at komme i gang (fuldførte trin: {count}/{total})",
+      "progress": "Fuldførte trin: {count}/{total}",
+      "read_guide": "Læs vejledningen",
+      "step_done": "Fuldført:",
+      "step_pending": "Mangler:",
+      "steps": {
+        "production": "Opret en ny produktion",
+        "profile": "Opsæt din profil",
+        "shot": "Opret dit første shot",
+        "task_assignment": "Tildel din første opgave",
+        "team_member": "Inviter dit første teammedlem"
+      },
+      "title": "Kom i gang med Kitsu"
     },
     "people": {
       "active": "Aktiv",
@@ -1256,7 +1274,6 @@
       "edit_error": "Der opstod en fejl under redigering af produktionen. Kontakt venligst vores supportteam.",
       "brief": {
         "title": "Brief",
-        "edit_hint": "Dobbeltklik på briefen for at redigere den.",
         "empty": "Der er endnu ingen brief. Hvad med at oprette en?",
         "edit_error": "Der opstod en fejl under redigeringen af briefen."
       },
@@ -1732,8 +1749,10 @@
     },
     "shots": {
       "bulk_error": "Masseoprettelsen mislykkedes. Prøv igen.",
+      "bulk_created": "{count} shot oprettet: {first}. | {count} shots oprettet: fra {first} til {last}.",
       "bulk_generate": "Generér",
       "bulk_invalid_start": "Startnavnet skal ende med et tal.",
+      "bulk_preview_empty": "Udfyld felterne Start, Antal og Trin for at se de shots, der skal oprettes.",
       "bulk_tab": "Masse",
       "casting": "Shot-casting",
       "delete_text": "Er du sikker på, at du vil fjerne {name} fra din database?",
@@ -2395,12 +2414,15 @@
       "create_error": "Der opstod en fejl under gemning af denne baggrund. Er du sikker på, at der ikke allerede findes en baggrund med et lignende navn?",
       "delete_text": "Er du sikker på, at du vil fjerne {name} fra din database?",
       "delete_error": "Der opstod en fejl under sletning af denne baggrund. Der kan være eksisterende data knyttet til den. Er du sikker på, at denne baggrund ikke har nogen opgave knyttet til sig?",
+      "file_error": "\"{name}\" kunne ikke gemmes. Er det en gyldig HDRi-fil?",
       "name": "baggrund",
       "number": "baggrund | baggrunde",
       "edit_background": "Rediger baggrund",
       "new_background": "Tilføj en ny baggrund",
       "production_description": "3D-baggrunde, der tilbydes i afspilleren til denne produktions 3D-previews.",
+      "save_error": "Der opstod en fejl under gemning af denne baggrund.",
       "title": "3D-baggrunde",
+      "wrong_file_format": "\"{name}\" er ikke en HDRi-fil (.hdr).",
       "fields": {
         "is_default": "Er standard",
         "name": "Navn",

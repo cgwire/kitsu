@@ -754,6 +754,59 @@ describe('Playlist page, failed reload', () => {
   })
 })
 
+describe('Playlist page, production not loaded yet', () => {
+  // A user in no open production follows a link to a closed or forbidden
+  // one: the page mounts before the topbar has loaded it.
+  it('loads once the topbar sets the production', async () => {
+    let page
+    const rejections = await recordUnhandledRejections(async () => {
+      page = await mountPage({ state: { currentProduction: null } })
+      await flushPromises()
+    })
+
+    expect(rejections).toEqual([])
+    expect(page.actions.loadPlaylists).not.toHaveBeenCalled()
+    expect(page.wrapper.findComponent(ErrorText).exists()).toBe(false)
+    const center = page.wrapper.find('.no-selection')
+    expect(center.findComponent({ name: 'Spinner' }).exists()).toBe(true)
+
+    await moveScope(page.store, { currentProduction: { id: 'p1' } })
+    await flushPromises()
+
+    expect(page.actions.loadPlaylists).toHaveBeenCalledTimes(1)
+  })
+
+  // Creating a playlist meanwhile would throw on the missing production.
+  it('offers a new playlist once the topbar sets the production', async () => {
+    const { wrapper, store } = await mountPage({
+      state: { currentProduction: null }
+    })
+    await flushPromises()
+
+    expect(wrapper.find('.new-playlist-button').exists()).toBe(false)
+
+    await moveScope(store, { currentProduction: { id: 'p1' } })
+    await flushPromises()
+
+    expect(wrapper.find('.new-playlist-button').exists()).toBe(true)
+  })
+
+  // No path clears the production today: the button of the empty list must
+  // not rely on the first load not having finished yet.
+  it('offers no new playlist in the empty list without a production', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { wrapper, store } = await mountPage()
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(300)
+    expect(wrapper.find('.no-selection button.big').exists()).toBe(true)
+
+    await moveScope(store, { currentProduction: null })
+    await flushPromises()
+
+    expect(wrapper.find('.no-selection button.big').exists()).toBe(false)
+  })
+})
+
 // Mounts the page on an empty playlist, which opens the addition panel.
 const openPlaylist = (playlist = {}, options = {}) => {
   const stored = {

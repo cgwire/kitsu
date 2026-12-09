@@ -20,6 +20,22 @@ export default {
       .then(result => result.total)
   },
 
+  // Zou sets the assigner at creation too: only a task with assignees was
+  // assigned. An assignment updates the task, which moves it to the first
+  // page.
+  hasTaskAssignedBy(personId) {
+    const path = '/api/data/tasks'
+    const filters = {
+      assigner_id: personId,
+      relations: true,
+      page: 1,
+      limit: 50
+    }
+    return client
+      .pget(buildQueryString(path, filters))
+      .then(({ data }) => data.some(task => task.assignees?.length > 0))
+  },
+
   getOpenTasks(filters) {
     const path = '/api/data/tasks/open-tasks'
     return client.pget(buildQueryString(path, filters))
@@ -76,10 +92,10 @@ export default {
       commentData.set('checklist', JSON.stringify(data.checklist || []))
       commentData.set('for_client', data.forClient ? 'true' : 'false')
     }
-    return client.ppost(
-      `/api/actions/tasks/${data.taskId}/comment`,
-      commentData
-    )
+    const path = `/api/actions/tasks/${data.taskId}/comment`
+    return commentData instanceof FormData
+      ? client.ppostFile(path, commentData).promise
+      : client.ppost(path, commentData)
   },
 
   updateCommentForClient(commentId, forClient) {
@@ -88,19 +104,16 @@ export default {
     })
   },
 
-  addAttachmentToComment(comment, files, replyId) {
+  addAttachmentToComment(comment, files) {
     const attachments = new FormData()
     const taskId = comment.object_id
-    if (replyId) {
-      attachments.set('reply_id', replyId)
-    }
     files.forEach((attachment, index) => {
       attachments.append(`file-${index}`, attachment.get('file'))
     })
-    return client.ppost(
+    return client.ppostFile(
       `/api/actions/tasks/${taskId}/comments/${comment.id}/add-attachment`,
       attachments
-    )
+    ).promise
   },
 
   deleteAttachment(comment, attachment) {
@@ -298,7 +311,9 @@ export default {
       replyData.set('text', text)
     }
     const path = `/api/data/tasks/${comment.object_id}/comments/${comment.id}/reply`
-    return client.ppost(path, replyData)
+    return replyData instanceof FormData
+      ? client.ppostFile(path, replyData).promise
+      : client.ppost(path, replyData)
   },
 
   deleteReply(comment, reply) {

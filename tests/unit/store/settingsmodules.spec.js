@@ -16,6 +16,7 @@ vi.mock('@/store/api/client', () => ({
     pdel: vi.fn(),
     pget: vi.fn(),
     ppost: vi.fn(),
+    ppostFile: vi.fn(),
     pput: vi.fn()
   }
 }))
@@ -525,16 +526,19 @@ describe('Settings store modules', () => {
   describe('preview backgrounds', () => {
     const row = rows.find(({ name }) => name === 'backgrounds')
 
+    // A large HDRI on a slow connection takes longer than the ten minutes a
+    // write may last: its file goes like a task preview, without a limit.
     test('creates a background, then uploads its file', async () => {
       const { module, store } = await buildStore(row)
       const file = { name: 'studio.hdr' }
-      client.ppost
-        .mockResolvedValueOnce({ id: 'item-4', name: 'Studio' })
-        .mockResolvedValueOnce({
+      client.ppost.mockResolvedValueOnce({ id: 'item-4', name: 'Studio' })
+      client.ppostFile.mockImplementationOnce(() => ({
+        promise: Promise.resolve({
           id: 'item-4',
           name: 'Studio',
           extension: 'hdr'
         })
+      }))
 
       const background = await store.dispatch('newBackground', {
         name: 'Studio',
@@ -542,13 +546,11 @@ describe('Settings store modules', () => {
         file
       })
 
-      expect(client.ppost).toHaveBeenNthCalledWith(
-        1,
+      expect(client.ppost).toHaveBeenCalledExactlyOnceWith(
         '/api/data/preview-background-files/',
         { is_default: true, name: 'Studio' }
       )
-      expect(client.ppost).toHaveBeenNthCalledWith(
-        2,
+      expect(client.ppostFile).toHaveBeenCalledExactlyOnceWith(
         '/api/pictures/preview-background-files/item-4',
         file
       )
@@ -558,6 +560,40 @@ describe('Settings store modules', () => {
           '/api/pictures/thumbnails/preview-background-files/item-4.png'
       })
       expect(module.cache.backgroundMap.get('item-4')).toBe(background)
+    })
+
+    // Zou deletes the background whose file it refuses: the page then names
+    // the file rather than the name.
+    test('marks a failure of the file upload', async () => {
+      const { module, store } = await buildStore(row)
+      const refusal = Object.assign(new Error('Bad Request'), { status: 400 })
+      client.ppost.mockResolvedValueOnce({ id: 'item-4', name: 'Studio' })
+      client.ppostFile.mockImplementationOnce(() => ({
+        promise: Promise.reject(refusal)
+      }))
+
+      const error = await store
+        .dispatch('newBackground', { name: 'Studio', file: {} })
+        .catch(err => err)
+
+      expect(error).toBe(refusal)
+      expect(error.isUploadError).toBe(true)
+      expect(module.cache.backgroundMap.size).toBe(0)
+    })
+
+    test('leaves a failure of the creation unmarked', async () => {
+      const { store } = await buildStore(row)
+      const refusal = Object.assign(new Error('Bad Request'), { status: 400 })
+      client.ppost.mockRejectedValueOnce(refusal)
+
+      const error = await store
+        .dispatch('newBackground', { name: 'Studio', file: {} })
+        .catch(err => err)
+
+      expect(error).toBe(refusal)
+      expect(error.isUploadError).toBeUndefined()
+      expect(client.ppost).toHaveBeenCalledTimes(1)
+      expect(client.ppostFile).not.toHaveBeenCalled()
     })
 
     test('builds the file paths of the loaded backgrounds', async () => {

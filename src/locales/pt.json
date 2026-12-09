@@ -442,7 +442,8 @@
       "retry_fido_challenge": "Repetir o desafio FIDO",
       "unable_to_verify_fido": "Não tem seu dispositivo FIDO?",
       "wrong_fido_challenge": "Falha na verificação do desafio FIDO.",
-      "login_server_failed": "Ocorreu um erro no servidor ao fazer o login.",
+      "login_network_failed": "Não foi possível acessar o servidor. Verifique sua conexão.",
+      "login_server_failed": "O servidor está indisponível. Entre em contato com seu administrador.",
       "login_with_saml": "Login SSO com {saml_idp_name}",
       "saml": "Login SSO",
       "login_with_oidc": "Login SSO com {oidc_idp_name}",
@@ -820,6 +821,23 @@
         "test_notification_title": "Notificações do Kitsu ativadas"
       },
       "to_status": "para"
+    },
+    "onboarding": {
+      "close": "Ocultar a lista de verificação",
+      "complete": "Tudo pronto. Você pode fechar esta lista de verificação.",
+      "open": "Mostrar a lista para começar (etapas concluídas: {count}/{total})",
+      "progress": "Etapas concluídas: {count}/{total}",
+      "read_guide": "Ler o guia",
+      "step_done": "Concluído:",
+      "step_pending": "A fazer:",
+      "steps": {
+        "production": "Criar uma nova produção",
+        "profile": "Configurar seu perfil",
+        "shot": "Criar seu primeiro shot",
+        "task_assignment": "Atribuir sua primeira tarefa",
+        "team_member": "Convidar seu primeiro membro da equipe"
+      },
+      "title": "Comece a usar o Kitsu"
     },
     "people": {
       "active": "Ativo",
@@ -1256,7 +1274,6 @@
       "edit_error": "Ocorreu um erro durante a edição da produção. Entre em contato com nossa equipe de suporte.",
       "brief": {
         "title": "Brief",
-        "edit_hint": "Clique duas vezes no brief para editá-lo.",
         "empty": "Ainda não há um brief. Que tal criar um?",
         "edit_error": "Ocorreu um erro ao editar o brief."
       },
@@ -1732,8 +1749,10 @@
     },
     "shots": {
       "bulk_error": "A criação em massa falhou. Tente novamente.",
+      "bulk_created": "{count} shot criado: {first}. | {count} shots criados: de {first} a {last}.",
       "bulk_generate": "Gerar",
       "bulk_invalid_start": "O nome inicial deve terminar com um número.",
+      "bulk_preview_empty": "Preencha os campos Início, Quantidade e Passo para ver os shots que serão criados.",
       "bulk_tab": "Em massa",
       "casting": "Casting do shot",
       "delete_text": "Tem certeza de que deseja remover {name} de seu banco de dados?",
@@ -2395,12 +2414,15 @@
       "create_error": "Ocorreu um erro ao salvar esse plano de fundo. Tem certeza de que não há nenhum plano de fundo com um nome semelhante?",
       "delete_text": "Tem certeza de que deseja remover {name} de seu banco de dados?",
       "delete_error": "Ocorreu um erro ao excluir esse plano de fundo. Pode haver dados vinculados a ele no momento. Tem certeza de que esse plano de fundo não tem nenhuma tarefa vinculada a ele?",
+      "file_error": "Não foi possível salvar \"{name}\". É um arquivo HDRi válido?",
       "name": "fundo",
       "number": "plano de fundo | planos de fundo",
       "edit_background": "Editar plano de fundo",
       "new_background": "Adicionar um novo plano de fundo",
       "production_description": "Fundos 3D oferecidos no player para as visualizações 3D desta produção.",
+      "save_error": "Ocorreu um erro ao salvar esse plano de fundo.",
       "title": "Fundos 3D",
+      "wrong_file_format": "\"{name}\" não é um arquivo HDRi (.hdr).",
       "fields": {
         "is_default": "É padrão",
         "name": "Nome",

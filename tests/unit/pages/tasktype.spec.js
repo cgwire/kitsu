@@ -1556,6 +1556,18 @@ describe('TaskType page', () => {
       task_status_id: statusId,
       task_type_id: 'task-type-1'
     }))
+    // Two props of another episode, which the store still holds.
+    const otherEpisodeTasks = [30, 31].map(index => ({
+      id: `task-${index}`,
+      assignees: [],
+      difficulty: 3,
+      entity: { id: `asset-${index}` },
+      entity_id: `asset-${index}`,
+      entity_name: `Other prop ${index}`,
+      retake_count: 0,
+      task_status_id: 'status-1',
+      task_type_id: 'task-type-1'
+    }))
     // unmounted after each test, a failed one included
     let wrapper = null
     let storeActions = null
@@ -1567,9 +1579,10 @@ describe('TaskType page', () => {
     afterEach(() => {
       wrapper?.unmount()
       wrapper = null
-      linkTasks.forEach(({ entity_id }) =>
-        assetStore.cache.assetMap.delete(entity_id)
-      )
+      linkTasks
+        .concat(otherEpisodeTasks)
+        .forEach(({ entity_id }) => assetStore.cache.assetMap.delete(entity_id))
+      vi.restoreAllMocks()
     })
 
     // The props of the link, loaded by the page or by a visit before.
@@ -1583,8 +1596,20 @@ describe('TaskType page', () => {
       })
     }
 
-    const openLink = async (query, { isLoaded = false } = {}) => {
+    // heldTasks: the tasks of the props the store holds when the page opens,
+    // which it replaces with the props of the link once the page asks.
+    const openLink = async (
+      query,
+      { actions = {}, heldTasks = [], isLoaded = false } = {}
+    ) => {
       if (isLoaded) loadProps()
+      heldTasks.forEach(heldTask => {
+        assetStore.cache.assetMap.set(heldTask.entity_id, {
+          id: heldTask.entity_id,
+          asset_type_id: 'props',
+          tasks: [heldTask.id]
+        })
+      })
       const selection = trackTaskSelection()
       const page = await mountPage({
         section: 'tasks',
@@ -1606,14 +1631,21 @@ describe('TaskType page', () => {
         stubs: { TaskList: false },
         actions: {
           ...selection.actions,
-          initTaskType: vi.fn(loadProps),
-          loadScheduleItems: vi.fn(() => [])
+          initTaskType: vi.fn(() => {
+            heldTasks.forEach(({ entity_id }) =>
+              assetStore.cache.assetMap.delete(entity_id)
+            )
+            loadProps()
+          }),
+          loadScheduleItems: vi.fn(() => []),
+          ...actions
         },
         getters: {
           ...selection.getters,
           assetValidationColumns: () => [],
           productionAssetTypes: () => [{ id: 'props', name: 'Props' }],
-          taskMap: () => new Map(linkTasks.map(t => [t.id, t])),
+          taskMap: () =>
+            new Map([...linkTasks, ...heldTasks].map(t => [t.id, t])),
           taskTypeMap: () => new Map(),
           user: () => ({ id: 'manager-1', departments: [], full_name: 'M' })
         }
@@ -1663,7 +1695,8 @@ describe('TaskType page', () => {
     })
 
     // Back on the page, its props were still loaded: it skipped the filter
-    // and the task of the URL, and listed every task.
+    // and the task of the URL, and listed every task. The store, which knows
+    // the scope of the props it holds, decides whether they need a load.
     it('applies the filter and the task of the URL on a return to the page', async () => {
       const historyLength = window.history.length
       const selection = await openLink(
@@ -1671,7 +1704,11 @@ describe('TaskType page', () => {
         { isLoaded: true }
       )
 
-      expect(storeActions.initTaskType).not.toHaveBeenCalled()
+      expect(storeActions.initTaskType).toHaveBeenCalledTimes(1)
+      expect(storeActions.initTaskType).toHaveBeenCalledWith(
+        expect.anything(),
+        false
+      )
       expect(
         wrapper
           .findComponent(TaskList)
@@ -1680,6 +1717,40 @@ describe('TaskType page', () => {
       ).toEqual(['task-20', 'task-23', 'task-24'])
       expect(selection.selectedIds()).toEqual(['task-24'])
       expect(window.history.length).toBe(historyLength)
+    })
+
+    // With two tasks or more, the page listed the props the store held
+    // without asking it for its own: back from the list of another episode,
+    // it listed the props of that one. The store, which knows the episode of
+    // the props it holds, replaces them here.
+    it('asks the store for its props on a return, over the props it held', async () => {
+      await openLink('', { heldTasks: otherEpisodeTasks })
+
+      expect(storeActions.initTaskType).toHaveBeenCalledTimes(1)
+      expect(
+        wrapper
+          .findComponent(TaskList)
+          .props('tasks')
+          .map(({ id }) => id)
+      ).toEqual(['task-20', 'task-21', 'task-22', 'task-23', 'task-24'])
+    })
+
+    // A return to the page loaded its schedule items with no error handling:
+    // their failure left the spinner on.
+    it('tells a failed load of the schedule items on a return to the page', async () => {
+      const error = new Error('Server error')
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      await openLink('', {
+        actions: { loadScheduleItems: vi.fn(() => Promise.reject(error)) },
+        isLoaded: true
+      })
+
+      expect(consoleError).toHaveBeenCalledWith(error)
+      const taskList = wrapper.findComponent(TaskList)
+      expect(taskList.props('isLoading')).toBe(false)
+      expect(taskList.props('isError')).toBe(true)
     })
   })
 
@@ -2052,9 +2123,7 @@ describe('TaskType page', () => {
         await vi.advanceTimersByTimeAsync(100)
         await flushPromises()
         expect(pendingLoad).toHaveBeenCalledTimes(1)
-        expect(storeActions.initTaskType).toHaveBeenCalledTimes(
-          isLoaded ? 0 : 1
-        )
+        expect(storeActions.initTaskType).toHaveBeenCalledTimes(1)
 
         await leave(wrapper, router)
         endLoad([])
@@ -2946,6 +3015,526 @@ describe('TaskType page', () => {
         '/productions/production-1/assets/task-types/task-type-1/schedule'
       )
       expect(path).toBe('/productions/production-1/schedule')
+    })
+  })
+
+  // With no open production, a link to a production, a notification one
+  // included, mounts the page before the topbar loads it.
+  describe('before the production is loaded', () => {
+    const routes = [
+      ...taskTypeRoutes,
+      {
+        name: 'schedule',
+        path: '/productions/:production_id/schedule',
+        component: Page
+      },
+      {
+        name: 'episode-schedule',
+        path: '/productions/:production_id/episodes/:episode_id/schedule',
+        component: Page
+      }
+    ]
+    const base = '/productions/production-1/assets/task-types/task-type-1'
+    const production = {
+      id: 'production-1',
+      name: 'Production',
+      start_date: '2026-08-01T00:00:00',
+      end_date: '2026-12-31T00:00:00'
+    }
+    // The timeline of the tasks tab goes in its slot.
+    const TaskListStub = {
+      props: {
+        isLoading: { type: Boolean, default: false },
+        tasks: { type: Array, default: () => [] }
+      },
+      template: '<div><slot /></div>',
+      methods: { resetSelection: () => {} }
+    }
+    let wrapper = null
+
+    afterEach(() => {
+      wrapper?.unmount()
+      wrapper = null
+      assetStore.cache.assetMap.delete('asset-1')
+      assetStore.cache.assetMap.delete('asset-2')
+    })
+
+    const mountWithoutProduction = async (
+      section = '',
+      { actions = {}, getters = {}, pathBase = base, stubs = {} } = {}
+    ) => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      const mounted = await mountPage({
+        actions: {
+          loadScheduleItems: vi.fn(() => []),
+          setProduction: vi.fn(),
+          ...actions
+        },
+        getters: {
+          assetValidationColumns: () => [],
+          currentProduction: state => state.production,
+          user: () => ({ id: 'manager-1', departments: [], full_name: 'M' }),
+          ...getters
+        },
+        mutations: {
+          SET_PRODUCTION: (state, value) => {
+            state.production = value
+          }
+        },
+        path: `${pathBase}${section}`,
+        routes,
+        state: { production: null },
+        stubs: { TaskList: TaskListStub, ...stubs }
+      })
+      wrapper = mounted.wrapper
+      return mounted
+    }
+
+    it('links the tabs to the production of the route', async () => {
+      const { router } = await mountWithoutProduction()
+      const paths = wrapper
+        .findAll('.tabs li')
+        .map(
+          tab =>
+            router.resolve(tab.findComponent({ name: 'RouterLink' }).props('to'))
+              .fullPath
+        )
+      expect(paths).toEqual([base, `${base}/schedule`, `${base}/estimation`])
+    })
+
+    it('shows the schedule tab without its timeline', async () => {
+      const { router } = await mountWithoutProduction('/schedule')
+      const backLink = wrapper
+        .findAllComponents({ name: 'RouterLink' })
+        .find(routerLink => routerLink.classes('back-link'))
+      expect(router.resolve(backLink.props('to')).path).toBe(
+        '/productions/production-1/schedule'
+      )
+      expect(wrapper.findComponent({ name: 'Schedule' }).exists()).toBe(false)
+    })
+
+    // The getters tell a TV show only once the production is loaded.
+    it('keeps the episode of the route in its links', async () => {
+      const episodeBase =
+        '/productions/production-1/episodes/episode-1/assets/task-types/task-type-1'
+      const { router } = await mountWithoutProduction('/schedule', {
+        pathBase: episodeBase
+      })
+      const paths = wrapper
+        .findAll('.tabs li')
+        .map(
+          tab =>
+            router.resolve(tab.findComponent({ name: 'RouterLink' }).props('to'))
+              .fullPath
+        )
+      expect(paths).toEqual([
+        episodeBase,
+        `${episodeBase}/schedule`,
+        `${episodeBase}/estimation`
+      ])
+      const backLink = wrapper
+        .findAllComponents({ name: 'RouterLink' })
+        .find(routerLink => routerLink.classes('back-link'))
+      expect(router.resolve(backLink.props('to')).path).toBe(
+        '/productions/production-1/episodes/episode-1/schedule'
+      )
+    })
+
+    // The topbar clears the episodes when it sets the production, then
+    // loads them.
+    it('keeps the episode of the route until the episodes load', async () => {
+      const episodeBase =
+        '/productions/production-1/episodes/episode-1/assets/task-types/task-type-1'
+      const { router } = await mountWithoutProduction('/schedule', {
+        getters: {
+          isTVShow: state => state.production?.production_type === 'tvshow'
+        },
+        pathBase: episodeBase
+      })
+      wrapper.vm.$store.commit('SET_PRODUCTION', {
+        ...production,
+        production_type: 'tvshow'
+      })
+      await flushPromises()
+      const paths = wrapper
+        .findAll('.tabs li')
+        .map(
+          tab =>
+            router.resolve(tab.findComponent({ name: 'RouterLink' }).props('to'))
+              .fullPath
+        )
+      expect(paths).toEqual([
+        episodeBase,
+        `${episodeBase}/schedule`,
+        `${episodeBase}/estimation`
+      ])
+      const backLink = wrapper
+        .findAllComponents({ name: 'RouterLink' })
+        .find(routerLink => routerLink.classes('back-link'))
+      expect(router.resolve(backLink.props('to')).path).toBe(
+        '/productions/production-1/episodes/episode-1/schedule'
+      )
+    })
+
+    it('shows the timeline of the tasks tab only with the production', async () => {
+      await mountWithoutProduction()
+      wrapper
+        .findAllComponents(ButtonSimple)
+        .find(button => button.props('icon') === 'calendar')
+        .vm.$emit('click')
+      await flushPromises()
+      expect(wrapper.findComponent({ name: 'Schedule' }).exists()).toBe(false)
+
+      wrapper.vm.$store.commit('SET_PRODUCTION', production)
+      await flushPromises()
+      expect(wrapper.findComponent({ name: 'Schedule' }).exists()).toBe(true)
+    })
+
+    it('applies a search typed meanwhile once the production is set', async () => {
+      // holds what is typed, as the field does
+      const SearchField = {
+        template: '<div />',
+        data: () => ({ value: '' }),
+        methods: {
+          focus: () => {},
+          getValue() {
+            return this.value
+          },
+          setValue(value) {
+            this.value = value
+          }
+        }
+      }
+      const tasks = [
+        { id: 'task-21', entity_id: 'asset-1', entity_name: 'Chair' },
+        { id: 'task-22', entity_id: 'asset-2', entity_name: 'Table' }
+      ].map(task => ({
+        ...task,
+        assignees: [],
+        task_status_id: 'status-1',
+        task_type_id: 'task-type-1'
+      }))
+      await mountWithoutProduction('', {
+        actions: {
+          initTaskType: vi.fn(() => {
+            assetStore.cache.assetMap.set('asset-1', {
+              id: 'asset-1',
+              tasks: ['task-21']
+            })
+            assetStore.cache.assetMap.set('asset-2', {
+              id: 'asset-2',
+              tasks: ['task-22']
+            })
+          })
+        },
+        getters: { taskMap: () => new Map(tasks.map(t => [t.id, t])) },
+        stubs: { SearchField }
+      })
+      vi.advanceTimersByTime(100)
+      await flushPromises()
+      const field = wrapper.findComponent(SearchField)
+      field.vm.setValue('table')
+      field.vm.$emit('change', 'table')
+      await flushPromises()
+
+      wrapper.vm.$store.commit('SET_PRODUCTION', production)
+      await vi.advanceTimersByTimeAsync(400)
+      await flushPromises()
+      const listedTaskIds = wrapper
+        .findComponent(TaskListStub)
+        .props('tasks')
+        .map(task => task.id)
+      expect(listedTaskIds).toEqual(['task-22'])
+    })
+
+    it('offers the export only with the production', async () => {
+      await mountWithoutProduction()
+      const hasExportButton = () =>
+        wrapper
+          .findAllComponents(ButtonSimple)
+          .some(button => button.props('icon') === 'export')
+      expect(hasExportButton()).toBe(false)
+
+      wrapper.vm.$store.commit('SET_PRODUCTION', production)
+      await flushPromises()
+      expect(hasExportButton()).toBe(true)
+    })
+
+    it('loads the tasks once the topbar sets the production', async () => {
+      const { storeActions } = await mountWithoutProduction()
+      vi.advanceTimersByTime(100)
+      await flushPromises()
+      expect(storeActions.initTaskType).not.toHaveBeenCalled()
+      expect(storeActions.loadScheduleItems).not.toHaveBeenCalled()
+      expect(wrapper.findComponent(TaskListStub).props('isLoading')).toBe(true)
+
+      wrapper.vm.$store.commit('SET_PRODUCTION', production)
+      await flushPromises()
+      expect(storeActions.initTaskType).toHaveBeenCalledWith(
+        expect.anything(),
+        true
+      )
+      expect(storeActions.loadScheduleItems).toHaveBeenCalledWith(
+        expect.anything(),
+        production
+      )
+      expect(wrapper.findComponent(TaskListStub).props('isLoading')).toBe(false)
+    })
+  })
+
+  // The topbar corrects the episode of a link once its own request for the
+  // episodes answers: the page may have loaded its entities before.
+  describe('episode corrected by the topbar', () => {
+    const TaskListStub = {
+      props: {
+        isError: { type: Boolean, default: false },
+        isLoading: { type: Boolean, default: false },
+        tasks: { type: Array, default: () => [] }
+      },
+      template: '<div />',
+      methods: { resetSelection: () => {} }
+    }
+    const tasks = [
+      { id: 'task-21', entity_id: 'asset-1', entity_name: 'Chair' },
+      { id: 'task-22', entity_id: 'asset-2', entity_name: 'Table' }
+    ].map(task => ({
+      ...task,
+      assignees: [],
+      task_status_id: 'status-1',
+      task_type_id: 'task-type-1'
+    }))
+    const episodeAssets = {
+      'episode-1': { id: 'asset-1', tasks: ['task-21'] },
+      all: { id: 'asset-2', tasks: ['task-22'] }
+    }
+    let wrapper = null
+
+    const clearAssets = () => {
+      assetStore.cache.assetMap.delete('asset-1')
+      assetStore.cache.assetMap.delete('asset-2')
+    }
+
+    const setEpisodeAssets = episodeId => {
+      clearAssets()
+      const asset = episodeAssets[episodeId]
+      assetStore.cache.assetMap.set(asset.id, asset)
+    }
+
+    afterEach(() => {
+      wrapper?.unmount()
+      wrapper = null
+      clearAssets()
+      vi.restoreAllMocks()
+    })
+
+    const mountEpisodePage = async ({ actions = {}, episode, initTaskType }) => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      const mounted = await mountPage({
+        actions: {
+          initTaskType,
+          loadEpisodeScheduleItems: vi.fn(() => []),
+          loadScheduleItems: vi.fn(() => []),
+          ...actions
+        },
+        getters: {
+          assetValidationColumns: () => [],
+          currentEpisode: state => state.episode,
+          isTVShow: () => true,
+          taskMap: () => new Map(tasks.map(task => [task.id, task])),
+          user: () => ({ id: 'manager-1', departments: [], full_name: 'M' })
+        },
+        mutations: {
+          SET_EPISODE: (state, value) => {
+            state.episode = value
+          }
+        },
+        path: '/productions/production-1/episodes/episode-1/assets/task-types/task-type-1',
+        routes: taskTypeRoutes,
+        state: { episode },
+        stubs: { TaskList: TaskListStub }
+      })
+      wrapper = mounted.wrapper
+      return mounted
+    }
+
+    const listedTaskIds = () =>
+      wrapper
+        .findComponent(TaskListStub)
+        .props('tasks')
+        .map(task => task.id)
+
+    const setEpisode = async episode => {
+      wrapper.vm.$store.commit('SET_EPISODE', episode)
+      await flushPromises()
+    }
+
+    it('lists the entities of the corrected episode', async () => {
+      const { storeActions } = await mountEpisodePage({
+        episode: { id: 'episode-1' },
+        initTaskType: vi.fn(({ getters }) =>
+          setEpisodeAssets(getters.currentEpisode.id)
+        )
+      })
+      await vi.advanceTimersByTimeAsync(100)
+      expect(listedTaskIds()).toEqual(['task-21'])
+
+      await setEpisode({ id: 'all' })
+      expect(storeActions.initTaskType).toHaveBeenCalledTimes(2)
+      expect(storeActions.initTaskType).toHaveBeenLastCalledWith(
+        expect.anything(),
+        false
+      )
+      expect(listedTaskIds()).toEqual(['task-22'])
+    })
+
+    it('lists the corrected episode of an entity load in progress', async () => {
+      const endLoads = []
+      const { storeActions } = await mountEpisodePage({
+        episode: { id: 'episode-1' },
+        initTaskType: vi.fn(
+          ({ getters }) =>
+            new Promise(resolve => {
+              const episodeId = getters.currentEpisode.id
+              endLoads.push(() => {
+                setEpisodeAssets(episodeId)
+                resolve()
+              })
+            })
+        )
+      })
+      await vi.advanceTimersByTimeAsync(100)
+      await setEpisode({ id: 'all' })
+      expect(storeActions.initTaskType).toHaveBeenCalledTimes(1)
+
+      endLoads[0]()
+      await flushPromises()
+      expect(storeActions.initTaskType).toHaveBeenCalledTimes(2)
+      expect(storeActions.initTaskType).toHaveBeenLastCalledWith(
+        expect.anything(),
+        false
+      )
+      expect(wrapper.findComponent(TaskListStub).props('isLoading')).toBe(true)
+      expect(listedTaskIds()).toEqual([])
+
+      endLoads[1]()
+      await flushPromises()
+      expect(wrapper.findComponent(TaskListStub).props('isLoading')).toBe(false)
+      expect(listedTaskIds()).toEqual(['task-22'])
+    })
+
+    it('lists the corrected episode after a load that ends meanwhile', async () => {
+      let endScheduleItems = null
+      const { storeActions } = await mountEpisodePage({
+        actions: {
+          loadEpisodeScheduleItems: vi.fn(
+            () => new Promise(resolve => (endScheduleItems = resolve))
+          )
+        },
+        episode: { id: 'episode-1' },
+        initTaskType: vi.fn(({ getters }) =>
+          setEpisodeAssets(getters.currentEpisode.id)
+        )
+      })
+      await vi.advanceTimersByTimeAsync(100)
+      await setEpisode({ id: 'all' })
+      expect(storeActions.initTaskType).toHaveBeenCalledTimes(1)
+
+      endScheduleItems([])
+      await flushPromises()
+      expect(storeActions.initTaskType).toHaveBeenCalledTimes(2)
+      expect(listedTaskIds()).toEqual(['task-22'])
+    })
+
+    it('loads the corrected episode after a load that fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const error = new Error('assets')
+      let failLoad = null
+      const { storeActions } = await mountEpisodePage({
+        episode: { id: 'episode-1' },
+        initTaskType: vi
+          .fn(({ getters }) => setEpisodeAssets(getters.currentEpisode.id))
+          .mockImplementationOnce(
+            () => new Promise((_resolve, reject) => (failLoad = reject))
+          )
+      })
+      await vi.advanceTimersByTimeAsync(100)
+      await setEpisode({ id: 'all' })
+
+      failLoad(error)
+      await flushPromises()
+      expect(console.error).toHaveBeenCalledWith(error)
+      expect(storeActions.initTaskType).toHaveBeenCalledTimes(2)
+      const taskList = wrapper.findComponent(TaskListStub)
+      expect(taskList.props('isError')).toBe(false)
+      expect(taskList.props('isLoading')).toBe(false)
+      expect(listedTaskIds()).toEqual(['task-22'])
+    })
+
+    // The load that waits for the episodes lists the first one the store
+    // resolves.
+    it('leaves the first episode of the store to the load', async () => {
+      const { storeActions } = await mountEpisodePage({
+        episode: null,
+        initTaskType: vi.fn(({ getters }) =>
+          setEpisodeAssets(getters.currentEpisode.id)
+        )
+      })
+      await setEpisode({ id: 'episode-1' })
+      expect(storeActions.initTaskType).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(100)
+      expect(storeActions.initTaskType).toHaveBeenCalledTimes(1)
+      expect(listedTaskIds()).toEqual(['task-21'])
+    })
+
+    // The topbar can answer before the first load: that load reads the
+    // corrected episode.
+    it('loads once when the episode is corrected before the first load', async () => {
+      const { storeActions } = await mountEpisodePage({
+        episode: { id: 'episode-1' },
+        initTaskType: vi.fn(({ getters }) =>
+          setEpisodeAssets(getters.currentEpisode.id)
+        )
+      })
+      await setEpisode({ id: 'all' })
+      await vi.advanceTimersByTimeAsync(100)
+
+      expect(storeActions.initTaskType).toHaveBeenCalledTimes(1)
+      expect(listedTaskIds()).toEqual(['task-22'])
+    })
+
+    // The entities of a former visit stay in the store, under their own
+    // episode.
+    it('loads the corrected episode over entities left by another one', async () => {
+      assetStore.cache.assetMap.set('asset-1', {
+        id: 'asset-1',
+        tasks: ['task-21', 'task-22']
+      })
+      const { storeActions } = await mountEpisodePage({
+        episode: { id: 'episode-1' },
+        initTaskType: vi.fn(({ getters }) =>
+          setEpisodeAssets(getters.currentEpisode.id)
+        )
+      })
+      await setEpisode({ id: 'all' })
+      await vi.advanceTimersByTimeAsync(100)
+
+      expect(storeActions.initTaskType).toHaveBeenCalledTimes(1)
+      expect(listedTaskIds()).toEqual(['task-22'])
+    })
+
+    // A production switch clears them: the production watcher reloads.
+    it('loads nothing when the episodes are cleared', async () => {
+      const { storeActions } = await mountEpisodePage({
+        episode: { id: 'episode-1' },
+        initTaskType: vi.fn(({ getters }) =>
+          setEpisodeAssets(getters.currentEpisode.id)
+        )
+      })
+      await vi.advanceTimersByTimeAsync(100)
+
+      await setEpisode(null)
+      expect(storeActions.initTaskType).toHaveBeenCalledTimes(1)
     })
   })
 })

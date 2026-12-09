@@ -11,7 +11,13 @@
     <span class="preview">{{ modelValue }}</span>
     <teleport to="#theme-popups">
       <template v-if="isOpen">
-        <div class="metadata-textarea-mask" @click="onClose"></div>
+        <!-- A press keeps the focus in the popup, in reach of Escape: a drag
+             or a right click ends with no click. -->
+        <div
+          class="metadata-textarea-mask"
+          @click="onClose"
+          @mousedown.prevent
+        ></div>
         <!-- Tab leaves it like a click outside. A click in the padding keeps
              the focus in the editor. Escape tells isFreeEscape the key is
              taken: the page listeners run once the popup is gone. -->

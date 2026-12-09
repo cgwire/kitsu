@@ -442,7 +442,8 @@
       "retry_fido_challenge": "Probeer de FIDO-challenge opnieuw",
       "unable_to_verify_fido": "Heb je je FIDO-apparaat niet?",
       "wrong_fido_challenge": "Verificatie voor FIDO-challenge mislukt.",
-      "login_server_failed": "Er is een serverfout opgetreden tijdens het aanmelden.",
+      "login_network_failed": "Kan de server niet bereiken. Controleer je verbinding.",
+      "login_server_failed": "De server is niet beschikbaar. Neem contact op met je beheerder.",
       "login_with_saml": "SSO-aanmelding met {saml_idp_name}",
       "saml": "SSO-aanmelding",
       "login_with_oidc": "SSO-aanmelding met {oidc_idp_name}",
@@ -820,6 +821,23 @@
         "test_notification_title": "Kitsu-meldingen ingeschakeld"
       },
       "to_status": "naar"
+    },
+    "onboarding": {
+      "close": "Checklist verbergen",
+      "complete": "Je bent klaar. Je kunt deze checklist sluiten.",
+      "open": "Checklist om te beginnen tonen (voltooide stappen: {count}/{total})",
+      "progress": "Voltooide stappen: {count}/{total}",
+      "read_guide": "Lees de handleiding",
+      "step_done": "Voltooid:",
+      "step_pending": "Te doen:",
+      "steps": {
+        "production": "Een nieuwe productie aanmaken",
+        "profile": "Je profiel instellen",
+        "shot": "Je eerste opname aanmaken",
+        "task_assignment": "Je eerste taak toewijzen",
+        "team_member": "Je eerste teamlid uitnodigen"
+      },
+      "title": "Aan de slag met Kitsu"
     },
     "people": {
       "active": "Actief",
@@ -1256,7 +1274,6 @@
       "edit_error": "Er is een fout opgetreden tijdens het bewerken van de productie. Neem contact op met ons ondersteuningsteam.",
       "brief": {
         "title": "Briefing",
-        "edit_hint": "Dubbelklik op de briefing om deze te bewerken.",
         "empty": "Er is nog geen briefing. Zullen we er een maken?",
         "edit_error": "Er is een fout opgetreden tijdens het bewerken van de briefing."
       },
@@ -1732,8 +1749,10 @@
     },
     "shots": {
       "bulk_error": "De bulkcreatie is mislukt. Probeer het opnieuw.",
+      "bulk_created": "{count} opname aangemaakt: {first}. | {count} opnamen aangemaakt: van {first} tot en met {last}.",
       "bulk_generate": "Genereren",
       "bulk_invalid_start": "De startnaam moet eindigen op een cijfer.",
+      "bulk_preview_empty": "Vul de velden Start, Aantal en Stap in om de aan te maken opnamen te zien.",
       "bulk_tab": "Bulk",
       "casting": "Opnamecasting",
       "delete_text": "Weet je zeker dat je {name} uit de database wilt verwijderen?",
@@ -2395,12 +2414,15 @@
       "create_error": "Er is een fout opgetreden tijdens het opslaan van deze achtergrond. Weet je zeker dat er geen achtergrond is met een vergelijkbare naam?",
       "delete_text": "Weet je zeker dat je {name} uit de database wilt verwijderen?",
       "delete_error": "Er is een fout opgetreden bij het verwijderen van deze achtergrond. Er kunnen bestaande gegevens aan gekoppeld zijn. Weet je zeker dat er geen taak aan deze achtergrond is gekoppeld?",
+      "file_error": "\"{name}\" kon niet worden opgeslagen. Is het een geldig HDRi-bestand?",
       "name": "achtergrond",
       "number": "achtergrond | achtergronden",
       "edit_background": "Achtergrond bewerken",
       "new_background": "Een nieuwe achtergrond toevoegen",
       "production_description": "3D-achtergronden die in de speler worden aangeboden voor de 3D-previews van deze productie.",
+      "save_error": "Er is een fout opgetreden tijdens het opslaan van deze achtergrond.",
       "title": "3D-achtergronden",
+      "wrong_file_format": "\"{name}\" is geen HDRi-bestand (.hdr).",
       "fields": {
         "is_default": "Is standaard",
         "name": "Naam",

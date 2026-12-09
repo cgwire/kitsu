@@ -4,9 +4,10 @@
     ref="cellRef"
     role="button"
     tabindex="0"
-    @keyup.esc="onEscape"
+    @keyup.esc="onClose"
+    @keydown.tab="onTab"
     @click="onClick"
-    @keydown.enter.prevent="onClick"
+    @keydown.enter.prevent="onCellEnter"
   >
     <template v-if="full">
       <div
@@ -15,7 +16,6 @@
       ></div>
     </template>
     <template v-else>
-      <div class="c-mask is-active" v-if="isOpen"></div>
       <span
         class="description-shorten-text selectable"
         v-html="
@@ -26,28 +26,43 @@
       >
       </span>
       <teleport to="body">
-        <div
-          class="tooltip"
-          :class="{ dark: isDarkTheme }"
-          @dblclick="onDoubleClick"
-          @keyup.esc="onEscape"
-          v-if="isOpen"
-          :style="tooltipStyle"
-        >
+        <template v-if="isOpen">
+          <!-- Out of the list, so that it covers the top bar too. A press on
+               it leaves the focus in reach of Escape: a drag or a right
+               click ends with no click. -->
           <div
-            class="tooltip-text"
-            v-html="renderMarkdown(entry.description)"
-            v-if="!isEditing"
+            class="c-mask is-active"
+            @click="onClose"
+            @mousedown.prevent
           ></div>
-          <textarea
-            class="tooltip-editor"
-            ref="text"
-            :value="entry.description"
-            @keyup.ctrl.enter="onDoubleClick"
-            v-else
+          <div
+            class="tooltip"
+            :class="{ dark: isDarkTheme }"
+            tabindex="-1"
+            @dblclick="onDoubleClick"
+            @keyup.esc="onClose"
+            @keydown.tab="onTab"
+            :style="tooltipStyle"
           >
-          </textarea>
-        </div>
+            <div
+              class="tooltip-text"
+              ref="tooltipText"
+              tabindex="-1"
+              @keydown.enter.self="onTextEnter"
+              v-html="renderMarkdown(entry.description)"
+              v-if="!isEditing"
+            ></div>
+            <textarea
+              class="tooltip-editor"
+              ref="text"
+              :value="entry.description"
+              @dblclick.stop
+              @keydown.enter="onEditorEnter"
+              v-else
+            >
+            </textarea>
+          </div>
+        </template>
       </teleport>
     </template>
   </td>
@@ -57,6 +72,7 @@
 import { computed, nextTick, ref } from 'vue'
 import { useStore } from 'vuex'
 
+import { isSendShortcut } from '@/lib/keyboard'
 import { renderMarkdown } from '@/lib/render'
 
 const store = useStore()
@@ -75,12 +91,23 @@ const isEditing = ref(false)
 const isOpen = ref(false)
 const cellRef = ref(null)
 const text = ref(null)
+const tooltipText = ref(null)
 const tooltipPosition = ref({ top: 0, left: 0 })
 
 const tooltipStyle = computed(() => ({
   top: tooltipPosition.value.top + 'px',
   left: tooltipPosition.value.left + 'px'
 }))
+
+// An entry without a description opens an empty editor, and the editor
+// reads every line break as LF.
+const sendChangedText = () => {
+  const description = text.value.value
+  const current = (props.entry.description || '').replace(/\r\n?/g, '\n')
+  if (description !== current) {
+    emit('description-changed', description)
+  }
+}
 
 const onClick = event => {
   if (
@@ -100,8 +127,30 @@ const onClick = event => {
       }
     } else if (isEditing.value) {
       isEditing.value = false
-      emit('description-changed', text.value.value)
+      sendChangedText()
     }
+  }
+}
+
+// A held Enter repeats its keydown, and the cell gets the focus back from
+// the Ctrl+Enter that ends an edit: a repeat would close the tooltip, the
+// next one would open it again. The keys scroll a long description from
+// its text only, which a click can focus but Tab cannot reach.
+const onCellEnter = event => {
+  if (!event.repeat) {
+    onClick(event)
+    if (isOpen.value) {
+      nextTick(() => tooltipText.value?.focus({ preventScroll: true }))
+    }
+  }
+}
+
+// From its text, Enter closes the tooltip as from the cell. The text gets
+// the repeats of the Enter that opened the tooltip, and a link of the text
+// keeps its own Enter.
+const onTextEnter = event => {
+  if (!event.repeat) {
+    onClose()
   }
 }
 
@@ -109,27 +158,44 @@ const onClick = event => {
 // out of reach of Escape and of the next Tab.
 const focusCell = () => cellRef.value?.focus({ preventScroll: true })
 
-const onEscape = () => {
+const onClose = () => {
   if (!isOpen.value) return
   isOpen.value = false
   focusCell()
   if (isEditing.value) {
     isEditing.value = false
-    emit('description-changed', text.value.value)
+    sendChangedText()
   }
+}
+
+// Tab leaves the tooltip like a click outside: back on the cell first, the
+// focus goes on from there. An input method can pick a candidate with Tab,
+// a key of the composition: Chrome flags it with isComposing, Safari with
+// the keyCode 229.
+const onTab = event => {
+  if (event.isComposing || event.keyCode === 229) return
+  onClose()
 }
 
 const onDoubleClick = () => {
   if (!props.editable) return
   if (isEditing.value) {
     focusCell()
-    emit('description-changed', text.value.value)
+    sendChangedText()
   }
   isEditing.value = !isEditing.value
   if (isEditing.value) {
     nextTick(() => {
       text.value.focus()
     })
+  }
+}
+
+// Ctrl+Enter, or Cmd+Enter on a Mac, ends the edit like a double click. A
+// single listener, so that a press with both keys held sends the text once.
+const onEditorEnter = event => {
+  if (isSendShortcut(event)) {
+    onDoubleClick()
   }
 }
 </script>
@@ -179,6 +245,14 @@ span.description-shorten-text {
   width: 320px;
   box-shadow: 0 0 3px 0 $grey;
   z-index: 1000;
+
+  // A click focuses the tooltip, for its Escape, or its text, as Enter
+  // does, for the keys to scroll it: a frame around them would only be
+  // noise.
+  &:focus,
+  .tooltip-text:focus {
+    outline: none;
+  }
 
   p {
     margin: 1em;

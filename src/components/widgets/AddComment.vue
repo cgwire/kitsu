@@ -99,7 +99,7 @@
           :disabled="isLoading"
           :placeholder="$t('comments.add_comment')"
           rows="2"
-          @keyup.enter="onTextareaEnter"
+          @keydown.enter="onTextareaEnter"
           @paste="wrapPastedPath"
           v-autosize
           v-focus
@@ -440,6 +440,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import drafts from '@/lib/drafts'
+import { isSendShortcut } from '@/lib/keyboard'
 import { remove } from '@/lib/models'
 import { wrapPastedPath } from '@/lib/paste'
 import { replaceTimeWithTimecode } from '@/lib/render'
@@ -595,9 +596,6 @@ const isCurrentUserManager = computed(() =>
 )
 const forClient = ref(false)
 const productionMap = computed(() => store.getters.productionMap)
-const taskStatusForCurrentUser = computed(
-  () => store.getters.taskStatusForCurrentUser
-)
 const taskStatusMap = computed(() => store.getters.taskStatusMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
 const uploadProgress = computed(() => store.getters.uploadProgress)
@@ -841,7 +839,7 @@ const runAddComment = (
 // Ctrl+Enter, or Cmd+Enter on a Mac. A single listener, so that a press with
 // both keys held posts the comment once.
 const onTextareaEnter = event => {
-  if (event.ctrlKey || event.metaKey) {
+  if (isSendShortcut(event)) {
     runAddComment(
       text.value,
       attachments.value,
@@ -900,12 +898,14 @@ const resetStatus = () => {
   }
   const taskStatus = taskStatusMap.value.get(props.task.task_status_id)
   if (
-    (!isCurrentUserArtist.value || taskStatus?.is_artist_allowed) &&
-    (!isCurrentUserClient.value || taskStatus?.is_client_allowed)
+    store.getters.isTaskStatusAllowedForCurrentUser(
+      props.task.project_id,
+      taskStatus
+    )
   ) {
     task_status_id.value = props.task.task_status_id
   } else {
-    task_status_id.value = taskStatusForCurrentUser.value[0]?.id
+    task_status_id.value = props.taskStatus[0]?.id
   }
 }
 

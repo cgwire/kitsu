@@ -442,7 +442,8 @@
       "retry_fido_challenge": "FIDO 챌린지 재시도",
       "unable_to_verify_fido": "FIDO 기기가 없으신가요?",
       "wrong_fido_challenge": "FIDO 챌린지 인증에 실패했습니다.",
-      "login_server_failed": "로그인하는 동안 서버 오류가 발생했습니다.",
+      "login_network_failed": "서버에 연결할 수 없습니다. 네트워크 연결을 확인해 주세요.",
+      "login_server_failed": "서버를 사용할 수 없습니다. 관리자에게 문의해 주세요.",
       "login_with_saml": "{saml_idp_name}(으)로 SSO 로그인",
       "saml": "SSO 로그인",
       "login_with_oidc": "{oidc_idp_name}(으)로 SSO 로그인",
@@ -820,6 +821,23 @@
         "test_notification_title": "Kitsu 알림이 활성화되었습니다"
       },
       "to_status": "다음으로"
+    },
+    "onboarding": {
+      "close": "체크리스트 숨기기",
+      "complete": "준비가 끝났습니다. 이 체크리스트를 닫아도 됩니다.",
+      "open": "시작하기 체크리스트 보기 (완료한 단계: {count}/{total})",
+      "progress": "완료한 단계: {count}/{total}",
+      "read_guide": "가이드 읽기",
+      "step_done": "완료:",
+      "step_pending": "할 일:",
+      "steps": {
+        "production": "새 프로덕션 만들기",
+        "profile": "프로필 설정하기",
+        "shot": "첫 샷 만들기",
+        "task_assignment": "첫 작업 할당하기",
+        "team_member": "첫 팀원 초대하기"
+      },
+      "title": "Kitsu 시작하기"
     },
     "people": {
       "active": "활성",
@@ -1256,7 +1274,6 @@
       "edit_error": "프로덕션을 편집하는 도중 오류가 발생했습니다. 지원팀에 문의하세요.",
       "brief": {
         "title": "요약",
-        "edit_hint": "요약을 두 번 클릭하면 편집할 수 있습니다.",
         "empty": "아직 요약이 없습니다. 만드시겠습니까?",
         "edit_error": "요약을 편집하는 동안 오류가 발생했습니다."
       },
@@ -1788,8 +1805,10 @@
       "single_tab": "단일",
       "bulk_tab": "일괄",
       "bulk_error": "일괄 생성에 실패했습니다. 다시 시도해 주세요.",
+      "bulk_created": "{first} 샷을 만들었습니다. | {first}~{last} 샷 {count}개를 만들었습니다.",
       "bulk_generate": "생성",
-      "bulk_invalid_start": "시작 이름은 숫자로 끝나야 합니다."
+      "bulk_invalid_start": "시작 이름은 숫자로 끝나야 합니다.",
+      "bulk_preview_empty": "생성할 샷을 보려면 시작, 개수, 증가 단위 필드를 입력하세요."
     },
     "server_down": {
       "retrying": "Kitsu가 계속 재시도하며, API가 응답하는 즉시 원래 페이지로 돌아갑니다.",
@@ -2395,12 +2414,15 @@
       "create_error": "이 배경을 저장하는 동안 오류가 발생했습니다. 비슷한 이름의 배경이 없는 것이 확실합니까?",
       "delete_text": "데이터베이스에서 {name}을(를) 정말로 제거하시겠습니까?",
       "delete_error": "이 배경을 삭제하는 동안 오류가 발생했습니다. 현재 이 배경에 연결된 기존 데이터가 있을 수 있습니다. 이 배경에 연결된 작업이 없는 것이 확실합니까?",
+      "file_error": "\"{name}\"을(를) 저장할 수 없습니다. 유효한 HDRi 파일입니까?",
       "name": "배경",
       "number": "배경 | 배경",
       "edit_background": "배경 편집",
       "new_background": "새 배경 추가",
       "production_description": "이 프로덕션의 3D 미리 보기를 위해 플레이어에서 제공되는 3D 배경입니다.",
+      "save_error": "이 배경을 저장하는 동안 오류가 발생했습니다.",
       "title": "3D 배경",
+      "wrong_file_format": "\"{name}\"은(는) HDRi 파일(.hdr)이 아닙니다.",
       "fields": {
         "is_default": "기본값",
         "name": "이름",

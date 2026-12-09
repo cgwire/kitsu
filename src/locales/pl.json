@@ -79,12 +79,15 @@
       "create_error": "Wystąpił błąd podczas zapisywania tego tła. Czy na pewno nie istnieje już tło o podobnej nazwie?",
       "delete_text": "Czy na pewno chcesz usunąć {name} z bazy danych?",
       "delete_error": "Wystąpił błąd podczas usuwania tego tła. Mogą istnieć dane, które są z nim powiązane. Czy na pewno żadne zadanie nie jest powiązane z tym tłem?",
+      "file_error": "Nie udało się zapisać „{name}”. Czy to prawidłowy plik HDRi?",
       "name": "tło",
       "number": "tło | teł",
       "edit_background": "Edytuj tło",
       "new_background": "Dodaj nowe tło",
       "production_description": "Tła 3D dostępne w odtwarzaczu dla podglądów 3D tej produkcji.",
+      "save_error": "Wystąpił błąd podczas zapisywania tego tła.",
       "title": "Tła 3D",
+      "wrong_file_format": "„{name}” nie jest plikiem HDRi (.hdr).",
       "fields": {
         "is_default": "Domyślne",
         "name": "Nazwa",
@@ -767,7 +770,8 @@
       "login": "Zaloguj się",
       "login_failed": "Logowanie nie powiodło się, sprawdź swoje dane logowania.",
       "login_inactive": "Logowanie nie powiodło się, Twoje konto jest nieaktywne.",
-      "login_server_failed": "Podczas logowania wystąpił błąd serwera.",
+      "login_network_failed": "Nie udało się połączyć z serwerem. Sprawdź połączenie sieciowe.",
+      "login_server_failed": "Serwer jest niedostępny. Skontaktuj się z administratorem.",
       "login_page": "Anuluj",
       "new_link_sent_to": "Nowy link został wysłany na adres:",
       "new_link_use_most_recent": "Użyj najnowszej wiadomości e-mail.",
@@ -1227,6 +1231,23 @@
       "unread_notifications": "nieprzeczytane powiadomienie | nieprzeczytanych powiadomień",
       "title": "Powiadomienia",
       "watching": "obserwowane"
+    },
+    "onboarding": {
+      "close": "Ukryj listę kontrolną",
+      "complete": "Wszystko gotowe. Możesz zamknąć tę listę kontrolną.",
+      "open": "Pokaż listę kontrolną na start (ukończone kroki: {count}/{total})",
+      "progress": "Ukończone kroki: {count}/{total}",
+      "read_guide": "Przeczytaj przewodnik",
+      "step_done": "Ukończono:",
+      "step_pending": "Do zrobienia:",
+      "steps": {
+        "production": "Utwórz nową produkcję",
+        "profile": "Skonfiguruj swój profil",
+        "shot": "Utwórz swoje pierwsze ujęcie",
+        "task_assignment": "Przypisz swoje pierwsze zadanie",
+        "team_member": "Zaproś pierwszego członka zespołu"
+      },
+      "title": "Pierwsze kroki w Kitsu"
     },
     "people": {
       "active": "Aktywni",
@@ -1700,7 +1721,6 @@
       },
       "brief": {
         "edit_error": "Wystąpił błąd podczas edycji briefu.",
-        "edit_hint": "Kliknij dwukrotnie brief, aby go edytować.",
         "empty": "Nie ma jeszcze briefu. Może go utworzysz?",
         "title": "Brief"
       },
@@ -2203,8 +2223,10 @@
     },
     "shots": {
       "bulk_error": "Zbiorcze tworzenie nie powiodło się. Spróbuj ponownie.",
+      "bulk_created": "Utworzono ujęcie {first}. | Utworzono ujęcia od {first} do {last} ({count}).",
       "bulk_generate": "Generuj",
       "bulk_invalid_start": "Nazwa początkowa musi kończyć się liczbą.",
+      "bulk_preview_empty": "Wypełnij pola Początek, Liczba i Krok, aby zobaczyć ujęcia do utworzenia.",
       "bulk_tab": "Zbiorczo",
       "casting": "Casting ujęcia",
       "cancel_text": "Czy na pewno chcesz zarchiwizować {name}?",

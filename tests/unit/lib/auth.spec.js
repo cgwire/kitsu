@@ -126,6 +126,77 @@ describe('auth', () => {
     })
   })
 
+  describe('logIn', () => {
+    const failWith = fields => {
+      const error = Object.assign(new Error('failed'), fields)
+      superagent.post.mockReturnValue({ send: () => Promise.reject(error) })
+      return error
+    }
+
+    // The login page tells a network that does not answer from a server
+    // that answers with an error.
+    test.each([
+      ['no answer', { crossDomain: true }, { network_error: true }],
+      [
+        'a database down',
+        { status: 500, response: { body: { login: false } } },
+        { server_error: true }
+      ],
+      ['a gateway error', { status: 502, response: {} }, { server_error: true }],
+      // Superagent drops the response it cannot parse but keeps its status.
+      [
+        'an unreadable 502 answer',
+        { parse: true, status: 502 },
+        { server_error: true }
+      ],
+      [
+        'an unreadable 400 answer',
+        { parse: true, status: 400 },
+        { server_error: true }
+      ],
+      // A proxy page (nginx 405, firewall 403) in place of Zou: superagent
+      // keeps the response but has no parser for its HTML.
+      [
+        'an HTML 405 answer',
+        { status: 405, response: { body: null } },
+        { server_error: true }
+      ],
+      // Zou answers 409 when its authentication setup is broken (no strategy,
+      // LDAP group or service account refused): no user can fix that.
+      [
+        'a broken authentication setup',
+        { status: 409, response: { body: { login: false } } },
+        { server_error: true }
+      ],
+      [
+        'a wrong password',
+        { status: 400, response: { body: { login: false } } },
+        {}
+      ]
+    ])('flags %s', async (_, fields, flags) => {
+      const error = failWith(fields)
+
+      await expect(auth.logIn({})).rejects.toBe(error)
+
+      expect({
+        network_error: error.network_error,
+        server_error: error.server_error
+      }).toEqual(flags)
+    })
+
+    // A proxy that serves the page of the app in place of Zou answers 200
+    // with HTML, which superagent leaves unparsed.
+    test('flags an unreadable 200 answer as a server error', async () => {
+      superagent.post.mockReturnValue({
+        send: () => Promise.resolve({ status: 200, body: null })
+      })
+
+      await expect(auth.logIn({})).rejects.toMatchObject({
+        server_error: true
+      })
+    })
+  })
+
   describe('logout', () => {
     const messages = []
     class FakeChannel {

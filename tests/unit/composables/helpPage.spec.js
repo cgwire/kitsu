@@ -3,6 +3,7 @@
 import { effectScope, ref } from 'vue'
 
 import {
+  buildDocumentationUrl,
   DOCUMENTATION_URL,
   useHelpPage,
   useHelpPageUrl
@@ -131,5 +132,19 @@ describe('useHelpPage', () => {
         'https://kitsu.cg-wire.com/guides/scheduling/schedules/'
       )
     })
+  })
+})
+
+describe('buildDocumentationUrl', () => {
+  test('links to a page in the language of the interface', () => {
+    expect(buildDocumentationUrl('guides/production/assign-tasks/', 'fr')).toBe(
+      'https://kitsu.cg-wire.com/fr/guides/production/assign-tasks/'
+    )
+  })
+
+  test('links to the English page for an untranslated documentation', () => {
+    expect(buildDocumentationUrl('/guides/production/assign-tasks/', 'de')).toBe(
+      'https://kitsu.cg-wire.com/guides/production/assign-tasks/'
+    )
   })
 })

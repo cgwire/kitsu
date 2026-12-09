@@ -82,12 +82,15 @@ export default {
     create_error: 'An error occurred while saving this background. Are you sure there is no background with a similar name?',
     delete_text: 'Are you sure you want to remove {name} from your database?',
     delete_error: 'An error occurred while deleting this background. There may be existing data currently linked to it. Are you sure this background has no task linked to it?',
+    file_error: '"{name}" could not be saved. Is it a valid HDRi file?',
     name: 'background',
     number: 'background | backgrounds',
     edit_background: 'Edit background',
     new_background: 'Add a new background',
     production_description: '3D backgrounds offered in the player for the 3D previews of this production.',
+    save_error: 'An error occurred while saving this background.',
     title: '3D Backgrounds',
+    wrong_file_format: '"{name}" is not an HDRi file (.hdr).',
     fields: {
       is_default: 'Is default',
       name: 'Name',
@@ -805,7 +808,8 @@ export default {
     login: 'Log in',
     login_failed: 'Login failed, please verify your credentials.',
     login_inactive: 'Login failed, your account is inactive.',
-    login_server_failed: 'A server error occurred while logging in.',
+    login_network_failed: 'Could not reach the server. Check your connection.',
+    login_server_failed: 'The server is unavailable. Please contact your administrator.',
     login_page: 'Cancel',
     new_link_sent_to: 'A new link was sent to:',
     new_link_use_most_recent: 'Please use the most recent email.',
@@ -1276,6 +1280,24 @@ export default {
     unread_notifications: 'unread notification | unread notifications',
     title: 'Notifications',
     watching: 'watching'
+  },
+
+  onboarding: {
+    close: 'Hide the checklist',
+    complete: 'You are all set. You can close this checklist.',
+    open: 'Show the checklist to get started (steps done: {count}/{total})',
+    progress: 'Steps done: {count}/{total}',
+    read_guide: 'Read the guide',
+    step_done: 'Done:',
+    step_pending: 'To do:',
+    steps: {
+      production: 'Create a new production',
+      profile: 'Set up your profile',
+      shot: 'Create your first shot',
+      task_assignment: 'Assign your first task',
+      team_member: 'Invite your first team member'
+    },
+    title: 'Get started with Kitsu'
   },
 
   people: {
@@ -1768,7 +1790,6 @@ export default {
 
     brief: {
       edit_error: 'An error occurred while editing the brief.',
-      edit_hint: 'Double-click the brief to edit it.',
       empty: 'There is no brief yet. How about creating one?',
       title: 'Brief'
     },
@@ -2334,8 +2355,12 @@ export default {
     single_tab: 'Single',
     bulk_tab: 'Bulk',
     bulk_error: 'The bulk creation failed. Please try again.',
+    bulk_created:
+      '{count} shot created: {first}. | {count} shots created: {first} to {last}.',
     bulk_generate: 'Generate',
     bulk_invalid_start: 'Start name must end with a number.',
+    bulk_preview_empty:
+      'Fill in the Start, Count, and Step fields to see the shots to create.',
     restore_text: 'Are you sure you want to restore {name} from your archive?',
     restore_error: 'An error occurred while restoring this shot.',
     sequences: 'Sequences',

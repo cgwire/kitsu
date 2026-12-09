@@ -43,7 +43,7 @@ const openPicker = event => {
 defineExpose({
   reset: () => fileUpload.value?.reset(),
   onDrop: event => fileUpload.value?.onDrop(event),
-  filesChange: (name, fileList) => fileUpload.value?.filesChange(name, fileList)
+  filesChange: fileList => fileUpload.value?.filesChange(fileList)
 })
 </script>
 

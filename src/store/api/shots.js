@@ -6,6 +6,21 @@ export default {
     return client.getModel('shots', shotId)
   },
 
+  // /data/shots lists every shot: the generic entity listing paginates, and a
+  // page carries the total.
+  countShots() {
+    return client
+      .pget('/api/data/entity-types?name=Shot')
+      .then(([shotType]) => {
+        if (!shotType) return 0
+        return client
+          .pget(
+            `/api/data/entities?entity_type_id=${shotType.id}&page=1&limit=1`
+          )
+          .then(result => result.total)
+      })
+  },
+
   getShots(production, episode) {
     let path = '/api/data/shots/with-tasks'
     if (production) path += `?project_id=${production.id}`
