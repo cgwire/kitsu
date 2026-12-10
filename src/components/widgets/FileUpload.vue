@@ -17,7 +17,7 @@
             :name="uploadFieldName"
             :disabled="disabled"
             :multiple="multiple"
-            @change="filesChange($event.target.files)"
+            @change="selectFiles($event.target.files)"
           />
         </label>
         <span
@@ -39,6 +39,8 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+
+import { matchesAccept } from '@/lib/files'
 
 const props = defineProps({
   accept: {
@@ -79,27 +81,32 @@ const uploadInputRef = ref(null)
 
 // Chromium before 150 empties the input when its picker is cancelled, then
 // fires a change without any file: the files chosen before stay selected.
-const filesChange = files => {
+const selectFiles = files => {
   if (!files.length) return
-  uploadedFiles.value = []
-  const forms = []
-  // A drop can bring several files to a single input: it keeps the first.
-  const numFiles = props.multiple ? files.length : 1
-  for (let i = 0; i < numFiles; i++) {
-    const file = files[i]
+  // A drop or a paste can bring several files, of any type, to a single
+  // input: it keeps the first one the input accepts, else the first one.
+  const chosenFiles = props.multiple
+    ? Array.from(files)
+    : [
+        Array.from(files).find(file => matchesAccept(file, props.accept)) ??
+          files[0]
+      ]
+  const forms = chosenFiles.map(file => {
     const formData = new FormData()
     formData.append(props.uploadFieldName, file, file.name)
-    forms.push(formData)
-    if (props.multiple) {
-      uploadedFiles.value.push(file.name)
-    } else {
-      uploadedFiles.value = [file.name]
-    }
-  }
-  if (props.multiple) {
-    emit('fileselected', forms)
-  } else {
-    emit('fileselected', forms[0])
+    return formData
+  })
+  uploadedFiles.value = chosenFiles.map(file => file.name)
+  emit('fileselected', props.multiple ? forms : forms[0])
+}
+
+// The picker fires no change when it chooses the file the input holds: empty
+// it, so that the file chosen before a drop or a paste can be chosen again.
+const filesChange = files => {
+  selectFiles(files)
+  // A paste of text brings no file: the input keeps the one it holds.
+  if (files.length && uploadInputRef.value) {
+    uploadInputRef.value.value = ''
   }
 }
 

@@ -48,6 +48,79 @@ describe('FileUpload', () => {
     expect(wrapper.find('.file-upload-status').text()).toBe('room.usdz')
   })
 
+  // A drop skips the picker, which offers only the files the input accepts.
+  test('keeps the first dropped file that a single input accepts', async () => {
+    const wrapper = mountUpload({ accept: '.hdr' })
+    const files = [
+      new File([''], 'sky.png'),
+      new File([''], 'sky.hdr'),
+      new File([''], 'room.hdr')
+    ]
+
+    await wrapper.trigger('drop', { dataTransfer: { files } })
+
+    const [[formData]] = wrapper.emitted('fileselected')
+    expect(formData.get('file').name).toBe('sky.hdr')
+    expect(wrapper.find('.file-upload-status').text()).toBe('sky.hdr')
+  })
+
+  // The form, or Zou, then says why it refuses the file.
+  test('keeps the first dropped file when a single input accepts none', async () => {
+    const wrapper = mountUpload({ accept: '.hdr' })
+    const files = [new File([''], 'sky.png'), new File([''], 'sky.jpg')]
+
+    await wrapper.trigger('drop', { dataTransfer: { files } })
+
+    const [[formData]] = wrapper.emitted('fileselected')
+    expect(formData.get('file').name).toBe('sky.png')
+  })
+
+  // The picker fires no change when it chooses the file the input holds: a
+  // file chosen before a drop or a paste could not be chosen again.
+  test.each([
+    [
+      'dropped',
+      (wrapper, files) => wrapper.trigger('drop', { dataTransfer: { files } })
+    ],
+    ['pasted', (wrapper, files) => wrapper.vm.filesChange(files)]
+  ])('empties the file input for files %s', async (_, addFiles) => {
+    const wrapper = mountUpload({ accept: '.hdr' })
+    await chooseFiles(wrapper, [new File([''], 'a.hdr')])
+    const input = wrapper.find('input[type="file"]').element
+    const setValue = vi.spyOn(input, 'value', 'set')
+
+    await addFiles(wrapper, [new File([''], 'b.hdr')])
+
+    expect(setValue).toHaveBeenCalledWith('')
+    expect(wrapper.find('.file-upload-status').text()).toBe('b.hdr')
+  })
+
+  // Once emptied, a multiple input would add the file it held a second time if
+  // the user chose it again.
+  test('leaves the file input as it is for a file chosen in its picker', async () => {
+    const wrapper = mountUpload({ multiple: true })
+    const input = wrapper.find('input[type="file"]').element
+    const setValue = vi.spyOn(input, 'value', 'set')
+
+    await chooseFiles(wrapper, [new File([''], 'a.png')])
+
+    expect(wrapper.emitted('fileselected')).toHaveLength(1)
+    expect(setValue).not.toHaveBeenCalled()
+  })
+
+  // A paste of text brings no file: it must not empty the input either.
+  test('leaves the file input as it is for a paste without any file', async () => {
+    const wrapper = mountUpload({ multiple: true })
+    await chooseFiles(wrapper, [new File([''], 'a.png')])
+    const input = wrapper.find('input[type="file"]').element
+    const setValue = vi.spyOn(input, 'value', 'set')
+
+    wrapper.vm.filesChange([])
+
+    expect(setValue).not.toHaveBeenCalled()
+    expect(wrapper.emitted('fileselected')).toHaveLength(1)
+  })
+
   test('sends every file of a drop on a multiple input', async () => {
     const wrapper = mountUpload({ multiple: true })
     const files = [new File([''], 'a.png'), new File([''], 'b.png')]
