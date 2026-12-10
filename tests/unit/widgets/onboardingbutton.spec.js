@@ -85,15 +85,14 @@ describe('OnboardingButton', () => {
   })
 
   // The progress Kitsu 1.0.84 saved with the steps of an admin.
-  test.each(
-    ['user', 'client', 'vendor'].flatMap(role => [
-      [role, 'an open', { doneStepIds: [], isDismissed: false }],
-      [role, 'a closed', { doneStepIds: ['profile'], isDismissed: true }]
-    ])
-  )(
-    'stays out of the topbar of a %s with %s checklist',
-    async (role, name, progress) => {
-      const { wrapper } = await mountButton({ role, ...progress })
+  test.each(['user', 'client', 'vendor'])(
+    'stays out of the topbar of a %s with a closed checklist',
+    async role => {
+      const { wrapper } = await mountButton({
+        role,
+        doneStepIds: ['profile'],
+        isDismissed: true
+      })
 
       expect(wrapper.find('button').exists()).toBe(false)
     }

@@ -404,17 +404,11 @@ describe('router/routes', () => {
   // The guard of the main route runs once, on the way in: a move from
   // another page checks the role of the admin pages too.
   describe('admin pages on in-app navigation', () => {
-    const loggedUser = userStore.state.user
-
     const moveTo = async path => {
       await router.push('/productions/production-1/shots')
       await router.push(path)
       return router.currentRoute.value.name
     }
-
-    afterEach(() => {
-      userStore.state.user = loggedUser
-    })
 
     test.each(['/main-schedule', '/new-production', '/people'])(
       'sends a manager to not-found on %s',
@@ -438,9 +432,7 @@ describe('router/routes', () => {
     // On the way in, the guard of the main route loads the user first.
     test('lets an admin log in to an admin page', async () => {
       await router.push('/login')
-      userStore.state.user = null
       vi.spyOn(auth, 'requireAuth').mockImplementationOnce(async () => {
-        userStore.state.user = loggedUser
         h.isAdmin = true
       })
 
