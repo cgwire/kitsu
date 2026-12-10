@@ -1481,6 +1481,7 @@
         "name": "Nome do estúdio",
         "hours_by_day": "Horas por dia",
         "working_days": "Dias úteis",
+        "working_days_closures": "Feriados e recessos:",
         "slack_token": "Token do Slack (opcional)",
         "use_original_name": "Usar nome original dos arquivos para download",
         "timesheets_locked": "Bloquear planilhas de horas de artistas com mais de uma semana",

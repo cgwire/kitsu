@@ -1481,6 +1481,7 @@
         "name": "Studionaam",
         "hours_by_day": "Uren per dag",
         "working_days": "Werkdagen",
+        "working_days_closures": "Feestdagen en sluitingen:",
         "slack_token": "Slack-token (optioneel)",
         "use_original_name": "Gebruik originele bestandsnamen voor downloads",
         "timesheets_locked": "Urenstaten van artists ouder dan 1 week vergrendelen",

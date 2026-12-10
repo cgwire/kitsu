@@ -1481,6 +1481,7 @@
         "name": "工作室名稱",
         "hours_by_day": "每天工作時間",
         "working_days": "工作日",
+        "working_days_closures": "國定假日與休業：",
         "slack_token": "Slack 令牌（選填）",
         "use_original_name": "使用原始檔案名進行下載",
         "timesheets_locked": "鎖定超過 1 週的藝術家工時表",

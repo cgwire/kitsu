@@ -1481,6 +1481,7 @@
         "name": "Nombre del estudio",
         "hours_by_day": "Horas por día",
         "working_days": "Días laborables",
+        "working_days_closures": "Días festivos y cierres:",
         "slack_token": "Token de Slack (opcional)",
         "use_original_name": "Usar el nombre del archivo original para las descargas",
         "timesheets_locked": "Cerrar las hojas de horas de artistas con más de 1 semana de antigüedad",

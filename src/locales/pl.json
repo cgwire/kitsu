@@ -1926,6 +1926,7 @@
         "name": "Nazwa studia",
         "hours_by_day": "Godzin dziennie",
         "working_days": "Dni robocze",
+        "working_days_closures": "Święta i dni zamknięcia:",
         "slack_token": "Token Slack (opcjonalnie)",
         "mattermost_webhook": "Webhook Mattermost (opcjonalnie)",
         "discord_token": "Token Discord (opcjonalnie)",
