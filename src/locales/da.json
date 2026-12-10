@@ -2368,6 +2368,7 @@
       "processing": "Dette preview er ved at blive behandlet..."
     },
     "closures": {
+      "closed_day": "Lukkedag: {description}",
       "default_description": "Lukkedag"
     },
     "studios": {

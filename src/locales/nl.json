@@ -2368,6 +2368,7 @@
       "processing": "Deze preview wordt verwerkt..."
     },
     "closures": {
+      "closed_day": "Sluitingsdag: {description}",
       "default_description": "Sluitingsdag"
     },
     "studios": {

@@ -2368,6 +2368,7 @@
       "processing": "این پیش نمایش در حال پردازش است..."
     },
     "closures": {
+      "closed_day": "تعطیلی سازمان: {description}",
       "default_description": "تعطیلی سازمان"
     },
     "studios": {

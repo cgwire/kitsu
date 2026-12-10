@@ -86,6 +86,27 @@
       />
     </div>
 
+    <!-- Screen readers announce the text that comes into a live region
+    already on the page, not a region added with its text -->
+    <div role="status">
+      <p class="closure-banner" v-if="closureDescriptions.length">
+        <calendar-off-icon class="closure-icon" :size="18" />
+        <span class="closure-names">
+          <span
+            class="closure-name"
+            :key="description"
+            v-for="description in closureDescriptions"
+          >
+            {{
+              description
+                ? $t('closures.closed_day', { description })
+                : $t('closures.default_description')
+            }}
+          </span>
+        </span>
+      </p>
+    </div>
+
     <div class="timesheet-panel">
       <div class="datatable-wrapper" ref="body" @scroll.passive="onBodyScroll">
         <table class="datatable datatable--cards">
@@ -282,6 +303,7 @@
 </template>
 
 <script setup>
+import { CalendarOffIcon } from '@lucide/vue'
 import moment from 'moment-timezone'
 import {
   computed,
@@ -298,7 +320,12 @@ import { useStore } from 'vuex'
 import { localeCode } from '@/lib/lang'
 import { PAGE_SIZE } from '@/lib/pagination'
 import { getTaskEntityPath } from '@/lib/path'
-import { formatDayOffLabel, formatDisplayDate, getUserDay } from '@/lib/time'
+import {
+  formatDayOffLabel,
+  formatDisplayDate,
+  getClosuresOfDay,
+  getUserDay
+} from '@/lib/time'
 
 import ProductionNameCell from '@/components/cells/ProductionNameCell.vue'
 import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
@@ -448,6 +475,17 @@ const personDayOff = computed(() => {
 })
 
 const personIsDayOff = computed(() => Boolean(personDayOff.value))
+
+// The banner names the closures of the day, and the cells stay editable:
+// some people work on such a day. Two closures that read the same get one
+// line.
+const closureDescriptions = computed(() => [
+  ...new Set(
+    getClosuresOfDay(moment(selectedDate.value).format('YYYY-MM-DD')).map(
+      ({ description }) => description || ''
+    )
+  )
+])
 
 const sortedTasks = computed(() =>
   [...props.tasks].sort(
@@ -679,6 +717,29 @@ onBeforeUnmount(() => clearInterval(clock))
   gap: 0.5em 1em;
   margin-bottom: 1em;
   padding: 1em;
+}
+
+.closure-banner {
+  align-items: center;
+  background: var(--closure-header);
+  border-radius: 12px;
+  color: var(--text-strong);
+  display: flex;
+  font-weight: 600;
+  gap: 0.6em;
+  margin-bottom: 1em;
+  padding: 0.75em 1em;
+}
+
+.closure-icon {
+  color: var(--closure-icon);
+  flex-shrink: 0;
+}
+
+.closure-names {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
 }
 
 .timesheet-panel {

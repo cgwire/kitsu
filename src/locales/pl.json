@@ -497,6 +497,7 @@
       }
     },
     "closures": {
+      "closed_day": "Dzień zamknięcia: {description}",
       "default_description": "Dzień zamknięcia"
     },
     "studios": {

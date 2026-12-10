@@ -2368,6 +2368,7 @@
       "processing": "Это превью обрабатывается..."
     },
     "closures": {
+      "closed_day": "День закрытия: {description}",
       "default_description": "День закрытия"
     },
     "studios": {

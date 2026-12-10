@@ -2368,6 +2368,7 @@
       "processing": "Cette preview est en cours de traitement..."
     },
     "closures": {
+      "closed_day": "Jour de fermeture : {description}",
       "default_description": "Jour de fermeture"
     },
     "studios": {

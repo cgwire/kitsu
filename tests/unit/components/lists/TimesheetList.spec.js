@@ -6,8 +6,10 @@ import { createStore } from 'vuex'
 
 import i18n, { loadLocaleMessages } from '@/lib/i18n'
 import { localeCode } from '@/lib/lang'
+import { setClosures } from '@/lib/time'
 import { shallowMountWithI18n } from '../../fixtures/i18n'
 
+import TimeSliderCell from '@/components/cells/TimeSliderCell.vue'
 import TimesheetList from '@/components/lists/TimesheetList.vue'
 import DayOffModal from '@/components/modals/DayOffModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
@@ -642,6 +644,118 @@ describe('lists/TimesheetList', () => {
 
       expect(weekTotal(wrapper)).toBe('timesheets.week_total:3')
       expect(consoleError).toHaveBeenCalledWith(error)
+    })
+  })
+
+  // Time can still be logged on a closure day
+  describe('closure day', () => {
+    const tasks = [{ id: 'task-1', project_id: 'production-1' }]
+    const summer = {
+      id: 'closure-1',
+      date: '2026-08-03',
+      end_date: '2026-08-14',
+      description: 'Summer closure'
+    }
+
+    afterEach(() => {
+      setClosures([])
+    })
+
+    const mountTranslatedList = props =>
+      shallowMountWithI18n(TimesheetList, {
+        global: {
+          plugins: [createListStore()],
+          stubs: { RouterLink: true }
+        },
+        props: { hideDayOff: false, tasks, timeSpentMap: {}, ...props }
+      })
+    const banner = wrapper => wrapper.find('.closure-banner')
+    // Screen readers announce the text that comes into a live region already
+    // on the page, not a region added with its text
+    const status = wrapper => wrapper.find('[role="status"]')
+    const goToNextDay = wrapper =>
+      wrapper
+        .findAllComponents(ButtonSimple)
+        .find(button => button.classes('next-day'))
+        .vm.$emit('click')
+
+    // The first day of the closure in Tokyo is still the day before in UTC
+    it('names the closure of the day in a status region', () => {
+      setClosures([summer])
+      const wrapper = mountTranslatedList({ initialDate: '2026-08-03' })
+
+      expect(status(wrapper).text()).toBe('Closure day: Summer closure')
+      expect(banner(wrapper).exists()).toBe(true)
+      expect(wrapper.findComponent(TimeSliderCell).exists()).toBe(true)
+    })
+
+    it('announces the closure of the next day', async () => {
+      setClosures([summer])
+      const wrapper = mountTranslatedList({ initialDate: '2026-08-02' })
+      const region = status(wrapper).element
+      expect(status(wrapper).text()).toBe('')
+
+      goToNextDay(wrapper)
+      await nextTick()
+
+      expect(status(wrapper).element).toBe(region)
+      expect(status(wrapper).text()).toBe('Closure day: Summer closure')
+    })
+
+    // A public holiday in a longer closure keeps its own name
+    it('names every closure of the day', () => {
+      const holiday = {
+        id: 'closure-2',
+        date: '2026-08-10',
+        end_date: '2026-08-10',
+        description: 'Holiday'
+      }
+      setClosures([holiday, summer])
+      const wrapper = mountTranslatedList({ initialDate: '2026-08-10' })
+
+      expect(wrapper.findAll('.closure-banner')).toHaveLength(1)
+      expect(
+        wrapper.findAll('.closure-banner .closure-name').map(name => name.text())
+      ).toEqual(['Closure day: Summer closure', 'Closure day: Holiday'])
+    })
+
+    it('names once the closures of the day that read the same', () => {
+      setClosures([
+        { ...summer, description: null },
+        { id: 'closure-2', date: '2026-08-10', end_date: '2026-08-10' },
+        { ...summer, id: 'closure-3' },
+        { id: 'closure-4', date: '2026-08-10', end_date: '2026-08-10', description: 'Summer closure' }
+      ])
+      const wrapper = mountTranslatedList({ initialDate: '2026-08-10' })
+
+      expect(
+        wrapper.findAll('.closure-banner .closure-name').map(name => name.text())
+      ).toEqual(['Closure day', 'Closure day: Summer closure'])
+    })
+
+    it('names a closure without a description', () => {
+      setClosures([{ ...summer, description: null }])
+      const wrapper = mountTranslatedList({ initialDate: '2026-08-03' })
+
+      expect(banner(wrapper).text()).toBe('Closure day')
+    })
+
+    it('shows no banner on a day without a closure', () => {
+      setClosures([summer])
+      const wrapper = mountTranslatedList({ initialDate: '2026-08-17' })
+
+      expect(banner(wrapper).exists()).toBe(false)
+    })
+
+    it('follows the day picked', async () => {
+      setClosures([summer])
+      const wrapper = mountTranslatedList({ initialDate: '2026-08-14' })
+      expect(banner(wrapper).exists()).toBe(true)
+
+      goToNextDay(wrapper)
+      await nextTick()
+
+      expect(banner(wrapper).exists()).toBe(false)
     })
   })
 

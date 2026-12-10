@@ -2368,6 +2368,7 @@
       "processing": "이 미리보기는 처리 중입니다..."
     },
     "closures": {
+      "closed_day": "휴업일: {description}",
       "default_description": "휴업일"
     },
     "studios": {

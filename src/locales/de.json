@@ -2368,6 +2368,7 @@
       "processing": "Diese Vorschau wird verarbeitet..."
     },
     "closures": {
+      "closed_day": "Schließtag: {description}",
       "default_description": "Schließtag"
     },
     "studios": {

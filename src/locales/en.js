@@ -514,6 +514,7 @@ export default {
   },
 
   closures: {
+    closed_day: 'Closure day: {description}',
     default_description: 'Closure day'
   },
 

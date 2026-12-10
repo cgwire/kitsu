@@ -2368,6 +2368,7 @@
       "processing": "Esta visualização está sendo processada..."
     },
     "closures": {
+      "closed_day": "Dia de fechamento: {description}",
       "default_description": "Dia de fechamento"
     },
     "studios": {

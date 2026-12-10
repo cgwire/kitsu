@@ -2298,6 +2298,7 @@
       "select_production": "Válassz egy produkciót"
     },
     "closures": {
+      "closed_day": "Szünetnap: {description}",
       "default_description": "Szünetnap"
     },
     "studios": {

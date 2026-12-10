@@ -2368,6 +2368,7 @@
       "processing": "Esta vista previa se está procesando..."
     },
     "closures": {
+      "closed_day": "Día de cierre: {description}",
       "default_description": "Día de cierre"
     },
     "studios": {

@@ -2368,6 +2368,7 @@
       "processing": "Questa anteprima è in fase di elaborazione..."
     },
     "closures": {
+      "closed_day": "Giorno di chiusura: {description}",
       "default_description": "Giorno di chiusura"
     },
     "studios": {

@@ -2368,6 +2368,7 @@
       "processing": "这个预览正在处理中..."
     },
     "closures": {
+      "closed_day": "休业日：{description}",
       "default_description": "休业日"
     },
     "studios": {

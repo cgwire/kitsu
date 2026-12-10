@@ -39,9 +39,9 @@
   --day-off-border: rgba(235, 170, 0, 0.7);
   --day-off-icon: #d99a00;
   --day-off-text: #7a5200;
-  // The orange that names a closure in a header, apart from the amber of
-  // the days off. The band grays the closed days as the schedule grays the
-  // days off of the week (lib/scheduleBackground.js).
+  // The orange that names a closure in a header or a banner, apart from
+  // the amber of the days off. The band grays the closed days as the
+  // schedule grays the days off of the week (lib/scheduleBackground.js).
   --closure-header: rgba(230, 126, 34, 0.28);
   --closure-band: rgba(200, 200, 200, 0.3);
   --closure-icon: #a04b00;
