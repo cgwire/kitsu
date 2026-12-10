@@ -129,7 +129,7 @@ watch(
 
 <style lang="scss" scoped>
 .revision-number {
-  font-size: 1.4rem;
-  font-weight: bold;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
 }
 </style>

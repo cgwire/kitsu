@@ -869,7 +869,7 @@ useHead({ title: computed(() => `${t('notifications.title')} - Kitsu`) })
 }
 
 a {
-  font-weight: bold;
+  font-weight: 600;
   color: $grey-strong;
 }
 
@@ -1092,7 +1092,7 @@ a {
   }
 
   :deep(.validation-tag) {
-    font-size: 0.85em;
+    font-size: var(--font-size-xs);
     padding: 0.15em 0.5em;
   }
 }
@@ -1143,7 +1143,7 @@ a {
 }
 
 .person-name {
-  font-weight: bold;
+  font-weight: 600;
   margin-left: 0.5em;
   margin-right: 0.5em;
 }
@@ -1181,7 +1181,7 @@ a {
   align-items: center;
   color: $grey;
   display: inline-flex;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   line-height: 1;
 
   span {

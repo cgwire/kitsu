@@ -63,7 +63,7 @@ td.datatable-row-header.name {
 }
 
 .total-cost {
-  font-weight: bold;
+  font-weight: 600;
   text-align: right;
   max-width: 100px;
   width: 100px;
@@ -86,7 +86,7 @@ td.datatable-row-header.name {
   color: $dark-grey-2;
   padding: 0.5em 1em;
   border-radius: 5px;
-  font-size: 0.8rem;
+  font-size: var(--font-size-2xs);
 
   .dark & {
     background: $dark-grey-light;
@@ -111,7 +111,7 @@ td.datatable-row-header.name {
   z-index: auto;
 
   &.has-exception {
-    font-weight: bold;
+    font-weight: 600;
   }
 }
 
@@ -136,7 +136,7 @@ td.datatable-row-header.name {
 }
 
 .expenses {
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .negative {

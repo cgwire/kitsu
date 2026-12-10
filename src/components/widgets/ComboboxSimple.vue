@@ -140,7 +140,7 @@ watch(
   color: $grey;
   cursor: pointer;
   display: inline-block;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   padding: 0.5em 1.2em;
   text-transform: uppercase;

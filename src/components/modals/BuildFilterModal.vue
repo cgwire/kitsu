@@ -1102,7 +1102,6 @@ defineExpose({
   font-size: 1em;
   margin-bottom: 0.5em;
   margin-left: 0.1em;
-  text-transform: uppercase;
 }
 
 .task-type-filter,

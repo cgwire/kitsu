@@ -87,13 +87,13 @@ const onError = () => {
 }
 
 .attachment-error-label {
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   font-weight: 600;
 }
 
 .attachment-error-name {
   color: var(--text-alt);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

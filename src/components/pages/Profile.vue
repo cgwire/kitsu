@@ -601,14 +601,14 @@ useHelpPage('guides/team-management/profile-settings/')
 
 .profile-name {
   color: var(--text);
-  font-size: 1.6rem;
+  font-size: var(--font-size-xl);
   font-weight: 600;
   margin: 1rem 0 0.25rem;
 }
 
 .profile-role {
   color: var(--text-alt);
-  font-size: 0.95rem;
+  font-size: var(--font-size-sm);
   letter-spacing: 0.02em;
   margin: 0;
   text-transform: uppercase;
@@ -630,7 +630,7 @@ useHelpPage('guides/team-management/profile-settings/')
   border: none;
   color: $green;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
   padding: 0;
 
   &:hover {

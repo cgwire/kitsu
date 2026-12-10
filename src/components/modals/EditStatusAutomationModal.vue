@@ -521,7 +521,7 @@ watch(
 }
 
 .subtitle {
-  font-size: 1.4em;
+  font-size: var(--font-size-xl);
   margin-top: 0;
   margin-bottom: 1em;
   text-transform: none;
@@ -577,7 +577,7 @@ watch(
 }
 
 .entity-type-name {
-  font-size: 1.2em;
+  font-size: var(--font-size-lg);
   text-transform: capitalize;
 }
 
@@ -658,7 +658,7 @@ watch(
 
 @media screen and (max-width: 768px) {
   .subtitle {
-    font-size: 1.15em;
+    font-size: var(--font-size-lg);
   }
 
   .automation-block {

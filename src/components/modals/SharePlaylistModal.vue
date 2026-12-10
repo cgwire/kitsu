@@ -486,7 +486,7 @@ onMounted(() => {
 .subtitle {
   color: var(--text);
   font-size: 1em;
-  font-weight: bold;
+  font-weight: 600;
   margin-bottom: 0.5em;
   border-bottom: none;
 }
@@ -518,7 +518,7 @@ onMounted(() => {
     color: var(--text);
     cursor: text;
     flex: 1 1 auto;
-    font-size: 0.85em;
+    font-size: var(--font-size-xs);
     margin-right: 0.5em;
     padding-left: 1em;
   }
@@ -607,20 +607,20 @@ onMounted(() => {
 
 .revoke-confirm-text {
   color: $red;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   margin: 0;
 }
 
 .empty-links {
   color: var(--text-alt);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   margin: 0 0 1.25em;
   text-align: center;
 }
 
 .create-error {
   color: $red;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   margin: 0;
 }
 
@@ -637,7 +637,7 @@ onMounted(() => {
 }
 
 .info-tag {
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   color: var(--text-alt);
   background: var(--background-alt);
   padding: 0.15em 0.5em;
@@ -671,7 +671,7 @@ onMounted(() => {
     border-radius: 8px;
     color: var(--text);
     font-family: inherit;
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     padding: 0.5em 0.7em;
     resize: vertical;
     width: 100%;
@@ -679,7 +679,7 @@ onMounted(() => {
 }
 
 .invite-multiselect {
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
 
   // Theme the chips, the "Add this email" hint and the option hover with
   // the background of Kitsu's selectable items, so the picker matches the
@@ -725,7 +725,7 @@ onMounted(() => {
 
 .invite-feedback {
   color: var(--text-alt);
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   margin: 0;
 
   &.success {
@@ -770,7 +770,7 @@ onMounted(() => {
   .invite-multiselect :deep(.multiselect__input),
   .invite-section .textarea,
   .share-link-row .input {
-    font-size: 16px;
+    font-size: var(--font-size-lg);
   }
 }
 </style>

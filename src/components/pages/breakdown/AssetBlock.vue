@@ -130,7 +130,7 @@ const onEditLabelClicked = () => {
   display: flex;
   flex-direction: row;
   margin: 0 1em 0.5em 0;
-  font-size: 0.8em;
+  font-size: var(--font-size-xs);
   word-wrap: break-word;
   border-radius: 5px;
   height: 40px;
@@ -155,7 +155,7 @@ const onEditLabelClicked = () => {
     }
 
     .nb-occurences {
-      font-size: 1.2em;
+      font-size: var(--font-size-lg);
       padding: 2px;
       right: 15px;
       bottom: 15px;
@@ -195,8 +195,8 @@ const onEditLabelClicked = () => {
   align-items: center;
   justify-content: center;
   background: $light-purple;
-  font-weight: bold;
-  font-size: 0.9em;
+  font-weight: 600;
+  font-size: var(--font-size-sm);
   opacity: 0;
   z-index: 3;
 }
@@ -224,7 +224,7 @@ const onEditLabelClicked = () => {
   height: 100%;
   background: $white-grey;
   word-break: break-all;
-  font-size: 0.8em;
+  font-size: var(--font-size-3xs);
 
   img {
     border-radius: 5px;
@@ -236,7 +236,7 @@ const onEditLabelClicked = () => {
   border-bottom-left-radius: 5px;
   border-bottom-right-radius: 5px;
   color: $white;
-  font-size: 0.7em;
+  font-size: var(--font-size-3xs);
   height: 20px;
   left: 100%;
   padding-top: 5px;
@@ -253,7 +253,7 @@ const onEditLabelClicked = () => {
 
 .nb-occurences {
   background: rgba(160, 160, 180, 0.8);
-  font-size: 0.8em;
+  font-size: var(--font-size-3xs);
   border-radius: 2px;
   color: white;
   position: absolute;

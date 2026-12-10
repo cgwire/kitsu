@@ -36,7 +36,7 @@
       >
         <h2 class="board-column-title" :title="column.status.name">
           <span
-            class="tag"
+            class="tag status-tag"
             :style="{
               background: getStatusColor(column.status),
               color: getStatusTextColor(column.status)
@@ -642,13 +642,9 @@ onBeforeUnmount(() => {
   padding: 0.5em 12px 0.25em;
   width: 100%;
 
-  .tag {
-    font-weight: bold;
-  }
-
   .task-count {
     color: var(--text);
-    font-size: 0.75rem;
+    font-size: var(--font-size-2xs);
     font-weight: 600;
     opacity: 0.6;
   }
@@ -826,7 +822,7 @@ onBeforeUnmount(() => {
   display: inline-block;
   color: $white;
   margin-left: 0.25em;
-  font-weight: bold;
+  font-weight: 600;
   min-width: 23px;
   text-align: center;
 
@@ -854,7 +850,7 @@ onBeforeUnmount(() => {
 
   .production-name {
     color: var(--text);
-    font-size: 0.7rem;
+    font-size: var(--font-size-3xs);
     font-weight: 600;
     letter-spacing: 0.08em;
     opacity: 0.65;
@@ -863,7 +859,7 @@ onBeforeUnmount(() => {
 
   .entity-name {
     color: var(--text-strong);
-    font-size: 1.1em;
+    font-size: var(--font-size-lg);
     font-weight: 600;
   }
 

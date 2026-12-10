@@ -129,7 +129,7 @@ const onClose = () => {
   border: none;
   box-sizing: border-box;
   color: var(--text);
-  font-size: 0.95em;
+  font-size: var(--font-size-sm);
   height: 8em;
   line-height: 1.5em;
   // Shrinks to the popup max height, the text then scrolls inside.

@@ -270,7 +270,7 @@ const setStatusClientAllowed = (status, value) =>
 
 .status-origin {
   color: var(--text-alt);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
 
   .is-overridden & {
     color: var(--text);
@@ -279,7 +279,7 @@ const setStatusClientAllowed = (status, value) =>
 }
 
 .statuses-reset {
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   height: auto;
   margin-top: 0.5em;
   padding: 0.4em 0.8em;
@@ -301,7 +301,7 @@ const setStatusClientAllowed = (status, value) =>
 
 .hint {
   color: var(--text-alt);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   margin: 0.3em 0 0;
 }
 
@@ -311,7 +311,7 @@ const setStatusClientAllowed = (status, value) =>
 
 .task-type-group-title {
   color: var(--text-strong);
-  font-weight: bold;
+  font-weight: 600;
   margin-bottom: 0.5em;
 }
 

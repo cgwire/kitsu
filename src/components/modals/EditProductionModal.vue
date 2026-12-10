@@ -198,7 +198,7 @@ watch(() => props.productionToEdit, resetForm, { immediate: true })
   color: var(--text-alt);
   cursor: pointer;
   display: block;
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
   margin: 1rem auto 0;
   padding: 0;
 

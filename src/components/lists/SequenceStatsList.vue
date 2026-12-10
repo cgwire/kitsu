@@ -298,8 +298,8 @@ const shotsPath = sequence => ({
 .shot-count {
   display: block;
   color: var(--text-alt);
-  font-size: 0.8rem;
-  font-weight: normal;
+  font-size: var(--font-size-2xs);
+  font-weight: 400;
 }
 
 .actions {

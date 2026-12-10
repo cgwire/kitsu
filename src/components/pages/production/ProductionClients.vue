@@ -453,7 +453,7 @@ onBeforeUnmount(() => clearInterval(clock))
   background: var(--background-alt);
   border-radius: 1em;
   color: var(--text-alt);
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   padding: 0.2em 0.8em;
   white-space: nowrap;
 
@@ -491,7 +491,7 @@ onBeforeUnmount(() => clearInterval(clock))
 
   .hint {
     color: var(--text-alt);
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     margin-top: -0.5em;
   }
 }
@@ -523,7 +523,7 @@ onBeforeUnmount(() => clearInterval(clock))
 
 .hint {
   color: var(--text-alt);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   margin: 0.3em 0 0;
 }
 

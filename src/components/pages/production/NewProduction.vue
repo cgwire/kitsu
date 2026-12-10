@@ -1152,30 +1152,29 @@ onMounted(() => {
   }
 }
 
-.new-production {
-  font-family: Lato;
-}
-
 .hero {
   background-color: inherit;
 }
 
 h2 {
   color: var(--text);
-  font-size: 20px;
+  font-size: var(--font-size-xl);
   letter-spacing: 5px;
   line-height: 24px;
-  font-weight: 700;
+  font-weight: 600;
   padding-bottom: 0.7em;
   text-transform: uppercase;
 }
 
 h1.title {
   color: var(--text);
-  font-weight: 700;
-  font-size: 48px;
+  font-weight: 600;
+  font-size: var(--font-size-3xl);
   line-height: 56px;
-  text-transform: capitalize;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
 }
 
 h2.subtitle {
@@ -1290,7 +1289,7 @@ span.input-separator {
   }
 
   h1.title {
-    font-size: 36px;
+    font-size: var(--font-size-2xl);
     line-height: 40px;
   }
 }
@@ -1306,14 +1305,14 @@ span.input-separator {
   }
 
   h2 {
-    font-size: 16px;
+    font-size: var(--font-size-lg);
     letter-spacing: 3px;
     line-height: 20px;
     padding-bottom: 0.4em;
   }
 
   h1.title {
-    font-size: 28px;
+    font-size: var(--font-size-2xl);
     line-height: 32px;
   }
 
@@ -1349,13 +1348,13 @@ span.input-separator {
   :deep(.wrapper .check) {
     height: 28px;
     width: 28px;
-    font-size: 14px;
+    font-size: var(--font-size-md);
     padding: 7px;
     padding-top: 0.1rem;
   }
 
   :deep(.wrapper h3.title) {
-    font-size: 18px;
+    font-size: var(--font-size-lg);
   }
 }
 </style>

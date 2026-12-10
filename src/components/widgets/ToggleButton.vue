@@ -37,7 +37,7 @@ defineEmits(['update:model-value'])
 }
 
 .toggle-label {
-  font-size: 14px;
+  font-size: var(--font-size-md);
   user-select: none;
 }
 

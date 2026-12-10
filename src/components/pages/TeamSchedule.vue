@@ -1393,7 +1393,7 @@ useHelpPage('guides/scheduling/schedules/')
       .production-name {
         margin-bottom: 0;
         margin-top: 0.3em;
-        font-size: 0.8em;
+        font-size: var(--font-size-2xs);
         text-transform: uppercase;
       }
 

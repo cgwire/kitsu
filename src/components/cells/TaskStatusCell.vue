@@ -1,7 +1,7 @@
 <template>
   <td>
     <div
-      class="tag"
+      class="tag status-tag"
       :class="{ canceled: disable }"
       :style="{
         background: color,
@@ -34,11 +34,6 @@ const textColor = computed(() => statusColor(props.entry))
 <style lang="scss" scoped>
 .tag {
   margin: 0.7em;
-  padding: 1em;
-  font-size: 0.8em;
   color: white;
-  letter-spacing: 1px;
-  font-weight: 600;
-  text-transform: uppercase;
 }
 </style>

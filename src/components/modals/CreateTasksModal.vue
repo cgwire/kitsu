@@ -301,7 +301,7 @@ watch(
 }
 
 .disclaimer {
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   font-style: italic;
 }
 </style>

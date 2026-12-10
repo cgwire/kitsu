@@ -476,7 +476,7 @@ useHead({ title: computed(() => `${t('search.title')} - Kitsu`) })
 .section-title {
   border: 0;
   color: var(--text-strong);
-  font-size: 1.15em;
+  font-size: var(--font-size-lg);
   font-weight: 600;
   margin: 0 0 0.8em;
   padding: 0;
@@ -515,7 +515,7 @@ useHead({ title: computed(() => `${t('search.title')} - Kitsu`) })
 
 .production-name {
   color: var(--text-alt);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   font-weight: 500;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -530,7 +530,7 @@ useHead({ title: computed(() => `${t('search.title')} - Kitsu`) })
   align-items: center;
   color: var(--text-alt);
   display: flex;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   font-weight: 400;
   gap: 0.4em;
 }

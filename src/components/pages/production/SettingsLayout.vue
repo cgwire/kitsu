@@ -49,7 +49,7 @@ defineProps({
 <style lang="scss" scoped>
 .menu-label {
   color: var(--text);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 
@@ -90,7 +90,7 @@ defineProps({
 
   .menu-label {
     color: var(--text-alt);
-    font-size: 0.8em;
+    font-size: var(--font-size-2xs);
     letter-spacing: 0.1em;
     margin-bottom: 0.5em;
     text-transform: uppercase;
@@ -235,7 +235,7 @@ defineProps({
 // description prop.
 :deep(.tab .field-help) {
   color: var(--text-alt);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   margin-top: 0.4em;
 }
 

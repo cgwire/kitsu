@@ -161,7 +161,7 @@ onBeforeUnmount(() => {
   border-radius: 5px;
   box-shadow: 0 2px 6px var(--box-shadow);
   color: var(--text-strong);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   max-width: 280px;
   min-width: 200px;
   padding: 6px 0;
@@ -182,7 +182,7 @@ onBeforeUnmount(() => {
 .milestone-popover-date {
   color: var(--text-alt);
   flex: 1;
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
   white-space: nowrap;
 }
 
@@ -207,8 +207,8 @@ onBeforeUnmount(() => {
 }
 
 .milestone-popover-name {
-  font-size: 1.1em;
-  font-weight: bold;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 

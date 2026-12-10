@@ -100,13 +100,13 @@ const donePercent = computed(() => roundPercent(getDoneRatio(props.data)))
 
 .done-share {
   color: var(--text);
-  font-size: 0.8rem;
+  font-size: var(--font-size-2xs);
   text-align: right;
 }
 
 // Right-aligned shares line up from row to row.
 .done-value {
   font-variant-numeric: tabular-nums;
-  font-weight: bold;
+  font-weight: 600;
 }
 </style>

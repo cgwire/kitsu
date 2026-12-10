@@ -1178,7 +1178,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-grow: 0;
   flex-shrink: 0;
-  font-size: 1rem;
+  font-size: var(--font-size-md);
   justify-content: center;
   padding: 0.5rem 0.75rem;
 
@@ -1312,7 +1312,7 @@ a.nav-item {
   cursor: default;
   padding: 0.2em;
   padding-left: 0.4em;
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
   list-style-type: none;
 
   &:not(.version):hover {
@@ -1339,8 +1339,8 @@ a.nav-item {
 
 .page-title {
   color: var(--text);
-  font-size: 1.4em;
-  font-weight: 800;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
   margin-top: -2px;
 }
 
@@ -1428,7 +1428,7 @@ a.nav-item {
     align-self: center;
     display: block;
     flex-shrink: 1;
-    font-size: 1.1em;
+    font-size: var(--font-size-lg);
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

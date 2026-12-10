@@ -314,10 +314,9 @@ defineExpose({
 
 .subtitle {
   color: $grey;
-  font-size: 1.2em;
+  font-size: var(--font-size-lg);
   margin: 0;
   padding: 0;
-  text-transform: uppercase;
 }
 
 .content h2.title {
@@ -326,8 +325,8 @@ defineExpose({
 }
 
 h3 {
-  font-weight: 350;
-  font-size: 1.4em;
+  font-weight: 400;
+  font-size: var(--font-size-xl);
   margin-top: 0.5em;
   padding: 0;
 }
@@ -380,7 +379,7 @@ h3.subtitle {
   border-radius: 5px;
   color: white;
   display: flex;
-  font-size: 2em;
+  font-size: var(--font-size-2xl);
   justify-content: center;
   position: absolute;
   top: 0;

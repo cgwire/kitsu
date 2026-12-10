@@ -158,7 +158,7 @@ watch(
 .name {
   width: 300px;
   min-width: 300px;
-  font-weight: bold;
+  font-weight: 600;
   word-break: break-word;
 
   .entity-thumbnail {

@@ -69,7 +69,7 @@ onMounted(() => nameField.value?.focus())
 <style lang="scss" scoped>
 .description {
   color: rgba(244, 245, 250, 0.6);
-  font-size: 0.95em;
+  font-size: var(--font-size-sm);
   line-height: 1.55;
 }
 
@@ -87,7 +87,7 @@ onMounted(() => nameField.value?.focus())
 
 .identity-error {
   color: #f56565;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   line-height: 1.4;
   margin: 0.75em 0 0;
 }
@@ -153,8 +153,8 @@ onMounted(() => nameField.value?.focus())
 
 .title {
   color: #f4f5fa;
-  font-size: 1.5em;
-  font-weight: 700;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
   letter-spacing: -0.01em;
   margin-bottom: 0.5em;
 }
@@ -169,7 +169,7 @@ onMounted(() => nameField.value?.focus())
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
   .identity-form :deep(input) {
-    font-size: 16px;
+    font-size: var(--font-size-lg);
   }
 }
 </style>

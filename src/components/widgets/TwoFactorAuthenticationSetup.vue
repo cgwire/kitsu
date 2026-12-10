@@ -1081,7 +1081,7 @@ onUnmounted(() => {
 .recovery-codes {
   resize: none;
   height: 13em !important;
-  font-size: 1.5em;
+  font-size: var(--font-size-xl);
   padding-left: 2.5em;
   padding-top: 0.5em;
   font-family:
@@ -1131,7 +1131,7 @@ onUnmounted(() => {
 
 .new-code-sent {
   color: var(--text);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   margin-bottom: 0.75em;
 }
 
@@ -1200,7 +1200,7 @@ onUnmounted(() => {
 
 .two-fa-card-description {
   color: var(--text);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   margin: 0 0 1em;
 }
 
@@ -1213,7 +1213,7 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   color: var(--text);
 
   .status-dot {
@@ -1259,7 +1259,7 @@ onUnmounted(() => {
 .card-error {
   margin-top: 0.6em;
   margin-bottom: 0;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
 }
 
 .show-message {

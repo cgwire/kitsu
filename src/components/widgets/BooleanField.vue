@@ -112,7 +112,7 @@ watch(localValue, () => {
   color: $grey;
   cursor: pointer;
   display: inline-block;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   padding: 0.5em 1.2em;
   text-transform: uppercase;
@@ -134,7 +134,7 @@ watch(localValue, () => {
 }
 
 .small {
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   padding: 0.2em 0.8em 0.2em 1.8em;
   position: relative;
 

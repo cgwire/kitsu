@@ -347,7 +347,7 @@ onMounted(() => {
     }
 
     .datatable-row:first-child :deep(td.card-head) {
-      font-weight: bold;
+      font-weight: 600;
 
       .pa05 {
         padding: 0;
@@ -359,7 +359,7 @@ onMounted(() => {
       color: var(--text-alt);
       display: block;
       flex: none;
-      font-size: 0.9em;
+      font-size: var(--font-size-sm);
       order: -1;
       padding: 0.2em 0 0;
       text-align: left;
@@ -394,7 +394,7 @@ onMounted(() => {
       text-align: left;
 
       &::before {
-        font-size: 0.7em;
+        font-size: var(--font-size-3xs);
       }
     }
   }

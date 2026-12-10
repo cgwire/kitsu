@@ -54,7 +54,7 @@ defineProps({
   background: var(--background-tag);
   border-radius: 999px;
   color: var(--text-alt);
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 1;
   min-width: 1.6em;

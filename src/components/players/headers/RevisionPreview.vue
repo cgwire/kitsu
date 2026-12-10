@@ -131,7 +131,7 @@ const onDropped = event => {
 
 .preview-name {
   color: $light-grey;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   max-width: 156px;
   overflow: hidden;
   text-align: center;
@@ -187,7 +187,7 @@ const onDropped = event => {
 
   span {
     text-align: center;
-    font-weight: bold;
+    font-weight: 600;
     color: $white-grey;
   }
 }

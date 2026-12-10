@@ -911,7 +911,7 @@ onBeforeUnmount(() => {
   border-radius: 12px;
   color: var(--text);
   font-family: inherit;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   line-height: 1.5;
   max-height: 14em;
   min-height: 7em;
@@ -1029,7 +1029,7 @@ onBeforeUnmount(() => {
 
   :deep(.comment-text) {
     color: var(--text);
-    font-size: 0.92em;
+    font-size: var(--font-size-sm);
     line-height: 1.5;
   }
 
@@ -1056,7 +1056,7 @@ onBeforeUnmount(() => {
     border: 1px solid rgba(124, 92, 255, 0.25);
     border-radius: 999px;
     color: var(--accent);
-    font-size: 0.72em;
+    font-size: var(--font-size-3xs);
     font-weight: 600;
     letter-spacing: 0.04em;
     margin: 0.3em auto 0.1em;
@@ -1083,7 +1083,7 @@ onBeforeUnmount(() => {
 
   :deep(.preview-status) {
     color: var(--text);
-    font-size: 0.78em;
+    font-size: var(--font-size-2xs);
   }
 
   :deep(.reply-comment) {
@@ -1112,7 +1112,7 @@ onBeforeUnmount(() => {
     border: 1px solid var(--border-soft);
     border-radius: 8px;
     color: var(--text-muted);
-    font-size: 0.8em;
+    font-size: var(--font-size-2xs);
     gap: 0.45em;
     margin-bottom: 0.3em;
     padding: 0.3em 0.55em;
@@ -1158,7 +1158,7 @@ onBeforeUnmount(() => {
       border: 1px solid var(--border-soft);
       border-radius: 8px;
       color: var(--text);
-      font-size: 0.85em;
+      font-size: var(--font-size-xs);
       margin-top: 0;
       padding: 0.35em 0.55em;
 
@@ -1189,7 +1189,7 @@ onBeforeUnmount(() => {
 
 .empty-state {
   color: var(--text-muted);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   padding: 1em;
   text-align: center;
 }
@@ -1286,7 +1286,7 @@ onBeforeUnmount(() => {
 
     .tag {
       border-radius: 999px;
-      font-size: 0.75em;
+      font-size: var(--font-size-2xs);
       font-weight: 600;
       letter-spacing: 0.02em;
       padding: 0.2em 0.55em;
@@ -1304,7 +1304,7 @@ onBeforeUnmount(() => {
 
     .tag {
       border-radius: 999px;
-      font-size: 0.75em;
+      font-size: var(--font-size-2xs);
       font-weight: 600;
       letter-spacing: 0.02em;
       padding: 0.2em 0.55em;
@@ -1315,7 +1315,7 @@ onBeforeUnmount(() => {
 .post-disabled {
   border-bottom: 1px solid var(--border-soft);
   color: var(--text-muted);
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   margin: 0;
   padding: 0.9em;
   text-align: center;
@@ -1325,7 +1325,7 @@ onBeforeUnmount(() => {
   background: rgba(255, 87, 140, 0.12);
   border-bottom: 1px solid rgba(255, 87, 140, 0.3);
   color: #ff578c;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   margin: 0;
   padding: 0.7em 0.9em;
   text-align: center;
@@ -1545,7 +1545,7 @@ onBeforeUnmount(() => {
 
     .tag {
       border-radius: 999px;
-      font-size: 0.78em;
+      font-size: var(--font-size-2xs);
       font-weight: 600;
       letter-spacing: 0.02em;
       padding: 0.25em 0.6em;
@@ -1563,7 +1563,7 @@ onBeforeUnmount(() => {
 
     .tag {
       border-radius: 999px;
-      font-size: 0.78em;
+      font-size: var(--font-size-2xs);
       font-weight: 600;
       letter-spacing: 0.02em;
       padding: 0.25em 0.6em;
@@ -1637,7 +1637,7 @@ onBeforeUnmount(() => {
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
   .comment-input {
-    font-size: 16px;
+    font-size: var(--font-size-lg);
   }
 }
 
@@ -1655,7 +1655,7 @@ onBeforeUnmount(() => {
     }
 
     :deep(.comment-text) {
-      font-size: 0.88em;
+      font-size: var(--font-size-xs);
       overflow-wrap: break-word;
       word-break: break-word;
     }

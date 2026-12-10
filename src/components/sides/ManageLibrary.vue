@@ -335,7 +335,7 @@ onMounted(async () => {
   overflow: hidden auto;
 
   .entity-name {
-    font-weight: bold;
+    font-weight: 600;
   }
 }
 </style>

@@ -497,7 +497,7 @@ onMounted(() => {
 
 .entity-name {
   color: var(--text);
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .production {

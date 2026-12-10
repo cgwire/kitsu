@@ -1,4 +1,15 @@
 :root {
+  // Type scale: every font-size of the app is one of these steps.
+  --font-size-3xs: 10px;
+  --font-size-2xs: 11px;
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-md: 14px;
+  --font-size-lg: 16px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 28px;
+  --font-size-3xl: 42px;
+
   --background: #ffffff;
   --background-alt: #f6f6f6;
   --background-alt-2: #fff;

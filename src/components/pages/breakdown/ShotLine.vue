@@ -596,13 +596,13 @@ label {
 
 .ready-assets {
   color: var(--text-alt);
-  font-size: 0.8em;
-  font-weight: normal;
+  font-size: var(--font-size-2xs);
+  font-weight: 400;
   margin-top: 0.3em;
 
   &.is-ready {
     color: $green;
-    font-weight: bold;
+    font-weight: 600;
   }
 }
 
@@ -634,7 +634,7 @@ label {
 
 .shot-name {
   color: var(--text);
-  font-weight: bold;
+  font-weight: 600;
   flex: 0 0 100px;
   min-width: 160px;
   max-width: 160px;
@@ -652,7 +652,7 @@ label {
 }
 
 .shot {
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
   border-bottom: 1px solid $light-grey;
   color: $grey-strong;
   cursor: pointer;
@@ -761,7 +761,7 @@ label {
   max-width: 250px;
 
   .tooltip-editor {
-    font-size: 0.85em;
+    font-size: var(--font-size-xs);
   }
 }
 
@@ -937,7 +937,7 @@ input[type='number'] {
       color: var(--text-alt);
       content: attr(data-label);
       display: block;
-      font-size: 0.8em;
+      font-size: var(--font-size-xs);
       font-weight: 600;
       letter-spacing: 1px;
       padding-top: 0.5em;

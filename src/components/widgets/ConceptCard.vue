@@ -219,7 +219,7 @@ const entityPath = (entity, section) => {
   .tag,
   .more-links {
     border-radius: 6px;
-    font-size: 0.85em;
+    font-size: var(--font-size-xs);
     height: 24px;
     line-height: 24px;
     margin: 0;
@@ -261,7 +261,7 @@ const entityPath = (entity, section) => {
 .status-chip {
   border-radius: 6px;
   color: var(--text-strong);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   font-weight: 600;
   letter-spacing: 0.5px;
   padding: 3px 8px 3px 12px;

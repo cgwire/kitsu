@@ -114,18 +114,17 @@ const downloadPath = computed(() => {
 
   .card-file-name {
     display: inline-block;
-    font-size: 0.9rem;
+    font-size: var(--font-size-sm);
     overflow: hidden;
     max-width: 240px;
     text-overflow: ellipsis;
-    text-transform: uppercase;
     white-space: nowrap;
   }
 
   .card-extension {
     background: var(--background-alt);
     border-radius: 4px;
-    font-size: 0.8rem;
+    font-size: var(--font-size-2xs);
     padding: 0.2rem 0.5rem;
     text-transform: uppercase;
   }
@@ -149,7 +148,7 @@ const downloadPath = computed(() => {
   .card-file-size {
     color: var(--text-light);
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: var(--font-size-sm);
   }
 
   .download-button {

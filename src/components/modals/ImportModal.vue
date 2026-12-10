@@ -199,7 +199,7 @@ defineExpose({ reset })
 .group-label {
   color: var(--text-alt);
   display: block;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   margin-bottom: 0.5em;
 }
 
@@ -213,7 +213,7 @@ defineExpose({ reset })
   background: var(--background-tag);
   border-radius: 6px;
   color: var(--text);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   padding: 0.2em 0.6em;
 
   &.required {
@@ -231,7 +231,7 @@ defineExpose({ reset })
 
 .paste-area {
   font-family: monospace;
-  font-size: 0.95em;
+  font-size: var(--font-size-sm);
   height: auto;
   line-height: 1.6;
   margin: 1em 0;

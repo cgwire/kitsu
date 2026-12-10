@@ -244,7 +244,7 @@ const volume = defineModel('volume', { type: Number, default: 100 })
   }
 
   .time-info {
-    font-size: 0.85em;
+    font-size: var(--font-size-xs);
 
     .flexrow-item {
       margin-right: 0.2em;

@@ -303,16 +303,15 @@ defineExpose({
 
 .subtitle {
   color: $grey;
-  font-size: 1.2em;
+  font-size: var(--font-size-lg);
   margin: 0;
   margin-bottom: 1em;
   padding: 0;
-  text-transform: uppercase;
 }
 
 .modal-content .box h2.title {
-  font-weight: 350;
-  font-size: 2.2em;
+  font-weight: 400;
+  font-size: var(--font-size-2xl);
   line-height: 1.2em;
   margin-bottom: 0.5em;
 }
@@ -320,13 +319,13 @@ defineExpose({
 // the size of the title of the other modals on a phone
 @media screen and (max-width: 768px) {
   .modal-content .box h2.title {
-    font-size: 1.5em;
+    font-size: var(--font-size-xl);
   }
 }
 
 h3 {
-  font-weight: 350;
-  font-size: 1.4em;
+  font-weight: 400;
+  font-size: var(--font-size-xl);
   margin-top: 0.5em;
   padding: 0;
 }
@@ -367,7 +366,7 @@ h3.subtitle {
   border-radius: 5px;
   color: white;
   display: flex;
-  font-size: 2em;
+  font-size: var(--font-size-2xl);
   justify-content: center;
   position: absolute;
   top: 0;

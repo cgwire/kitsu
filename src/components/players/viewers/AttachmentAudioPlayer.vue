@@ -122,7 +122,7 @@ const onError = () => {
 .attachment-name {
   color: var(--text);
   display: block;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   margin-top: 0.25em;
   opacity: 0.7;
   overflow: hidden;
@@ -161,7 +161,7 @@ const onError = () => {
 .player-time {
   color: var(--text);
   font-variant-numeric: tabular-nums;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   white-space: nowrap;
 }
 
@@ -201,13 +201,13 @@ const onError = () => {
 }
 
 .attachment-error-label {
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   font-weight: 600;
 }
 
 .attachment-error-name {
   color: var(--text-alt);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

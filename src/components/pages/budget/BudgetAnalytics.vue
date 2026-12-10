@@ -93,13 +93,13 @@ defineProps({
   padding: 1em 1em 2em 1em;
 
   h3 {
-    font-size: 1.2rem;
-    font-weight: bold;
+    font-size: var(--font-size-lg);
+    font-weight: 600;
   }
 
   h4 {
-    font-weight: bold;
-    font-size: 0.9rem;
+    font-weight: 600;
+    font-size: var(--font-size-sm);
     margin-top: 2em;
     margin-bottom: 1em;
     text-align: center;
@@ -107,7 +107,7 @@ defineProps({
   }
 
   .total {
-    font-size: 1.5rem;
+    font-size: var(--font-size-xl);
   }
 }
 </style>

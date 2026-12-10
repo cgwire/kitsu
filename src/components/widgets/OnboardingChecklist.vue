@@ -168,7 +168,7 @@ onMounted(() => refresh({ isForced: true }))
 .onboarding-title {
   border: 0;
   color: var(--text-strong);
-  font-size: 1.15em;
+  font-size: var(--font-size-lg);
   font-weight: 600;
   margin: 0;
   padding: 0;
@@ -176,7 +176,7 @@ onMounted(() => refresh({ isForced: true }))
 
 .onboarding-progress {
   color: var(--text-alt);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   white-space: nowrap;
 }
 
@@ -239,7 +239,7 @@ onMounted(() => refresh({ isForced: true }))
   color: var(--text);
   display: flex;
   flex-shrink: 0;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   height: 24px;
   justify-content: center;
@@ -276,7 +276,7 @@ onMounted(() => refresh({ isForced: true }))
 
 .step-label {
   color: var(--text-panel);
-  font-size: 0.95em;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   line-height: 1.3;
 }

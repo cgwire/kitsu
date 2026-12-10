@@ -237,14 +237,17 @@ onBeforeUnmount(() => {
   // the page title is sized for a full-width header: at 2rem uppercase
   // a two-word name already wraps in the 400px column
   :deep(.title) {
-    font-size: 1.5rem;
+    font-size: var(--font-size-xl);
   }
 }
 
 .info-date {
-  font-size: 1.5em;
+  font-size: var(--font-size-xl);
   margin-top: 1em;
-  text-transform: capitalize;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
 }
 
 .info-range {
@@ -269,7 +272,7 @@ onBeforeUnmount(() => {
 
 .info-stat-value {
   display: block;
-  font-size: 1.5em;
+  font-size: var(--font-size-xl);
   font-weight: 600;
   line-height: 1.2;
 
@@ -288,7 +291,7 @@ onBeforeUnmount(() => {
 
 .info-stat-expected {
   color: var(--text-alt);
-  font-size: 0.7em;
+  font-size: var(--font-size-3xs);
   font-weight: 400;
   // the template whitespace between the two spans is condensed away
   margin-left: 0.3em;
@@ -296,7 +299,7 @@ onBeforeUnmount(() => {
 
 .info-stat-label {
   display: block;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   letter-spacing: 0.5px;
   margin-top: 0.25em;
   text-transform: uppercase;

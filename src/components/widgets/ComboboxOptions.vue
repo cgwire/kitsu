@@ -289,8 +289,8 @@ const { activeIndex, onKeydown, optionId } = useComboboxKeyboard({
   border-bottom: 1px solid var(--border);
   color: var(--text-alt);
   cursor: default;
-  font-size: 0.8em;
-  font-weight: bold;
+  font-size: var(--font-size-2xs);
+  font-weight: 600;
   letter-spacing: 1px;
   padding: 1em 1em 0.5em;
   text-transform: uppercase;

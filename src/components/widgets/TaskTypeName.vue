@@ -163,7 +163,7 @@ const targetRoute = computed(() => {
   border-left: 4px solid var(--task-type-color);
   border-radius: 0;
   color: var(--text);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   line-height: 0.8em;
   padding: 0 0.7em;
@@ -179,7 +179,7 @@ const targetRoute = computed(() => {
   }
 
   &.thin {
-    font-size: 0.7em;
+    font-size: var(--font-size-3xs);
     line-height: 0.6em;
     padding: 0 0.5em;
   }
@@ -191,8 +191,8 @@ const targetRoute = computed(() => {
 
 .delete-times {
   cursor: pointer;
-  font-size: 1.2rem;
-  font-weight: bold;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
   padding-left: 7px;
   padding-bottom: 2px;
   padding-right: 0.7rem;

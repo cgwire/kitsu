@@ -2160,18 +2160,17 @@ span.thumbnail-picture {
 .playlist-date {
   display: block;
   color: $grey;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
 }
 
 .entity-group-title {
   border-bottom: 1px solid $light-grey-light;
   margin: 1em;
   padding-bottom: 0.2em;
-  text-transform: uppercase;
 
   button {
     padding: 0.3em 0.8em;
-    font-size: 0.7em;
+    font-size: var(--font-size-3xs);
   }
 }
 
@@ -2193,8 +2192,7 @@ span.thumbnail-picture {
 }
 
 h2 {
-  font-weight: bold;
-  text-transform: uppercase;
+  font-weight: 600;
   color: $grey;
 }
 
@@ -2259,8 +2257,8 @@ h2 {
 
     h3 {
       color: white;
-      font-size: 1.4em;
-      font-weight: bold;
+      font-size: var(--font-size-xl);
+      font-weight: 600;
     }
     span {
       display: block;
@@ -2299,11 +2297,11 @@ h2 {
   .empty-explanation {
     color: $white;
     margin-top: 4em;
-    font-size: 1.5em;
+    font-size: var(--font-size-xl);
   }
 
   .big {
-    font-size: 1.2em;
+    font-size: var(--font-size-lg);
     margin-top: 1em;
     padding: 0.5em 1em;
     height: auto;
@@ -2370,7 +2368,7 @@ h2 {
     padding: 1em 0.5em;
 
     .empty-explanation {
-      font-size: 1rem;
+      font-size: var(--font-size-md);
       margin-top: 0;
     }
 

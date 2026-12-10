@@ -2,7 +2,7 @@
   <span>
     <template v-if="!minimized">
       <router-link
-        class="tag dynamic"
+        class="tag status-tag dynamic"
         :to="taskPath"
         :style="tagStyle"
         :title="taskStatus.name"
@@ -12,7 +12,7 @@
       </router-link>
 
       <span
-        class="tag"
+        class="tag status-tag"
         :style="tagStyle"
         :title="taskStatus.name"
         role="button"
@@ -40,14 +40,14 @@
     <template v-else>
       <router-link
         :to="taskPath"
-        class="tag dynamic"
+        class="tag status-tag dynamic"
         :style="tagStyle"
         :title="taskStatus.name"
         v-if="!isStatic && !isCurrentUserClient && taskPath"
       >
         &nbsp;
       </router-link>
-      <span class="tag" v-else> &nbsp; </span>
+      <span class="tag status-tag" v-else> &nbsp; </span>
     </template>
   </span>
 </template>
@@ -206,9 +206,7 @@ const formatPriority = computed(() => {
 
 <style lang="scss" scoped>
 .tag {
-  letter-spacing: 1px;
   margin-right: 0.1em;
-  text-transform: uppercase;
 }
 
 .tag.dynamic:hover {
@@ -222,7 +220,7 @@ const formatPriority = computed(() => {
   display: inline-block;
   color: white;
   margin-left: 5px;
-  font-weight: bold;
+  font-weight: 600;
   min-width: 23px;
   text-align: center;
 }

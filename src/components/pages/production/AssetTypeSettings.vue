@@ -226,7 +226,7 @@ const onImportFromProduction = productionId => {
   }
 
   .restore-workflow {
-    font-size: 0.8em;
+    font-size: var(--font-size-2xs);
     height: auto;
     padding: 0.1em 0.5em;
   }

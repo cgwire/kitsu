@@ -80,7 +80,7 @@ async function copyEmail() {
 }
 
 .name {
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .email {
@@ -112,6 +112,6 @@ async function copyEmail() {
 .tag {
   background: $light-green;
   color: $white;
-  font-weight: bold;
+  font-weight: 600;
 }
 </style>

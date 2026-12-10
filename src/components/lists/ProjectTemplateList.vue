@@ -182,7 +182,7 @@ const getFactGroups = entry => [
 .template-name {
   color: var(--text-panel);
   flex: 1;
-  font-size: 1.15em;
+  font-size: var(--font-size-lg);
   font-weight: 600;
   line-height: 1.3;
   min-width: 0;
@@ -239,7 +239,7 @@ const getFactGroups = entry => [
   background: var(--background-alt);
   border-radius: 1em;
   color: var(--text);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   font-weight: 500;
   padding: 0.15em 0.75em;
 
@@ -259,7 +259,7 @@ const getFactGroups = entry => [
   -webkit-line-clamp: 2;
   color: var(--text-alt);
   display: -webkit-box;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   line-height: 1.45;
   margin: 0;
   overflow: hidden;
@@ -275,7 +275,7 @@ const getFactGroups = entry => [
 
   dt {
     color: var(--text-alt);
-    font-size: 0.72em;
+    font-size: var(--font-size-3xs);
     letter-spacing: 0.04em;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -320,14 +320,14 @@ const getFactGroups = entry => [
   }
 
   dt {
-    font-size: 0.8em;
+    font-size: var(--font-size-2xs);
     letter-spacing: 0;
     text-transform: none;
   }
 
   dd {
-    font-size: 1.25em;
-    font-weight: 700;
+    font-size: var(--font-size-lg);
+    font-weight: 600;
   }
 }
 

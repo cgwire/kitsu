@@ -10,7 +10,7 @@
           {{ $t('status_automations.connectors.or') }}
         </span>
         <span
-          class="tag task-status"
+          class="tag status-tag task-status"
           :style="{
             background: backgroundColor(taskStatus),
             color: color(taskStatus)
@@ -126,7 +126,7 @@ const removeTaskStatus = (taskStatusId, index) => {
   border-radius: 290486px;
   cursor: pointer;
   display: inline-block;
-  font-size: 1rem;
+  font-size: var(--font-size-md);
   height: 20px;
   outline: none;
   position: relative;
@@ -184,12 +184,12 @@ const removeTaskStatus = (taskStatusId, index) => {
 }
 
 .connector {
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
 }
 
 .task-status {
   margin: 0;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   font-weight: 600;
   letter-spacing: 1px;
   text-transform: uppercase;

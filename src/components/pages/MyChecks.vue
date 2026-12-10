@@ -585,7 +585,7 @@ useHead({ title: computed(() => `${t('tasks.my_checks')} - Kitsu`) })
 
     .title {
       flex: 1 1 auto;
-      font-size: 1.4em;
+      font-size: var(--font-size-xl);
       margin-bottom: 0;
     }
   }

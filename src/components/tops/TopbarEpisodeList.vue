@@ -198,7 +198,7 @@ const toggleEpisodeList = async () => {
 
 .group-name {
   color: $grey;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   margin-top: 1em;
   padding-left: 0.5em;
   text-transform: uppercase;

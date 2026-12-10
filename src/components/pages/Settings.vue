@@ -403,7 +403,7 @@ useHead({ title: computed(() => `${t('settings.title')} - Kitsu`) })
 
 .settings-name {
   color: var(--text);
-  font-size: 1.6rem;
+  font-size: var(--font-size-xl);
   font-weight: 600;
   margin: 1rem 0 0.25rem;
 }
@@ -420,7 +420,7 @@ useHead({ title: computed(() => `${t('settings.title')} - Kitsu`) })
 }
 
 .logo-error {
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
   margin-top: 0.5rem;
 }
 
@@ -429,7 +429,7 @@ useHead({ title: computed(() => `${t('settings.title')} - Kitsu`) })
   border: none;
   color: $green;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
   padding: 0;
 
   &:hover {

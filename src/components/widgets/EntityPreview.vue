@@ -267,7 +267,7 @@ const onVideoClicked = () => {
     align-items: center;
     color: var(--text-strong);
     display: flex;
-    font-size: 0.85em;
+    font-size: var(--font-size-xs);
     justify-content: center;
     padding: 0 1em;
     text-align: center;

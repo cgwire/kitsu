@@ -2133,7 +2133,7 @@ onBeforeUnmount(() => {
 
 <style lang="scss" scoped>
 .menu {
-  font-size: 1rem;
+  font-size: var(--font-size-md);
 }
 
 .dark {
@@ -2188,7 +2188,7 @@ onBeforeUnmount(() => {
 
 .menu-item {
   cursor: pointer;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   transform: scale(0.9);
   padding: 0.2em 0.6em 0.4em 0.6em;
 
@@ -2296,9 +2296,9 @@ onBeforeUnmount(() => {
   border: 2px solid var(--text);
   border-radius: 15px;
   color: var(--text);
-  font-weight: bold;
+  font-weight: 600;
   display: flex;
-  font-size: 0.7em;
+  font-size: var(--font-size-3xs);
   justify-content: center;
   height: 100%;
   margin-left: 1em;
@@ -2318,7 +2318,7 @@ onBeforeUnmount(() => {
 }
 
 .disclaimer {
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   font-style: italic;
   text-align: center;
 }
@@ -2370,10 +2370,9 @@ onBeforeUnmount(() => {
 
   .link-type {
     .subtitle {
-      text-transform: uppercase;
       color: $grey;
       border-bottom: 1px solid $light-grey;
-      font-size: 1.2em;
+      font-size: var(--font-size-lg);
       margin-top: 1em;
       margin-bottom: 1em;
     }

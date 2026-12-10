@@ -27,7 +27,11 @@
           v-if="!minimized"
         >
           <template v-if="task">
-            <span class="tag" :title="taskStatus.name" :style="tagStyle">
+            <span
+              class="tag status-tag"
+              :title="taskStatus.name"
+              :style="tagStyle"
+            >
               {{ taskStatus.short_name }}
             </span>
             <span class="filler" v-if="contactSheet"></span>
@@ -68,7 +72,7 @@
               :style="{
                 backgroundColor: person.color,
                 color: isDarkTheme ? '#333' : '#FFF',
-                'font-weight': isDarkTheme ? 'bold' : 'normal'
+                'font-weight': isDarkTheme ? 600 : 400
               }"
               :key="`avatar-${person.id}`"
               v-for="person in assignees"
@@ -88,7 +92,7 @@
         </div>
       </div>
       <div class="wrapper" v-else>
-        <span class="tag" :style="tagStyle"> &nbsp; </span>
+        <span class="tag status-tag" :style="tagStyle"> &nbsp; </span>
       </div>
     </component>
   </td>
@@ -321,22 +325,23 @@ onMounted(resolveTask)
   align-items: center;
   justify-content: center;
   margin-right: 2px;
-  width: 21px;
-  height: 21px;
-  font-size: 10px;
+  margin-top: 1px;
+  width: 20px;
+  height: 20px;
+  font-size: var(--font-size-3xs);
 
   img {
-    width: 21px;
-    height: 21px;
+    width: 20px;
+    height: 20px;
   }
 }
 
+// The margins keep the line 23px high, with the tag and the avatars on the
+// middle of the cell.
 .tag {
-  font-weight: 500;
-  letter-spacing: 1px;
   margin-right: 0.1em;
-  margin-bottom: 0.3em;
-  text-transform: uppercase;
+  margin-top: 1px;
+  margin-bottom: 2px;
 }
 
 .disabled {
@@ -384,7 +389,7 @@ onMounted(resolveTask)
   border-radius: 5px;
   color: white;
   display: inline-block;
-  font-weight: bold;
+  font-weight: 600;
   height: 21px;
   margin-left: 5px;
   margin-right: 3px;

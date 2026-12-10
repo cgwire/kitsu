@@ -369,7 +369,7 @@ onMounted(() => {
 .entity-title {
   color: $white;
   cursor: pointer;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   margin-bottom: 0.6em;
   max-width: 150px;
   word-wrap: anywhere;
@@ -398,7 +398,7 @@ onMounted(() => {
   align-items: center;
   color: $white-grey;
   display: flex;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   gap: 0.4em;
   justify-content: space-between;
   max-width: 150px;

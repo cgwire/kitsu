@@ -300,7 +300,7 @@ onMounted(resetForm)
 <style lang="scss" scoped>
 .salary-label {
   display: inline-block;
-  font-weight: bold;
+  font-weight: 600;
   width: 120px;
 }
 

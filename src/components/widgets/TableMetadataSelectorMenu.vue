@@ -587,12 +587,11 @@ onBeforeUnmount(() => {
 .column-menu__title {
   border-bottom: 1px solid transparent;
   color: var(--text);
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   margin: 0;
   padding: 0.6em 0.6em 0 1.2em;
   text-align: left;
-  text-transform: capitalize;
 }
 
 .table-metadata-selector-host {

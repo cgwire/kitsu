@@ -554,7 +554,7 @@ td {
 .name {
   min-width: 120px;
   width: 100%;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .frames,

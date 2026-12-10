@@ -79,7 +79,7 @@ const isDarkTheme = computed(() => store.getters.isDarkTheme)
 const style = computed(() => {
   return {
     color: isDarkTheme.value ? '#333' : '#FFF',
-    'font-weight': isDarkTheme.value ? 'bold' : 'normal',
+    'font-weight': isDarkTheme.value ? 600 : 400,
     width: `${props.size}px`,
     height: `${props.size}px`,
     fontSize: `${props.fontSize}px`,

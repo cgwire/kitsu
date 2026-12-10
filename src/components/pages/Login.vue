@@ -313,8 +313,8 @@ useHead({ title: computed(() => t('login.title')) })
 
   h1.title {
     color: #6a6a6a;
-    font-weight: 300;
-    font-size: 1.8em;
+    font-weight: 400;
+    font-size: var(--font-size-2xl);
     margin-bottom: 1em;
   }
 

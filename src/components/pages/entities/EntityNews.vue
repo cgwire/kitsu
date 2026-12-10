@@ -239,7 +239,7 @@ onBeforeUnmount(() => {
     min-width: 30px;
     margin-left: 0.5em;
     margin-right: 3em;
-    font-size: 0.8em;
+    font-size: var(--font-size-2xs);
     color: $grey;
     white-space: nowrap;
   }

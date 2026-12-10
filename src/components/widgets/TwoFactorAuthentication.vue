@@ -368,7 +368,7 @@ onMounted(() => {
 .two-factor-authentication-profile {
   .button {
     border-radius: 2em;
-    font-size: 1.25rem;
+    font-size: var(--font-size-lg);
   }
 
   .input {

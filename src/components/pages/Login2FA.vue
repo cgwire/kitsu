@@ -79,7 +79,7 @@ useHead({
 
 .mandatory-message {
   margin-bottom: 2em;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .save-button {

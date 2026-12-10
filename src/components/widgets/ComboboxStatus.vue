@@ -24,7 +24,7 @@
       >
         <div class="selected-status-line flexrow-item">
           <span
-            class="tag"
+            class="tag status-tag"
             :style="{
               background: backgroundColor(currentStatus),
               color: color(currentStatus)
@@ -64,7 +64,7 @@
           v-for="(status, index) in sortedTaskStatusList"
         >
           <span
-            class="tag"
+            class="tag status-tag"
             :style="{
               background: backgroundColor(status),
               color: color(status)

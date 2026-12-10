@@ -737,7 +737,7 @@ useHead({
 
 .empty-title {
   color: var(--text);
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
   font-weight: 600;
   margin: 0;
 }

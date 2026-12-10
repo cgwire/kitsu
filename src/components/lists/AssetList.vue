@@ -1116,7 +1116,7 @@ td.ready-for {
 }
 
 .bold {
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .description {
@@ -1179,7 +1179,7 @@ td.ready-for {
 }
 
 .datatable-row th.name {
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
   padding: 6px;
 }
 

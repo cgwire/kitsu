@@ -5886,7 +5886,7 @@ const playerProxy = {
   background: $dark-grey-light;
 
   .playlist-name {
-    font-size: 1.5em;
+    font-size: var(--font-size-xl);
     padding: 10px 0 10px 1em;
   }
 
@@ -5973,7 +5973,7 @@ const playerProxy = {
 
 @media screen and (max-width: 768px) {
   .playlist-header .playlist-name {
-    font-size: 1.2em;
+    font-size: var(--font-size-lg);
     padding-left: 0;
   }
 }
@@ -6322,7 +6322,7 @@ const playerProxy = {
   border: 1px solid $dark-grey;
   border-radius: 5px;
   background-color: $dark-grey-light;
-  font-weight: bold;
+  font-weight: 600;
   width: max-content;
 }
 

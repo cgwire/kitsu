@@ -44,7 +44,7 @@ const isNotificationPage = computed(() => {
   background-color: var(--background-alt);
   border-radius: 290486px;
   display: inline-flex;
-  font-size: 1.25rem;
+  font-size: var(--font-size-lg);
   height: 2em;
   justify-content: center;
   margin-right: 1.5rem;
@@ -71,7 +71,7 @@ const isNotificationPage = computed(() => {
     background: $pink-light;
     border: 2px solid $pink-strong;
     color: $pink-strong;
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
   }
 }
 
@@ -109,7 +109,7 @@ const isNotificationPage = computed(() => {
   background: $orange-light;
   border: 2px solid $orange;
   color: $orange;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   margin: 0;
   width: auto;
   min-width: 20px;

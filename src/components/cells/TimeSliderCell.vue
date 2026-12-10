@@ -133,9 +133,9 @@ watch(value, v => {
   border: 1px solid transparent;
   border-radius: 4px;
   color: var(--text-strong);
-  font-size: 1.5em;
+  font-size: var(--font-size-xl);
   font-variant-numeric: tabular-nums;
-  font-weight: bold;
+  font-weight: 600;
   -moz-appearance: textfield;
   padding: 6px 8px;
   width: 70px;
@@ -180,7 +180,7 @@ watch(value, v => {
 
   :deep(.vue-slider-mark-label) {
     color: var(--text-alt);
-    font-size: 0.85em;
+    font-size: var(--font-size-xs);
     margin-top: 6px;
   }
 

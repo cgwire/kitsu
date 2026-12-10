@@ -426,7 +426,7 @@ defineExpose({
 }
 
 .placeholder-text {
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
 }
 
 .cropper-controls {
@@ -447,7 +447,7 @@ defineExpose({
 
 .zoom-icon {
   color: var(--text-alt);
-  font-size: 1.1rem;
+  font-size: var(--font-size-lg);
   line-height: 1;
 }
 
@@ -486,7 +486,7 @@ defineExpose({
   border: none;
   color: $green;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
   padding: 0;
 
   &:hover {
@@ -496,7 +496,7 @@ defineExpose({
 
 .cropper-hint {
   color: var(--text-alt);
-  font-size: 0.8rem;
+  font-size: var(--font-size-2xs);
   margin: 0;
   text-align: center;
 }

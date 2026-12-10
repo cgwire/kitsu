@@ -87,7 +87,7 @@ const thumbnailPath = computed(() => {
 
 .avatar {
   flex-shrink: 0;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .avatar-name {

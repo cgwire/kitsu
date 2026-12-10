@@ -121,8 +121,8 @@ const addTenAssets = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
-  font-size: 1.2em;
+  font-weight: 600;
+  font-size: var(--font-size-sm);
   opacity: 0;
   z-index: 3;
   border-top-left-radius: 8px;
@@ -140,8 +140,8 @@ const addTenAssets = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
-  font-size: 1.2em;
+  font-weight: 600;
+  font-size: var(--font-size-sm);
   opacity: 0;
   z-index: 3;
   border-bottom-left-radius: 8px;
@@ -158,7 +158,7 @@ const addTenAssets = () => {
   height: 60px;
   margin-right: 1em;
   margin-bottom: 1em;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   cursor: default;
   // a tile of the page color, set on the grey panel of the picker
   background: var(--background);
@@ -200,7 +200,7 @@ const addTenAssets = () => {
   width: 60px;
   height: 60px;
   word-break: break-all;
-  font-size: 0.8em;
+  font-size: var(--font-size-3xs);
 
   img {
     border-radius: 8px;
@@ -212,7 +212,7 @@ const addTenAssets = () => {
 }
 
 .asset-text {
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   margin-bottom: 0.5em;
 
   &.shared {

@@ -141,7 +141,7 @@ watch(
 
 .error {
   color: $red;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   margin-top: -1.4rem;
 }
 </style>

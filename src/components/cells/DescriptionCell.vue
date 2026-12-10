@@ -237,7 +237,7 @@ span.description-shorten-text {
   background-color: $white;
   border-radius: 0.5rem;
   display: block;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   min-height: 100px;
   max-height: 200px;
   padding: 0.6rem;
@@ -268,7 +268,7 @@ span.description-shorten-text {
     box-shadow: inset 0 0 3px 0 $grey;
     padding: 0.5em;
     color: inherit;
-    font-size: 0.95em;
+    font-size: var(--font-size-xs);
     height: 100%;
     line-height: 1.7em;
     min-height: 80px;

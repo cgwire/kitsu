@@ -121,7 +121,7 @@ const onPicked = (enabled, frames) => {
 
 .onion-label {
   color: $light-grey-2;
-  font-size: 0.7rem;
+  font-size: var(--font-size-3xs);
   text-align: center;
   text-transform: uppercase;
   white-space: nowrap;
@@ -139,7 +139,7 @@ const onPicked = (enabled, frames) => {
   border-radius: 4px;
   color: white;
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: var(--font-size-xs);
   min-width: 1.6rem;
   padding: 0.3rem 0.4rem;
   transition: background-color 0.15s ease;

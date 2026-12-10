@@ -778,7 +778,7 @@ onBeforeUnmount(() => clearInterval(clock))
 }
 
 .time-spent-total {
-  font-size: 1.15em;
+  font-size: var(--font-size-lg);
 }
 
 // ButtonSimple marks an active button with a faint inner shadow only
@@ -876,8 +876,8 @@ onBeforeUnmount(() => clearInterval(clock))
     &::before {
       color: var(--text-alt);
       content: attr(data-label);
-      font-size: 0.8em;
-      font-weight: normal;
+      font-size: var(--font-size-2xs);
+      font-weight: 400;
       letter-spacing: 0.06em;
       text-transform: uppercase;
     }

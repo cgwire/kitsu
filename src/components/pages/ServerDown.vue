@@ -138,7 +138,7 @@ onBeforeUnmount(() => {
 }
 
 p {
-  font-size: 1.3em;
+  font-size: var(--font-size-xl);
   padding-bottom: 1em;
 
   a {
@@ -147,12 +147,12 @@ p {
 }
 
 .retrying {
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
 }
 
 .title {
   color: var(--text);
-  font-weight: bold;
-  font-size: 2.4em;
+  font-weight: 600;
+  font-size: var(--font-size-2xl);
 }
 </style>

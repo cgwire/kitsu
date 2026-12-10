@@ -804,7 +804,7 @@ thead .name.episode-name {
 }
 
 td.name {
-  font-size: 1.2em;
+  font-size: var(--font-size-lg);
 }
 
 span.thumbnail-empty {
@@ -815,7 +815,7 @@ span.thumbnail-empty {
 }
 
 .datatable-row th.name {
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
   padding: 6px;
 }
 
