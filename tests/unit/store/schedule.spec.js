@@ -47,6 +47,104 @@ describe('Schedule store', () => {
     expect(commit).not.toHaveBeenCalled()
   })
 
+  describe('createScheduleItem', () => {
+    // Zou can still hold the bar of a task type removed from a production,
+    // after an import from another production for one, and refuses a second
+    // one when the task type is added back.
+    test('skips the creation of a task type bar the production already has', async () => {
+      const bar = {
+        id: 'item-1',
+        project_id: 'p1',
+        task_type_id: 'tt1',
+        object_id: null
+      }
+      const create = vi
+        .spyOn(scheduleApi, 'createScheduleItem')
+        .mockRejectedValue(new Error('A similar schedule item already exists'))
+      const logError = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const commit = vi.fn()
+      const state = { currentScheduleItems: [bar] }
+
+      const item = await scheduleStore.actions.createScheduleItem(
+        { commit, state },
+        { project_id: 'p1', task_type_id: 'tt1' }
+      )
+
+      expect(create).not.toHaveBeenCalled()
+      expect(logError).not.toHaveBeenCalled()
+      expect(commit).not.toHaveBeenCalled()
+      expect(item).toBe(bar)
+    })
+
+    // The loaded items also hold the bars the task type has on sequences,
+    // episodes, asset types, and edits, which do not stand for its own bar.
+    test('creates the task type bar when only an entity bar of it is loaded', async () => {
+      const sequenceBar = {
+        id: 'item-1',
+        project_id: 'p1',
+        task_type_id: 'tt1',
+        object_id: 'seq1'
+      }
+      const newBar = {
+        id: 'item-2',
+        project_id: 'p1',
+        task_type_id: 'tt1',
+        object_id: null
+      }
+      const create = vi
+        .spyOn(scheduleApi, 'createScheduleItem')
+        .mockResolvedValue(newBar)
+      const commit = vi.fn()
+      const state = { currentScheduleItems: [sequenceBar] }
+
+      const item = await scheduleStore.actions.createScheduleItem(
+        { commit, state },
+        { project_id: 'p1', task_type_id: 'tt1' }
+      )
+
+      expect(create).toHaveBeenCalledTimes(1)
+      expect(commit).toHaveBeenCalledWith('SET_CURRENT_SCHEDULE_ITEMS', [
+        sequenceBar,
+        newBar
+      ])
+      expect(item).toBe(newBar)
+    })
+
+    // Productions share their task types, and the items loaded can still be
+    // those of the production left until the reload ends.
+    test('creates the task type bar when only another production has one', async () => {
+      const otherBar = {
+        id: 'item-1',
+        project_id: 'p2',
+        task_type_id: 'tt1',
+        object_id: null
+      }
+      const newBar = {
+        id: 'item-2',
+        project_id: 'p1',
+        task_type_id: 'tt1',
+        object_id: null
+      }
+      const create = vi
+        .spyOn(scheduleApi, 'createScheduleItem')
+        .mockResolvedValue(newBar)
+      const commit = vi.fn()
+      const state = { currentScheduleItems: [otherBar] }
+
+      const item = await scheduleStore.actions.createScheduleItem(
+        { commit, state },
+        { project_id: 'p1', task_type_id: 'tt1' }
+      )
+
+      expect(create).toHaveBeenCalledTimes(1)
+      expect(commit).toHaveBeenCalledWith('SET_CURRENT_SCHEDULE_ITEMS', [
+        otherBar,
+        newBar
+      ])
+      expect(item).toBe(newBar)
+    })
+  })
+
   // The version modal only sends the fields it edits: the version list is
   // sorted on created_at, which must survive a rename or a lock.
   test('keeps the fields a version update does not send', () => {

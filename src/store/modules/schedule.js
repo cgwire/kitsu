@@ -66,10 +66,11 @@ const actions = {
     if (!scheduleItem.object_id) {
       const previousItem = state.currentScheduleItems.find(
         item =>
-          item.task_type_id === scheduleItem.taskTypeId &&
+          !item.object_id &&
+          item.task_type_id === scheduleItem.task_type_id &&
           item.project_id === scheduleItem.project_id
       )
-      if (previousItem) return scheduleItem
+      if (previousItem) return previousItem
     }
     return scheduleApi
       .createScheduleItem(scheduleItem)
