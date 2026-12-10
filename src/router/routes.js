@@ -4,6 +4,7 @@ import auth from '@/lib/auth'
 import errors from '@/lib/errors'
 import init from '@/lib/init'
 import lang from '@/lib/lang'
+import { canOpenTeamSchedule } from '@/lib/people'
 import pickedLocale from '@/lib/picked-locale'
 import sentry from '@/lib/sentry'
 import timezone from '@/lib/timezone'
@@ -136,30 +137,15 @@ const checkStudioFeedAccess = to => {
   if (!isManager) return { name: 'not-found' }
 }
 
-// The team schedule spans the productions. Besides the supervisors and the
-// managers, an artist who is one of them on an open production opens it, as
-// the sidebar of that production links it.
-const canOpenTeamSchedule = () => {
-  const { projectRoles, user } = userStore.state
-  if (
-    userStore.getters.isCurrentUserManager(userStore.state) ||
-    userStore.getters.isCurrentUserSupervisor(userStore.state)
-  ) {
-    return true
-  }
-  return (
-    user?.role === 'user' &&
-    store.state.productions.openProductions.some(({ id }) =>
-      ['manager', 'supervisor'].includes(projectRoles[id])
-    )
-  )
-}
-
 const isRoleProhibited = to =>
   (to?.matched.some(record => record.meta.requiresAdmin) &&
     !userStore.getters.isCurrentUserAdmin(userStore.state)) ||
   (to?.matched.some(record => record.meta.requiresSupervisorOrManager) &&
-    !canOpenTeamSchedule())
+    !canOpenTeamSchedule(
+      userStore.state.user,
+      userStore.state.projectRoles,
+      store.state.productions.openProductions
+    ))
 
 // The guard of the main route checks the roles on the way in, once it has
 // loaded the user, but skips the moves between its children: this one checks

@@ -181,6 +181,8 @@ describe('router/routes', () => {
     h.isClient = false
     h.isManager = false
     h.isSupervisor = false
+    delete userStore.state.user.role
+    userStore.state.projectRoles = {}
     taskTypeStore.state.taskTypes = [{ id: 'task-type-1' }]
     vi.clearAllMocks()
     // The guard tests make the initial load answer for good: a later guard
@@ -437,11 +439,10 @@ describe('router/routes', () => {
     })
   })
 
-  // The sidebar links the team schedule from the pages of a production that
-  // the user supervises or manages.
+  // The sidebar links the team schedule to the people its route lets in.
   describe('team schedule', () => {
     const PROFILES = [
-      ['a supervisor', 'team-schedule', { isSupervisor: true }],
+      ['a supervisor', 'team-schedule', { role: 'supervisor' }],
       [
         'an artist supervising a production',
         'team-schedule',
@@ -470,8 +471,7 @@ describe('router/routes', () => {
       ]
     ]
 
-    const setRole = ({ isSupervisor = false, role }) => {
-      h.isSupervisor = isSupervisor
+    const setRole = ({ role }) => {
       userStore.state.user.role = role
     }
 
@@ -508,8 +508,6 @@ describe('router/routes', () => {
 
     afterEach(() => {
       store.state.productions.openProductions = []
-      delete userStore.state.user.role
-      delete userStore.state.projectRoles
     })
 
     describe.each(Object.keys(WAYS))('%s', way => {
@@ -694,13 +692,13 @@ describe('router/routes', () => {
     })
 
     test.each([
-      ['production manager', 'isManager'],
-      ['supervisor', 'isSupervisor'],
-      ['admin', 'isAdmin']
+      ['a production manager', 'manager'],
+      ['a supervisor', 'supervisor'],
+      ['an admin', 'admin']
     ])(
-      'lets a %s through on a supervisor-or-manager route',
-      async (role, flag) => {
-        h[flag] = true
+      'lets %s through on a supervisor-or-manager route',
+      async (_, role) => {
+        userStore.state.user.role = role
         const result = await runGuard({
           matched: [{ meta: { requiresSupervisorOrManager: true } }]
         })
@@ -709,6 +707,7 @@ describe('router/routes', () => {
     )
 
     test('redirects an artist to not-found on a supervisor-or-manager route', async () => {
+      userStore.state.user.role = 'user'
       const result = await runGuard({
         matched: [{ meta: { requiresSupervisorOrManager: true } }]
       })
