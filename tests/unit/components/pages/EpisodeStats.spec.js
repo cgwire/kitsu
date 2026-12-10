@@ -67,6 +67,7 @@ const mountPage = async ({ getters = {}, query = {} } = {}) => {
   const store = createStore({
     getters: {
       currentProduction: () => ({ id: 'production-1', name: 'Wing It' }),
+      departmentMap: () => new Map(),
       displayedEpisodes: () => [e01, e02],
       episodeMap: () => new Map([e01, e02].map(e => [e.id, e])),
       episodeRetakeStats: () => episodeRetakeStats,

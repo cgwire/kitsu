@@ -2,7 +2,7 @@
   <panel-layout
     class="asset-type-stats"
     phone-fold
-    :phone-fold-count="hiddenTaskTypeIds.length ? 1 : 0"
+    :phone-fold-count="foldedFilterCount"
   >
     <template #filters>
       <div class="asset-type-list-header flexrow">
@@ -17,6 +17,15 @@
           :label="$t('task_types.title')"
           :task-types="columnTaskTypes"
           v-model:hidden="hiddenTaskTypeIds"
+        />
+        <combobox-department
+          class="flexrow-item"
+          :label="$t('main.department')"
+          :selectable-departments="selectableDepartments"
+          :width="200"
+          display-all-and-my-departments
+          v-model="selectedDepartment"
+          v-if="selectableDepartments.length > 0 && !isCurrentUserClient"
         />
         <combobox
           class="mb0 flexrow-item"
@@ -93,6 +102,7 @@ import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import ProductionAssetTypeList from '@/components/lists/ProductionAssetTypeList.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
+import ComboboxDepartment from '@/components/widgets/ComboboxDepartment.vue'
 import ComboboxTaskTypeOptions from '@/components/widgets/ComboboxTaskTypeOptions.vue'
 import ComboboxVisibleOptions from '@/components/widgets/ComboboxVisibleOptions.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
@@ -122,6 +132,7 @@ const currentEpisode = computed(() => store.getters.currentEpisode)
 const currentProduction = computed(() => store.getters.currentProduction)
 const isAssetsLoading = computed(() => store.getters.isAssetsLoading)
 const isAssetsLoadingError = computed(() => store.getters.isAssetsLoadingError)
+const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
 const isTVShow = computed(() => store.getters.isTVShow)
 const taskStatusMap = computed(() => store.getters.taskStatusMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
@@ -138,13 +149,23 @@ const {
   hiddenRowIds: hiddenAssetTypeIds,
   isFiltered,
   resetFilters,
-  rowOptions: assetTypeOptions
+  rowOptions: assetTypeOptions,
+  selectableDepartments,
+  selectedDepartment
 } = useStatsPage({
   preferenceKey: 'stats:asset-type-display-mode',
   rowsParam: 'hiddenAssetTypes',
   rows: usedAssetTypes,
   columnIds: assetValidationColumns
 })
+
+// the filters a phone folds behind its funnel
+const foldedFilterCount = computed(
+  () =>
+    [hiddenTaskTypeIds.value.length, selectedDepartment.value !== 'ALL'].filter(
+      Boolean
+    ).length
+)
 
 const displayedStats = computed(() => getDisplayedStats(assetTypeStats.value))
 

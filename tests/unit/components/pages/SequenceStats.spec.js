@@ -14,6 +14,7 @@ import SequenceStatsList from '@/components/lists/SequenceStatsList.vue'
 import SequenceStats from '@/components/pages/SequenceStats.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
+import ComboboxDepartment from '@/components/widgets/ComboboxDepartment.vue'
 import ComboboxTaskTypeOptions from '@/components/widgets/ComboboxTaskTypeOptions.vue'
 import ComboboxVisibleOptions from '@/components/widgets/ComboboxVisibleOptions.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
@@ -30,8 +31,12 @@ const sequenceStats = {
 const sq01 = { id: 'sq01', name: 'SQ01' }
 const sq02 = { id: 'sq02', name: 'SQ02' }
 const taskTypes = [
-  { id: 'layout', name: 'Layout' },
-  { id: 'anim', name: 'Animation' }
+  { id: 'layout', name: 'Layout', department_id: 'dep-layout' },
+  { id: 'anim', name: 'Animation', department_id: 'dep-anim' }
+]
+const departments = [
+  { id: 'dep-layout', name: 'Layout' },
+  { id: 'dep-anim', name: 'Animation' }
 ]
 
 const savedSearches = [
@@ -61,6 +66,7 @@ const mountPage = async ({
     getters: {
       currentEpisode: () => null,
       currentProduction: () => ({ id: 'production-1', name: 'Wing It' }),
+      departmentMap: () => new Map(departments.map(d => [d.id, d])),
       displayedSequences: () => [sq01, sq02],
       clientAccess: () => ({ isTaskTypeVisible: () => true }),
       isCurrentUserClient: () => false,
@@ -78,6 +84,7 @@ const mountPage = async ({
       shotValidationColumns: () => ['layout', 'anim'],
       taskStatusMap: () => new Map(),
       taskTypeMap: () => new Map(taskTypes.map(t => [t.id, t])),
+      user: () => ({ departments: ['dep-anim'] }),
       ...getters
     }
   })
@@ -99,6 +106,8 @@ const mountPage = async ({
 const listProps = () => wrapper.findComponent(SequenceStatsList).props()
 
 const taskTypeFilter = () => wrapper.findComponent(ComboboxTaskTypeOptions)
+
+const departmentFilter = () => wrapper.findComponent(ComboboxDepartment)
 
 const sequenceFilter = () => wrapper.findComponent(ComboboxVisibleOptions)
 
@@ -344,6 +353,51 @@ describe('SequenceStats page', () => {
     expect(replace).toHaveBeenCalledWith({
       query: { hiddenTaskTypes: 'anim' }
     })
+  })
+
+  test('offers the departments of the columns, all by default', async () => {
+    await mountPage()
+    expect(departmentFilter().props()).toMatchObject({
+      selectableDepartments: departments,
+      displayAllAndMyDepartments: true,
+      modelValue: 'ALL'
+    })
+  })
+
+  test('hides the department filter from a client', async () => {
+    await mountPage({ getters: { isCurrentUserClient: () => true } })
+    expect(departmentFilter().exists()).toBe(false)
+  })
+
+  test('keeps the columns of a department out of the others, the totals and the URL', async () => {
+    const { replace } = await mountPage()
+    await departmentFilter().vm.$emit('update:modelValue', 'dep-layout')
+    expect(listProps().validationColumns).toEqual(['layout'])
+    expect(taskTypeFilter().props('taskTypes')).toEqual([taskTypes[0]])
+    expect(listProps().sequenceStats.all.all.done.count).toBe(5)
+    expect(replace).toHaveBeenCalledWith({
+      query: { department: 'dep-layout' }
+    })
+  })
+
+  test('restores the department from the URL', async () => {
+    await mountPage({ query: { department: 'MY_DEPARTMENTS' } })
+    expect(departmentFilter().props('modelValue')).toBe('MY_DEPARTMENTS')
+    expect(listProps().validationColumns).toEqual(['anim'])
+  })
+
+  test('keeps the task types of no department under any department', async () => {
+    await mountPage({
+      getters: {
+        taskTypeMap: () =>
+          new Map([
+            ['layout', taskTypes[0]],
+            ['anim', { id: 'anim', name: 'Animation', department_id: null }]
+          ])
+      },
+      query: { department: 'dep-layout' }
+    })
+    expect(listProps().validationColumns).toEqual(['layout', 'anim'])
   })
 
   test('totals the displayed sequences only', async () => {
