@@ -231,17 +231,48 @@ const withoutOwnTime = (times, headersMs) => {
   return index === -1 ? times : times.filter((_, i) => i !== index)
 }
 
-// What the page knew of its network: the number of other requests of the API
-// client still running (media and the few calls made around it are not
-// counted), the time the last 10 answers it timed in the past 10 minutes took
-// to send their headers, and the estimate of the connection that Chromium
-// browsers alone make, from the recent traffic of all their tabs. Chrome
-// rounds the round-trip time and the downlink, adds up to 10% of noise, and
-// caps them at 3 s and 10 Mbps. With no estimate, or offline, it reads 4g,
-// 0 ms, and 9 to 10 Mbps, as for a fast connection. It gives the kind of
-// connection on Android and ChromeOS only.
-const getNetworkReport = (duration, headersMs) => {
-  const { inFlight, recentHeadersMs } = getRequestStats()
+// A few slow answers among fast ones tell of heavy routes or of a slow spell
+// of the server that ended, many of a slow server: sorted, the times keep
+// neither their order nor their route. Sentry turns a list in a nested object
+// into "[Array]": the slowest times go next to it.
+const NB_SLOWEST_HEADERS_TIMES = 5
+
+const getMedian = sortedTimes => {
+  const middle = Math.floor(sortedTimes.length / 2)
+  return sortedTimes.length % 2 === 1
+    ? sortedTimes[middle]
+    : Math.round((sortedTimes[middle - 1] + sortedTimes[middle]) / 2)
+}
+
+// What came of the timed requests sent while the reported one waited or
+// downloaded its answer: answered, ended without headers, or still waiting for
+// them. Those answered or ended are counted over the last 10 minutes only. A
+// request whose headers came past their timeout is in none of the three, but
+// the longest wait, like duration_ms, counts a sleep of the computer.
+const getWaitReport = ({ headersMs, nbWithoutHeaders, waitsMs }) => {
+  const sortedTimes = [...headersMs].sort((a, b) => b - a)
+  return {
+    requests: {
+      answered: sortedTimes.length,
+      ...(sortedTimes.length > 0 && {
+        median_headers_ms: getMedian(sortedTimes)
+      }),
+      without_headers: nbWithoutHeaders,
+      still_waiting: waitsMs.length,
+      ...(waitsMs.length > 0 && { longest_wait_ms: Math.max(...waitsMs) })
+    },
+    slowestHeadersMs: sortedTimes.slice(0, NB_SLOWEST_HEADERS_TIMES)
+  }
+}
+
+// What the page knew of its network. The requests in flight are the other ones
+// of the API client: media and the few calls made around it are not counted.
+// The recent headers times are those of the last 10 answers it timed in the
+// past 10 minutes. They may all have come once a slow spell was over, hence
+// the report on the requests sent while the reported one waited.
+const getNetworkReport = ({ order, duration, headersMs }) => {
+  const { inFlight, recentHeadersMs, later } = getRequestStats(order)
+  const wait = later && getWaitReport(later)
   const connection = navigator.connection
   const isTimed = headersMs !== undefined
   return {
@@ -255,6 +286,16 @@ const getNetworkReport = (duration, headersMs) => {
     context: {
       api_requests_in_flight: inFlight,
       recent_api_headers_ms: withoutOwnTime(recentHeadersMs, headersMs),
+      ...(wait && {
+        api_requests_while_waiting: wait.requests,
+        slowest_api_headers_ms_while_waiting: wait.slowestHeadersMs
+      }),
+      // Chromium browsers alone make this estimate, from the recent traffic of
+      // all their tabs. Chrome rounds the round-trip time and the downlink,
+      // adds up to 10% of noise, and caps them at 3 s and 10 Mbps. With no
+      // estimate, or offline, it reads 4g, 0 ms, and 9 to 10 Mbps, as for a
+      // fast connection. It gives the kind of connection on Android and
+      // ChromeOS only.
       ...(connection && {
         // Sentry reads the type key of a context as the kind of context.
         ...(connection.type && { connection_type: connection.type }),
@@ -272,7 +313,7 @@ const getNetworkReport = (duration, headersMs) => {
 // accounts refuse requests on purpose.
 export const reportApiError = async (
   err,
-  { method, path, duration, headersMs }
+  { method, path, order, duration, headersMs }
 ) => {
   if (err?.body?.two_factor_authentication_required) return
   if (isPreviewAccount) return
@@ -284,7 +325,7 @@ export const reportApiError = async (
   reportedRoutes.add(key)
   // Read at the failure, before other requests start or end.
   const network = NETWORK_FAILURES.includes(kind)
-    ? getNetworkReport(duration, headersMs)
+    ? getNetworkReport({ order, duration, headersMs })
     : null
   // Sentry records the breadcrumb of the request once the microtasks of its
   // response have run: capture in a later task to keep it.
@@ -331,6 +372,7 @@ export const reportApiError = async (
 export const reportApiSlowAnswer = async ({
   method,
   path,
+  order,
   duration,
   headersMs
 }) => {
@@ -339,7 +381,7 @@ export const reportApiSlowAnswer = async ({
   const key = `slow ${method} ${route}`
   if (reportedRoutes.has(key)) return
   reportedRoutes.add(key)
-  const network = getNetworkReport(duration, headersMs)
+  const network = getNetworkReport({ order, duration, headersMs })
   // Same wait as a failure, for the breadcrumb of the request.
   await new Promise(resolve => setTimeout(resolve))
   Sentry.captureMessage(`API slow on ${method} ${route}`, {

@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   setErrorReporter: null,
   setSlowReporter: null,
   authenticated: null,
+  getRequestStats: null,
   requestStats: null
 }))
 
@@ -34,8 +35,9 @@ vi.mock('@/lib/chunk-error', () => ({ isChunkError: () => false }))
 vi.mock('@/store/api/client', () => {
   h.setErrorReporter = vi.fn()
   h.setSlowReporter = vi.fn()
+  h.getRequestStats = vi.fn(() => h.requestStats)
   return {
-    getRequestStats: () => h.requestStats,
+    getRequestStats: h.getRequestStats,
     setErrorReporter: h.setErrorReporter,
     setSlowReporter: h.setSlowReporter
   }
@@ -875,6 +877,39 @@ describe('lib/sentry', () => {
       ).toEqual([180, 900, 240])
     })
 
+    // The last answers may all have come once a slow spell was over.
+    test('tells what came of the requests sent meanwhile', async () => {
+      h.requestStats = {
+        inFlight: 1,
+        recentHeadersMs: [95, 88],
+        later: {
+          headersMs: [12500, 95, 88],
+          nbWithoutHeaders: 2,
+          waitsMs: [14900]
+        }
+      }
+      await reportApiError(noAnswer, {
+        method: 'GET',
+        path: nextRoute(),
+        order: 4,
+        duration: 15000,
+        headersMs: null
+      })
+      expect(h.getRequestStats).toHaveBeenCalledWith(4)
+      expect(h.captureMessage.mock.calls[0][1].contexts.network).toEqual({
+        api_requests_in_flight: 1,
+        recent_api_headers_ms: [95, 88],
+        api_requests_while_waiting: {
+          answered: 3,
+          median_headers_ms: 95,
+          without_headers: 2,
+          still_waiting: 1,
+          longest_wait_ms: 14900
+        },
+        slowest_api_headers_ms_while_waiting: [12500, 95, 88]
+      })
+    })
+
     // Chromium browsers alone estimate the connection.
     test('tells what the browser estimates of the connection', async () => {
       vi.stubGlobal('navigator', {
@@ -1185,6 +1220,89 @@ describe('lib/sentry', () => {
       expect(
         h.captureMessage.mock.calls[0][1].contexts.network.recent_api_headers_ms
       ).toEqual([180, 240])
+    })
+
+    // The last answers may all have come once a slow spell of the server was
+    // over: what came of the requests sent during the wait tells of it.
+    test('tells what came of the requests sent meanwhile', async () => {
+      h.requestStats = {
+        inFlight: 0,
+        recentHeadersMs: [104, 96, 101, 93],
+        later: {
+          headersMs: [11214, 20613, 2480, 104, 96, 101, 93],
+          nbWithoutHeaders: 0,
+          waitsMs: []
+        }
+      }
+      await reportApiSlowAnswer({
+        method: 'PUT',
+        path: nextRoute(),
+        order: 7,
+        duration: 147390,
+        headersMs: 147390
+      })
+      expect(h.getRequestStats).toHaveBeenCalledWith(7)
+      const { network } = h.captureMessage.mock.calls[0][1].contexts
+      expect(network.api_requests_while_waiting).toStrictEqual({
+        answered: 7,
+        median_headers_ms: 104,
+        without_headers: 0,
+        still_waiting: 0
+      })
+      expect(network.slowest_api_headers_ms_while_waiting).toEqual([
+        20613, 11214, 2480, 104, 101
+      ])
+    })
+
+    test('takes the mean of the two middle times of an even count', async () => {
+      h.requestStats = {
+        inFlight: 0,
+        recentHeadersMs: [],
+        later: {
+          headersMs: [400, 100, 301, 200],
+          nbWithoutHeaders: 0,
+          waitsMs: []
+        }
+      }
+      await reportApiSlowAnswer({
+        method: 'PUT',
+        path: nextRoute(),
+        order: 7,
+        duration: 150000
+      })
+      const { network } = h.captureMessage.mock.calls[0][1].contexts
+      expect(network.api_requests_while_waiting.median_headers_ms).toBe(251)
+      expect(network.slowest_api_headers_ms_while_waiting).toEqual([
+        400, 301, 200, 100
+      ])
+    })
+
+    // A server that stopped answering leaves the requests sent meanwhile cut,
+    // or still waiting.
+    test('tells when no request sent meanwhile was answered', async () => {
+      h.requestStats = {
+        inFlight: 3,
+        recentHeadersMs: [],
+        later: {
+          headersMs: [],
+          nbWithoutHeaders: 3,
+          waitsMs: [9000, 52000, 30000]
+        }
+      }
+      await reportApiSlowAnswer({
+        method: 'PUT',
+        path: nextRoute(),
+        order: 7,
+        duration: 150000
+      })
+      const { network } = h.captureMessage.mock.calls[0][1].contexts
+      expect(network.api_requests_while_waiting).toStrictEqual({
+        answered: 0,
+        without_headers: 3,
+        still_waiting: 3,
+        longest_wait_ms: 52000
+      })
+      expect(network.slowest_api_headers_ms_while_waiting).toEqual([])
     })
 
     test('tells how the network was doing', async () => {
