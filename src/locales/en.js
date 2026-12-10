@@ -514,8 +514,27 @@ export default {
   },
 
   closures: {
+    add: 'Add a closure',
     closed_day: 'Closure day: {description}',
-    default_description: 'Closure day'
+    default_description: 'Closure day',
+    delete_error: 'An error occurred while deleting this closure.',
+    delete_text: 'Are you sure you want to remove {name} from your database?',
+    description_placeholder: 'Christmas, summer closure…',
+    edit_error: 'An error occurred while saving this closure.',
+    edit_title: 'Edit closure',
+    empty_past: 'No past closure.',
+    empty_upcoming: 'No upcoming closure.',
+    nb_closures: '{count} closure | {count} closures',
+    nb_days_detail: '{nbDays} ({count} working day) | {nbDays} ({count} working days)',
+    nb_working_days: '{count} working day | {count} working days',
+    past: 'Past',
+    title: 'Closure Days',
+    too_long: 'A closure lasts {count} day at most. | A closure lasts {count} days at most.',
+    upcoming: 'Upcoming',
+    fields: {
+      dates: 'Dates',
+      nb_days: 'Days'
+    }
   },
 
   studios: {
@@ -947,6 +966,7 @@ export default {
     create_and_stay: 'Create and stay',
     created_by: 'Created by',
     date: 'Date',
+    date_range: '{start} → {end}',
     dark_theme: 'Dark Theme',
     day: 'Day',
     days: 'day | days',

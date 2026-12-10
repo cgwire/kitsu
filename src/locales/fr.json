@@ -475,6 +475,7 @@
       "click_to_remove": "Cliquez pour enlever",
       "close": "Fermer",
       "date": "Date",
+      "date_range": "{start} → {end}",
       "dark_theme": "Thème sombre",
       "days_spent": "jour passé | jours passés",
       "days_expected": "jour attendu | jours attendus",
@@ -2368,8 +2369,27 @@
       "processing": "Cette preview est en cours de traitement..."
     },
     "closures": {
+      "add": "Ajouter une fermeture",
       "closed_day": "Jour de fermeture : {description}",
-      "default_description": "Jour de fermeture"
+      "default_description": "Jour de fermeture",
+      "delete_error": "Une erreur s'est produite lors de la suppression de cette fermeture.",
+      "delete_text": "Êtes-vous sûr de vouloir supprimer {name} de la base de données ?",
+      "description_placeholder": "Noël, fermeture d'été…",
+      "edit_error": "Une erreur s'est produite lors de l'enregistrement de cette fermeture.",
+      "edit_title": "Modifier la fermeture",
+      "empty_past": "Aucune fermeture passée.",
+      "empty_upcoming": "Aucune fermeture à venir.",
+      "nb_closures": "{count} fermeture | {count} fermetures",
+      "nb_days_detail": "{nbDays} ({count} jour ouvré) | {nbDays} ({count} jours ouvrés)",
+      "nb_working_days": "{count} jour ouvré | {count} jours ouvrés",
+      "past": "Passées",
+      "title": "Jours de fermeture",
+      "too_long": "Une fermeture ne peut pas dépasser {count} jour. | Une fermeture ne peut pas dépasser {count} jours.",
+      "upcoming": "À venir",
+      "fields": {
+        "dates": "Dates",
+        "nb_days": "Jours"
+      }
     },
     "studios": {
       "create": "Créer un studio",

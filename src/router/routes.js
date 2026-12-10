@@ -29,6 +29,7 @@ const Bots = () => import('@/components/pages/Bots.vue')
 const Breakdown = () => import('@/components/pages/Breakdown.vue')
 const Brief = () => import('@/components/pages/Brief.vue')
 const Budget = () => import('@/components/pages/budget/Budget.vue')
+const Closures = () => import('@/components/pages/Closures.vue')
 const Concepts = () => import('@/components/pages/Concepts.vue')
 const CustomActions = () => import('@/components/pages/CustomActions.vue')
 const Departments = () => import('@/components/pages/Departments.vue')
@@ -316,6 +317,13 @@ export const routes = [
         name: 'studios',
         meta: { title: 'studios.title', requiresAdmin: true },
         component: Studios
+      },
+
+      {
+        path: 'closures',
+        name: 'closures',
+        meta: { title: 'closures.title', requiresAdmin: true },
+        component: Closures
       },
 
       {

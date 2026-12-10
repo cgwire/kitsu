@@ -475,6 +475,7 @@
       "click_to_remove": "Нажмите, чтобы удалить",
       "close": "Закрыть",
       "date": "Дата",
+      "date_range": "{start} → {end}",
       "dark_theme": "Тёмная тема",
       "days_spent": "день затрачен | дн. затрачено",
       "days_expected": "день ожидается | дн. ожидается",
@@ -2368,8 +2369,27 @@
       "processing": "Это превью обрабатывается..."
     },
     "closures": {
+      "add": "Добавить закрытие",
       "closed_day": "День закрытия: {description}",
-      "default_description": "День закрытия"
+      "default_description": "День закрытия",
+      "delete_error": "Ошибка при удалении этого закрытия.",
+      "delete_text": "Вы уверены, что хотите удалить {name} из базы данных?",
+      "description_placeholder": "Новогодние праздники, летнее закрытие…",
+      "edit_error": "Ошибка при сохранении этого закрытия.",
+      "edit_title": "Редактировать закрытие",
+      "empty_past": "Прошедших закрытий нет.",
+      "empty_upcoming": "Предстоящих закрытий нет.",
+      "nb_closures": "{count} закрытие | Закрытий: {count}",
+      "nb_days_detail": "{nbDays} ({count} рабочий день) | {nbDays} (рабочих дней: {count})",
+      "nb_working_days": "{count} рабочий день | Рабочих дней: {count}",
+      "past": "Прошедшие",
+      "title": "Дни закрытия",
+      "too_long": "Закрытие длится не больше {count} дня. | Максимальная длительность закрытия в днях: {count}.",
+      "upcoming": "Предстоящие",
+      "fields": {
+        "dates": "Даты",
+        "nb_days": "Дни"
+      }
     },
     "studios": {
       "create": "Создать студию",

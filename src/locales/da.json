@@ -475,6 +475,7 @@
       "click_to_remove": "Klik for at fjerne",
       "close": "Luk",
       "date": "Dato",
+      "date_range": "{start} → {end}",
       "dark_theme": "Mørkt tema",
       "days_spent": "dag brugt | dage brugt",
       "days_expected": "forventet dag | forventede dage",
@@ -2368,8 +2369,27 @@
       "processing": "Dette preview er ved at blive behandlet..."
     },
     "closures": {
+      "add": "Tilføj en lukning",
       "closed_day": "Lukkedag: {description}",
-      "default_description": "Lukkedag"
+      "default_description": "Lukkedag",
+      "delete_error": "Der opstod en fejl under sletning af denne lukning.",
+      "delete_text": "Er du sikker på, at du vil fjerne {name} fra din database?",
+      "description_placeholder": "Jul, sommerlukning…",
+      "edit_error": "Der opstod en fejl under gemning af denne lukning.",
+      "edit_title": "Rediger lukning",
+      "empty_past": "Ingen tidligere lukning.",
+      "empty_upcoming": "Ingen kommende lukning.",
+      "nb_closures": "{count} lukning | {count} lukninger",
+      "nb_days_detail": "{nbDays} ({count} arbejdsdag) | {nbDays} ({count} arbejdsdage)",
+      "nb_working_days": "{count} arbejdsdag | {count} arbejdsdage",
+      "past": "Tidligere",
+      "title": "Lukkedage",
+      "too_long": "En lukning varer højst {count} dag. | En lukning varer højst {count} dage.",
+      "upcoming": "Kommende",
+      "fields": {
+        "dates": "Datoer",
+        "nb_days": "Dage"
+      }
     },
     "studios": {
       "create": "Opret et studio",

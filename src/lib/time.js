@@ -446,6 +446,18 @@ export const getClosure = date => getClosuresOfDay(date)[0]
 
 export const isWorkingDay = date => isWeekWorkingDay(date) && !getClosure(date)
 
+// The working days of the studio week from one day to another, closures
+// counted in: what a closure of these days takes off the studio week
+export const countWeekWorkingDays = (startDate, endDate) => {
+  const day = startDate.clone()
+  let nbDays = 0
+  while (day.isSameOrBefore(endDate)) {
+    if (isWeekWorkingDay(day)) nbDays++
+    day.add(1, 'days')
+  }
+  return nbDays
+}
+
 export const getNextWorkingDay = date => {
   const nextDate = date.clone().add(1, 'days')
   // An invalid date is never a working day

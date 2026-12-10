@@ -475,6 +475,7 @@
       "click_to_remove": "按一下以移除",
       "close": "關閉",
       "date": "日期",
+      "date_range": "{start} → {end}",
       "dark_theme": "深色主題",
       "days_spent": "天已花費 | 天已花費",
       "days_expected": "天預期 | 天預期",
@@ -2368,8 +2369,27 @@
       "processing": "此預覽正在處理中..."
     },
     "closures": {
+      "add": "新增休業日",
       "closed_day": "休業日：{description}",
-      "default_description": "休業日"
+      "default_description": "休業日",
+      "delete_error": "刪除此休業日時發生錯誤。",
+      "delete_text": "您確定要將 {name} 從資料庫中移除嗎？",
+      "description_placeholder": "春節、夏季休業…",
+      "edit_error": "儲存此休業日時發生錯誤。",
+      "edit_title": "編輯休業日",
+      "empty_past": "沒有過去的休業日。",
+      "empty_upcoming": "沒有即將到來的休業日。",
+      "nb_closures": "{count} 項休業 | {count} 項休業",
+      "nb_days_detail": "{nbDays}（{count} 個工作日） | {nbDays}（{count} 個工作日）",
+      "nb_working_days": "{count} 個工作日 | {count} 個工作日",
+      "past": "過去",
+      "title": "休業日",
+      "too_long": "休業日的時長最多為 {count} 天。 | 休業日的時長最多為 {count} 天。",
+      "upcoming": "即將到來",
+      "fields": {
+        "dates": "日期",
+        "nb_days": "天數"
+      }
     },
     "studios": {
       "create": "建立工作室",

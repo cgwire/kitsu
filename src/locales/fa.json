@@ -475,6 +475,7 @@
       "click_to_remove": "برای حذف کلیک کنید",
       "close": "بستن",
       "date": "تاریخ",
+      "date_range": "{start} ← {end}",
       "dark_theme": "تم تیره",
       "days_spent": "روز صرف‌شده | روزهای صرف‌شده",
       "days_expected": "روز مورد انتظار | روز مورد انتظار",
@@ -2368,8 +2369,27 @@
       "processing": "این پیش نمایش در حال پردازش است..."
     },
     "closures": {
+      "add": "اضافه کردن یک تعطیلی سازمان",
       "closed_day": "تعطیلی سازمان: {description}",
-      "default_description": "تعطیلی سازمان"
+      "default_description": "تعطیلی سازمان",
+      "delete_error": "هنگام حذف این تعطیلی خطایی روی داد.",
+      "delete_text": "آیا مطمئن هستید که می‌خواهید {name} را از پایگاه داده خود حذف کنید؟",
+      "description_placeholder": "نوروز، تعطیلی تابستانی…",
+      "edit_error": "هنگام ذخیره این تعطیلی خطایی روی داد.",
+      "edit_title": "ویرایش تعطیلی سازمان",
+      "empty_past": "تعطیلی گذشته‌ای وجود ندارد.",
+      "empty_upcoming": "تعطیلی پیش رویی وجود ندارد.",
+      "nb_closures": "{count} تعطیلی | {count} تعطیلی",
+      "nb_days_detail": "{nbDays} ({count} روز کاری) | {nbDays} ({count} روز کاری)",
+      "nb_working_days": "{count} روز کاری | {count} روز کاری",
+      "past": "گذشته",
+      "title": "روزهای تعطیلی سازمان",
+      "too_long": "مدت تعطیلی حداکثر {count} روز است. | مدت تعطیلی حداکثر {count} روز است.",
+      "upcoming": "پیش رو",
+      "fields": {
+        "dates": "تاریخ‌ها",
+        "nb_days": "روزها"
+      }
     },
     "studios": {
       "create": "ایجاد استودیو",

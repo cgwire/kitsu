@@ -8,6 +8,7 @@ import { computed, effectScope } from 'vue'
 import {
   DEFAULT_WORKING_DAYS,
   addBusinessDays,
+  countWeekWorkingDays,
   daysToMinutes,
   durationToMinutes,
   formatCalendarDate,
@@ -1095,6 +1096,15 @@ describe('closures', () => {
     expect(isWeekWorkingDay(day('2024-12-28'))).toBe(false)
     setWorkingDays([1, 1, 1, 1, 1, 1, 0])
     expect(isWeekWorkingDay(day('2024-12-28'))).toBe(true)
+  })
+
+  // What a closure of these days takes off the studio week
+  it('counts the working days of the week, closures included', () => {
+    setClosures([summer])
+    expect(countWeekWorkingDays(day('2024-08-05'), day('2024-08-23'))).toBe(15)
+    expect(countWeekWorkingDays(day('2024-08-03'), day('2024-08-04'))).toBe(0)
+    setWorkingDays([1, 1, 1, 1, 1, 1, 0])
+    expect(countWeekWorkingDays(day('2024-08-03'), day('2024-08-04'))).toBe(1)
   })
 
   it('has no closure for a list that is not valid', () => {

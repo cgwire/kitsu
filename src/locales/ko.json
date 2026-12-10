@@ -475,6 +475,7 @@
       "click_to_remove": "클릭하여 제거",
       "close": "닫기",
       "date": "날짜",
+      "date_range": "{start} → {end}",
       "dark_theme": "다크 테마",
       "days_spent": "일 소요 | 일 소요",
       "days_expected": "일 예상 | 일 예상",
@@ -2368,8 +2369,27 @@
       "processing": "이 미리보기는 처리 중입니다..."
     },
     "closures": {
+      "add": "휴업일 추가",
       "closed_day": "휴업일: {description}",
-      "default_description": "휴업일"
+      "default_description": "휴업일",
+      "delete_error": "이 휴업일을 삭제하는 동안 오류가 발생했습니다.",
+      "delete_text": "데이터베이스에서 {name}을(를) 정말로 제거하시겠습니까?",
+      "description_placeholder": "크리스마스, 여름 휴업…",
+      "edit_error": "이 휴업일을 저장하는 동안 오류가 발생했습니다.",
+      "edit_title": "휴업일 편집",
+      "empty_past": "지난 휴업일이 없습니다.",
+      "empty_upcoming": "예정된 휴업일이 없습니다.",
+      "nb_closures": "휴업일 {count}건 | 휴업일 {count}건",
+      "nb_days_detail": "{nbDays} (근무일 {count}일) | {nbDays} (근무일 {count}일)",
+      "nb_working_days": "근무일 {count}일 | 근무일 {count}일",
+      "past": "지난 휴업일",
+      "title": "휴업일",
+      "too_long": "휴업일 기간은 최대 {count}일입니다. | 휴업일 기간은 최대 {count}일입니다.",
+      "upcoming": "예정된 휴업일",
+      "fields": {
+        "dates": "날짜",
+        "nb_days": "일수"
+      }
     },
     "studios": {
       "create": "스튜디오 만들기",

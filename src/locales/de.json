@@ -475,6 +475,7 @@
       "click_to_remove": "Klicken, um zu entfernen",
       "close": "Schließen",
       "date": "Datum",
+      "date_range": "{start} → {end}",
       "dark_theme": "Dunkles Design",
       "days_spent": "Tag verbracht | Tage verbracht",
       "days_expected": "erwarteter Tag | erwartete Tage",
@@ -2368,8 +2369,27 @@
       "processing": "Diese Vorschau wird verarbeitet..."
     },
     "closures": {
+      "add": "Eine Schließung hinzufügen",
       "closed_day": "Schließtag: {description}",
-      "default_description": "Schließtag"
+      "default_description": "Schließtag",
+      "delete_error": "Beim Löschen dieser Schließung ist ein Fehler aufgetreten.",
+      "delete_text": "Sind Sie sicher, dass Sie {name} aus Ihrer Datenbank entfernen möchten?",
+      "description_placeholder": "Weihnachten, Sommerschließung…",
+      "edit_error": "Beim Speichern dieser Schließung ist ein Fehler aufgetreten.",
+      "edit_title": "Schließung bearbeiten",
+      "empty_past": "Keine vergangene Schließung.",
+      "empty_upcoming": "Keine bevorstehende Schließung.",
+      "nb_closures": "{count} Schließung | {count} Schließungen",
+      "nb_days_detail": "{nbDays} ({count} Arbeitstag) | {nbDays} ({count} Arbeitstage)",
+      "nb_working_days": "{count} Arbeitstag | {count} Arbeitstage",
+      "past": "Vergangen",
+      "title": "Schließtage",
+      "too_long": "Eine Schließung dauert höchstens {count} Tag. | Eine Schließung dauert höchstens {count} Tage.",
+      "upcoming": "Bevorstehend",
+      "fields": {
+        "dates": "Zeitraum",
+        "nb_days": "Tage"
+      }
     },
     "studios": {
       "create": "Studio erstellen",

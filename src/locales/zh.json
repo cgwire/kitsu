@@ -475,6 +475,7 @@
       "click_to_remove": "点击移除",
       "close": "关闭",
       "date": "日期",
+      "date_range": "{start} → {end}",
       "dark_theme": "深色主题",
       "days_spent": "天已用 | 天已用",
       "days_expected": "天预期 | 天预期",
@@ -2368,8 +2369,27 @@
       "processing": "这个预览正在处理中..."
     },
     "closures": {
+      "add": "添加休业日",
       "closed_day": "休业日：{description}",
-      "default_description": "休业日"
+      "default_description": "休业日",
+      "delete_error": "删除此休业日时发生错误。",
+      "delete_text": "您确定要从数据库中删除 {name}？",
+      "description_placeholder": "春节、夏季休业…",
+      "edit_error": "保存此休业日时发生错误。",
+      "edit_title": "编辑休业日",
+      "empty_past": "没有过去的休业日。",
+      "empty_upcoming": "没有即将到来的休业日。",
+      "nb_closures": "{count} 项休业 | {count} 项休业",
+      "nb_days_detail": "{nbDays}（{count} 个工作日） | {nbDays}（{count} 个工作日）",
+      "nb_working_days": "{count} 个工作日 | {count} 个工作日",
+      "past": "过去",
+      "title": "休业日",
+      "too_long": "休业日的时长最多为 {count} 天。 | 休业日的时长最多为 {count} 天。",
+      "upcoming": "即将到来",
+      "fields": {
+        "dates": "日期",
+        "nb_days": "天数"
+      }
     },
     "studios": {
       "create": "创建工作室",

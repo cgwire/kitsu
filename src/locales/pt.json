@@ -475,6 +475,7 @@
       "click_to_remove": "Clique para remover",
       "close": "Fechar",
       "date": "Data",
+      "date_range": "{start} → {end}",
       "dark_theme": "Tema Escuro",
       "days_spent": "dia gasto | dias gastos",
       "days_expected": "dia previsto | dias previstos",
@@ -2368,8 +2369,27 @@
       "processing": "Esta visualização está sendo processada..."
     },
     "closures": {
-      "closed_day": "Dia de fechamento: {description}",
-      "default_description": "Dia de fechamento"
+      "add": "Adicionar um recesso",
+      "closed_day": "Dia de recesso: {description}",
+      "default_description": "Dia de recesso",
+      "delete_error": "Ocorreu um erro ao excluir este recesso.",
+      "delete_text": "Tem certeza de que deseja remover {name} de seu banco de dados?",
+      "description_placeholder": "Natal, recesso de fim de ano…",
+      "edit_error": "Ocorreu um erro ao salvar este recesso.",
+      "edit_title": "Editar recesso",
+      "empty_past": "Nenhum recesso passado.",
+      "empty_upcoming": "Nenhum recesso previsto.",
+      "nb_closures": "{count} recesso | {count} recessos",
+      "nb_days_detail": "{nbDays} ({count} dia útil) | {nbDays} ({count} dias úteis)",
+      "nb_working_days": "{count} dia útil | {count} dias úteis",
+      "past": "Passados",
+      "title": "Dias de recesso",
+      "too_long": "Um recesso dura no máximo {count} dia. | Um recesso dura no máximo {count} dias.",
+      "upcoming": "Próximos",
+      "fields": {
+        "dates": "Datas",
+        "nb_days": "Dias"
+      }
     },
     "studios": {
       "create": "Criar um estúdio",

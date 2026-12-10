@@ -475,6 +475,7 @@
       "click_to_remove": "Haga clic para quitar",
       "close": "Cerrar",
       "date": "Fecha",
+      "date_range": "{start} → {end}",
       "dark_theme": "Tema oscuro",
       "days_spent": "día invertido | días invertidos",
       "days_expected": "día previsto | días previstos",
@@ -2368,8 +2369,27 @@
       "processing": "Esta vista previa se está procesando..."
     },
     "closures": {
+      "add": "Añadir un cierre",
       "closed_day": "Día de cierre: {description}",
-      "default_description": "Día de cierre"
+      "default_description": "Día de cierre",
+      "delete_error": "Se ha producido un error al borrar este cierre.",
+      "delete_text": "¿Está seguro de que desea eliminar {name} de su base de datos?",
+      "description_placeholder": "Navidad, cierre de verano…",
+      "edit_error": "Se ha producido un error al guardar este cierre.",
+      "edit_title": "Editar cierre",
+      "empty_past": "Ningún cierre pasado.",
+      "empty_upcoming": "Ningún cierre próximo.",
+      "nb_closures": "{count} cierre | {count} cierres",
+      "nb_days_detail": "{nbDays} ({count} día laborable) | {nbDays} ({count} días laborables)",
+      "nb_working_days": "{count} día laborable | {count} días laborables",
+      "past": "Pasados",
+      "title": "Días de cierre",
+      "too_long": "Un cierre dura como máximo {count} día. | Un cierre dura como máximo {count} días.",
+      "upcoming": "Próximos",
+      "fields": {
+        "dates": "Fechas",
+        "nb_days": "Días"
+      }
     },
     "studios": {
       "create": "Crear un estudio",

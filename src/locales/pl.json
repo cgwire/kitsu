@@ -497,8 +497,27 @@
       }
     },
     "closures": {
+      "add": "Dodaj zamknięcie",
       "closed_day": "Dzień zamknięcia: {description}",
-      "default_description": "Dzień zamknięcia"
+      "default_description": "Dzień zamknięcia",
+      "delete_error": "Wystąpił błąd podczas usuwania tego zamknięcia.",
+      "delete_text": "Czy na pewno chcesz usunąć {name} z bazy danych?",
+      "description_placeholder": "Boże Narodzenie, przerwa wakacyjna…",
+      "edit_error": "Wystąpił błąd podczas zapisywania tego zamknięcia.",
+      "edit_title": "Edytuj zamknięcie",
+      "empty_past": "Brak minionych zamknięć.",
+      "empty_upcoming": "Brak nadchodzących zamknięć.",
+      "nb_closures": "{count} zamknięcie | Zamknięcia: {count}",
+      "nb_days_detail": "{nbDays} ({count} dzień roboczy) | {nbDays} (dni robocze: {count})",
+      "nb_working_days": "{count} dzień roboczy | Dni robocze: {count}",
+      "past": "Minione",
+      "title": "Dni zamknięcia",
+      "too_long": "Zamknięcie trwa najwyżej {count} dzień. | Maksymalna długość zamknięcia w dniach: {count}.",
+      "upcoming": "Nadchodzące",
+      "fields": {
+        "dates": "Daty",
+        "nb_days": "Dni"
+      }
     },
     "studios": {
       "all_studios": "Wszystkie studia",
@@ -911,6 +930,7 @@
       "create_and_stay": "Utwórz i pozostań",
       "created_by": "Utworzone przez",
       "date": "Data",
+      "date_range": "{start} → {end}",
       "dark_theme": "Ciemny motyw",
       "day": "Dzień",
       "days": "dzień | dni",

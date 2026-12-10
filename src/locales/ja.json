@@ -475,6 +475,7 @@
       "click_to_remove": "クリックして削除",
       "close": "閉じる",
       "date": "日付",
+      "date_range": "{start} → {end}",
       "dark_theme": "ダークテーマ",
       "days_spent": "日（実績） | 日（実績）",
       "days_expected": "日（予定） | 日（予定）",
@@ -2368,8 +2369,27 @@
       "processing": "このプレビューは処理中です…"
     },
     "closures": {
+      "add": "休業日を追加",
       "closed_day": "休業日: {description}",
-      "default_description": "休業日"
+      "default_description": "休業日",
+      "delete_error": "休業日の削除中にエラーが発生しました。",
+      "delete_text": "{name} をデータベースから削除してもよろしいですか？",
+      "description_placeholder": "年末年始、夏季休業…",
+      "edit_error": "休業日の保存中にエラーが発生しました。",
+      "edit_title": "休業日を編集",
+      "empty_past": "過去の休業日はありません。",
+      "empty_upcoming": "今後の休業日はありません。",
+      "nb_closures": "{count} 件の休業日 | {count} 件の休業日",
+      "nb_days_detail": "{nbDays}（勤務日 {count} 日） | {nbDays}（勤務日 {count} 日）",
+      "nb_working_days": "勤務日 {count} 日 | 勤務日 {count} 日",
+      "past": "過去",
+      "title": "休業日",
+      "too_long": "休業日の期間は最長 {count} 日です。 | 休業日の期間は最長 {count} 日です。",
+      "upcoming": "今後",
+      "fields": {
+        "dates": "日付",
+        "nb_days": "日数"
+      }
     },
     "studios": {
       "create": "スタジオを作成",

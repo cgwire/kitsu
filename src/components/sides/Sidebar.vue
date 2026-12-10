@@ -268,6 +268,16 @@
               </router-link>
             </p>
             <p @click="toggleSidebar()">
+              <router-link :to="{ name: 'closures' }">
+                <calendar-off-icon
+                  class="nav-icon"
+                  :size="20"
+                  :stroke-width="1.5"
+                />
+                {{ $t('closures.title') }}
+              </router-link>
+            </p>
+            <p @click="toggleSidebar()">
               <router-link :to="{ name: 'settings' }">
                 <settings-icon
                   class="nav-icon"
@@ -305,6 +315,7 @@ import {
   BoxesIcon,
   BuildingIcon,
   CalendarIcon,
+  CalendarOffIcon,
   CheckCircleIcon,
   CheckSquareIcon,
   ClipboardCheckIcon,

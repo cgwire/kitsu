@@ -475,6 +475,7 @@
       "click_to_remove": "Clicca per rimuovere",
       "close": "Chiudi",
       "date": "Data",
+      "date_range": "{start} → {end}",
       "dark_theme": "Tema scuro",
       "days_spent": "giorno impiegato | giorni impiegati",
       "days_expected": "giorno previsto | giorni previsti",
@@ -2368,8 +2369,27 @@
       "processing": "Questa anteprima è in fase di elaborazione..."
     },
     "closures": {
+      "add": "Aggiungi una chiusura",
       "closed_day": "Giorno di chiusura: {description}",
-      "default_description": "Giorno di chiusura"
+      "default_description": "Giorno di chiusura",
+      "delete_error": "Si è verificato un errore durante l'eliminazione di questa chiusura.",
+      "delete_text": "Sei sicuro di voler rimuovere {name} dal database?",
+      "description_placeholder": "Natale, chiusura estiva…",
+      "edit_error": "Si è verificato un errore durante il salvataggio di questa chiusura.",
+      "edit_title": "Modifica chiusura",
+      "empty_past": "Nessuna chiusura passata.",
+      "empty_upcoming": "Nessuna chiusura in programma.",
+      "nb_closures": "{count} chiusura | {count} chiusure",
+      "nb_days_detail": "{nbDays} ({count} giorno lavorativo) | {nbDays} ({count} giorni lavorativi)",
+      "nb_working_days": "{count} giorno lavorativo | {count} giorni lavorativi",
+      "past": "Passate",
+      "title": "Giorni di chiusura",
+      "too_long": "Una chiusura dura al massimo {count} giorno. | Una chiusura dura al massimo {count} giorni.",
+      "upcoming": "Prossime",
+      "fields": {
+        "dates": "Date",
+        "nb_days": "Giorni"
+      }
     },
     "studios": {
       "create": "Crea uno studio",
