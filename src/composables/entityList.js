@@ -8,7 +8,11 @@
  * `th-name`, `th-episode`, the header menus (`headerMenu`,
  * `headerMetadataMenu`, `headerFieldMenu`), the sticky headers
  * (`editor-${j}`, `validation-${j}`) and the validation cells
- * (`validation-${i}-${j}`).
+ * (`validation-${i}-${j}`), which only the scroll to a cell reads.
+ *
+ * The lists of groups (assets, shots) render the rows of `rowsWindow` only:
+ * each row carries its entity id in `data-id`, and the table the `datatable`
+ * class.
  */
 import {
   computed,
@@ -36,6 +40,7 @@ import { isBehindModal } from '@/composables/modal'
 import colors from '@/lib/colors'
 import { getMetadataEventValue, getMetadataFieldValue } from '@/lib/descriptors'
 import { isCaretMoveOnMac } from '@/lib/keyboard'
+import { getRowTop, getRowsWindow } from '@/lib/listwindow'
 import preferences from '@/lib/preferences'
 import stringHelpers from '@/lib/string'
 import assetStore from '@/store/modules/assets'
@@ -55,6 +60,15 @@ const ENTITY_STORES = {
 const HEADER_MENUS = ['headerMenu', 'headerMetadataMenu', 'headerFieldMenu']
 
 const HEADER_MENU_OFFSET = { left: -3, top: 4 }
+
+// The window of rendered rows moves by steps, and runs a step past the view
+// on both sides: a render every few rows scrolled, not at every pixel.
+const WINDOW_STEP = 200
+
+const getWindowRange = (scrollTop, height) => ({
+  top: (Math.floor(scrollTop / WINDOW_STEP) - 1) * WINDOW_STEP,
+  bottom: (Math.ceil((scrollTop + height) / WINDOW_STEP) + 1) * WINDOW_STEP
+})
 
 const getHeaderCell = event => event.target.closest('th')
 
@@ -161,7 +175,8 @@ export const getNextEditableCell = (cell, key) => {
  * - props: the list props (displaySettings, validationColumns, isLoading,
  *   departmentFilter)
  * - emit: the list emit
- * - entities: ref of the displayed entities, grouped for assets and shots
+ * - entities: ref of the displayed entities, grouped for assets and shots,
+ *   whose lists render the rows around the view only (`rowsWindow`)
  * - isEntityShown: whether the display settings show an entity of the store
  *   result, which Select column and unselectTask go through
  * - isCellSelectable: whether the cell of an entity in a task type column
@@ -191,6 +206,7 @@ export const useEntityList = ({
   const store = useStore()
 
   const Type = stringHelpers.capitalize(type)
+  const isGrouped = ['asset', 'shot'].includes(type)
   // The refs object is replaced on the first ref set: read it each time.
   const getRef = name => instance.refs[name]
   const getBody = () => getRef('body')
@@ -207,6 +223,12 @@ export const useEntityList = ({
   const metadataDisplayHeaders = ref({ ...initialDisplayHeaders })
   const nameWidth = ref(0)
   const offsets = ref({})
+  const headHeight = ref(0)
+  // Until a row is measured. A row counted too small only renders a few more.
+  const rowHeight = ref(40)
+  const groupHeaderHeight = ref(51)
+  // jsdom lays nothing out: the height of the window stands for the view.
+  const windowRange = ref(getWindowRange(0, window.innerHeight))
   const shiftKeyPressed = ref(false)
   const stickedColumns = ref({})
 
@@ -221,6 +243,9 @@ export const useEntityList = ({
   let initialClientY = null
   let stickyHeaders = new Set()
   let stickyHeadersObserver = null
+  let rowsObserver = null
+  // Out of the reactive state: a measure changes no row already rendered.
+  const rowHeights = new Map()
 
   // Computed
   // --------------------------------------------------------------------------
@@ -412,6 +437,7 @@ export const useEntityList = ({
       })
       nameWidth.value = sticky.nameWidth
       offsets.value = sticky.offsets
+      headHeight.value = getRef('th-name')?.offsetHeight || 0
     })
   }
 
@@ -440,11 +466,84 @@ export const useEntityList = ({
     stickyHeaders = headers
   }
 
+  // Rows window
+  // --------------------------------------------------------------------------
+
+  const rowsLayout = {
+    get headerHeight() {
+      return groupHeaderHeight.value
+    },
+    getRowHeight: entity => rowHeights.get(entity.id) ?? rowHeight.value
+  }
+
+  const rowsWindow = computed(() =>
+    isGrouped
+      ? getRowsWindow(entities.value, { ...windowRange.value, ...rowsLayout })
+      : { before: 0, sections: [], after: 0 }
+  )
+
+  const updateWindow = () => {
+    const body = getBody()
+    if (!isGrouped || !body) return
+    const range = getWindowRange(
+      body.scrollTop,
+      body.clientHeight || window.innerHeight
+    )
+    const { top, bottom } = windowRange.value
+    if (range.top !== top || range.bottom !== bottom) windowRange.value = range
+  }
+
+  // The rows keep the height they had once out of the window: the spacers
+  // take their exact place, and the rows of the view stay where they are.
+  const measureRows = () => {
+    const body = getBody()
+    const rows = Array.from(body?.querySelectorAll('tr[data-id]') || [])
+      .map(row => {
+        const { height, bottom } = row.getBoundingClientRect()
+        return { id: row.dataset.id, height, bottom }
+      })
+      // a list not laid out has nothing to measure
+      .filter(({ height }) => height)
+    if (!rows.length) return
+    const header = body.querySelector('.datatable-type-header')
+    const viewTop = body.getBoundingClientRect().top + headHeight.value
+    if (rowHeights.size === 0) {
+      // The rows not rendered yet count as tall as most of these.
+      const heights = rows.map(({ height }) => height).sort((a, b) => a - b)
+      rowHeight.value = heights[heights.length >> 1]
+      if (header)
+        groupHeaderHeight.value = header.getBoundingClientRect().height
+    } else {
+      // A row above the view taller than counted pushes the view down. Under
+      // a pixel, the scroll is left alone: setting it stops a smooth scroll.
+      const shift = rows
+        .filter(({ bottom }) => bottom <= viewTop)
+        .reduce(
+          (sum, { id, height }) =>
+            sum + height - rowsLayout.getRowHeight({ id }),
+          0
+        )
+      if (Math.abs(shift) >= 1) body.scrollTop += shift
+    }
+    rows.forEach(({ id, height }) => rowHeights.set(id, height))
+  }
+
+  // Brings a row the window leaves out under the header of its group.
+  const showRow = x => {
+    if (!isGrouped) return
+    const top = getRowTop(entities.value, x, rowsLayout)
+    const range = windowRange.value
+    if (top === null || (top >= range.top && top < range.bottom)) return
+    setScrollPosition(top - groupHeaderHeight.value)
+  }
+
   // Scroll
   // --------------------------------------------------------------------------
 
   const setScrollPosition = scrollPosition => {
-    if (getBody()) getBody().scrollTop = scrollPosition
+    if (!getBody()) return
+    getBody().scrollTop = scrollPosition
+    updateWindow()
   }
 
   const setScrollLeftPosition = scrollPosition => {
@@ -456,6 +555,7 @@ export const useEntityList = ({
     if (!body) return
     const position = event.target
     emit('scroll', position.scrollTop)
+    updateWindow()
     const maxHeight = body.scrollHeight - body.offsetHeight
     if (onScrollEnd && maxHeight < position.scrollTop + 100) onScrollEnd()
   }
@@ -598,7 +698,33 @@ export const useEntityList = ({
   // Task selection
   // --------------------------------------------------------------------------
 
+  // The rendered cell, which the scroll reads the place of: a row out of the
+  // window has none.
   const getValidationCell = (x, y) => getRef(`validation-${x}-${y}`)?.[0]
+
+  // The rows and the columns of the selection grid, the stuck columns first.
+  const getGrid = () => ({
+    rows: entities.value.flat(),
+    columnIds: [
+      ...stickedDisplayedValidationColumns.value,
+      ...nonStickedDisplayedValidationColumns.value
+    ]
+  })
+
+  // What a cell of the grid hands to the selection, null out of the grid.
+  const getGridCell = ({ rows, columnIds }, x, y) => {
+    const entity = rows[x]
+    const columnId = columnIds[y]
+    if (!entity || !columnId) return null
+    return {
+      entity,
+      column: taskTypeMap.value.get(columnId),
+      task: taskMap.value.get(entity.validations?.get(columnId)) || null,
+      selectable: isCellSelectable(entity, columnId),
+      x,
+      y
+    }
+  }
 
   // Each cell reads its own key of the grid: read from the template of the
   // list, the grid rendered every row at each click.
@@ -658,9 +784,12 @@ export const useEntityList = ({
     router.push({ query: { ...route.query, task_id: taskId } })
   }
 
-  const scrollToValidationCell = validationCell => {
-    if (!validationCell || nbSelectedTasks.value <= 0) return
+  const scrollToCell = (x, y) => {
+    if (nbSelectedTasks.value <= 0) return
+    showRow(x)
     nextTick(() => {
+      const validationCell = getValidationCell(x, y)
+      if (!validationCell) return
       const margin = 20
       const headers = document.querySelectorAll(
         '.datatable-head .datatable-row-header'
@@ -672,8 +801,13 @@ export const useEntityList = ({
       const body = getBody()
       const rect = validationCell.$el.getBoundingClientRect()
       const listRect = body.getBoundingClientRect()
+      // The head sticks over the rows, and the header of a group under it.
+      const top =
+        listRect.top +
+        headHeight.value +
+        (isGrouped ? groupHeaderHeight.value : 0)
       const isBelow = rect.bottom > listRect.bottom - margin
-      const isAbove = rect.top < listRect.top + margin
+      const isAbove = rect.top < top + margin
       const isRight = rect.x + rect.width > listRect.width
       const isLeft = rect.x < stickyHeaderWidth + margin
 
@@ -681,7 +815,7 @@ export const useEntityList = ({
         const scrollingRequired = rect.bottom - listRect.bottom + margin
         setScrollPosition(body.scrollTop + scrollingRequired)
       } else if (isAbove) {
-        const scrollingRequired = listRect.top - rect.top + 2 * margin
+        const scrollingRequired = top - rect.top + 2 * margin
         setScrollPosition(body.scrollTop - scrollingRequired)
       }
 
@@ -711,18 +845,14 @@ export const useEntityList = ({
         const startY = Math.min(anchor.y, validationInfo.y)
         const endY = Math.max(anchor.y, validationInfo.y)
 
+        const grid = getGrid()
         for (let i = startX; i <= endX; i++) {
           for (let j = startY; j <= endY; j++) {
-            const validationCell = getValidationCell(i, j)
+            const cell = getGridCell(grid, i, j)
             const isSelectedCell = selectionGrid.value?.has(`${i}-${j}`)
-            if (validationCell?.selectable && !isSelectedCell) {
-              selection.push({
-                entity: validationCell.entity,
-                column: validationCell.column,
-                task: validationCell.task,
-                x: validationCell.rowX,
-                y: j
-              })
+            if (cell?.selectable && !isSelectedCell) {
+              const { entity, column, task, x, y } = cell
+              selection.push({ entity, column, task, x, y })
             }
           }
         }
@@ -743,9 +873,8 @@ export const useEntityList = ({
       // other group.
       const { x, y } = validationInfo
       lastSelection = { x, y, entityId: validationInfo.entity?.id }
-      const validationCell = getValidationCell(x, y)
       nextTick(() => {
-        scrollToValidationCell(validationCell)
+        scrollToCell(x, y)
       })
     }
 
@@ -833,18 +962,28 @@ export const useEntityList = ({
 
   // The first cell a click selects, row by row: a grayed one never answers.
   const findFirstSelectableCell = () => {
-    for (let i = 0; getValidationCell(i, 0); i++) {
-      for (let j = 0; getValidationCell(i, j); j++) {
-        if (getValidationCell(i, j).selectable) return [i, j]
-      }
-    }
-    return null
+    const { rows, columnIds } = getGrid()
+    const firstOf = entity =>
+      columnIds.findIndex(columnId => isCellSelectable(entity, columnId))
+    const x = rows.findIndex(entity => firstOf(entity) > -1)
+    return x > -1 ? [x, firstOf(rows[x])] : null
   }
 
-  const select = (i, j) => {
-    const validationCell = getValidationCell(i, j)
-    validationCell?.$el.click()
-    return validationCell
+  // What a click on the cell does, in grid columns: the cell of a row out of
+  // the window is not rendered.
+  const select = (x, y) => {
+    const cell = getGridCell(getGrid(), x, y)
+    if (cell?.selectable) {
+      const info = {
+        ...cell,
+        isCtrlKey: false,
+        isShiftKey: false,
+        isUserClick: true
+      }
+      if (selectionGrid.value.has(`${x}-${y}`)) onTaskUnselected(info, true)
+      else onTaskSelected(info, true)
+    }
+    scrollToCell(x, y)
   }
 
   const stopEvent = event => {
@@ -874,7 +1013,7 @@ export const useEntityList = ({
     const lastCell = getLastSelection()
     if (!lastCell) {
       const firstCell = findFirstSelectableCell()
-      if (firstCell) scrollToValidationCell(select(...firstCell))
+      if (firstCell) select(...firstCell)
       stopEvent(event)
       return
     }
@@ -885,7 +1024,7 @@ export const useEntityList = ({
       39: [i, j + 1],
       40: [i + 1, j]
     }
-    scrollToValidationCell(select(...moves[event.keyCode]))
+    select(...moves[event.keyCode])
     stopEvent(event)
   }
 
@@ -1018,6 +1157,16 @@ export const useEntityList = ({
   // The infos add or remove the sticky episode column of the assets.
   watch(() => props.displaySettings.showInfos, updateOffsets)
   watch(() => props.validationColumns, initHiddenColumns, { deep: true })
+  // Big thumbnails, the contact sheet or the assignees give the rows another
+  // height.
+  watch(
+    () => props.displaySettings,
+    () => {
+      rowHeights.clear()
+      measureRows()
+    },
+    { deep: true, flush: 'post' }
+  )
 
   // Lifecycle
   // --------------------------------------------------------------------------
@@ -1035,7 +1184,19 @@ export const useEntityList = ({
     if (typeof ResizeObserver !== 'undefined') {
       stickyHeadersObserver = new ResizeObserver(() => updateOffsets())
       observeStickyHeaders()
+      if (isGrouped) {
+        // A row that changes height changes the height of the table.
+        rowsObserver = new ResizeObserver(() => {
+          measureRows()
+          updateWindow()
+        })
+        const body = getBody()
+        ;[body, body?.querySelector('.datatable')]
+          .filter(Boolean)
+          .forEach(element => rowsObserver.observe(element))
+      }
     }
+    updateWindow()
   })
 
   // Sticky headers come and go with the stick menu and the display settings.
@@ -1043,6 +1204,7 @@ export const useEntityList = ({
 
   onBeforeUnmount(() => {
     stickyHeadersObserver?.disconnect()
+    rowsObserver?.disconnect()
     window.removeEventListener('keydown', onKeyDown)
     window.removeEventListener('keyup', onKeyUp)
     document.removeEventListener('click', onHeaderMenuDocumentClick)
@@ -1057,6 +1219,7 @@ export const useEntityList = ({
     lastHeaderMenuDisplayed,
     lastMetadataHeaderMenuDisplayed,
     metadataDisplayHeaders,
+    headHeight,
     nameWidth,
     offsets,
     shiftKeyPressed,
@@ -1066,6 +1229,7 @@ export const useEntityList = ({
     isMetadataAddAllowed,
     nonStickedDisplayedValidationColumns,
     nonStickedVisibleMetadataDescriptors,
+    rowsWindow,
     stickedDisplayedValidationColumns,
     stickedVisibleMetadataDescriptors,
     visibleMetadataDescriptors,

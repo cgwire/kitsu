@@ -732,6 +732,54 @@ describe('lists/AssetList sticky columns', () => {
   })
 })
 
+// jsdom lays nothing out: the view is 768px tall, a row 40px, the header of
+// an asset type 51px.
+describe('lists/AssetList rows window', () => {
+  const assetType = (name, count) =>
+    Array.from({ length: count }, (_, x) => ({
+      id: `${name}-${x}`,
+      name: `${name} ${x}`,
+      data: {},
+      asset_type_id: name,
+      asset_type_name: name,
+      validations: new Map()
+    }))
+
+  test('renders the rows of the view only, under the header of their type', async () => {
+    const wrapper = await mountEntityList(AssetList, {
+      getters: {
+        currentProduction: production,
+        displayedAssetsCount: 400,
+        getAssetTypeWorkflow: () => []
+      },
+      props: {
+        displaySettings: { showSharedAssets: true, showLinkedAssets: true },
+        displayedAssets: [assetType('Props', 200), assetType('Sets', 200)]
+      }
+    })
+    const body = wrapper.find('.datatable-wrapper')
+    body.element.scrollTop = 4000
+    await body.trigger('scroll')
+
+    const rows = wrapper.findAll('tr.datatable-row')
+    const first = Number(rows[0].attributes('data-id').split('-')[1])
+    expect(first).toBeGreaterThan(85)
+    expect(rows.length).toBeLessThan(40)
+    expect(
+      wrapper
+        .findAll('tr.datatable-spacer td')
+        .map(cell => cell.element.style.height)
+    ).toEqual([
+      `${first * 40}px`,
+      `${(200 - first - rows.length) * 40}px`,
+      `${51 + 200 * 40}px`
+    ])
+    const header = wrapper.find('.datatable-type-header--sticky th')
+    expect(header.text()).toBe('Props')
+    expect(header.attributes('colspan')).toBe('1000')
+  })
+})
+
 // The store changes the result in place, in the cache, out of the reactive
 // state: the rows and the count are what tell the footer.
 describe('lists/AssetList footer', () => {

@@ -2354,7 +2354,8 @@ tr:hover .actions.datatable-row-footer {
     text-transform: uppercase;
     top: 0;
     vertical-align: middle;
-    z-index: 2;
+    // over the header of a group, which sticks one pixel under the head
+    z-index: 3;
 
     a {
       color: var(--text-alt);
@@ -2677,6 +2678,20 @@ tr:hover .actions.datatable-row-footer {
 
 .datatable tbody:first-of-type .datatable-type-header th::before {
   display: none;
+}
+
+// The header of a group stays under the head of the table while its rows
+// scroll: it spans every column, and the list gives it its top.
+.datatable-type-header--sticky th {
+  background: var(--background);
+  padding: 0.5rem 0;
+  z-index: 2;
+}
+
+// Stands for the rows a list leaves out of its view.
+.datatable-spacer td {
+  border: 0;
+  padding: 0;
 }
 
 th .input-editor,

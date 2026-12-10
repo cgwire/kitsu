@@ -273,16 +273,29 @@
           </tr>
         </thead>
 
+        <!-- Only the rows around the view are rendered, between spacers. -->
         <template v-if="!isLoading && isListVisible">
+          <tbody aria-hidden="true" v-if="rowsWindow.before">
+            <tr class="datatable-spacer">
+              <td :style="{ height: `${rowsWindow.before}px` }"></td>
+            </tr>
+          </tbody>
           <tbody
             class="datatable-body"
             :key="'group-' + getGroupKey(group, k, 'asset_type_id')"
             @mousedown="startBrowsing"
             @touchstart="startBrowsing"
-            v-for="(group, k) in filteredDisplayedAssets"
+            v-for="{ group, k, rows, before, after } in rowsWindow.sections"
           >
-            <tr class="datatable-type-header" v-if="group[0]">
-              <th scope="rowgroup">
+            <tr
+              class="datatable-type-header datatable-type-header--sticky"
+              v-if="group[0]"
+            >
+              <th
+                scope="rowgroup"
+                colspan="1000"
+                :style="{ top: `${headHeight - 1}px` }"
+              >
                 <span
                   class="datatable-row-header pointer"
                   role="button"
@@ -297,6 +310,10 @@
               </th>
             </tr>
 
+            <tr class="datatable-spacer" aria-hidden="true" v-if="before">
+              <td :style="{ height: `${before}px` }"></td>
+            </tr>
+
             <tr
               class="datatable-row"
               :class="{
@@ -304,9 +321,10 @@
                 shared: asset.shared
               }"
               scope="row"
+              :data-id="asset.id"
               :key="`row${asset.id}`"
               :title="asset.shared ? $t('library.from_library') : undefined"
-              v-for="(asset, i) in group"
+              v-for="{ entity: asset, i } in rows"
             >
               <th
                 :class="{
@@ -587,6 +605,15 @@
 
               <td class="actions" v-else></td>
             </tr>
+
+            <tr class="datatable-spacer" aria-hidden="true" v-if="after">
+              <td :style="{ height: `${after}px` }"></td>
+            </tr>
+          </tbody>
+          <tbody aria-hidden="true" v-if="rowsWindow.after">
+            <tr class="datatable-spacer">
+              <td :style="{ height: `${rowsWindow.after}px` }"></td>
+            </tr>
           </tbody>
         </template>
       </table>
@@ -824,6 +851,7 @@ const {
   getEntityLineNumber,
   getGroupKey,
   getValidationStyle,
+  headHeight,
   hiddenColumns,
   isEmptyTask,
   isMetadataAddAllowed,
@@ -852,6 +880,7 @@ const {
   onSortByTaskTypeClicked,
   onTaskSelected,
   onTaskUnselected,
+  rowsWindow,
   selectTaskFromQuery,
   setScrollPosition,
   shiftKeyPressed,
@@ -993,9 +1022,11 @@ td.resolution {
   width: 110px;
 }
 
+// (the min-width: the column would follow the task types of the rows in view)
 th.ready-for,
 td.ready-for {
   max-width: 180px;
+  min-width: 180px;
   width: 180px;
   padding: 1px 5px;
 }

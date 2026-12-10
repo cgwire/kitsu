@@ -19,6 +19,7 @@ import {
   mountEntityList,
   production,
   stickColumns,
+  stubResizeObserver,
   taskTypeId
 } from '../fixtures/entity-list'
 import { openModalHost } from '../fixtures/modal-host'
@@ -468,6 +469,19 @@ const buildHost = ({ cells = [], descriptors = [descriptor], options } = {}) => 
           </thead>
         </table>
         <div ref="body">
+          <table class="datatable">
+            <tbody
+              v-for="section in list.rowsWindow.value.sections"
+              :key="section.k"
+            >
+              <tr class="datatable-type-header" />
+              <tr
+                v-for="{ entity } in section.rows"
+                :key="entity.id"
+                :data-id="entity.id"
+              />
+            </tbody>
+          </table>
           <table>
             <tbody>
               <tr v-for="(row, i) in cells" :key="i">
@@ -765,7 +779,8 @@ const gridCell = (rowX, columnY, fields = {}) => ({
   ...fields
 })
 
-// Two rows of two cells, the last one not selectable.
+// Two rows of two cells, the last one not selectable: the cells the host
+// renders, which the scroll reads the place of.
 const grid = [
   [gridCell(0, 0), gridCell(0, 1)],
   [gridCell(1, 0), gridCell(1, 1, { selectable: false })]
@@ -782,12 +797,64 @@ const oneColumnGrid = [
   [gridCell(2, 0)]
 ]
 
+// The selection reads its cells in the data: a row out of the window has no
+// cell rendered. A task per entity and column, named like the cells above.
+const gridColumnIds = [taskTypeId, 'task-type-2', 'task-type-3']
+
+const gridRow = rowX => ({
+  id: `entity-${rowX}`,
+  validations: new Map(
+    gridColumnIds.map((columnId, y) => [columnId, `task-${rowX}-${y}`])
+  )
+})
+
+const gridGetters = {
+  taskMap: new Map(
+    [0, 1, 2].flatMap(x =>
+      gridColumnIds.map((_, y) => [`task-${x}-${y}`, { id: `task-${x}-${y}` }])
+    )
+  ),
+  taskTypeMap: new Map(
+    gridColumnIds.map((columnId, y) => [columnId, { id: `column-${y}` }])
+  )
+}
+
+// The rows of the grid in the data, over `columns` task types: the last cell
+// of the second row is not selectable.
+const mountGrid = (
+  getters = {},
+  { rows = [[gridRow(0)], [gridRow(1)]], columns = 2, options, ...host } = {}
+) => {
+  const columnIds = gridColumnIds.slice(0, columns)
+  return mountHost(
+    { ...gridGetters, ...getters },
+    {
+      ...host,
+      options: {
+        entities: computed(() => rows),
+        filledColumns: computed(() =>
+          Object.fromEntries(columnIds.map(columnId => [columnId, true]))
+        ),
+        isCellSelectable: (entity, columnId) =>
+          entity.id !== 'entity-1' || columnId !== gridColumnIds[1],
+        ...options
+      },
+      props: { validationColumns: columnIds }
+    }
+  )
+}
+
+const selectedCell = (wrapper, index) => {
+  const { x, y, task } = committed(wrapper, 'ADD_SELECTED_TASK')[index] || {}
+  return [x, y, task?.id]
+}
+
 describe('entity list task range selection', () => {
   const firstClick = { x: 0, y: 0, task: grid[0][0].task, isUserClick: true }
   const shiftClick = { x: 1, y: 1, task: grid[1][1].task, isShiftKey: true }
 
   test('selects the selectable cells between two clicks', async () => {
-    const wrapper = await mountHost({}, { cells: grid })
+    const wrapper = await mountGrid()
 
     wrapper.vm.list.onTaskSelected(firstClick, true)
     wrapper.vm.list.onTaskSelected(shiftClick, true)
@@ -799,7 +866,7 @@ describe('entity list task range selection', () => {
       'task-1-0'
     ])
     expect(selection[1]).toEqual({
-      entity: { id: 'entity-0' },
+      entity: gridRow(0),
       column: { id: 'column-1' },
       task: { id: 'task-0-1' },
       x: 0,
@@ -807,11 +874,26 @@ describe('entity list task range selection', () => {
     })
   })
 
-  test('leaves the cells already selected out of the range', async () => {
-    const wrapper = await mountHost(
-      { shotSelectionGrid: new Set(['0-0']) },
-      { cells: grid }
+  // No cell is rendered for a row the window leaves out.
+  test('selects the cells of the rows it does not render', async () => {
+    const wrapper = await mountGrid(
+      {},
+      { rows: [[gridRow(0), gridRow(1), gridRow(2)]], columns: 1 }
     )
+
+    wrapper.vm.list.onTaskSelected(firstClick, true)
+    wrapper.vm.list.onTaskSelected(
+      { x: 2, y: 0, task: { id: 'task-2-0' }, isShiftKey: true },
+      true
+    )
+
+    expect(
+      committed(wrapper, 'ADD_SELECTED_TASKS')[0].map(({ task }) => task.id)
+    ).toEqual(['task-0-0', 'task-1-0', 'task-2-0'])
+  })
+
+  test('leaves the cells already selected out of the range', async () => {
+    const wrapper = await mountGrid({ shotSelectionGrid: new Set(['0-0']) })
 
     wrapper.vm.list.onTaskSelected(firstClick, true)
     wrapper.vm.list.onTaskSelected(shiftClick, true)
@@ -822,7 +904,7 @@ describe('entity list task range selection', () => {
   })
 
   test('selects the clicked cell only without a first click', async () => {
-    const wrapper = await mountHost({}, { cells: grid })
+    const wrapper = await mountGrid()
 
     wrapper.vm.list.onTaskSelected(shiftClick, true)
 
@@ -831,20 +913,14 @@ describe('entity list task range selection', () => {
   })
 
   test('starts from the row of the first click, moved by a new row', async () => {
-    const entities = ref([[{ id: 'entity-1' }], [{ id: 'entity-2' }]])
-    const wrapper = await mountHost(
-      {},
-      { cells: oneColumnGrid, options: { entities } }
-    )
+    const entities = ref([[gridRow(1)], [gridRow(2)]])
+    const wrapper = await mountGrid({}, { columns: 1, options: { entities } })
     wrapper.vm.list.onTaskSelected(
       { ...firstClick, entity: { id: 'entity-1' } },
       true
     )
 
-    entities.value = [
-      [{ id: 'entity-0' }, { id: 'entity-1' }],
-      [{ id: 'entity-2' }]
-    ]
+    entities.value = [[gridRow(0), gridRow(1)], [gridRow(2)]]
     wrapper.vm.list.onTaskSelected(
       { x: 2, y: 0, task: oneColumnGrid[2][0].task, isShiftKey: true },
       true
@@ -856,12 +932,12 @@ describe('entity list task range selection', () => {
   })
 })
 
-// One stuck column, then two scrolled ones: the refs number the cells across
+// One stuck column, then two scrolled ones: the grid numbers the cells across
 // both, each cell its place in its own group.
 const stuckGrid = [0, 1].map(rowX => [
-  gridCell(rowX, 0, { task: { id: `task-${rowX}-stuck` } }),
-  gridCell(rowX, 0, { task: { id: `task-${rowX}-a` } }),
-  gridCell(rowX, 1, { task: { id: `task-${rowX}-b` } })
+  gridCell(rowX, 0),
+  gridCell(rowX, 0, { task: { id: `task-${rowX}-1` } }),
+  gridCell(rowX, 1, { task: { id: `task-${rowX}-2` } })
 ])
 
 describe('entity list selection across a stuck column', () => {
@@ -874,9 +950,10 @@ describe('entity list selection across a stuck column', () => {
   })
 
   const mountStuckHost = (getters = {}) =>
-    mountHost(getters, {
+    mountGrid(getters, {
       cells: stuckGrid,
-      props: { validationColumns: [taskTypeId] }
+      columns: 3,
+      options: { isCellSelectable: () => true }
     })
 
   // The first scrolled cell: the second of the grid, the first of its group.
@@ -888,15 +965,13 @@ describe('entity list selection across a stuck column', () => {
 
   test('moves from a scrolled cell with Alt and an arrow', async () => {
     const wrapper = await mountStuckHost()
-    const onClick = vi.fn()
-    wrapper.vm.$refs['validation-0-2'][0].$el.addEventListener('click', onClick)
     clickScrolledCell(wrapper)
 
     const event = new KeyboardEvent('keydown', { altKey: true })
     Object.defineProperty(event, 'keyCode', { value: 39 })
     window.dispatchEvent(event)
 
-    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(selectedCell(wrapper, 1)).toEqual([0, 2, 'task-0-2'])
   })
 
   test('scrolls to a clicked scrolled cell past the list', async () => {
@@ -927,12 +1002,12 @@ describe('entity list selection across a stuck column', () => {
     ])
 
   const wholeGrid = [
-    ['task-0-stuck', 0, 0],
-    ['task-0-a', 0, 1],
-    ['task-0-b', 0, 2],
-    ['task-1-stuck', 1, 0],
-    ['task-1-a', 1, 1],
-    ['task-1-b', 1, 2]
+    ['task-0-0', 0, 0],
+    ['task-0-1', 0, 1],
+    ['task-0-2', 0, 2],
+    ['task-1-0', 1, 0],
+    ['task-1-1', 1, 1],
+    ['task-1-2', 1, 2]
   ]
 
   test('selects the stuck cells from a first click in the stuck column', async () => {
@@ -1131,12 +1206,21 @@ describe('entity list scroll to the selected cell', () => {
     expect(body.scrollTop).toBe(70)
   })
 
+  // The header of its group sticks over the first 51px of the rows.
   test('scrolls up to a cell above the list', async () => {
     const body = await clickCell({
       cellBox: { x: 300, top: -50, width: 100, height: 30 },
       scroll: { scrollTop: 200 }
     })
-    expect(body.scrollTop).toBe(110)
+    expect(body.scrollTop).toBe(59)
+  })
+
+  test('scrolls up to a cell under the header of its group', async () => {
+    const body = await clickCell({
+      cellBox: { x: 300, top: 40, width: 100, height: 30 },
+      scroll: { scrollTop: 200 }
+    })
+    expect(body.scrollTop).toBe(149)
   })
 
   test('scrolls right to a cell past the list', async () => {
@@ -1164,6 +1248,176 @@ describe('entity list scroll to the selected cell', () => {
   })
 })
 
+// The lists of groups render the rows around the view only: a production has
+// thousands of shots. jsdom lays nothing out: the view is 768px tall, a row
+// 40px until one is measured, a header 51px.
+describe('entity list rows window', () => {
+  const shots = Array.from({ length: 300 }, (_, x) => ({ id: `shot-${x}` }))
+
+  const mountWindow = (rows = [shots]) =>
+    mountGrid({ nbSelectedTasks: 1 }, { rows, columns: 1 })
+
+  const windowOf = wrapper => wrapper.vm.list.rowsWindow.value
+
+  const scrollTo = (wrapper, scrollTop) => {
+    const body = wrapper.vm.$refs.body
+    body.scrollTop = scrollTop
+    wrapper.vm.list.onBodyScroll({ target: body })
+    return nextTick()
+  }
+
+  // The height the browser gives the rows and the headers.
+  const layOut = (getRowHeight, viewTop = 0) =>
+    vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(function () {
+        if (this.dataset.id) {
+          const height = getRowHeight(this.dataset.id)
+          const above = this.dataset.id === 'shot-97'
+          return { height, bottom: above ? viewTop - 5 : viewTop + 100 }
+        }
+        const isHeader = this.classList.contains('datatable-type-header')
+        return { height: isHeader ? 30 : 0, top: viewTop }
+      })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  test('renders the rows of the view and around it only', async () => {
+    const wrapper = await mountWindow()
+
+    const [section] = windowOf(wrapper).sections
+    expect(section.rows[0].i).toBe(0)
+    expect(section.rows.length).toBeLessThan(40)
+    expect(section.before).toBe(0)
+    expect(section.after).toBe((300 - section.rows.length) * 40)
+    expect(wrapper.findAll('tr[data-id]')).toHaveLength(section.rows.length)
+  })
+
+  test('follows the scroll', async () => {
+    const wrapper = await mountWindow()
+
+    await scrollTo(wrapper, 4000)
+
+    const [section] = windowOf(wrapper).sections
+    // A row every 40px under the header: the row 98 is the first in view.
+    expect(section.rows[0].i).toBeLessThan(98)
+    expect(section.rows[0].i).toBeGreaterThan(85)
+    expect(section.before).toBe(section.rows[0].i * 40)
+    expect(wrapper.find('tr[data-id="shot-0"]').exists()).toBe(false)
+    expect(wrapper.find('tr[data-id="shot-100"]').exists()).toBe(true)
+  })
+
+  test('keeps its rows between two steps of the scroll', async () => {
+    const wrapper = await mountWindow()
+    await scrollTo(wrapper, 4000)
+    const rowsWindow = windowOf(wrapper)
+
+    await scrollTo(wrapper, 4010)
+
+    expect(windowOf(wrapper)).toBe(rowsWindow)
+  })
+
+  test('follows a scroll position set by the page', async () => {
+    const wrapper = await mountWindow()
+
+    wrapper.vm.list.setScrollPosition(4000)
+    await nextTick()
+
+    expect(wrapper.find('tr[data-id="shot-100"]').exists()).toBe(true)
+  })
+
+  test('counts the rows not measured yet as tall as the first ones', async () => {
+    const resize = stubResizeObserver()
+    const wrapper = await mountWindow()
+    layOut(() => 60)
+
+    resize(wrapper.vm.$refs.body)
+    await nextTick()
+
+    const [section] = windowOf(wrapper).sections
+    expect(section.after).toBe((300 - section.rows.length) * 60)
+  })
+
+  test('keeps the measured height of a row out of the view', async () => {
+    const resize = stubResizeObserver()
+    const wrapper = await mountWindow()
+    layOut(id => (id === 'shot-2' ? 100 : 60))
+    resize(wrapper.vm.$refs.body)
+
+    await scrollTo(wrapper, 9000)
+
+    const [section] = windowOf(wrapper).sections
+    expect(section.before).toBe((section.rows[0].i - 1) * 60 + 100)
+  })
+
+  // The rows after it would move down under the pointer.
+  test('moves the view with a row above it taller than counted', async () => {
+    const resize = stubResizeObserver()
+    const wrapper = await mountWindow()
+    layOut(() => 60)
+    resize(wrapper.vm.$refs.body)
+    await scrollTo(wrapper, 6000)
+    const body = wrapper.vm.$refs.body
+    vi.restoreAllMocks()
+    layOut(id => (id === 'shot-97' ? 85 : 60))
+
+    resize(wrapper.vm.$refs.body)
+
+    expect(body.scrollTop).toBe(6025)
+  })
+
+  test('measures the rows again when the display settings change', async () => {
+    const resize = stubResizeObserver()
+    const wrapper = await mountWindow()
+    layOut(() => 60)
+    resize(wrapper.vm.$refs.body)
+    vi.restoreAllMocks()
+    layOut(() => 110)
+
+    await wrapper.setProps({ displaySettings: { bigThumbnails: true } })
+
+    const [section] = windowOf(wrapper).sections
+    expect(section.after).toBe((300 - section.rows.length) * 110)
+  })
+
+  // Alt and an arrow go on from the last click, which the scroll may have
+  // left far away.
+  test('scrolls to the row of a cell the window left out', async () => {
+    const wrapper = await mountWindow()
+    wrapper.vm.list.onTaskSelected(
+      { x: 200, y: 0, entity: shots[200], isUserClick: true },
+      true
+    )
+    await nextTick()
+    await scrollTo(wrapper, 0)
+
+    const event = new KeyboardEvent('keydown', { altKey: true })
+    Object.defineProperty(event, 'keyCode', { value: 40 })
+    window.dispatchEvent(event)
+    await nextTick()
+
+    // The row 201, under the head and the header of its group.
+    expect(wrapper.vm.$refs.body.scrollTop).toBe(201 * 40)
+    expect(wrapper.find('tr[data-id="shot-201"]').exists()).toBe(true)
+  })
+
+  test('leaves the rows of a list without groups to its template', async () => {
+    const wrapper = await mountHost(
+      {},
+      { options: { type: 'sequence', entities: computed(() => shots) } }
+    )
+    const body = wrapper.vm.$refs.body
+    body.scrollTop = 4000
+
+    wrapper.vm.list.onBodyScroll({ target: body })
+
+    expect(wrapper.vm.list.rowsWindow.value.sections).toEqual([])
+  })
+})
+
 describe('entity list keyboard selection', () => {
   const pressKey = (type, init, keyCode) => {
     const event = new KeyboardEvent(type, { cancelable: true, ...init })
@@ -1172,22 +1426,59 @@ describe('entity list keyboard selection', () => {
     return event
   }
 
+  const firstClick = { x: 0, y: 0, task: grid[0][0].task, isUserClick: true }
+
+  // The cells selected after the first click.
+  const reached = wrapper =>
+    committed(wrapper, 'ADD_SELECTED_TASK')
+      .slice(1)
+      .map(({ x, y, task }) => [x, y, task.id])
+
   test('moves to the next cell with Alt and an arrow', async () => {
-    const wrapper = await mountHost({}, { cells: grid })
-    const onClick = vi.fn()
-    wrapper.vm.$refs['validation-0-1'][0].$el.addEventListener('click', onClick)
-    wrapper.vm.list.onTaskSelected(
-      { x: 0, y: 0, task: grid[0][0].task, isUserClick: true },
-      true
-    )
+    const wrapper = await mountGrid()
+    wrapper.vm.list.onTaskSelected(firstClick, true)
 
     expect(pressKey('keydown', {}, 39).defaultPrevented).toBe(false)
-    expect(onClick).not.toHaveBeenCalled()
+    expect(reached(wrapper)).toEqual([])
     // The page keeps no default action of the keys it handles.
     expect(pressKey('keydown', { altKey: true }, 39).defaultPrevented).toBe(
       true
     )
-    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(reached(wrapper)).toEqual([[0, 1, 'task-0-1']])
+    expect(committed(wrapper, 'ADD_SELECTED_TASK')[1]).toMatchObject({
+      entity: gridRow(0),
+      column: { id: 'column-1' },
+      isUserClick: true
+    })
+  })
+
+  // A grayed cell does not answer a click.
+  test('stays on its cell when the next one cannot be selected', async () => {
+    const wrapper = await mountGrid()
+    wrapper.vm.list.onTaskSelected(
+      { x: 1, y: 0, task: grid[1][0].task, isUserClick: true },
+      true
+    )
+
+    pressKey('keydown', { altKey: true }, 39)
+
+    expect(reached(wrapper)).toEqual([])
+  })
+
+  // A click on a selected cell unselects it.
+  test('unselects the next cell when it is selected', async () => {
+    const wrapper = await mountGrid({
+      nbSelectedTasks: 1,
+      shotSelectionGrid: new Set(['0-1'])
+    })
+    wrapper.vm.list.onTaskSelected(firstClick, true)
+
+    pressKey('keydown', { altKey: true }, 39)
+
+    expect(reached(wrapper)).toEqual([])
+    expect(
+      committed(wrapper, 'REMOVE_SELECTED_TASK').map(({ x, y }) => [x, y])
+    ).toEqual([[0, 1]])
   })
 
   // With no cell selected, Alt+Down went to the second row and Alt+Right to
@@ -1200,56 +1491,53 @@ describe('entity list keyboard selection', () => {
   ])(
     'selects the first cell on Alt+%s with no cell selected',
     async (key, keyCode) => {
-      const wrapper = await mountHost({}, { cells: grid })
-      const clicked = []
-      ;['0-0', '0-1', '1-0', '1-1'].forEach(cell => {
-        wrapper.vm.$refs[`validation-${cell}`][0].$el.addEventListener(
-          'click',
-          () => clicked.push(cell)
-        )
-      })
+      const wrapper = await mountGrid()
 
       const event = pressKey('keydown', { altKey: true }, keyCode)
 
-      expect(clicked).toEqual(['0-0'])
+      expect(selectedCell(wrapper, 0)).toEqual([0, 0, 'task-0-0'])
+      expect(committed(wrapper, 'ADD_SELECTED_TASK')).toHaveLength(1)
       expect(event.defaultPrevented).toBe(true)
     }
   )
 
+  test('selects the first cell a click selects with no cell selected', async () => {
+    const wrapper = await mountGrid(
+      {},
+      { options: { isCellSelectable: entity => entity.id === 'entity-1' } }
+    )
+
+    pressKey('keydown', { altKey: true }, 40)
+
+    expect(selectedCell(wrapper, 0)).toEqual([1, 0, 'task-1-0'])
+  })
+
   // Confirming in a modal sent the change to the cell Alt and an arrow reached.
   test('keeps the selection behind a modal', async () => {
-    const wrapper = await mountHost({}, { cells: grid })
-    const onClick = vi.fn()
-    wrapper.vm.$refs['validation-0-1'][0].$el.addEventListener('click', onClick)
-    wrapper.vm.list.onTaskSelected(
-      { x: 0, y: 0, task: grid[0][0].task, isUserClick: true },
-      true
-    )
+    const wrapper = await mountGrid()
+    wrapper.vm.list.onTaskSelected(firstClick, true)
     const closeModal = await openModalHost()
 
     expect(pressKey('keydown', { altKey: true }, 39).defaultPrevented).toBe(
       true
     )
-    expect(onClick).not.toHaveBeenCalled()
+    expect(reached(wrapper)).toEqual([])
 
     closeModal()
     pressKey('keydown', { altKey: true }, 39)
 
-    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(reached(wrapper)).toHaveLength(1)
   })
 
   describe('from a text field', () => {
+    // onClick: the walk to the next cell, as a click on it.
     const mountFromCell = async (text = 'Shot') => {
-      const wrapper = await mountHost({}, { cells: grid })
+      const wrapper = await mountGrid()
+      wrapper.vm.list.onTaskSelected(firstClick, true)
       const onClick = vi.fn()
-      wrapper.vm.$refs['validation-0-1'][0].$el.addEventListener(
-        'click',
-        onClick
-      )
-      wrapper.vm.list.onTaskSelected(
-        { x: 0, y: 0, task: grid[0][0].task, isUserClick: true },
-        true
-      )
+      wrapper.vm.$store.commit.mockImplementation((name, payload) => {
+        if (name === 'ADD_SELECTED_TASK' && payload.y === 1) onClick()
+      })
       const field = addTextField('input', text)
       return { wrapper, onClick, field }
     }
@@ -1297,11 +1585,8 @@ describe('entity list keyboard selection', () => {
   })
 
   test('moves from the row of the last click, moved by a new row', async () => {
-    const entities = ref([{ id: 'entity-1' }])
-    const wrapper = await mountHost(
-      {},
-      { cells: oneColumnGrid, options: { entities } }
-    )
+    const entities = ref([gridRow(1)])
+    const wrapper = await mountGrid({}, { columns: 1, options: { entities } })
     wrapper.vm.list.onTaskSelected(
       {
         x: 0,
@@ -1312,17 +1597,11 @@ describe('entity list keyboard selection', () => {
       },
       true
     )
-    entities.value = [
-      { id: 'entity-0' },
-      { id: 'entity-1' },
-      { id: 'entity-2' }
-    ]
-    const onClick = vi.fn()
-    wrapper.vm.$refs['validation-2-0'][0].$el.addEventListener('click', onClick)
+    entities.value = [gridRow(0), gridRow(1), gridRow(2)]
 
     pressKey('keydown', { altKey: true }, 40)
 
-    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(reached(wrapper)).toEqual([[2, 0, 'task-2-0']])
   })
 
   test('follows the Shift key', async () => {

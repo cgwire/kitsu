@@ -286,3 +286,124 @@ describe('lists/ShotList selection', () => {
     wrapper.unmount()
   })
 })
+
+// A production has thousands of shots: the list renders the rows around the
+// view only. jsdom lays nothing out: the view is 768px tall, a row 40px, the
+// header of a sequence 51px.
+describe('lists/ShotList rows window', () => {
+  const sequence = (name, count) =>
+    Array.from({ length: count }, (_, x) => ({
+      id: `${name}-${x}`,
+      name: `SH${x}`,
+      data: {},
+      sequence_name: name,
+      validations: new Map([[taskTypeId, `task-${name}-${x}`]])
+    }))
+
+  const mountList = displayedShots =>
+    mountEntityList(ShotList, {
+      getters: {
+        currentProduction: production,
+        displayedShotsCount: displayedShots.flat().length,
+        shotFilledColumns: filledColumns
+      },
+      props: { displayedShots }
+    })
+
+  const scrollTo = (wrapper, scrollTop) => {
+    const body = wrapper.find('.datatable-wrapper')
+    body.element.scrollTop = scrollTop
+    return body.trigger('scroll')
+  }
+
+  const rowIds = wrapper =>
+    wrapper.findAll('tr.datatable-row').map(row => row.attributes('data-id'))
+
+  const spacerHeights = wrapper =>
+    wrapper
+      .findAll('tr.datatable-spacer td')
+      .map(cell => cell.element.style.height)
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  test('renders the rows of the view, over a spacer for the next ones', async () => {
+    const wrapper = await mountList([sequence('SQ01', 300)])
+
+    const rows = rowIds(wrapper)
+    expect(rows[0]).toBe('SQ01-0')
+    expect(rows.length).toBeLessThan(40)
+    expect(spacerHeights(wrapper)).toEqual([`${(300 - rows.length) * 40}px`])
+  })
+
+  test('renders the rows the scroll reaches, between two spacers', async () => {
+    const wrapper = await mountList([sequence('SQ01', 300)])
+
+    await scrollTo(wrapper, 4000)
+
+    const rows = rowIds(wrapper)
+    const first = Number(rows[0].split('-')[1])
+    expect(rows).toContain('SQ01-100')
+    expect(rows).not.toContain('SQ01-0')
+    expect(spacerHeights(wrapper)).toEqual([
+      `${first * 40}px`,
+      `${(300 - first - rows.length) * 40}px`
+    ])
+    // The header stays over its rows, the spacer under it.
+    expect(
+      wrapper.findAll('tbody.datatable-body > tr').map(row => row.classes()[0])
+    ).toEqual([
+      'datatable-type-header',
+      'datatable-spacer',
+      ...rows.map(() => 'datatable-row'),
+      'datatable-spacer'
+    ])
+  })
+
+  // The selection grid numbers the rows of the whole list.
+  test('keeps the number of a row in the grid past the rows left out', async () => {
+    const wrapper = await mountList([sequence('SQ01', 150), sequence('SQ02', 150)])
+
+    await scrollTo(wrapper, 150 * 40 + 51 + 1000)
+
+    const row = wrapper.find('tr[data-id="SQ02-30"]')
+    expect(row.find('validation-cell-stub').attributes('rowx')).toBe('180')
+  })
+
+  test('leaves the sequences out of the view to the spacers around the list', async () => {
+    const wrapper = await mountList([
+      sequence('SQ01', 100),
+      sequence('SQ02', 100),
+      sequence('SQ03', 100)
+    ])
+
+    await scrollTo(wrapper, 100 * 40 + 51 + 2000)
+
+    expect(
+      wrapper.findAll('.datatable-type-header').map(header => header.text())
+    ).toEqual(['SQ02'])
+    const outer = wrapper
+      .findAll('tbody:not(.datatable-body) > tr.datatable-spacer td')
+      .map(cell => cell.element.style.height)
+    expect(outer).toEqual(['4051px', '4051px'])
+  })
+
+  // The rows of a sequence scroll under its name.
+  test('sticks the header of a sequence under the head of the table', async () => {
+    const resize = stubResizeObserver()
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(39)
+    const wrapper = await mountList([sequence('SQ01', 3)])
+
+    resize(wrapper.find('thead th.name').element)
+    await flushPromises()
+
+    // One pixel under the head: at a fractional zoom the rows showed through
+    // the seam between the two.
+    const header = wrapper.find('.datatable-type-header--sticky th')
+    expect(header.element.style.top).toBe('38px')
+    // Every column: the rows show nowhere through the header.
+    expect(header.attributes('colspan')).toBe('1000')
+  })
+})
