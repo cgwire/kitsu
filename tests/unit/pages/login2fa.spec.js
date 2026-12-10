@@ -29,7 +29,7 @@ describe('pages/Login2FA', () => {
   test('titles the tab in the current language', async () => {
     mountPage()
     const { title } = useHead.mock.lastCall[0]
-    expect(toValue(title)).toBe('Two-Factor Authentication - Kitsu')
+    expect(toValue(title)).toBe('Two-factor authentication - Kitsu')
 
     await loadLocaleMessages('fr')
     i18n.global.locale.value = 'fr'

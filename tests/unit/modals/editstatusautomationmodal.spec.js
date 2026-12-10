@@ -136,12 +136,12 @@ describe('EditStatusAutomationModal', () => {
   const conditionTaskTypes = wrapper =>
     wrapper
       .findAllComponents(ComboboxTaskTypeStub)
-      .filter(field => field.props('label') === 'Task Type')
+      .filter(field => field.props('label') === 'Task type')
 
   const conditionStatuses = wrapper =>
     wrapper
       .findAllComponents(TaskStatusSetField)
-      .filter(field => field.props('label') === 'Task Status')
+      .filter(field => field.props('label') === 'Task status')
 
   const conditionValues = wrapper =>
     conditionTaskTypes(wrapper).map((field, index) => [
@@ -222,7 +222,7 @@ describe('EditStatusAutomationModal', () => {
   it('shows the stored automation again after a canceled edit', async () => {
     const wrapper = await mountModal(statusAutomation)
     const importLastRevision = () =>
-      findField(wrapper, ComboboxBoolean, 'Import Last Revision')
+      findField(wrapper, ComboboxBoolean, 'Import last revision')
 
     conditionStatuses(wrapper)[0].vm.$emit('update:model-value', [
       'task-status-todo'
@@ -273,14 +273,14 @@ describe('EditStatusAutomationModal', () => {
     const wrapper = await mountModal(statusAutomation)
     await wrapper.setProps({ statusAutomationToEdit: readyForAutomation })
     expect(
-      findField(wrapper, ComboboxTaskTypeStub, 'Applied Task Type').props(
+      findField(wrapper, ComboboxTaskTypeStub, 'Applied task type').props(
         'modelValue'
       )
     ).toBe('task-type-layout')
 
     await wrapper.setProps({ statusAutomationToEdit: statusAutomation })
     expect(
-      findField(wrapper, ComboboxTaskTypeStub, 'Applied Task Type').props(
+      findField(wrapper, ComboboxTaskTypeStub, 'Applied task type').props(
         'modelValue'
       )
     ).toBe('task-type-animation')
@@ -290,12 +290,12 @@ describe('EditStatusAutomationModal', () => {
   it('offers no revision import for a ready for automation', async () => {
     const wrapper = await mountModal(statusAutomation)
     expect(
-      findField(wrapper, ComboboxBoolean, 'Import Last Revision')
+      findField(wrapper, ComboboxBoolean, 'Import last revision')
     ).toBeTruthy()
 
     await wrapper.setProps({ statusAutomationToEdit: readyForAutomation })
     expect(
-      findField(wrapper, ComboboxBoolean, 'Import Last Revision')
+      findField(wrapper, ComboboxBoolean, 'Import last revision')
     ).toBeFalsy()
   })
 
@@ -310,7 +310,7 @@ describe('EditStatusAutomationModal', () => {
 
     const contains = (block, label) =>
       block.element.contains(findField(wrapper, ComboboxBoolean, label).element)
-    expect(contains(blocks[1], 'Import Last Revision')).toBe(true)
+    expect(contains(blocks[1], 'Import last revision')).toBe(true)
     expect(contains(blocks[1], 'Archived')).toBe(false)
   })
 
@@ -325,7 +325,7 @@ describe('EditStatusAutomationModal', () => {
 
   it('asks for the entity type in the trigger block', async () => {
     const wrapper = await mountModal(null)
-    const field = findField(wrapper, Combobox, 'Entity Type')
+    const field = findField(wrapper, Combobox, 'Entity type')
     expect(
       wrapper.find('.automation-block').element.contains(field.element)
     ).toBe(true)
@@ -334,7 +334,7 @@ describe('EditStatusAutomationModal', () => {
   it('shows the entity type of an edited row with its label', async () => {
     const wrapper = await mountModal(statusAutomation)
     const field = wrapper.find('.automation-block .entity-type-field')
-    expect(field.find('label').text()).toBe('Entity Type')
+    expect(field.find('label').text()).toBe('Entity type')
     expect(field.find('.entity-type-name').text()).toBe('Shot')
   })
 
@@ -453,7 +453,7 @@ describe('EditStatusAutomationModal', () => {
       ['task-type-modeling', ['task-status-todo']]
     ])
 
-    findField(wrapper, Combobox, 'Entity Type').vm.$emit(
+    findField(wrapper, Combobox, 'Entity type').vm.$emit(
       'update:model-value',
       'shot'
     )
@@ -463,7 +463,7 @@ describe('EditStatusAutomationModal', () => {
       ['task-type-layout', ['task-status-todo']]
     ])
     expect(
-      findField(wrapper, ComboboxTaskTypeStub, 'Applied Task Type').props(
+      findField(wrapper, ComboboxTaskTypeStub, 'Applied task type').props(
         'modelValue'
       )
     ).toBe('task-type-animation')
@@ -471,7 +471,7 @@ describe('EditStatusAutomationModal', () => {
 
   it('locks the entity type of an edited automation', async () => {
     const wrapper = await mountModal(statusAutomation)
-    expect(findField(wrapper, Combobox, 'Entity Type')).toBeUndefined()
+    expect(findField(wrapper, Combobox, 'Entity type')).toBeUndefined()
     expect(wrapper.find('.entity-type-name').text()).toBe('Shot')
   })
 
@@ -489,7 +489,7 @@ describe('EditStatusAutomationModal', () => {
     )
     expect(wrapper.find('.condition-error').attributes('role')).toBe('alert')
     await confirm(wrapper)
-    findField(wrapper, ComboboxBoolean, 'Import Last Revision').vm.$emit(
+    findField(wrapper, ComboboxBoolean, 'Import last revision').vm.$emit(
       'enter'
     )
     expect(wrapper.emitted('confirm')).toBeUndefined()
@@ -530,7 +530,7 @@ describe('EditStatusAutomationModal', () => {
       ...statusAutomation,
       in_conditions: { ...statusAutomation.in_conditions, operator: 'xor' }
     })
-    findField(wrapper, ComboboxBoolean, 'Import Last Revision').vm.$emit(
+    findField(wrapper, ComboboxBoolean, 'Import last revision').vm.$emit(
       'update:model-value',
       'false'
     )
@@ -578,7 +578,7 @@ describe('EditStatusAutomationModal', () => {
       in_task_type_id: null,
       in_task_status_id: null
     })
-    findField(wrapper, ComboboxTaskTypeStub, 'Applied Task Type').vm.$emit(
+    findField(wrapper, ComboboxTaskTypeStub, 'Applied task type').vm.$emit(
       'update:model-value',
       'task-type-lighting'
     )
@@ -681,7 +681,7 @@ describe('EditStatusAutomationModal', () => {
 
   it('never resets the output to a task type of the conditions', async () => {
     const wrapper = await mountModal({})
-    const outFieldType = () => findField(wrapper, Combobox, 'Applied Change')
+    const outFieldType = () => findField(wrapper, Combobox, 'Applied change')
     conditionTaskTypes(wrapper)[0].vm.$emit(
       'update:model-value',
       'task-type-shading'
@@ -694,7 +694,7 @@ describe('EditStatusAutomationModal', () => {
     await nextTick()
 
     expect(
-      findField(wrapper, ComboboxTaskTypeStub, 'Applied Task Type').props(
+      findField(wrapper, ComboboxTaskTypeStub, 'Applied task type').props(
         'modelValue'
       )
     ).toBe('task-type-modeling')
@@ -797,7 +797,7 @@ describe('EditStatusAutomationModal', () => {
   it('leaves the status field of a ready for output out', async () => {
     const wrapper = await mountModal(readyForAutomation)
     expect(
-      findField(wrapper, ComboboxStatus, 'Applied Task Status')
+      findField(wrapper, ComboboxStatus, 'Applied task status')
     ).toBeUndefined()
   })
 
@@ -823,7 +823,7 @@ describe('EditStatusAutomationModal', () => {
   it('sends the form on Enter', async () => {
     const wrapper = await mountModal(statusAutomation)
 
-    findField(wrapper, ComboboxBoolean, 'Import Last Revision').vm.$emit(
+    findField(wrapper, ComboboxBoolean, 'Import last revision').vm.$emit(
       'enter'
     )
 
@@ -835,7 +835,7 @@ describe('EditStatusAutomationModal', () => {
     const wrapper = await mountModal(statusAutomation)
     await wrapper.setProps({ isLoading: true })
 
-    findField(wrapper, ComboboxBoolean, 'Import Last Revision').vm.$emit(
+    findField(wrapper, ComboboxBoolean, 'Import last revision').vm.$emit(
       'enter'
     )
 
@@ -926,12 +926,12 @@ describe('EditStatusAutomationModal', () => {
       guardField(wrapper).vm.$emit('update:model-value', ['task-status-todo'])
       await nextTick()
 
-      findField(wrapper, Combobox, 'Applied Change').vm.$emit(
+      findField(wrapper, Combobox, 'Applied change').vm.$emit(
         'update:model-value',
         'ready_for'
       )
       await nextTick()
-      findField(wrapper, Combobox, 'Applied Change').vm.$emit(
+      findField(wrapper, Combobox, 'Applied change').vm.$emit(
         'update:model-value',
         'status'
       )

@@ -371,14 +371,14 @@ describe('StatusAutomations page', () => {
 
     expect(buildCsvFile).toHaveBeenCalledWith('automations', [
       [
-        'Entity Type',
+        'Entity type',
         'Operator',
         'Conditions',
-        'Applied Change',
-        'Applied Task Type',
-        'Applied Task Status',
+        'Applied change',
+        'Applied task type',
+        'Applied task status',
         'Only when the applied task is in',
-        'Import Last Revision'
+        'Import last revision'
       ],
       [
         'asset',

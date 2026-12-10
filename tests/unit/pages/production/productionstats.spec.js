@@ -314,7 +314,7 @@ describe('ProductionStats', () => {
 
   // In English, the UI takes the words of the current production. A row
   // takes those of its own production: a video game says Maps, Levels, and
-  // Chapters, an NFT production says NFT Collection, and the others keep
+  // Chapters, an NFT production says NFT collection, and the others keep
   // Shots, whatever production is current.
   it('titles its groups with the words of its own production', async () => {
     expect(
@@ -322,7 +322,7 @@ describe('ProductionStats', () => {
     ).toEqual(['Assets', 'Maps', 'Levels', 'Chapters', 'Edits'])
     expect(
       await titlesOf({ id: 'production-3', production_style: 'nft' })
-    ).toEqual(['Assets', 'NFT Collection', 'Sequences', 'Episodes', 'Edits'])
+    ).toEqual(['Assets', 'NFT collection', 'Sequences', 'Episodes', 'Edits'])
 
     // An NFT production is current. The other strings of the stats fall back
     // to English: their warnings would only be noise here.

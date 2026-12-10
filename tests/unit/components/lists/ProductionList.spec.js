@@ -171,9 +171,9 @@ describe('lists/ProductionList', () => {
     })
 
     expect(getSectionTitles(wrapper)).toEqual([
-      'Feature Film (1)',
+      'Feature film (1)',
       'Short (1)',
-      'TV Show (1)'
+      'TV show (1)'
     ])
     wrapper.unmount()
   })
