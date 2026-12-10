@@ -593,6 +593,7 @@
       "to": "終了日",
       "workspace": "ワークスペース",
       "collapse": "折りたたむ",
+      "collapse_all": "すべて折りたたむ",
       "column_options": "列のオプション",
       "column_visibility": "表示する列",
       "estimation": "工数",

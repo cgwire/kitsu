@@ -593,6 +593,7 @@
       "to": "Hasta",
       "workspace": "Espacio de trabajo",
       "collapse": "Contraer",
+      "collapse_all": "Contraer todo",
       "column_options": "Opciones de columna",
       "column_visibility": "Columnas visibles",
       "estimation": "Estimación",

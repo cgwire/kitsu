@@ -232,6 +232,8 @@ export const useEntityList = ({
   const rowHeight = ref(40)
   const groupHeaderHeight = ref(51)
   const groupSpans = ref({ head: 1, infos: 0 })
+  // The groups whose rows are folded under their header, by id.
+  const collapsedGroupIds = ref(new Set())
   // jsdom lays nothing out: the height of the window stands for the view.
   const windowRange = ref(getWindowRange(0, window.innerHeight))
   const shiftKeyPressed = ref(false)
@@ -433,12 +435,20 @@ export const useEntityList = ({
   // Group header
   // --------------------------------------------------------------------------
 
+  const getGroupId = group => group[0]?.[GROUP_FIELDS[type]]
+
+  const isGroupCollapsed = group =>
+    collapsedGroupIds.value.has(getGroupId(group))
+
+  const areAllGroupsCollapsed = computed(() => {
+    const groups = (entities.value || []).filter(group => group.length)
+    return groups.length > 0 && groups.every(isGroupCollapsed)
+  })
+
   // A string: it changes only when another group comes into the view, not
   // at each step of the window.
   const shownGroupIds = computed(() =>
-    rowsWindow.value.sections
-      .map(({ group }) => group[0]?.[GROUP_FIELDS[type]])
-      .join()
+    rowsWindow.value.sections.map(({ group }) => getGroupId(group)).join()
   )
 
   // The statuses of the groups in the view, task type by task type, counted
@@ -460,7 +470,7 @@ export const useEntityList = ({
   })
 
   const getGroupStats = (group, columnId) =>
-    getChartData(groupStats.value, group[0]?.[GROUP_FIELDS[type]], columnId)
+    getChartData(groupStats.value, getGroupId(group), columnId)
 
   // The header of a group has a cell under each task type and spans the
   // other columns: those are counted in the head of the table, whatever
@@ -531,7 +541,8 @@ export const useEntityList = ({
     get headerHeight() {
       return groupHeaderHeight.value
     },
-    getRowHeight: entity => rowHeights.get(entity.id) ?? rowHeight.value
+    getRowHeight: entity => rowHeights.get(entity.id) ?? rowHeight.value,
+    isCollapsed: isGroupCollapsed
   }
 
   const rowsWindow = computed(() =>
@@ -589,10 +600,62 @@ export const useEntityList = ({
   // Brings a row the window leaves out under the header of its group.
   const showRow = x => {
     if (!isGrouped) return
+    // A row folded under its header comes out with its group.
+    const groupId = entities.value.flat()[x]?.[GROUP_FIELDS[type]]
+    if (collapsedGroupIds.value.has(groupId)) {
+      collapsedGroupIds.value = new Set(
+        [...collapsedGroupIds.value].filter(id => id !== groupId)
+      )
+    }
     const top = getRowTop(entities.value, x, rowsLayout)
     const range = windowRange.value
     if (top === null || (top >= range.top && top < range.bottom)) return
     setScrollPosition(top - groupHeaderHeight.value)
+  }
+
+  // Asks for the next rows until they reach past the view: collapsed rows
+  // have no height, and a list that cannot scroll asks for nothing more.
+  const loadToViewEnd = async (scrollTop = getBody()?.scrollTop) => {
+    const body = getBody()
+    if (!onScrollEnd || !body) return
+    if (body.scrollHeight - body.offsetHeight >= scrollTop + 100) return
+    const count = entities.value.flat().length
+    onScrollEnd()
+    await nextTick()
+    if (entities.value.flat().length > count) loadToViewEnd()
+  }
+
+  // Collapsed groups
+  // --------------------------------------------------------------------------
+
+  const setCollapsedGroups = (groupIds, top) => {
+    collapsedGroupIds.value = groupIds
+    if (getBody()?.scrollTop > top) setScrollPosition(top)
+    nextTick(() => loadToViewEnd())
+  }
+
+  // A header stuck over its rows goes back to its place: the next groups
+  // would take the view.
+  const toggleGroup = group => {
+    const groupId = getGroupId(group)
+    const groupIds = new Set(collapsedGroupIds.value)
+    if (!groupIds.delete(groupId)) groupIds.add(groupId)
+    const x = entities.value.flat().indexOf(group[0])
+    setCollapsedGroups(
+      groupIds,
+      getRowTop(entities.value, x, rowsLayout) - groupHeaderHeight.value
+    )
+  }
+
+  // The groups of the rows not loaded yet come collapsed too.
+  const toggleAllGroups = () => {
+    const firstRows = entities.value.map(group => group[0]).filter(Boolean)
+    const groupIds = areAllGroupsCollapsed.value
+      ? []
+      : [...firstRows, ...getColumnRows()].map(
+          entity => entity[GROUP_FIELDS[type]]
+        )
+    setCollapsedGroups(new Set(groupIds), 0)
   }
 
   // Scroll
@@ -614,8 +677,7 @@ export const useEntityList = ({
     const position = event.target
     emit('scroll', position.scrollTop)
     updateWindow()
-    const maxHeight = body.scrollHeight - body.offsetHeight
-    if (onScrollEnd && maxHeight < position.scrollTop + 100) onScrollEnd()
+    loadToViewEnd(position.scrollTop)
   }
 
   // Header menus
@@ -1287,6 +1349,7 @@ export const useEntityList = ({
     shiftKeyPressed,
     stickedColumns,
 
+    areAllGroupsCollapsed,
     groupSpans,
     isEmptyTask,
     isMetadataAddAllowed,
@@ -1301,6 +1364,7 @@ export const useEntityList = ({
     getGroupKey,
     getGroupStats,
     getValidationStyle,
+    isGroupCollapsed,
     isMetadataColumnEditAllowed,
     isValidResolution,
     metadataStickColumnClicked,
@@ -1327,7 +1391,9 @@ export const useEntityList = ({
     showMetadataHeaderMenu,
     startBrowsing,
     stickColumnClicked,
+    toggleAllGroups,
     toggleColumnSelector,
+    toggleGroup,
     unselectTask,
     updateOffsets
   }

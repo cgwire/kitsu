@@ -595,6 +595,7 @@
       "to": "A",
       "workspace": "Spazio di lavoro",
       "collapse": "Comprimi",
+      "collapse_all": "Comprimi tutto",
       "column_options": "Opzioni della colonna",
       "column_visibility": "Colonne visibili",
       "estimation": "Stima",

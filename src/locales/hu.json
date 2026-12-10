@@ -593,6 +593,7 @@
       "to": "Eddig",
       "workspace": "Munkaterület",
       "collapse": "Összecsukás",
+      "collapse_all": "Mind összecsukása",
       "column_options": "Oszlop beállításai",
       "column_visibility": "Látható oszlopok",
       "estimation": "Becslés",

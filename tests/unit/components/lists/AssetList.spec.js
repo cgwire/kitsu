@@ -781,6 +781,40 @@ describe('lists/AssetList rows window', () => {
     expect(header.findAll('td').at(-1).attributes('colspan')).toBe('1000')
   })
 
+  test('folds the assets of a type under its header, and every type at once', async () => {
+    const wrapper = await mountEntityList(AssetList, {
+      getters: {
+        currentProduction: production,
+        displayedAssetsCount: 4,
+        getAssetTypeWorkflow: () => []
+      },
+      props: {
+        displaySettings: { showSharedAssets: true, showLinkedAssets: true },
+        displayedAssets: [assetType('Props', 2), assetType('Sets', 2)]
+      },
+      // The button of the head is in a slot of the name header.
+      stubs: { SortableFieldHeader: false }
+    })
+    const rowIds = () =>
+      wrapper.findAll('tr.datatable-row').map(row => row.attributes('data-id'))
+    const toggles = () =>
+      wrapper.findAll('.datatable-type-header .group-toggle')
+
+    await toggles()[0].trigger('click')
+
+    expect(rowIds()).toEqual(['Sets-0', 'Sets-1'])
+    expect(toggles().map(toggle => toggle.attributes('aria-expanded'))).toEqual(
+      ['false', 'true']
+    )
+    expect(
+      wrapper.findAll('.datatable-type-header').map(header => header.text())
+    ).toEqual(['Props', 'Sets'])
+
+    await wrapper.find('thead .collapse-all').trigger('click')
+
+    expect(rowIds()).toEqual([])
+  })
+
   // Under each task type, how the statuses of the assets of the type split.
   test('counts the statuses of an asset type under its task type', async () => {
     const assets = ['done', 'wip', 'done'].map((statusId, x) => ({

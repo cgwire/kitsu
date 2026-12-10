@@ -593,6 +593,7 @@
       "to": "Til",
       "workspace": "Arbejdsområde",
       "collapse": "Fold sammen",
+      "collapse_all": "Fold alle sammen",
       "column_options": "Kolonneindstillinger",
       "column_visibility": "Synlige kolonner",
       "estimation": "Estimat",

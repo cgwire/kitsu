@@ -595,6 +595,7 @@
       "to": "Jusqu'à",
       "workspace": "Espace de travail",
       "collapse": "Réduire",
+      "collapse_all": "Tout réduire",
       "column_options": "Options de la colonne",
       "column_visibility": "Colonnes visibles",
       "estimation": "Estimation",

@@ -1404,6 +1404,143 @@ describe('entity list rows window', () => {
     expect(wrapper.find('tr[data-id="shot-201"]').exists()).toBe(true)
   })
 
+  // A collapsed group keeps its header: its rows leave the list.
+  describe('with collapsed groups', () => {
+    const sequence = name =>
+      Array.from({ length: 100 }, (_, x) => ({
+        id: `${name}-${x}`,
+        sequence_id: name
+      }))
+    const groups = [sequence('a'), sequence('b'), sequence('c')]
+
+    const rowCounts = wrapper =>
+      windowOf(wrapper).sections.map(({ rows }) => rows.length)
+
+    test('leaves the rows of a collapsed group out, and takes them back', async () => {
+      const wrapper = await mountWindow(groups)
+      const { list } = wrapper.vm
+      expect(list.isGroupCollapsed(groups[0])).toBe(false)
+
+      list.toggleGroup(groups[0])
+      await nextTick()
+
+      expect(list.isGroupCollapsed(groups[0])).toBe(true)
+      // The next group comes up under its header.
+      expect(rowCounts(wrapper)[0]).toBe(0)
+      expect(wrapper.find('tr[data-id="a-0"]').exists()).toBe(false)
+      expect(wrapper.find('tr[data-id="b-0"]').exists()).toBe(true)
+
+      list.toggleGroup(groups[0])
+      await nextTick()
+
+      expect(wrapper.find('tr[data-id="a-0"]').exists()).toBe(true)
+    })
+
+    // The header was stuck over its rows: the next groups would take the
+    // view.
+    test('brings the view back to the header of the group it collapses', async () => {
+      const wrapper = await mountWindow(groups)
+      await scrollTo(wrapper, 100 * 40 + 51 + 2000)
+
+      wrapper.vm.list.toggleGroup(groups[1])
+      await nextTick()
+
+      expect(wrapper.vm.$refs.body.scrollTop).toBe(100 * 40 + 51)
+    })
+
+    test('collapses every group at once, and back', async () => {
+      const wrapper = await mountWindow(groups)
+      const { list } = wrapper.vm
+      await scrollTo(wrapper, 5000)
+      expect(list.areAllGroupsCollapsed.value).toBe(false)
+
+      list.toggleAllGroups()
+      await nextTick()
+
+      expect(list.areAllGroupsCollapsed.value).toBe(true)
+      expect(rowCounts(wrapper)).toEqual([0, 0, 0])
+      expect(wrapper.vm.$refs.body.scrollTop).toBe(0)
+
+      list.toggleAllGroups()
+      await nextTick()
+
+      expect(list.areAllGroupsCollapsed.value).toBe(false)
+      expect(wrapper.find('tr[data-id="a-0"]').exists()).toBe(true)
+    })
+
+    // The page shows the first rows only: the next groups come later.
+    test('collapses the groups of the rows not loaded yet', async () => {
+      shotStore.cache.result = groups.flat()
+      const rows = ref(groups.slice(0, 1))
+      const wrapper = await mountGrid(
+        { nbSelectedTasks: 1 },
+        { rows: [], columns: 1, options: { entities: rows } }
+      )
+
+      wrapper.vm.list.toggleAllGroups()
+      rows.value = groups
+      await nextTick()
+
+      expect(rowCounts(wrapper)).toEqual([0, 0, 0])
+      shotStore.cache.result = []
+    })
+
+    // Collapsed rows have no height: the list never scrolls to its end.
+    test('asks for the next rows until the list grows no more', async () => {
+      const rows = ref(groups.slice(0, 1))
+      const onScrollEnd = vi.fn(() => {
+        rows.value = groups.slice(0, rows.value.length + 1)
+      })
+      const wrapper = await mountGrid(
+        { nbSelectedTasks: 1 },
+        { rows: [], columns: 1, options: { entities: rows, onScrollEnd } }
+      )
+
+      wrapper.vm.list.toggleGroup(groups[0])
+      await flushPromises()
+
+      expect(rows.value).toHaveLength(3)
+      // The last call brings nothing.
+      expect(onScrollEnd).toHaveBeenCalledTimes(3)
+    })
+
+    test('asks for no row while the list reaches past its view', async () => {
+      const onScrollEnd = vi.fn()
+      const wrapper = await mountGrid(
+        { nbSelectedTasks: 1 },
+        { rows: groups, columns: 1, options: { onScrollEnd } }
+      )
+      const body = wrapper.vm.$refs.body
+      Object.defineProperty(body, 'scrollHeight', { value: 9000 })
+      Object.defineProperty(body, 'offsetHeight', { value: 768 })
+
+      wrapper.vm.list.toggleGroup(groups[0])
+      await flushPromises()
+
+      expect(onScrollEnd).not.toHaveBeenCalled()
+    })
+
+    // Alt and an arrow go from the last row of a group into the next one.
+    test('unfolds the group of a cell the keyboard reaches', async () => {
+      const wrapper = await mountWindow(groups)
+      const { list } = wrapper.vm
+      list.toggleGroup(groups[1])
+      list.onTaskSelected(
+        { x: 99, y: 0, entity: groups[0][99], isUserClick: true },
+        true
+      )
+      await nextTick()
+
+      const event = new KeyboardEvent('keydown', { altKey: true })
+      Object.defineProperty(event, 'keyCode', { value: 40 })
+      window.dispatchEvent(event)
+      await nextTick()
+
+      expect(list.isGroupCollapsed(groups[1])).toBe(false)
+      expect(wrapper.find('tr[data-id="b-0"]').exists()).toBe(true)
+    })
+  })
+
   test('leaves the rows of a list without groups to its template', async () => {
     const wrapper = await mountHost(
       {},

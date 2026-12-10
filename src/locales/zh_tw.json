@@ -593,6 +593,7 @@
       "to": "至",
       "workspace": "工作空間",
       "collapse": "摺疊",
+      "collapse_all": "全部摺疊",
       "column_options": "欄位選項",
       "column_visibility": "可見欄位",
       "estimation": "估算",

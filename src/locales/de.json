@@ -593,6 +593,7 @@
       "to": "Bis",
       "workspace": "Arbeitsbereich",
       "collapse": "Zuklappen",
+      "collapse_all": "Alle zuklappen",
       "column_options": "Spaltenoptionen",
       "column_visibility": "Sichtbare Spalten",
       "estimation": "Schätzung",

@@ -935,6 +935,7 @@ export default {
     color: 'Color',
     copy: 'Copy',
     collapse: 'Collapse',
+    collapse_all: 'Collapse all',
     column_options: 'Column options',
     column_visibility: 'Visible columns',
     continue: 'Continue',

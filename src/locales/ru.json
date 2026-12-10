@@ -593,6 +593,7 @@
       "to": "До",
       "workspace": "Рабочее пространство",
       "collapse": "Свернуть",
+      "collapse_all": "Свернуть все",
       "column_options": "Параметры столбца",
       "column_visibility": "Видимые столбцы",
       "estimation": "Оценка",

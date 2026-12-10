@@ -2417,6 +2417,18 @@ tr:hover .actions.datatable-row-footer {
   flex: 1;
 }
 
+// In the name column the menu stays by the name, and the buttons go to the
+// end.
+.datatable th.name .field-header {
+  .flexrow-item:first-child {
+    flex: 0 1 auto;
+  }
+
+  .header-icon {
+    margin-right: auto;
+  }
+}
+
 .datatable th .asset-field-menu-button {
   align-items: center;
   background: var(--background-alt);
@@ -2431,6 +2443,22 @@ tr:hover .actions.datatable-row-footer {
 
 .datatable th .add-metadata-button {
   margin-left: 0.3em;
+}
+
+// Discreet beside the name of the column: no frame, and faint until hovered.
+.datatable th .collapse-all {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--text);
+  margin: 0 0.6rem 0 0.2rem;
+  opacity: 0.5;
+  padding: 0 0.2em;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
 }
 
 // width: 0 + flex: 1 forces the link to size from flex space (not content), so the column can be resized smaller than the longest name.
@@ -2686,8 +2714,12 @@ tr:hover .actions.datatable-row-footer {
   th,
   td {
     background: var(--background);
-    // a line under the header, over the top border of the row it lies on
-    box-shadow: 0 1px 0 var(--border);
+    // The header is 36px tall, its line included: a multiple of 4, so it is
+    // a whole number of screen pixels at a display scale of 125, 150 or 175%.
+    // At another height each header fell on its own fraction of a pixel, and
+    // the lines and the bars of a collapsed list all looked different. A
+    // border, not a shadow: the browser draws it on whole pixels.
+    border-bottom: 1px solid var(--border);
     position: sticky;
     // over the frozen cells of the rows, and the shadow they cast
     z-index: 2;
@@ -2695,22 +2727,49 @@ tr:hover .actions.datatable-row-footer {
 
   // the name stays over the bars that scroll sideways
   th {
-    padding: 0.5rem 0;
+    padding: 7px 0;
     z-index: 3;
+  }
+
+  // the line of the header stands for the top border of its first row
+  & + .datatable-row > th,
+  & + .datatable-row > td {
+    border-top-color: transparent;
   }
 
   // The name takes the room of its columns and no more: it would widen
   // them.
   th .datatable-row-header {
     display: block;
+    // a fixed line: the chevron made it a fraction of a pixel taller
+    height: 21px;
+    line-height: 21px;
     min-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     width: 0;
+
+    // inline: an inline block too long leaves whole, with no ellipsis
+    span {
+      display: inline;
+      font-size: inherit;
+    }
   }
 
+  .group-toggle {
+    background: none;
+    border: 0;
+    color: var(--text);
+    cursor: pointer;
+    padding: 0 0.2rem 0 0;
+    text-indent: 0;
+    vertical-align: middle;
+  }
+
+  // the bar starts 12px under the top of the header, a whole number of
+  // screen pixels too
   td {
-    padding: 0 0.5rem;
+    padding: 1px 0.5rem 0;
     vertical-align: middle;
   }
 }

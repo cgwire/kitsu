@@ -55,6 +55,17 @@
               >
                 <template #actions>
                   <button-simple
+                    class="is-small flexrow collapse-all"
+                    icon="expand"
+                    :text="''"
+                    :title="
+                      areAllGroupsCollapsed
+                        ? $t('main.expand_all')
+                        : $t('main.collapse_all')
+                    "
+                    @click="toggleAllGroups"
+                  />
+                  <button-simple
                     class="is-small flexrow"
                     :title="$t('productions.metadata.title')"
                     icon="plus"
@@ -317,16 +328,35 @@
                 :colspan="groupSpans.head"
                 :style="{ top: `${headHeight - 1}px` }"
               >
-                <div
-                  class="datatable-row-header pointer"
-                  role="button"
-                  tabindex="0"
-                  @click="$emit('sequence-clicked', group[0].sequence_name)"
-                  @keydown.enter.prevent="
-                    $emit('sequence-clicked', group[0].sequence_name)
-                  "
-                >
-                  {{ groupHeader(group) }}
+                <div class="datatable-row-header">
+                  <button
+                    class="group-toggle"
+                    type="button"
+                    :aria-expanded="!isGroupCollapsed(group)"
+                    :title="
+                      isGroupCollapsed(group)
+                        ? $t('main.expand')
+                        : $t('main.collapse')
+                    "
+                    @click="toggleGroup(group)"
+                  >
+                    <chevron-right-icon
+                      :size="14"
+                      v-if="isGroupCollapsed(group)"
+                    />
+                    <chevron-down-icon :size="14" v-else />
+                  </button>
+                  <span
+                    class="pointer"
+                    role="button"
+                    tabindex="0"
+                    @click="$emit('sequence-clicked', group[0].sequence_name)"
+                    @keydown.enter.prevent="
+                      $emit('sequence-clicked', group[0].sequence_name)
+                    "
+                  >
+                    {{ groupHeader(group) }}
+                  </span>
                 </div>
               </th>
               <!-- A bar under each task type, the other columns spanned. -->
@@ -873,6 +903,7 @@
 </template>
 
 <script setup>
+import { ChevronDownIcon, ChevronRightIcon } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStore } from 'vuex'
@@ -1008,6 +1039,7 @@ const isListVisible = computed(
 )
 
 const {
+  areAllGroupsCollapsed,
   columnSelectorDisplayed,
   getEntityLineNumber,
   getGroupKey,
@@ -1017,6 +1049,7 @@ const {
   headHeight,
   hiddenColumns,
   isEmptyTask,
+  isGroupCollapsed,
   isMetadataAddAllowed,
   isMetadataColumnEditAllowed,
   isValidResolution,
@@ -1055,7 +1088,9 @@ const {
   stickedColumns,
   stickedDisplayedValidationColumns,
   stickedVisibleMetadataDescriptors,
+  toggleAllGroups,
   toggleColumnSelector,
+  toggleGroup,
   unselectTask,
   updateOffsets
 } = useEntityList({

@@ -593,6 +593,7 @@
       "to": "종료",
       "workspace": "워크스페이스",
       "collapse": "접기",
+      "collapse_all": "모두 접기",
       "column_options": "열 옵션",
       "column_visibility": "표시할 열",
       "estimation": "추정치",

@@ -59,6 +59,17 @@
               >
                 <template #actions>
                   <button-simple
+                    class="is-small flexrow-item collapse-all"
+                    icon="expand"
+                    :text="''"
+                    :title="
+                      areAllGroupsCollapsed
+                        ? $t('main.expand_all')
+                        : $t('main.collapse_all')
+                    "
+                    @click="toggleAllGroups"
+                  />
+                  <button-simple
                     class="is-small flexrow-item add-metadata-button"
                     :title="$t('productions.metadata.title')"
                     icon="plus"
@@ -296,17 +307,38 @@
                 :colspan="groupSpans.head"
                 :style="{ top: `${headHeight - 1}px` }"
               >
-                <span
-                  class="datatable-row-header pointer"
-                  role="button"
-                  tabindex="0"
-                  @click="$emit('asset-type-clicked', group[0].asset_type_name)"
-                  @keydown.enter.prevent="
-                    $emit('asset-type-clicked', group[0].asset_type_name)
-                  "
-                >
-                  {{ group[0] ? group[0].asset_type_name : '' }}
-                </span>
+                <div class="datatable-row-header">
+                  <button
+                    class="group-toggle"
+                    type="button"
+                    :aria-expanded="!isGroupCollapsed(group)"
+                    :title="
+                      isGroupCollapsed(group)
+                        ? $t('main.expand')
+                        : $t('main.collapse')
+                    "
+                    @click="toggleGroup(group)"
+                  >
+                    <chevron-right-icon
+                      :size="14"
+                      v-if="isGroupCollapsed(group)"
+                    />
+                    <chevron-down-icon :size="14" v-else />
+                  </button>
+                  <span
+                    class="pointer"
+                    role="button"
+                    tabindex="0"
+                    @click="
+                      $emit('asset-type-clicked', group[0].asset_type_name)
+                    "
+                    @keydown.enter.prevent="
+                      $emit('asset-type-clicked', group[0].asset_type_name)
+                    "
+                  >
+                    {{ group[0] ? group[0].asset_type_name : '' }}
+                  </span>
+                </div>
               </th>
               <!-- A bar under each task type, the other columns spanned. -->
               <td
@@ -684,6 +716,7 @@
 </template>
 
 <script setup>
+import { ChevronDownIcon, ChevronRightIcon } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -887,6 +920,7 @@ const filteredDisplayedAssets = computed(() => {
 })
 
 const {
+  areAllGroupsCollapsed,
   columnSelectorDisplayed,
   getEntityLineNumber,
   getGroupKey,
@@ -896,6 +930,7 @@ const {
   headHeight,
   hiddenColumns,
   isEmptyTask,
+  isGroupCollapsed,
   isMetadataAddAllowed,
   isMetadataColumnEditAllowed,
   isValidResolution,
@@ -934,7 +969,9 @@ const {
   stickedColumns,
   stickedDisplayedValidationColumns,
   stickedVisibleMetadataDescriptors,
+  toggleAllGroups,
   toggleColumnSelector,
+  toggleGroup,
   unselectTask
 } = useEntityList({
   type: 'asset',

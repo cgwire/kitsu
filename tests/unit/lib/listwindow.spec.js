@@ -150,10 +150,39 @@ describe('rows window', () => {
     expect(section.before).toBe(90)
     expect(section.after).toBe(130)
   })
+
+  // A collapsed group shows its header alone.
+  test('leaves the rows of a collapsed group out, spacers included', () => {
+    const groups = [rows('a', 5), rows('b', 5), rows('c', 5)]
+
+    const rowsWindow = getRowsWindow(groups, {
+      top: 30,
+      bottom: 60,
+      ...layout(),
+      isCollapsed: group => group !== groups[2]
+    })
+
+    // The first header ends at 20, over the view.
+    expect(rowsWindow.before).toBe(20)
+    expect(rowsWindow.sections.map(({ k }) => k)).toEqual([1, 2])
+    expect(rowsWindow.sections[0]).toMatchObject({
+      rows: [],
+      before: 0,
+      after: 0
+    })
+    // The third group starts at 40, its rows at 60.
+    expect(rowsWindow.sections[1]).toMatchObject({ rows: [], after: 50 })
+  })
 })
 
 describe('row top', () => {
   const groups = [rows('a', 3), [], rows('b', 3)]
+
+  test('counts the header alone for a collapsed group', () => {
+    const isCollapsed = group => group === groups[0]
+
+    expect(getRowTop(groups, 3, { ...layout(), isCollapsed })).toBe(40)
+  })
 
   test('adds up the headers and the rows before a row', () => {
     expect(getRowTop(groups, 0, layout())).toBe(20)

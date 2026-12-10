@@ -30,9 +30,10 @@ const keepStripes = (section, getRowHeight) => {
  * rows before and after them. `before` and `after` are the heights of the
  * groups out of the view. A group without any row has no header.
  */
+// A collapsed group keeps its header and leaves its rows out.
 export const getRowsWindow = (
   groups,
-  { top, bottom, headerHeight, getRowHeight }
+  { top, bottom, headerHeight, getRowHeight, isCollapsed = () => false }
 ) => {
   const rowsWindow = { before: 0, sections: [], after: 0 }
   let y = 0
@@ -41,7 +42,8 @@ export const getRowsWindow = (
       const groupTop = y
       const section = { group, k, rows: [], before: 0, after: 0 }
       y += headerHeight
-      group.forEach((entity, i) => {
+      const rows = isCollapsed(group) ? [] : group
+      rows.forEach((entity, i) => {
         const height = getRowHeight(entity)
         if (y + height <= top) section.before += height
         else if (y >= bottom) section.after += height
@@ -60,15 +62,20 @@ export const getRowsWindow = (
  * The top of a row, from its index among the rows of every group. Null out
  * of the list.
  */
-export const getRowTop = (groups, x, { headerHeight, getRowHeight }) => {
+export const getRowTop = (
+  groups,
+  x,
+  { headerHeight, getRowHeight, isCollapsed = () => false }
+) => {
   let y = 0
   let index = 0
   let top = null
   groups.forEach(group => {
     if (group.length) y += headerHeight
+    const isShown = !isCollapsed(group)
     group.forEach(entity => {
       if (index === x) top = y
-      y += getRowHeight(entity)
+      if (isShown) y += getRowHeight(entity)
       index++
     })
   })

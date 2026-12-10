@@ -593,6 +593,7 @@
       "to": "至",
       "workspace": "工作区",
       "collapse": "折叠",
+      "collapse_all": "全部折叠",
       "column_options": "列选项",
       "column_visibility": "可见列",
       "estimation": "估算",

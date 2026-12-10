@@ -583,3 +583,77 @@ describe('lists/ShotList group stats', () => {
     expect(cell.element.style.left).toBe('320px')
   })
 })
+
+// The chevron of a sequence folds its shots under its header, the button of
+// the head of the table folds every sequence.
+describe('lists/ShotList collapsed sequences', () => {
+  const sequence = (name, count) =>
+    Array.from({ length: count }, (_, x) => ({
+      id: `${name}-${x}`,
+      name: `SH${x}`,
+      data: {},
+      sequence_id: name,
+      sequence_name: name,
+      validations: new Map([[taskTypeId, `task-${name}-${x}`]])
+    }))
+
+  const mountList = () => {
+    const displayedShots = [sequence('SQ01', 2), sequence('SQ02', 2)]
+    return mountEntityList(ShotList, {
+      getters: {
+        currentProduction: production,
+        displayedShotsCount: 4,
+        shotFilledColumns: filledColumns
+      },
+      props: { displayedShots },
+      // The button of the head is in a slot of the name header.
+      stubs: { SortableFieldHeader: false }
+    })
+  }
+
+  const rowIds = wrapper =>
+    wrapper.findAll('tr.datatable-row').map(row => row.attributes('data-id'))
+
+  const toggles = wrapper =>
+    wrapper.findAll('.datatable-type-header .group-toggle')
+
+  const expanded = wrapper =>
+    toggles(wrapper).map(toggle => toggle.attributes('aria-expanded'))
+
+  test('folds the shots of a sequence under its header, and back', async () => {
+    const wrapper = await mountList()
+    expect(expanded(wrapper)).toEqual(['true', 'true'])
+    expect(toggles(wrapper)[0].attributes('title')).toBe('main.collapse')
+
+    await toggles(wrapper)[0].trigger('click')
+
+    expect(rowIds(wrapper)).toEqual(['SQ02-0', 'SQ02-1'])
+    expect(
+      wrapper.findAll('.datatable-type-header').map(header => header.text())
+    ).toEqual(['SQ01', 'SQ02'])
+    expect(expanded(wrapper)).toEqual(['false', 'true'])
+    expect(toggles(wrapper)[0].attributes('title')).toBe('main.expand')
+    // The name still filters the list on its sequence, the chevron does not.
+    expect(wrapper.emitted('sequence-clicked')).toBeUndefined()
+
+    await toggles(wrapper)[0].trigger('click')
+
+    expect(rowIds(wrapper)).toHaveLength(4)
+  })
+
+  test('folds every sequence from the head of the table, and back', async () => {
+    const wrapper = await mountList()
+    const button = () => wrapper.find('thead .collapse-all')
+    expect(button().attributes('title')).toBe('main.collapse_all')
+
+    await button().trigger('click')
+
+    expect(rowIds(wrapper)).toEqual([])
+    expect(expanded(wrapper)).toEqual(['false', 'false'])
+    expect(button().attributes('title')).toBe('main.expand_all')
+
+    await button().trigger('click')
+
+    expect(rowIds(wrapper)).toHaveLength(4)
+  })
+})

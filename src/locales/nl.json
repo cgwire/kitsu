@@ -593,6 +593,7 @@
       "to": "Tot",
       "workspace": "Werkruimte",
       "collapse": "Inklappen",
+      "collapse_all": "Alles inklappen",
       "column_options": "Kolomopties",
       "column_visibility": "Zichtbare kolommen",
       "estimation": "Schatting",
