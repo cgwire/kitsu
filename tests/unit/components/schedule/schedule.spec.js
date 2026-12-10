@@ -1696,6 +1696,29 @@ describe('Schedule widget - day columns', () => {
     wrapper.unmount()
   })
 
+  // Beside the day number, as the closure icon: a column of 20px has no
+  // room for it, the gray of the day and its title still tell
+  it('marks a day off of the person with an icon in columns of 40px', () => {
+    const daysOff = [{ id: 'd-1', date: '2026-10-29' }]
+    const range = {
+      startDate: moment.utc('2026-10-28'),
+      endDate: moment.utc('2026-10-30'),
+      daysOff
+    }
+    const narrow = mountSchedule({ ...range, zoomLevel: 2 })
+    const wide = mountSchedule({ ...range, zoomLevel: 3 })
+
+    expect(narrow.findAll('.day-name')[1].classes()).toContain('day-name-off')
+    expect(narrow.find('.day-name .day-off-icon').exists()).toBe(false)
+    const icons = wide.findAll('.day-name .day-number .day-off-icon')
+    expect(icons).toHaveLength(1)
+    expect(wide.findAll('.day-name')[1].find('.day-off-icon').exists()).toBe(
+      true
+    )
+    narrow.unmount()
+    wide.unmount()
+  })
+
   it('names the days off of the person under the date', () => {
     translate.mockImplementation((key, params) =>
       params ? `${key} ${JSON.stringify(params)}` : key

@@ -394,8 +394,8 @@
                     />
                     <briefcase-icon
                       class="day-off-icon"
-                      :size="14"
-                      v-else-if="day.off"
+                      :size="11"
+                      v-else-if="day.off && cellWidth >= 40"
                     />
                     {{ day.dayNumber }}
                   </span>
@@ -3478,17 +3478,14 @@ defineExpose({
         padding-top: 0.5em;
       }
 
-      .closure-icon {
-        color: var(--closure-icon);
+      .closure-icon,
+      .day-off-icon {
         margin-right: 1px;
         vertical-align: -1px;
       }
 
-      .day-off-icon {
-        color: $white;
-        position: absolute;
-        top: -1px;
-        z-index: 10000;
+      .closure-icon {
+        color: var(--closure-icon);
       }
 
       .month-name {
