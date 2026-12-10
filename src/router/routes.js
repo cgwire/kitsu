@@ -390,7 +390,7 @@ export const routes = [
         path: 'new-production',
         component: NewProduction,
         name: 'new-production',
-        meta: { forbiddenForClient: true }
+        meta: { requiresAdmin: true }
       },
 
       {

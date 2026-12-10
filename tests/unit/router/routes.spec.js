@@ -111,6 +111,7 @@ const ADMIN_ONLY_ROUTES = [
   'departments',
   'logs',
   'main-schedule',
+  'new-production',
   'people',
   'productions',
   'project-templates',
@@ -415,7 +416,7 @@ describe('router/routes', () => {
       userStore.state.user = loggedUser
     })
 
-    test.each(['/main-schedule', '/people'])(
+    test.each(['/main-schedule', '/new-production', '/people'])(
       'sends a manager to not-found on %s',
       async path => {
         h.isManager = true
