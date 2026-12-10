@@ -825,7 +825,7 @@
     "onboarding": {
       "close": "Checklist verbergen",
       "complete": "Je bent klaar. Je kunt deze checklist sluiten.",
-      "open": "Checklist om te beginnen tonen (voltooide stappen: {count}/{total})",
+      "open": "Startchecklist tonen (voltooide stappen: {count}/{total})",
       "progress": "Voltooide stappen: {count}/{total}",
       "read_guide": "Lees de handleiding",
       "step_done": "Voltooid:",
