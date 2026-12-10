@@ -1,0 +1,2 @@
+import{I as e,M as t,d as n,rt as r}from"./vue-vendor-J_5NedAI.js";import{t as i}from"./BooleanRep-CA6V05pS.js";import{t as a}from"./_plugin-vue_export-helper-BDNMzG2s.js";n();var o={class:`has-text-centered`},s=a({__name:`BooleanCell`,props:{value:{type:Boolean,default:!1}},setup(n){return(a,s)=>(r(),t(`td`,o,[e(i,{value:n.value},null,8,[`value`])]))}},[[`__scopeId`,`data-v-4d234e26`]]);export{s as t};
+//# sourceMappingURL=BooleanCell-BjN0vYPG.js.map
