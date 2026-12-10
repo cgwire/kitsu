@@ -562,6 +562,8 @@ describe('Notifications.vue', () => {
       const { finish } = await mountWithDeferredLoads()
 
       expect(wrapper.classes()).toContain('side-drawer')
+      // up to landscape tablets: the empty panel took a third of them
+      expect(wrapper.classes()).toContain('wide-drawer')
       expect(wrapper.classes()).not.toContain('side-focused')
 
       await rows()[0].trigger('click')

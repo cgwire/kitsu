@@ -64,7 +64,7 @@ const mountComponent = async (deleteError, deleteImpl) => {
   await router.push('/task-types?tab=archived')
   await router.isReady()
   const wrapper = shallowMount(TaskTypes, {
-    global: { plugins: [store, router] }
+    global: { plugins: [store, router], stubs: { PanelLayout: false } }
   })
   await flushPromises()
   return { store, wrapper }
@@ -99,7 +99,8 @@ const mountForReorder = async reorder => {
   const wrapper = shallowMount(TaskTypes, {
     global: {
       config: { errorHandler },
-      plugins: [store, router]
+      plugins: [store, router],
+      stubs: { PanelLayout: false }
     }
   })
   await flushPromises()
@@ -350,7 +351,7 @@ describe('TaskTypes', () => {
       await router.push('/task-types?entity=shots')
       await router.isReady()
       const wrapper = shallowMount(TaskTypes, {
-        global: { plugins: [store, router] }
+        global: { plugins: [store, router], stubs: { PanelLayout: false } }
       })
       await flushPromises()
       return wrapper

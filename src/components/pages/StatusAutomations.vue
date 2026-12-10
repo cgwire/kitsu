@@ -1,26 +1,27 @@
 <template>
-  <div class="status-automations page fixed-page">
-    <list-page-header
-      data-tour="status-automations-header"
-      class="mt2 mb2"
-      :active-tab="activeTab"
-      :tabs="tabs"
-      :new-entry-label="$t('status_automations.new_status_automation')"
-      :is-exportable="isActiveTab"
-      @export-clicked="onExportClicked"
-      @new-clicked="onNewClicked"
-    />
-
-    <status-automation-list
-      data-tour="status-automations-list"
-      class="status-automation-list"
-      :entries="statusAutomationsList"
-      :is-editable="true"
-      :is-loading="loading.list"
-      :is-error="errors.list"
-      @edit-clicked="onEditClicked"
-      @delete-clicked="onDeleteClicked"
-    />
+  <panel-layout class="status-automations">
+    <template #tabs>
+      <list-page-header
+        data-tour="status-automations-header"
+        :active-tab="activeTab"
+        :tabs="tabs"
+        :new-entry-label="$t('status_automations.new_status_automation')"
+        :is-exportable="isActiveTab"
+        @export-clicked="onExportClicked"
+        @new-clicked="onNewClicked"
+      />
+    </template>
+    <template #list>
+      <status-automation-list
+        data-tour="status-automations-list"
+        :entries="statusAutomationsList"
+        :is-editable="true"
+        :is-loading="loading.list"
+        :is-error="errors.list"
+        @edit-clicked="onEditClicked"
+        @delete-clicked="onDeleteClicked"
+      />
+    </template>
 
     <edit-status-automation-modal
       data-tour="status-automations-form"
@@ -42,7 +43,7 @@
       @cancel="modals.del = false"
       @confirm="confirmDeleteStatusAutomation"
     />
-  </div>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -63,6 +64,7 @@ import {
 } from '@/lib/statusautomations'
 import stringHelpers from '@/lib/string'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditStatusAutomationModal from '@/components/modals/EditStatusAutomationModal.vue'
 import ListPageHeader from '@/components/widgets/ListPageHeader.vue'
@@ -248,9 +250,3 @@ useListTour({
   isFormOpen: computed(() => modals.edit)
 })
 </script>
-
-<style lang="scss" scoped>
-.status-automation-list {
-  margin-top: 0;
-}
-</style>

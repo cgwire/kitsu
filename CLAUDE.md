@@ -25,7 +25,7 @@ Kitsu is a production tracking web application for animation studios, built by C
 src/
   components/
     cells/          # Table cell components (RowActionsCell, etc.)
-    layouts/        # Page layouts (PageLayout, PageLeftSideLayout)
+    layouts/        # Page layouts (PanelLayout, PageLeftSideLayout)
     lists/          # List/table components (StudioList, etc.)
     modals/         # Modal dialogs (BaseModal, EditStudiosModal, etc.)
     pages/          # Page-level components (Studios, etc.)

@@ -46,8 +46,10 @@ describe('Budget page', () => {
         .findComponent({ name: 'BudgetAnalytics' })
         .exists()
     ).toBe(true)
-    // on a tablet the analytics are a drawer, behind the handle of the layout
+    // the analytics are a drawer behind the handle of the layout, at every
+    // width: beside the table they took a third of it
     expect(wrapper.find('.side-handle').exists()).toBe(true)
+    expect(wrapper.find('.budget').classes()).toContain('always-drawer')
   })
 
   // on a phone the version and a funnel take the first line, the views

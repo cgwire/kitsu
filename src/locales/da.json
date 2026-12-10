@@ -2498,8 +2498,8 @@
       },
       "project_templates": {
         "actions": {
-          "text": "Hold musen over rækken for en skabelon for at vise dens knapper: rediger den, eller slet den.",
-          "title": "Rediger og slet skabeloner"
+          "text": "Klik på navnet på en skabelon for at åbne dens indstillinger, eller på skraldespandsknappen på dens kort for at slette den.",
+          "title": "Åbn og slet skabeloner"
         },
         "form": {
           "text": "Giv skabelonen et navn, og vælg dens produktionstype. Klik derefter på dens navn i listen for at indstille dens konfiguration.",
@@ -3224,12 +3224,13 @@
     "project_templates": {
       "add_metadata": "Tilføj metadata-kolonne",
       "apply": "Anvend skabelon",
-      "click_name_to_edit": "Klik på et skabelonnavn for at redigere dets konfiguration.",
       "create_error": "Der opstod en fejl under gemning af denne skabelon. Er du sikker på, at der ikke findes en skabelon med et lignende navn?",
       "delete_error": "Der opstod en fejl under sletning af denne skabelon.",
       "delete_text": "Er du sikker på, at du vil fjerne {name} fra din database?",
       "duplicate_name": "Der findes allerede en produktionsskabelon med dette navn.",
       "edit_title": "Rediger produktionsskabelon",
+      "edit_template": "Rediger skabelonen",
+      "nb_templates": "{count} skabelon | {count} skabeloner",
       "empty": "Ingen produktionsskabelon endnu. Opret en for hurtigt at konfigurere nye produktioner.",
       "fields": {
         "description": "Beskrivelse",

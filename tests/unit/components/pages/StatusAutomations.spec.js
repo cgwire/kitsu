@@ -84,7 +84,7 @@ describe('StatusAutomations page', () => {
     const wrapper = shallowMountWithI18n(StatusAutomations, {
       global: {
         plugins: [store, router],
-        stubs: { DeleteModal: false }
+        stubs: { DeleteModal: false, PanelLayout: false }
       }
     })
     await flushPromises()

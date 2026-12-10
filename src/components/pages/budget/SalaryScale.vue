@@ -1,145 +1,131 @@
 <template>
-  <page-layout :side="false">
-    <template #main>
-      <div class="flexcolumn page">
-        <div class="data-list desktop-only">
-          <div class="datatable-wrapper">
-            <table class="datatable">
-              <thead class="datatable-head">
-                <tr>
-                  <th>{{ $t('budget.fields.department') }}</th>
-                  <th>{{ $t('budget.fields.seniority') }}</th>
-                  <th>{{ $t('budget.fields.position') }}</th>
-                  <th>{{ $t('budget.fields.base_salary') }}</th>
-                </tr>
-              </thead>
+  <panel-layout class="salary-scale">
+    <template #list>
+      <div class="data-list desktop-only">
+        <div class="datatable-wrapper">
+          <table class="datatable">
+            <thead class="datatable-head">
+              <tr>
+                <th>{{ $t('budget.fields.department') }}</th>
+                <th>{{ $t('budget.fields.seniority') }}</th>
+                <th>{{ $t('budget.fields.position') }}</th>
+                <th>{{ $t('budget.fields.base_salary') }}</th>
+              </tr>
+            </thead>
 
-              <tbody aria-hidden="true" class="datatable-body" v-if="isLoading">
-                <tr
-                  class="datatable-row skeleton-enter"
-                  :key="row"
-                  :style="{ '--row-index': row - 1 }"
-                  v-for="row in SKELETON_ROWS"
-                >
-                  <td :rowspan="SKELETON_ROWS" v-if="row === 1">
-                    <span class="skeleton-block department" />
-                  </td>
-                  <td
-                    :rowspan="seniorities.length"
-                    v-if="row % seniorities.length === 1"
-                  >
-                    <span class="skeleton-block position" />
-                  </td>
-                  <td><span class="skeleton-block seniority" /></td>
-                  <td class="skeleton-salary">
-                    <span class="skeleton-block" />
-                  </td>
-                </tr>
-              </tbody>
-              <tbody class="datatable-body" v-else>
-                <template
-                  :key="department.id"
-                  v-for="department in departments"
-                >
-                  <template
-                    :key="position"
-                    v-for="(position, pIdx) in positions"
-                  >
-                    <tr
-                      class="datatable-row"
-                      :key="seniority"
-                      v-for="(seniority, sIdx) in seniorities"
-                    >
-                      <td v-if="pIdx === 0 && sIdx === 0" rowspan="9">
-                        <department-name :department="department" />
-                      </td>
-                      <td v-if="sIdx === 0" rowspan="3">
-                        {{ $t(`budget.positions.${position}`) }}
-                      </td>
-                      <td>{{ $t(`budget.seniorities.${seniority}`) }}</td>
-                      <td>
-                        <input
-                          type="number"
-                          class="input-editor"
-                          @input="
-                            event =>
-                              modifySalaryScale(
-                                department.id,
-                                position,
-                                seniority,
-                                event
-                              )
-                          "
-                          v-number-value="
-                            salaryScale[department.id]?.[position]?.[seniority]
-                              ?.salary || 0
-                          "
-                        />
-                      </td>
-                    </tr>
-                  </template>
-                </template>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <list-loading-skeleton
-          class="mobile-list"
-          :cells="3"
-          :with-actions="false"
-          :with-thumbnail="false"
-          v-if="isLoading"
-        />
-        <div class="mobile-list" v-else>
-          <div
-            class="department-card"
-            v-for="department in departments"
-            :key="department.id"
-          >
-            <h3 class="department-header">
-              <department-name :department="department" no-padding />
-            </h3>
-            <div
-              class="position-block"
-              v-for="position in positions"
-              :key="position"
-            >
-              <h4 class="position-header">
-                {{ $t(`budget.positions.${position}`) }}
-              </h4>
-              <div
-                class="seniority-row"
-                v-for="seniority in seniorities"
-                :key="seniority"
+            <tbody aria-hidden="true" class="datatable-body" v-if="isLoading">
+              <tr
+                class="datatable-row skeleton-enter"
+                :key="row"
+                :style="{ '--row-index': row - 1 }"
+                v-for="row in SKELETON_ROWS"
               >
-                <label class="seniority-label">
-                  {{ $t(`budget.seniorities.${seniority}`) }}
-                </label>
-                <input
-                  type="number"
-                  class="input-editor"
-                  @input="
-                    event =>
-                      modifySalaryScale(
-                        department.id,
-                        position,
-                        seniority,
-                        event
-                      )
-                  "
-                  v-number-value="
-                    salaryScale[department.id]?.[position][seniority].salary ||
-                    0
-                  "
-                />
-              </div>
+                <td :rowspan="SKELETON_ROWS" v-if="row === 1">
+                  <span class="skeleton-block department" />
+                </td>
+                <td
+                  :rowspan="seniorities.length"
+                  v-if="row % seniorities.length === 1"
+                >
+                  <span class="skeleton-block position" />
+                </td>
+                <td><span class="skeleton-block seniority" /></td>
+                <td class="skeleton-salary">
+                  <span class="skeleton-block" />
+                </td>
+              </tr>
+            </tbody>
+            <tbody class="datatable-body" v-else>
+              <template :key="department.id" v-for="department in departments">
+                <template :key="position" v-for="(position, pIdx) in positions">
+                  <tr
+                    class="datatable-row"
+                    :key="seniority"
+                    v-for="(seniority, sIdx) in seniorities"
+                  >
+                    <td v-if="pIdx === 0 && sIdx === 0" rowspan="9">
+                      <department-name :department="department" />
+                    </td>
+                    <td v-if="sIdx === 0" rowspan="3">
+                      {{ $t(`budget.positions.${position}`) }}
+                    </td>
+                    <td>{{ $t(`budget.seniorities.${seniority}`) }}</td>
+                    <td>
+                      <input
+                        type="number"
+                        class="input-editor"
+                        @input="
+                          event =>
+                            modifySalaryScale(
+                              department.id,
+                              position,
+                              seniority,
+                              event
+                            )
+                        "
+                        v-number-value="
+                          salaryScale[department.id]?.[position]?.[seniority]
+                            ?.salary || 0
+                        "
+                      />
+                    </td>
+                  </tr>
+                </template>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <list-loading-skeleton
+        class="mobile-list"
+        :cells="3"
+        :with-actions="false"
+        :with-thumbnail="false"
+        v-if="isLoading"
+      />
+      <div class="mobile-list" v-else>
+        <div
+          class="department-card"
+          v-for="department in departments"
+          :key="department.id"
+        >
+          <h3 class="department-header">
+            <department-name :department="department" no-padding />
+          </h3>
+          <div
+            class="position-block"
+            v-for="position in positions"
+            :key="position"
+          >
+            <h4 class="position-header">
+              {{ $t(`budget.positions.${position}`) }}
+            </h4>
+            <div
+              class="seniority-row"
+              v-for="seniority in seniorities"
+              :key="seniority"
+            >
+              <label class="seniority-label">
+                {{ $t(`budget.seniorities.${seniority}`) }}
+              </label>
+              <input
+                type="number"
+                class="input-editor"
+                @input="
+                  event =>
+                    modifySalaryScale(department.id, position, seniority, event)
+                "
+                v-number-value="
+                  salaryScale[department.id]?.[position][seniority].salary || 0
+                "
+              />
             </div>
           </div>
         </div>
       </div>
     </template>
-  </page-layout>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -150,7 +136,7 @@ import { useIntroTour } from '@/composables/tours/intro'
 import vNumberValue from '@/directives/number-value'
 import { readNumberInput } from '@/lib/number'
 
-import PageLayout from '@/components/layouts/PageLayout.vue'
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import DepartmentName from '@/components/widgets/DepartmentName.vue'
 import ListLoadingSkeleton from '@/components/widgets/ListLoadingSkeleton.vue'
 
@@ -315,14 +301,6 @@ input[type='number'] {
   }
 }
 
-// with the 10px of the page, the table stands 1em under the topbar on a
-// tablet, like every list
-@media screen and (min-width: 769px) and (max-width: 1024px) {
-  .data-list {
-    margin-top: 4px;
-  }
-}
-
 @media screen and (max-width: 768px) {
   .desktop-only {
     display: none;
@@ -330,10 +308,6 @@ input[type='number'] {
 
   .mobile-list {
     display: block;
-  }
-
-  .page :deep(.title) {
-    margin-bottom: 1em;
   }
 }
 </style>

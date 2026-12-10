@@ -2498,8 +2498,8 @@
       },
       "project_templates": {
         "actions": {
-          "text": "Passa il mouse sulla riga di un modello per mostrarne i pulsanti: modificalo o eliminalo.",
-          "title": "Modificare ed eliminare i modelli"
+          "text": "Fai clic sul nome di un modello per aprirne le impostazioni, o sul cestino della sua scheda per eliminarlo.",
+          "title": "Aprire ed eliminare i modelli"
         },
         "form": {
           "text": "Dai un nome al modello e scegli il suo tipo di produzione. Poi clicca sul suo nome nell'elenco per impostarne la configurazione.",
@@ -3224,12 +3224,13 @@
     "project_templates": {
       "add_metadata": "Aggiungi una colonna di metadati",
       "apply": "Applica il modello",
-      "click_name_to_edit": "Clicca sul nome di un modello per modificarne la configurazione.",
       "create_error": "Si è verificato un errore durante il salvataggio di questo modello. Sei sicuro che non esista un modello con un nome simile?",
       "delete_error": "Si è verificato un errore durante l'eliminazione di questo modello.",
       "delete_text": "Sei sicuro di voler rimuovere {name} dal database?",
       "duplicate_name": "Esiste già un modello di produzione con questo nome.",
       "edit_title": "Modifica il modello di produzione",
+      "edit_template": "Modifica il modello",
+      "nb_templates": "{count} modello | {count} modelli",
       "empty": "Nessun modello di produzione per il momento. Creane uno per configurare rapidamente le nuove produzioni.",
       "fields": {
         "description": "Descrizione",

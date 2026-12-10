@@ -210,6 +210,11 @@ describe('ProductionQuota', () => {
       expect(
         wrapper.find('.side-column').findComponent(PeopleQuotaInfo).exists()
       ).toBe(true)
+      // a drawer up to landscape tablets: beside the list it broke the
+      // header in two lines
+      expect(wrapper.find('.quotas').classes()).toEqual(
+        expect.arrayContaining(['side-drawer', 'wide-drawer'])
+      )
     })
   })
 

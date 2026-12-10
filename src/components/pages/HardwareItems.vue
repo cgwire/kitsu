@@ -1,26 +1,27 @@
 <template>
-  <div class="hardware-items page fixed-page">
-    <list-page-header
-      data-tour="hardware-items-header"
-      class="mt2 mb1"
-      :active-tab="activeTab"
-      :tabs="tabs"
-      :new-entry-label="$t('hardware_items.new_hardware_item')"
-      :is-exportable="isActiveTab"
-      @export-clicked="onExportClicked"
-      @new-clicked="onNewClicked"
-    />
-
-    <hardware-item-list
-      data-tour="hardware-items-list"
-      class="hardware-item-list"
-      :entries="hardwareItemsList"
-      :is-loading="loading.list"
-      :is-error="errors.list"
-      :remaining-hardware-items="remainingHardwareItems"
-      @edit-clicked="onEditClicked"
-      @delete-clicked="onDeleteClicked"
-    />
+  <panel-layout class="hardware-items">
+    <template #tabs>
+      <list-page-header
+        data-tour="hardware-items-header"
+        :active-tab="activeTab"
+        :tabs="tabs"
+        :new-entry-label="$t('hardware_items.new_hardware_item')"
+        :is-exportable="isActiveTab"
+        @export-clicked="onExportClicked"
+        @new-clicked="onNewClicked"
+      />
+    </template>
+    <template #list>
+      <hardware-item-list
+        data-tour="hardware-items-list"
+        :entries="hardwareItemsList"
+        :is-loading="loading.list"
+        :is-error="errors.list"
+        :remaining-hardware-items="remainingHardwareItems"
+        @edit-clicked="onEditClicked"
+        @delete-clicked="onDeleteClicked"
+      />
+    </template>
 
     <edit-hardware-item-modal
       data-tour="hardware-items-form"
@@ -41,7 +42,7 @@
       @cancel="modals.del = false"
       @confirm="confirmDeleteHardwareItem"
     />
-  </div>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -55,6 +56,7 @@ import { useListTour } from '@/composables/tours/list'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import HardwareItemList from '@/components/lists/HardwareItemList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditHardwareItemModal from '@/components/modals/EditHardwareItemModal.vue'
@@ -214,9 +216,3 @@ onMounted(async () => {
 useHead({ title: computed(() => `${t('hardware_items.title')} - Kitsu`) })
 useListTour({ id: 'hardware-items', isFormOpen: computed(() => modals.edit) })
 </script>
-
-<style lang="scss" scoped>
-.hardware-item-list {
-  margin-top: 0;
-}
-</style>

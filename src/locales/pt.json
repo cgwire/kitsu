@@ -2498,8 +2498,8 @@
       },
       "project_templates": {
         "actions": {
-          "text": "Passe o mouse sobre a linha de um template para mostrar seus botões: edite ou exclua o template.",
-          "title": "Editar e excluir templates"
+          "text": "Clique no nome de um template para abrir suas configurações, ou na lixeira do cartão dele para excluí-lo.",
+          "title": "Abrir e excluir templates"
         },
         "form": {
           "text": "Dê um nome ao template e escolha o tipo de produção. Depois clique no nome dele na lista para definir a configuração.",
@@ -3224,12 +3224,13 @@
     "project_templates": {
       "add_metadata": "Adicionar coluna de metadados",
       "apply": "Aplicar template",
-      "click_name_to_edit": "Clique no nome de um template para editar sua configuração.",
       "create_error": "Ocorreu um erro ao salvar este template. Tem certeza de que não há nenhum template com um nome semelhante?",
       "delete_error": "Ocorreu um erro ao excluir este template.",
       "delete_text": "Tem certeza de que deseja remover {name} de seu banco de dados?",
       "duplicate_name": "Já existe um template de produção com este nome.",
       "edit_title": "Editar template de produção",
+      "edit_template": "Editar o modelo",
+      "nb_templates": "{count} modelo | {count} modelos",
       "empty": "Ainda não há nenhum template de produção. Crie um para configurar rapidamente novas produções.",
       "fields": {
         "description": "Descrição",

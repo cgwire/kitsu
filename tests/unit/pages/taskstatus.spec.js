@@ -78,7 +78,8 @@ const mountPage = async ({
   const wrapper = shallowMount(TaskStatus, {
     global: {
       config: { errorHandler },
-      plugins: [store, router]
+      plugins: [store, router],
+      stubs: { PanelLayout: false }
     }
   })
   await flushPromises()

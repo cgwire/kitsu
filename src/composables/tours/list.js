@@ -11,8 +11,8 @@ import {
 /**
  * The list pages whose tour creates a first entry with a form, then shows
  * the row actions. By tour id: the keys of the button opening the form and
- * of the button validating it, and the new button of a page without a list
- * header.
+ * of the button validating it, the new button of a page without a list
+ * header, and the actions of a list of cards.
  */
 export const LIST_TOURS = {
   backgrounds: {
@@ -43,7 +43,8 @@ export const LIST_TOURS = {
   },
   'project-templates': {
     newLabel: 'project_templates.new_project_template',
-    createLabel: 'project_templates.create'
+    createLabel: 'project_templates.create',
+    actionsElement: '[data-tour="project-templates-list"] .template-actions'
   },
   sequences: {
     newLabel: 'sequences.new_sequences',
@@ -79,7 +80,7 @@ export const LIST_TOURS = {
  *   is open
  */
 export const buildListTourSteps = ({ t, id, canCreate, isFormOpen }) => {
-  const { newLabel, createLabel, newElement } = LIST_TOURS[id]
+  const { newLabel, createLabel, newElement, actionsElement } = LIST_TOURS[id]
   const key = `tours.${id.replaceAll('-', '_')}`
   return [
     {
@@ -109,7 +110,7 @@ export const buildListTourSteps = ({ t, id, canCreate, isFormOpen }) => {
     },
     canCreate && {
       id: 'actions',
-      element: findRowActions(`[data-tour="${id}-list"]`),
+      element: actionsElement ?? findRowActions(`[data-tour="${id}-list"]`),
       title: t(`${key}.actions.title`),
       description: t(`${key}.actions.text`),
       side: 'left',

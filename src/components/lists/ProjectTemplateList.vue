@@ -1,76 +1,88 @@
 <template>
-  <div class="data-list">
-    <div class="datatable-wrapper">
-      <table class="datatable datatable--cards datatable--tablet-name">
-        <thead class="datatable-head">
-          <tr>
-            <th scope="col" class="name">
-              {{ $t('project_templates.fields.name') }}
-            </th>
-            <th scope="col" class="type">
-              {{ $t('productions.fields.type') }}
-            </th>
-            <th scope="col" class="style">
-              {{ $t('productions.fields.style') }}
-            </th>
-            <th scope="col" class="description">
-              {{ $t('project_templates.fields.description') }}
-            </th>
-            <th scope="col" class="actions"></th>
-          </tr>
-        </thead>
-        <tbody class="datatable-body" v-if="!isLoading && entries.length > 0">
-          <tr class="datatable-row" v-for="entry in entries" :key="entry.id">
-            <td class="name card-head">
-              <router-link
-                :to="{
-                  name: 'project-template-settings',
-                  params: { template_id: entry.id }
-                }"
-              >
-                {{ entry.name }}
-              </router-link>
-            </td>
-            <td class="type" :data-label="$t('productions.fields.type')">
-              {{ entry.production_type || '-' }}
-            </td>
-            <td class="style" :data-label="$t('productions.fields.style')">
-              {{ entry.production_style || '-' }}
-            </td>
-            <td
-              class="description"
-              :data-label="
-                entry.description
-                  ? $t('project_templates.fields.description')
-                  : null
-              "
-            >
-              {{ truncate(entry.description, 60) }}
-            </td>
-            <row-actions-cell
-              @edit-clicked="$emit('edit-clicked', entry)"
-              @delete-clicked="$emit('delete-clicked', entry)"
-            />
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <table-info
-      :is-loading="isLoading"
-      :is-error="isError"
-      :cells="3"
-      :with-thumbnail="false"
+  <div class="project-template-list">
+    <cards-loading-skeleton
+      :cards="3"
+      :card-width="300"
+      :lines="4"
+      :preview-height="0"
+      :with-title="false"
+      fluid
+      v-if="isLoading"
     />
-    <p class="has-text-centered nb-templates" v-if="!isLoading">
-      {{ entries.length }}
-      {{ $t('project_templates.number', { count: entries.length }) }}
+    <p class="error has-text-centered" v-else-if="isError">
+      {{ $t('main.loading_error') }}
     </p>
+    <ul class="template-cards" v-else>
+      <li class="template-card" :key="entry.id" v-for="entry in entries">
+        <div class="card-header">
+          <router-link class="template-name" :to="getSettingsRoute(entry)">
+            {{ entry.name }}
+          </router-link>
+          <div class="template-actions">
+            <button
+              class="action action-delete"
+              type="button"
+              :aria-label="`${$t('row_actions.delete')}: ${entry.name}`"
+              :title="$t('row_actions.delete')"
+              data-test="button-delete"
+              @click="$emit('delete-clicked', entry)"
+            >
+              <trash-icon :size="16" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div
+          class="template-tags"
+          v-if="entry.production_type || entry.production_style"
+        >
+          <span class="tag" v-if="entry.production_type">
+            {{ $t(`productions.type.${entry.production_type}`) }}
+          </span>
+          <span class="tag" v-if="entry.production_style">
+            {{ $t(`productions.style.${getStyleKey(entry.production_style)}`) }}
+          </span>
+        </div>
+
+        <p class="template-description" v-if="entry.description">
+          {{ entry.description }}
+        </p>
+
+        <dl
+          class="facts"
+          :class="`facts-${group.id}`"
+          :key="group.id"
+          v-for="group in getFactGroups(entry)"
+        >
+          <div class="fact" :key="fact.label" v-for="fact in group.facts">
+            <dt>{{ $t(fact.label) }}</dt>
+            <dd>{{ fact.value }}</dd>
+          </div>
+        </dl>
+
+        <div class="card-footer">
+          <router-link
+            class="button edit-template"
+            :to="getSettingsRoute(entry)"
+          >
+            <settings-2-icon :size="16" aria-hidden="true" />
+            {{ $t('project_templates.edit_template') }}
+          </router-link>
+        </div>
+      </li>
+    </ul>
   </div>
 </template>
 
 <script setup>
-import RowActionsCell from '@/components/cells/RowActionsCell.vue'
-import TableInfo from '@/components/widgets/TableInfo.vue'
+import { Settings2Icon, TrashIcon } from '@lucide/vue'
+
+import { PRODUCTION_STYLE_OPTIONS } from '@/lib/productions'
+
+import CardsLoadingSkeleton from '@/components/widgets/CardsLoadingSkeleton.vue'
+
+// Props / Emits
+// --------------------------------------------------------------------------
 
 defineProps({
   entries: { type: Array, default: () => [] },
@@ -78,45 +90,280 @@ defineProps({
   isError: { type: Boolean, default: false }
 })
 
-defineEmits(['delete-clicked', 'edit-clicked'])
+defineEmits(['delete-clicked'])
 
-const truncate = (text, max) => {
-  if (!text) return ''
-  return text.length > max ? text.substring(0, max) + '...' : text
-}
+// Functions
+// --------------------------------------------------------------------------
+
+const getSettingsRoute = entry => ({
+  name: 'project-template-settings',
+  params: { template_id: entry.id }
+})
+
+// A style value is not its locale key: motion-design, motion_design.
+const getStyleKey = value =>
+  PRODUCTION_STYLE_OPTIONS.find(option => option.value === value)?.label ||
+  value
+
+// The format of the productions the template creates, then what it holds.
+const getFactGroups = entry => [
+  {
+    id: 'format',
+    facts: [
+      { label: 'productions.fields.fps', value: entry.fps || '-' },
+      { label: 'productions.fields.ratio', value: entry.ratio || '-' },
+      {
+        label: 'productions.fields.resolution',
+        value: entry.resolution || '-'
+      }
+    ]
+  },
+  {
+    id: 'content',
+    facts: [
+      ['task_types', entry.task_types],
+      ['asset_types', entry.asset_types],
+      ['task_statuses', entry.task_statuses],
+      ['metadata_descriptors', entry.metadata_descriptors]
+    ].map(([tab, items]) => ({
+      label: `project_templates.tabs.${tab}`,
+      value: items?.length || 0
+    }))
+  }
+]
 </script>
 
 <style lang="scss" scoped>
-.datatable-body tr:first-child th,
-.datatable-body tr:first-child td {
-  border-top: 0;
+.project-template-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
 }
 
-.name {
-  min-width: 200px;
-  max-width: 300px;
-  width: 300px;
-  padding: 1em;
+.template-cards {
+  display: grid;
+  gap: 1.2em;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
 
-  a {
-    color: var(--text);
-    text-decoration: none;
+.template-card {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9em;
+  padding: 1.2em 1.2em 1em;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 
-    &:hover {
-      text-decoration: underline;
-    }
+  .dark & {
+    background: var(--background-alt);
+  }
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--border-alt);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
   }
 }
 
-.description {
-  min-width: 200px;
-  padding: 1em;
-  color: var(--text-alt);
+.card-header {
+  align-items: flex-start;
+  display: flex;
+  gap: 0.5em;
 }
 
-.type,
-.style {
-  width: 120px;
-  padding: 1em;
+.template-name {
+  color: var(--text-panel);
+  flex: 1;
+  font-size: 1.15em;
+  font-weight: 600;
+  line-height: 1.3;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    color: $green;
+  }
+}
+
+.template-actions {
+  display: flex;
+  flex-shrink: 0;
+  margin: -4px -6px 0 0;
+}
+
+.action {
+  background: none;
+  border: none;
+  border-radius: 50%;
+  color: var(--text-alt);
+  cursor: pointer;
+  display: flex;
+  padding: 6px;
+
+  &:hover {
+    background: var(--background-hover);
+    color: $red;
+  }
+}
+
+// A mouse finds the delete of a card under the pointer: the others stay
+// quiet.
+@media (hover: hover) and (pointer: fine) {
+  .action {
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .template-card:hover .action,
+  .action:focus-visible {
+    opacity: 1;
+  }
+}
+
+.template-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  margin-top: -0.3em;
+}
+
+.tag {
+  background: var(--background-alt);
+  border-radius: 1em;
+  color: var(--text);
+  font-size: 0.8em;
+  font-weight: 500;
+  padding: 0.15em 0.75em;
+
+  .dark & {
+    background: var(--background);
+  }
+
+  // the type first, in the accent of the app
+  &:first-child {
+    background: rgba($green, 0.14);
+    color: var(--text-panel);
+  }
+}
+
+.template-description {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text-alt);
+  display: -webkit-box;
+  font-size: 0.9em;
+  line-height: 1.45;
+  margin: 0;
+  overflow: hidden;
+}
+
+.facts {
+  display: grid;
+  margin: 0;
+}
+
+.fact {
+  min-width: 0;
+
+  dt {
+    color: var(--text-alt);
+    font-size: 0.72em;
+    letter-spacing: 0.04em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  dd {
+    color: var(--text-panel);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+// The format of the productions, in an inset strip
+.facts-format {
+  background: var(--background-alt);
+  border-radius: 10px;
+  gap: 0.5em;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0.6em 0.8em;
+
+  .dark & {
+    background: var(--background);
+  }
+}
+
+// What the template holds: the figures first
+.facts-content {
+  gap: 0.7em 1em;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0 0.8em;
+
+  .fact {
+    align-items: baseline;
+    display: flex;
+    flex-direction: row-reverse;
+    gap: 0.5em;
+    justify-content: flex-end;
+  }
+
+  dt {
+    font-size: 0.8em;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  dd {
+    font-size: 1.25em;
+    font-weight: 700;
+  }
+}
+
+// at the bottom of the card, whatever the height of the others
+.card-footer {
+  margin-top: auto;
+  padding-top: 0.2em;
+}
+
+.edit-template {
+  gap: 0.4em;
+  justify-content: center;
+  width: 100%;
+
+  &:hover {
+    border-color: $green;
+    color: $green;
+  }
+}
+
+// A finger needs bigger targets than the icons
+@media (pointer: coarse) {
+  .action {
+    padding: 10px;
+  }
+}
+
+// A phone only reads.
+@media screen and (max-width: 768px) {
+  .template-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .template-actions,
+  .card-footer {
+    display: none;
+  }
 }
 </style>

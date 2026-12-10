@@ -535,6 +535,8 @@ export default {
     title: 'Templates',
     new_project_template: 'Add a production template',
     edit_title: 'Edit production template',
+    edit_template: 'Edit template',
+    nb_templates: '{count} template | {count} templates',
     create_error: 'An error occurred while saving this template. Are you sure there is no template with a similar name?',
     delete_text: 'Are you sure you want to remove {name} from your database?',
     delete_error: 'An error occurred while deleting this template.',
@@ -542,7 +544,6 @@ export default {
     select: 'Select a template',
     apply: 'Apply template',
     empty: 'No production template yet. Create one to quickly configure new productions.',
-    click_name_to_edit: 'Click on a template name to edit its configuration.',
     name_required: 'A name is required.',
     duplicate_name: 'A production template with this name already exists.',
     ratio_error: 'Ratio must follow the x:y format (e.g. 16:9).',
@@ -3115,8 +3116,8 @@ export default {
     },
     project_templates: {
       actions: {
-        text: 'Hover over the row of a template to show its buttons: edit it, or delete it.',
-        title: 'Edit and delete templates'
+        text: 'Click the name of a template to open its settings, or the trash button of its card to delete it.',
+        title: 'Open and delete templates'
       },
       form: {
         text: 'Name the template and pick its production type. Then click its name in the list to set its configuration.',

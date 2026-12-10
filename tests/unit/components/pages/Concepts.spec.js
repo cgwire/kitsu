@@ -226,6 +226,8 @@ describe('Concepts page', () => {
       // the drawer of the layout: a sheet on a phone
       const closedLayout = closed.wrapper.find('.panel-layout')
       expect(closedLayout.classes()).toContain('side-drawer')
+      // up to landscape tablets: the empty panel took a third of them
+      expect(closedLayout.classes()).toContain('wide-drawer')
       expect(closedLayout.classes()).not.toContain('side-focused')
 
       const { dispatch, wrapper } = await mountPage({

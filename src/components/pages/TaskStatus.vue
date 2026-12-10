@@ -1,19 +1,23 @@
 <template>
-  <div class="task-status page fixed-page">
-    <list-page-header
-      class="mt2 mb1"
-      data-tour="task-status-header"
-      :active-tab="activeTab"
-      :tabs="tabs"
-      :new-entry-label="$t('task_status.new_task_status')"
-      :is-exportable="isActiveTab"
-      @export-clicked="onExportClicked"
-      @new-clicked="onNewClicked"
-    />
+  <panel-layout class="task-status">
+    <template #tabs>
+      <list-page-header
+        data-tour="task-status-header"
+        :active-tab="activeTab"
+        :tabs="tabs"
+        :new-entry-label="$t('task_status.new_task_status')"
+        :is-exportable="isActiveTab"
+        @export-clicked="onExportClicked"
+        @new-clicked="onNewClicked"
+      />
+    </template>
+    <template #list>
+      <route-tabs
+        :active-tab="entityTab"
+        :tabs="entityTabs"
+        route-key="entity"
+      />
 
-    <route-tabs :active-tab="entityTab" :tabs="entityTabs" route-key="entity" />
-
-    <div class="column">
       <task-status-list
         data-tour="task-status-list"
         :entries="taskStatusList"
@@ -34,7 +38,7 @@
         @update-priorities="updatePriorities"
         v-if="entityTab === 'concepts'"
       />
-    </div>
+    </template>
 
     <edit-task-status-modal
       data-tour="task-status-form"
@@ -56,7 +60,7 @@
       @cancel="modals.del = false"
       @confirm="confirmDeleteTaskStatus"
     />
-  </div>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -72,6 +76,7 @@ import csv from '@/lib/csv'
 import func from '@/lib/func'
 import stringHelpers from '@/lib/string'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import TaskStatusList from '@/components/lists/TaskStatusList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditTaskStatusModal from '@/components/modals/EditTaskStatusModal.vue'
@@ -281,6 +286,11 @@ useTaskStatusTour({ isFormOpen: computed(() => modals.edit) })
 </script>
 
 <style lang="scss" scoped>
+// Bulma sets the tabs apart from what follows: the panel already does
+.task-status .tabs {
+  margin-bottom: 0;
+}
+
 .help-tooltip {
   margin-left: 0.25rem;
   opacity: 0.5;

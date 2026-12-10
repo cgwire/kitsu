@@ -1,24 +1,25 @@
 <template>
-  <div class="backgrounds page fixed-page">
-    <list-page-header
-      data-tour="backgrounds-header"
-      class="mt2 mb1"
-      :active-tab="activeTab"
-      :tabs="tabs"
-      :new-entry-label="$t('backgrounds.new_background')"
-      :is-exportable="false"
-      @new-clicked="onNewClicked"
-    />
-
-    <background-list
-      data-tour="backgrounds-list"
-      class="background-list"
-      :entries="backgroundsList"
-      :is-loading="loading.list"
-      :is-error="errors.list"
-      @edit-clicked="onEditClicked"
-      @delete-clicked="onDeleteClicked"
-    />
+  <panel-layout class="backgrounds">
+    <template #tabs>
+      <list-page-header
+        data-tour="backgrounds-header"
+        :active-tab="activeTab"
+        :tabs="tabs"
+        :new-entry-label="$t('backgrounds.new_background')"
+        :is-exportable="false"
+        @new-clicked="onNewClicked"
+      />
+    </template>
+    <template #list>
+      <background-list
+        data-tour="backgrounds-list"
+        :entries="backgroundsList"
+        :is-loading="loading.list"
+        :is-error="errors.list"
+        @edit-clicked="onEditClicked"
+        @delete-clicked="onDeleteClicked"
+      />
+    </template>
 
     <edit-background-modal
       data-tour="backgrounds-form"
@@ -40,7 +41,7 @@
       @cancel="modals.del = false"
       @confirm="confirmDeleteBackground"
     />
-  </div>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -53,6 +54,7 @@ import { useStore } from 'vuex'
 import { useHelpPage } from '@/composables/helpPage'
 import { useListTour } from '@/composables/tours/list'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import BackgroundList from '@/components/lists/BackgroundList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditBackgroundModal from '@/components/modals/EditBackgroundModal.vue'
@@ -189,9 +191,3 @@ useHead({ title: computed(() => `${t('backgrounds.title')} - Kitsu`) })
 useHelpPage('guides/production/3d-background/')
 useListTour({ id: 'backgrounds', isFormOpen: computed(() => modals.edit) })
 </script>
-
-<style lang="scss" scoped>
-.background-list {
-  margin-top: 0;
-}
-</style>

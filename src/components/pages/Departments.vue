@@ -1,36 +1,39 @@
 <template>
-  <div class="departments page fixed-page">
-    <list-page-header
-      data-tour="departments-header"
-      class="mt2 mb1"
-      :active-tab="activeTab"
-      :tabs="tabs"
-      :new-entry-label="$t('departments.new_departments')"
-      :is-exportable="isActiveTab"
-      @export-clicked="onExportClicked"
-      @new-clicked="onNewClicked"
-    />
+  <panel-layout class="departments">
+    <template #tabs>
+      <list-page-header
+        data-tour="departments-header"
+        :active-tab="activeTab"
+        :tabs="tabs"
+        :new-entry-label="$t('departments.new_departments')"
+        :is-exportable="isActiveTab"
+        @export-clicked="onExportClicked"
+        @new-clicked="onNewClicked"
+      />
+    </template>
+    <template #list>
+      <department-list
+        data-tour="departments-list"
+        :entries="departmentList"
+        :is-loading="loading.departments"
+        :is-error="errors.departments"
+        :linked-hardware-items="linkedHardwareItems"
+        :linked-software-licenses="linkedSoftwareLicenses"
+        @edit-clicked="onEditClicked"
+        @delete-clicked="onDeleteClicked"
+        v-if="activeTab === 'active' || activeTab === 'archived'"
+      />
 
-    <department-list
-      data-tour="departments-list"
-      class="department-list"
-      :entries="departmentList"
-      :is-loading="loading.departments"
-      :is-error="errors.departments"
-      :linked-hardware-items="linkedHardwareItems"
-      :linked-software-licenses="linkedSoftwareLicenses"
-      @edit-clicked="onEditClicked"
-      @delete-clicked="onDeleteClicked"
-      v-if="activeTab === 'active' || activeTab === 'archived'"
-    />
-
-    <department-links
-      :linked-items="linkedItems"
-      :items="items"
-      @link-item="onLinkItem"
-      @unlink-item="onUnlinkItem"
-      v-if="activeTab === 'linked-hardware' || activeTab === 'linked-software'"
-    />
+      <department-links
+        :linked-items="linkedItems"
+        :items="items"
+        @link-item="onLinkItem"
+        @unlink-item="onUnlinkItem"
+        v-if="
+          activeTab === 'linked-hardware' || activeTab === 'linked-software'
+        "
+      />
+    </template>
 
     <edit-departments-modal
       data-tour="departments-form"
@@ -51,7 +54,7 @@
       @cancel="modals.del = false"
       @confirm="confirmDeleteDepartment"
     />
-  </div>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -66,6 +69,7 @@ import { useListTour } from '@/composables/tours/list'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import DepartmentList from '@/components/lists/DepartmentList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditDepartmentsModal from '@/components/modals/EditDepartmentsModal.vue'
@@ -276,9 +280,3 @@ useHead({ title: computed(() => `${t('departments.title')} - Kitsu`) })
 useHelpPage('guides/team-management/managing-departments/')
 useListTour({ id: 'departments', isFormOpen: computed(() => modals.edit) })
 </script>
-
-<style lang="scss" scoped>
-.department-list {
-  margin-top: 0;
-}
-</style>

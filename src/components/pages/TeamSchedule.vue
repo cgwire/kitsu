@@ -60,7 +60,7 @@
             class="flexrow-item"
             all-studios-label
             :label="$t('main.studio')"
-            :width="300"
+            :width="230"
             v-model="selectedStudio"
           />
           <combobox-department
@@ -68,7 +68,7 @@
             :display-all-and-my-departments="true"
             :label="$t('main.department')"
             :my-departments-only="isSupervisorWithDepartments"
-            :width="300"
+            :width="230"
             v-model="selectedDepartment"
           />
           <combobox-production
@@ -1262,6 +1262,13 @@ useIntroTour('team-schedule')
     height: 42px;
   }
 
+  // the four filters of the second row hold on a line of a landscape tablet
+  :deep(.production-combo),
+  :deep(.production-combo .select-input) {
+    min-width: 0;
+    width: 230px;
+  }
+
   :deep(.multiselect),
   :deep(.multiselect__tags) {
     min-height: 42px;
@@ -1310,7 +1317,7 @@ useIntroTour('team-schedule')
 }
 
 .people-filter {
-  width: 300px;
+  width: 230px;
 }
 
 // same look as the kanban board empty state

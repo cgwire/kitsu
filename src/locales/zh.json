@@ -2498,8 +2498,8 @@
       },
       "project_templates": {
         "actions": {
-          "text": "将鼠标悬停在模板所在行上即可显示其按钮：编辑或删除该模板。",
-          "title": "编辑和删除模板"
+          "text": "点击模板名称即可打开其设置，点击其卡片上的回收站按钮即可删除该模板。",
+          "title": "打开和删除模板"
         },
         "form": {
           "text": "为模板命名并选择其制作类型。然后在列表中点击其名称来设置配置。",
@@ -3224,12 +3224,13 @@
     "project_templates": {
       "add_metadata": "添加元数据列",
       "apply": "应用模板",
-      "click_name_to_edit": "点击模板名称以编辑其配置。",
       "create_error": "保存此模板时发生错误。您确定没有名称相似的模板吗？",
       "delete_error": "删除此模板时发生错误。",
       "delete_text": "您确定要从您的数据库移除 {name} 吗？",
       "duplicate_name": "已存在使用此名称的制作模板。",
       "edit_title": "编辑制作模板",
+      "edit_template": "编辑模板",
+      "nb_templates": "{count} 个模板 | {count} 个模板",
       "empty": "尚无制作模板。创建一个以快速配置新制作。",
       "fields": {
         "description": "说明",

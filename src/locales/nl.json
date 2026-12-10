@@ -2498,8 +2498,8 @@
       },
       "project_templates": {
         "actions": {
-          "text": "Beweeg de muis over de rij van een sjabloon om de knoppen te tonen: bewerk of verwijder het sjabloon.",
-          "title": "Sjablonen bewerken en verwijderen"
+          "text": "Klik op de naam van een sjabloon om de instellingen te openen, of op de prullenbak van de kaart om het te verwijderen.",
+          "title": "Sjablonen openen en verwijderen"
         },
         "form": {
           "text": "Geef het sjabloon een naam en kies het productietype. Klik daarna op de naam in de lijst om de configuratie in te stellen.",
@@ -3224,12 +3224,13 @@
     "project_templates": {
       "add_metadata": "Metadatakolom toevoegen",
       "apply": "Sjabloon toepassen",
-      "click_name_to_edit": "Klik op een sjabloonnaam om de configuratie ervan te bewerken.",
       "create_error": "Er is een fout opgetreden tijdens het opslaan van deze sjabloon. Weet je zeker dat er geen sjabloon met een vergelijkbare naam is?",
       "delete_error": "Er is een fout opgetreden tijdens het verwijderen van deze sjabloon.",
       "delete_text": "Weet je zeker dat je {name} uit de database wilt verwijderen?",
       "duplicate_name": "Er bestaat al een productiesjabloon met deze naam.",
       "edit_title": "Productiesjabloon bewerken",
+      "edit_template": "Sjabloon bewerken",
+      "nb_templates": "{count} sjabloon | {count} sjablonen",
       "empty": "Nog geen productiesjabloon. Maak er een om snel nieuwe producties te configureren.",
       "fields": {
         "description": "Beschrijving",

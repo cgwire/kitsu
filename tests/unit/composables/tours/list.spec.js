@@ -49,6 +49,12 @@ describe('composables/tours/list', () => {
     )
   })
 
+  test('takes the card actions of a list of cards', () => {
+    expect(findStep(build('project-templates').steps, 'actions').element).toBe(
+      '[data-tour="project-templates-list"] .template-actions'
+    )
+  })
+
   test('names the buttons to click in its instructions', () => {
     const { steps } = build('departments')
     expect(findStep(steps, 'new').instruction).toBe(

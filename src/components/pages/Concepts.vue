@@ -8,6 +8,7 @@
     side-drawer
     :side-focused="isDrawerOpen"
     tablet-fold
+    wide-drawer
     @dragover="onFileDragover"
   >
     <template #filters>

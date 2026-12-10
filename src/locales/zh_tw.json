@@ -2498,8 +2498,8 @@
       },
       "project_templates": {
         "actions": {
-          "text": "將滑鼠游標停在範本所在列上即可顯示其按鈕：編輯或刪除該範本。",
-          "title": "編輯和刪除範本"
+          "text": "點擊範本名稱即可開啟其設定，點擊其卡片上的垃圾桶按鈕即可刪除該範本。",
+          "title": "開啟和刪除範本"
         },
         "form": {
           "text": "為範本命名並選擇其製作類型。然後在清單中點擊其名稱來設定組態。",
@@ -3224,12 +3224,13 @@
     "project_templates": {
       "add_metadata": "新增中繼資料欄位",
       "apply": "套用範本",
-      "click_name_to_edit": "按一下範本名稱以編輯其設定。",
       "create_error": "儲存此範本時發生錯誤。您確定沒有名稱相似的範本嗎？",
       "delete_error": "刪除此範本時發生錯誤。",
       "delete_text": "您確定要從您的資料庫移除 {name} 嗎？",
       "duplicate_name": "已存在使用此名稱的製作項目範本。",
       "edit_title": "編輯製作項目範本",
+      "edit_template": "編輯範本",
+      "nb_templates": "{count} 個範本 | {count} 個範本",
       "empty": "尚無製作項目範本。建立一個以快速設定新的製作項目。",
       "fields": {
         "description": "說明",
