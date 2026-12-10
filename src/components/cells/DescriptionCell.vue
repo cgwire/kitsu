@@ -265,6 +265,7 @@ span.description-shorten-text {
   }
 
   .tooltip-editor {
+    background: var(--background);
     box-shadow: inset 0 0 3px 0 $grey;
     padding: 0.5em;
     color: inherit;
