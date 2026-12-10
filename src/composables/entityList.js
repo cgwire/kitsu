@@ -66,6 +66,9 @@ const HEADER_MENU_OFFSET = { left: -3, top: 4 }
 // on both sides: a render every few rows scrolled, not at every pixel.
 const WINDOW_STEP = 200
 
+// How far a press may slip, in pixels, and still be a click.
+const BROWSING_CLICK_TOLERANCE = 5
+
 // The field that holds the group of an entity, in the lists that have groups.
 const GROUP_FIELDS = { asset: 'asset_type_id', shot: 'sequence_id' }
 
@@ -246,8 +249,10 @@ export const useEntityList = ({
   let lineIndexRef = null
   let isBrowsingX = false
   let isBrowsingY = false
+  let hasBrowsed = false
   let initialClientX = null
   let initialClientY = null
+  let browsingOrigin = null
   let stickyHeaders = new Set()
   let stickyHeadersObserver = null
   let rowsObserver = null
@@ -1224,6 +1229,7 @@ export const useEntityList = ({
     isBrowsingY = true
     initialClientX = getClientX(event)
     initialClientY = getClientY(event)
+    browsingOrigin = { x: initialClientX, y: initialClientY }
   }
 
   const stopBrowsing = () => {
@@ -1233,10 +1239,21 @@ export const useEntityList = ({
     isBrowsingY = false
     initialClientX = null
     initialClientY = null
+    // The click of the release comes right after the mouse up.
+    setTimeout(() => {
+      hasBrowsed = false
+    })
   }
 
   const onMouseMove = event => {
     const body = getBody()
+    if (isBrowsingX || isBrowsingY) {
+      const distance = Math.hypot(
+        getClientX(event) - browsingOrigin.x,
+        getClientY(event) - browsingOrigin.y
+      )
+      if (distance > BROWSING_CLICK_TOLERANCE) hasBrowsed = true
+    }
     if (isBrowsingX) {
       const movementX = event.movementX || getClientX(event) - initialClientX
       initialClientX = getClientX(event)
@@ -1255,7 +1272,14 @@ export const useEntityList = ({
     if (isBrowsingX || isBrowsingY) event.preventDefault()
   }
 
+  // The rows follow the pointer: a grab released on the cell it started from
+  // is a click for the browser, which would select its task or open its link.
+  const onBrowsingClick = event => {
+    if (hasBrowsed) pauseEvent(event)
+  }
+
   const domEvents = [
+    ['click', onBrowsingClick, true],
     ['dragstart', onDragStart],
     ['mousemove', onMouseMove],
     ['touchmove', onMouseMove],

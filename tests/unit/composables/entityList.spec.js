@@ -1900,6 +1900,48 @@ describe('entity list grab scroll', () => {
     )
     expect([body.scrollLeft, body.scrollTop]).toEqual([100, 100])
   })
+
+  describe('released on the cell it started from', () => {
+    // The rows follow the pointer: the browser sees a click on that cell.
+    const grabAndClick = async ({ to = 10, afterTimers = false } = {}) => {
+      const wrapper = await mountHost()
+      const cell = document.body.appendChild(document.createElement('a'))
+      const onClick = vi.fn()
+      cell.addEventListener('click', onClick)
+
+      wrapper.vm.list.startBrowsing({ target: cell, clientX: 10, clientY: 10 })
+      document.dispatchEvent(
+        new MouseEvent('mousemove', { clientX: 10, clientY: to })
+      )
+      document.dispatchEvent(new Event('mouseup'))
+      if (afterTimers) vi.runAllTimers()
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+      cell.dispatchEvent(click)
+
+      cell.remove()
+      return { onClick, click }
+    }
+
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    test('keeps the click of a grab that moved from the cell', async () => {
+      const { onClick, click } = await grabAndClick({ to: 60 })
+      expect(onClick).not.toHaveBeenCalled()
+      expect(click.defaultPrevented).toBe(true)
+    })
+
+    test('leaves the click of a press that hardly moved', async () => {
+      const { onClick, click } = await grabAndClick({ to: 12 })
+      expect(onClick).toHaveBeenCalledOnce()
+      expect(click.defaultPrevented).toBe(false)
+    })
+
+    test('leaves the clicks that come after the grab', async () => {
+      const { onClick } = await grabAndClick({ to: 60, afterTimers: true })
+      expect(onClick).toHaveBeenCalledOnce()
+    })
+  })
 })
 
 describe('entity list field sort', () => {
