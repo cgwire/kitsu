@@ -809,6 +809,35 @@ describe('Schedule widget - today', () => {
     expect(lastDay.marker).toBe('block')
   })
 
+  // Where today lands, from the left of the timeline shown
+  const todayShownAt = (scheduleWidth, timelineWidth) => {
+    vi.setSystemTime(new Date('2026-09-15T15:00:00'))
+    const wrapper = mountSchedule(range)
+    const timeline = wrapper.find('.timeline-content-wrapper').element
+    Object.defineProperty(wrapper.find('.schedule').element, 'offsetWidth', {
+      value: scheduleWidth
+    })
+    Object.defineProperty(timeline, 'clientWidth', { value: timelineWidth })
+    wrapper.vm.scrollToToday()
+    vi.advanceTimersByTime(20)
+    const markerLeft = parseFloat(
+      wrapper.find('.timeline-position.today').element.style.left
+    )
+    const shownAt = markerLeft - timeline.scrollLeft
+    wrapper.unmount()
+    return shownAt
+  }
+
+  // A wide schedule keeps the place of its date; the schedule beside the
+  // tasks of a task type, or one on a phone, has no room for that shift
+  it('keeps today in view on a narrow schedule', () => {
+    // (the bars start a few pixels after the marker of their day)
+    expect(Math.abs(todayShownAt(1440, 1145) - (1440 / 2 - 295))).toBeLessThan(5)
+    const narrow = todayShownAt(444, 444)
+    expect(narrow).toBeGreaterThan(0)
+    expect(narrow).toBeLessThan(444 / 2)
+  })
+
   // The arrows of the studio schedule step from the date shown.
   it('steps by a day, a week or a month from the date shown', () => {
     const wrapper = mountSchedule(range)

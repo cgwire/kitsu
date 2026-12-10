@@ -35,6 +35,7 @@
           :disabled="isTodayInView"
           @click="getApi().today()"
         >
+          <clock-icon :size="14" />
           {{ t('schedule.today') }}
         </button>
       </div>
@@ -170,7 +171,8 @@ import {
   BriefcaseIcon,
   CalendarOffIcon,
   ChevronLeftIcon,
-  ChevronRightIcon
+  ChevronRightIcon,
+  ClockIcon
 } from '@lucide/vue'
 import moment from 'moment'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -920,6 +922,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   font-size: 0.85rem;
   font-weight: 600;
+  gap: 0.4em;
   padding: 0.35em 0.9em;
   text-transform: capitalize;
 

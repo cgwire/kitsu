@@ -1,3 +1,4 @@
+import { ClockIcon } from '@lucide/vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { createStore } from 'vuex'
@@ -409,6 +410,15 @@ describe('UserCalendar', () => {
       await button(wrapper, 'today').trigger('click')
       await flushPromises()
       expect(title(wrapper)).toBe(currentTitle)
+      wrapper.unmount()
+    })
+
+    // the clock of the Today buttons of the schedules
+    it('shows a clock on the Today button', async () => {
+      const wrapper = await mountCalendar(todoStatus)
+      expect(button(wrapper, 'today').findComponent(ClockIcon).exists()).toBe(
+        true
+      )
       wrapper.unmount()
     })
 

@@ -306,6 +306,43 @@ describe('lists/TimesheetList', () => {
       expect(isStepDisabled(wrapper, 'previous-day')).toBe(false)
     })
 
+    it('goes back to today, and grays Today out there', async () => {
+      const wrapper = mountList({ initialDate: '2026-08-03' })
+      expect(isStepDisabled(wrapper, 'today-button')).toBe(false)
+
+      await step(wrapper, 'today-button')
+
+      expect(wrapper.emitted('date-changed').map(([date]) => day(date))).toEqual(
+        ['2026-08-05']
+      )
+      expect(day(wrapper.findComponent(DateField).props('modelValue'))).toBe(
+        '2026-08-05'
+      )
+      expect(isStepDisabled(wrapper, 'today-button')).toBe(true)
+    })
+
+    // The day links of the calendar and the URL open days to come too
+    it('goes back to today from a day to come', async () => {
+      const wrapper = mountList({ initialDate: '2026-08-07' })
+      expect(isStepDisabled(wrapper, 'next-day')).toBe(true)
+      expect(isStepDisabled(wrapper, 'today-button')).toBe(false)
+
+      await step(wrapper, 'today-button')
+
+      expect(day(wrapper.findComponent(DateField).props('modelValue'))).toBe(
+        '2026-08-05'
+      )
+      expect(isStepDisabled(wrapper, 'today-button')).toBe(true)
+    })
+
+    it('puts Today between the day steps and the total of the day', () => {
+      const wrapper = mountList({ initialDate: '2026-08-03' })
+      const { element } = stepButton(wrapper, 'today-button')
+
+      expect(element.previousElementSibling.classList).toContain('day-stepper')
+      expect(element.nextElementSibling.classList).toContain('time-spent-total')
+    })
+
     // Zou does not check the lock: the timesheet is its only guard
     it('stops one week back for an artist when the studio locks the timesheets', () => {
       const lockedDay = mountList({ initialDate: '2026-07-29' }, lockedArtist)
@@ -331,13 +368,18 @@ describe('lists/TimesheetList', () => {
       const wrapper = mountList({ initialDate: '2026-08-05' }, lockedArtist)
       const field = wrapper.findComponent(DateField)
       expect(isStepDisabled(wrapper, 'next-day')).toBe(true)
+      expect(isStepDisabled(wrapper, 'today-button')).toBe(true)
 
       vi.advanceTimersByTime(60 * 1000)
       await nextTick()
 
       expect(isStepDisabled(wrapper, 'next-day')).toBe(false)
+      expect(isStepDisabled(wrapper, 'today-button')).toBe(false)
       expect(day(field.props('maxDate'))).toBe('2026-08-06')
       expect(day(field.props('minDate'))).toBe('2026-07-30')
+
+      await step(wrapper, 'today-button')
+      expect(day(field.props('modelValue'))).toBe('2026-08-06')
 
       wrapper.unmount()
       expect(vi.getTimerCount()).toBe(0)

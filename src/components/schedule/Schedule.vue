@@ -1117,7 +1117,8 @@ const milestoneGroups = computed(() => {
   })
 })
 
-// scrollToDate puts a date this far left of the middle of the schedule
+// scrollToDate puts a date this far left of the middle of the schedule, a
+// third of a narrower timeline at most (getDateScrollShift)
 const DATE_SCROLL_SHIFT = 295
 
 // a press that moves the pointer less than this is still a click
@@ -2330,6 +2331,12 @@ const scrollToToday = () => {
   scrollToDate(moment().utc(true))
 }
 
+// A date goes this far left of the middle of the schedule. A narrow
+// timeline, beside the tasks of a task type or on a phone, has no room for
+// it: a third of its width at most keeps the date in view.
+const getDateScrollShift = () =>
+  Math.min(DATE_SCROLL_SHIFT, timelineContentWrapperRef.value.clientWidth / 3)
+
 // A date out of the range goes to the range end closest to it: doing nothing
 // made the Today button look broken.
 const scrollToDate = date => {
@@ -2343,7 +2350,7 @@ const scrollToDate = date => {
       const newLeft =
         getTimebarLeft({ startDate: target }) -
         scheduleRef.value.offsetWidth / 2 +
-        DATE_SCROLL_SHIFT
+        getDateScrollShift()
       timelineContentWrapperRef.value.scrollLeft = newLeft
       if (timelineHeaderRef.value) {
         timelineHeaderRef.value.scrollLeft = newLeft
@@ -2358,7 +2365,7 @@ const scrollByPeriod = (amount, unit) => {
   const shownLeft =
     timelineContentWrapperRef.value.scrollLeft +
     scheduleRef.value.offsetWidth / 2 -
-    DATE_SCROLL_SHIFT
+    getDateScrollShift()
   const index = Math.round(
     (shownLeft - getTimebarLeft({ startDate: props.startDate })) /
       cellWidth.value

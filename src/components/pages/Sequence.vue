@@ -83,6 +83,12 @@
               :options="zoomOptions"
               v-model="zoomLevel"
             />
+            <button-simple
+              class="flexrow-item today-button"
+              icon="clock"
+              :text="$t('schedule.today')"
+              @click="scrollScheduleToToday"
+            />
           </template>
         </div>
 
@@ -529,6 +535,10 @@ const loadCastingData = async () => {
 
 const scrollScheduleToStart = () => {
   scheduleWidget.value?.scrollToDate(scheduleItems.value[0].startDate)
+}
+
+const scrollScheduleToToday = () => {
+  scheduleWidget.value?.scrollToToday()
 }
 
 const assetPath = asset =>

@@ -104,6 +104,13 @@ const pages = [
   }
 ]
 
+// The schedule widget, with the scroll methods the pages call on it.
+const ScheduleStub = {
+  name: 'Schedule',
+  template: '<div />',
+  methods: { scrollToDate: () => {}, scrollToToday: () => {} }
+}
+
 // Unless a test puts it in the cache of its store module, the entity of the
 // URL is found nowhere: the pages tell it is missing, but Episode, which
 // leaves an episode the topbar does not know to the topbar.
@@ -184,7 +191,8 @@ const mountPage = async (
       stubs: {
         EntityLoadError: false,
         PanelLayout: false,
-        RouterLink: RouterLinkStub
+        RouterLink: RouterLinkStub,
+        Schedule: ScheduleStub
       }
     }
   })
@@ -1654,6 +1662,82 @@ describe.each(
     })
   }
 })
+
+describe.each(pages)(
+  '$name page, schedule section',
+  ({ entityMap, entityParam, page }) => {
+    const todayButton = wrapper =>
+      wrapper
+        .findAllComponents(ButtonSimple)
+        .find(button => button.props('text') === 'schedule.today')
+    const mountSchedule = tasks => {
+      entityMap.set('entity-1', { id: 'entity-1', name: 'E01', tasks })
+      return mountPage(
+        page,
+        entityParam,
+        production,
+        {},
+        {
+          taskMap: () =>
+            new Map([
+              [
+                'task-1',
+                {
+                  id: 'task-1',
+                  task_type_id: 'modeling',
+                  start_date: '2026-08-31',
+                  due_date: '2026-09-04'
+                }
+              ]
+            ]),
+          taskTypeMap: () =>
+            new Map([
+              ['modeling', { id: 'modeling', name: 'Modeling', color: '#000' }]
+            ])
+        },
+        { section: 'schedule' }
+      )
+    }
+
+    afterEach(() => {
+      entityMap.clear()
+      vi.restoreAllMocks()
+    })
+
+    test('scrolls its schedule to today', async () => {
+      const scrollToToday = vi.spyOn(ScheduleStub.methods, 'scrollToToday')
+      const { wrapper } = await mountSchedule(['task-1'])
+
+      await todayButton(wrapper).vm.$emit('click')
+
+      expect(scrollToToday).toHaveBeenCalledTimes(1)
+    })
+
+    // As on the other entity pages: the zoom and Today at the far right
+    test('puts the zoom and the Today button at the far right', async () => {
+      const { wrapper } = await mountSchedule(['task-1'])
+      const button = todayButton(wrapper).element
+      const row = [...button.parentElement.children]
+      const filler = row.findIndex(item => item.classList.contains('filler'))
+      const zoom = row.findIndex(item => item.classList.contains('zoom-level'))
+
+      expect(row.at(-1)).toBe(button)
+      expect(filler).toBeGreaterThanOrEqual(0)
+      expect(filler).toBeLessThan(zoom)
+    })
+
+    test('has no Today button while its schedule is empty', async () => {
+      const { wrapper } = await mountSchedule([])
+
+      expect(
+        wrapper
+          .findAllComponents({ name: 'EmptySection' })
+          .some(section => section.props('text') === 'main.empty_schedule')
+      ).toBe(true)
+      expect(todayButton(wrapper)).toBeUndefined()
+    })
+  }
+)
 
 describe('Asset page, panel of the concepts', () => {
   afterEach(() => {

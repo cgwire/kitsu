@@ -25,6 +25,13 @@
           @click="shiftSelectedDate(1)"
         />
       </div>
+      <button-simple
+        class="today-button"
+        icon="clock"
+        :disabled="isToday"
+        :text="$t('schedule.today')"
+        @click="selectToday"
+      />
       <div class="time-spent-total" v-if="!isError">
         <template v-if="personIsDayOff">
           {{ $t('timesheets.day_total_off', { day: dayName }) }}
@@ -467,6 +474,11 @@ const isLastDay = computed(() =>
   moment(selectedDate.value).isSameOrAfter(maxDate.value, 'day')
 )
 
+// The day links of the calendar and the URL open days to come too
+const isToday = computed(() =>
+  moment(selectedDate.value).isSame(now.value, 'day')
+)
+
 const personDayOff = computed(() => {
   const date = moment(selectedDate.value).format('YYYY-MM-DD')
   return props.daysOff.find(
@@ -556,6 +568,10 @@ const onSliderChange = valueInfo => {
 
 const shiftSelectedDate = days => {
   selectedDate.value = moment(selectedDate.value).add(days, 'days').toDate()
+}
+
+const selectToday = () => {
+  selectedDate.value = new Date(now.value)
 }
 
 const loadWeekTimeSpents = async () => {
@@ -770,6 +786,11 @@ onBeforeUnmount(() => clearInterval(clock))
 .timesheet-header,
 .timesheet-panel {
   --text-strong: var(--text-panel);
+}
+
+// as tall as the day steps of the row
+.today-button {
+  height: 40px;
 }
 
 // the dark background of the date field

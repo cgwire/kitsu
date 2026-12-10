@@ -77,6 +77,13 @@
     margin-bottom: 0.5em;
   }
 
+  // The zoom box of the schedule section, 3em tall, hangs 0.5em under its
+  // 2.5em Bulma span: the Today button beside it takes the box metrics.
+  .today-button {
+    height: 3em;
+    margin-top: 0.5em;
+  }
+
   // a sheet of the page color, as the lists of the panel
   .metadata-infos {
     background: var(--background);

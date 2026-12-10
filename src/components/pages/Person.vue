@@ -90,6 +90,13 @@
 
               <span class="filler"></span>
 
+              <button-simple
+                class="flexrow-item today-button collapsible"
+                icon="clock"
+                :text="$t('schedule.today')"
+                @click="scrollScheduleToToday"
+                v-if="isActiveTab('schedule') && scheduleItems.length > 0"
+              />
               <combobox-number
                 class="flexrow-item zoom-level collapsible"
                 :label="$t('schedule.zoom_level')"
@@ -820,6 +827,10 @@ const canEditTaskDates = taskType => {
   )
 }
 
+const scrollScheduleToToday = () => {
+  scheduleWidgetRef.value?.scrollToToday()
+}
+
 // A bar whose save Zou refuses goes back where the widget found it.
 const saveTaskScheduleItem = async item => {
   const origin = getBarOrigin(item)
@@ -1272,6 +1283,12 @@ useHelpPage('guides/team-management/managing-teams/')
   :deep(.select-input) {
     height: 40px;
   }
+}
+
+// at the foot of the row, as tall as the box of the zoom beside it
+.today-button {
+  align-self: flex-end;
+  height: 40px;
 }
 
 // The schedule positions its grid absolutely: it takes the panel height

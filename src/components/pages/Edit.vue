@@ -70,6 +70,13 @@
               :options="zoomOptions"
               v-model="zoomLevel"
             />
+            <button-simple
+              class="flexrow-item today-button"
+              icon="clock"
+              :text="$t('schedule.today')"
+              @click="scrollScheduleToToday"
+              v-if="scheduleItems[0].children.length > 0"
+            />
           </template>
         </div>
 
@@ -337,6 +344,10 @@ const getCurrentEdit = async () => {
 
 const scrollScheduleToStart = () => {
   scheduleWidget.value?.scrollToDate(scheduleItems.value[0].startDate)
+}
+
+const scrollScheduleToToday = () => {
+  scheduleWidget.value?.scrollToToday()
 }
 
 // Close leaves the error of the last save: opening drops it.
