@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { createStore } from 'vuex'
 
+vi.mock('@/composables/tours/intro', () => ({ useIntroTour: vi.fn() }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 // @/lib/lang, through the people list, builds the app i18n with the real
 // createI18n

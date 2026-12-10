@@ -114,6 +114,7 @@ import { useStore } from 'vuex'
 
 import { isBehindModal } from '@/composables/modal'
 import { useTime } from '@/composables/time'
+import { useIntroTour } from '@/composables/tours/intro'
 import { logRequestFailure } from '@/lib/errors'
 import { isCaretMoveOnMac, isFreeEscape } from '@/lib/keyboard'
 import { toSortedQueryString } from '@/lib/query'
@@ -638,6 +639,7 @@ useHead({
       : `${t('news.title')} - Kitsu`
   )
 })
+useIntroTour('news-feed')
 </script>
 
 <style lang="scss" scoped>

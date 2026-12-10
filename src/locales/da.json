@@ -2060,6 +2060,26 @@
       "restart": "Tag rundturen igen",
       "resume": "Fortsæt rundturen",
       "start": "Tag en rundtur på denne side",
+      "turn_off": "Vis ikke rundture igen",
+      "turn_on": "Vis rundturene igen",
+      "all_tasks": {
+        "intro": {
+          "text": "Denne side samler opgaverne fra alle åbne produktioner ét sted. Filtrér efter produktion, status eller opgavetype for at følge hele studiets arbejde.",
+          "title": "Alle opgaver"
+        }
+      },
+      "asset": {
+        "intro": {
+          "text": "Alt om én asset ét sted: dens opgaver med kommentarer og previews, de shots, den optræder i, og dens detaljer.",
+          "title": "Siden for en asset"
+        }
+      },
+      "asset_library": {
+        "intro": {
+          "text": "Biblioteket samler de assets, der deles mellem produktioner. Importér dem i en produktion i stedet for at lave dem igen.",
+          "title": "Asset-biblioteket"
+        }
+      },
       "asset_types": {
         "actions": {
           "text": "Hold musen over rækken for en type for at vise dens knapper: rediger den, eller slet den.",
@@ -2109,6 +2129,273 @@
         "text": "Fortsæt rundturen, eller tag den igen når som helst fra hjælpemenuen.",
         "title": "Tilbage til rundturen"
       },
+      "backgrounds": {
+        "actions": {
+          "text": "Hold musen over rækken for en baggrund for at vise dens knapper: rediger den, eller slet den.",
+          "title": "Rediger og slet baggrunde"
+        },
+        "form": {
+          "text": "Vælg en HDRi-fil (.hdr), og giv baggrunden et navn. Standardbaggrunden vises først i afspilleren.",
+          "title": "Formularen til baggrunde"
+        },
+        "intro": {
+          "text": "HDRi-baggrunde belyser og omgiver 3D-previews i afspilleren. Hver produktion vælger dem, den tilbyder.",
+          "title": "3D-baggrunde"
+        },
+        "new": {
+          "text": "Upload en første HDRi-baggrund.",
+          "title": "Tilføj en baggrund"
+        }
+      },
+      "bots": {
+        "actions": {
+          "text": "Hold musen over rækken for en bot for at vise dens knapper: rediger den, forny dens token, eller slet den.",
+          "title": "Rediger og slet bots"
+        },
+        "form": {
+          "text": "Giv botten et navn, og vælg dens rolle: den kan gøre det, en person med den rolle kan.",
+          "title": "Formularen til bots"
+        },
+        "intro": {
+          "text": "Bots er konti til scripts og pipelineværktøjer: de bruger Kitsu-API'et med et token i stedet for en adgangskode.",
+          "title": "Bots"
+        },
+        "new": {
+          "text": "Opret en til hvert værktøj, der taler med Kitsu.",
+          "title": "Tilføj en bot"
+        },
+        "token": {
+          "instruction": "Kopiér tokenet, og luk derefter vinduet.",
+          "text": "Generér bottens token, og indsæt det i dit værktøj: det vises kun én gang.",
+          "title": "Bottens token"
+        }
+      },
+      "breakdown": {
+        "assets": {
+          "text": "Klik på en asset i denne kolonne for at tilføje den til de valgte shots. På shottet ændrer dens knapper - og + antallet af forekomster.",
+          "title": "Cast assets"
+        },
+        "intro": {
+          "text": "Breakdown viser de assets, der optræder i hvert shot. Holdet ser, hvilke assets hvert shot kræver, og hvilke der er klar.",
+          "title": "Breakdown"
+        },
+        "shot": {
+          "instruction": "Klik på et shot.",
+          "text": "Vælg det shot, der skal castes. Hold Ctrl eller Shift nede for at vælge flere.",
+          "title": "Vælg et shot"
+        }
+      },
+      "brief": {
+        "intro": {
+          "text": "Brief'en præsenterer produktionen for hele holdet: dens historie, dens stil og dens rammer.",
+          "title": "Brief"
+        }
+      },
+      "budget": {
+        "actions": {
+          "text": "Hold musen over rækken for en post for at vise dens knapper: rediger den, eller slet den.",
+          "title": "Rediger og slet poster"
+        },
+        "budget_actions": {
+          "text": "Skift mellem budgettets versioner her. Blyanten omdøber den valgte version, og skraldespanden sletter den.",
+          "title": "Rediger og slet budgettet"
+        },
+        "entry": {
+          "text": "En post er lønnen for en person, eller for en stilling, der endnu ikke er besat, over en periode.",
+          "title": "Tilføj en post"
+        },
+        "entry_form": {
+          "text": "Vælg afdelingen og personen eller stillingen, derefter startdatoen, varigheden og dagslønnen.",
+          "title": "Formularen til poster"
+        },
+        "form": {
+          "text": "Giv budgettet et navn, og vælg dets valuta.",
+          "title": "Formularen til budgetter"
+        },
+        "intro": {
+          "text": "Planlæg produktionens omkostninger, afdeling for afdeling og måned for måned, og sammenlign dem derefter med de reelle omkostninger for den registrerede tid.",
+          "title": "Budgettet"
+        },
+        "new": {
+          "text": "Start med en første version. En ny version beholder de tidligere, så de kan sammenlignes.",
+          "title": "Opret et budget"
+        }
+      },
+      "concepts": {
+        "form": {
+          "text": "Vælg eller slip dine billeder, og tilføj dem derefter.",
+          "title": "Vælg filerne"
+        },
+        "intro": {
+          "text": "Koncepter samler produktionens concept art. Hvert koncept får en review-opgave og knyttes til de assets, det designer.",
+          "title": "Koncepter"
+        },
+        "new": {
+          "text": "Hvert billede bliver et koncept.",
+          "title": "Tilføj koncepter"
+        },
+        "select": {
+          "instruction": "Klik på et koncept.",
+          "text": "Åbn et koncept for at kommentere det, ændre dets status eller knytte det til assets. Bjælken øverst på siden sletter de valgte koncepter.",
+          "title": "Åbn et koncept"
+        }
+      },
+      "custom_actions": {
+        "actions": {
+          "text": "Hold musen over rækken for en brugerdefineret handling for at vise dens knapper: rediger den, eller slet den.",
+          "title": "Rediger og slet brugerdefinerede handlinger"
+        },
+        "form": {
+          "text": "Giv handlingen et navn, og angiv derefter den URL, der modtager udvalget, og den entitetstype, den gælder for.",
+          "title": "Formularen til brugerdefinerede handlinger"
+        },
+        "intro": {
+          "text": "En brugerdefineret handling sender de valgte opgaver til en URL i din pipeline, fx et script, der bygger en scene. Den vises i listernes handlingsbjælke.",
+          "title": "Brugerdefinerede handlinger"
+        },
+        "new": {
+          "text": "Tilføj en for hvert pipelineværktøj, der skal startes fra Kitsu.",
+          "title": "Tilføj en brugerdefineret handling"
+        }
+      },
+      "departments": {
+        "actions": {
+          "text": "Hold musen over rækken for en afdeling for at vise dens knapper: rediger den, eller slet den.",
+          "title": "Rediger og slet afdelinger"
+        },
+        "form": {
+          "text": "Giv afdelingen et navn, og vælg dens farve.",
+          "title": "Formularen til afdelinger"
+        },
+        "intro": {
+          "text": "Afdelinger grupperer folk efter fag, fx Modellering eller Animation. Supervisorer styrer opgaverne i deres afdelinger, og alle lister kan filtreres efter afdeling.",
+          "title": "Afdelinger"
+        },
+        "new": {
+          "text": "Tilføj en for hvert hold i studiet.",
+          "title": "Tilføj en afdeling"
+        }
+      },
+      "edit": {
+        "intro": {
+          "text": "Alt om én montage ét sted: dens opgaver med kommentarer og versioner, og dens detaljer.",
+          "title": "Siden for en montage"
+        }
+      },
+      "edits": {
+        "actions": {
+          "text": "Hold musen over rækken for en montage for at vise dens knapper: rediger den, eller slet den.",
+          "title": "Rediger og slet montager"
+        },
+        "form": {
+          "text": "Giv montagen et navn, og beskriv den.",
+          "title": "Formularen til montager"
+        },
+        "intro": {
+          "text": "Montager er produktionens klip, fx animatikken eller det endelige klip. Hver montage har sine egne opgaver og versioner til review.",
+          "title": "Montager"
+        },
+        "new": {
+          "text": "Start med det klip, du reviewer først.",
+          "title": "Opret en montage"
+        }
+      },
+      "entity_chats": {
+        "intro": {
+          "text": "Hver asset eller hvert shot har en chat til hurtige snakke om den. Denne side samler de chats, du deltager i.",
+          "title": "Enheds-chats"
+        }
+      },
+      "entity_search": {
+        "intro": {
+          "text": "Søg efter en asset eller et shot efter navn, og åbn derefter dens side.",
+          "title": "Enhedssøgning"
+        }
+      },
+      "episode": {
+        "intro": {
+          "text": "Alt om én episode ét sted: dens opgaver med kommentarer og previews, og dens detaljer.",
+          "title": "Siden for en episode"
+        }
+      },
+      "episode_stats": {
+        "intro": {
+          "text": "Følg fremdriften for hver episode: hvor mange af dens opgaver af hver opgavetype der er i hver status.",
+          "title": "Episodestatistik"
+        }
+      },
+      "episodes": {
+        "actions": {
+          "text": "Hold musen over rækken for en episode for at vise dens knapper: rediger den, eller slet den.",
+          "title": "Rediger og slet episoder"
+        },
+        "form": {
+          "text": "Giv episoden et navn, fx E01, og beskriv den.",
+          "title": "Formularen til episoder"
+        },
+        "intro": {
+          "text": "Denne side viser seriens episoder med status for hver af deres opgaver.",
+          "title": "Episoder"
+        },
+        "new": {
+          "text": "Tilføj seriens episoder én ad gangen.",
+          "title": "Opret en episode"
+        }
+      },
+      "hardware_items": {
+        "actions": {
+          "text": "Hold musen over rækken for et element for at vise dets knapper: rediger det, eller slet det.",
+          "title": "Rediger og slet hardware-elementer"
+        },
+        "form": {
+          "text": "Giv elementet et navn, og angiv derefter beholdningen og den månedlige pris.",
+          "title": "Formularen til hardware-elementer"
+        },
+        "intro": {
+          "text": "Registrér studiets arbejdsstationer og enheder med deres månedlige pris. Afdelinger knyttes til dem, de har brug for, og budgetter medregner dem.",
+          "title": "Hardware-elementer"
+        },
+        "new": {
+          "text": "Tilføj et for hver slags enhed.",
+          "title": "Tilføj et hardware-element"
+        }
+      },
+      "logs": {
+        "intro": {
+          "text": "Se, hvad der er sket i Kitsu: ændringerne i dataene, logins og de uploadede previews.",
+          "title": "Logfiler"
+        }
+      },
+      "main_schedule": {
+        "intro": {
+          "text": "Se datoerne for alle produktioner på én tidslinje for at fordele studiets arbejde.",
+          "title": "Studiets tidsplan"
+        }
+      },
+      "my_checks": {
+        "intro": {
+          "text": "Denne side viser de opgaver i dine afdelinger, der venter på dit review. Åbn en for at kommentere den og ændre dens status.",
+          "title": "Mine kontroller"
+        }
+      },
+      "new_production": {
+        "intro": {
+          "text": "Denne guide opsætter produktionen trin for trin: navn, type og datoer, derefter asset-typer, opgavetyper og statusser. En skabelon udfylder dem på én gang.",
+          "title": "Opret en produktion"
+        }
+      },
+      "news_feed": {
+        "intro": {
+          "text": "Følg produktionens aktivitet, mens den sker: statusændringer, kommentarer og nye previews.",
+          "title": "Nyhedsfeedet"
+        }
+      },
+      "notifications": {
+        "intro": {
+          "text": "Kitsu giver dig besked her, når nogen kommenterer dine opgaver, nævner dig eller tildeler dig en opgave.",
+          "title": "Notifikationer"
+        }
+      },
       "open_productions": {
         "intro": {
           "text": "Denne startside viser de åbne produktioner, du deltager i. Alt andet i Kitsu foregår inde i en produktion: åbn en for at komme til dens lister, opgaver og gennemgange.",
@@ -2127,6 +2414,52 @@
         "new": {
           "text": "Tilføj et teammedlem med vedkommendes e-mailadresse.",
           "title": "Inviter et teammedlem"
+        }
+      },
+      "person": {
+        "intro": {
+          "text": "Se en persons opgaver, tidsplan og registrerede tid.",
+          "title": "Siden for en person"
+        }
+      },
+      "playlists": {
+        "actions": {
+          "text": "Blyanten omdøber playlisten, og skraldespanden ved siden af sletter den.",
+          "title": "Rediger og slet playlisten"
+        },
+        "add": {
+          "text": "Klik på et shot for at tilføje det. Knapperne ovenover tilføjer på én gang resultaterne af en søgning eller alle previews, der venter på review.",
+          "title": "Fyld playlisten"
+        },
+        "form": {
+          "text": "Giv playlisten et navn, og vælg derefter, hvad den indeholder, og opgavetypen for dens previews.",
+          "title": "Formularen til playlister"
+        },
+        "intro": {
+          "text": "Playlister samler previews, så de kan reviewes sammen, i dailies eller med kunden.",
+          "title": "Playlister"
+        },
+        "new": {
+          "text": "Forbered en playliste til din næste review-session.",
+          "title": "Opret en playliste"
+        }
+      },
+      "production_asset_types": {
+        "intro": {
+          "text": "Følg fremdriften for assets type for type: hvor mange af deres opgaver af hver opgavetype der er i hver status.",
+          "title": "Statistik for asset-typer"
+        }
+      },
+      "production_schedule": {
+        "intro": {
+          "text": "Planlæg produktionen over tid: datoerne for hver opgavetype og milepælene.",
+          "title": "Produktionens tidsplan"
+        }
+      },
+      "production_settings": {
+        "intro": {
+          "text": "Angiv produktionens parametre, fx datoer og billedhastighed, og vælg de opgavetyper, statusser og asset-typer, den bruger.",
+          "title": "Produktionsindstillinger"
         }
       },
       "productions": {
@@ -2157,6 +2490,84 @@
           "title": "Skift din adgangskode"
         }
       },
+      "project_template_settings": {
+        "intro": {
+          "text": "Angiv, hvad denne skabelon giver en ny produktion: parametre, opgavetyper, statusser og asset-typer.",
+          "title": "Skabelonindstillinger"
+        }
+      },
+      "project_templates": {
+        "actions": {
+          "text": "Hold musen over rækken for en skabelon for at vise dens knapper: rediger den, eller slet den.",
+          "title": "Rediger og slet skabeloner"
+        },
+        "form": {
+          "text": "Giv skabelonen et navn, og vælg dens produktionstype. Klik derefter på dens navn i listen for at indstille dens konfiguration.",
+          "title": "Formularen til skabeloner"
+        },
+        "intro": {
+          "text": "En skabelon gemmer opsætningen af en produktion: opgavetyper, statusser, asset-typer og mere. En ny produktion starter fra den i ét trin.",
+          "title": "Produktionsskabeloner"
+        },
+        "new": {
+          "text": "Start med den opsætning, du bruger mest.",
+          "title": "Tilføj en skabelon"
+        }
+      },
+      "quota": {
+        "intro": {
+          "text": "Se hver artists output pr. dag, uge eller måned, i shots eller frames, for at sammenligne det med det forventede tempo.",
+          "title": "Kvoter"
+        }
+      },
+      "salary_scale": {
+        "intro": {
+          "text": "Angiv grundlønnen for hver stilling og hvert anciennitetsniveau, afdeling for afdeling. Budgetter bruger den til at udfylde lønnen i deres poster.",
+          "title": "Lønskalaen"
+        }
+      },
+      "sequence": {
+        "intro": {
+          "text": "Alt om én sequence ét sted: dens opgaver med kommentarer og previews, og dens detaljer.",
+          "title": "Siden for en sequence"
+        }
+      },
+      "sequence_stats": {
+        "intro": {
+          "text": "Følg fremdriften for hver sequence: hvor mange af dens opgaver af hver opgavetype der er i hver status.",
+          "title": "Sequence-statistik"
+        }
+      },
+      "sequences": {
+        "actions": {
+          "text": "Hold musen over rækken for en sequence for at vise dens knapper: rediger den, eller slet den.",
+          "title": "Rediger og slet sequences"
+        },
+        "form": {
+          "text": "Giv sequencen et navn, fx SQ01, og beskriv den.",
+          "title": "Formularen til sequences"
+        },
+        "intro": {
+          "text": "Denne side viser produktionens sequences med status for deres egne opgaver, til arbejde, der udføres på en hel sequence.",
+          "title": "Sequences"
+        },
+        "new": {
+          "text": "Sequences grupperer produktionens shots.",
+          "title": "Opret en sequence"
+        }
+      },
+      "settings": {
+        "intro": {
+          "text": "Angiv det, der gælder for hele studiet: navn og logo, arbejdsdage og -timer og integrationer med chatværktøjer.",
+          "title": "Studieindstillinger"
+        }
+      },
+      "shot": {
+        "intro": {
+          "text": "Alt om ét shot ét sted: dets opgaver med kommentarer og previews, de assets, der er castet i det, og dets detaljer.",
+          "title": "Siden for et shot"
+        }
+      },
       "shots": {
         "actions": {
           "text": "Hold musen over rækken for et shot for at vise dets knapper: rediger dets navn, sekvens eller frame-interval, eller slet det.",
@@ -2176,6 +2587,66 @@
           "title": "Opret sekvenser og shots"
         }
       },
+      "software_licenses": {
+        "actions": {
+          "text": "Hold musen over rækken for en licens for at vise dens knapper: rediger den, eller slet den.",
+          "title": "Rediger og slet softwarelicenser"
+        },
+        "form": {
+          "text": "Giv softwaren et navn, og angiv derefter versionen, antallet af licenser og den månedlige pris.",
+          "title": "Formularen til softwarelicenser"
+        },
+        "intro": {
+          "text": "Registrér studiets softwarelicenser med deres månedlige pris. Afdelinger knyttes til dem, de bruger, og budgetter medregner dem.",
+          "title": "Softwarelicenser"
+        },
+        "new": {
+          "text": "Tilføj en for hver software, studiet betaler for.",
+          "title": "Tilføj en softwarelicens"
+        }
+      },
+      "status_automations": {
+        "actions": {
+          "text": "Hold musen over rækken for en automatisering for at vise dens knapper: rediger den, eller slet den.",
+          "title": "Rediger og slet automatiseringer"
+        },
+        "form": {
+          "text": "Vælg den opgavetype og status, der udløser den, og derefter den opgavetype og status, den sætter.",
+          "title": "Formularen til automatiseringer"
+        },
+        "intro": {
+          "text": "En automatisering ændrer en status for dig: når en opgave når en status, ændrer den status for en anden opgave på samme asset eller shot.",
+          "title": "Statusautomatiseringer"
+        },
+        "new": {
+          "text": "Tilføj en for hver overdragelse mellem to opgavetyper.",
+          "title": "Tilføj en automatisering"
+        }
+      },
+      "studios": {
+        "actions": {
+          "text": "Hold musen over rækken for et studio for at vise dets knapper: rediger det, eller slet det.",
+          "title": "Rediger og slet studios"
+        },
+        "form": {
+          "text": "Giv studiet et navn, og vælg dets farve.",
+          "title": "Formularen til studios"
+        },
+        "intro": {
+          "text": "Når flere studios eller leverandører arbejder på dine produktioner, så knyt hver person til sit studio for at skelne holdene.",
+          "title": "Studios"
+        },
+        "new": {
+          "text": "Tilføj et for hvert studio eller hver leverandør.",
+          "title": "Tilføj et studio"
+        }
+      },
+      "task": {
+        "intro": {
+          "text": "Alt om én opgave: dens kommentarer, dens previews og historikken over dens statusser.",
+          "title": "Siden for en opgave"
+        }
+      },
       "task_status": {
         "actions": {
           "text": "Hold musen over rækken for en status for at vise dens knapper: rediger den, eller slet den. Standardstatussen kan ikke slettes.",
@@ -2192,6 +2663,12 @@
         "new": {
           "text": "Tilføj en status for hvert trin i jeres godkendelsesproces.",
           "title": "Tilføj en status"
+        }
+      },
+      "task_type": {
+        "intro": {
+          "text": "Følg alle opgaver af denne type i produktionen: tildel dem, estimér dem og planlæg dem over tid.",
+          "title": "En opgavetype i produktionen"
         }
       },
       "task_types": {
@@ -2215,6 +2692,39 @@
           "instruction": "Klik på fanen \"{tab}\".",
           "text": "Assets, shots, sekvenser, episoder og montager har hver deres egne opgavetyper.",
           "title": "Opgavetyper for shots"
+        }
+      },
+      "team": {
+        "actions": {
+          "text": "Knappen for enden af en række fjerner personen fra holdet.",
+          "title": "Fjern et medlem"
+        },
+        "add": {
+          "instruction": "Vælg en person, og klik derefter på \"{button}\".",
+          "text": "Sidepanelet tilføjer på én gang en hel afdeling eller holdet fra en anden produktion.",
+          "title": "Tilføj et holdmedlem"
+        },
+        "intro": {
+          "text": "En produktions hold er de personer, der arbejder på den: artister ser kun de produktioner, hvis hold de er med i.",
+          "title": "Produktionens hold"
+        }
+      },
+      "team_schedule": {
+        "intro": {
+          "text": "Se, hvem der arbejder på hvad og hvornår, person for person, for at fordele holdets arbejdsbyrde.",
+          "title": "Teamets tidsplan"
+        }
+      },
+      "timesheets": {
+        "intro": {
+          "text": "Se den tid, hver person har registreret, pr. dag, uge, måned eller år.",
+          "title": "Tidsregistreringer"
+        }
+      },
+      "todos": {
+        "intro": {
+          "text": "Denne side viser de opgaver, du er tildelt. Åbn en for at kommentere den, uploade et preview eller ændre dens status, og registrér din tid under fanen for tidsregistreringer.",
+          "title": "Mine opgaver"
         }
       }
     },

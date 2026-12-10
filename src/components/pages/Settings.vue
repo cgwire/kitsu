@@ -172,6 +172,7 @@ import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
+import { useIntroTour } from '@/composables/tours/intro'
 import { localeCode } from '@/lib/lang'
 import { DEFAULT_WORKING_DAYS } from '@/lib/time'
 
@@ -344,6 +345,7 @@ watch(
 // Head
 
 useHead({ title: computed(() => `${t('settings.title')} - Kitsu`) })
+useIntroTour('settings')
 </script>
 
 <style lang="scss" scoped>

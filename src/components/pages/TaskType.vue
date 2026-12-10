@@ -441,6 +441,7 @@ import { useStore } from 'vuex'
 import { useCellSave } from '@/composables/cellSave'
 import { getEntityMap } from '@/composables/entity'
 import { getBarOrigin, useScheduleSave } from '@/composables/scheduleSave'
+import { useIntroTour } from '@/composables/tours/intro'
 import csv, {
   ESTIMATIONS_REAL_DATES,
   getEstimationsCsvLabelKeys
@@ -2574,6 +2575,7 @@ onBeforeUnmount(() => {
 // Head
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${title.value} - Kitsu`) })
+useIntroTour('task-type')
 </script>
 
 <style lang="scss" scoped>

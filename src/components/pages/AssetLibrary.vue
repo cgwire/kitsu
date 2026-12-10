@@ -134,6 +134,8 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useIntroTour } from '@/composables/tours/intro'
+
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import ManageLibrary from '@/components/sides/ManageLibrary.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
@@ -320,6 +322,7 @@ onBeforeUnmount(() => {
 useHead({
   title: computed(() => `${t('library.asset_library')} - Kitsu`)
 })
+useIntroTour('asset-library')
 </script>
 
 <style lang="scss" scoped>

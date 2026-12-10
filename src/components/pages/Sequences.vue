@@ -49,6 +49,7 @@
               />
               <button-simple
                 class="flexrow-item"
+                data-tour="new-sequences"
                 :text="$t('sequences.new_sequences')"
                 icon="plus"
                 @click="showNewModal"
@@ -74,6 +75,7 @@
           v-if="sequenceSorting?.length"
         />
         <sequence-list
+          data-tour="sequences-list"
           ref="sequence-list"
           :display-settings="displaySettings"
           :displayed-sequences="displayedSequences"
@@ -208,6 +210,7 @@
     />
 
     <edit-sequence-modal
+      data-tour="sequences-form"
       :active="modals.isNewDisplayed"
       :is-loading="loading.edit"
       :is-error="errors.edit"
@@ -249,6 +252,7 @@ import {
   useEntityPage
 } from '@/composables/entityPage'
 import { useHelpPage } from '@/composables/helpPage'
+import { useListTour } from '@/composables/tours/list'
 import { isNotFound, logRequestFailure } from '@/lib/errors'
 
 import SequenceList from '@/components/lists/SequenceList.vue'
@@ -538,6 +542,12 @@ useHead({
   })
 })
 useHelpPage('guides/production-structure/manage-sequences/')
+useListTour({
+  id: 'sequences',
+  isReady: computed(() => !isLoading.value && !initialLoading.value),
+  canCreate: isCurrentUserManager,
+  isFormOpen: computed(() => modals.isNewDisplayed)
+})
 </script>
 
 <style lang="scss" scoped>

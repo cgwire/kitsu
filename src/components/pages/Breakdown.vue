@@ -155,7 +155,7 @@
           :text-mode="isTextMode"
           v-if="isListLoading"
         />
-        <div class="shot-lines" v-else>
+        <div class="shot-lines" data-tour="breakdown-list" v-else>
           <div class="casting-header flexrow">
             <div
               class="entity-header"
@@ -296,6 +296,7 @@
         ref="asset-list"
         @scroll.passive="onAssetListScroll"
         class="assets-column"
+        data-tour="breakdown-assets"
       >
         <h2 class="subtitle">
           {{ $t('breakdown.link_assets') }}
@@ -474,6 +475,7 @@ import { useBreakdownLoader } from '@/composables/breakdownLoader'
 import { useCellSave } from '@/composables/cellSave'
 import { useHelpPage } from '@/composables/helpPage'
 import { usePhoneLayout } from '@/composables/phoneLayout'
+import { useBreakdownTour } from '@/composables/tours/breakdown'
 import clipboard from '@/lib/clipboard'
 import csv from '@/lib/csv'
 import { getOwnValue } from '@/lib/models'
@@ -1802,6 +1804,11 @@ useHead({
   )
 })
 useHelpPage('guides/production/breakdown-casting/')
+useBreakdownTour({
+  isReady: computed(() => !isListLoading.value),
+  isManager: isCurrentUserManager,
+  selection
+})
 </script>
 
 <style lang="scss" scoped>

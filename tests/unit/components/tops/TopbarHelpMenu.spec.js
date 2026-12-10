@@ -1,7 +1,7 @@
 import { effectScope, nextTick } from 'vue'
 
 import { useHelpPage } from '@/composables/helpPage'
-import { TOURS_KEY, useTour } from '@/composables/tour'
+import { TOURS_KEY, TOURS_OFF_KEY, useTour } from '@/composables/tour'
 import i18n, { loadLocaleMessages } from '@/lib/i18n'
 import localPreferences from '@/lib/preferences'
 
@@ -122,6 +122,24 @@ describe('TopbarHelpMenu', () => {
       await menuItems()[1].trigger('click')
       expect(menu().exists()).toBe(false)
       await vi.waitFor(() => expect(popoverTitle()).toBe('Intro'))
+    })
+
+    test('turns the tours back on once turned off', async () => {
+      localPreferences.setBoolPreference(TOURS_OFF_KEY, true)
+      registerTour({ status: 'done' })
+      mountMenu()
+      await openMenu()
+      expect(menuItems().map(item => item.text())).toEqual([
+        'Documentation',
+        'Take the tour again',
+        'Show the tours again'
+      ])
+      await menuItems()[2].trigger('click')
+      expect(menu().exists()).toBe(false)
+      expect(localPreferences.getBoolPreference(TOURS_OFF_KEY)).toBe(false)
+
+      await openMenu()
+      expect(menuItems()).toHaveLength(2)
     })
 
     test('offers no tour while it runs', async () => {

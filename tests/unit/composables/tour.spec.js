@@ -1,6 +1,11 @@
 import { effectScope, nextTick, ref } from 'vue'
 
-import { TOURS_KEY, useCurrentTour, useTour } from '@/composables/tour'
+import {
+  TOURS_KEY,
+  TOURS_OFF_KEY,
+  useCurrentTour,
+  useTour
+} from '@/composables/tour'
 import localPreferences from '@/lib/preferences'
 
 const popoverTitle = () =>
@@ -10,6 +15,7 @@ const waitForNoTour = () =>
   vi.waitFor(() => expect(document.querySelector('.driver-popover')).toBeNull())
 const clickPopoverButton = name =>
   document.querySelector(`.driver-popover-${name}-btn`).click()
+const turnOffButton = () => document.querySelector('.kitsu-tour-off')
 const readStates = () => localPreferences.getObjectPreference(TOURS_KEY) || {}
 
 const buildSteps = ({ isFormOpen = ref(false) } = {}) => [
@@ -181,6 +187,55 @@ describe('composables/tour', () => {
       await waitForNoTour()
       expect(readStates().assets).toEqual({ status: 'done' })
       expect(useCurrentTour().status.value).toBe('done')
+    })
+  })
+
+  describe('turning the tours off', () => {
+    test('offers to turn the tours off on each step', async () => {
+      registerTour()
+      await waitForTitle('Intro')
+      expect(turnOffButton().textContent).toBe("Don't show tours again")
+      clickPopoverButton('next')
+      await waitForTitle('Action')
+      expect(turnOffButton()).not.toBeNull()
+    })
+
+    test('closes the tour at its step and starts no other', async () => {
+      registerTour()
+      await waitForTitle('Intro')
+      turnOffButton().click()
+      await waitForNoTour()
+      expect(readStates().assets).toEqual({ status: 'paused', step: 'intro' })
+      expect(localPreferences.getBoolPreference(TOURS_OFF_KEY)).toBe(true)
+      expect(useCurrentTour().areToursOff.value).toBe(true)
+
+      registerTour({ id: 'shots' })
+      await nextTick()
+      await Promise.resolve()
+      expect(document.querySelector('.driver-popover')).toBeNull()
+    })
+
+    test('still takes a tour asked for, without the button', async () => {
+      localPreferences.setBoolPreference(TOURS_OFF_KEY, true)
+      registerTour()
+      await nextTick()
+      expect(document.querySelector('.driver-popover')).toBeNull()
+
+      useCurrentTour().startTour()
+      await waitForTitle('Intro')
+      expect(turnOffButton()).toBeNull()
+    })
+
+    test('starts the new tour of the page once turned back on', async () => {
+      localPreferences.setBoolPreference(TOURS_OFF_KEY, true)
+      registerTour()
+      await nextTick()
+      expect(document.querySelector('.driver-popover')).toBeNull()
+
+      const { areToursOff, turnOnTours } = useCurrentTour()
+      turnOnTours()
+      expect(areToursOff.value).toBe(false)
+      await waitForTitle('Intro')
     })
   })
 

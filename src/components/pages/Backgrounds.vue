@@ -1,6 +1,7 @@
 <template>
   <div class="backgrounds page fixed-page">
     <list-page-header
+      data-tour="backgrounds-header"
       class="mt2 mb1"
       :active-tab="activeTab"
       :tabs="tabs"
@@ -10,6 +11,7 @@
     />
 
     <background-list
+      data-tour="backgrounds-list"
       class="background-list"
       :entries="backgroundsList"
       :is-loading="loading.list"
@@ -19,6 +21,7 @@
     />
 
     <edit-background-modal
+      data-tour="backgrounds-form"
       :active="modals.edit"
       :is-loading="loading.edit"
       :is-error="errors.edit"
@@ -48,6 +51,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useListTour } from '@/composables/tours/list'
 
 import BackgroundList from '@/components/lists/BackgroundList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
@@ -183,6 +187,7 @@ onMounted(() => {
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${t('backgrounds.title')} - Kitsu`) })
 useHelpPage('guides/production/3d-background/')
+useListTour({ id: 'backgrounds', isFormOpen: computed(() => modals.edit) })
 </script>
 
 <style lang="scss" scoped>

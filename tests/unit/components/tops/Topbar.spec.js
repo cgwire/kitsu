@@ -265,37 +265,6 @@ describe('Topbar.vue', () => {
     })
   })
 
-  describe('help button', () => {
-    const helpHref = () => wrapper.find('.help-button').attributes('href')
-
-    it('links to the documentation home by default', () => {
-      expect(helpHref()).toBe('https://kitsu.cg-wire.com/')
-    })
-
-    it('links to the documentation page of the current page', async () => {
-      const scope = effectScope()
-      scope.run(() => useHelpPage('guides/scheduling/schedules/'))
-      await nextTick()
-      expect(helpHref()).toBe(
-        'https://kitsu.cg-wire.com/guides/scheduling/schedules/'
-      )
-      scope.stop()
-      await nextTick()
-      expect(helpHref()).toBe('https://kitsu.cg-wire.com/')
-    })
-
-    it('links to the documentation in the language of the user', async () => {
-      const scope = effectScope()
-      scope.run(() => useHelpPage('guides/scheduling/schedules/'))
-      i18nHolder.locale.value = 'fr'
-      await nextTick()
-      expect(helpHref()).toBe(
-        'https://kitsu.cg-wire.com/fr/guides/scheduling/schedules/'
-      )
-      scope.stop()
-    })
-  })
-
   it('puts the button of the closed onboarding checklist by the bell', () => {
     const button = wrapper.find('onboarding-button-stub')
     expect(button.classes()).toContain('nav-item')

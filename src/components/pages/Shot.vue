@@ -430,6 +430,7 @@ import { useStore } from 'vuex'
 import { useCastingView } from '@/composables/castingView'
 import { isListOfPageLoaded, useEntity } from '@/composables/entity'
 import { useHelpPage } from '@/composables/helpPage'
+import { useIntroTour } from '@/composables/tours/intro'
 import { isNotFound } from '@/lib/errors'
 import { episodifyRoute } from '@/lib/path'
 import shotStore from '@/store/modules/shots'
@@ -706,6 +707,7 @@ onMounted(() => {
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${title.value} - Kitsu`) })
 useHelpPage('guides/production-structure/manage-shots/')
+useIntroTour('shot')
 </script>
 
 <style lang="scss" scoped>

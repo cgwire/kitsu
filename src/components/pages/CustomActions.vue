@@ -1,6 +1,7 @@
 <template>
   <div class="custom-actions page fixed-page">
     <list-page-header
+      data-tour="custom-actions-header"
       class="mt2 mb1"
       :new-entry-label="$t('custom_actions.new_custom_action')"
       @export-clicked="onExportClicked"
@@ -8,6 +9,7 @@
     />
 
     <custom-action-list
+      data-tour="custom-actions-list"
       :entries="customActions"
       :is-loading="loading.list"
       :is-error="errors.list"
@@ -16,6 +18,7 @@
     />
 
     <edit-custom-action-modal
+      data-tour="custom-actions-form"
       active
       :is-loading="loading.edit"
       :is-error="errors.edit"
@@ -44,6 +47,7 @@ import { useHead } from '@unhead/vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
+import { useListTour } from '@/composables/tours/list'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
@@ -170,4 +174,5 @@ onMounted(async () => {
 // Head
 
 useHead({ title: computed(() => `${t('custom_actions.title')} - Kitsu`) })
+useListTour({ id: 'custom-actions', isFormOpen: computed(() => modals.edit) })
 </script>

@@ -2060,6 +2060,26 @@
       "restart": "Rifai il tour",
       "resume": "Riprendi il tour",
       "start": "Fai il tour di questa pagina",
+      "turn_off": "Non mostrare più i tour",
+      "turn_on": "Mostra di nuovo i tour",
+      "all_tasks": {
+        "intro": {
+          "text": "Questa pagina raccoglie i task di tutte le produzioni aperte. Filtrali per produzione, stato o tipo di task per seguire il lavoro di tutto lo studio.",
+          "title": "Tutti i task"
+        }
+      },
+      "asset": {
+        "intro": {
+          "text": "Tutto su un asset in un solo posto: i suoi task con commenti e anteprime, gli shot in cui compare e i suoi dettagli.",
+          "title": "La pagina di un asset"
+        }
+      },
+      "asset_library": {
+        "intro": {
+          "text": "La libreria raccoglie gli asset condivisi tra le produzioni. Importali in una produzione invece di rifarli.",
+          "title": "La libreria degli asset"
+        }
+      },
       "asset_types": {
         "actions": {
           "text": "Passa il mouse sulla riga di un tipo per mostrarne i pulsanti: modificalo o eliminalo.",
@@ -2109,6 +2129,273 @@
         "text": "Riprendi questo tour o rifallo in qualsiasi momento dal menu di aiuto.",
         "title": "Torna al tour"
       },
+      "backgrounds": {
+        "actions": {
+          "text": "Passa il mouse sulla riga di uno sfondo per mostrarne i pulsanti: modificalo o eliminalo.",
+          "title": "Modificare ed eliminare gli sfondi"
+        },
+        "form": {
+          "text": "Scegli un file HDRi (.hdr) e dai un nome allo sfondo. Quello predefinito appare per primo nel player.",
+          "title": "Il modulo dello sfondo"
+        },
+        "intro": {
+          "text": "Gli sfondi HDRi illuminano e circondano le anteprime 3D nel player. Ogni produzione sceglie quelli che offre.",
+          "title": "Sfondi 3D"
+        },
+        "new": {
+          "text": "Carica un primo sfondo HDRi.",
+          "title": "Aggiungere uno sfondo"
+        }
+      },
+      "bots": {
+        "actions": {
+          "text": "Passa il mouse sulla riga di un bot per mostrarne i pulsanti: modificalo, rinnova il suo token o eliminalo.",
+          "title": "Modificare ed eliminare i bot"
+        },
+        "form": {
+          "text": "Dai un nome al bot e scegli il suo ruolo: può fare ciò che fa una persona con quel ruolo.",
+          "title": "Il modulo del bot"
+        },
+        "intro": {
+          "text": "I bot sono account per script e strumenti della pipeline: accedono all'API di Kitsu con un token invece che con una password.",
+          "title": "Bot"
+        },
+        "new": {
+          "text": "Creane uno per ogni strumento che comunica con Kitsu.",
+          "title": "Aggiungere un bot"
+        },
+        "token": {
+          "instruction": "Copia il token, poi chiudi la finestra.",
+          "text": "Genera il token del bot e incollalo nel tuo strumento: viene mostrato una sola volta.",
+          "title": "Il token del bot"
+        }
+      },
+      "breakdown": {
+        "assets": {
+          "text": "Clicca su un asset di questa colonna per aggiungerlo agli shot selezionati. Sullo shot, i suoi pulsanti - e + cambiano il numero di occorrenze.",
+          "title": "Assegnare gli asset"
+        },
+        "intro": {
+          "text": "Il breakdown elenca gli asset presenti in ogni shot. Il team vede di quali asset ha bisogno ogni shot e quali sono pronti.",
+          "title": "Il breakdown"
+        },
+        "shot": {
+          "instruction": "Clicca su uno shot.",
+          "text": "Seleziona lo shot da comporre. Tieni premuto Ctrl o Maiusc per selezionarne più di uno.",
+          "title": "Selezionare uno shot"
+        }
+      },
+      "brief": {
+        "intro": {
+          "text": "Il brief presenta la produzione a tutto il team: la sua storia, il suo stile e i suoi vincoli.",
+          "title": "Il brief"
+        }
+      },
+      "budget": {
+        "actions": {
+          "text": "Passa il mouse sulla riga di una voce per mostrarne i pulsanti: modificala o eliminala.",
+          "title": "Modificare ed eliminare le voci"
+        },
+        "budget_actions": {
+          "text": "Passa qui da una versione all'altra del budget. La matita rinomina la versione selezionata e il cestino la elimina.",
+          "title": "Modificare ed eliminare il budget"
+        },
+        "entry": {
+          "text": "Una voce è lo stipendio di una persona, o di una posizione ancora da coprire, su un periodo.",
+          "title": "Aggiungere una voce"
+        },
+        "entry_form": {
+          "text": "Scegli il reparto e la persona o la posizione, poi la data di inizio, la durata e la paga giornaliera.",
+          "title": "Il modulo della voce"
+        },
+        "form": {
+          "text": "Dai un nome al budget e scegli la sua valuta.",
+          "title": "Il modulo del budget"
+        },
+        "intro": {
+          "text": "Pianifica i costi della produzione, reparto per reparto e mese per mese, poi confrontali con i costi reali del tempo registrato.",
+          "title": "Il budget"
+        },
+        "new": {
+          "text": "Inizia con una prima versione. Una nuova versione conserva le precedenti per confrontarle.",
+          "title": "Creare un budget"
+        }
+      },
+      "concepts": {
+        "form": {
+          "text": "Seleziona o trascina le tue immagini, poi aggiungile.",
+          "title": "Scegliere i file"
+        },
+        "intro": {
+          "text": "I concept raccolgono la concept art della produzione. Ognuno riceve un task di revisione e si collega agli asset che disegna.",
+          "title": "Concept"
+        },
+        "new": {
+          "text": "Ogni immagine diventa un concept.",
+          "title": "Aggiungere concept"
+        },
+        "select": {
+          "instruction": "Clicca su un concept.",
+          "text": "Apri un concept per commentarlo, cambiarne lo stato o collegarlo agli asset. La barra in cima alla pagina elimina i concept selezionati.",
+          "title": "Aprire un concept"
+        }
+      },
+      "custom_actions": {
+        "actions": {
+          "text": "Passa il mouse sulla riga di un'azione personalizzata per mostrarne i pulsanti: modificala o eliminala.",
+          "title": "Modificare ed eliminare le azioni personalizzate"
+        },
+        "form": {
+          "text": "Dai un nome all'azione, poi inserisci l'URL che riceve la selezione e il tipo di entità a cui si applica.",
+          "title": "Il modulo dell'azione personalizzata"
+        },
+        "intro": {
+          "text": "Un'azione personalizzata invia i task selezionati a un URL della tua pipeline, come uno script che costruisce una scena. Compare nella barra delle azioni degli elenchi.",
+          "title": "Azioni personalizzate"
+        },
+        "new": {
+          "text": "Aggiungine una per ogni strumento della pipeline da avviare da Kitsu.",
+          "title": "Aggiungere un'azione personalizzata"
+        }
+      },
+      "departments": {
+        "actions": {
+          "text": "Passa il mouse sulla riga di un reparto per mostrarne i pulsanti: modificalo o eliminalo.",
+          "title": "Modificare ed eliminare i reparti"
+        },
+        "form": {
+          "text": "Dai un nome al reparto e scegli il suo colore.",
+          "title": "Il modulo del reparto"
+        },
+        "intro": {
+          "text": "I reparti raggruppano le persone per mestiere, come Modellazione o Animazione. I supervisori gestiscono i task dei loro reparti e ogni elenco si filtra per reparto.",
+          "title": "Reparti"
+        },
+        "new": {
+          "text": "Aggiungine uno per ogni team dello studio.",
+          "title": "Aggiungere un reparto"
+        }
+      },
+      "edit": {
+        "intro": {
+          "text": "Tutto su un montaggio in un solo posto: i suoi task con commenti e versioni, e i suoi dettagli.",
+          "title": "La pagina di un montaggio"
+        }
+      },
+      "edits": {
+        "actions": {
+          "text": "Passa il mouse sulla riga di un montaggio per mostrarne i pulsanti: modificalo o eliminalo.",
+          "title": "Modificare ed eliminare i montaggi"
+        },
+        "form": {
+          "text": "Dai un nome al montaggio e descrivilo.",
+          "title": "Il modulo del montaggio"
+        },
+        "intro": {
+          "text": "I montaggi sono le versioni montate della produzione, come l'animatic o il montaggio finale. Ognuno ha i suoi task e le sue versioni da revisionare.",
+          "title": "Montaggi"
+        },
+        "new": {
+          "text": "Inizia dal montaggio che revisioni per primo.",
+          "title": "Creare un montaggio"
+        }
+      },
+      "entity_chats": {
+        "intro": {
+          "text": "Ogni asset o shot ha una chat per parlarne velocemente. Questa pagina raccoglie le chat a cui ti sei unito.",
+          "title": "Chat delle entità"
+        }
+      },
+      "entity_search": {
+        "intro": {
+          "text": "Cerca un asset o uno shot per nome, poi apri la sua pagina.",
+          "title": "Ricerca entità"
+        }
+      },
+      "episode": {
+        "intro": {
+          "text": "Tutto su un episodio in un solo posto: i suoi task con commenti e anteprime, e i suoi dettagli.",
+          "title": "La pagina di un episodio"
+        }
+      },
+      "episode_stats": {
+        "intro": {
+          "text": "Segui l'avanzamento di ogni episodio: quanti dei suoi task di ogni tipo sono in ciascuno stato.",
+          "title": "Statistiche degli episodi"
+        }
+      },
+      "episodes": {
+        "actions": {
+          "text": "Passa il mouse sulla riga di un episodio per mostrarne i pulsanti: modificalo o eliminalo.",
+          "title": "Modificare ed eliminare gli episodi"
+        },
+        "form": {
+          "text": "Dai un nome all'episodio, per esempio E01, e descrivilo.",
+          "title": "Il modulo dell'episodio"
+        },
+        "intro": {
+          "text": "Questa pagina elenca gli episodi della serie con lo stato di ciascuno dei loro task.",
+          "title": "Episodi"
+        },
+        "new": {
+          "text": "Aggiungi gli episodi della serie uno alla volta.",
+          "title": "Creare un episodio"
+        }
+      },
+      "hardware_items": {
+        "actions": {
+          "text": "Passa il mouse sulla riga di un articolo per mostrarne i pulsanti: modificalo o eliminalo.",
+          "title": "Modificare ed eliminare gli articoli hardware"
+        },
+        "form": {
+          "text": "Dai un nome all'articolo, poi inserisci la sua giacenza e il suo costo mensile.",
+          "title": "Il modulo dell'articolo hardware"
+        },
+        "intro": {
+          "text": "Elenca le workstation e i dispositivi dello studio con il loro costo mensile. I reparti si collegano a quelli che usano e i budget li conteggiano.",
+          "title": "Articoli hardware"
+        },
+        "new": {
+          "text": "Aggiungine uno per ogni tipo di dispositivo.",
+          "title": "Aggiungere un articolo hardware"
+        }
+      },
+      "logs": {
+        "intro": {
+          "text": "Ritrova cosa è successo in Kitsu: le modifiche ai dati, gli accessi e le anteprime caricate.",
+          "title": "Log"
+        }
+      },
+      "main_schedule": {
+        "intro": {
+          "text": "Vedi le date di tutte le produzioni su un'unica timeline, per bilanciare il lavoro dello studio.",
+          "title": "La pianificazione dello studio"
+        }
+      },
+      "my_checks": {
+        "intro": {
+          "text": "Questa pagina elenca i task dei tuoi reparti in attesa della tua revisione. Aprine uno per commentarlo e cambiarne lo stato.",
+          "title": "Le mie verifiche"
+        }
+      },
+      "new_production": {
+        "intro": {
+          "text": "Questa procedura guidata configura la produzione passo dopo passo: nome, tipo e date, poi tipi di asset, tipi di task e stati. Un modello li compila in una volta.",
+          "title": "Creare una produzione"
+        }
+      },
+      "news_feed": {
+        "intro": {
+          "text": "Segui l'attività della produzione in tempo reale: cambi di stato, commenti e nuove anteprime.",
+          "title": "Il feed delle novità"
+        }
+      },
+      "notifications": {
+        "intro": {
+          "text": "Kitsu ti avvisa qui quando qualcuno commenta i tuoi task, ti menziona o ti assegna un task.",
+          "title": "Notifiche"
+        }
+      },
       "open_productions": {
         "intro": {
           "text": "Questa pagina iniziale elenca le produzioni aperte a cui partecipi. Tutto il resto di Kitsu avviene all'interno di una produzione: aprine una per accedere alle sue liste, ai suoi task e alle sue revisioni.",
@@ -2127,6 +2414,52 @@
         "new": {
           "text": "Aggiungi un membro del team con il suo indirizzo email.",
           "title": "Invitare un membro del team"
+        }
+      },
+      "person": {
+        "intro": {
+          "text": "Vedi i task di una persona, la sua pianificazione e il tempo che ha registrato.",
+          "title": "La pagina di una persona"
+        }
+      },
+      "playlists": {
+        "actions": {
+          "text": "La matita rinomina la playlist e il cestino accanto la elimina.",
+          "title": "Modificare ed eliminare la playlist"
+        },
+        "add": {
+          "text": "Clicca su uno shot per aggiungerlo. I pulsanti sopra aggiungono in una volta i risultati di una ricerca o tutte le anteprime in attesa di revisione.",
+          "title": "Riempire la playlist"
+        },
+        "form": {
+          "text": "Dai un nome alla playlist, poi scegli cosa contiene e il tipo di task delle sue anteprime.",
+          "title": "Il modulo della playlist"
+        },
+        "intro": {
+          "text": "Le playlist raccolgono le anteprime per revisionarle insieme, nelle dailies o con il cliente.",
+          "title": "Playlist"
+        },
+        "new": {
+          "text": "Prepara una playlist per la tua prossima sessione di revisione.",
+          "title": "Creare una playlist"
+        }
+      },
+      "production_asset_types": {
+        "intro": {
+          "text": "Segui l'avanzamento degli asset tipo per tipo: quanti dei loro task di ogni tipo sono in ciascuno stato.",
+          "title": "Statistiche dei tipi di asset"
+        }
+      },
+      "production_schedule": {
+        "intro": {
+          "text": "Pianifica la produzione nel tempo: le date di ogni tipo di task e le milestone.",
+          "title": "La pianificazione della produzione"
+        }
+      },
+      "production_settings": {
+        "intro": {
+          "text": "Imposta i parametri della produzione, come date e frame rate, e scegli i tipi di task, gli stati e i tipi di asset che usa.",
+          "title": "Impostazioni della produzione"
         }
       },
       "productions": {
@@ -2157,6 +2490,84 @@
           "title": "Cambiare la tua password"
         }
       },
+      "project_template_settings": {
+        "intro": {
+          "text": "Imposta ciò che questo modello dà a una nuova produzione: parametri, tipi di task, stati e tipi di asset.",
+          "title": "Impostazioni del modello"
+        }
+      },
+      "project_templates": {
+        "actions": {
+          "text": "Passa il mouse sulla riga di un modello per mostrarne i pulsanti: modificalo o eliminalo.",
+          "title": "Modificare ed eliminare i modelli"
+        },
+        "form": {
+          "text": "Dai un nome al modello e scegli il suo tipo di produzione. Poi clicca sul suo nome nell'elenco per impostarne la configurazione.",
+          "title": "Il modulo del modello"
+        },
+        "intro": {
+          "text": "Un modello salva la configurazione di una produzione: tipi di task, stati, tipi di asset e altro. Una nuova produzione parte da esso in un solo passaggio.",
+          "title": "Modelli di produzione"
+        },
+        "new": {
+          "text": "Inizia dalla configurazione che usi di più.",
+          "title": "Aggiungere un modello"
+        }
+      },
+      "quota": {
+        "intro": {
+          "text": "Vedi la produzione di ogni artista al giorno, alla settimana o al mese, in shot o frame, per confrontarla con il ritmo previsto.",
+          "title": "Quote"
+        }
+      },
+      "salary_scale": {
+        "intro": {
+          "text": "Imposta lo stipendio base di ogni posizione e livello di anzianità, reparto per reparto. I budget la usano per compilare lo stipendio delle loro voci.",
+          "title": "La tabella salariale"
+        }
+      },
+      "sequence": {
+        "intro": {
+          "text": "Tutto su una sequenza in un solo posto: i suoi task con commenti e anteprime, e i suoi dettagli.",
+          "title": "La pagina di una sequenza"
+        }
+      },
+      "sequence_stats": {
+        "intro": {
+          "text": "Segui l'avanzamento di ogni sequenza: quanti dei suoi task di ogni tipo sono in ciascuno stato.",
+          "title": "Statistiche delle sequenze"
+        }
+      },
+      "sequences": {
+        "actions": {
+          "text": "Passa il mouse sulla riga di una sequenza per mostrarne i pulsanti: modificala o eliminala.",
+          "title": "Modificare ed eliminare le sequenze"
+        },
+        "form": {
+          "text": "Dai un nome alla sequenza, per esempio SQ01, e descrivila.",
+          "title": "Il modulo della sequenza"
+        },
+        "intro": {
+          "text": "Questa pagina elenca le sequenze della produzione con lo stato dei loro task, per il lavoro svolto su un'intera sequenza.",
+          "title": "Sequenze"
+        },
+        "new": {
+          "text": "Le sequenze raggruppano gli shot della produzione.",
+          "title": "Creare una sequenza"
+        }
+      },
+      "settings": {
+        "intro": {
+          "text": "Imposta ciò che vale per tutto lo studio: nome e logo, giorni e ore di lavoro, e integrazioni con gli strumenti di chat.",
+          "title": "Impostazioni dello studio"
+        }
+      },
+      "shot": {
+        "intro": {
+          "text": "Tutto su uno shot in un solo posto: i suoi task con commenti e anteprime, gli asset assegnati e i suoi dettagli.",
+          "title": "La pagina di uno shot"
+        }
+      },
       "shots": {
         "actions": {
           "text": "Passa il mouse sulla riga di uno shot per mostrarne i pulsanti: modificane il nome, la sequenza o l'intervallo di frame, oppure eliminalo.",
@@ -2176,6 +2587,66 @@
           "title": "Creare sequenze e shot"
         }
       },
+      "software_licenses": {
+        "actions": {
+          "text": "Passa il mouse sulla riga di una licenza per mostrarne i pulsanti: modificala o eliminala.",
+          "title": "Modificare ed eliminare le licenze software"
+        },
+        "form": {
+          "text": "Dai un nome al software, poi inserisci la sua versione, il numero di licenze e il suo costo mensile.",
+          "title": "Il modulo della licenza software"
+        },
+        "intro": {
+          "text": "Elenca le licenze software dello studio con il loro costo mensile. I reparti si collegano a quelle che usano e i budget le conteggiano.",
+          "title": "Licenze software"
+        },
+        "new": {
+          "text": "Aggiungine una per ogni software pagato dallo studio.",
+          "title": "Aggiungere una licenza software"
+        }
+      },
+      "status_automations": {
+        "actions": {
+          "text": "Passa il mouse sulla riga di un'automazione per mostrarne i pulsanti: modificala o eliminala.",
+          "title": "Modificare ed eliminare le automazioni"
+        },
+        "form": {
+          "text": "Scegli il tipo di task e lo stato che la attivano, poi il tipo di task e lo stato che imposta.",
+          "title": "Il modulo dell'automazione"
+        },
+        "intro": {
+          "text": "Un'automazione cambia uno stato al posto tuo: quando un task raggiunge uno stato, cambia lo stato di un altro task dello stesso asset o shot.",
+          "title": "Automazioni di stato"
+        },
+        "new": {
+          "text": "Aggiungine una per ogni passaggio di consegne tra due tipi di task.",
+          "title": "Aggiungere un'automazione"
+        }
+      },
+      "studios": {
+        "actions": {
+          "text": "Passa il mouse sulla riga di uno studio per mostrarne i pulsanti: modificalo o eliminalo.",
+          "title": "Modificare ed eliminare gli studi"
+        },
+        "form": {
+          "text": "Dai un nome allo studio e scegli il suo colore.",
+          "title": "Il modulo dello studio"
+        },
+        "intro": {
+          "text": "Quando più studi o fornitori lavorano alle tue produzioni, assegna ogni persona al suo studio per distinguere i team.",
+          "title": "Studi"
+        },
+        "new": {
+          "text": "Aggiungine uno per ogni studio o fornitore.",
+          "title": "Aggiungere uno studio"
+        }
+      },
+      "task": {
+        "intro": {
+          "text": "Tutto su un task: i suoi commenti, le sue anteprime e la cronologia dei suoi stati.",
+          "title": "La pagina di un task"
+        }
+      },
       "task_status": {
         "actions": {
           "text": "Passa il mouse sulla riga di uno stato per mostrarne i pulsanti: modificalo o eliminalo. Lo stato predefinito non può essere eliminato.",
@@ -2192,6 +2663,12 @@
         "new": {
           "text": "Aggiungi uno stato per ogni fase del tuo processo di revisione.",
           "title": "Aggiungere uno stato"
+        }
+      },
+      "task_type": {
+        "intro": {
+          "text": "Segui tutti i task di questo tipo nella produzione: assegnali, stimali e pianificali nel tempo.",
+          "title": "Un tipo di task della produzione"
         }
       },
       "task_types": {
@@ -2215,6 +2692,39 @@
           "instruction": "Clicca sulla scheda \"{tab}\".",
           "text": "Asset, shot, sequenze, episodi e montaggi hanno ciascuno i propri tipi di task.",
           "title": "Tipi di task degli shot"
+        }
+      },
+      "team": {
+        "actions": {
+          "text": "Il pulsante in fondo a una riga toglie la persona dal team.",
+          "title": "Rimuovere un membro"
+        },
+        "add": {
+          "instruction": "Scegli una persona, poi clicca su \"{button}\".",
+          "text": "Il pannello laterale aggiunge in una volta un intero reparto o il team di un'altra produzione.",
+          "title": "Aggiungere un membro al team"
+        },
+        "intro": {
+          "text": "Il team di una produzione è l'insieme delle persone che ci lavorano: gli artisti vedono solo le produzioni del cui team fanno parte.",
+          "title": "Il team della produzione"
+        }
+      },
+      "team_schedule": {
+        "intro": {
+          "text": "Vedi chi lavora su cosa e quando, persona per persona, per bilanciare il carico del team.",
+          "title": "La pianificazione del team"
+        }
+      },
+      "timesheets": {
+        "intro": {
+          "text": "Vedi il tempo registrato da ogni persona, per giorno, settimana, mese o anno.",
+          "title": "Timesheet"
+        }
+      },
+      "todos": {
+        "intro": {
+          "text": "Questa pagina elenca i task assegnati a te. Aprine uno per commentarlo, caricare un'anteprima o cambiarne lo stato, e registra il tuo tempo nella scheda dei timesheet.",
+          "title": "I miei task"
         }
       }
     },

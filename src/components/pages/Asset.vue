@@ -536,6 +536,7 @@ import { useStore } from 'vuex'
 import { useCastingView } from '@/composables/castingView'
 import { isListOfPageLoaded, useEntity } from '@/composables/entity'
 import { useHelpPage } from '@/composables/helpPage'
+import { useIntroTour } from '@/composables/tours/intro'
 import { isNotFound } from '@/lib/errors'
 import { sortByName } from '@/lib/sorting'
 import assetStore from '@/store/modules/assets'
@@ -897,6 +898,7 @@ onMounted(() => {
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${title.value} - Kitsu`) })
 useHelpPage('guides/production/manage-assets/')
+useIntroTour('asset')
 </script>
 
 <style lang="scss" scoped>

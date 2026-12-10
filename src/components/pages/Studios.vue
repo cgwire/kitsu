@@ -1,6 +1,7 @@
 <template>
   <div class="studios page fixed-page">
     <list-page-header
+      data-tour="studios-header"
       class="mt2 mb1"
       :active-tab="activeTab"
       :tabs="tabs"
@@ -11,6 +12,7 @@
     />
 
     <studio-list
+      data-tour="studios-list"
       class="studio-list"
       :entries="displayedStudios"
       :is-loading="loading.studios"
@@ -20,6 +22,7 @@
     />
 
     <edit-studios-modal
+      data-tour="studios-form"
       :active="modals.edit"
       :is-loading="loading.edit"
       :is-error="errors.edit"
@@ -48,6 +51,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useListTour } from '@/composables/tours/list'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
@@ -187,6 +191,7 @@ onMounted(async () => {
 
 useHead({ title: computed(() => `${t('studios.title')} - Kitsu`) })
 useHelpPage('guides/production-structure/manage-studios/')
+useListTour({ id: 'studios', isFormOpen: computed(() => modals.edit) })
 </script>
 
 <style lang="scss" scoped>

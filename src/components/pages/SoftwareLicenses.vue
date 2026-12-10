@@ -1,6 +1,7 @@
 <template>
   <div class="software-licenses page fixed-page">
     <list-page-header
+      data-tour="software-licenses-header"
       class="mt2 mb1"
       :active-tab="activeTab"
       :tabs="tabs"
@@ -11,6 +12,7 @@
     />
 
     <software-license-list
+      data-tour="software-licenses-list"
       class="software-license-list"
       :entries="softwareLicensesList"
       :is-loading="loading.list"
@@ -21,6 +23,7 @@
     />
 
     <edit-software-license-modal
+      data-tour="software-licenses-form"
       :active="modals.edit"
       :is-loading="loading.edit"
       :is-error="errors.edit"
@@ -48,6 +51,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useListTour } from '@/composables/tours/list'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
@@ -216,6 +220,10 @@ onMounted(async () => {
 // Head
 
 useHead({ title: computed(() => `${t('software_licenses.title')} - Kitsu`) })
+useListTour({
+  id: 'software-licenses',
+  isFormOpen: computed(() => modals.edit)
+})
 </script>
 
 <style lang="scss" scoped>

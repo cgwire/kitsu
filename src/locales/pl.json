@@ -2563,6 +2563,26 @@
       "restart": "Przejdź przewodnik ponownie",
       "resume": "Wznów przewodnik",
       "start": "Przewodnik po tej stronie",
+      "turn_off": "Nie pokazuj więcej przewodników",
+      "turn_on": "Pokazuj znowu przewodniki",
+      "all_tasks": {
+        "intro": {
+          "text": "Ta strona zbiera zadania wszystkich otwartych produkcji w jednym miejscu. Filtruj je według produkcji, statusu lub typu zadania, aby śledzić pracę całego studia.",
+          "title": "Wszystkie zadania"
+        }
+      },
+      "asset": {
+        "intro": {
+          "text": "Wszystko o jednym assecie w jednym miejscu: jego zadania z komentarzami i podglądami, ujęcia, w których występuje, oraz jego szczegóły.",
+          "title": "Strona assetu"
+        }
+      },
+      "asset_library": {
+        "intro": {
+          "text": "Biblioteka gromadzi assety współdzielone między produkcjami. Importuj je do produkcji, zamiast tworzyć je od nowa.",
+          "title": "Biblioteka assetów"
+        }
+      },
       "asset_types": {
         "actions": {
           "text": "Najedź kursorem na wiersz typu, aby wyświetlić jego przyciski: edytuj go lub usuń.",
@@ -2612,6 +2632,273 @@
         "text": "Wznów ten przewodnik lub przejdź go ponownie w dowolnej chwili z menu pomocy.",
         "title": "Powrót do przewodnika"
       },
+      "backgrounds": {
+        "actions": {
+          "text": "Najedź kursorem na wiersz tła, aby wyświetlić jego przyciski: edytuj je lub usuń.",
+          "title": "Edytowanie i usuwanie teł"
+        },
+        "form": {
+          "text": "Wybierz plik HDRi (.hdr) i nazwij tło. Tło domyślne pojawia się w odtwarzaczu jako pierwsze.",
+          "title": "Formularz tła"
+        },
+        "intro": {
+          "text": "Tła HDRi oświetlają i otaczają podglądy 3D w odtwarzaczu. Każda produkcja wybiera te, które udostępnia.",
+          "title": "Tła 3D"
+        },
+        "new": {
+          "text": "Prześlij pierwsze tło HDRi.",
+          "title": "Dodaj tło"
+        }
+      },
+      "bots": {
+        "actions": {
+          "text": "Najedź kursorem na wiersz bota, aby wyświetlić jego przyciski: edytuj go, odnów jego token lub go usuń.",
+          "title": "Edytowanie i usuwanie botów"
+        },
+        "form": {
+          "text": "Nazwij bota i wybierz jego rolę: może robić to, co osoba z tą rolą.",
+          "title": "Formularz bota"
+        },
+        "intro": {
+          "text": "Boty to konta dla skryptów i narzędzi pipeline'u: korzystają z API Kitsu za pomocą tokenu zamiast hasła.",
+          "title": "Boty"
+        },
+        "new": {
+          "text": "Utwórz jednego dla każdego narzędzia, które komunikuje się z Kitsu.",
+          "title": "Dodaj bota"
+        },
+        "token": {
+          "instruction": "Skopiuj token, a następnie zamknij okno.",
+          "text": "Wygeneruj token bota i wklej go do swojego narzędzia: wyświetla się tylko raz.",
+          "title": "Token bota"
+        }
+      },
+      "breakdown": {
+        "assets": {
+          "text": "Kliknij asset w tej kolumnie, aby dodać go do zaznaczonych ujęć. W ujęciu jego przyciski - i + zmieniają liczbę wystąpień.",
+          "title": "Obsadzanie assetów"
+        },
+        "intro": {
+          "text": "Breakdown pokazuje assety występujące w każdym ujęciu. Zespół widzi, których assetów potrzebuje każde ujęcie i które są gotowe.",
+          "title": "Breakdown"
+        },
+        "shot": {
+          "instruction": "Kliknij ujęcie.",
+          "text": "Zaznacz ujęcie do obsadzenia. Przytrzymaj Ctrl lub Shift, aby zaznaczyć kilka.",
+          "title": "Zaznacz ujęcie"
+        }
+      },
+      "brief": {
+        "intro": {
+          "text": "Brief przedstawia produkcję całemu zespołowi: jej historię, styl i ograniczenia.",
+          "title": "Brief"
+        }
+      },
+      "budget": {
+        "actions": {
+          "text": "Najedź kursorem na wiersz pozycji, aby wyświetlić jej przyciski: edytuj ją lub usuń.",
+          "title": "Edytowanie i usuwanie pozycji"
+        },
+        "budget_actions": {
+          "text": "Tutaj przełączasz się między wersjami budżetu. Ołówek zmienia nazwę wybranej wersji, a kosz ją usuwa.",
+          "title": "Edytowanie i usuwanie budżetu"
+        },
+        "entry": {
+          "text": "Pozycja to wynagrodzenie osoby lub wciąż nieobsadzonego stanowiska w danym okresie.",
+          "title": "Dodaj pozycję"
+        },
+        "entry_form": {
+          "text": "Wybierz dział i osobę lub stanowisko, a potem datę początkową, czas trwania i stawkę dzienną.",
+          "title": "Formularz pozycji"
+        },
+        "form": {
+          "text": "Nazwij budżet i wybierz jego walutę.",
+          "title": "Formularz budżetu"
+        },
+        "intro": {
+          "text": "Planuj koszty produkcji dział po dziale i miesiąc po miesiącu, a potem porównuj je z rzeczywistymi kosztami zarejestrowanego czasu.",
+          "title": "Budżet"
+        },
+        "new": {
+          "text": "Zacznij od pierwszej wersji. Nowa wersja zachowuje poprzednie, aby można je było porównać.",
+          "title": "Utwórz budżet"
+        }
+      },
+      "concepts": {
+        "form": {
+          "text": "Wybierz lub upuść obrazy, a następnie je dodaj.",
+          "title": "Wybierz pliki"
+        },
+        "intro": {
+          "text": "Koncepty gromadzą concept arty produkcji. Każdy dostaje zadanie do recenzji i łączy się z assetami, które projektuje.",
+          "title": "Koncepty"
+        },
+        "new": {
+          "text": "Każdy obraz staje się konceptem.",
+          "title": "Dodaj koncepty"
+        },
+        "select": {
+          "instruction": "Kliknij koncept.",
+          "text": "Otwórz koncept, aby go skomentować, zmienić jego status lub połączyć go z assetami. Pasek u góry strony usuwa zaznaczone koncepty.",
+          "title": "Otwórz koncept"
+        }
+      },
+      "custom_actions": {
+        "actions": {
+          "text": "Najedź kursorem na wiersz akcji niestandardowej, aby wyświetlić jej przyciski: edytuj ją lub usuń.",
+          "title": "Edytowanie i usuwanie akcji niestandardowych"
+        },
+        "form": {
+          "text": "Nazwij akcję, a następnie podaj adres URL, który otrzymuje zaznaczenie, i typ encji, którego dotyczy.",
+          "title": "Formularz akcji niestandardowej"
+        },
+        "intro": {
+          "text": "Akcja niestandardowa wysyła zaznaczone zadania na adres URL twojego pipeline'u, na przykład do skryptu budującego scenę. Pojawia się na pasku akcji list.",
+          "title": "Akcje niestandardowe"
+        },
+        "new": {
+          "text": "Dodaj jedną dla każdego narzędzia pipeline'u uruchamianego z Kitsu.",
+          "title": "Dodaj akcję niestandardową"
+        }
+      },
+      "departments": {
+        "actions": {
+          "text": "Najedź kursorem na wiersz działu, aby wyświetlić jego przyciski: edytuj go lub usuń.",
+          "title": "Edytowanie i usuwanie działów"
+        },
+        "form": {
+          "text": "Nazwij dział i wybierz jego kolor.",
+          "title": "Formularz działu"
+        },
+        "intro": {
+          "text": "Działy grupują osoby według specjalizacji, na przykład Modelowanie lub Animacja. Supervisorzy zarządzają zadaniami swoich działów, a każdą listę można filtrować według działu.",
+          "title": "Działy"
+        },
+        "new": {
+          "text": "Dodaj jeden dla każdego zespołu studia.",
+          "title": "Dodaj dział"
+        }
+      },
+      "edit": {
+        "intro": {
+          "text": "Wszystko o jednym montażu w jednym miejscu: jego zadania z komentarzami i wersjami oraz jego szczegóły.",
+          "title": "Strona montażu"
+        }
+      },
+      "edits": {
+        "actions": {
+          "text": "Najedź kursorem na wiersz montażu, aby wyświetlić jego przyciski: edytuj go lub usuń.",
+          "title": "Edytowanie i usuwanie montaży"
+        },
+        "form": {
+          "text": "Nazwij montaż i opisz go.",
+          "title": "Formularz montażu"
+        },
+        "intro": {
+          "text": "Montaże to wersje montażowe produkcji, na przykład animatik lub montaż końcowy. Każdy ma własne zadania i wersje do recenzji.",
+          "title": "Montaże"
+        },
+        "new": {
+          "text": "Zacznij od montażu, który recenzujesz jako pierwszy.",
+          "title": "Utwórz montaż"
+        }
+      },
+      "entity_chats": {
+        "intro": {
+          "text": "Każdy asset i każde ujęcie ma czat do szybkich rozmów. Ta strona zbiera czaty, do których dołączyłeś.",
+          "title": "Czaty obiektów"
+        }
+      },
+      "entity_search": {
+        "intro": {
+          "text": "Wyszukaj asset lub ujęcie po nazwie, a następnie otwórz jego stronę.",
+          "title": "Wyszukiwanie obiektów"
+        }
+      },
+      "episode": {
+        "intro": {
+          "text": "Wszystko o jednym odcinku w jednym miejscu: jego zadania z komentarzami i podglądami oraz jego szczegóły.",
+          "title": "Strona odcinka"
+        }
+      },
+      "episode_stats": {
+        "intro": {
+          "text": "Śledź postęp każdego odcinka: ile jego zadań każdego typu ma dany status.",
+          "title": "Statystyki odcinków"
+        }
+      },
+      "episodes": {
+        "actions": {
+          "text": "Najedź kursorem na wiersz odcinka, aby wyświetlić jego przyciski: edytuj go lub usuń.",
+          "title": "Edytowanie i usuwanie odcinków"
+        },
+        "form": {
+          "text": "Nazwij odcinek, na przykład E01, i opisz go.",
+          "title": "Formularz odcinka"
+        },
+        "intro": {
+          "text": "Ta strona pokazuje odcinki serialu ze statusem każdego z ich zadań.",
+          "title": "Odcinki"
+        },
+        "new": {
+          "text": "Dodawaj odcinki serialu jeden po drugim.",
+          "title": "Utwórz odcinek"
+        }
+      },
+      "hardware_items": {
+        "actions": {
+          "text": "Najedź kursorem na wiersz elementu, aby wyświetlić jego przyciski: edytuj go lub usuń.",
+          "title": "Edytowanie i usuwanie sprzętu"
+        },
+        "form": {
+          "text": "Nazwij element, a następnie podaj jego stan magazynowy i koszt miesięczny.",
+          "title": "Formularz sprzętu"
+        },
+        "intro": {
+          "text": "Zapisz stacje robocze i urządzenia studia wraz z ich kosztem miesięcznym. Działy łączą się z tymi, których potrzebują, a budżety je uwzględniają.",
+          "title": "Sprzęt"
+        },
+        "new": {
+          "text": "Dodaj jeden dla każdego rodzaju urządzenia.",
+          "title": "Dodaj sprzęt"
+        }
+      },
+      "logs": {
+        "intro": {
+          "text": "Sprawdź, co wydarzyło się w Kitsu: zmiany danych, logowania i przesłane podglądy.",
+          "title": "Logi"
+        }
+      },
+      "main_schedule": {
+        "intro": {
+          "text": "Zobacz daty wszystkich produkcji na jednej osi czasu, aby rozłożyć pracę studia.",
+          "title": "Harmonogram studia"
+        }
+      },
+      "my_checks": {
+        "intro": {
+          "text": "Ta strona pokazuje zadania twoich działów, które czekają na twoją recenzję. Otwórz jedno, aby je skomentować i zmienić jego status.",
+          "title": "Moje sprawdzenia"
+        }
+      },
+      "new_production": {
+        "intro": {
+          "text": "Ten kreator konfiguruje produkcję krok po kroku: nazwę, typ i daty, a potem typy assetów, typy zadań i statusy. Szablon wypełnia je za jednym razem.",
+          "title": "Utwórz produkcję"
+        }
+      },
+      "news_feed": {
+        "intro": {
+          "text": "Śledź aktywność produkcji na bieżąco: zmiany statusów, komentarze i nowe podglądy.",
+          "title": "Aktualności"
+        }
+      },
+      "notifications": {
+        "intro": {
+          "text": "Kitsu informuje cię tutaj, gdy ktoś skomentuje twoje zadania, wspomni o tobie lub przypisze ci zadanie.",
+          "title": "Powiadomienia"
+        }
+      },
       "open_productions": {
         "intro": {
           "text": "Ta strona główna wyświetla otwarte produkcje, w których bierzesz udział. Wszystko inne w Kitsu dzieje się wewnątrz produkcji: otwórz jedną, aby przejść do jej list, zadań i recenzji.",
@@ -2630,6 +2917,52 @@
         "new": {
           "text": "Dodaj członka zespołu, podając jego adres e-mail.",
           "title": "Zapraszanie członka zespołu"
+        }
+      },
+      "person": {
+        "intro": {
+          "text": "Zobacz zadania osoby, jej harmonogram i zarejestrowany przez nią czas.",
+          "title": "Strona osoby"
+        }
+      },
+      "playlists": {
+        "actions": {
+          "text": "Ołówek zmienia nazwę playlisty, a kosz obok ją usuwa.",
+          "title": "Edytowanie i usuwanie playlisty"
+        },
+        "add": {
+          "text": "Kliknij ujęcie, aby je dodać. Przyciski powyżej dodają naraz wyniki wyszukiwania lub wszystkie podglądy czekające na recenzję.",
+          "title": "Wypełnij playlistę"
+        },
+        "form": {
+          "text": "Nazwij playlistę, a potem wybierz, co zawiera, i typ zadania jej podglądów.",
+          "title": "Formularz playlisty"
+        },
+        "intro": {
+          "text": "Playlisty zbierają podglądy, aby recenzować je razem, na dailies lub z klientem.",
+          "title": "Playlisty"
+        },
+        "new": {
+          "text": "Przygotuj playlistę na następną sesję recenzji.",
+          "title": "Utwórz playlistę"
+        }
+      },
+      "production_asset_types": {
+        "intro": {
+          "text": "Śledź postęp assetów typ po typie: ile ich zadań każdego typu ma dany status.",
+          "title": "Statystyki typów assetów"
+        }
+      },
+      "production_schedule": {
+        "intro": {
+          "text": "Planuj produkcję w czasie: daty każdego typu zadania i kamienie milowe.",
+          "title": "Harmonogram produkcji"
+        }
+      },
+      "production_settings": {
+        "intro": {
+          "text": "Ustaw parametry produkcji, takie jak daty i liczba klatek na sekundę, i wybierz typy zadań, statusy oraz typy assetów, których używa.",
+          "title": "Ustawienia produkcji"
         }
       },
       "productions": {
@@ -2660,6 +2993,84 @@
           "title": "Zmiana hasła"
         }
       },
+      "project_template_settings": {
+        "intro": {
+          "text": "Ustaw, co ten szablon daje nowej produkcji: parametry, typy zadań, statusy i typy assetów.",
+          "title": "Ustawienia szablonu"
+        }
+      },
+      "project_templates": {
+        "actions": {
+          "text": "Najedź kursorem na wiersz szablonu, aby wyświetlić jego przyciski: edytuj go lub usuń.",
+          "title": "Edytowanie i usuwanie szablonów"
+        },
+        "form": {
+          "text": "Nazwij szablon i wybierz jego typ produkcji. Następnie kliknij jego nazwę na liście, aby ustawić konfigurację.",
+          "title": "Formularz szablonu"
+        },
+        "intro": {
+          "text": "Szablon zapisuje konfigurację produkcji: typy zadań, statusy, typy assetów i nie tylko. Nowa produkcja startuje z niego w jednym kroku.",
+          "title": "Szablony produkcji"
+        },
+        "new": {
+          "text": "Zacznij od konfiguracji, której używasz najczęściej.",
+          "title": "Dodaj szablon"
+        }
+      },
+      "quota": {
+        "intro": {
+          "text": "Zobacz wydajność każdego artysty na dzień, tydzień lub miesiąc, w ujęciach lub klatkach, aby porównać ją z oczekiwanym tempem.",
+          "title": "Normy"
+        }
+      },
+      "salary_scale": {
+        "intro": {
+          "text": "Ustaw wynagrodzenie bazowe każdego stanowiska i poziomu doświadczenia, dział po dziale. Budżety używają jej do wypełniania wynagrodzeń swoich pozycji.",
+          "title": "Siatka płac"
+        }
+      },
+      "sequence": {
+        "intro": {
+          "text": "Wszystko o jednej sekwencji w jednym miejscu: jej zadania z komentarzami i podglądami oraz jej szczegóły.",
+          "title": "Strona sekwencji"
+        }
+      },
+      "sequence_stats": {
+        "intro": {
+          "text": "Śledź postęp każdej sekwencji: ile jej zadań każdego typu ma dany status.",
+          "title": "Statystyki sekwencji"
+        }
+      },
+      "sequences": {
+        "actions": {
+          "text": "Najedź kursorem na wiersz sekwencji, aby wyświetlić jej przyciski: edytuj ją lub usuń.",
+          "title": "Edytowanie i usuwanie sekwencji"
+        },
+        "form": {
+          "text": "Nazwij sekwencję, na przykład SQ01, i opisz ją.",
+          "title": "Formularz sekwencji"
+        },
+        "intro": {
+          "text": "Ta strona pokazuje sekwencje produkcji ze statusem ich własnych zadań, do pracy wykonywanej na całej sekwencji.",
+          "title": "Sekwencje"
+        },
+        "new": {
+          "text": "Sekwencje grupują ujęcia produkcji.",
+          "title": "Utwórz sekwencję"
+        }
+      },
+      "settings": {
+        "intro": {
+          "text": "Ustaw to, co dotyczy całego studia: nazwę i logo, dni i godziny pracy oraz integracje z komunikatorami.",
+          "title": "Ustawienia studia"
+        }
+      },
+      "shot": {
+        "intro": {
+          "text": "Wszystko o jednym ujęciu w jednym miejscu: jego zadania z komentarzami i podglądami, obsadzone w nim assety oraz jego szczegóły.",
+          "title": "Strona ujęcia"
+        }
+      },
       "shots": {
         "actions": {
           "text": "Najedź kursorem na wiersz ujęcia, aby wyświetlić jego przyciski: edytuj nazwę, sekwencję lub zakres klatek albo usuń ujęcie.",
@@ -2679,6 +3090,66 @@
           "title": "Tworzenie sekwencji i ujęć"
         }
       },
+      "software_licenses": {
+        "actions": {
+          "text": "Najedź kursorem na wiersz licencji, aby wyświetlić jej przyciski: edytuj ją lub usuń.",
+          "title": "Edytowanie i usuwanie licencji na oprogramowanie"
+        },
+        "form": {
+          "text": "Nazwij oprogramowanie, a następnie podaj jego wersję, liczbę licencji i koszt miesięczny.",
+          "title": "Formularz licencji na oprogramowanie"
+        },
+        "intro": {
+          "text": "Zapisz licencje na oprogramowanie studia wraz z ich kosztem miesięcznym. Działy łączą się z tymi, których używają, a budżety je uwzględniają.",
+          "title": "Licencje na oprogramowanie"
+        },
+        "new": {
+          "text": "Dodaj jedną dla każdego oprogramowania, za które płaci studio.",
+          "title": "Dodaj licencję na oprogramowanie"
+        }
+      },
+      "status_automations": {
+        "actions": {
+          "text": "Najedź kursorem na wiersz automatyzacji, aby wyświetlić jej przyciski: edytuj ją lub usuń.",
+          "title": "Edytowanie i usuwanie automatyzacji"
+        },
+        "form": {
+          "text": "Wybierz typ zadania i status, które ją uruchamiają, a potem typ zadania i status, które ustawia.",
+          "title": "Formularz automatyzacji"
+        },
+        "intro": {
+          "text": "Automatyzacja zmienia status za ciebie: gdy zadanie osiąga dany status, zmienia status innego zadania tego samego assetu lub ujęcia.",
+          "title": "Automatyzacje statusów"
+        },
+        "new": {
+          "text": "Dodaj jedną dla każdego przekazania pracy między dwoma typami zadań.",
+          "title": "Dodaj automatyzację"
+        }
+      },
+      "studios": {
+        "actions": {
+          "text": "Najedź kursorem na wiersz studia, aby wyświetlić jego przyciski: edytuj je lub usuń.",
+          "title": "Edytowanie i usuwanie studiów"
+        },
+        "form": {
+          "text": "Nazwij studio i wybierz jego kolor.",
+          "title": "Formularz studia"
+        },
+        "intro": {
+          "text": "Gdy przy twoich produkcjach pracuje kilka studiów lub podwykonawców, przypisz każdą osobę do jej studia, aby rozróżnić zespoły.",
+          "title": "Studia"
+        },
+        "new": {
+          "text": "Dodaj jedno dla każdego studia lub podwykonawcy.",
+          "title": "Dodaj studio"
+        }
+      },
+      "task": {
+        "intro": {
+          "text": "Wszystko o jednym zadaniu: jego komentarze, podglądy i historia statusów.",
+          "title": "Strona zadania"
+        }
+      },
       "task_status": {
         "actions": {
           "text": "Najedź kursorem na wiersz statusu, aby wyświetlić jego przyciski: edytuj go lub usuń. Statusu domyślnego nie można usunąć.",
@@ -2695,6 +3166,12 @@
         "new": {
           "text": "Dodaj status dla każdego etapu procesu akceptacji.",
           "title": "Dodawanie statusu"
+        }
+      },
+      "task_type": {
+        "intro": {
+          "text": "Śledź wszystkie zadania tego typu w produkcji: przypisuj je, szacuj i planuj w czasie.",
+          "title": "Typ zadania w produkcji"
         }
       },
       "task_types": {
@@ -2718,6 +3195,39 @@
           "instruction": "Kliknij kartę „{tab}”.",
           "text": "Assety, ujęcia, sekwencje, odcinki i montaże mają własne typy zadań.",
           "title": "Typy zadań ujęć"
+        }
+      },
+      "team": {
+        "actions": {
+          "text": "Przycisk na końcu wiersza usuwa osobę z zespołu.",
+          "title": "Usuń członka"
+        },
+        "add": {
+          "instruction": "Wybierz osobę, a następnie kliknij „{button}”.",
+          "text": "Panel boczny dodaje naraz cały dział lub zespół innej produkcji.",
+          "title": "Dodaj członka zespołu"
+        },
+        "intro": {
+          "text": "Zespół produkcji to osoby, które nad nią pracują: artyści widzą tylko produkcje, do których zespołu należą.",
+          "title": "Zespół produkcji"
+        }
+      },
+      "team_schedule": {
+        "intro": {
+          "text": "Zobacz, kto nad czym i kiedy pracuje, osoba po osobie, aby wyrównać obciążenie zespołu.",
+          "title": "Harmonogram zespołu"
+        }
+      },
+      "timesheets": {
+        "intro": {
+          "text": "Zobacz czas zarejestrowany przez każdą osobę, według dnia, tygodnia, miesiąca lub roku.",
+          "title": "Ewidencja czasu pracy"
+        }
+      },
+      "todos": {
+        "intro": {
+          "text": "Ta strona pokazuje zadania przypisane do ciebie. Otwórz jedno, aby je skomentować, przesłać podgląd lub zmienić status, a czas pracy rejestruj w karcie ewidencji czasu.",
+          "title": "Moje zadania"
         }
       }
     },

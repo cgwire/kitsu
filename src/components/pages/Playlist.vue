@@ -39,6 +39,7 @@
 
         <button
           class="button new-playlist-button"
+          data-tour="new-playlist"
           @click="showAddModal"
           key="new-playlist-button"
           v-if="
@@ -203,6 +204,7 @@
           </p>
           <button
             class="big button"
+            data-tour="new-playlist"
             @click="showAddModal"
             key="new-playlist-button"
             v-if="
@@ -255,7 +257,7 @@
             !loading.playlist
           "
         >
-          <div class="addition-header">
+          <div class="addition-header" data-tour="playlist-addition">
             <div class="flexrow">
               <page-subtitle class="flexrow-item" :text="addEntitiesText" />
               <span class="filler"></span>
@@ -538,6 +540,7 @@
          Edit button goes into it. -->
     <teleport :to="fullScreenPlayer" :disabled="!fullScreenPlayer">
       <edit-playlist-modal
+        data-tour="playlist-form"
         :active="modals.isEditDisplayed"
         :is-loading="loading.editPlaylist"
         :is-error="errors.editPlaylist"
@@ -579,6 +582,7 @@ import { useStore } from 'vuex'
 import { useFullScreenTarget } from '@/composables/fullScreen'
 import { useHelpPage } from '@/composables/helpPage'
 import { usePhoneLayout } from '@/composables/phoneLayout'
+import { usePlaylistsTour } from '@/composables/tours/playlists'
 import crisp from '@/lib/crisp'
 import { logRequestFailure } from '@/lib/errors'
 import { removeModelFromList, updateModelFromList } from '@/lib/models'
@@ -2036,6 +2040,15 @@ onBeforeUnmount(() => {
 
 useHead({ title: pageTitle })
 useHelpPage('guides/review-publishing/playlist/')
+usePlaylistsTour({
+  isReady: computed(() => !loading.playlistsInit),
+  canCreate: computed(
+    () =>
+      Boolean(currentProduction.value) &&
+      (isCurrentUserManager.value || isCurrentUserSupervisor.value)
+  ),
+  isFormOpen: computed(() => modals.isEditDisplayed)
+})
 </script>
 
 <style lang="scss" scoped>

@@ -2060,6 +2060,26 @@
       "restart": "Tour erneut starten",
       "resume": "Tour fortsetzen",
       "start": "Tour durch diese Seite starten",
+      "turn_off": "Touren nicht mehr anzeigen",
+      "turn_on": "Touren wieder anzeigen",
+      "all_tasks": {
+        "intro": {
+          "text": "Diese Seite listet die Aufgaben aller offenen Produktionen an einem Ort auf. Filtern Sie nach Produktion, Status oder Aufgabentyp, um die Arbeit des ganzen Studios zu verfolgen.",
+          "title": "Alle Aufgaben"
+        }
+      },
+      "asset": {
+        "intro": {
+          "text": "Alles zu einem Asset an einem Ort: seine Aufgaben mit ihren Kommentaren und Vorschauen, die Shots, in denen es vorkommt, und seine Details.",
+          "title": "Die Asset-Seite"
+        }
+      },
+      "asset_library": {
+        "intro": {
+          "text": "Die Bibliothek enthält die Assets, die zwischen Produktionen geteilt werden. Importieren Sie sie in eine Produktion, statt sie neu zu bauen.",
+          "title": "Die Asset-Bibliothek"
+        }
+      },
       "asset_types": {
         "actions": {
           "text": "Bewegen Sie die Maus über die Zeile eines Typs, um seine Schaltflächen anzuzeigen: Bearbeiten oder löschen Sie ihn.",
@@ -2109,6 +2129,273 @@
         "text": "Setzen Sie diese Tour fort oder starten Sie sie jederzeit erneut über das Hilfemenü.",
         "title": "Zurück zur Tour"
       },
+      "backgrounds": {
+        "actions": {
+          "text": "Bewegen Sie die Maus über die Zeile eines Hintergrunds, um seine Schaltflächen anzuzeigen: Bearbeiten oder löschen Sie ihn.",
+          "title": "Hintergründe bearbeiten und löschen"
+        },
+        "form": {
+          "text": "Wählen Sie eine HDRi-Datei (.hdr) und benennen Sie den Hintergrund. Der Standardhintergrund erscheint im Player zuerst.",
+          "title": "Das Hintergrund-Formular"
+        },
+        "intro": {
+          "text": "HDRi-Hintergründe beleuchten und umgeben die 3D-Vorschauen im Player. Jede Produktion wählt die aus, die sie anbietet.",
+          "title": "3D-Hintergründe"
+        },
+        "new": {
+          "text": "Laden Sie einen ersten HDRi-Hintergrund hoch.",
+          "title": "Einen Hintergrund hinzufügen"
+        }
+      },
+      "bots": {
+        "actions": {
+          "text": "Bewegen Sie die Maus über die Zeile eines Bots, um seine Schaltflächen anzuzeigen: Bearbeiten Sie ihn, erneuern Sie sein Token oder löschen Sie ihn.",
+          "title": "Bots bearbeiten und löschen"
+        },
+        "form": {
+          "text": "Benennen Sie den Bot und wählen Sie seine Rolle: Er darf, was eine Person mit dieser Rolle darf.",
+          "title": "Das Bot-Formular"
+        },
+        "intro": {
+          "text": "Bots sind Konten für Skripte und Pipeline-Tools: Sie greifen mit einem Token statt eines Passworts auf die Kitsu-API zu.",
+          "title": "Bots"
+        },
+        "new": {
+          "text": "Erstellen Sie einen für jedes Tool, das mit Kitsu kommuniziert.",
+          "title": "Einen Bot hinzufügen"
+        },
+        "token": {
+          "instruction": "Kopieren Sie das Token und schließen Sie dann das Fenster.",
+          "text": "Erzeugen Sie das Token des Bots und fügen Sie es in Ihr Tool ein: Es wird nur einmal angezeigt.",
+          "title": "Das Bot-Token"
+        }
+      },
+      "breakdown": {
+        "assets": {
+          "text": "Klicken Sie auf ein Asset dieser Spalte, um es den ausgewählten Shots hinzuzufügen. Am Shot ändern seine Schaltflächen - und + die Anzahl der Vorkommen.",
+          "title": "Assets besetzen"
+        },
+        "intro": {
+          "text": "Das Breakdown listet die Assets auf, die in jedem Shot vorkommen. Das Team sieht, welche Assets jeder Shot braucht und welche fertig sind.",
+          "title": "Das Breakdown"
+        },
+        "shot": {
+          "instruction": "Klicken Sie auf einen Shot.",
+          "text": "Wählen Sie den Shot aus, den Sie besetzen möchten. Halten Sie Strg oder Umschalt gedrückt, um mehrere auszuwählen.",
+          "title": "Einen Shot auswählen"
+        }
+      },
+      "brief": {
+        "intro": {
+          "text": "Das Briefing stellt die Produktion dem ganzen Team vor: ihre Geschichte, ihren Stil und ihre Vorgaben.",
+          "title": "Das Briefing"
+        }
+      },
+      "budget": {
+        "actions": {
+          "text": "Bewegen Sie die Maus über die Zeile eines Eintrags, um seine Schaltflächen anzuzeigen: Bearbeiten oder löschen Sie ihn.",
+          "title": "Einträge bearbeiten und löschen"
+        },
+        "budget_actions": {
+          "text": "Wechseln Sie hier zwischen den Versionen des Budgets. Der Stift benennt die ausgewählte Version um, der Papierkorb löscht sie.",
+          "title": "Das Budget bearbeiten und löschen"
+        },
+        "entry": {
+          "text": "Ein Eintrag ist das Gehalt einer Person oder einer noch offenen Stelle über einen Zeitraum.",
+          "title": "Einen Eintrag hinzufügen"
+        },
+        "entry_form": {
+          "text": "Wählen Sie die Abteilung und die Person oder Stelle, dann das Startdatum, die Dauer und den Tagessatz.",
+          "title": "Das Eintrags-Formular"
+        },
+        "form": {
+          "text": "Benennen Sie das Budget und wählen Sie seine Währung.",
+          "title": "Das Budget-Formular"
+        },
+        "intro": {
+          "text": "Planen Sie die Kosten der Produktion, Abteilung für Abteilung und Monat für Monat, und vergleichen Sie sie dann mit den realen Kosten der erfassten Zeit.",
+          "title": "Das Budget"
+        },
+        "new": {
+          "text": "Beginnen Sie mit einer ersten Version. Eine neue Version behält die vorherigen zum Vergleich.",
+          "title": "Ein Budget erstellen"
+        }
+      },
+      "concepts": {
+        "form": {
+          "text": "Wählen Sie Ihre Bilder aus oder ziehen Sie sie hierher, und fügen Sie sie dann hinzu.",
+          "title": "Die Dateien auswählen"
+        },
+        "intro": {
+          "text": "Konzepte enthalten die Concept Art der Produktion. Jedes erhält eine Abnahmeaufgabe und wird mit den Assets verknüpft, die es entwirft.",
+          "title": "Konzepte"
+        },
+        "new": {
+          "text": "Jedes Bild wird zu einem Konzept.",
+          "title": "Konzepte hinzufügen"
+        },
+        "select": {
+          "instruction": "Klicken Sie auf ein Konzept.",
+          "text": "Öffnen Sie ein Konzept, um es zu kommentieren, seinen Status zu ändern oder es mit Assets zu verknüpfen. Die Leiste oben auf der Seite löscht die ausgewählten Konzepte.",
+          "title": "Ein Konzept öffnen"
+        }
+      },
+      "custom_actions": {
+        "actions": {
+          "text": "Bewegen Sie die Maus über die Zeile einer benutzerdefinierten Aktion, um ihre Schaltflächen anzuzeigen: Bearbeiten oder löschen Sie sie.",
+          "title": "Benutzerdefinierte Aktionen bearbeiten und löschen"
+        },
+        "form": {
+          "text": "Benennen Sie die Aktion und geben Sie dann die URL ein, die die Auswahl empfängt, sowie den Entitätstyp, für den sie gilt.",
+          "title": "Das Formular für benutzerdefinierte Aktionen"
+        },
+        "intro": {
+          "text": "Eine benutzerdefinierte Aktion sendet die ausgewählten Aufgaben an eine URL Ihrer Pipeline, etwa an ein Skript, das eine Szene aufbaut. Sie erscheint in der Aktionsleiste der Listen.",
+          "title": "Benutzerdefinierte Aktionen"
+        },
+        "new": {
+          "text": "Fügen Sie eine für jedes Pipeline-Tool hinzu, das Sie aus Kitsu starten.",
+          "title": "Eine benutzerdefinierte Aktion hinzufügen"
+        }
+      },
+      "departments": {
+        "actions": {
+          "text": "Bewegen Sie die Maus über die Zeile einer Abteilung, um ihre Schaltflächen anzuzeigen: Bearbeiten oder löschen Sie sie.",
+          "title": "Abteilungen bearbeiten und löschen"
+        },
+        "form": {
+          "text": "Benennen Sie die Abteilung und wählen Sie ihre Farbe.",
+          "title": "Das Abteilungs-Formular"
+        },
+        "intro": {
+          "text": "Abteilungen gruppieren die Personen nach Gewerk, etwa Modeling oder Animation. Supervisoren verwalten die Aufgaben ihrer Abteilungen, und jede Liste lässt sich nach Abteilung filtern.",
+          "title": "Abteilungen"
+        },
+        "new": {
+          "text": "Fügen Sie eine für jedes Team des Studios hinzu.",
+          "title": "Eine Abteilung hinzufügen"
+        }
+      },
+      "edit": {
+        "intro": {
+          "text": "Alles zu einer Montage an einem Ort: ihre Aufgaben mit ihren Kommentaren und Versionen sowie ihre Details.",
+          "title": "Die Montage-Seite"
+        }
+      },
+      "edits": {
+        "actions": {
+          "text": "Bewegen Sie die Maus über die Zeile einer Montage, um ihre Schaltflächen anzuzeigen: Bearbeiten oder löschen Sie sie.",
+          "title": "Montagen bearbeiten und löschen"
+        },
+        "form": {
+          "text": "Benennen Sie die Montage und beschreiben Sie sie.",
+          "title": "Das Montage-Formular"
+        },
+        "intro": {
+          "text": "Montagen sind die Schnittfassungen der Produktion, etwa das Animatic oder der finale Schnitt. Jede hat ihre eigenen Aufgaben und Versionen zur Abnahme.",
+          "title": "Montagen"
+        },
+        "new": {
+          "text": "Beginnen Sie mit der Schnittfassung, die Sie zuerst abnehmen.",
+          "title": "Eine Montage erstellen"
+        }
+      },
+      "entity_chats": {
+        "intro": {
+          "text": "Jedes Asset und jeder Shot hat einen Chat für kurze Absprachen. Diese Seite sammelt die Chats, denen Sie beigetreten sind.",
+          "title": "Entitäts-Chats"
+        }
+      },
+      "entity_search": {
+        "intro": {
+          "text": "Suchen Sie ein Asset oder einen Shot nach Namen und öffnen Sie dann seine Seite.",
+          "title": "Entitätssuche"
+        }
+      },
+      "episode": {
+        "intro": {
+          "text": "Alles zu einer Episode an einem Ort: ihre Aufgaben mit ihren Kommentaren und Vorschauen sowie ihre Details.",
+          "title": "Die Episoden-Seite"
+        }
+      },
+      "episode_stats": {
+        "intro": {
+          "text": "Verfolgen Sie den Fortschritt jeder Episode: wie viele ihrer Aufgaben jedes Aufgabentyps in welchem Status sind.",
+          "title": "Episodenstatistik"
+        }
+      },
+      "episodes": {
+        "actions": {
+          "text": "Bewegen Sie die Maus über die Zeile einer Episode, um ihre Schaltflächen anzuzeigen: Bearbeiten oder löschen Sie sie.",
+          "title": "Episoden bearbeiten und löschen"
+        },
+        "form": {
+          "text": "Benennen Sie die Episode, etwa E01, und beschreiben Sie sie.",
+          "title": "Das Episoden-Formular"
+        },
+        "intro": {
+          "text": "Diese Seite listet die Episoden der Serie mit dem Status jeder ihrer Aufgaben auf.",
+          "title": "Episoden"
+        },
+        "new": {
+          "text": "Fügen Sie die Episoden der Serie eine nach der anderen hinzu.",
+          "title": "Eine Episode erstellen"
+        }
+      },
+      "hardware_items": {
+        "actions": {
+          "text": "Bewegen Sie die Maus über die Zeile eines Elements, um seine Schaltflächen anzuzeigen: Bearbeiten oder löschen Sie es.",
+          "title": "Hardware-Elemente bearbeiten und löschen"
+        },
+        "form": {
+          "text": "Benennen Sie das Element und geben Sie dann seinen Bestand und seine monatlichen Kosten ein.",
+          "title": "Das Hardware-Formular"
+        },
+        "intro": {
+          "text": "Erfassen Sie die Workstations und Geräte des Studios mit ihren monatlichen Kosten. Abteilungen verknüpfen die, die sie brauchen, und Budgets rechnen sie ein.",
+          "title": "Hardware-Elemente"
+        },
+        "new": {
+          "text": "Fügen Sie eines für jede Geräteart hinzu.",
+          "title": "Ein Hardware-Element hinzufügen"
+        }
+      },
+      "logs": {
+        "intro": {
+          "text": "Sehen Sie nach, was in Kitsu passiert ist: die Änderungen an den Daten, die Anmeldungen und die hochgeladenen Vorschauen.",
+          "title": "Protokolle"
+        }
+      },
+      "main_schedule": {
+        "intro": {
+          "text": "Sehen Sie die Termine aller Produktionen auf einer Zeitleiste, um die Arbeit des Studios auszugleichen.",
+          "title": "Der Studio-Zeitplan"
+        }
+      },
+      "my_checks": {
+        "intro": {
+          "text": "Diese Seite listet die Aufgaben Ihrer Abteilungen auf, die auf Ihre Abnahme warten. Öffnen Sie eine, um sie zu kommentieren und ihren Status zu ändern.",
+          "title": "Meine Reviews"
+        }
+      },
+      "new_production": {
+        "intro": {
+          "text": "Dieser Assistent richtet die Produktion Schritt für Schritt ein: Name, Typ und Termine, dann Asset-Typen, Aufgabentypen und Status. Eine Vorlage füllt sie auf einmal aus.",
+          "title": "Eine Produktion erstellen"
+        }
+      },
+      "news_feed": {
+        "intro": {
+          "text": "Verfolgen Sie die Aktivität der Produktion live: Statusänderungen, Kommentare und neue Vorschauen.",
+          "title": "Die Neuigkeiten"
+        }
+      },
+      "notifications": {
+        "intro": {
+          "text": "Kitsu informiert Sie hier, wenn jemand Ihre Aufgaben kommentiert, Sie erwähnt oder Ihnen eine Aufgabe zuweist.",
+          "title": "Benachrichtigungen"
+        }
+      },
       "open_productions": {
         "intro": {
           "text": "Diese Startseite listet die offenen Produktionen auf, an denen Sie mitwirken. Alles andere in Kitsu findet innerhalb einer Produktion statt: Öffnen Sie eine, um zu ihren Listen, Aufgaben und Abnahmen zu gelangen.",
@@ -2127,6 +2414,52 @@
         "new": {
           "text": "Fügen Sie ein Teammitglied mit seiner E-Mail-Adresse hinzu.",
           "title": "Ein Teammitglied einladen"
+        }
+      },
+      "person": {
+        "intro": {
+          "text": "Sehen Sie die Aufgaben einer Person, ihren Zeitplan und die von ihr erfasste Zeit.",
+          "title": "Die Seite einer Person"
+        }
+      },
+      "playlists": {
+        "actions": {
+          "text": "Der Stift benennt die Playlist um, der Papierkorb daneben löscht sie.",
+          "title": "Die Playlist bearbeiten und löschen"
+        },
+        "add": {
+          "text": "Klicken Sie auf einen Shot, um ihn hinzuzufügen. Die Schaltflächen darüber fügen die Ergebnisse einer Suche oder alle Vorschauen, die auf Abnahme warten, auf einmal hinzu.",
+          "title": "Die Playlist füllen"
+        },
+        "form": {
+          "text": "Benennen Sie die Playlist und wählen Sie dann, was sie enthält, und den Aufgabentyp ihrer Vorschauen.",
+          "title": "Das Playlist-Formular"
+        },
+        "intro": {
+          "text": "Playlists bündeln Vorschauen, um sie gemeinsam abzunehmen, in Dailies oder mit dem Kunden.",
+          "title": "Playlists"
+        },
+        "new": {
+          "text": "Bereiten Sie eine Playlist für Ihre nächste Abnahme vor.",
+          "title": "Eine Playlist erstellen"
+        }
+      },
+      "production_asset_types": {
+        "intro": {
+          "text": "Verfolgen Sie den Fortschritt der Assets Typ für Typ: wie viele ihrer Aufgaben jedes Aufgabentyps in welchem Status sind.",
+          "title": "Asset-Typ-Statistik"
+        }
+      },
+      "production_schedule": {
+        "intro": {
+          "text": "Planen Sie die Produktion über die Zeit: die Termine jedes Aufgabentyps und die Meilensteine.",
+          "title": "Der Produktionszeitplan"
+        }
+      },
+      "production_settings": {
+        "intro": {
+          "text": "Legen Sie die Parameter der Produktion fest, etwa Termine und Bildrate, und wählen Sie die Aufgabentypen, Status und Asset-Typen, die sie verwendet.",
+          "title": "Produktionseinstellungen"
         }
       },
       "productions": {
@@ -2157,6 +2490,84 @@
           "title": "Ihr Passwort ändern"
         }
       },
+      "project_template_settings": {
+        "intro": {
+          "text": "Legen Sie fest, was diese Vorlage einer neuen Produktion mitgibt: Parameter, Aufgabentypen, Status und Asset-Typen.",
+          "title": "Vorlageneinstellungen"
+        }
+      },
+      "project_templates": {
+        "actions": {
+          "text": "Bewegen Sie die Maus über die Zeile einer Vorlage, um ihre Schaltflächen anzuzeigen: Bearbeiten oder löschen Sie sie.",
+          "title": "Vorlagen bearbeiten und löschen"
+        },
+        "form": {
+          "text": "Benennen Sie die Vorlage und wählen Sie ihren Produktionstyp. Klicken Sie dann in der Liste auf ihren Namen, um ihre Konfiguration festzulegen.",
+          "title": "Das Vorlagen-Formular"
+        },
+        "intro": {
+          "text": "Eine Vorlage speichert die Einrichtung einer Produktion: Aufgabentypen, Status, Asset-Typen und mehr. Eine neue Produktion startet daraus in einem Schritt.",
+          "title": "Produktionsvorlagen"
+        },
+        "new": {
+          "text": "Beginnen Sie mit der Einrichtung, die Sie am häufigsten verwenden.",
+          "title": "Eine Vorlage hinzufügen"
+        }
+      },
+      "quota": {
+        "intro": {
+          "text": "Sehen Sie den Output jedes Artists pro Tag, Woche oder Monat, in Shots oder Frames, um ihn mit dem erwarteten Tempo zu vergleichen.",
+          "title": "Quoten"
+        }
+      },
+      "salary_scale": {
+        "intro": {
+          "text": "Legen Sie das Grundgehalt jeder Stelle und Erfahrungsstufe fest, Abteilung für Abteilung. Budgets nutzen sie, um das Gehalt ihrer Einträge auszufüllen.",
+          "title": "Die Gehaltsskala"
+        }
+      },
+      "sequence": {
+        "intro": {
+          "text": "Alles zu einer Sequenz an einem Ort: ihre Aufgaben mit ihren Kommentaren und Vorschauen sowie ihre Details.",
+          "title": "Die Sequenz-Seite"
+        }
+      },
+      "sequence_stats": {
+        "intro": {
+          "text": "Verfolgen Sie den Fortschritt jeder Sequenz: wie viele ihrer Aufgaben jedes Aufgabentyps in welchem Status sind.",
+          "title": "Sequenzstatistik"
+        }
+      },
+      "sequences": {
+        "actions": {
+          "text": "Bewegen Sie die Maus über die Zeile einer Sequenz, um ihre Schaltflächen anzuzeigen: Bearbeiten oder löschen Sie sie.",
+          "title": "Sequenzen bearbeiten und löschen"
+        },
+        "form": {
+          "text": "Benennen Sie die Sequenz, etwa SQ01, und beschreiben Sie sie.",
+          "title": "Das Sequenz-Formular"
+        },
+        "intro": {
+          "text": "Diese Seite listet die Sequenzen der Produktion mit dem Status ihrer eigenen Aufgaben auf, für die Arbeit an einer ganzen Sequenz.",
+          "title": "Sequenzen"
+        },
+        "new": {
+          "text": "Sequenzen gruppieren die Shots der Produktion.",
+          "title": "Eine Sequenz erstellen"
+        }
+      },
+      "settings": {
+        "intro": {
+          "text": "Legen Sie fest, was für das ganze Studio gilt: Name und Logo, Arbeitstage und -stunden sowie die Anbindung an Chat-Tools.",
+          "title": "Studio-Einstellungen"
+        }
+      },
+      "shot": {
+        "intro": {
+          "text": "Alles zu einem Shot an einem Ort: seine Aufgaben mit ihren Kommentaren und Vorschauen, die darin besetzten Assets und seine Details.",
+          "title": "Die Shot-Seite"
+        }
+      },
       "shots": {
         "actions": {
           "text": "Bewegen Sie die Maus über die Zeile eines Shots, um seine Schaltflächen anzuzeigen: Bearbeiten Sie seinen Namen, seine Sequenz oder seinen Frame-Bereich, oder löschen Sie ihn.",
@@ -2176,6 +2587,66 @@
           "title": "Sequenzen und Shots erstellen"
         }
       },
+      "software_licenses": {
+        "actions": {
+          "text": "Bewegen Sie die Maus über die Zeile einer Lizenz, um ihre Schaltflächen anzuzeigen: Bearbeiten oder löschen Sie sie.",
+          "title": "Software-Lizenzen bearbeiten und löschen"
+        },
+        "form": {
+          "text": "Benennen Sie die Software und geben Sie dann ihre Version, ihren Lizenzbestand und ihre monatlichen Kosten ein.",
+          "title": "Das Software-Lizenz-Formular"
+        },
+        "intro": {
+          "text": "Erfassen Sie die Software-Lizenzen des Studios mit ihren monatlichen Kosten. Abteilungen verknüpfen die, die sie nutzen, und Budgets rechnen sie ein.",
+          "title": "Software-Lizenzen"
+        },
+        "new": {
+          "text": "Fügen Sie eine für jede Software hinzu, die das Studio bezahlt.",
+          "title": "Eine Software-Lizenz hinzufügen"
+        }
+      },
+      "status_automations": {
+        "actions": {
+          "text": "Bewegen Sie die Maus über die Zeile einer Automatisierung, um ihre Schaltflächen anzuzeigen: Bearbeiten oder löschen Sie sie.",
+          "title": "Automatisierungen bearbeiten und löschen"
+        },
+        "form": {
+          "text": "Wählen Sie den Aufgabentyp und den Status, die sie auslösen, dann den Aufgabentyp und den Status, die sie setzt.",
+          "title": "Das Automatisierungs-Formular"
+        },
+        "intro": {
+          "text": "Eine Automatisierung ändert einen Status für Sie: Erreicht eine Aufgabe einen Status, ändert sie den Status einer anderen Aufgabe desselben Assets oder Shots.",
+          "title": "Statusautomatisierungen"
+        },
+        "new": {
+          "text": "Fügen Sie eine für jede Übergabe zwischen zwei Aufgabentypen hinzu.",
+          "title": "Eine Automatisierung hinzufügen"
+        }
+      },
+      "studios": {
+        "actions": {
+          "text": "Bewegen Sie die Maus über die Zeile eines Studios, um seine Schaltflächen anzuzeigen: Bearbeiten oder löschen Sie es.",
+          "title": "Studios bearbeiten und löschen"
+        },
+        "form": {
+          "text": "Benennen Sie das Studio und wählen Sie seine Farbe.",
+          "title": "Das Studio-Formular"
+        },
+        "intro": {
+          "text": "Wenn mehrere Studios oder Dienstleister an Ihren Produktionen arbeiten, ordnen Sie jede Person ihrem Studio zu, um die Teams zu unterscheiden.",
+          "title": "Studios"
+        },
+        "new": {
+          "text": "Fügen Sie eines für jedes Studio oder jeden Dienstleister hinzu.",
+          "title": "Ein Studio hinzufügen"
+        }
+      },
+      "task": {
+        "intro": {
+          "text": "Alles zu einer Aufgabe: ihre Kommentare, ihre Vorschauen und der Verlauf ihrer Status.",
+          "title": "Die Aufgaben-Seite"
+        }
+      },
       "task_status": {
         "actions": {
           "text": "Bewegen Sie die Maus über die Zeile eines Status, um seine Schaltflächen anzuzeigen: Bearbeiten oder löschen Sie ihn. Der Standardstatus kann nicht gelöscht werden.",
@@ -2192,6 +2663,12 @@
         "new": {
           "text": "Fügen Sie einen Status für jede Stufe Ihres Abnahmeprozesses hinzu.",
           "title": "Einen Status hinzufügen"
+        }
+      },
+      "task_type": {
+        "intro": {
+          "text": "Verfolgen Sie alle Aufgaben dieses Typs in der Produktion: Weisen Sie sie zu, schätzen Sie sie und planen Sie sie zeitlich.",
+          "title": "Ein Aufgabentyp der Produktion"
         }
       },
       "task_types": {
@@ -2215,6 +2692,39 @@
           "instruction": "Klicken Sie auf den Tab „{tab}“.",
           "text": "Assets, Shots, Sequenzen, Episoden und Montagen haben jeweils eigene Aufgabentypen.",
           "title": "Aufgabentypen von Shots"
+        }
+      },
+      "team": {
+        "actions": {
+          "text": "Die Schaltfläche am Ende einer Zeile nimmt die Person aus dem Team.",
+          "title": "Ein Mitglied entfernen"
+        },
+        "add": {
+          "instruction": "Wählen Sie eine Person und klicken Sie dann auf „{button}“.",
+          "text": "Das Seitenpanel fügt eine ganze Abteilung oder das Team einer anderen Produktion auf einmal hinzu.",
+          "title": "Ein Teammitglied hinzufügen"
+        },
+        "intro": {
+          "text": "Das Team einer Produktion sind die Personen, die daran arbeiten: Artists sehen nur die Produktionen, in deren Team sie sind.",
+          "title": "Das Produktionsteam"
+        }
+      },
+      "team_schedule": {
+        "intro": {
+          "text": "Sehen Sie, wer woran und wann arbeitet, Person für Person, um die Auslastung des Teams auszugleichen.",
+          "title": "Der Zeitplan des Teams"
+        }
+      },
+      "timesheets": {
+        "intro": {
+          "text": "Sehen Sie die von jeder Person erfasste Zeit, nach Tag, Woche, Monat oder Jahr.",
+          "title": "Stundenzettel"
+        }
+      },
+      "todos": {
+        "intro": {
+          "text": "Diese Seite listet die Ihnen zugewiesenen Aufgaben auf. Öffnen Sie eine, um sie zu kommentieren, eine Vorschau hochzuladen oder ihren Status zu ändern, und erfassen Sie Ihre Zeit im Tab der Stundenzettel.",
+          "title": "Meine Aufgaben"
         }
       }
     },

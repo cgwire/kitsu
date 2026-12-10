@@ -165,6 +165,7 @@ import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
 import { usePhoneLayout } from '@/composables/phoneLayout'
+import { useIntroTour } from '@/composables/tours/intro'
 import csv from '@/lib/csv'
 import { sortByName } from '@/lib/sorting'
 import stringHelpers from '@/lib/string'
@@ -572,6 +573,7 @@ onMounted(async () => {
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${t('timesheets.title')} - Kitsu`) })
 useHelpPage('guides/tracking-reporting/timesheets/')
+useIntroTour('timesheets')
 </script>
 
 <style lang="scss" scoped>

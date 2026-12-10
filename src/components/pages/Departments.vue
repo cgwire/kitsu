@@ -1,6 +1,7 @@
 <template>
   <div class="departments page fixed-page">
     <list-page-header
+      data-tour="departments-header"
       class="mt2 mb1"
       :active-tab="activeTab"
       :tabs="tabs"
@@ -11,6 +12,7 @@
     />
 
     <department-list
+      data-tour="departments-list"
       class="department-list"
       :entries="departmentList"
       :is-loading="loading.departments"
@@ -31,6 +33,7 @@
     />
 
     <edit-departments-modal
+      data-tour="departments-form"
       :active="modals.edit"
       :is-loading="loading.edit"
       :is-error="errors.edit"
@@ -59,6 +62,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useListTour } from '@/composables/tours/list'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
@@ -270,6 +274,7 @@ onMounted(async () => {
 
 useHead({ title: computed(() => `${t('departments.title')} - Kitsu`) })
 useHelpPage('guides/team-management/managing-departments/')
+useListTour({ id: 'departments', isFormOpen: computed(() => modals.edit) })
 </script>
 
 <style lang="scss" scoped>

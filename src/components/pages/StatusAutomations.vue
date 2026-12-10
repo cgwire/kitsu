@@ -1,6 +1,7 @@
 <template>
   <div class="status-automations page fixed-page">
     <list-page-header
+      data-tour="status-automations-header"
       class="mt2 mb2"
       :active-tab="activeTab"
       :tabs="tabs"
@@ -11,6 +12,7 @@
     />
 
     <status-automation-list
+      data-tour="status-automations-list"
       class="status-automation-list"
       :entries="statusAutomationsList"
       :is-editable="true"
@@ -21,6 +23,7 @@
     />
 
     <edit-status-automation-modal
+      data-tour="status-automations-form"
       :active="modals.edit"
       :error-details="editErrorMessage"
       :is-loading="loading.edit"
@@ -50,6 +53,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useListTour } from '@/composables/tours/list'
 import csv from '@/lib/csv'
 import {
   formatTaskStatuses,
@@ -239,6 +243,10 @@ useHead({
   title: computed(() => `${t('status_automations.title')} - Kitsu`)
 })
 useHelpPage('guides/task-configuration/status-automation/')
+useListTour({
+  id: 'status-automations',
+  isFormOpen: computed(() => modals.edit)
+})
 </script>
 
 <style lang="scss" scoped>

@@ -104,6 +104,7 @@ import {
   STATS_DISPLAY_MODE_OPTIONS,
   useStatsPage
 } from '@/composables/statsPage'
+import { useIntroTour } from '@/composables/tours/intro'
 import csv from '@/lib/csv'
 import { sortByName } from '@/lib/sorting'
 import stringHelpers from '@/lib/string'
@@ -307,6 +308,7 @@ useHead({
     return `${production}${episode} | ${t('sequences.title')} - Kitsu`
   })
 })
+useIntroTour('sequence-stats')
 </script>
 
 <style lang="scss" scoped>

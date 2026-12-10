@@ -2060,6 +2060,26 @@
       "restart": "Repetir el recorrido",
       "resume": "Continuar el recorrido",
       "start": "Hacer el recorrido de esta página",
+      "turn_off": "No volver a mostrar los recorridos",
+      "turn_on": "Mostrar de nuevo los recorridos",
+      "all_tasks": {
+        "intro": {
+          "text": "Esta página reúne las tareas de todas las producciones abiertas. Fíltrelas por producción, estado o tipo de tarea para seguir el trabajo de todo el estudio.",
+          "title": "Todas las tareas"
+        }
+      },
+      "asset": {
+        "intro": {
+          "text": "Todo sobre un recurso en un solo lugar: sus tareas con sus comentarios y vistas previas, las tomas en las que aparece y sus datos.",
+          "title": "La página de un recurso"
+        }
+      },
+      "asset_library": {
+        "intro": {
+          "text": "La biblioteca reúne los recursos compartidos entre producciones. Impórtelos en una producción en lugar de volver a hacerlos.",
+          "title": "La biblioteca de recursos"
+        }
+      },
       "asset_types": {
         "actions": {
           "text": "Pase el ratón sobre la fila de un tipo para mostrar sus botones: edítelo o bórrelo.",
@@ -2109,6 +2129,273 @@
         "text": "Continúe este recorrido o repítalo en cualquier momento desde el menú de ayuda.",
         "title": "Volver al recorrido"
       },
+      "backgrounds": {
+        "actions": {
+          "text": "Pase el ratón sobre la fila de un fondo para mostrar sus botones: edítelo o bórrelo.",
+          "title": "Editar y borrar fondos"
+        },
+        "form": {
+          "text": "Elija un archivo HDRi (.hdr) y ponga nombre al fondo. El fondo por defecto aparece primero en el reproductor.",
+          "title": "El formulario de fondo"
+        },
+        "intro": {
+          "text": "Los fondos HDRi iluminan y rodean las vistas previas 3D en el reproductor. Cada producción elige los que ofrece.",
+          "title": "Fondos 3D"
+        },
+        "new": {
+          "text": "Suba un primer fondo HDRi.",
+          "title": "Añadir un fondo"
+        }
+      },
+      "bots": {
+        "actions": {
+          "text": "Pase el ratón sobre la fila de un bot para mostrar sus botones: edítelo, renueve su token o bórrelo.",
+          "title": "Editar y borrar bots"
+        },
+        "form": {
+          "text": "Ponga nombre al bot y elija su rol: puede hacer lo que hace una persona con ese rol.",
+          "title": "El formulario de bot"
+        },
+        "intro": {
+          "text": "Los bots son cuentas para scripts y herramientas del pipeline: acceden a la API de Kitsu con un token en lugar de una contraseña.",
+          "title": "Bots"
+        },
+        "new": {
+          "text": "Cree uno para cada herramienta que se comunica con Kitsu.",
+          "title": "Añadir un bot"
+        },
+        "token": {
+          "instruction": "Copie el token y luego cierre la ventana.",
+          "text": "Genere el token del bot y péguelo en su herramienta: solo se muestra una vez.",
+          "title": "El token del bot"
+        }
+      },
+      "breakdown": {
+        "assets": {
+          "text": "Haga clic en un recurso de esta columna para añadirlo a las tomas seleccionadas. En la toma, sus botones - y + cambian el número de apariciones.",
+          "title": "Asignar recursos"
+        },
+        "intro": {
+          "text": "El desglose lista los recursos que aparecen en cada toma. El equipo ve qué recursos necesita cada toma y cuáles están listos.",
+          "title": "El desglose"
+        },
+        "shot": {
+          "instruction": "Haga clic en una toma.",
+          "text": "Seleccione la toma que quiere desglosar. Mantenga Ctrl o Mayús para seleccionar varias.",
+          "title": "Seleccionar una toma"
+        }
+      },
+      "brief": {
+        "intro": {
+          "text": "El brief presenta la producción a todo el equipo: su historia, su estilo y sus restricciones.",
+          "title": "El brief"
+        }
+      },
+      "budget": {
+        "actions": {
+          "text": "Pase el ratón sobre la fila de una entrada para mostrar sus botones: edítela o bórrela.",
+          "title": "Editar y borrar entradas"
+        },
+        "budget_actions": {
+          "text": "Cambie aquí entre las versiones del presupuesto. El lápiz renombra la versión seleccionada y la papelera la borra.",
+          "title": "Editar y borrar el presupuesto"
+        },
+        "entry": {
+          "text": "Una entrada es el salario de una persona, o de un puesto aún por cubrir, durante un periodo.",
+          "title": "Añadir una entrada"
+        },
+        "entry_form": {
+          "text": "Elija el departamento y la persona o el puesto, luego la fecha de inicio, la duración y el salario diario.",
+          "title": "El formulario de entrada"
+        },
+        "form": {
+          "text": "Ponga nombre al presupuesto y elija su moneda.",
+          "title": "El formulario de presupuesto"
+        },
+        "intro": {
+          "text": "Planifique los costes de la producción, departamento por departamento y mes a mes, y compárelos luego con los costes reales del tiempo registrado.",
+          "title": "El presupuesto"
+        },
+        "new": {
+          "text": "Empiece con una primera versión. Una nueva versión conserva las anteriores para compararlas.",
+          "title": "Crear un presupuesto"
+        }
+      },
+      "concepts": {
+        "form": {
+          "text": "Seleccione o suelte sus imágenes y luego añádalas.",
+          "title": "Elegir los archivos"
+        },
+        "intro": {
+          "text": "Los conceptos reúnen el arte conceptual de la producción. Cada uno recibe una tarea de revisión y se vincula a los recursos que diseña.",
+          "title": "Conceptos"
+        },
+        "new": {
+          "text": "Cada imagen se convierte en un concepto.",
+          "title": "Añadir conceptos"
+        },
+        "select": {
+          "instruction": "Haga clic en un concepto.",
+          "text": "Abra un concepto para comentarlo, cambiar su estado o vincularlo a recursos. La barra de la parte superior de la página borra los conceptos seleccionados.",
+          "title": "Abrir un concepto"
+        }
+      },
+      "custom_actions": {
+        "actions": {
+          "text": "Pase el ratón sobre la fila de una acción personalizada para mostrar sus botones: edítela o bórrela.",
+          "title": "Editar y borrar acciones personalizadas"
+        },
+        "form": {
+          "text": "Ponga nombre a la acción y luego introduzca la URL que recibe la selección y el tipo de entidad al que se aplica.",
+          "title": "El formulario de acción personalizada"
+        },
+        "intro": {
+          "text": "Una acción personalizada envía las tareas seleccionadas a una URL de su pipeline, como un script que monta una escena. Aparece en la barra de acciones de las listas.",
+          "title": "Acciones personalizadas"
+        },
+        "new": {
+          "text": "Añada una para cada herramienta del pipeline que quiera lanzar desde Kitsu.",
+          "title": "Añadir una acción personalizada"
+        }
+      },
+      "departments": {
+        "actions": {
+          "text": "Pase el ratón sobre la fila de un departamento para mostrar sus botones: edítelo o bórrelo.",
+          "title": "Editar y borrar departamentos"
+        },
+        "form": {
+          "text": "Ponga nombre al departamento y elija su color.",
+          "title": "El formulario de departamento"
+        },
+        "intro": {
+          "text": "Los departamentos agrupan a las personas por oficio, como Modelado o Animación. Los supervisores gestionan las tareas de sus departamentos, y cada lista se filtra por departamento.",
+          "title": "Departamentos"
+        },
+        "new": {
+          "text": "Añada uno para cada equipo del estudio.",
+          "title": "Añadir un departamento"
+        }
+      },
+      "edit": {
+        "intro": {
+          "text": "Todo sobre un montaje en un solo lugar: sus tareas con sus comentarios y versiones, y sus datos.",
+          "title": "La página de un montaje"
+        }
+      },
+      "edits": {
+        "actions": {
+          "text": "Pase el ratón sobre la fila de un montaje para mostrar sus botones: edítelo o bórrelo.",
+          "title": "Editar y borrar montajes"
+        },
+        "form": {
+          "text": "Ponga nombre al montaje y descríbalo.",
+          "title": "El formulario de montaje"
+        },
+        "intro": {
+          "text": "Los montajes son los cortes de la producción, como el animatic o el montaje final. Cada uno tiene sus propias tareas y versiones para revisar.",
+          "title": "Montajes"
+        },
+        "new": {
+          "text": "Empiece por el corte que revisa primero.",
+          "title": "Crear un montaje"
+        }
+      },
+      "entity_chats": {
+        "intro": {
+          "text": "Cada recurso o toma tiene un chat para hablar de ello rápidamente. Esta página reúne los chats a los que se ha unido.",
+          "title": "Chats de entidades"
+        }
+      },
+      "entity_search": {
+        "intro": {
+          "text": "Busque un recurso o una toma por su nombre y abra su página.",
+          "title": "Búsqueda de entidades"
+        }
+      },
+      "episode": {
+        "intro": {
+          "text": "Todo sobre un episodio en un solo lugar: sus tareas con sus comentarios y vistas previas, y sus datos.",
+          "title": "La página de un episodio"
+        }
+      },
+      "episode_stats": {
+        "intro": {
+          "text": "Siga el avance de cada episodio: cuántas de sus tareas de cada tipo están en cada estado.",
+          "title": "Estadísticas de episodios"
+        }
+      },
+      "episodes": {
+        "actions": {
+          "text": "Pase el ratón sobre la fila de un episodio para mostrar sus botones: edítelo o bórrelo.",
+          "title": "Editar y borrar episodios"
+        },
+        "form": {
+          "text": "Ponga nombre al episodio, por ejemplo E01, y descríbalo.",
+          "title": "El formulario de episodio"
+        },
+        "intro": {
+          "text": "Esta página lista los episodios de la serie con el estado de cada una de sus tareas.",
+          "title": "Episodios"
+        },
+        "new": {
+          "text": "Añada los episodios de la serie uno a uno.",
+          "title": "Crear un episodio"
+        }
+      },
+      "hardware_items": {
+        "actions": {
+          "text": "Pase el ratón sobre la fila de un elemento para mostrar sus botones: edítelo o bórrelo.",
+          "title": "Editar y borrar elementos de hardware"
+        },
+        "form": {
+          "text": "Ponga nombre al elemento y luego introduzca sus existencias y su coste mensual.",
+          "title": "El formulario de elemento de hardware"
+        },
+        "intro": {
+          "text": "Registre las estaciones de trabajo y los dispositivos del estudio con su coste mensual. Los departamentos se vinculan a los que necesitan, y los presupuestos los cuentan.",
+          "title": "Elementos de hardware"
+        },
+        "new": {
+          "text": "Añada uno para cada tipo de dispositivo.",
+          "title": "Añadir un elemento de hardware"
+        }
+      },
+      "logs": {
+        "intro": {
+          "text": "Revise lo que ha pasado en Kitsu: los cambios en los datos, los inicios de sesión y las vistas previas subidas.",
+          "title": "Registros"
+        }
+      },
+      "main_schedule": {
+        "intro": {
+          "text": "Vea las fechas de todas las producciones en una sola línea de tiempo para equilibrar el trabajo del estudio.",
+          "title": "El calendario del estudio"
+        }
+      },
+      "my_checks": {
+        "intro": {
+          "text": "Esta página lista las tareas de sus departamentos que esperan su revisión. Abra una para comentarla y cambiar su estado.",
+          "title": "Mis controles"
+        }
+      },
+      "new_production": {
+        "intro": {
+          "text": "Este asistente configura la producción paso a paso: su nombre, tipo y fechas, y luego sus tipos de recurso, tipos de tarea y estados. Una plantilla los rellena de una vez.",
+          "title": "Crear una producción"
+        }
+      },
+      "news_feed": {
+        "intro": {
+          "text": "Siga la actividad de la producción en directo: cambios de estado, comentarios y nuevas vistas previas.",
+          "title": "Las últimas noticias"
+        }
+      },
+      "notifications": {
+        "intro": {
+          "text": "Kitsu le avisa aquí cuando alguien comenta sus tareas, le menciona o le asigna una tarea.",
+          "title": "Notificaciones"
+        }
+      },
       "open_productions": {
         "intro": {
           "text": "Esta página de inicio lista las producciones abiertas en las que participa. Todo lo demás en Kitsu ocurre dentro de una producción: abra una para acceder a sus listas, sus tareas y sus revisiones.",
@@ -2127,6 +2414,52 @@
         "new": {
           "text": "Añada a un miembro del equipo con su dirección de correo electrónico.",
           "title": "Invitar a un miembro del equipo"
+        }
+      },
+      "person": {
+        "intro": {
+          "text": "Vea las tareas de una persona, su calendario y el tiempo que ha registrado.",
+          "title": "La página de una persona"
+        }
+      },
+      "playlists": {
+        "actions": {
+          "text": "El lápiz renombra la lista de reproducción y la papelera de al lado la borra.",
+          "title": "Editar y borrar la lista de reproducción"
+        },
+        "add": {
+          "text": "Haga clic en una toma para añadirla. Los botones de arriba añaden de una vez los resultados de una búsqueda o todas las vistas previas pendientes de revisión.",
+          "title": "Llenar la lista de reproducción"
+        },
+        "form": {
+          "text": "Ponga nombre a la lista de reproducción y luego elija qué contiene y el tipo de tarea de sus vistas previas.",
+          "title": "El formulario de lista de reproducción"
+        },
+        "intro": {
+          "text": "Las listas de reproducción reúnen vistas previas para revisarlas juntas, en dailies o con el cliente.",
+          "title": "Listas de reproducción"
+        },
+        "new": {
+          "text": "Prepare una lista de reproducción para su próxima sesión de revisión.",
+          "title": "Crear una lista de reproducción"
+        }
+      },
+      "production_asset_types": {
+        "intro": {
+          "text": "Siga el avance de los recursos tipo por tipo: cuántas de sus tareas de cada tipo están en cada estado.",
+          "title": "Estadísticas de tipos de recurso"
+        }
+      },
+      "production_schedule": {
+        "intro": {
+          "text": "Planifique la producción en el tiempo: las fechas de cada tipo de tarea y los hitos.",
+          "title": "El calendario de la producción"
+        }
+      },
+      "production_settings": {
+        "intro": {
+          "text": "Configure los parámetros de la producción, como sus fechas y su frecuencia de fotogramas, y elija los tipos de tarea, estados y tipos de recurso que usa.",
+          "title": "Ajustes de la producción"
         }
       },
       "productions": {
@@ -2157,6 +2490,84 @@
           "title": "Cambiar su contraseña"
         }
       },
+      "project_template_settings": {
+        "intro": {
+          "text": "Configure lo que esta plantilla da a una nueva producción: sus parámetros, tipos de tarea, estados y tipos de recurso.",
+          "title": "Ajustes de la plantilla"
+        }
+      },
+      "project_templates": {
+        "actions": {
+          "text": "Pase el ratón sobre la fila de una plantilla para mostrar sus botones: edítela o bórrela.",
+          "title": "Editar y borrar plantillas"
+        },
+        "form": {
+          "text": "Ponga nombre a la plantilla y elija su tipo de producción. Luego haga clic en su nombre en la lista para ajustar su configuración.",
+          "title": "El formulario de plantilla"
+        },
+        "intro": {
+          "text": "Una plantilla guarda la configuración de una producción: tipos de tarea, estados, tipos de recurso y más. Una nueva producción parte de ella en un solo paso.",
+          "title": "Plantillas de producción"
+        },
+        "new": {
+          "text": "Empiece por la configuración que más usa.",
+          "title": "Añadir una plantilla"
+        }
+      },
+      "quota": {
+        "intro": {
+          "text": "Vea la producción de cada artista por día, semana o mes, en tomas o fotogramas, para compararla con el ritmo esperado.",
+          "title": "Cuotas"
+        }
+      },
+      "salary_scale": {
+        "intro": {
+          "text": "Fije el salario base de cada puesto y nivel de experiencia, departamento por departamento. Los presupuestos la usan para rellenar el salario de sus entradas.",
+          "title": "La escala salarial"
+        }
+      },
+      "sequence": {
+        "intro": {
+          "text": "Todo sobre una secuencia en un solo lugar: sus tareas con sus comentarios y vistas previas, y sus datos.",
+          "title": "La página de una secuencia"
+        }
+      },
+      "sequence_stats": {
+        "intro": {
+          "text": "Siga el avance de cada secuencia: cuántas de sus tareas de cada tipo están en cada estado.",
+          "title": "Estadísticas de secuencias"
+        }
+      },
+      "sequences": {
+        "actions": {
+          "text": "Pase el ratón sobre la fila de una secuencia para mostrar sus botones: edítela o bórrela.",
+          "title": "Editar y borrar secuencias"
+        },
+        "form": {
+          "text": "Ponga nombre a la secuencia, por ejemplo SQ01, y descríbala.",
+          "title": "El formulario de secuencia"
+        },
+        "intro": {
+          "text": "Esta página lista las secuencias de la producción con el estado de sus propias tareas, para el trabajo hecho sobre una secuencia entera.",
+          "title": "Secuencias"
+        },
+        "new": {
+          "text": "Las secuencias agrupan las tomas de la producción.",
+          "title": "Crear una secuencia"
+        }
+      },
+      "settings": {
+        "intro": {
+          "text": "Configure lo que se aplica a todo el estudio: su nombre y logotipo, sus días y horas de trabajo, y sus integraciones con herramientas de chat.",
+          "title": "Ajustes del estudio"
+        }
+      },
+      "shot": {
+        "intro": {
+          "text": "Todo sobre una toma en un solo lugar: sus tareas con sus comentarios y vistas previas, los recursos que aparecen en ella y sus datos.",
+          "title": "La página de una toma"
+        }
+      },
       "shots": {
         "actions": {
           "text": "Pase el ratón sobre la fila de una toma para mostrar sus botones: edite su nombre, su secuencia o su rango de fotogramas, o bórrela.",
@@ -2176,6 +2587,66 @@
           "title": "Crear secuencias y tomas"
         }
       },
+      "software_licenses": {
+        "actions": {
+          "text": "Pase el ratón sobre la fila de una licencia para mostrar sus botones: edítela o bórrela.",
+          "title": "Editar y borrar licencias de software"
+        },
+        "form": {
+          "text": "Ponga nombre al software y luego introduzca su versión, sus licencias disponibles y su coste mensual.",
+          "title": "El formulario de licencia de software"
+        },
+        "intro": {
+          "text": "Registre las licencias de software del estudio con su coste mensual. Los departamentos se vinculan a las que usan, y los presupuestos las cuentan.",
+          "title": "Licencias de software"
+        },
+        "new": {
+          "text": "Añada una para cada software que paga el estudio.",
+          "title": "Añadir una licencia de software"
+        }
+      },
+      "status_automations": {
+        "actions": {
+          "text": "Pase el ratón sobre la fila de una automatización para mostrar sus botones: edítela o bórrela.",
+          "title": "Editar y borrar automatizaciones"
+        },
+        "form": {
+          "text": "Elija el tipo de tarea y el estado que la activan, y luego el tipo de tarea y el estado que aplica.",
+          "title": "El formulario de automatización"
+        },
+        "intro": {
+          "text": "Una automatización cambia un estado por usted: cuando una tarea alcanza un estado, cambia el estado de otra tarea del mismo recurso o toma.",
+          "title": "Automatizaciones de estado"
+        },
+        "new": {
+          "text": "Añada una para cada traspaso entre dos tipos de tarea.",
+          "title": "Añadir una automatización"
+        }
+      },
+      "studios": {
+        "actions": {
+          "text": "Pase el ratón sobre la fila de un estudio para mostrar sus botones: edítelo o bórrelo.",
+          "title": "Editar y borrar estudios"
+        },
+        "form": {
+          "text": "Ponga nombre al estudio y elija su color.",
+          "title": "El formulario de estudio"
+        },
+        "intro": {
+          "text": "Cuando varios estudios o proveedores trabajan en sus producciones, asigne cada persona a su estudio para distinguir los equipos.",
+          "title": "Estudios"
+        },
+        "new": {
+          "text": "Añada uno para cada estudio o proveedor.",
+          "title": "Añadir un estudio"
+        }
+      },
+      "task": {
+        "intro": {
+          "text": "Todo sobre una tarea: sus comentarios, sus vistas previas y el historial de sus estados.",
+          "title": "La página de una tarea"
+        }
+      },
       "task_status": {
         "actions": {
           "text": "Pase el ratón sobre la fila de un estado para mostrar sus botones: edítelo o bórrelo. El estado por defecto no se puede borrar.",
@@ -2192,6 +2663,12 @@
         "new": {
           "text": "Añada un estado para cada etapa de su proceso de revisión.",
           "title": "Añadir un estado"
+        }
+      },
+      "task_type": {
+        "intro": {
+          "text": "Siga todas las tareas de este tipo en la producción: asígnelas, estímelas y planifíquelas en el tiempo.",
+          "title": "Un tipo de tarea de la producción"
         }
       },
       "task_types": {
@@ -2215,6 +2692,39 @@
           "instruction": "Haga clic en la pestaña \"{tab}\".",
           "text": "Los recursos, tomas, secuencias, episodios y montajes tienen cada uno sus propios tipos de tarea.",
           "title": "Tipos de tarea de las tomas"
+        }
+      },
+      "team": {
+        "actions": {
+          "text": "El botón al final de una fila saca a la persona del equipo.",
+          "title": "Quitar a un miembro"
+        },
+        "add": {
+          "instruction": "Elija una persona y luego haga clic en \"{button}\".",
+          "text": "El panel lateral añade de una vez un departamento entero o el equipo de otra producción.",
+          "title": "Añadir un miembro al equipo"
+        },
+        "intro": {
+          "text": "El equipo de una producción son las personas que trabajan en ella: los artistas solo ven las producciones de cuyo equipo forman parte.",
+          "title": "El equipo de la producción"
+        }
+      },
+      "team_schedule": {
+        "intro": {
+          "text": "Vea quién trabaja en qué y cuándo, persona por persona, para equilibrar la carga del equipo.",
+          "title": "El calendario del equipo"
+        }
+      },
+      "timesheets": {
+        "intro": {
+          "text": "Vea el tiempo registrado por cada persona, por día, semana, mes o año.",
+          "title": "Hojas de horas"
+        }
+      },
+      "todos": {
+        "intro": {
+          "text": "Esta página lista las tareas que tiene asignadas. Abra una para comentarla, subir una vista previa o cambiar su estado, y registre su tiempo en la pestaña de hojas de horas.",
+          "title": "Mis tareas"
         }
       }
     },

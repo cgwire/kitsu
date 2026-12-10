@@ -390,6 +390,7 @@ import { useStore } from 'vuex'
 import { useCastingView } from '@/composables/castingView'
 import { useEntity } from '@/composables/entity'
 import { useHelpPage } from '@/composables/helpPage'
+import { useIntroTour } from '@/composables/tours/intro'
 import { isNotFound } from '@/lib/errors'
 import { episodifyRoute } from '@/lib/path'
 import episodeStore from '@/store/modules/episodes'
@@ -631,6 +632,7 @@ onMounted(() => {
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${title.value} - Kitsu`) })
 useHelpPage('guides/production-structure/manage-episodes/')
+useIntroTour('episode')
 </script>
 
 <style lang="scss" scoped>

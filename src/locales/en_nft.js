@@ -174,6 +174,55 @@ export default {
   },
 
   tours: {
+    asset: {
+      intro: {
+        text: 'Everything about one asset in one place: its tasks with their comments and previews, the NFTs it appears in, and its details.'
+      }
+    },
+    breakdown: {
+      assets: {
+        text: 'Click an asset of this column to add it to the selected NFTs. On the NFT, its - and + buttons change the number of occurrences.'
+      },
+      intro: {
+        text: 'The breakdown lists the assets that appear in each NFT: its casting. The team sees which assets each NFT needs, and which are ready.'
+      },
+      shot: {
+        instruction: 'Click an NFT.',
+        text: 'Select the NFT to cast. Hold Ctrl or Shift to select several.',
+        title: 'Select an NFT'
+      }
+    },
+    entity_chats: {
+      intro: {
+        text: 'Each asset or NFT has a chat for quick talks about it. This page gathers the chats you joined.'
+      }
+    },
+    entity_search: {
+      intro: {
+        text: 'Search for an asset or an NFT by name, then open its page.'
+      }
+    },
+    playlists: {
+      add: {
+        text: 'Click an NFT to add it. The buttons above add the results of a search, or all the previews waiting for review, at once.'
+      }
+    },
+    quota: {
+      intro: {
+        text: 'See the output of each artist per day, week or month, in NFTs or frames, to compare it with the expected pace.'
+      }
+    },
+    sequences: {
+      new: {
+        text: 'Sequences group the NFTs of the production.'
+      }
+    },
+    shot: {
+      intro: {
+        text: 'Everything about one NFT in one place: its tasks with their comments and previews, the assets cast in it, and its details.',
+        title: 'The NFT page'
+      }
+    },
     shots: {
       actions: {
         text: 'Hover over the row of an NFT to show its buttons: edit its name, sequence or frame range, or delete it.',
@@ -191,6 +240,11 @@ export default {
       new: {
         text: 'Sequences and their NFTs are created in the same window.',
         title: 'Create sequences and NFTs'
+      }
+    },
+    status_automations: {
+      intro: {
+        text: 'An automation changes a status for you: when a task reaches a status, it changes the status of another task of the same asset or NFT.'
       }
     },
     task_types: {

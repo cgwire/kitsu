@@ -112,3 +112,20 @@ td.actions.driver-active-element {
     border-top-color: transparent;
   }
 }
+
+// "Don't show tours again", added by src/composables/tour.js below the footer
+.driver-popover.kitsu-tour .kitsu-tour-off {
+  background: none;
+  border: none;
+  color: var(--text-alt);
+  cursor: pointer;
+  font-size: 0.9em;
+  margin-top: 8px;
+  padding: 0;
+  text-decoration: underline;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--text-strong);
+  }
+}

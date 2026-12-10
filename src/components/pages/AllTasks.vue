@@ -137,6 +137,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { usePhoneLayout } from '@/composables/phoneLayout'
+import { useIntroTour } from '@/composables/tours/intro'
 import { toSortedQueryString } from '@/lib/query'
 import { sortPeople } from '@/lib/sorting'
 import { getStatusColor } from '@/lib/stats'
@@ -441,6 +442,7 @@ onBeforeUnmount(() => {
 // Head
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${t('tasks.all_tasks')} - Kitsu`) })
+useIntroTour('all-tasks')
 </script>
 
 <style lang="scss" scoped>

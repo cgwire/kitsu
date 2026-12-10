@@ -9,6 +9,9 @@ import localPreferences from '@/lib/preferences'
 // status is 'paused' (step holds the id of the step it stopped at) or 'done'.
 // A tour with no state was never seen.
 export const TOURS_KEY = 'tours'
+// Local storage key of the "Don't show tours again" choice: no tour starts by
+// itself any more, the help menu still starts them.
+export const TOURS_OFF_KEY = 'tours-off'
 
 // A stack, as in helpPage.js: the next page can register before the previous
 // one unmounts.
@@ -39,6 +42,16 @@ const setTourState = (id, state) => {
 }
 
 const getStatus = id => readStates()[id]?.status ?? 'new'
+
+const readToursOff = () => {
+  stateVersion.value // eslint-disable-line no-unused-expressions
+  return localPreferences.getBoolPreference(TOURS_OFF_KEY)
+}
+
+const setToursOff = isOff => {
+  localPreferences.setBoolPreference(TOURS_OFF_KEY, isOff)
+  stateVersion.value += 1
+}
 
 // A closed modal or a v-show panel keeps its markup in the page: a step
 // points to the first match on screen.
@@ -129,6 +142,24 @@ const pauseTour = () =>
     step: driver.getActiveStep()?.data.id
   }))
 
+// The tour is paused at its step, so that the help menu resumes it there.
+const turnOffTours = () => {
+  setToursOff(true)
+  pauseTour()
+}
+
+// Below the footer, on every step: the user may give up at any point.
+const addTurnOffButton = popover => {
+  if (!readToursOff()) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'kitsu-tour-off'
+    button.textContent = i18n.global.t('tours.turn_off')
+    button.addEventListener('click', turnOffTours)
+    popover.wrapper.appendChild(button)
+  }
+}
+
 // A step shown by the action of the step before it, such as a modal, is
 // gone with that action: the tour resumes from the action.
 const getStartIndex = (steps, stepId) => {
@@ -167,6 +198,7 @@ const runTour = async tour => {
     popoverClass: 'kitsu-tour',
     onPopoverRender: popover => {
       popover.wrapper.classList.toggle('dark', isDarkTheme())
+      addTurnOffButton(popover)
     },
     onDestroyStarted: (element, step, { reason }) => {
       if (reason === 'escape' && !isLastEscapeFree) return
@@ -188,7 +220,8 @@ const runTour = async tour => {
 /**
  * Registers the onboarding tour of the page while the calling component
  * lives. It starts by itself the first time the page is ready, and from the
- * help menu of the topbar after that. Tours are off on phones.
+ * help menu of the topbar after that. Tours are off on phones, and stop
+ * starting by themselves once the user turns them off.
  *
  * Each step is { id, element, title, description, instruction, advanceOn,
  * advanceWhen, waitForElement, side, align }:
@@ -215,7 +248,7 @@ export const useTour = ({ id, steps, isReady = true }) => {
   tours.value = [...tours.value, tour]
 
   watch(
-    () => toValue(isReady) && !isPhone.value,
+    () => toValue(isReady) && !isPhone.value && !readToursOff(),
     canStart => {
       if (canStart && getStatus(id) === 'new' && !running.value) {
         runTour(tour)
@@ -259,5 +292,10 @@ export const useCurrentTour = () => {
     if (currentTour.value) runTour(currentTour.value)
   }
 
-  return { isRunning, startTour, status, tourId }
+  const areToursOff = computed(readToursOff)
+
+  // The tour of the page starts if it was never seen.
+  const turnOnTours = () => setToursOff(false)
+
+  return { areToursOff, isRunning, startTour, status, tourId, turnOnTours }
 }

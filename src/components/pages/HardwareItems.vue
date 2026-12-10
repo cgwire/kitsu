@@ -1,6 +1,7 @@
 <template>
   <div class="hardware-items page fixed-page">
     <list-page-header
+      data-tour="hardware-items-header"
       class="mt2 mb1"
       :active-tab="activeTab"
       :tabs="tabs"
@@ -11,6 +12,7 @@
     />
 
     <hardware-item-list
+      data-tour="hardware-items-list"
       class="hardware-item-list"
       :entries="hardwareItemsList"
       :is-loading="loading.list"
@@ -21,6 +23,7 @@
     />
 
     <edit-hardware-item-modal
+      data-tour="hardware-items-form"
       :active="modals.edit"
       :is-loading="loading.edit"
       :is-error="errors.edit"
@@ -48,6 +51,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useListTour } from '@/composables/tours/list'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
@@ -208,6 +212,7 @@ onMounted(async () => {
 // Head
 
 useHead({ title: computed(() => `${t('hardware_items.title')} - Kitsu`) })
+useListTour({ id: 'hardware-items', isFormOpen: computed(() => modals.edit) })
 </script>
 
 <style lang="scss" scoped>

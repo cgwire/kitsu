@@ -40,6 +40,11 @@
             {{ tourLabel }}
           </button>
         </li>
+        <li role="none" v-if="areToursOff">
+          <button role="menuitem" type="button" @click="onTurnOnClicked">
+            {{ $t('tours.turn_on') }}
+          </button>
+        </li>
       </ul>
     </template>
   </div>
@@ -65,7 +70,8 @@ const isOpen = ref(false)
 // --------------------------------------------------------------------------
 
 const helpPageUrl = useHelpPageUrl(locale)
-const { isRunning, startTour, status, tourId } = useCurrentTour()
+const { areToursOff, isRunning, startTour, status, tourId, turnOnTours } =
+  useCurrentTour()
 
 const tourLabel = computed(() => {
   if (status.value === 'paused') return t('tours.resume')
@@ -84,6 +90,11 @@ const closeMenu = (isFocusBack = false) => {
 const onTourClicked = () => {
   closeMenu()
   startTour()
+}
+
+const onTurnOnClicked = () => {
+  closeMenu()
+  turnOnTours()
 }
 </script>
 
