@@ -9,7 +9,7 @@
     />
     <button-simple
       class="filters-toggle"
-      icon="funnel"
+      :icon="icon"
       :aria-expanded="`${isOpen}`"
       :is-on="isOpen"
       :text="count ? `${count}` : ''"
@@ -31,6 +31,7 @@ const isOpen = defineModel({ type: Boolean, default: false })
 
 defineProps({
   count: { type: Number, default: 0 },
+  icon: { type: String, default: 'funnel' },
   resettable: { type: Boolean, default: false }
 })
 

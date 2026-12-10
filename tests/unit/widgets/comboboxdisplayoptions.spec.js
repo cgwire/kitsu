@@ -17,6 +17,16 @@ const optionValues = (type, isClient) => {
 }
 
 describe('ComboboxDisplayOptions', () => {
+  // Its label is hidden where the header runs short: the icon stays.
+  test('puts an icon before its title', () => {
+    const store = createStore({ getters: { isCurrentUserClient: () => false } })
+    const wrapper = shallowMount(ComboboxDisplayOptions, {
+      global: { plugins: [i18n, store], stubs: { ComboboxOptions: false } },
+      props: { type: 'asset' }
+    })
+    expect(wrapper.find('.display-icon + .selected-line').exists()).toBe(true)
+  })
+
   test('offers the task type names and the library to the studio', () => {
     const values = optionValues('asset', false)
     expect(values).toContain('showAssignations')
