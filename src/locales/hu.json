@@ -2374,7 +2374,7 @@
       "your_name": "A neved"
     },
     "backgrounds": {
-      "create_error": "Hiba történt a háttér mentésekor. Biztos vagy benne, hogy nincs hasonló nevű háttér?",
+      "create_error": "Hiba történt a háttér mentésekor. Lehetséges, hogy ezt a nevet már egy másik háttér használja, esetleg egy archivált?",
       "delete_error": "Hiba történt a háttér törlésekor. Valószínűleg adat hivatkozik rá. Biztos vagy benne, hogy ehhez a háttérhez nem tartozik feladat?",
       "delete_text": "Biztosan törölni akarod ezt az adatbázisból: {name}?",
       "edit_background": "Háttér szerkesztése",

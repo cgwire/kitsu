@@ -2258,7 +2258,7 @@
       "title": "Ricerca entità"
     },
     "backgrounds": {
-      "create_error": "Si è verificato un errore durante il salvataggio di questo sfondo. Sei sicuro che non esista uno sfondo con un nome simile?",
+      "create_error": "Si è verificato un errore durante il salvataggio di questo sfondo. Questo nome è già usato da un altro sfondo, magari archiviato?",
       "delete_text": "Sei sicuro di voler rimuovere {name} dal database?",
       "delete_error": "Si è verificato un errore durante l'eliminazione di questo sfondo. Potrebbero esserci dati esistenti attualmente collegati. Sei sicuro che questo sfondo non abbia task collegati?",
       "file_error": "Impossibile salvare \"{name}\". È un file HDRi valido?",

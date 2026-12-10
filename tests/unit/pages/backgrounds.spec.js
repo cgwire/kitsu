@@ -26,7 +26,7 @@ const background = { id: 'bg-1', name: 'Studio sky' }
 
 const FILE_ERROR = '"sky.hdr" could not be saved. Is it a valid HDRi file?'
 const NAME_ERROR =
-  'An error occurred while saving this background. Are you sure there is no background with a similar name?'
+  'An error occurred while saving this background. Is this name already used by another background, maybe an archived one?'
 const SAVE_ERROR = 'An error occurred while saving this background.'
 
 const failingStore = error => {

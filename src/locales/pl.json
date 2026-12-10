@@ -76,7 +76,7 @@
       "workflow_studio": "Przepływ pracy studia"
     },
     "backgrounds": {
-      "create_error": "Wystąpił błąd podczas zapisywania tego tła. Czy na pewno nie istnieje już tło o podobnej nazwie?",
+      "create_error": "Wystąpił błąd podczas zapisywania tego tła. Czy ta nazwa jest już używana przez inne tło, może zarchiwizowane?",
       "delete_text": "Czy na pewno chcesz usunąć {name} z bazy danych?",
       "delete_error": "Wystąpił błąd podczas usuwania tego tła. Mogą istnieć dane, które są z nim powiązane. Czy na pewno żadne zadanie nie jest powiązane z tym tłem?",
       "file_error": "Nie udało się zapisać „{name}”. Czy to prawidłowy plik HDRi?",
