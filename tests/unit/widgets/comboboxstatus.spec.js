@@ -110,7 +110,7 @@ describe('ComboboxStatus', () => {
       },
       global: { plugins: [store] }
     })
-    expect(w.find('.tag').text()).toBe('+ Add Task Status')
+    expect(w.find('.tag').text()).toBe('+ Add task status')
   })
 
   it('shows the given placeholder as text, out of the list of statuses', async () => {

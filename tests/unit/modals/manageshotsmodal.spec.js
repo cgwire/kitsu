@@ -203,7 +203,7 @@ describe('ManageShotsModal bulk creation', () => {
 
   test('says what to fill in while a field is empty', async () => {
     const hint =
-      'Fill in the Start, Count, and Step fields to see the shots to create.'
+      'Fill in the start, count, and step fields to see the shots to create.'
     await openBulk([])
     const [start, count, step] = bulkInputs()
     const preview = wrapper.find('.bulk-list')
