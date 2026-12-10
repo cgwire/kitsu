@@ -29,13 +29,8 @@ import {
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
-import {
-  addEvents,
-  getClientX,
-  getClientY,
-  pauseEvent,
-  removeEvents
-} from '@/composables/dom'
+import { pauseEvent } from '@/composables/dom'
+import { useGrabList } from '@/composables/grabList'
 import { isBehindModal } from '@/composables/modal'
 import colors from '@/lib/colors'
 import { getMetadataEventValue, getMetadataFieldValue } from '@/lib/descriptors'
@@ -65,9 +60,6 @@ const HEADER_MENU_OFFSET = { left: -3, top: 4 }
 // The window of rendered rows moves by steps, and runs a step past the view
 // on both sides: a render every few rows scrolled, not at every pixel.
 const WINDOW_STEP = 200
-
-// How far a press may slip, in pixels, and still be a click.
-const BROWSING_CLICK_TOLERANCE = 5
 
 // The field that holds the group of an entity, in the lists that have groups.
 const GROUP_FIELDS = { asset: 'asset_type_id', shot: 'sequence_id' }
@@ -247,12 +239,6 @@ export const useEntityList = ({
   let lastSelection = null
   let lineIndex = {}
   let lineIndexRef = null
-  let isBrowsingX = false
-  let isBrowsingY = false
-  let hasBrowsed = false
-  let initialClientX = null
-  let initialClientY = null
-  let browsingOrigin = null
   let stickyHeaders = new Set()
   let stickyHeadersObserver = null
   let rowsObserver = null
@@ -1222,73 +1208,7 @@ export const useEntityList = ({
   // Drag browsing
   // --------------------------------------------------------------------------
 
-  const startBrowsing = event => {
-    if (event.target.tagName === 'INPUT') return
-    document.body.style.cursor = 'grabbing'
-    isBrowsingX = true
-    isBrowsingY = true
-    initialClientX = getClientX(event)
-    initialClientY = getClientY(event)
-    browsingOrigin = { x: initialClientX, y: initialClientY }
-  }
-
-  const stopBrowsing = () => {
-    if (!isBrowsingX && !isBrowsingY) return
-    document.body.style.cursor = 'default'
-    isBrowsingX = false
-    isBrowsingY = false
-    initialClientX = null
-    initialClientY = null
-    // The click of the release comes right after the mouse up.
-    setTimeout(() => {
-      hasBrowsed = false
-    })
-  }
-
-  const onMouseMove = event => {
-    const body = getBody()
-    if (isBrowsingX || isBrowsingY) {
-      const distance = Math.hypot(
-        getClientX(event) - browsingOrigin.x,
-        getClientY(event) - browsingOrigin.y
-      )
-      if (distance > BROWSING_CLICK_TOLERANCE) hasBrowsed = true
-    }
-    if (isBrowsingX) {
-      const movementX = event.movementX || getClientX(event) - initialClientX
-      initialClientX = getClientX(event)
-      body.scrollLeft -= movementX
-    }
-    if (isBrowsingY) {
-      const movementY = event.movementY || getClientY(event) - initialClientY
-      initialClientY = getClientY(event)
-      body.scrollTop -= movementY
-    }
-  }
-
-  // Firefox starts a native drag of the task links and thumbnails under
-  // the pointer, which swallows the mouse moves the grab scrolls with.
-  const onDragStart = event => {
-    if (isBrowsingX || isBrowsingY) event.preventDefault()
-  }
-
-  // The rows follow the pointer: a grab released on the cell it started from
-  // is a click for the browser, which would select its task or open its link.
-  const onBrowsingClick = event => {
-    if (hasBrowsed) pauseEvent(event)
-  }
-
-  const domEvents = [
-    ['click', onBrowsingClick, true],
-    ['dragstart', onDragStart],
-    ['mousemove', onMouseMove],
-    ['touchmove', onMouseMove],
-    ['mouseup', stopBrowsing],
-    ['mouseleave', stopBrowsing],
-    ['touchend', stopBrowsing],
-    ['touchcancel', stopBrowsing],
-    ['keyup', stopBrowsing]
-  ]
+  const { startBrowsing } = useGrabList(getBody)
 
   // Watchers
   // --------------------------------------------------------------------------
@@ -1322,7 +1242,6 @@ export const useEntityList = ({
     window.addEventListener('keyup', onKeyUp, false)
     document.addEventListener('click', onHeaderMenuDocumentClick)
     document.addEventListener('keydown', onHeaderMenuDocumentKeyDown)
-    addEvents(domEvents)
     stickedColumns.value =
       preferences.getObjectPreference(localStorageStickKey.value) || {}
     if (typeof ResizeObserver !== 'undefined') {
@@ -1357,8 +1276,6 @@ export const useEntityList = ({
     window.removeEventListener('keyup', onKeyUp)
     document.removeEventListener('click', onHeaderMenuDocumentClick)
     document.removeEventListener('keydown', onHeaderMenuDocumentKeyDown)
-    removeEvents(domEvents)
-    document.body.style.cursor = 'default'
   })
 
   return {
