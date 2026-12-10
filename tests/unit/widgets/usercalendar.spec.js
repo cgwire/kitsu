@@ -203,6 +203,18 @@ describe('UserCalendar', () => {
     wrapper.unmount()
   })
 
+  // The class gives the briefcase the amber of the days off
+  it('marks a day off with the icon of the days off', async () => {
+    const date = toDateKey(new Date())
+    const wrapper = await mountCalendar(todoStatus, {
+      props: { daysOff: [{ id: 'day-off-1', date, end_date: date }] }
+    })
+    const marker = wrapper.find('.calendar-day-off[title]')
+    expect(marker.find('.lucide-briefcase').classes()).toContain('day-off-icon')
+    expect(marker.find('.closure-icon').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('shows the error of a failed load under its toolbar', async () => {
     const wrapper = await mountCalendar(todoStatus, {
       props: { isError: true }

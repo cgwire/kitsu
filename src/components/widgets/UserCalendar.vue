@@ -108,7 +108,7 @@
                 :size="14"
                 v-if="event.extendedProps.isClosure"
               />
-              <briefcase-icon :size="14" v-else />
+              <briefcase-icon class="day-off-icon" :size="14" v-else />
               {{ event.title }}
             </span>
           </div>
@@ -685,6 +685,10 @@ onBeforeUnmount(() => {
 
   .closure-icon {
     color: var(--closure-icon);
+  }
+
+  .day-off-icon {
+    color: var(--day-off-text);
   }
 }
 

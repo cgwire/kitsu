@@ -3494,6 +3494,10 @@ defineExpose({
         color: var(--closure-icon);
       }
 
+      .day-off-icon {
+        color: var(--day-off-text);
+      }
+
       .month-name {
         background: var(--background);
         border-left: 2px solid var(--text-strong);

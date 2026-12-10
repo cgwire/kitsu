@@ -34,7 +34,9 @@
   --selectable-accent-rgb: 227, 230, 255;
   --purple: #cfd1ff;
   --shared-color: #f9e04b;
-  // The amber of the days off, as on the calendar of the user
+  // The amber of the days off, as on the calendar of the user. The text one
+  // also draws their icon on a header or a calendar cell: the icon one reads
+  // at 2.4:1 on white.
   --day-off-background: rgba(235, 170, 0, 0.14);
   --day-off-border: rgba(235, 170, 0, 0.7);
   --day-off-icon: #d99a00;
