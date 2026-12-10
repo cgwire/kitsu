@@ -1315,7 +1315,7 @@ article.comment {
 
 .edited-text,
 .pinned-text {
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   text-align: right;
   color: $light-grey;
 }
@@ -1325,7 +1325,7 @@ article.comment {
   color: $grey;
   text-transform: uppercase;
   cursor: pointer;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   padding: 0.5em;
 }
 
@@ -1333,7 +1333,7 @@ article.comment {
   border-radius: 4px;
   background: color.adjust($red, $lightness: 80%);
   color: color.adjust($red, $lightness: -30%, $saturation: -20%);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   margin-top: 0.4em;
   margin-bottom: 0;
   padding: 0.5em 0.2em;
@@ -1345,7 +1345,7 @@ article.comment {
   border-radius: 4px;
   background: color.adjust($green, $lightness: 65%);
   color: color.adjust($green, $lightness: -15%, $saturation: -10%);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   margin-top: 0.4em;
   margin-bottom: 0;
   padding: 0.5em 0.2em;
@@ -1360,7 +1360,7 @@ article.comment {
 
 .round-name {
   border-radius: 1em;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   margin: 0;
   margin-right: 0.5em;
   min-width: 55px;
@@ -1370,7 +1370,7 @@ article.comment {
 
   &.revision {
     width: 100%;
-    font-weight: bold;
+    font-weight: 600;
     border: 1px solid $purple-strong;
     color: $purple-strong;
   }
@@ -1427,7 +1427,7 @@ article.comment {
 }
 
 .date {
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   margin-right: 0.5em;
   white-space: nowrap;
 }
@@ -1521,7 +1521,7 @@ p {
   border-radius: 5px;
   color: var(--text);
   cursor: pointer;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   padding: 0 0.5em;
   text-align: right;
 }
@@ -1531,7 +1531,7 @@ textarea.reply {
   border: 1px solid var(--border);
   border-radius: 5px;
   color: var(--text-strong);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   margin-top: 0.5em;
   margin-left: 0.5em;
   padding: 0.5em;
@@ -1546,7 +1546,7 @@ textarea.reply {
 .reply-comment {
   border-left: 3px solid var(--border);
   border-bottom: 1px dashed var(--border);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   margin-left: 0.5em;
   padding-left: 0.8em;
   padding-top: 0.8em;
@@ -1564,7 +1564,7 @@ textarea.reply {
 
   .reply-date {
     padding-top: 1px;
-    font-size: 0.8em;
+    font-size: var(--font-size-3xs);
     color: var(--text);
   }
 }

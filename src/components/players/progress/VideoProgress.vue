@@ -878,7 +878,7 @@ defineExpose({ updateProgressBar })
   background: $black;
   border-radius: 5px;
   bottom: calc(100% + 4px);
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   left: 0;
   overflow-wrap: anywhere;
   padding: 0.3em;

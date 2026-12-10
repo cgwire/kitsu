@@ -249,7 +249,7 @@ watch(remainingTaskStatuses, resetSelection, { immediate: true })
   .bool-label {
     display: inline;
     color: var(--text-alt);
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
   }
 }
 </style>

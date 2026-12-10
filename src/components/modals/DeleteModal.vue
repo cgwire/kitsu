@@ -78,7 +78,7 @@ useModal(toRef(props, 'active'), emit)
 .error-details {
   color: var(--text-alt);
   font-family: monospace;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   margin-bottom: 1em;
 }
 </style>

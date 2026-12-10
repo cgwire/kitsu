@@ -333,7 +333,7 @@ onMounted(resetForm)
   border: none;
   color: $green;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
   padding: 0;
 
   &:hover {

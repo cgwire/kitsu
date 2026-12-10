@@ -28,6 +28,6 @@ defineProps({
   font-size: 1em;
   color: var(--text);
   border-radius: 0;
-  font-weight: bold;
+  font-weight: 600;
 }
 </style>

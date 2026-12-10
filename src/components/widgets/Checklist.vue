@@ -293,7 +293,7 @@ const toggleEntryChecked = entry => {
     border-radius: 4px;
     width: 70px;
     padding: 0 0.3em;
-    font-size: 0.85em;
+    font-size: var(--font-size-xs);
     white-space: nowrap;
 
     // The a11y pass made this a focusable button; its own border already
@@ -309,7 +309,7 @@ const toggleEntryChecked = entry => {
   // first line still aligned to the checkbox (align-items: flex-start).
   .checklist-label,
   .checklist-text {
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     line-height: 20px;
     padding: 0 0.3em;
   }

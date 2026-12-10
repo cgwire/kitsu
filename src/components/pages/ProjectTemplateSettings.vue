@@ -970,7 +970,7 @@ useHead({
 .back-link {
   color: var(--text-alt);
   display: block;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   margin-bottom: 1em;
   text-decoration: none;
 
@@ -981,8 +981,8 @@ useHead({
 
 .template-name {
   color: var(--text);
-  font-size: 1.6em;
-  font-weight: bold;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
   border-bottom: none;
   margin-top: 0.5em;
   margin-bottom: 0.8em;
@@ -1015,7 +1015,7 @@ useHead({
   border-radius: 3px;
   background: var(--background-alt);
   color: var(--text);
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
 }
 
 .department-dot {
@@ -1075,7 +1075,7 @@ useHead({
   }
 
   .template-name {
-    font-size: 1.3em;
+    font-size: var(--font-size-xl);
     margin-top: 0.3em;
     margin-bottom: 0.5em;
   }
@@ -1101,12 +1101,12 @@ useHead({
   .descriptors-table .datatable-row .descriptor-name {
     flex: 1 1 100%;
     font-weight: 600;
-    font-size: 1.05em;
+    font-size: var(--font-size-md);
   }
 
   .descriptors-table .datatable-row .descriptor-type {
     flex: 0 0 auto;
-    font-size: 0.85em;
+    font-size: var(--font-size-xs);
     color: var(--text-alt);
   }
 
@@ -1119,7 +1119,7 @@ useHead({
   .descriptors-table .datatable-row .descriptor-departments,
   .descriptors-table .datatable-row .descriptor-values {
     flex: 1 1 100%;
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     color: var(--text-alt);
   }
 }

@@ -410,11 +410,11 @@ aside.hidden-bar {
 }
 
 aside p a {
-  font-size: 1.4em;
+  font-size: var(--font-size-xl);
   color: $grey-strong;
   display: flex;
   align-items: center;
-  font-weight: 300;
+  font-weight: 400;
 
   svg {
     margin-right: 0.5em;
@@ -473,7 +473,7 @@ p:hover {
 }
 
 .smallfont p {
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
 }
 
 @media screen and (max-width: 768px) {

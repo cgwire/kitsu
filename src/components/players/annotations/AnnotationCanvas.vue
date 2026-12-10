@@ -329,7 +329,7 @@ defineExpose({
   // themes.
   background: rgba(0, 0, 0, 0.75);
   color: white;
-  font-size: 0.75rem;
+  font-size: var(--font-size-2xs);
   white-space: nowrap;
   pointer-events: none;
 }

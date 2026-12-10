@@ -136,7 +136,7 @@ const ldBitrateCeiling = computed(
 <style lang="scss" scoped>
 .field-error {
   color: $red;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   margin-top: -1.4rem;
   margin-bottom: 0.5em;
 }

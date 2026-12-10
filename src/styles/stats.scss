@@ -67,11 +67,11 @@
   }
 
   .name {
-    font-weight: bold;
+    font-weight: 600;
   }
 
   td.name {
-    font-size: 1.2em;
+    font-size: var(--font-size-lg);
   }
 
   // Row titles are links: keep the text colour of the row instead of the grey
@@ -89,6 +89,12 @@
     max-width: 170px;
     width: 170px;
     word-wrap: break-word;
+  }
+
+  // A task type keeps the case its studio gave it, as in the entity lists.
+  .datatable-head .validation-content {
+    font-size: var(--font-size-xs);
+    text-transform: none;
   }
 
   th.actions {

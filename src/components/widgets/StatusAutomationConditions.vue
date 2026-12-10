@@ -22,7 +22,7 @@
           v-if="getTaskType(condition.task_type_id)"
         />
         <span
-          class="tag task-status"
+          class="tag status-tag task-status"
           :key="taskStatus.id"
           :style="{
             background: backgroundColor(taskStatus),
@@ -134,13 +134,13 @@ const getGuardOnlyTitle = condition => {
 
 .connector {
   color: var(--text-alt);
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
 }
 
 // The look of the applied status next to it (TaskStatusCell).
 .task-status {
   margin: 0;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   font-weight: 600;
   letter-spacing: 1px;
   text-transform: uppercase;

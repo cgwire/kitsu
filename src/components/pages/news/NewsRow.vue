@@ -302,7 +302,7 @@ onBeforeUnmount(() => {
 
 .date {
   min-width: 30px;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   color: $grey;
 }
 

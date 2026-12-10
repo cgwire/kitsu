@@ -1231,7 +1231,7 @@ defineExpose({
 .name {
   min-width: 120px;
   max-width: 300px;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .status {
@@ -1297,8 +1297,8 @@ td.metadata-descriptor {
 td.retake-count {
   line-height: 0.5em;
   color: $red;
-  font-weight: bold;
-  font-size: 1.6em;
+  font-weight: 600;
+  font-size: var(--font-size-xl);
   padding-left: 2px;
   white-space: nowrap;
 }
@@ -1389,7 +1389,7 @@ td.retake-count {
     background: var(--background-alt);
     cursor: pointer;
     display: flex;
-    font-weight: bold;
+    font-weight: 600;
     flex-direction: column;
     padding: 0;
     padding-bottom: 0.4em;
@@ -1408,7 +1408,7 @@ td.retake-count {
     }
 
     .task-name {
-      font-size: 0.9em;
+      font-size: var(--font-size-sm);
       margin-bottom: 0.5em;
       margin-top: 0.4em;
       padding: 0 0.6em;
@@ -1495,13 +1495,13 @@ input[type='number'] {
     .datatable-body td.asset-type,
     .datatable-body td.sequence {
       color: var(--text-alt);
-      font-size: 0.85em;
+      font-size: var(--font-size-xs);
       padding-bottom: 0;
     }
 
     .datatable-body td.name {
       border-right: 0;
-      font-size: 1.05em;
+      font-size: var(--font-size-md);
       font-weight: 600;
       padding-bottom: 0.5em;
       padding-top: 0;
@@ -1523,7 +1523,7 @@ input[type='number'] {
       line-height: 1;
 
       &::before {
-        font-size: 0.5em;
+        font-size: var(--font-size-2xs);
       }
     }
   }

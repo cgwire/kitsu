@@ -500,15 +500,15 @@ onMounted(scrollToLatestWeeks)
 .productivity-average {
   border-left: 1px solid var(--border);
   color: var(--text-alt);
-  font-size: 0.85rem;
+  font-size: var(--font-size-xs);
   padding-left: 1em;
   white-space: nowrap;
 }
 
 .productivity-total {
   color: var(--text-strong);
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
   margin-left: auto;
   white-space: nowrap;
 }

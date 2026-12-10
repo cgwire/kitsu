@@ -201,7 +201,7 @@ const shortcutGroups = computed(() => [
 
 .card-head-title {
   color: var(--text);
-  font-size: 1rem;
+  font-size: var(--font-size-md);
   font-weight: 600;
   letter-spacing: 0.06em;
   margin: 0;
@@ -232,7 +232,7 @@ kbd {
   padding: 0.16em 0.5em 0.24em;
   min-width: 1.9em;
   font-family: inherit;
-  font-size: 0.82em;
+  font-size: var(--font-size-2xs);
   line-height: 1.5;
   text-align: center;
   color: var(--text);
@@ -241,7 +241,7 @@ kbd {
 
 .shortcut-plus {
   color: var(--text-secondary, $grey);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
 }
 
 .shortcut-text {

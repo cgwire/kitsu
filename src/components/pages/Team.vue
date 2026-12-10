@@ -353,7 +353,7 @@ useHelpPage('guides/team-management/managing-teams/')
 
 .label {
   color: var(--text-alt);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   letter-spacing: 1px;
   text-transform: uppercase;
   margin-bottom: 0;

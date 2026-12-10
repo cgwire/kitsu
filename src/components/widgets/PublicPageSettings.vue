@@ -85,7 +85,7 @@ const toggleDarkTheme = () => store.dispatch('toggleDarkTheme')
   color: var(--text-strong);
   cursor: pointer;
   display: flex;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   gap: 4px;
   height: 2.2em;
   padding: 0 0.6em;
@@ -147,7 +147,7 @@ const toggleDarkTheme = () => store.dispatch('toggleDarkTheme')
 .language-select {
   background: var(--background);
   cursor: pointer;
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   height: 100%;
   inset: 0;
   opacity: 0;

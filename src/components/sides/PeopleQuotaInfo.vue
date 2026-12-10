@@ -150,9 +150,12 @@ onBeforeUnmount(() => {
 }
 
 .info-date {
-  font-size: 1.5em;
+  font-size: var(--font-size-xl);
   margin-top: 1em;
-  text-transform: capitalize;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
 }
 
 .close {

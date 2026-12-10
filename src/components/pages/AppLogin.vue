@@ -134,7 +134,7 @@ useHead({ title: computed(() => `${t('app_login.title')} - Kitsu`) })
 }
 
 .consent {
-  font-weight: bold;
+  font-weight: 600;
   margin-bottom: 1em;
   overflow-wrap: anywhere;
 }

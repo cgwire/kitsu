@@ -112,7 +112,7 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
 
   .current-entity-name {
     color: #f4f5fa;
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     font-weight: 500;
     max-width: 320px;
     min-width: 0;
@@ -123,7 +123,7 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
 
   .entity-counter {
     color: rgba(244, 245, 250, 0.6);
-    font-size: 0.82em;
+    font-size: var(--font-size-2xs);
     font-variant-numeric: tabular-nums;
     margin: 0 0.4em;
   }
@@ -144,7 +144,7 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
 
   .guest-name {
     color: rgba(244, 245, 250, 0.6);
-    font-size: 0.85em;
+    font-size: var(--font-size-xs);
     margin-left: 0.8em;
     max-width: 180px;
     overflow: hidden;
@@ -205,7 +205,7 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
 
   .playlist-name {
     color: #f4f5fa;
-    font-size: 0.95em;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     margin: 0;
     min-width: 0;
@@ -216,7 +216,7 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
 
   .project-name {
     color: rgba(244, 245, 250, 0.6);
-    font-size: 0.78em;
+    font-size: var(--font-size-2xs);
     letter-spacing: 0.08em;
     min-width: 0;
     overflow: hidden;
@@ -232,7 +232,7 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
     color: rgba(244, 245, 250, 0.6);
     display: flex;
     flex-shrink: 0;
-    font-size: 0.85em;
+    font-size: var(--font-size-xs);
     gap: 0.6em;
     padding: 0.45em 0.55em;
     transition: all 0.2s ease;

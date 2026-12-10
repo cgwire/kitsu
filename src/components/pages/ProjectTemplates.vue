@@ -198,7 +198,7 @@ onMounted(async () => {
 
 .templates-count {
   color: var(--text-alt);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   white-space: nowrap;
 }
 
@@ -219,7 +219,7 @@ onMounted(async () => {
 
 .empty-text {
   color: var(--text-alt);
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
 }
 
 @media screen and (max-width: 768px) {

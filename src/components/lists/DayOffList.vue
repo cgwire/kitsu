@@ -265,7 +265,7 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
   align-items: center;
   color: var(--text-strong);
   display: flex;
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   gap: 0.5em;
   padding: 0 0 0.75em;
@@ -273,7 +273,7 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
 
 .day-off-group-count {
   color: var(--text);
-  font-size: 0.75rem;
+  font-size: var(--font-size-2xs);
   opacity: 0.6;
 }
 
@@ -336,15 +336,15 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
 }
 
 .day-off-tile-month {
-  font-size: 0.7rem;
+  font-size: var(--font-size-3xs);
   font-weight: 600;
   opacity: 0.7;
   text-transform: uppercase;
 }
 
 .day-off-tile-day {
-  font-size: 1.3rem;
-  font-weight: 700;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
 }
 
 .day-off-main {
@@ -371,7 +371,7 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
   background: rgba(var(--skeleton-rgb), 0.25);
   border-radius: 999px;
   color: var(--text-strong);
-  font-size: 0.8rem;
+  font-size: var(--font-size-2xs);
   font-weight: 600;
   // On the side of the days, whichever way the period reads
   margin-inline-start: 0.5em;

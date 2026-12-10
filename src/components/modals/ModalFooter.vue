@@ -74,7 +74,7 @@ const confirm = () => {
 .error-details {
   color: var(--text-alt);
   font-family: monospace;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   margin-top: 0.5em;
 }
 

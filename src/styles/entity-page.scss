@@ -15,7 +15,7 @@
     border-bottom: 0;
     margin-top: 0;
     margin-bottom: 0.5em;
-    font-size: 1.5em;
+    font-size: var(--font-size-xl);
   }
 
   .page-header {
@@ -92,7 +92,7 @@
   }
 
   .field-label {
-    font-weight: bold;
+    font-weight: 600;
     width: 140px;
   }
 
@@ -158,7 +158,7 @@
 
     .entity-title {
       flex: 1 1 100%;
-      font-size: 1.3em;
+      font-size: var(--font-size-xl);
       line-height: 1.5em;
       margin: 0.3em 0 0;
       order: 1;
@@ -224,7 +224,7 @@
 
     .group-name {
       color: var(--text);
-      font-size: 1.3em;
+      font-size: var(--font-size-xl);
       font-weight: 500;
     }
 
@@ -274,7 +274,7 @@
       border-radius: 2px;
       bottom: 4px;
       color: white;
-      font-size: 0.8em;
+      font-size: var(--font-size-2xs);
       padding: 2px 4px;
       position: absolute;
       right: 4px;
@@ -285,14 +285,14 @@
     }
 
     .card-name {
-      font-weight: bold;
+      font-weight: 600;
     }
 
     .asset-label {
       background: $dark-green;
       border-radius: 4px;
       color: $white;
-      font-size: 0.7em;
+      font-size: var(--font-size-3xs);
       font-weight: 500;
       padding: 2px 6px;
 
@@ -303,8 +303,8 @@
 
     .ready-for {
       color: var(--text-alt);
-      font-size: 0.9em;
-      font-weight: normal;
+      font-size: var(--font-size-sm);
+      font-weight: 400;
       margin-top: 0.4em;
     }
 

@@ -193,7 +193,7 @@ const isCurrentColumn = index => index === timesheetColumns.value.currentColumn
   align-items: center;
   color: var(--text);
   display: inline-flex;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   gap: 0.5em;
 
   &::first-letter {
@@ -230,7 +230,7 @@ const isCurrentColumn = index => index === timesheetColumns.value.currentColumn
 
 .empty {
   color: var(--text);
-  font-size: 1.2rem;
+  font-size: var(--font-size-lg);
   font-style: italic;
   padding-top: 30px;
   text-align: center;
@@ -239,7 +239,7 @@ const isCurrentColumn = index => index === timesheetColumns.value.currentColumn
 // on a phone the message has the size of the text
 @media screen and (max-width: 768px) {
   .empty {
-    font-size: 1rem;
+    font-size: var(--font-size-md);
   }
 }
 </style>

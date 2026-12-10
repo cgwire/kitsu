@@ -492,7 +492,7 @@ watch(
 .group-label {
   color: var(--text-alt);
   display: block;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   margin-bottom: 0.5em;
 }
 
@@ -507,7 +507,7 @@ watch(
   align-items: center;
   color: var(--text);
   display: flex;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   gap: 0.5em;
 }
 
@@ -565,7 +565,7 @@ watch(
 
   .new-entities-text {
     color: var(--text);
-    font-weight: bold;
+    font-weight: 600;
     margin-bottom: 0.5em;
   }
 
@@ -586,7 +586,7 @@ watch(
   padding: 1em;
 
   .import-error-title {
-    font-weight: bold;
+    font-weight: 600;
     margin-bottom: 0.5em;
   }
 
@@ -597,7 +597,7 @@ watch(
 
   .imported-rows {
     color: var(--text-alt);
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     margin-top: 0.5em;
   }
 }
@@ -607,7 +607,7 @@ watch(
   border: 1px solid $green;
   border-radius: 10px;
   color: var(--text);
-  font-weight: bold;
+  font-weight: 600;
   margin-top: 1em;
   padding: 1em;
 }
@@ -616,7 +616,7 @@ watch(
   background: $red;
   border-radius: 4px;
   color: white;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   margin-right: 0.5em;
   padding: 0.1em 0.5em;

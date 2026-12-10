@@ -491,7 +491,7 @@ onBeforeUnmount(() => {
     textarea {
       background: var(--background);
       box-shadow: inset 0 0 5px 0 rgba(0, 0, 0, 0.1);
-      font-size: 14px;
+      font-size: var(--font-size-md);
       margin-bottom: -5px;
       height: 60px;
       padding: 10px;
@@ -520,7 +520,7 @@ onBeforeUnmount(() => {
     border-radius: 10px;
     color: var(--text);
     cursor: pointer;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     margin-right: 5px;
     padding: 5px;
   }

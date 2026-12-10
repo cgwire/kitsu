@@ -2653,7 +2653,7 @@ useHead({ title: computed(() => `${title.value} - Kitsu`) })
 }
 
 .task-type-name {
-  font-size: 1.2em;
+  font-size: var(--font-size-lg);
   margin-right: 1em;
 }
 

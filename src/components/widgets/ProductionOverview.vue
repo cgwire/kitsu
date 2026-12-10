@@ -314,7 +314,7 @@ const playlistPath = playlist =>
   // The global h2 is an uppercase, underlined section title.
   .overview-name {
     border-bottom: 0;
-    font-size: 1.2em;
+    font-size: var(--font-size-lg);
     font-weight: 500;
     margin: 0.6em 0 0.3em 0;
     text-transform: none;
@@ -322,7 +322,7 @@ const playlistPath = playlist =>
 
   .counts {
     color: var(--text-alt);
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     line-height: 1.5;
   }
 
@@ -343,7 +343,7 @@ const playlistPath = playlist =>
 
 .section-title {
   color: var(--text-alt);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   letter-spacing: 0.05em;
   margin: 0 0 0.8em 0;
@@ -415,14 +415,14 @@ const playlistPath = playlist =>
   }
 
   .playlist-date {
-    font-size: 0.8em;
+    font-size: var(--font-size-2xs);
     opacity: 0.8;
   }
 }
 
 .all-playlists,
 .all-stats {
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
 }
 
 .departments {

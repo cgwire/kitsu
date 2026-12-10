@@ -66,7 +66,7 @@ const onLeaveClicked = () => {
 .preview-room {
   align-items: center;
   display: flex;
-  font-size: 1.5em;
+  font-size: var(--font-size-xl);
 }
 
 .preview-room-button.button {

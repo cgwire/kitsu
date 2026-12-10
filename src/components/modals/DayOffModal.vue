@@ -187,7 +187,7 @@ watch(
   background: rgba(var(--skeleton-rgb), 0.25);
   border-radius: 999px;
   color: var(--text-strong);
-  font-size: 0.8rem;
+  font-size: var(--font-size-2xs);
   font-weight: 600;
   margin-bottom: 8px;
   padding: 0.15em 0.75em;

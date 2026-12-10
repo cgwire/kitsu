@@ -72,8 +72,8 @@ defineProps({
   border: 3px solid $green;
   color: $green;
   height: 36px;
-  font-size: 16px;
-  font-weight: bold;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
   padding-top: 0.2rem;
   text-align: center;
   width: 36px;
@@ -104,8 +104,7 @@ defineProps({
 
   h3.title {
     color: $green;
-    font-size: 22px;
-    font-family: Lato;
+    font-size: var(--font-size-xl);
     font-weight: 600;
     line-height: 1.125;
     padding-top: 0.2em;
@@ -117,7 +116,7 @@ defineProps({
 
   p.subtitle {
     color: $dark-grey;
-    font-size: 14px;
+    font-size: var(--font-size-md);
     font-weight: 400;
     font-variant: normal;
     letter-spacing: 0;

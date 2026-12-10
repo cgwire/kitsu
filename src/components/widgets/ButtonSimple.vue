@@ -235,19 +235,19 @@ const lucideIcon = computed(() => LUCIDE_ICONS.get(props.icon))
 }
 
 .is-big {
-  font-size: 1.5rem;
-  font-weight: bold;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
   padding: 0.5em 1em;
 }
 
 .button.is-medium {
-  font-size: 1rem;
+  font-size: var(--font-size-md);
   height: 40px;
 }
 
 .is-thin {
   border-radius: 6px;
-  font-size: 0.8rem;
+  font-size: var(--font-size-2xs);
   padding: 0.25em 0.5em;
 }
 

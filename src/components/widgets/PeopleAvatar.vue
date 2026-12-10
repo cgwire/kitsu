@@ -85,7 +85,7 @@ const style = computed(() => {
   color: #333;
   display: flex;
   align-items: center;
-  font-weight: bold;
+  font-weight: 600;
   justify-content: center;
   position: relative;
   flex-shrink: 0;

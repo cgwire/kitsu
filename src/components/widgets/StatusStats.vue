@@ -67,7 +67,7 @@ const statMax = computed(() =>
 
 .stat-value {
   color: var(--text-strong);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }

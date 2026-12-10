@@ -3476,11 +3476,10 @@ useHelpPage('guides/scheduling/schedules/')
     h2 {
       border: none;
       color: var(--text-strong);
-      font-size: 1.25rem;
+      font-size: var(--font-size-lg);
       font-weight: 600;
       letter-spacing: 0.04em;
       margin: 0;
-      text-transform: capitalize;
     }
   }
 
@@ -3510,7 +3509,7 @@ useHelpPage('guides/scheduling/schedules/')
 
   .side-help {
     color: var(--text);
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     line-height: 1.4;
     margin: 0.75em 0 1em;
 
@@ -3535,7 +3534,7 @@ useHelpPage('guides/scheduling/schedules/')
     align-items: center;
     justify-content: space-between;
     color: var(--text);
-    font-size: 0.8em;
+    font-size: var(--font-size-2xs);
     font-weight: 600;
     letter-spacing: 0.05em;
     margin: 1em 0 0.4em;
@@ -3629,7 +3628,7 @@ useHelpPage('guides/scheduling/schedules/')
 
   .estimation {
     :deep(.input) {
-      font-size: 1rem;
+      font-size: var(--font-size-md);
       padding: 0 1rem;
       width: 90px;
     }

@@ -650,7 +650,7 @@ const onProjectMetadataInCell = ({ entry, descriptor, value }) => {
       background: transparent !important;
       border: 0;
       display: block;
-      font-size: 1.05em;
+      font-size: var(--font-size-md);
       font-weight: 600;
       min-width: 0;
       padding: 0.25em 0 0.5em;

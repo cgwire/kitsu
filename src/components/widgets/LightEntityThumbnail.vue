@@ -131,7 +131,7 @@ span.thumbnail-extension {
   align-items: center;
   color: var(--text-alt);
   display: flex;
-  font-weight: bold;
+  font-weight: 600;
   justify-content: center;
 }
 

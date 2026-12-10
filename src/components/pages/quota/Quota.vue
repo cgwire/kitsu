@@ -559,7 +559,7 @@ defineExpose({ quotaMap })
   screen and (max-height: 500px) and (orientation: landscape) {
   // the message has the size of the text
   .empty-quota .info {
-    font-size: 1rem;
+    font-size: var(--font-size-md);
   }
 
   .datatable-wrapper {

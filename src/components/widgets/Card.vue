@@ -69,7 +69,7 @@ defineEmits(['save'])
 .card-title {
   border-bottom: none;
   color: var(--text);
-  font-size: 1.2rem;
+  font-size: var(--font-size-lg);
   font-weight: 600;
   letter-spacing: 0.06em;
   margin: 0 0 2.5rem;

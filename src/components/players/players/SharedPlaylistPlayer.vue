@@ -1355,7 +1355,7 @@ onBeforeUnmount(() => {
   border-radius: 12px;
   color: var(--text);
   display: inline-flex;
-  font-size: 0.95em;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   gap: 0.6em;
   padding: 0.8em 1.4em;
@@ -1374,7 +1374,7 @@ onBeforeUnmount(() => {
 
 .other-file-extension {
   color: var(--text-muted);
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   text-transform: uppercase;
 }
 
@@ -1416,7 +1416,7 @@ onBeforeUnmount(() => {
 
   :deep(.entity-title) {
     color: var(--text);
-    font-size: 0.85em;
+    font-size: var(--font-size-xs);
     font-weight: 500;
     letter-spacing: 0.01em;
   }
@@ -1484,7 +1484,7 @@ onBeforeUnmount(() => {
 
   :deep(.preview-meta) {
     color: var(--text-muted);
-    font-size: 0.78em;
+    font-size: var(--font-size-2xs);
 
     .revision {
       color: var(--text);

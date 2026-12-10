@@ -755,7 +755,7 @@ td.end-date {
 // the empty state of the admin pages: a plain message, without picture
 .empty-state {
   color: var(--text-alt);
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
   margin-top: 3em;
 }
 
@@ -765,7 +765,7 @@ td.end-date {
 }
 
 .entity-name {
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .episode {

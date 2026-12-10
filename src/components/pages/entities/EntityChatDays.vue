@@ -259,13 +259,13 @@ defineExpose({ scrollToBottom })
       margin-top: 0.2rem;
 
       .message-date {
-        font-size: 10px;
+        font-size: var(--font-size-3xs);
         line-height: 20px;
       }
     }
 
     .message-sender {
-      font-weight: bold;
+      font-weight: 600;
     }
 
     .message-content {

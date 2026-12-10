@@ -584,7 +584,7 @@ th.actions {
 // the text stays centered in the viewport when the grid is wider than it
 .empty {
   color: var(--text);
-  font-size: 1.2rem;
+  font-size: var(--font-size-lg);
   font-style: italic;
   left: 0;
   padding-top: 30px;
@@ -679,7 +679,7 @@ th.today {
   screen and (max-height: 500px) and (orientation: landscape) {
   // the message has the size of the text
   .empty {
-    font-size: 1rem;
+    font-size: var(--font-size-md);
   }
 
   .datatable.datatable--cards {

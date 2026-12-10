@@ -1863,7 +1863,7 @@ useHelpPage('guides/production/breakdown-casting/')
   text-transform: uppercase;
   color: $grey;
   border-bottom: 1px solid $light-grey;
-  font-size: 1.2em;
+  font-size: var(--font-size-lg);
   margin-bottom: 1em;
 }
 
@@ -1968,9 +1968,9 @@ useHelpPage('guides/production/breakdown-casting/')
 .casting-header {
   background: white;
   border-bottom: 2px solid $light-grey;
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
   color: var(--text-alt);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   letter-spacing: 1px;
   min-height: 40px;

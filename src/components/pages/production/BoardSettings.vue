@@ -137,7 +137,7 @@ const onUnselectAll = taskStatusId => {
     border-radius: 25px;
     color: $grey;
     background: none;
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     font-weight: 500;
     height: 100%;
     padding: 0.5em 1.2em;

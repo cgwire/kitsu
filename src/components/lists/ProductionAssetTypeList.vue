@@ -281,8 +281,8 @@ const assetsPath = assetType => ({
 .asset-count {
   display: block;
   color: var(--text-alt);
-  font-size: 0.8rem;
-  font-weight: normal;
+  font-size: var(--font-size-2xs);
+  font-weight: 400;
 }
 
 // Same gray as the masked cells of the asset list.

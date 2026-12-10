@@ -322,7 +322,7 @@ onBeforeUnmount(() => {
 .name {
   min-width: 120px;
   width: 120px;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .status {
@@ -445,7 +445,7 @@ td.due-date {
     // the parent reads as a kicker right above the entity name
     .datatable-body td.asset-type {
       color: var(--text-alt);
-      font-size: 0.85em;
+      font-size: var(--font-size-xs);
       padding-bottom: 0;
     }
 
@@ -455,7 +455,7 @@ td.due-date {
     }
 
     .datatable-body td.entity {
-      font-size: 1.05em;
+      font-size: var(--font-size-md);
       font-weight: 600;
       padding-bottom: 0.5em;
       padding-top: 0;
@@ -479,7 +479,7 @@ td.due-date {
 
     // TaskTypeCell pads and spaces its chip for a full desktop cell
     td.task-type :deep(.tag) {
-      font-size: 0.9em;
+      font-size: var(--font-size-sm);
       margin: 0;
       padding: 0 0.7em;
     }
@@ -491,7 +491,7 @@ td.due-date {
 
     // size and font come inline from the avatar props, tuned for the rows
     td.assignees :deep(.avatar) {
-      font-size: 12px !important;
+      font-size: var(--font-size-xs) !important;
       height: 24px !important;
       width: 24px !important;
     }

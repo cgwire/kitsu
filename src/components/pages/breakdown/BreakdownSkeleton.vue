@@ -132,7 +132,7 @@ const tileCount = (row, column) => (row + 2 * column) % 3
 .skeleton-header {
   border-bottom: 2px solid $light-grey;
   display: flex;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   min-height: 40px;
 
   .skeleton-name {
@@ -155,7 +155,7 @@ const tileCount = (row, column) => (row + 2 * column) % 3
 .skeleton-row {
   border-bottom: 1px solid $light-grey;
   display: flex;
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
 }
 
 .skeleton-name {
@@ -231,7 +231,7 @@ const tileCount = (row, column) => (row + 2 * column) % 3
   align-items: center;
   border-bottom: 1px solid $light-grey;
   display: flex;
-  font-size: 1.2em;
+  font-size: var(--font-size-lg);
   height: 1.5em;
   margin: 1em 0 0.5em;
 

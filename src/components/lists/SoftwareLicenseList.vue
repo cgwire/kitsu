@@ -136,6 +136,6 @@ defineEmits(['delete-clicked', 'edit-clicked'])
 
 .remaining-amount.negative {
   color: $red;
-  font-weight: bold;
+  font-weight: 600;
 }
 </style>

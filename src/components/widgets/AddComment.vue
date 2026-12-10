@@ -1302,7 +1302,7 @@ article.add-comment {
 
 .tab-row {
   color: color.adjust($dark-grey-light, $lightness: 40%);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   text-transform: uppercase;
   margin-top: 5px;
   margin-bottom: 0;
@@ -1325,7 +1325,7 @@ article.add-comment {
   margin-left: 3px;
   margin-top: 6px;
   color: $grey;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   text-transform: uppercase;
 }
 
@@ -1363,7 +1363,7 @@ article.add-comment {
     border-radius: 50%;
     color: white;
     cursor: pointer;
-    font-size: 0.8em;
+    font-size: var(--font-size-2xs);
     height: 18px;
     line-height: 18px;
     position: absolute;

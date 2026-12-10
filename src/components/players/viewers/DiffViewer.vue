@@ -178,7 +178,7 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
   font-family:
     'SF Mono', 'JetBrains Mono', 'Fira Code', Menlo, Consolas,
     'Liberation Mono', monospace;
-  font-size: 0.8rem;
+  font-size: var(--font-size-2xs);
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
@@ -206,7 +206,7 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
 
   :deep(.d2h-file-name) {
     font-family: inherit;
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     color: var(--text-strong);
   }
@@ -216,7 +216,7 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
     font-family:
       'SF Mono', 'JetBrains Mono', 'Fira Code', Menlo, Consolas,
       'Liberation Mono', monospace;
-    font-size: 0.8rem;
+    font-size: var(--font-size-2xs);
     line-height: 1.55;
   }
 

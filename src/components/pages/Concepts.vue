@@ -1130,7 +1130,7 @@ useHelpPage('guides/production/manage-concepts/')
   align-items: baseline;
   color: var(--text-alt);
   display: flex;
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
   gap: 0.5em;
 
   a {
@@ -1144,7 +1144,7 @@ useHelpPage('guides/production/manage-concepts/')
 
   .current-folder {
     color: var(--text-strong);
-    font-size: 1.25em;
+    font-size: var(--font-size-xl);
     font-weight: 600;
   }
 
@@ -1229,7 +1229,7 @@ useHelpPage('guides/production/manage-concepts/')
   border: 3px dashed var(--background-selected);
   border-radius: 12px;
   color: var(--text-strong);
-  font-size: 1.5em;
+  font-size: var(--font-size-xl);
   font-weight: 600;
   position: absolute;
   // out to the edges of the panel, whose padding the list sits in

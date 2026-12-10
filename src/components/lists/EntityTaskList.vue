@@ -556,7 +556,7 @@ const updateEstimation = (input, task) => {
   }
 
   .total-row td.type {
-    font-size: 1.1em;
+    font-size: var(--font-size-lg);
     font-weight: 600;
   }
 }

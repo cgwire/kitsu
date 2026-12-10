@@ -63,7 +63,7 @@ const toggle = () => emit('update:model-value', !props.modelValue)
 
 .toggle-label {
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--font-size-md);
   user-select: none;
 }
 

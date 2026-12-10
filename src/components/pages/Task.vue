@@ -2483,7 +2483,7 @@ useHead({
 
 .page-header .tag {
   border-radius: 0;
-  font-weight: bold;
+  font-weight: 600;
   margin-right: 0.5em;
 }
 
@@ -2600,7 +2600,7 @@ useHead({
   // as wide as its text, to leave the type of the task its line
   .title {
     flex: 0 1 auto;
-    font-size: 1.3em;
+    font-size: var(--font-size-xl);
     margin: 0.3em 0;
     order: 3;
     padding-right: 0.5em;

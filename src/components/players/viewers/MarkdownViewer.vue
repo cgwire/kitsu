@@ -114,15 +114,15 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
   }
 
   :deep(h1) {
-    font-size: 1.8em;
+    font-size: var(--font-size-2xl);
   }
 
   :deep(h2) {
-    font-size: 1.4em;
+    font-size: var(--font-size-xl);
   }
 
   :deep(h3) {
-    font-size: 1.2em;
+    font-size: var(--font-size-lg);
     border-bottom: 0;
   }
 
@@ -134,7 +134,7 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
     background: var(--background-alt);
     padding: 0.2em 0.4em;
     border-radius: 3px;
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
   }
 
   :deep(pre) {

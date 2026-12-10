@@ -443,7 +443,7 @@ td.take-name {
 .take-tag {
   color: white;
   cursor: default;
-  font-weight: bold;
+  font-weight: 600;
   text-transform: uppercase;
 }
 

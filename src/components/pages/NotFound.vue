@@ -19,7 +19,7 @@
 
 p {
   color: var(--text);
-  font-size: 1.3em;
+  font-size: var(--font-size-xl);
   padding-bottom: 1em;
 
   a {
@@ -29,7 +29,7 @@ p {
 
 .title {
   color: var(--text);
-  font-weight: bold;
-  font-size: 2.6em;
+  font-weight: 600;
+  font-size: var(--font-size-2xl);
 }
 </style>

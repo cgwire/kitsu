@@ -745,7 +745,7 @@ th.actions {
 }
 
 .bold {
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .name a {
@@ -794,7 +794,7 @@ thead .name.edit-name {
 }
 
 td.name {
-  font-size: 1.2em;
+  font-size: var(--font-size-lg);
 }
 
 .canceled {
@@ -809,7 +809,7 @@ span.thumbnail-empty {
 }
 
 .datatable-row th.name {
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
   padding: 6px;
 }
 

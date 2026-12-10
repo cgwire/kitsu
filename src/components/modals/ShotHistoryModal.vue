@@ -176,7 +176,7 @@ onMounted(reset)
 }
 
 td.person {
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   padding-top: 0.9em;
 }
 

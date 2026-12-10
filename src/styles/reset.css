@@ -7,7 +7,7 @@ h4,
 h5,
 h6 {
   font-size: 100%;
-  font-weight: normal;
+  font-weight: 400;
 }
 
 html {
@@ -64,6 +64,7 @@ input,
 select,
 textarea {
   font-family:
+    Lato,
     -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu',
     'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', 'Helvetica',
     'Arial', sans-serif;
@@ -93,7 +94,7 @@ code {
   background-color: var(--background-alt);
   color: #ff3860;
   font-size: 0.8em;
-  font-weight: normal;
+  font-weight: 400;
   padding: 0.25em 0.5em 0.25em;
 }
 
@@ -120,7 +121,12 @@ span {
 
 strong {
   color: var(--text-strong);
-  font-weight: 700;
+}
+
+b,
+strong,
+th {
+  font-weight: 600;
 }
 
 pre {

@@ -388,7 +388,7 @@ onUnmounted(() => {
 
 .production-name {
   text-transform: uppercase;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   color: $grey;
 }
 

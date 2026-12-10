@@ -391,7 +391,7 @@ const chartLibrary = computed(() => {
   align-items: center;
   color: var(--text);
   display: inline-flex;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   gap: 0.5em;
 }
 

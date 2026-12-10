@@ -3428,7 +3428,7 @@ defineExpose({
 }
 
 .entity-line {
-  font-size: 1.2em;
+  font-size: var(--font-size-lg);
   height: 40px;
   margin-bottom: 10px;
   padding: 0.5em;
@@ -3487,7 +3487,7 @@ defineExpose({
 
     .day {
       display: inline-block;
-      font-size: 0.8em;
+      font-size: var(--font-size-2xs);
 
       &.without-milestones {
         margin-top: 17px;
@@ -3504,7 +3504,7 @@ defineExpose({
       .week-number {
         color: $grey;
         display: inline-block;
-        font-size: 0.8em;
+        font-size: var(--font-size-3xs);
         padding-left: 3px;
       }
 
@@ -3554,7 +3554,7 @@ defineExpose({
         border-left: 2px solid var(--text-strong);
         bottom: 0;
         color: var(--text-strong);
-        font-size: 0.9em;
+        font-size: var(--font-size-3xs);
         padding-bottom: 24px;
         padding-left: 0.5em;
         top: 10px;
@@ -3658,7 +3658,7 @@ defineExpose({
           color: var(--text-strong);
           height: 34px;
           line-height: 34px;
-          font-size: 12px;
+          font-size: var(--font-size-xs);
           padding: 0 5px;
           white-space: nowrap;
         }
@@ -3674,7 +3674,7 @@ defineExpose({
 
           &.multiline :deep(.timebar) {
             top: 0;
-            font-size: 0.8em;
+            font-size: var(--font-size-2xs);
           }
 
           :deep(.timebar) {
@@ -3682,7 +3682,7 @@ defineExpose({
             overflow: initial;
             background: rgba(0, 0, 50, 0.2);
             top: 13px;
-            font-size: 0.6em;
+            font-size: var(--font-size-3xs);
 
             &.invalid {
               box-shadow: 0 0 4px 2px $red;
@@ -3706,7 +3706,7 @@ defineExpose({
             &.timebar-subchildren {
               top: 0;
               height: 20px;
-              font-size: 12px;
+              font-size: var(--font-size-xs);
               font-weight: 600;
             }
           }
@@ -3809,12 +3809,12 @@ defineExpose({
     background: transparent;
     color: var(--text-strong);
     margin-right: 0.2em;
-    font-size: 1.1em;
+    font-size: var(--font-size-lg);
   }
 
   .man-days-unit {
     color: var(--text-strong);
-    font-size: 0.8em;
+    font-size: var(--font-size-2xs);
     margin-right: 0.3em;
     display: inline;
   }
@@ -3935,7 +3935,7 @@ defineExpose({
     border-radius: 999px;
     color: $red;
     display: flex;
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     gap: 0.4em;
     padding: 0.25em 0.75em;
     // follows the drag cursor: dragover sets the variable on the row
@@ -3987,7 +3987,7 @@ defineExpose({
   }
 
   .total-value {
-    font-size: 20px;
+    font-size: var(--font-size-xl);
   }
 
   &.without-milestones {
@@ -4005,7 +4005,7 @@ defineExpose({
   }
 
   .bull {
-    font-size: 20px;
+    font-size: var(--font-size-xl);
     line-height: 10px;
   }
 }
@@ -4025,8 +4025,8 @@ defineExpose({
   box-shadow: 0 1px 2px var(--box-shadow);
   color: var(--text-strong);
   display: flex;
-  font-size: 0.75em;
-  font-weight: bold;
+  font-size: var(--font-size-2xs);
+  font-weight: 600;
   height: 18px;
   overflow: hidden;
   position: absolute;
@@ -4081,7 +4081,7 @@ defineExpose({
   border-radius: 6px;
   color: $white;
   flex-shrink: 0;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   padding: 0 4px;
 }
 
@@ -4461,7 +4461,7 @@ input[type='number'] {
   }
 
   .child-name .entity-name {
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
 
     span,
     a {
@@ -4485,7 +4485,7 @@ input[type='number'] {
     align-items: flex-start;
     background: none;
     box-shadow: none;
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     line-height: var(--name-floor);
     margin-bottom: calc(10px + var(--name-floor));
     margin-left: 0;

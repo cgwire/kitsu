@@ -415,8 +415,8 @@ useHead({
 
     .item-description {
       color: var(--text-strong);
-      font-size: 0.9em;
-      font-weight: bold;
+      font-size: var(--font-size-sm);
+      font-weight: 600;
       max-width: 150px;
       min-width: 150px;
       padding: 0.5em;

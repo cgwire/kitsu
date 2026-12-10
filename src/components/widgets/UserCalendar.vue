@@ -647,7 +647,7 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   color: var(--text);
   display: flex;
-  font-size: 0.75rem;
+  font-size: var(--font-size-2xs);
   font-weight: 600;
   justify-content: center;
   left: 0;
@@ -794,8 +794,8 @@ onBeforeUnmount(() => {
 
   .fc-col-header-cell-cushion {
     color: var(--text);
-    font-size: 0.7rem;
-    font-weight: 700;
+    font-size: var(--font-size-3xs);
+    font-weight: 600;
     letter-spacing: 0.08em;
     opacity: 0.6;
     text-decoration: none;
@@ -805,8 +805,8 @@ onBeforeUnmount(() => {
 
 :deep(.fc-daygrid-day-number) {
   color: var(--text);
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: var(--font-size-2xs);
+  font-weight: 600;
   opacity: 0.7;
   padding: 6px 8px;
   text-decoration: none;
@@ -836,7 +836,7 @@ onBeforeUnmount(() => {
   background: var(--background-selectable);
   border-radius: 4px;
   color: var(--text-strong);
-  font-size: 0.7rem;
+  font-size: var(--font-size-3xs);
   font-weight: 600;
   padding: 0 4px;
 
@@ -858,7 +858,7 @@ onBeforeUnmount(() => {
   background: var(--background-selected);
   border-radius: 999px;
   color: var(--text-strong);
-  font-weight: 700;
+  font-weight: 600;
   min-width: 22px;
   padding: 2px 7px;
   text-align: center;
@@ -898,17 +898,16 @@ onBeforeUnmount(() => {
 .calendar-title {
   border: none;
   color: var(--text-strong);
-  font-size: 1.25rem;
+  font-size: var(--font-size-lg);
   font-weight: 600;
   letter-spacing: 0.04em;
   margin: 0;
-  text-transform: capitalize;
 }
 
 .calendar-total {
   color: var(--text-strong);
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
   margin-right: 0.5em;
 }
 
@@ -920,11 +919,10 @@ onBeforeUnmount(() => {
   color: var(--text);
   cursor: pointer;
   display: inline-flex;
-  font-size: 0.85rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   gap: 0.4em;
   padding: 0.35em 0.9em;
-  text-transform: capitalize;
 
   &:hover:not(:disabled) {
     background: var(--background-selectable);
@@ -978,7 +976,7 @@ onBeforeUnmount(() => {
   }
 
   .calendar-title {
-    font-size: 1.1rem;
+    font-size: var(--font-size-lg);
     order: -1;
     text-align: center;
     width: 100%;

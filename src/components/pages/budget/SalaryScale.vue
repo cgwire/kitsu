@@ -235,7 +235,7 @@ input[type='number'] {
 }
 
 .department-header {
-  font-size: 1.05em;
+  font-size: var(--font-size-md);
   font-weight: 600;
   margin: 0 0 1em;
 }
@@ -248,7 +248,7 @@ input[type='number'] {
 
 .position-header {
   color: var(--text-alt);
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   margin: 0 0 0.4em;
@@ -267,7 +267,7 @@ input[type='number'] {
 .seniority-label {
   color: var(--text);
   flex: 1;
-  font-size: 0.95em;
+  font-size: var(--font-size-sm);
   min-width: 0;
 }
 

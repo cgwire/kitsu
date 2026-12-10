@@ -133,7 +133,7 @@ const restoreDefault = () => {
   color: var(--text-alt);
   display: flex;
   flex-wrap: wrap;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   gap: 0 0.8em;
   margin-top: 0.2em;
 }

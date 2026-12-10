@@ -384,7 +384,7 @@ const sortStatuses = statuses =>
 // The captions of the menu groups of the production settings
 .task-type-group-title {
   color: var(--text-alt);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
