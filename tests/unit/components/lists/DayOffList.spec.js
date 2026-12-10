@@ -8,16 +8,32 @@ vi.mock('vue-i18n', async importOriginal => ({
   useI18n: () => ({ t: key => key })
 }))
 
+import i18n, { loadLocaleMessages } from '@/lib/i18n'
+// Its fa locale prints Latin digits, as in the app
+import '@/lib/lang'
+
 import DayOffList from '@/components/lists/DayOffList.vue'
 import DayOffModal from '@/components/modals/DayOffModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import DateField from '@/components/widgets/DateField.vue'
+
+import { mountWithI18n } from '../../fixtures/i18n'
 
 const createListStore = (dateFormat = 'YYYY-MM-DD') =>
   createStore({ getters: { dateFormat: () => dateFormat } })
 
 const mountList = props =>
   mount(DayOffList, {
+    props,
+    global: {
+      plugins: [createListStore()],
+      stubs: { DayOffModal: true, DeleteModal: true }
+    }
+  })
+
+// The real i18n, to write the period in another language
+const mountTranslatedList = props =>
+  mountWithI18n(DayOffList, {
     props,
     global: {
       plugins: [createListStore()],
@@ -324,6 +340,31 @@ describe('DayOffList', () => {
       const wrapper = mountList({ daysOff })
       expect(cardIds(wrapper, 'upcoming')).toEqual(['current', 'next', 'later'])
       expect(cardIds(wrapper, 'past')).toEqual(['past-recent', 'past-old'])
+    })
+
+    // Persian reads right to left: its arrow points left, from the first day
+    // to the last.
+    it('points the arrow of a period the way the language reads', async () => {
+      await loadLocaleMessages('fa')
+      i18n.global.locale.value = 'fa'
+      moment.locale('fa')
+      try {
+        const period = mountTranslatedList({
+          daysOff: [{ id: 'next', date: '2026-10-12', end_date: '2026-10-16' }]
+        }).find('.day-off-period')
+        expect(period.text()).toBe('دوشنبه 12 اکتبر ← جمعه 16 اکتبر 5 روز')
+      } finally {
+        i18n.global.locale.value = 'en'
+        moment.locale('en')
+      }
+    })
+
+    // A Persian date of another year starts with its number: read left to
+    // right, the line would set that number apart from its month.
+    it('lets the period take the direction of its words', () => {
+      expect(
+        mountList({ daysOff }).find('.day-off-period').attributes('dir')
+      ).toBe('auto')
     })
 
     it('counts the working days of each day off', () => {

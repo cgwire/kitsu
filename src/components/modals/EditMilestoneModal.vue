@@ -53,6 +53,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useFormat } from '@/composables/format'
 import {
   DEFAULT_MILESTONE_TYPE,
   MILESTONE_TYPE_COLORS,
@@ -68,6 +69,7 @@ import ComboboxSimple from '@/components/widgets/ComboboxSimple.vue'
 import TextField from '@/components/widgets/TextField.vue'
 
 const { t } = useI18n()
+const { formatDisplayDate } = useFormat()
 
 // Props / Emits
 // --------------------------------------------------------------------------
@@ -102,13 +104,14 @@ const displayedColor = computed(
   () => form.value.color || MILESTONE_TYPE_COLORS[form.value.milestone_type]
 )
 
-const modalTitle = computed(() => {
-  const dateStr = props.milestoneToEdit.date?.format('YYYY-MM-DD') ?? ''
-  const prefix = isEdit.value
-    ? t('schedule.milestone.edit_milestone')
-    : t('schedule.milestone.add_milestone')
-  return `${prefix}: ${dateStr}`
-})
+const modalTitle = computed(() =>
+  t(
+    isEdit.value
+      ? 'schedule.milestone.edit_milestone'
+      : 'schedule.milestone.add_milestone',
+    { date: formatDisplayDate(props.milestoneToEdit.date) }
+  )
+)
 
 // Functions
 // --------------------------------------------------------------------------

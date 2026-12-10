@@ -475,6 +475,7 @@
       "click_to_remove": "Klik om te verwijderen",
       "close": "Sluiten",
       "date": "Datum",
+      "date_range": "{start} → {end}",
       "dark_theme": "Donker thema",
       "days_spent": "dag besteed | dagen besteed",
       "days_expected": "verwachte dag | verwachte dagen",
@@ -1480,6 +1481,7 @@
         "name": "Studionaam",
         "hours_by_day": "Uren per dag",
         "working_days": "Werkdagen",
+        "working_days_closures": "Feestdagen en sluitingen:",
         "slack_token": "Slack-token (optioneel)",
         "use_original_name": "Gebruik originele bestandsnamen voor downloads",
         "timesheets_locked": "Urenstaten van artists ouder dan 1 week vergrendelen",
@@ -1651,8 +1653,8 @@
       "md": "md",
       "milestone": {
         "add": "Mijlpaal toevoegen",
-        "add_milestone": "Mijlpaal toevoegen voor",
-        "edit_milestone": "Bewerk mijlpaal voor",
+        "add_milestone": "Mijlpaal toevoegen op {date}",
+        "edit_milestone": "Mijlpaal van {date} bewerken",
         "name": "Naam",
         "error": "Er is een fout opgetreden bij het toevoegen of bewerken van de mijlpaal. Probeer het opnieuw.",
         "delete_milestone": "Mijlpaal verwijderen",
@@ -2367,6 +2369,29 @@
       "broken": "Deze preview is defect.",
       "processing": "Deze preview wordt verwerkt..."
     },
+    "closures": {
+      "add": "Een sluiting toevoegen",
+      "closed_day": "Sluitingsdag: {description}",
+      "default_description": "Sluitingsdag",
+      "delete_error": "Er is een fout opgetreden tijdens het verwijderen van deze sluiting.",
+      "delete_text": "Weet je zeker dat je {name} uit de database wilt verwijderen?",
+      "description_placeholder": "Kerstmis, zomersluiting…",
+      "edit_error": "Er is een fout opgetreden tijdens het opslaan van deze sluiting.",
+      "edit_title": "Bewerk sluiting",
+      "empty_past": "Geen eerdere sluiting.",
+      "empty_upcoming": "Geen komende sluiting.",
+      "nb_closures": "{count} sluiting | {count} sluitingen",
+      "nb_days_detail": "{nbDays} ({count} werkdag) | {nbDays} ({count} werkdagen)",
+      "nb_working_days": "{count} werkdag | {count} werkdagen",
+      "past": "Eerdere",
+      "title": "Sluitingsdagen",
+      "too_long": "Een sluiting duurt maximaal {count} dag. | Een sluiting duurt maximaal {count} dagen.",
+      "upcoming": "Komende",
+      "fields": {
+        "dates": "Data",
+        "nb_days": "Dagen"
+      }
+    },
     "studios": {
       "create": "Studio maken",
       "create_error": "Er is een fout opgetreden tijdens het opslaan van deze studio. Weet je zeker dat er geen studio is met een vergelijkbare naam?",
@@ -2399,7 +2424,9 @@
       "delete": "Vrije dag verwijderen",
       "confirm_day_offs": "Door deze vrije dagen in te stellen, wordt alle tijd die is ingevuld voor de betreffende dagen gewist. Weet je zeker dat je wilt doorgaan?",
       "confirm_unset_day_offs": "Vrije dagen worden momenteel toegepast van {start} tot {end}. Weet je zeker dat je deze periode wilt verwijderen?",
-      "error_days_off": "Er is een fout opgetreden tijdens het bijwerken van de vrije dagen."
+      "error_days_off": "Er is een fout opgetreden tijdens het bijwerken van de vrije dagen.",
+      "off_day": "Vrije dag: {description}",
+      "default_description": "Vrije dag"
     },
     "library": {
       "asset_library": "Asset-bibliotheek",

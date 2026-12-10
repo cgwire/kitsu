@@ -10,6 +10,7 @@ vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
 import AssetTypeList from '@/components/lists/AssetTypeList.vue'
 import BackgroundList from '@/components/lists/BackgroundList.vue'
+import ClosureList from '@/components/lists/ClosureList.vue'
 import CustomActionList from '@/components/lists/CustomActionList.vue'
 import DepartmentList from '@/components/lists/DepartmentList.vue'
 import HardwareItemList from '@/components/lists/HardwareItemList.vue'
@@ -21,6 +22,7 @@ import TaskStatusList from '@/components/lists/TaskStatusList.vue'
 import TaskTypeList from '@/components/lists/TaskTypeList.vue'
 import AssetTypes from '@/components/pages/AssetTypes.vue'
 import Backgrounds from '@/components/pages/Backgrounds.vue'
+import Closures from '@/components/pages/Closures.vue'
 import CustomActions from '@/components/pages/CustomActions.vue'
 import Departments from '@/components/pages/Departments.vue'
 import HardwareItems from '@/components/pages/HardwareItems.vue'
@@ -57,6 +59,7 @@ const lists = [
   'projectTemplates',
   'softwareLicenses',
   'statusAutomations',
+  'closures',
   'studios',
   'taskStatus',
   'taskTypes'
@@ -71,6 +74,7 @@ const pages = [
   ['HardwareItems', HardwareItems, HardwareItemList],
   ['SoftwareLicenses', SoftwareLicenses, SoftwareLicenseList],
   ['StatusAutomations', StatusAutomations, StatusAutomationList],
+  ['Closures', Closures, ClosureList],
   ['Studios', Studios, StudioList],
   ['TaskStatus', TaskStatus, TaskStatusList],
   ['TaskTypes', TaskTypes, TaskTypeList]

@@ -475,6 +475,7 @@
       "click_to_remove": "按一下以移除",
       "close": "關閉",
       "date": "日期",
+      "date_range": "{start} → {end}",
       "dark_theme": "深色主題",
       "days_spent": "天已花費 | 天已花費",
       "days_expected": "天預期 | 天預期",
@@ -1480,6 +1481,7 @@
         "name": "工作室名稱",
         "hours_by_day": "每天工作時間",
         "working_days": "工作日",
+        "working_days_closures": "國定假日與休業：",
         "slack_token": "Slack 令牌（選填）",
         "use_original_name": "使用原始檔案名進行下載",
         "timesheets_locked": "鎖定超過 1 週的藝術家工時表",
@@ -1651,8 +1653,8 @@
       "md": "人日",
       "milestone": {
         "add": "新增里程碑",
-        "add_milestone": "新增里程碑",
-        "edit_milestone": "編輯里程碑",
+        "add_milestone": "在 {date} 新增里程碑",
+        "edit_milestone": "編輯 {date} 的里程碑",
         "name": "名稱",
         "error": "新增或編輯里程碑時發生錯誤。請再試一次。",
         "delete_milestone": "刪除里程碑",
@@ -1742,8 +1744,8 @@
       "explanation_feedback": "第一次回饋請求即視為鏡頭完成。它的影格數會加到當天的配額中。",
       "done_date": "核准日期",
       "explanation_done": "最後一次核准即視為鏡頭完成。其影格數會加入當天的配額中。",
-      "explanation_weighted": "第一次提出回饋請求時，即視為鏡頭完成。然後，配額會根據藝術家工時表中記錄的任務所花費時間進行加權。\n\n如果沒有記錄時間，則假設：\n* 任務在第一次狀態變更為 WIP 時開始。\n* 任務在提出回饋請求當天完成。\n* 已完成的影格數平均分佈在開始和結束日期之間的所有工作天。",
-      "explanation_weighteddone": "在最後一次核准時，即視為鏡頭完成。然後，配額會根據藝術家工時表中記錄的任務所花費時間進行加權。\n\n如果沒有記錄時間，則假設：\n* 任務在第一次狀態變更為 WIP 時開始。\n* 任務在核准當天完成。\n* 已完成的影格數平均分佈在開始和結束日期之間的所有工作天。",
+      "explanation_weighted": "第一次提出回饋請求時，即視為鏡頭完成。然後，配額會根據藝術家工時表中記錄的任務所花費時間進行加權。\n\n如果沒有記錄時間，則假設：\n* 任務在第一次狀態變更為 WIP 時開始。\n* 任務在提出回饋請求當天完成。\n* 已完成的影格數平均分佈在開始和結束日期之間的所有工作日。",
+      "explanation_weighteddone": "在最後一次核准時，即視為鏡頭完成。然後，配額會根據藝術家工時表中記錄的任務所花費時間進行加權。\n\n如果沒有記錄時間，則假設：\n* 任務在第一次狀態變更為 WIP 時開始。\n* 任務在核准當天完成。\n* 已完成的影格數平均分佈在開始和結束日期之間的所有工作日。",
       "weighted_done": "加權 (核准)",
       "drawings": "張數"
     },
@@ -2367,6 +2369,29 @@
       "broken": "此預覽已損壞。",
       "processing": "此預覽正在處理中..."
     },
+    "closures": {
+      "add": "新增休業日",
+      "closed_day": "休業日：{description}",
+      "default_description": "休業日",
+      "delete_error": "刪除此休業日時發生錯誤。",
+      "delete_text": "您確定要將 {name} 從資料庫中移除嗎？",
+      "description_placeholder": "春節、夏季休業…",
+      "edit_error": "儲存此休業日時發生錯誤。",
+      "edit_title": "編輯休業日",
+      "empty_past": "沒有過去的休業日。",
+      "empty_upcoming": "沒有即將到來的休業日。",
+      "nb_closures": "{count} 項休業 | {count} 項休業",
+      "nb_days_detail": "{nbDays}（{count} 個工作日） | {nbDays}（{count} 個工作日）",
+      "nb_working_days": "{count} 個工作日 | {count} 個工作日",
+      "past": "過去",
+      "title": "休業日",
+      "too_long": "休業日的時長最多為 {count} 天。 | 休業日的時長最多為 {count} 天。",
+      "upcoming": "即將到來",
+      "fields": {
+        "dates": "日期",
+        "nb_days": "天數"
+      }
+    },
     "studios": {
       "create": "建立工作室",
       "create_error": "儲存此工作室時發生錯誤。您確定沒有名稱相似的工作室嗎？",
@@ -2399,7 +2424,9 @@
       "delete": "刪除休息日",
       "confirm_day_offs": "設定這些休息日會清除受影響日子的所有時間記錄。您確定要繼續嗎？",
       "confirm_unset_day_offs": "休息日目前適用於 {start} 到 {end}。您確定要移除這個期間嗎？",
-      "error_days_off": "更新休息日時發生錯誤。"
+      "error_days_off": "更新休息日時發生錯誤。",
+      "off_day": "休息日：{description}",
+      "default_description": "休息日"
     },
     "library": {
       "asset_library": "資產庫",

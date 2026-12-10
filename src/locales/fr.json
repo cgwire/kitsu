@@ -475,6 +475,7 @@
       "click_to_remove": "Cliquez pour enlever",
       "close": "Fermer",
       "date": "Date",
+      "date_range": "{start} → {end}",
       "dark_theme": "Thème sombre",
       "days_spent": "jour passé | jours passés",
       "days_expected": "jour attendu | jours attendus",
@@ -1480,7 +1481,8 @@
       "fields": {
         "name": "Nom du studio",
         "hours_by_day": "Heures par jour",
-        "working_days": "Jours travaillés",
+        "working_days": "Jours ouvrés",
+        "working_days_closures": "Jours fériés et fermetures :",
         "slack_token": "Jeton Slack (optionnel)",
         "use_original_name": "Utiliser les noms de fichiers originaux pour le téléchargement",
         "timesheets_locked": "Bloquer les feuilles de temps des artistes de plus d'une semaine",
@@ -1651,8 +1653,8 @@
       "md": "jh",
       "milestone": {
         "add": "Ajouter un jalon",
-        "add_milestone": "Ajouter un jalon",
-        "edit_milestone": "Modifier le jalon",
+        "add_milestone": "Ajouter un jalon le {date}",
+        "edit_milestone": "Modifier le jalon du {date}",
         "name": "Nom",
         "error": "Une erreur est survenue en ajoutant ou en modifiant ce jalon. Veuillez réessayer.",
         "delete_milestone": "Supprimer le jalon",
@@ -1742,8 +1744,8 @@
       "explanation_feedback": "Le plan est considéré comme terminé à la première demande de retour. Son nombre d'images est ajouté aux quotas de la journée.",
       "done_date": "Date d'approbation",
       "explanation_done": "Le plan est considéré comme terminé lors de la dernière approbation. Son nombre d'images est ajouté aux quotas de la journée.",
-      "explanation_weighted": "Les plans sont considérés comme achevés dès la première demande de retour d'information. Ensuite, les quotas sont pondérés en fonction du temps passé sur la tâche, tel qu'il est enregistré dans la feuille de temps de l'artiste.\n\nSi aucun temps n'est enregistré, il est supposé que :\n* La tâche a commencé au premier changement de statut vers WIP.\n* La tâche a été achevée le jour où la demande de retour d'information a été faite.\n* Les images terminées sont réparties uniformément entre tous les jours ouvrables compris entre les dates de début et de fin.",
-      "explanation_weighteddone": "Les plans sont considérés comme terminés après la dernière approbation. Ensuite, les quotas sont pondérés en fonction du temps passé sur la tâche, tel qu'il est enregistré dans la feuille de temps de l'artiste.\n\nSi aucun temps n'est enregistré, il est supposé que :\n* La tâche a commencé au premier changement de statut vers WIP.\n* La tâche a été achevée le jour où elle a été approuvée.\n* Les images terminées sont réparties uniformément entre tous les jours ouvrables compris entre les dates de début et de fin.",
+      "explanation_weighted": "Les plans sont considérés comme achevés dès la première demande de retour d'information. Ensuite, les quotas sont pondérés en fonction du temps passé sur la tâche, tel qu'il est enregistré dans la feuille de temps de l'artiste.\n\nSi aucun temps n'est enregistré, il est supposé que :\n* La tâche a commencé au premier changement de statut vers WIP.\n* La tâche a été achevée le jour où la demande de retour d'information a été faite.\n* Les images terminées sont réparties uniformément entre tous les jours ouvrés compris entre les dates de début et de fin.",
+      "explanation_weighteddone": "Les plans sont considérés comme terminés après la dernière approbation. Ensuite, les quotas sont pondérés en fonction du temps passé sur la tâche, tel qu'il est enregistré dans la feuille de temps de l'artiste.\n\nSi aucun temps n'est enregistré, il est supposé que :\n* La tâche a commencé au premier changement de statut vers WIP.\n* La tâche a été achevée le jour où elle a été approuvée.\n* Les images terminées sont réparties uniformément entre tous les jours ouvrés compris entre les dates de début et de fin.",
       "weighted_done": "Pondéré (Approbation)",
       "drawings": "Dessins"
     },
@@ -2367,6 +2369,29 @@
       "broken": "Cette preview est cassée.",
       "processing": "Cette preview est en cours de traitement..."
     },
+    "closures": {
+      "add": "Ajouter une fermeture",
+      "closed_day": "Jour de fermeture : {description}",
+      "default_description": "Jour de fermeture",
+      "delete_error": "Une erreur s'est produite lors de la suppression de cette fermeture.",
+      "delete_text": "Êtes-vous sûr de vouloir supprimer {name} de la base de données ?",
+      "description_placeholder": "Noël, fermeture d'été…",
+      "edit_error": "Une erreur s'est produite lors de l'enregistrement de cette fermeture.",
+      "edit_title": "Modifier la fermeture",
+      "empty_past": "Aucune fermeture passée.",
+      "empty_upcoming": "Aucune fermeture à venir.",
+      "nb_closures": "{count} fermeture | {count} fermetures",
+      "nb_days_detail": "{nbDays} ({count} jour ouvré) | {nbDays} ({count} jours ouvrés)",
+      "nb_working_days": "{count} jour ouvré | {count} jours ouvrés",
+      "past": "Passées",
+      "title": "Jours de fermeture",
+      "too_long": "Une fermeture ne peut pas dépasser {count} jour. | Une fermeture ne peut pas dépasser {count} jours.",
+      "upcoming": "À venir",
+      "fields": {
+        "dates": "Dates",
+        "nb_days": "Jours"
+      }
+    },
     "studios": {
       "create": "Créer un studio",
       "create_error": "Une erreur s'est produite lors de l'enregistrement de ce studio. Êtes-vous sûr qu'il n'existe pas de studio portant un nom similaire ?",
@@ -2399,7 +2424,9 @@
       "delete": "Supprimer un jour de congé",
       "confirm_day_offs": "Le fait de définir ces jours de congé effacera tout le temps saisi pour les jours concernés. Êtes-vous sûr de vouloir continuer ?",
       "confirm_unset_day_offs": "Les jours de congé sont actuellement appliqués de {start} à {end}. Êtes-vous sûr de vouloir supprimer cette période ?",
-      "error_days_off": "Une erreur s'est produite lors de la mise à jour des jours de congé."
+      "error_days_off": "Une erreur s'est produite lors de la mise à jour des jours de congé.",
+      "off_day": "Jour de congé : {description}",
+      "default_description": "Jour de congé"
     },
     "library": {
       "asset_library": "Bibliothèque des assets",

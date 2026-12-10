@@ -475,6 +475,7 @@
       "click_to_remove": "Klicken, um zu entfernen",
       "close": "Schließen",
       "date": "Datum",
+      "date_range": "{start} → {end}",
       "dark_theme": "Dunkles Design",
       "days_spent": "Tag verbracht | Tage verbracht",
       "days_expected": "erwarteter Tag | erwartete Tage",
@@ -1480,6 +1481,7 @@
         "name": "Studio-Name",
         "hours_by_day": "Stunden am Tag",
         "working_days": "Arbeitstage",
+        "working_days_closures": "Feiertage und Schließungen:",
         "slack_token": "Slack-Token (optional)",
         "use_original_name": "Original-Dateinamen für Downloads verwenden",
         "timesheets_locked": "Stundenzettel von Künstlern, die älter als 1 Woche sind, sperren",
@@ -1651,8 +1653,8 @@
       "md": "PT",
       "milestone": {
         "add": "Meilenstein hinzufügen",
-        "add_milestone": "Meilenstein hinzufügen für",
-        "edit_milestone": "Meilenstein bearbeiten für",
+        "add_milestone": "Meilenstein am {date} hinzufügen",
+        "edit_milestone": "Meilenstein am {date} bearbeiten",
         "name": "Name",
         "error": "Beim Hinzufügen oder Bearbeiten des Meilensteins ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut.",
         "delete_milestone": "Meilenstein löschen",
@@ -2367,6 +2369,29 @@
       "broken": "Diese Vorschau ist fehlerhaft.",
       "processing": "Diese Vorschau wird verarbeitet..."
     },
+    "closures": {
+      "add": "Eine Schließung hinzufügen",
+      "closed_day": "Schließtag: {description}",
+      "default_description": "Schließtag",
+      "delete_error": "Beim Löschen dieser Schließung ist ein Fehler aufgetreten.",
+      "delete_text": "Sind Sie sicher, dass Sie {name} aus Ihrer Datenbank entfernen möchten?",
+      "description_placeholder": "Weihnachten, Sommerschließung…",
+      "edit_error": "Beim Speichern dieser Schließung ist ein Fehler aufgetreten.",
+      "edit_title": "Schließung bearbeiten",
+      "empty_past": "Keine vergangene Schließung.",
+      "empty_upcoming": "Keine bevorstehende Schließung.",
+      "nb_closures": "{count} Schließung | {count} Schließungen",
+      "nb_days_detail": "{nbDays} ({count} Arbeitstag) | {nbDays} ({count} Arbeitstage)",
+      "nb_working_days": "{count} Arbeitstag | {count} Arbeitstage",
+      "past": "Vergangen",
+      "title": "Schließtage",
+      "too_long": "Eine Schließung dauert höchstens {count} Tag. | Eine Schließung dauert höchstens {count} Tage.",
+      "upcoming": "Bevorstehend",
+      "fields": {
+        "dates": "Zeitraum",
+        "nb_days": "Tage"
+      }
+    },
     "studios": {
       "create": "Studio erstellen",
       "create_error": "Beim Speichern dieses Studios ist ein Fehler aufgetreten. Sind Sie sicher, dass es kein Studio mit einem ähnlichen Namen gibt?",
@@ -2399,7 +2424,9 @@
       "delete": "Freien Tag löschen",
       "confirm_day_offs": "Wenn Sie diese Tage freinehmen, werden alle für die betreffenden Tage eingetragenen Zeiten gelöscht. Sind Sie sicher, dass Sie fortfahren möchten?",
       "confirm_unset_day_offs": "Freie Tage werden derzeit von {start} bis {end} angewendet. Sind Sie sicher, dass Sie diesen Zeitraum entfernen möchten?",
-      "error_days_off": "Bei der Aktualisierung der freien Tage ist ein Fehler aufgetreten."
+      "error_days_off": "Bei der Aktualisierung der freien Tage ist ein Fehler aufgetreten.",
+      "off_day": "Freier Tag: {description}",
+      "default_description": "Freier Tag"
     },
     "library": {
       "asset_library": "Asset-Bibliothek",

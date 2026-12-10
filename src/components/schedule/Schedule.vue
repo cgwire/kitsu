@@ -384,13 +384,18 @@
                 <span class="week-number" v-if="day.newWeek">
                   {{ day.weekNumber }}
                 </span>
-                <div :class="dayClass(day, index)">
+                <div :class="dayClass(day, index)" :title="dayTitles[index]">
                   <span v-if="zoomLevel > 3"> {{ day.dayText }} / </span>
                   <span class="day-number">
+                    <calendar-off-icon
+                      class="closure-icon"
+                      :size="11"
+                      v-if="day.closure && cellWidth >= 40"
+                    />
                     <briefcase-icon
                       class="day-off-icon"
-                      :size="14"
-                      v-if="day.off"
+                      :size="11"
+                      v-else-if="day.off && cellWidth >= 40"
                     />
                     {{ day.dayNumber }}
                   </span>
@@ -398,7 +403,7 @@
               </div>
               <div
                 class="add-milestone"
-                :title="addMilestoneTitle(day)"
+                :title="addMilestoneTitles[index]"
                 role="button"
                 tabindex="0"
                 @click="showEditMilestoneModal(day)"
@@ -466,6 +471,13 @@
             :style="timelineStyle"
             @mousedown="startBrowsing"
           >
+            <div
+              class="closure-band"
+              :key="band.key"
+              :style="band.style"
+              v-for="band in closureBands"
+            ></div>
+
             <div
               ref="timelineSubStartRef"
               class="sub-zone"
@@ -708,6 +720,7 @@
 import {
   BanIcon,
   BriefcaseIcon,
+  CalendarOffIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   LinkIcon,
@@ -740,9 +753,11 @@ import {
   durationToMinutes,
   formatDisplayDate,
   getBusinessDays,
+  getClosure,
+  getClosuresOfDay,
   getDayOffRange,
   getWorkingDays,
-  isWorkingDay,
+  isWeekWorkingDay,
   minutesToDays,
   parseDate
 } from '@/lib/time'
@@ -1102,7 +1117,8 @@ const milestoneGroups = computed(() => {
   })
 })
 
-// scrollToDate puts a date this far left of the middle of the schedule
+// scrollToDate puts a date this far left of the middle of the schedule, a
+// third of a narrower timeline at most (getDateScrollShift)
 const DATE_SCROLL_SHIFT = 295
 
 // a press that moves the pointer less than this is still a click
@@ -1167,8 +1183,11 @@ const daysAvailable = computed(() => {
   const days = []
   let day = props.startDate.clone().utc().startOf('day')
   const endDate = props.endDate.clone().utc().startOf('day')
-  const daysOff = new Set(
-    getDayOffRange(props.daysOff).map(dayOff => dayOff.date)
+  const daysOff = new Map(
+    getDayOffRange(props.daysOff).map(dayOff => [
+      dayOff.date,
+      dayOff.description
+    ])
   )
   // A production spans years of days, and a moment format or isoWeek costs
   // about a microsecond: format each day once, the rest once per week,
@@ -1191,9 +1210,11 @@ const daysAvailable = computed(() => {
       weekNumber = day.isoWeek()
     }
     day.off = daysOff.has(text)
+    day.offDescription = daysOff.get(text)
     day.newWeek = isoWeekday === 1
     day.newMonth = day.date() === 1
-    day.weekend = !isWorkingDay(day)
+    day.closure = getClosure(text)
+    day.weekend = !isWeekWorkingDay(day)
     day.weekNumber = weekNumber
     day.text = text
     day.monthText = monthTexts.get(month)
@@ -1337,13 +1358,75 @@ const columns = computed(() =>
   isWeekMode.value ? weeksAvailable.value : displayedDays.value
 )
 
+// A band grays each run of closed working days, one closure at a time, as
+// the background grays the days off of the week: it skips those, a second
+// gray would darken them. The header names the closure.
+const closureBands = computed(() => {
+  if (isWeekMode.value) return []
+  const bands = []
+  daysAvailable.value.forEach((day, index) => {
+    if (day.closure && !day.weekend) {
+      const lastBand = bands[bands.length - 1]
+      if (lastBand?.closure === day.closure && lastBand.end === index - 1) {
+        lastBand.end = index
+      } else {
+        bands.push({ closure: day.closure, start: index, end: index })
+      }
+    }
+  })
+  return bands.map(({ start, end }) => ({
+    key: start,
+    style: {
+      left: `${start * cellWidth.value + 1}px`,
+      width: `${(end - start + 1) * cellWidth.value - 1}px`
+    }
+  }))
+})
+
+// The header renders every day on each widget render (a drag frame
+// included): build its titles once, from one date per day and one weekday
+// name per weekday.
+const dayDates = computed(() =>
+  daysAvailable.value.map(day => displayDate(day))
+)
+
+const dayTitles = computed(() => {
+  const weekdays = new Map()
+  return daysAvailable.value.map((day, index) => {
+    const isoWeekday = day.isoWeekday()
+    if (!weekdays.has(isoWeekday)) {
+      weekdays.set(isoWeekday, day.format('dddd'))
+    }
+    const lines = [`${weekdays.get(isoWeekday)} ${dayDates.value[index]}`]
+    // Two closures of the day that read the same get one line
+    const closureLines = getClosuresOfDay(day.text).map(({ description }) =>
+      description
+        ? t('closures.closed_day', { description })
+        : t('closures.default_description')
+    )
+    lines.push(...new Set(closureLines))
+    if (day.off) {
+      const description = day.offDescription
+      lines.push(
+        description
+          ? t('days_off.off_day', { description })
+          : t('days_off.default_description')
+      )
+    }
+    return lines.join('\n')
+  })
+})
+
 // isSelected runs for every bar on every render: keep it O(1)
 const selectedIds = computed(() => new Set(selection.value.map(({ id }) => id)))
 
-// The header renders this title for every day of the range on each widget
-// render (a drag frame included): translate once and reuse the day text
-// daysAvailable already formatted.
-const addMilestoneLabel = computed(() => t('schedule.milestone.add_milestone'))
+// Under the pointer, the add milestone button takes the place of the day
+const addMilestoneTitles = computed(() =>
+  dayDates.value.map(
+    (date, index) =>
+      `${dayTitles.value[index]}\n${t('schedule.milestone.add_milestone', { date })}`
+  )
+)
 
 // Functions
 // --------------------------------------------------------------------------
@@ -2248,6 +2331,12 @@ const scrollToToday = () => {
   scrollToDate(moment().utc(true))
 }
 
+// A date goes this far left of the middle of the schedule. A narrow
+// timeline, beside the tasks of a task type or on a phone, has no room for
+// it: a third of its width at most keeps the date in view.
+const getDateScrollShift = () =>
+  Math.min(DATE_SCROLL_SHIFT, timelineContentWrapperRef.value.clientWidth / 3)
+
 // A date out of the range goes to the range end closest to it: doing nothing
 // made the Today button look broken.
 const scrollToDate = date => {
@@ -2261,7 +2350,7 @@ const scrollToDate = date => {
       const newLeft =
         getTimebarLeft({ startDate: target }) -
         scheduleRef.value.offsetWidth / 2 +
-        DATE_SCROLL_SHIFT
+        getDateScrollShift()
       timelineContentWrapperRef.value.scrollLeft = newLeft
       if (timelineHeaderRef.value) {
         timelineHeaderRef.value.scrollLeft = newLeft
@@ -2276,7 +2365,7 @@ const scrollByPeriod = (amount, unit) => {
   const shownLeft =
     timelineContentWrapperRef.value.scrollLeft +
     scheduleRef.value.offsetWidth / 2 -
-    DATE_SCROLL_SHIFT
+    getDateScrollShift()
   const index = Math.round(
     (shownLeft - getTimebarLeft({ startDate: props.startDate })) /
       cellWidth.value
@@ -2436,6 +2525,7 @@ const dayClass = (day, index = 0) => {
     'new-week': day.newWeek || false,
     'new-month': day.newMonth || index === 0 || false,
     weekend: day.weekend || false,
+    closure: Boolean(day.closure),
     'day-name-off': day.off || false
   }
 }
@@ -2795,8 +2885,6 @@ const confirmEditMilestone = milestone =>
 
 const removeMilestone = milestone =>
   runMilestoneAction('deleteMilestone', milestone)
-
-const addMilestoneTitle = day => `${addMilestoneLabel.value} ${day.text}`
 
 const getDropForbiddenReason = (item, person) => {
   // person may be any root element (e.g. a task type row on the production
@@ -3389,6 +3477,13 @@ defineExpose({
             border-left: none;
           }
         }
+
+        // The gray of the weekday letters reads at 2.2:1 on the orange
+        &.closure {
+          background-color: var(--closure-header);
+          color: var(--text-strong);
+          font-weight: 600;
+        }
       }
 
       .day-number {
@@ -3396,11 +3491,18 @@ defineExpose({
         padding-top: 0.5em;
       }
 
+      .closure-icon,
       .day-off-icon {
-        color: $white;
-        position: absolute;
-        top: -1px;
-        z-index: 10000;
+        margin-right: 1px;
+        vertical-align: -1px;
+      }
+
+      .closure-icon {
+        color: var(--closure-icon);
+      }
+
+      .day-off-icon {
+        color: var(--day-off-text);
       }
 
       .month-name {
@@ -4050,6 +4152,14 @@ input[type='number'] {
   opacity: 0.4;
   top: 0;
   bottom: 0;
+}
+
+.closure-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background-color: var(--closure-band);
+  pointer-events: none;
 }
 
 .droppable {

@@ -379,7 +379,84 @@ export const getWeekDaysOff = () =>
     .map((value, index) => (value > 0 ? null : (index + 1) % 7))
     .filter(day => day !== null)
 
-export const isWorkingDay = date => workingDays.value[date.isoWeekday() - 1] > 0
+export const isWeekWorkingDay = date =>
+  workingDays.value[date.isoWeekday() - 1] > 0
+
+// The closures, days off of everyone (public holidays, a summer closure), as
+// ranges of days. Each closed day maps to the closures that cover it, in the
+// order of the list.
+const closureList = shallowRef(Object.freeze([]))
+const closedDays = shallowRef(new Map())
+
+// The order of the context of Zou: by start date, end date, then id
+export const compareClosures = (a, b) =>
+  a.date.localeCompare(b.date) ||
+  (a.end_date || a.date).localeCompare(b.end_date || b.date) ||
+  (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+
+const getClosureKey = closures =>
+  JSON.stringify(
+    closures.map(({ id, date, end_date, description }) => [
+      id,
+      date,
+      end_date,
+      description
+    ])
+  )
+
+// Every user reloads the list when an admin changes it: the same dates and
+// descriptions keep the computed values that count business days.
+export const setClosures = closures => {
+  const list = Array.isArray(closures)
+    ? closures
+        .filter(closure => typeof closure?.date === 'string')
+        .sort(compareClosures)
+    : []
+  if (getClosureKey(list) !== getClosureKey(closureList.value)) {
+    const days = new Map()
+    list.forEach(closure => {
+      getDayOffRange([closure]).forEach(({ date }) => {
+        if (days.has(date)) days.get(date).push(closure)
+        else days.set(date, [closure])
+      })
+    })
+    days.forEach(Object.freeze)
+    closureList.value = Object.freeze(list)
+    closedDays.value = days
+  }
+}
+
+export const getClosures = () => closureList.value
+
+const NO_CLOSURES = Object.freeze([])
+
+// The day as YYYY-MM-DD: the business day loops format each day once
+const getClosuresOfKey = key => {
+  const days = closedDays.value
+  return (days.size && days.get(key)) || NO_CLOSURES
+}
+
+// The closures of the day, a moment or a 'YYYY-MM-DD' string, in the order
+// of the list
+export const getClosuresOfDay = date =>
+  getClosuresOfKey(typeof date === 'string' ? date : date.format('YYYY-MM-DD'))
+
+// The first closure of the day
+export const getClosure = date => getClosuresOfDay(date)[0]
+
+export const isWorkingDay = date => isWeekWorkingDay(date) && !getClosure(date)
+
+// The working days of the studio week from one day to another, closures
+// counted in: what a closure of these days takes off the studio week
+export const countWeekWorkingDays = (startDate, endDate) => {
+  const day = startDate.clone()
+  let nbDays = 0
+  while (day.isSameOrBefore(endDate)) {
+    if (isWeekWorkingDay(day)) nbDays++
+    day.add(1, 'days')
+  }
+  return nbDays
+}
 
 export const getNextWorkingDay = date => {
   const nextDate = date.clone().add(1, 'days')
@@ -397,8 +474,9 @@ export const getBusinessDays = (startDate, endDate, daysOff = []) => {
   const newDate = startDate.clone()
   let nbDays = 0
   while (newDate.isSameOrBefore(endDate)) {
-    if (isWorkingDay(newDate) && !datesOff.has(newDate.format('YYYY-MM-DD'))) {
-      nbDays++
+    if (isWeekWorkingDay(newDate)) {
+      const key = newDate.format('YYYY-MM-DD')
+      if (!getClosuresOfKey(key).length && !datesOff.has(key)) nbDays++
     }
     newDate.add(1, 'days')
   }
@@ -414,8 +492,9 @@ const adjustBusinessDays = (originalDate, numDays, daysOff, method) => {
   let daysRemaining = numDays
   // An invalid date is never a working day
   while (newDate.isValid() && daysRemaining >= 0) {
-    if (isWorkingDay(newDate) && !datesOff.has(newDate.format('YYYY-MM-DD'))) {
-      daysRemaining--
+    if (isWeekWorkingDay(newDate)) {
+      const key = newDate.format('YYYY-MM-DD')
+      if (!getClosuresOfKey(key).length && !datesOff.has(key)) daysRemaining--
     }
     if (daysRemaining >= 0) {
       newDate[method](1, 'days')

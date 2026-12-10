@@ -119,6 +119,7 @@ const ADMIN_ONLY_ROUTES = [
   'salary-scale',
   'settings',
   'status-automations',
+  'closures',
   'studios',
   'task-status',
   'task-types'

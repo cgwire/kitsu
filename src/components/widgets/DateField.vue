@@ -7,6 +7,7 @@
       :class="{ range }"
       :dark="isDark || isDarkTheme"
       :disabled="disabled"
+      :disabled-dates="disabledDates"
       :filters="{ weekDays: disabledWeekDays }"
       :floating="fullScreenContainer ? { strategy: 'fixed' } : {}"
       :key="fullScreenContainer ? 'full-screen' : 'page'"
@@ -115,6 +116,8 @@ import { useStore } from 'vuex'
 
 import { useFullScreenContainer } from '@/composables/fullScreen'
 import {
+  getClosure,
+  getClosures,
   getWeekDaysOff,
   localDayToUtcDate,
   toPickerDateFormat,
@@ -222,6 +225,8 @@ const props = defineProps({
     default: false,
     type: Boolean
   },
+  // Disables the days off of everyone: the days off of the week and the
+  // closures
   weekDaysDisabled: {
     default: false,
     type: Boolean
@@ -264,6 +269,14 @@ const pickerMaxDate = computed(() => toPickerDate(props.maxDate))
 const disabledWeekDays = computed(() =>
   props.weekDaysDisabled ? getWeekDaysOff() : []
 )
+
+// The picker asks about local dates, as for the days of the week: their
+// local day is the one shown, whatever the time zone of the user profile.
+// A new function for each list of closures redraws an open calendar.
+const disabledDates = computed(() => {
+  if (!props.weekDaysDisabled || !getClosures().length) return []
+  return date => Boolean(getClosure(formatDate(date, 'yyyy-MM-dd')))
+})
 
 const localValue = computed({
   get() {

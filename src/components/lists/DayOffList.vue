@@ -34,8 +34,15 @@
             <span class="day-off-tile-day">{{ dayOff.day }}</span>
           </div>
           <div class="day-off-main">
-            <p class="day-off-period">
-              {{ dayOff.period }}
+            <p class="day-off-period" dir="auto">
+              {{
+                dayOff.lastDay
+                  ? $t('main.date_range', {
+                      start: dayOff.firstDay,
+                      end: dayOff.lastDay
+                    })
+                  : dayOff.firstDay
+              }}
               <span class="day-off-count">
                 {{ $t('days_off.nb_days', { count: dayOff.nbDays }) }}
               </span>
@@ -181,10 +188,11 @@ const groups = computed(() => {
       moment.utc(dayOff.date),
       moment.utc(dayOff.end_date)
     ),
-    period:
+    firstDay: formatCardDay(dayOff.date),
+    lastDay:
       dayOff.date.getTime() === dayOff.end_date.getTime()
-        ? formatCardDay(dayOff.date)
-        : `${formatCardDay(dayOff.date)} → ${formatCardDay(dayOff.end_date)}`
+        ? ''
+        : formatCardDay(dayOff.end_date)
   }))
   return [
     {
@@ -344,9 +352,11 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
   min-width: 0;
 }
 
+// dir auto makes a Persian period right to left: keep it left, beside the tile
 .day-off-period {
   color: var(--text-strong);
   font-weight: 600;
+  text-align: left;
 }
 
 .day-off-description {
@@ -363,7 +373,8 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
   color: var(--text-strong);
   font-size: 0.8rem;
   font-weight: 600;
-  margin-left: 0.5em;
+  // On the side of the days, whichever way the period reads
+  margin-inline-start: 0.5em;
   padding: 0.15em 0.75em;
   white-space: nowrap;
 }

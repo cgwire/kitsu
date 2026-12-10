@@ -475,6 +475,7 @@
       "click_to_remove": "Kattints az eltávolításhoz",
       "close": "Bezárás",
       "date": "Dátum",
+      "date_range": "{start} → {end}",
       "dark_theme": "Sötét téma",
       "days_spent": "eltöltött nap | eltöltött nap",
       "days_expected": "elvárt nap | elvárt nap",
@@ -1481,6 +1482,7 @@
         "name": "Stúdió név",
         "hours_by_day": "Napi munkaórák",
         "working_days": "Munkanapok",
+        "working_days_closures": "Ünnepnapok és szünetek:",
         "slack_token": "Slack token (nem kötelező)",
         "mattermost_webhook": "Mattermost webhook (nem kötelező)",
         "discord_token": "Discord token (nem kötelező)",
@@ -1651,8 +1653,8 @@
       "md": "enap",
       "milestone": {
         "add": "Mérföldkő hozzáadása",
-        "add_milestone": "Mérföldkő hozzáadása ehhez:",
-        "edit_milestone": "Mérföldkő szerkesztése ehhez:",
+        "add_milestone": "Mérföldkő hozzáadása: {date}",
+        "edit_milestone": "Mérföldkő szerkesztése: {date}",
         "name": "Név",
         "error": "Hiba történt a mérföldkő szerkesztésekor. Kérlek próbáld újra.",
         "delete_milestone": "Mérföldkő törlése",
@@ -2297,6 +2299,29 @@
       "select_asset_type": "Válassz egy asset típust",
       "select_production": "Válassz egy produkciót"
     },
+    "closures": {
+      "add": "Szünet hozzáadása",
+      "closed_day": "Szünetnap: {description}",
+      "default_description": "Szünetnap",
+      "delete_error": "Hiba történt a szünet törlésekor.",
+      "delete_text": "Biztosan törölni akarod ezt az adatbázisból: {name}?",
+      "description_placeholder": "Karácsony, nyári szünet…",
+      "edit_error": "Hiba történt a szünet mentésekor.",
+      "edit_title": "Szünet szerkesztése",
+      "empty_past": "Nincs elmúlt szünet.",
+      "empty_upcoming": "Nincs közelgő szünet.",
+      "nb_closures": "{count} szünet | {count} szünet",
+      "nb_days_detail": "{nbDays} ({count} munkanap) | {nbDays} ({count} munkanap)",
+      "nb_working_days": "{count} munkanap | {count} munkanap",
+      "past": "Elmúlt",
+      "title": "Szünetnapok",
+      "too_long": "Egy szünet legfeljebb {count} napig tarthat. | Egy szünet legfeljebb {count} napig tarthat.",
+      "upcoming": "Közelgő",
+      "fields": {
+        "dates": "Dátumok",
+        "nb_days": "Napok"
+      }
+    },
     "studios": {
       "all_studios": "Minden stúdió",
       "create": "Stúdió létrehozása",
@@ -2403,7 +2428,9 @@
       "no_days_off": "Még nem rögzítettél egyetlen szabadnapot sem.",
       "period": "Időszak",
       "title": "Szabadnapok",
-      "updated_at": "Frissítés dátuma"
+      "updated_at": "Frissítés dátuma",
+      "off_day": "Szabadnap: {description}",
+      "default_description": "Szabadnap"
     },
     "chats": {
       "delete_message": "Biztosan törlöd ezt az üzenetet?",

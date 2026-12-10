@@ -63,6 +63,7 @@
             <div
               class="working-days"
               role="group"
+              aria-describedby="working-days-help"
               aria-labelledby="working-days-label"
             >
               <boolean-field
@@ -77,6 +78,12 @@
                 v-for="(weekdayName, index) in weekdayNames"
               />
             </div>
+            <p class="help" id="working-days-help">
+              {{ $t('settings.fields.working_days_closures') }}
+              <router-link :to="{ name: 'closures' }">{{
+                $t('closures.title')
+              }}</router-link>
+            </p>
           </div>
         </card>
 
@@ -454,6 +461,20 @@ useHead({ title: computed(() => `${t('settings.title')} - Kitsu`) })
 
   .day-field {
     margin: 0;
+  }
+}
+
+.help {
+  margin-top: 10px;
+
+  // The gray of the links reads too faint at this size
+  a {
+    color: inherit;
+    text-decoration: underline;
+
+    &:hover {
+      color: var(--text-strong);
+    }
   }
 }
 

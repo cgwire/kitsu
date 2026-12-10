@@ -13,6 +13,7 @@ vi.mock('vuex', () => ({
     getters: {
       departments,
       departmentMap: new Map(departments.map(dep => [dep.id, dep])),
+      dateFormat: 'DD/MM/YYYY',
       isCurrentUserManager: true,
       isCurrentUserSupervisor: false,
       user: { departments: [] }
@@ -20,6 +21,7 @@ vi.mock('vuex', () => ({
   })
 }))
 
+import BaseModal from '@/components/modals/BaseModal.vue'
 import EditMilestoneModal from '@/components/modals/EditMilestoneModal.vue'
 import ComboboxDepartment from '@/components/widgets/ComboboxDepartment.vue'
 import TextField from '@/components/widgets/TextField.vue'
@@ -27,7 +29,16 @@ import TextField from '@/components/widgets/TextField.vue'
 const i18n = createI18n({
   legacy: false,
   locale: 'en',
-  messages: {},
+  messages: {
+    en: {
+      schedule: {
+        milestone: {
+          add_milestone: 'Add a milestone on {date}',
+          edit_milestone: 'Edit the milestone on {date}'
+        }
+      }
+    }
+  },
   missingWarn: false,
   fallbackWarn: false
 })
@@ -45,6 +56,17 @@ const pressEnterInName = wrapper =>
   wrapper.findComponent(TextField).vm.$emit('enter')
 
 describe('modals/EditMilestoneModal', () => {
+  it('names the day of the milestone in the date format of the user', async () => {
+    const wrapper = await openModal()
+    const title = () => wrapper.findComponent(BaseModal).props('title')
+    expect(title()).toBe('Add a milestone on 02/11/2026')
+    await wrapper.setProps({
+      milestoneToEdit: { id: 'm-1', date: moment('2026-11-02'), name: 'Kickoff' }
+    })
+    expect(title()).toBe('Edit the milestone on 02/11/2026')
+    wrapper.unmount()
+  })
+
   // The name field confirms on Enter, past the grayed confirm button.
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())

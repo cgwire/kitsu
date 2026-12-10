@@ -513,6 +513,30 @@ export default {
     }
   },
 
+  closures: {
+    add: 'Add a closure',
+    closed_day: 'Closure day: {description}',
+    default_description: 'Closure day',
+    delete_error: 'An error occurred while deleting this closure.',
+    delete_text: 'Are you sure you want to remove {name} from your database?',
+    description_placeholder: 'Christmas, summer closure…',
+    edit_error: 'An error occurred while saving this closure.',
+    edit_title: 'Edit closure',
+    empty_past: 'No past closure.',
+    empty_upcoming: 'No upcoming closure.',
+    nb_closures: '{count} closure | {count} closures',
+    nb_days_detail: '{nbDays} ({count} working day) | {nbDays} ({count} working days)',
+    nb_working_days: '{count} working day | {count} working days',
+    past: 'Past',
+    title: 'Closure Days',
+    too_long: 'A closure lasts {count} day at most. | A closure lasts {count} days at most.',
+    upcoming: 'Upcoming',
+    fields: {
+      dates: 'Dates',
+      nb_days: 'Days'
+    }
+  },
+
   studios: {
     all_studios: 'All studios',
     create: 'Create a studio',
@@ -942,6 +966,7 @@ export default {
     create_and_stay: 'Create and stay',
     created_by: 'Created by',
     date: 'Date',
+    date_range: '{start} → {end}',
     dark_theme: 'Dark Theme',
     day: 'Day',
     days: 'day | days',
@@ -1982,6 +2007,7 @@ export default {
       name: 'Studio name',
       hours_by_day: 'Hours per day',
       working_days: 'Working days',
+      working_days_closures: 'Public holidays and closures:',
       slack_token: 'Slack token (optional)',
       mattermost_webhook: 'Mattermost webhook (optional)',
       discord_token: 'Discord token (optional)',
@@ -2213,9 +2239,9 @@ export default {
     md: 'md',
     milestone: {
       add: 'Add a milestone',
-      add_milestone: 'Add milestone for',
+      add_milestone: 'Add a milestone on {date}',
       delete_milestone: 'Delete milestone',
-      edit_milestone: 'Edit milestone for',
+      edit_milestone: 'Edit the milestone on {date}',
       name: 'Name',
       error: 'An error occurred while adding or editing the milestone. Please try again.',
       type: 'Type',
@@ -2303,8 +2329,8 @@ export default {
     feedback_date: 'Feedback date',
     explanation_feedback: 'The shot is considered complete on the first feedback request. Its number of frames is added to the quotas for that day.',
     explanation_done: 'The shot is considered complete on the last approval. Its number of frames is added to the quotas for that day.',
-    explanation_weighted: 'Shots are considered complete upon the first feedback request. Then, quotas are weighted based on the time spent on the task, as recorded in the artist\'s timesheet.\n\nIf no time is recorded, it is assumed that:\n* The task started at the first status change to WIP.\n* The task was completed on the day the feedback request was made.\n* The completed frames are distributed evenly among all business days between the start and end dates.',
-    explanation_weighteddone: 'Shots are considered complete upon the last approval. Then, quotas are weighted based on the time spent on the task, as recorded in the artist\'s timesheet.\n\nIf no time is recorded, it is assumed that:\n* The task started at the first status change to WIP.\n* The task was completed on the day it was approved.\n* The completed frames are distributed evenly among all business days between the start and end dates.',
+    explanation_weighted: 'Shots are considered complete upon the first feedback request. Then, quotas are weighted based on the time spent on the task, as recorded in the artist\'s timesheet.\n\nIf no time is recorded, it is assumed that:\n* The task started at the first status change to WIP.\n* The task was completed on the day the feedback request was made.\n* The completed frames are distributed evenly among all working days between the start and end dates.',
+    explanation_weighteddone: 'Shots are considered complete upon the last approval. Then, quotas are weighted based on the time spent on the task, as recorded in the artist\'s timesheet.\n\nIf no time is recorded, it is assumed that:\n* The task started at the first status change to WIP.\n* The task was completed on the day it was approved.\n* The completed frames are distributed evenly among all working days between the start and end dates.',
     export_quotas: 'Export quotas',
     frames: 'Frames',
     highlight_quotas: 'Highlight quotas below:',
@@ -2685,7 +2711,9 @@ export default {
     error_days_off: 'An error occurred while updating days off.',
     upcoming: 'Upcoming',
     past: 'Past',
-    nb_days: '{count} day | {count} days'
+    nb_days: '{count} day | {count} days',
+    off_day: 'Day off: {description}',
+    default_description: 'Day off'
   },
 
   library: {

@@ -1,6 +1,7 @@
 import {
   BoxesIcon,
   CalendarIcon,
+  CalendarOffIcon,
   CheckCircleIcon,
   CheckSquareIcon,
   ClipboardCheckIcon,
@@ -45,10 +46,12 @@ const mountSidebar = ({ role, isManagerHere = false }) =>
     }
   })
 
-const linksToStudioFeed = wrapper =>
+const linksTo = (wrapper, name) =>
   wrapper
     .findAllComponents(RouterLinkStub)
-    .some(link => link.props('to')?.name === 'newsfeed')
+    .some(link => link.props('to')?.name === name)
+
+const linksToStudioFeed = wrapper => linksTo(wrapper, 'newsfeed')
 
 describe('Sidebar', () => {
   test.each([
@@ -71,11 +74,30 @@ describe('Sidebar', () => {
     expect(linksToStudioFeed(wrapper)).toBe(false)
   })
 
+  test('links an admin to the closures', () => {
+    expect(linksTo(mountSidebar({ role: 'admin' }), 'closures')).toBe(
+      true
+    )
+    expect(linksTo(mountSidebar({ role: 'manager' }), 'closures')).toBe(
+      false
+    )
+  })
+
+  // The closures set days off of the calendar, as the settings set the week
+  test('lists the closure days just before the settings', () => {
+    const names = mountSidebar({ role: 'admin' })
+      .findAllComponents(RouterLinkStub)
+      .map(link => link.props('to')?.name)
+
+    expect(names.indexOf('settings') - names.indexOf('closures')).toBe(1)
+  })
+
   test('draws with Lucide the icons Lucide has', () => {
     const wrapper = mountSidebar({ role: 'admin', isManagerHere: true })
 
     const lucideIcons = [
       CalendarIcon,
+      CalendarOffIcon,
       CheckCircleIcon,
       CheckSquareIcon,
       ClipboardCheckIcon,
@@ -112,7 +134,7 @@ describe('Sidebar', () => {
     const lucideIcons = wrapper
       .findAll('.nav-icon')
       .filter(icon => icon.element.tagName !== 'KITSU-ICON-STUB')
-    expect(lucideIcons).toHaveLength(21)
+    expect(lucideIcons).toHaveLength(22)
     lucideIcons.forEach(icon => {
       expect(icon.attributes()).toMatchObject({
         size: '20',

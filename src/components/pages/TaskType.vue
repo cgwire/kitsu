@@ -59,6 +59,16 @@
           @reset="resetFilters"
         />
         <div class="actions flexrow phone-row">
+          <button-simple
+            class="flexrow-item"
+            icon="clock"
+            :text="$t('schedule.today')"
+            @click="scrollScheduleToToday"
+            v-if="
+              isActiveTab('schedule') ||
+              (isActiveTab('tasks') && isScheduleVisible)
+            "
+          />
           <combobox-display-options
             class="flexrow-item"
             :has-linked-assets="isTVShow"
@@ -2294,6 +2304,10 @@ const resetTaskTypeDates = () => {
       currentScheduleItem.value.end_date
     ).toDate()
   }
+}
+
+const scrollScheduleToToday = () => {
+  scheduleWidgetRef.value?.scrollToToday()
 }
 
 const resetScheduleScroll = () => {

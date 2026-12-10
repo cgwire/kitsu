@@ -475,6 +475,7 @@
       "click_to_remove": "클릭하여 제거",
       "close": "닫기",
       "date": "날짜",
+      "date_range": "{start} → {end}",
       "dark_theme": "다크 테마",
       "days_spent": "일 소요 | 일 소요",
       "days_expected": "일 예상 | 일 예상",
@@ -1480,6 +1481,7 @@
         "name": "스튜디오 이름",
         "hours_by_day": "일별 시간",
         "working_days": "근무일",
+        "working_days_closures": "공휴일 및 휴업:",
         "slack_token": "Slack 토큰(선택 사항)",
         "use_original_name": "다운로드에 원본 파일 이름 사용",
         "timesheets_locked": "일주일 이상 지난 아티스트의 타임시트 잠금",
@@ -1651,8 +1653,8 @@
       "md": "인일",
       "milestone": {
         "add": "마일스톤 추가",
-        "add_milestone": "마일스톤 추가",
-        "edit_milestone": "마일스톤 편집",
+        "add_milestone": "{date}에 마일스톤 추가",
+        "edit_milestone": "{date} 마일스톤 편집",
         "name": "이름",
         "error": "마일스톤을 추가하거나 편집하는 동안 오류가 발생했습니다. 다시 시도해 주세요.",
         "delete_milestone": "마일스톤 삭제",
@@ -1742,8 +1744,8 @@
       "explanation_feedback": "첫 번째 피드백 요청 시 샷이 완료된 것으로 간주됩니다. 해당 프레임 수는 해당 날짜의 할당량에 추가됩니다.",
       "done_date": "승인 날짜",
       "explanation_done": "마지막 승인 시 샷이 완료된 것으로 간주됩니다. 해당 프레임 수는 해당 날짜의 할당량에 추가됩니다.",
-      "explanation_weighted": "첫 번째 피드백 요청 시 샷이 완료된 것으로 간주됩니다. 그런 다음 아티스트의 타임시트에 기록된 대로 작업에 소요된 시간에 따라 할당량에 가중치가 부여됩니다.\n\n시간이 기록되지 않은 경우 다음과 같이 가정합니다:\n* 작업은 상태가 처음 WIP로 변경되었을 때 시작되었습니다.\n* 작업은 피드백 요청이 이루어진 날에 완료되었습니다.\n* 완료된 프레임은 시작 날짜와 종료 날짜 사이의 모든 영업일에 균등하게 분배됩니다.",
-      "explanation_weighteddone": "샷은 마지막 승인 시 완료된 것으로 간주됩니다. 그런 다음 아티스트의 타임시트에 기록된 대로 작업에 소요된 시간에 따라 할당량에 가중치가 부여됩니다.\n\n시간이 기록되지 않은 경우 다음과 같이 가정합니다:\n* 작업은 상태가 처음 WIP로 변경되었을 때 시작되었습니다.\n* 작업은 승인된 날에 완료되었습니다.\n* 완료된 프레임은 시작 날짜와 종료 날짜 사이의 모든 영업일에 균등하게 분배됩니다.",
+      "explanation_weighted": "첫 번째 피드백 요청 시 샷이 완료된 것으로 간주됩니다. 그런 다음 아티스트의 타임시트에 기록된 대로 작업에 소요된 시간에 따라 할당량에 가중치가 부여됩니다.\n\n시간이 기록되지 않은 경우 다음과 같이 가정합니다:\n* 작업은 상태가 처음 WIP로 변경되었을 때 시작되었습니다.\n* 작업은 피드백 요청이 이루어진 날에 완료되었습니다.\n* 완료된 프레임은 시작 날짜와 종료 날짜 사이의 모든 근무일에 균등하게 분배됩니다.",
+      "explanation_weighteddone": "샷은 마지막 승인 시 완료된 것으로 간주됩니다. 그런 다음 아티스트의 타임시트에 기록된 대로 작업에 소요된 시간에 따라 할당량에 가중치가 부여됩니다.\n\n시간이 기록되지 않은 경우 다음과 같이 가정합니다:\n* 작업은 상태가 처음 WIP로 변경되었을 때 시작되었습니다.\n* 작업은 승인된 날에 완료되었습니다.\n* 완료된 프레임은 시작 날짜와 종료 날짜 사이의 모든 근무일에 균등하게 분배됩니다.",
       "weighted_done": "가중치(승인)",
       "drawings": "그림"
     },
@@ -2367,6 +2369,29 @@
       "broken": "이 미리보기가 깨졌습니다.",
       "processing": "이 미리보기는 처리 중입니다..."
     },
+    "closures": {
+      "add": "휴업일 추가",
+      "closed_day": "휴업일: {description}",
+      "default_description": "휴업일",
+      "delete_error": "이 휴업일을 삭제하는 동안 오류가 발생했습니다.",
+      "delete_text": "데이터베이스에서 {name}을(를) 정말로 제거하시겠습니까?",
+      "description_placeholder": "크리스마스, 여름 휴업…",
+      "edit_error": "이 휴업일을 저장하는 동안 오류가 발생했습니다.",
+      "edit_title": "휴업일 편집",
+      "empty_past": "지난 휴업일이 없습니다.",
+      "empty_upcoming": "예정된 휴업일이 없습니다.",
+      "nb_closures": "휴업일 {count}건 | 휴업일 {count}건",
+      "nb_days_detail": "{nbDays} (근무일 {count}일) | {nbDays} (근무일 {count}일)",
+      "nb_working_days": "근무일 {count}일 | 근무일 {count}일",
+      "past": "지난 휴업일",
+      "title": "휴업일",
+      "too_long": "휴업일 기간은 최대 {count}일입니다. | 휴업일 기간은 최대 {count}일입니다.",
+      "upcoming": "예정된 휴업일",
+      "fields": {
+        "dates": "날짜",
+        "nb_days": "일수"
+      }
+    },
     "studios": {
       "create": "스튜디오 만들기",
       "create_error": "이 스튜디오를 저장하는 동안 오류가 발생했습니다. 비슷한 이름의 스튜디오가 없는 것이 확실합니까?",
@@ -2399,7 +2424,9 @@
       "delete": "휴무일 삭제",
       "confirm_day_offs": "이 날짜를 휴무일로 설정하면 해당 날짜에 기록된 모든 시간이 지워집니다. 계속하시겠습니까?",
       "confirm_unset_day_offs": "현재 {start}부터 {end}까지 휴무일이 적용됩니다. 이 기간을 제거하시겠습니까?",
-      "error_days_off": "휴무일을 업데이트하는 동안 오류가 발생했습니다."
+      "error_days_off": "휴무일을 업데이트하는 동안 오류가 발생했습니다.",
+      "off_day": "휴무일: {description}",
+      "default_description": "휴무일"
     },
     "library": {
       "asset_library": "어셋 라이브러리",

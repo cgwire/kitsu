@@ -666,6 +666,7 @@ describe('Person page', () => {
     }
 
     const mountSchedule = ({
+      stubs = { Schedule: false, ScheduleEntityRow: false },
       tasks = [plannedTask],
       updateTask = vi.fn(() => Promise.resolve())
     } = {}) =>
@@ -689,9 +690,52 @@ describe('Person page', () => {
             new Map([['type-1', { ...modeling, color: '#4a90e2' }]])
         },
         query: { section: 'schedule' },
-        stubs: { Schedule: false, ScheduleEntityRow: false },
+        stubs,
         tasks
       })
+
+    const todayButton = wrapper =>
+      wrapper
+        .findAllComponents(ButtonSimple)
+        .find(button => button.props('text') === 'schedule.today')
+
+    it('scrolls the schedule to today', async () => {
+      const scrollToToday = vi.fn()
+      const wrapper = await mountSchedule({
+        stubs: {
+          Schedule: {
+            name: 'Schedule',
+            template: '<div />',
+            methods: { scrollToDate: () => {}, scrollToToday }
+          }
+        }
+      })
+
+      await todayButton(wrapper).vm.$emit('click')
+
+      expect(scrollToToday).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    })
+
+    // first of the controls on the right, as on the other schedules
+    it('puts the Today button before the zoom', async () => {
+      const wrapper = await mountSchedule()
+      const today = todayButton(wrapper).element
+
+      expect(today.previousElementSibling.classList).toContain('filler')
+      expect(today.nextElementSibling).toBe(
+        wrapper.findComponent(ComboboxNumber).element
+      )
+      wrapper.unmount()
+    })
+
+    it('has no Today button while the schedule is empty', async () => {
+      const wrapper = await mountSchedule({ tasks: [] })
+
+      expect(wrapper.text()).toContain('main.empty_schedule')
+      expect(todayButton(wrapper)).toBeUndefined()
+      wrapper.unmount()
+    })
 
     const taskBar = (wrapper, name = '') =>
       wrapper

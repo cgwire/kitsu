@@ -1,3 +1,4 @@
+import { ClockIcon } from '@lucide/vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { createStore } from 'vuex'
@@ -8,7 +9,11 @@ vi.mock('vue-i18n', async importOriginal => ({
   useI18n: () => ({ t: key => key })
 }))
 
-import { DEFAULT_WORKING_DAYS, setWorkingDays } from '@/lib/time'
+import {
+  DEFAULT_WORKING_DAYS,
+  setClosures,
+  setWorkingDays
+} from '@/lib/time'
 
 import UserCalendar from '@/components/widgets/UserCalendar.vue'
 
@@ -199,6 +204,18 @@ describe('UserCalendar', () => {
     wrapper.unmount()
   })
 
+  // The class gives the briefcase the amber of the days off
+  it('marks a day off with the icon of the days off', async () => {
+    const date = toDateKey(new Date())
+    const wrapper = await mountCalendar(todoStatus, {
+      props: { daysOff: [{ id: 'day-off-1', date, end_date: date }] }
+    })
+    const marker = wrapper.find('.calendar-day-off[title]')
+    expect(marker.find('.lucide-briefcase').classes()).toContain('day-off-icon')
+    expect(marker.find('.closure-icon').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('shows the error of a failed load under its toolbar', async () => {
     const wrapper = await mountCalendar(todoStatus, {
       props: { isError: true }
@@ -260,6 +277,114 @@ describe('UserCalendar', () => {
     })
   })
 
+  describe('closures', () => {
+    // The calendar opens on December 2026
+    beforeEach(() => {
+      vi.useFakeTimers({ now: new Date(2026, 11, 7), toFake: ['Date'] })
+    })
+
+    afterEach(() => {
+      setClosures([])
+      vi.useRealTimers()
+    })
+
+    const christmas = {
+      id: 'closure-1',
+      date: '2026-12-25',
+      end_date: '2026-12-25',
+      description: 'Christmas'
+    }
+
+    const cellOf = (wrapper, date) =>
+      wrapper.find(`td.fc-daygrid-day[data-date="${date}"]`)
+
+    it('grays a closure day with its description and its period', async () => {
+      setClosures([christmas])
+      const wrapper = await mountCalendar(todoStatus, {
+        dateFormat: 'DD/MM/YYYY'
+      })
+      const cell = cellOf(wrapper, '2026-12-25')
+      expect(cell.find('.fc-bg-event').attributes('style')).toBe(
+        'background-color: var(--calendar-weekend);'
+      )
+      const marker = cell.find('.calendar-day-off')
+      expect(marker.attributes('title')).toBe('Christmas (25/12/2026)')
+      expect(marker.text()).toBe('Christmas')
+      expect(marker.find('.closure-icon').exists()).toBe(true)
+      wrapper.unmount()
+    })
+
+    it('names a closure without a description', async () => {
+      setClosures([{ ...christmas, description: null }])
+      const wrapper = await mountCalendar(todoStatus)
+      const marker = cellOf(wrapper, '2026-12-25').find('.calendar-day-off')
+      expect(marker.attributes('title')).toBe(
+        'closures.default_description (2026-12-25)'
+      )
+      expect(marker.text()).toBe('closures.default_description')
+      wrapper.unmount()
+    })
+
+    it('marks a day closed twice once', async () => {
+      const assumption = { ...christmas, id: 'closure-2' }
+      setClosures([christmas, assumption])
+      const wrapper = await mountCalendar(todoStatus)
+      const cell = cellOf(wrapper, '2026-12-25')
+      expect(cell.findAll('.fc-bg-event')).toHaveLength(1)
+      wrapper.unmount()
+    })
+
+    // As the header of the schedule, without a second gray
+    it('names a closed day off of the week on its gray', async () => {
+      setClosures([
+        { ...christmas, date: '2026-12-26', end_date: '2026-12-26' }
+      ])
+      const wrapper = await mountCalendar(todoStatus)
+      const cell = cellOf(wrapper, '2026-12-26')
+      expect(
+        cell.findAll('.fc-bg-event').map(event => event.attributes('style'))
+      ).toEqual([
+        'background-color: var(--calendar-weekend);',
+        'background-color: transparent;'
+      ])
+      expect(cell.find('.calendar-day-off[title]').attributes('title')).toBe(
+        'Christmas (2026-12-26)'
+      )
+      wrapper.unmount()
+    })
+
+    // As in the header of the schedule: the closure names the day, and the
+    // day off of the person does not draw a second label over it
+    it('names a closed day of a day off of the person after the closure', async () => {
+      setClosures([christmas])
+      const wrapper = await mountCalendar(todoStatus, {
+        props: {
+          daysOff: [
+            { id: 'day-off-1', date: '2026-12-24', end_date: '2026-12-25' }
+          ]
+        }
+      })
+      const labels = date =>
+        cellOf(wrapper, date)
+          .findAll('.calendar-day-off[title]')
+          .map(marker => marker.text())
+      expect(labels('2026-12-24')).toEqual(['timesheets.day_off'])
+      expect(labels('2026-12-25')).toEqual(['Christmas'])
+      wrapper.unmount()
+    })
+
+    it('follows a change of the closures', async () => {
+      const wrapper = await mountCalendar(todoStatus)
+      const hasBackground = () =>
+        cellOf(wrapper, '2026-12-25').find('.fc-bg-event').exists()
+      expect(hasBackground()).toBe(false)
+      setClosures([christmas])
+      await flushPromises()
+      expect(hasBackground()).toBe(true)
+      wrapper.unmount()
+    })
+  })
+
   describe('toolbar', () => {
     const title = wrapper => wrapper.find('.calendar-title').text()
     const button = (wrapper, name) =>
@@ -285,6 +410,15 @@ describe('UserCalendar', () => {
       await button(wrapper, 'today').trigger('click')
       await flushPromises()
       expect(title(wrapper)).toBe(currentTitle)
+      wrapper.unmount()
+    })
+
+    // the clock of the Today buttons of the schedules
+    it('shows a clock on the Today button', async () => {
+      const wrapper = await mountCalendar(todoStatus)
+      expect(button(wrapper, 'today').findComponent(ClockIcon).exists()).toBe(
+        true
+      )
       wrapper.unmount()
     })
 

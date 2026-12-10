@@ -34,11 +34,19 @@
   --selectable-accent-rgb: 227, 230, 255;
   --purple: #cfd1ff;
   --shared-color: #f9e04b;
-  // The amber of the days off, as on the calendar of the user
+  // The amber of the days off, as on the calendar of the user. The text one
+  // also draws their icon on a header or a calendar cell: the icon one reads
+  // at 2.4:1 on white.
   --day-off-background: rgba(235, 170, 0, 0.14);
   --day-off-border: rgba(235, 170, 0, 0.7);
   --day-off-icon: #d99a00;
   --day-off-text: #7a5200;
+  // The orange that names a closure in a header or a banner, apart from
+  // the amber of the days off. The band grays the closed days as the
+  // schedule grays the days off of the week (lib/scheduleBackground.js).
+  --closure-header: rgba(230, 126, 34, 0.28);
+  --closure-band: rgba(200, 200, 200, 0.3);
+  --closure-icon: #a04b00;
   // The scroll bar thumb of the suggestion lists of the comment fields. Only
   // the dark theme reads it: the light value repeats the one of vue-at.
   --scrollbar-thumb-alt: #c4c4c4;
@@ -85,6 +93,9 @@
   --day-off-border: rgba(255, 200, 80, 0.55);
   --day-off-icon: #ffc53d;
   --day-off-text: #ffd479;
+  --closure-header: rgba(230, 126, 34, 0.28);
+  --closure-band: rgba(200, 200, 200, 0.1);
+  --closure-icon: #f5a25d;
 }
 
 // Datepicker theming goes through vue-datepicker's own variables, set on

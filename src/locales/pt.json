@@ -475,6 +475,7 @@
       "click_to_remove": "Clique para remover",
       "close": "Fechar",
       "date": "Data",
+      "date_range": "{start} → {end}",
       "dark_theme": "Tema Escuro",
       "days_spent": "dia gasto | dias gastos",
       "days_expected": "dia previsto | dias previstos",
@@ -1480,6 +1481,7 @@
         "name": "Nome do estúdio",
         "hours_by_day": "Horas por dia",
         "working_days": "Dias úteis",
+        "working_days_closures": "Feriados e recessos:",
         "slack_token": "Token do Slack (opcional)",
         "use_original_name": "Usar nome original dos arquivos para download",
         "timesheets_locked": "Bloquear planilhas de horas de artistas com mais de uma semana",
@@ -1651,8 +1653,8 @@
       "md": "md",
       "milestone": {
         "add": "Adicionar um marco",
-        "add_milestone": "Adicionar marco para",
-        "edit_milestone": "Editar marco para",
+        "add_milestone": "Adicionar um marco em {date}",
+        "edit_milestone": "Editar o marco de {date}",
         "name": "Nome",
         "error": "Ocorreu um erro ao adicionar ou editar o marco. Por favor, tente novamente.",
         "delete_milestone": "Excluir marco",
@@ -2367,6 +2369,29 @@
       "broken": "Esta visualização não está funcionando.",
       "processing": "Esta visualização está sendo processada..."
     },
+    "closures": {
+      "add": "Adicionar um recesso",
+      "closed_day": "Dia de recesso: {description}",
+      "default_description": "Dia de recesso",
+      "delete_error": "Ocorreu um erro ao excluir este recesso.",
+      "delete_text": "Tem certeza de que deseja remover {name} de seu banco de dados?",
+      "description_placeholder": "Natal, recesso de fim de ano…",
+      "edit_error": "Ocorreu um erro ao salvar este recesso.",
+      "edit_title": "Editar recesso",
+      "empty_past": "Nenhum recesso passado.",
+      "empty_upcoming": "Nenhum recesso previsto.",
+      "nb_closures": "{count} recesso | {count} recessos",
+      "nb_days_detail": "{nbDays} ({count} dia útil) | {nbDays} ({count} dias úteis)",
+      "nb_working_days": "{count} dia útil | {count} dias úteis",
+      "past": "Passados",
+      "title": "Dias de recesso",
+      "too_long": "Um recesso dura no máximo {count} dia. | Um recesso dura no máximo {count} dias.",
+      "upcoming": "Próximos",
+      "fields": {
+        "dates": "Datas",
+        "nb_days": "Dias"
+      }
+    },
     "studios": {
       "create": "Criar um estúdio",
       "create_error": "Ocorreu um erro ao salvar este estúdio. Tem certeza de que não há nenhum estúdio com um nome semelhante?",
@@ -2399,7 +2424,9 @@
       "delete": "Excluir dia de folga",
       "confirm_day_offs": "A definição desses dias de folga apagará todo o tempo registrado para os dias afetados. Tem certeza de que deseja continuar?",
       "confirm_unset_day_offs": "Atualmente, os dias de folga são aplicados de {start} a {end}. Tem certeza de que deseja remover esse período?",
-      "error_days_off": "Ocorreu um erro ao atualizar os dias de folga."
+      "error_days_off": "Ocorreu um erro ao atualizar os dias de folga.",
+      "off_day": "Dia de folga: {description}",
+      "default_description": "Dia de folga"
     },
     "library": {
       "asset_library": "Biblioteca de assets",

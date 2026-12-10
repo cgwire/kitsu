@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import moment from 'moment-timezone'
 import { vi } from 'vitest'
 import { nextTick } from 'vue'
@@ -39,7 +39,10 @@ const mountSettings = (workingDays = [1, 1, 1, 1, 1, 0, 0]) => {
     }
   })
   const wrapper = mount(Settings, {
-    global: { plugins: [store], stubs: { ChangeAvatarModal: true } }
+    global: {
+      plugins: [store],
+      stubs: { ChangeAvatarModal: true, RouterLink: RouterLinkStub }
+    }
   })
   return { saveOrganisation, wrapper }
 }
@@ -121,6 +124,23 @@ describe('Settings page, working days', () => {
     wrapper.unmount()
   })
 
+  // The settings hold the week, the Closure Days page its exceptions
+  it('links the working days to the closure days', () => {
+    const { wrapper } = mountSettings()
+
+    const help = wrapper.find('#working-days-help')
+    expect(help.text()).toBe(
+      'settings.fields.working_days_closures closures.title'
+    )
+    expect(help.findComponent(RouterLinkStub).props('to')).toEqual({
+      name: 'closures'
+    })
+    expect(wrapper.find('.working-days').attributes()).toMatchObject({
+      'aria-describedby': 'working-days-help'
+    })
+    wrapper.unmount()
+  })
+
   // A week without a working day has no business day to count dates on.
   it('keeps the last working day on', () => {
     const { wrapper } = mountSettings([0, 0, 0, 0, 0, 0, 1])
@@ -155,7 +175,10 @@ describe('Settings page, working days', () => {
     const store = createStore({ modules: { people: peopleStore } })
     store.commit('SET_ORGANISATION', read())
     const wrapper = mount(Settings, {
-      global: { plugins: [store], stubs: { ChangeAvatarModal: true } }
+      global: {
+        plugins: [store],
+        stubs: { ChangeAvatarModal: true, RouterLink: RouterLinkStub }
+      }
     })
     const nameInput = wrapper
       .findAllComponents(TextField)

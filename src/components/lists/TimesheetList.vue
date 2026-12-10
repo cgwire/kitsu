@@ -25,6 +25,13 @@
           @click="shiftSelectedDate(1)"
         />
       </div>
+      <button-simple
+        class="today-button"
+        icon="clock"
+        :disabled="isToday"
+        :text="$t('schedule.today')"
+        @click="selectToday"
+      />
       <div class="time-spent-total" v-if="!isError">
         <template v-if="personIsDayOff">
           {{ $t('timesheets.day_total_off', { day: dayName }) }}
@@ -84,6 +91,27 @@
         :text="dayOffInfo"
         v-if="personIsDayOff"
       />
+    </div>
+
+    <!-- Screen readers announce the text that comes into a live region
+    already on the page, not a region added with its text -->
+    <div role="status">
+      <p class="closure-banner" v-if="closureDescriptions.length">
+        <calendar-off-icon class="closure-icon" :size="18" />
+        <span class="closure-names">
+          <span
+            class="closure-name"
+            :key="description"
+            v-for="description in closureDescriptions"
+          >
+            {{
+              description
+                ? $t('closures.closed_day', { description })
+                : $t('closures.default_description')
+            }}
+          </span>
+        </span>
+      </p>
     </div>
 
     <div class="timesheet-panel">
@@ -282,6 +310,7 @@
 </template>
 
 <script setup>
+import { CalendarOffIcon } from '@lucide/vue'
 import moment from 'moment-timezone'
 import {
   computed,
@@ -298,7 +327,12 @@ import { useStore } from 'vuex'
 import { localeCode } from '@/lib/lang'
 import { PAGE_SIZE } from '@/lib/pagination'
 import { getTaskEntityPath } from '@/lib/path'
-import { formatDayOffLabel, formatDisplayDate, getUserDay } from '@/lib/time'
+import {
+  formatDayOffLabel,
+  formatDisplayDate,
+  getClosuresOfDay,
+  getUserDay
+} from '@/lib/time'
 
 import ProductionNameCell from '@/components/cells/ProductionNameCell.vue'
 import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
@@ -440,6 +474,11 @@ const isLastDay = computed(() =>
   moment(selectedDate.value).isSameOrAfter(maxDate.value, 'day')
 )
 
+// The day links of the calendar and the URL open days to come too
+const isToday = computed(() =>
+  moment(selectedDate.value).isSame(now.value, 'day')
+)
+
 const personDayOff = computed(() => {
   const date = moment(selectedDate.value).format('YYYY-MM-DD')
   return props.daysOff.find(
@@ -448,6 +487,17 @@ const personDayOff = computed(() => {
 })
 
 const personIsDayOff = computed(() => Boolean(personDayOff.value))
+
+// The banner names the closures of the day, and the cells stay editable:
+// some people work on such a day. Two closures that read the same get one
+// line.
+const closureDescriptions = computed(() => [
+  ...new Set(
+    getClosuresOfDay(moment(selectedDate.value).format('YYYY-MM-DD')).map(
+      ({ description }) => description || ''
+    )
+  )
+])
 
 const sortedTasks = computed(() =>
   [...props.tasks].sort(
@@ -518,6 +568,10 @@ const onSliderChange = valueInfo => {
 
 const shiftSelectedDate = days => {
   selectedDate.value = moment(selectedDate.value).add(days, 'days').toDate()
+}
+
+const selectToday = () => {
+  selectedDate.value = new Date(now.value)
 }
 
 const loadWeekTimeSpents = async () => {
@@ -681,6 +735,29 @@ onBeforeUnmount(() => clearInterval(clock))
   padding: 1em;
 }
 
+.closure-banner {
+  align-items: center;
+  background: var(--closure-header);
+  border-radius: 12px;
+  color: var(--text-strong);
+  display: flex;
+  font-weight: 600;
+  gap: 0.6em;
+  margin-bottom: 1em;
+  padding: 0.75em 1em;
+}
+
+.closure-icon {
+  color: var(--closure-icon);
+  flex-shrink: 0;
+}
+
+.closure-names {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+}
+
 .timesheet-panel {
   background: var(--background-panel-raised);
   border-radius: 12px;
@@ -709,6 +786,11 @@ onBeforeUnmount(() => clearInterval(clock))
 .timesheet-header,
 .timesheet-panel {
   --text-strong: var(--text-panel);
+}
+
+// as tall as the day steps of the row
+.today-button {
+  height: 40px;
 }
 
 // the dark background of the date field

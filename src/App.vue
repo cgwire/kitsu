@@ -162,6 +162,11 @@ const onMetadataDescriptorChange = eventData => {
     .catch(errors.logRequestFailure)
 }
 
+// Every user counts the business days over the closures
+const reloadClosures = () => {
+  store.dispatch('loadClosures').catch(errors.logRequestFailure)
+}
+
 // Logs the failure of the last try only, or at once that of a production
 // deleted or out of reach, which answers the same each time. Anything but a
 // failed request is a bug, left to Sentry.
@@ -599,6 +604,7 @@ const socketEvents = {
       isSocketDropped = false
       store.dispatch('reloadUser').catch(errors.logRequestFailure)
       store.dispatch('getOrganisation').catch(errors.logRequestFailure)
+      reloadClosures()
       clearTimeout(columnCatchUpRetry)
       columnCatchUpSeries += 1
       store
@@ -846,7 +852,13 @@ const socketEvents = {
 
   'organisation:update': () => {
     store.dispatch('getOrganisation').catch(errors.logRequestFailure)
-  }
+  },
+
+  'closure:new': reloadClosures,
+
+  'closure:update': reloadClosures,
+
+  'closure:delete': reloadClosures
 }
 
 // Bind before the child views mount, since Main connects the socket from its

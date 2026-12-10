@@ -62,6 +62,7 @@ vi.mock('vue-i18n', () => ({
 import {
   DEFAULT_WORKING_DAYS,
   parseSimpleDate,
+  setClosures,
   setWorkingDays
 } from '@/lib/time'
 
@@ -125,6 +126,28 @@ describe('Schedule widget - milestones', () => {
     Object.keys(milestonesByDate).forEach(
       date => delete milestonesByDate[date]
     )
+    profile.dateFormat = 'YYYY-MM-DD'
+    translate.mockImplementation(key => key)
+  })
+
+  it('names the day of a new milestone in the date format of the user', () => {
+    profile.dateFormat = 'DD/MM/YYYY'
+    translate.mockImplementation((key, params) =>
+      params ? `${key} ${JSON.stringify(params)}` : key
+    )
+    const wrapper = mountSchedule({
+      startDate: moment.utc('2026-08-01'),
+      endDate: moment.utc('2026-08-02'),
+      withMilestones: true
+    })
+
+    expect(
+      wrapper.findAll('.add-milestone').map(button => button.attributes('title'))
+    ).toEqual([
+      'Saturday 01/08/2026\nschedule.milestone.add_milestone {"date":"01/08/2026"}',
+      'Sunday 02/08/2026\nschedule.milestone.add_milestone {"date":"02/08/2026"}'
+    ])
+    wrapper.unmount()
   })
 
   it('shows a milestone set on the first day of the range', () => {
@@ -784,6 +807,35 @@ describe('Schedule widget - today', () => {
     expect(middle.marker).toBe('block')
     expect(lastDay.scrollLeft).toBeGreaterThan(middle.scrollLeft)
     expect(lastDay.marker).toBe('block')
+  })
+
+  // Where today lands, from the left of the timeline shown
+  const todayShownAt = (scheduleWidth, timelineWidth) => {
+    vi.setSystemTime(new Date('2026-09-15T15:00:00'))
+    const wrapper = mountSchedule(range)
+    const timeline = wrapper.find('.timeline-content-wrapper').element
+    Object.defineProperty(wrapper.find('.schedule').element, 'offsetWidth', {
+      value: scheduleWidth
+    })
+    Object.defineProperty(timeline, 'clientWidth', { value: timelineWidth })
+    wrapper.vm.scrollToToday()
+    vi.advanceTimersByTime(20)
+    const markerLeft = parseFloat(
+      wrapper.find('.timeline-position.today').element.style.left
+    )
+    const shownAt = markerLeft - timeline.scrollLeft
+    wrapper.unmount()
+    return shownAt
+  }
+
+  // A wide schedule keeps the place of its date; the schedule beside the
+  // tasks of a task type, or one on a phone, has no room for that shift
+  it('keeps today in view on a narrow schedule', () => {
+    // (the bars start a few pixels after the marker of their day)
+    expect(Math.abs(todayShownAt(1440, 1145) - (1440 / 2 - 295))).toBeLessThan(5)
+    const narrow = todayShownAt(444, 444)
+    expect(narrow).toBeGreaterThan(0)
+    expect(narrow).toBeLessThan(444 / 2)
   })
 
   // The arrows of the studio schedule step from the date shown.
@@ -1588,6 +1640,11 @@ describe('Schedule widget - week numbers', () => {
 })
 
 describe('Schedule widget - day columns', () => {
+  afterEach(() => {
+    profile.dateFormat = 'YYYY-MM-DD'
+    translate.mockImplementation(key => key)
+  })
+
   const dayColumns = wrapper =>
     wrapper.findAll('.date-name').map(column => {
       const dayName = column.find('.day-name')
@@ -1672,6 +1729,67 @@ describe('Schedule widget - day columns', () => {
       },
       { month: null, week: null, day: '21', off: false, classes: [] },
       { month: null, week: null, day: '22', off: false, classes: [] }
+    ])
+    wrapper.unmount()
+  })
+
+  it('gives each day its date in the format of the user', () => {
+    profile.dateFormat = 'DD/MM/YYYY'
+    const wrapper = mountSchedule({
+      startDate: moment.utc('2026-10-31'),
+      endDate: moment.utc('2026-11-02'),
+      zoomLevel: 2
+    })
+
+    expect(
+      wrapper.findAll('.day-name').map(day => day.attributes('title'))
+    ).toEqual(['Saturday 31/10/2026', 'Sunday 01/11/2026', 'Monday 02/11/2026'])
+    wrapper.unmount()
+  })
+
+  // Beside the day number, as the closure icon: a column of 20px has no
+  // room for it, the gray of the day and its title still tell
+  it('marks a day off of the person with an icon in columns of 40px', () => {
+    const daysOff = [{ id: 'd-1', date: '2026-10-29' }]
+    const range = {
+      startDate: moment.utc('2026-10-28'),
+      endDate: moment.utc('2026-10-30'),
+      daysOff
+    }
+    const narrow = mountSchedule({ ...range, zoomLevel: 2 })
+    const wide = mountSchedule({ ...range, zoomLevel: 3 })
+
+    expect(narrow.findAll('.day-name')[1].classes()).toContain('day-name-off')
+    expect(narrow.find('.day-name .day-off-icon').exists()).toBe(false)
+    const icons = wide.findAll('.day-name .day-number .day-off-icon')
+    expect(icons).toHaveLength(1)
+    expect(wide.findAll('.day-name')[1].find('.day-off-icon').exists()).toBe(
+      true
+    )
+    narrow.unmount()
+    wide.unmount()
+  })
+
+  it('names the days off of the person under the date', () => {
+    translate.mockImplementation((key, params) =>
+      params ? `${key} ${JSON.stringify(params)}` : key
+    )
+    const wrapper = mountSchedule({
+      startDate: moment.utc('2026-10-28'),
+      endDate: moment.utc('2026-10-30'),
+      daysOff: [
+        { id: 'd-1', date: '2026-10-28', description: 'Vacation' },
+        { id: 'd-2', date: '2026-10-30', description: null }
+      ],
+      zoomLevel: 2
+    })
+
+    expect(
+      wrapper.findAll('.day-name').map(day => day.attributes('title'))
+    ).toEqual([
+      'Wednesday 2026-10-28\ndays_off.off_day {"description":"Vacation"}',
+      'Thursday 2026-10-29',
+      'Friday 2026-10-30\ndays_off.default_description'
     ])
     wrapper.unmount()
   })
@@ -1867,7 +1985,7 @@ describe('Schedule widget - person rows', () => {
     const hierarchy = buildSubchildrenHierarchy()
     const wrapper = mountSubchildren(hierarchy, { withMilestones: true })
     expect(wrapper.find('.add-milestone').attributes('title')).toMatch(
-      /^schedule\.milestone\.add_milestone \d{4}-\d{2}-\d{2}$/
+      /\nschedule\.milestone\.add_milestone$/
     )
     translate.mockClear()
 
@@ -1877,7 +1995,8 @@ describe('Schedule widget - person rows', () => {
     await nextTick()
 
     expect(translate).not.toHaveBeenCalledWith(
-      'schedule.milestone.add_milestone'
+      'schedule.milestone.add_milestone',
+      expect.anything()
     )
     wrapper.unmount()
   })
@@ -3053,6 +3172,220 @@ describe('Schedule widget - working days of the studio', () => {
       wrapper.unmount()
     }
   )
+})
+
+describe('Schedule widget - closures', () => {
+  afterEach(() => {
+    setClosures([])
+    setWorkingDays(DEFAULT_WORKING_DAYS)
+    translate.mockImplementation(key => key)
+  })
+
+  // Tuesday 4 August 2026, without a description; the summer closure from
+  // Monday 10 to Friday 21 August, over a weekend; the Assumption on
+  // Saturday 15 August, inside it.
+  const closures = [
+    { id: 'c-1', date: '2026-08-04', end_date: '2026-08-04', description: null },
+    {
+      id: 'c-2',
+      date: '2026-08-10',
+      end_date: '2026-08-21',
+      description: 'Summer closure'
+    },
+    {
+      id: 'c-3',
+      date: '2026-08-15',
+      end_date: '2026-08-15',
+      description: 'Assumption'
+    }
+  ]
+
+  // From Monday 3 to Sunday 30 August 2026, in columns of 40px
+  const mountAugust = props =>
+    mountSchedule({
+      startDate: moment.utc('2026-08-03'),
+      endDate: moment.utc('2026-08-30'),
+      zoomLevel: 3,
+      ...props
+    })
+
+  const bandStyles = wrapper =>
+    wrapper.findAll('.closure-band').map(band => band.attributes('style'))
+
+  it('grays each run of closed working days over the rows', () => {
+    setClosures(closures)
+    const wrapper = mountAugust()
+    expect(bandStyles(wrapper)).toEqual([
+      'left: 41px; width: 39px;',
+      'left: 281px; width: 199px;',
+      'left: 561px; width: 199px;'
+    ])
+    wrapper.unmount()
+  })
+
+  // The dark zone out of the dates of a task type covers the bands, as it
+  // covers the gray of the weekends: neither has a z-index
+  it('draws the bands under the zones out of the sub period', () => {
+    setClosures(closures)
+    const wrapper = mountAugust({
+      subStartDate: moment.utc('2026-08-12'),
+      subEndDate: moment.utc('2026-08-19')
+    })
+    const band = wrapper.find('.closure-band').element
+    wrapper.findAll('.sub-zone').forEach(zone => {
+      expect(
+        band.compareDocumentPosition(zone.element) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+    })
+    expect(wrapper.findAll('.sub-zone')).toHaveLength(2)
+    wrapper.unmount()
+  })
+
+  it('splits the bands of two closures that follow each other', () => {
+    setClosures([
+      { id: 'c-4', date: '2026-08-13', end_date: '2026-08-13' },
+      { id: 'c-5', date: '2026-08-14', end_date: '2026-08-14' }
+    ])
+    const wrapper = mountAugust()
+    expect(bandStyles(wrapper)).toEqual([
+      'left: 401px; width: 39px;',
+      'left: 441px; width: 39px;'
+    ])
+    wrapper.unmount()
+  })
+
+  // The background grays it already: a second gray would darken it
+  it('draws no band on a closed day off of the week', () => {
+    setClosures([closures[2]])
+    const wrapper = mountAugust()
+    expect(bandStyles(wrapper)).toEqual([])
+    expect(wrapper.findAll('.day-name')[12].classes('closure')).toBe(true)
+    wrapper.unmount()
+  })
+
+  it.each([0, 1])('draws no band at zoom level %i', zoomLevel => {
+    setClosures(closures)
+    const wrapper = mountAugust({ zoomLevel })
+    expect(bandStyles(wrapper)).toEqual([])
+    wrapper.unmount()
+  })
+
+  it('tints the closed days in the header, with their description', () => {
+    setClosures(closures)
+    translate.mockImplementation((key, params) =>
+      params ? `${key} ${JSON.stringify(params)}` : key
+    )
+    const wrapper = mountAugust()
+    const days = wrapper.findAll('.day-name')
+    expect(days[0].classes('closure')).toBe(false)
+    expect(days[0].attributes('title')).toBe('Monday 2026-08-03')
+    expect(days[1].classes('closure')).toBe(true)
+    expect(days[1].classes('weekend')).toBe(false)
+    expect(days[1].attributes('title')).toBe(
+      'Tuesday 2026-08-04\nclosures.default_description'
+    )
+    expect(days[7].attributes('title')).toBe(
+      'Monday 2026-08-10\nclosures.closed_day {"description":"Summer closure"}'
+    )
+    expect(days[12].classes('closure')).toBe(true)
+    expect(days[12].classes('weekend')).toBe(true)
+    // The Assumption, inside the summer closure, keeps its own name
+    expect(days[12].attributes('title')).toBe(
+      'Saturday 2026-08-15\n' +
+        'closures.closed_day {"description":"Summer closure"}\n' +
+        'closures.closed_day {"description":"Assumption"}'
+    )
+    wrapper.unmount()
+  })
+
+  it('names once the closures of a day that read the same', () => {
+    setClosures([
+      ...closures,
+      { id: 'c-4', date: '2026-08-04', end_date: '2026-08-04' },
+      {
+        id: 'c-5',
+        date: '2026-08-10',
+        end_date: '2026-08-10',
+        description: 'Summer closure'
+      }
+    ])
+    translate.mockImplementation((key, params) =>
+      params ? `${key} ${JSON.stringify(params)}` : key
+    )
+    const wrapper = mountAugust()
+    const days = wrapper.findAll('.day-name')
+    expect(days[1].attributes('title')).toBe(
+      'Tuesday 2026-08-04\nclosures.default_description'
+    )
+    expect(days[7].attributes('title')).toBe(
+      'Monday 2026-08-10\nclosures.closed_day {"description":"Summer closure"}'
+    )
+    wrapper.unmount()
+  })
+
+  // On hover, the add milestone button takes the place of the day: it gives
+  // the title of the day first
+  it('gives the title of the day to the add milestone button', () => {
+    setClosures(closures)
+    translate.mockImplementation((key, params) =>
+      params ? `${key} ${JSON.stringify(params)}` : key
+    )
+    const wrapper = mountAugust({ withMilestones: true })
+    expect(wrapper.findAll('.add-milestone')[1].attributes('title')).toBe(
+      'Tuesday 2026-08-04\nclosures.default_description\n' +
+        'schedule.milestone.add_milestone {"date":"2026-08-04"}'
+    )
+    wrapper.unmount()
+  })
+
+  const iconDays = wrapper =>
+    wrapper
+      .findAll('.day-name')
+      .map((day, index) => (day.find('.closure-icon').exists() ? index : -1))
+      .filter(index => index >= 0)
+
+  it('marks the closed days with an icon in columns of 40px', () => {
+    setClosures(closures)
+    const wrapper = mountAugust()
+    expect(iconDays(wrapper)).toEqual([
+      1, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
+    ])
+    wrapper.unmount()
+  })
+
+  it('leaves the icon out of the columns of 20px', () => {
+    setClosures(closures)
+    const wrapper = mountAugust({ zoomLevel: 2 })
+    expect(wrapper.findAll('.day-name')[1].classes('closure')).toBe(true)
+    expect(iconDays(wrapper)).toEqual([])
+    wrapper.unmount()
+  })
+
+  // A day off of the person taken before the closure was set
+  it('shows the closure icon rather than the day off one', () => {
+    setClosures(closures)
+    const daysOff = [{ id: 'd-1', date: '2026-08-04', end_date: '2026-08-05' }]
+    const wrapper = mountAugust({ daysOff })
+    const days = wrapper.findAll('.day-name')
+    expect(days[1].find('.closure-icon').exists()).toBe(true)
+    expect(days[1].find('.day-off-icon').exists()).toBe(false)
+    expect(days[1].attributes('title')).toBe(
+      'Tuesday 2026-08-04\nclosures.default_description\ndays_off.default_description'
+    )
+    expect(days[2].find('.day-off-icon').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('follows a change of the closures', async () => {
+    const wrapper = mountAugust()
+    expect(bandStyles(wrapper)).toEqual([])
+    setClosures(closures)
+    await nextTick()
+    expect(bandStyles(wrapper)).toHaveLength(3)
+    expect(wrapper.findAll('.day-name')[1].classes('closure')).toBe(true)
+    wrapper.unmount()
+  })
 })
 
 // A phone has no room for a column of names: they go over the timeline, each

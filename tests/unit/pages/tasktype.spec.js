@@ -1364,6 +1364,48 @@ describe('TaskType page', () => {
       expect(nbScrolls).toBe(1)
     })
 
+    it('scrolls the schedule of the tasks tab to today', async () => {
+      await mountTasks(
+        '',
+        {
+          currentProduction: () => ({
+            id: 'production-1',
+            name: 'Production',
+            start_date: '2026-01-01',
+            end_date: '2026-12-31',
+            team: []
+          })
+        },
+        { actions: { loadProductionDaysOff: vi.fn(() => ({})) } }
+      )
+      const todayButton = () =>
+        wrapper
+          .findAllComponents(ButtonSimple)
+          .find(button => button.props('text') === 'schedule.today')
+      expect(todayButton()).toBeUndefined()
+      // the stub binds its methods when it mounts, at the first show
+      const scrollToToday = vi.spyOn(ScheduleStub.methods, 'scrollToToday')
+      let nbScrolls
+      try {
+        await wrapper
+          .findAllComponents(ButtonSimple)
+          .find(button => button.props('title') === 'schedule.title')
+          .vm.$emit('click')
+        await flushPromises()
+        scrollToToday.mockClear()
+        // first of the actions on the right, as on the other schedules
+        const { element } = todayButton()
+        expect(element.parentElement.classList).toContain('actions')
+        expect(element.parentElement.firstElementChild).toBe(element)
+
+        await todayButton().vm.$emit('click')
+        nbScrolls = scrollToToday.mock.calls.length
+      } finally {
+        scrollToToday.mockRestore()
+      }
+      expect(nbScrolls).toBe(1)
+    })
+
     // The show asks for a scroll reset, then a remote update asks for the
     // rows that carry it. A press on a bar while both load works in the
     // timeline as it is: nothing resets its scroll, wherever the drop falls.
@@ -3707,6 +3749,30 @@ describe('TaskType page, schedule bars', () => {
     bar._dragOrigEndDate = bar.endDate.clone()
     bar._dragOrigEstimation = bar.estimation
   }
+
+  it('scrolls the schedule to today', async () => {
+    const scrollToToday = vi.spyOn(ScheduleStub.methods, 'scrollToToday')
+    await mountSchedule()
+    scrollToToday.mockClear()
+
+    await wrapper
+      .findAllComponents(ButtonSimple)
+      .find(button => button.props('text') === 'schedule.today')
+      .vm.$emit('click')
+
+    expect(scrollToToday).toHaveBeenCalledTimes(1)
+  })
+
+  // first of the actions on the right, as on the other schedules
+  it('puts the Today button first in the actions', async () => {
+    await mountSchedule()
+
+    const { element } = wrapper
+      .findAllComponents(ButtonSimple)
+      .find(button => button.props('text') === 'schedule.today')
+    expect(element.parentElement.classList).toContain('actions')
+    expect(element.parentElement.firstElementChild).toBe(element)
+  })
 
   // A due date before the start gives way to the first working day of the
   // studio after the start.

@@ -1,8 +1,13 @@
+import moment from 'moment'
 import { nextTick } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { createStore } from 'vuex'
 
-import { DEFAULT_WORKING_DAYS, setWorkingDays } from '@/lib/time'
+import {
+  DEFAULT_WORKING_DAYS,
+  setClosures,
+  setWorkingDays
+} from '@/lib/time'
 import { today } from '@/lib/timesheet'
 
 import ChartLoadingSkeleton from '@/components/widgets/ChartLoadingSkeleton.vue'
@@ -186,6 +191,52 @@ describe('ProductivityChart', () => {
       setWorkingDays([1, 1, 1, 1, 1, 1, 0])
       const line = targetLine(mountChart({ level: 'week' }))
       expect(line.data[0][1]).toBe(42)
+    })
+  })
+
+  describe('with closures', () => {
+    afterEach(() => {
+      setClosures([])
+    })
+
+    // The Monday of week 10 falls between the 1st and the 8th of March: the
+    // week stays in the month shown
+    const monday = moment().isoWeekYear(year).isoWeek(10).isoWeekday(1)
+    const dayOfWeek10 = offset => monday.clone().add(offset, 'days')
+    const closure = (id, start, end = start) => ({
+      id,
+      date: dayOfWeek10(start).format('YYYY-MM-DD'),
+      end_date: dayOfWeek10(end).format('YYYY-MM-DD')
+    })
+    const target = (wrapper, label) =>
+      targetLine(wrapper).data.find(([column]) => column === `${label}`)[1]
+
+    it('sets no target on a closure day', () => {
+      setClosures([closure('c-1', 1)])
+      const wrapper = mountChart()
+      expect(target(wrapper, dayOfWeek10(0).date())).toBe(7)
+      expect(target(wrapper, dayOfWeek10(1).date())).toBeNull()
+    })
+
+    it('leaves the closed working days out of the week target', () => {
+      setClosures([closure('c-1', 2, 3)])
+      const wrapper = mountChart({ level: 'week' })
+      expect(target(wrapper, 9)).toBe(35)
+      expect(target(wrapper, 10)).toBe(21)
+      expect(target(wrapper, 11)).toBe(35)
+    })
+
+    it('splits a closure over two weeks', () => {
+      setClosures([closure('c-1', 4, 7)])
+      const wrapper = mountChart({ level: 'week' })
+      expect(target(wrapper, 10)).toBe(28)
+      expect(target(wrapper, 11)).toBe(28)
+    })
+
+    it('keeps the week target of a closure on a day off of the week', () => {
+      setClosures([closure('c-1', 5)])
+      const wrapper = mountChart({ level: 'week' })
+      expect(target(wrapper, 10)).toBe(35)
     })
   })
 

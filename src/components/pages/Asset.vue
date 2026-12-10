@@ -83,6 +83,7 @@
           >
             {{ $t('breakdown.fields.standby') }}
           </span>
+          <div class="filler"></div>
           <template v-if="currentSection === 'schedule'">
             <span class="flexrow-item mt05">
               {{ $t('schedule.zoom_level') }}:
@@ -92,6 +93,13 @@
               is-simple
               :options="zoomOptions"
               v-model="zoomLevel"
+            />
+            <button-simple
+              class="flexrow-item today-button"
+              icon="clock"
+              :text="$t('schedule.today')"
+              @click="scrollScheduleToToday"
+              v-if="scheduleItems[0].children.length > 0"
             />
           </template>
         </div>
@@ -744,6 +752,10 @@ const loadCastingData = async () => {
 
 const scrollScheduleToStart = () => {
   scheduleWidget.value?.scrollToDate(scheduleItems.value[0].startDate)
+}
+
+const scrollScheduleToToday = () => {
+  scheduleWidget.value?.scrollToToday()
 }
 
 const assetPath = asset => ({
