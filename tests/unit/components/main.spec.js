@@ -100,6 +100,24 @@ describe('Main', () => {
     expect(wrapper.find('.main').classes()).not.toContain('with-onboarding')
   })
 
+  // The progress Kitsu 1.0.84 saved with the steps of an admin.
+  it.each(['user', 'client', 'vendor'])(
+    'lays the page out with no checklist for a %s',
+    async role => {
+      const user = { id: `main-${role}-role`, role, preview_project_id: null }
+      saveOnboardingProgress(user.id, { doneStepIds: [], isDismissed: false })
+      const store = createStore({ getters: { user: () => user } })
+      const dispatch = vi.spyOn(store, 'dispatch')
+      const wrapper = mountMain(user)
+
+      await useOnboarding(store).refresh({ isForced: true })
+      await nextTick()
+
+      expect(wrapper.find('.main').classes()).not.toContain('with-onboarding')
+      expect(dispatch).not.toHaveBeenCalled()
+    }
+  )
+
   it('no banner for regular user', () => {
     const wrapper = mountMain({ preview_project_id: null })
     expect(wrapper.find('.preview-banner').exists()).toBe(false)

@@ -276,4 +276,89 @@ describe('useOnboarding', () => {
     expect(onboarding.isAlertVisible.value).toBe(false)
     await expect(onboarding.refresh()).resolves.toBeUndefined()
   })
+
+  describe('roles', () => {
+    const ROLES_WITHOUT_STEPS = ['user', 'client', 'vendor']
+    // Kitsu 1.0.84 gave every role the steps of an admin.
+    const PROGRESSES_OF_1_0_84 = [
+      ['an open checklist', { doneStepIds: [], isDismissed: false }],
+      ['a closed checklist', { doneStepIds: ['profile'], isDismissed: true }]
+    ]
+
+    // Nothing saved either: a promotion later starts the checklist afresh.
+    test.each(ROLES_WITHOUT_STEPS)(
+      'shows nothing to a %s and checks nothing',
+      async role => {
+        const store = makeStore({ user: makeUser({ role }) })
+        const onboarding = useOnboarding(store)
+
+        await onboarding.refresh({ isForced: true })
+
+        expect(onboarding.steps.value).toEqual([])
+        expect(onboarding.isAlertVisible.value).toBe(false)
+        expect(onboarding.isButtonVisible.value).toBe(false)
+        expect(store.dispatch).not.toHaveBeenCalled()
+        expect(loadOnboardingProgress(store.getters.user.id)).toBeNull()
+      }
+    )
+
+    test.each(
+      ROLES_WITHOUT_STEPS.flatMap(role =>
+        PROGRESSES_OF_1_0_84.map(([name, progress]) => [role, name, progress])
+      )
+    )('shows nothing to a %s with %s', async (role, name, progress) => {
+      const user = makeUser({ role })
+      saveOnboardingProgress(user.id, progress)
+      const store = makeStore({ user })
+      const onboarding = useOnboarding(store)
+
+      await onboarding.refresh({ isForced: true })
+
+      expect(onboarding.isAlertVisible.value).toBe(false)
+      expect(onboarding.isButtonVisible.value).toBe(false)
+      expect(store.dispatch).not.toHaveBeenCalled()
+    })
+
+    // A change of role reloads the user of the open page.
+    test('hides the checklist of a supervisor turned artist', async () => {
+      const store = makeStore({ user: makeUser({ role: 'supervisor' }) })
+      const onboarding = useOnboarding(store)
+      await onboarding.refresh()
+      expect(onboarding.isAlertVisible.value).toBe(true)
+
+      store.getters.user = { ...store.getters.user, role: 'user' }
+
+      expect(onboarding.isAlertVisible.value).toBe(false)
+      expect(onboarding.isButtonVisible.value).toBe(false)
+    })
+
+    test('checks the steps of a supervisor only', async () => {
+      const store = makeStore({ user: makeUser({ role: 'supervisor' }) })
+      const onboarding = useOnboarding(store)
+
+      await onboarding.refresh()
+
+      expect(onboarding.isAlertVisible.value).toBe(true)
+      expect(store.dispatch).toHaveBeenCalledOnce()
+      expect(store.dispatch).toHaveBeenCalledWith(
+        'hasTaskAssignedBy',
+        store.getters.user.id
+      )
+    })
+
+    test('counts the steps of a manager in a progress of 1.0.84', async () => {
+      const user = makeUser({ role: 'manager' })
+      saveOnboardingProgress(user.id, {
+        doneStepIds: ['profile', 'team_member', 'production', 'shot'],
+        isDismissed: true
+      })
+      const onboarding = useOnboarding(makeStore({ user }))
+
+      await onboarding.refresh()
+
+      expect(doneSteps(onboarding)).toEqual(['profile', 'shot'])
+      expect(onboarding.steps.value).toHaveLength(3)
+      expect(onboarding.isButtonVisible.value).toBe(true)
+    })
+  })
 })

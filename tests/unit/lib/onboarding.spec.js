@@ -26,23 +26,28 @@ describe('lib/onboarding', () => {
   })
 
   describe('steps', () => {
-    test('gives every role the same five steps for now', () => {
-      const stepIds = ['admin', 'manager', 'supervisor', 'user', 'client'].map(
-        role => getOnboardingSteps(role).map(({ id }) => id)
-      )
-      stepIds.forEach(ids =>
-        expect(ids).toEqual([
-          'profile',
-          'team_member',
-          'production',
-          'shot',
-          'task_assignment'
-        ])
-      )
+    const getStepIds = role => getOnboardingSteps(role).map(({ id }) => id)
+
+    // Only an admin can invite a person and create a production, and only a
+    // manager or an admin can create a shot.
+    test.each([
+      [
+        'admin',
+        ['profile', 'team_member', 'production', 'shot', 'task_assignment']
+      ],
+      ['manager', ['profile', 'shot', 'task_assignment']],
+      ['supervisor', ['profile', 'task_assignment']]
+    ])('gives a %s the steps they can do', (role, stepIds) => {
+      expect(getStepIds(role)).toEqual(stepIds)
     })
 
-    test('gives an unknown role the default steps', () => {
-      expect(getOnboardingSteps(undefined)).toEqual(getOnboardingSteps('admin'))
+    test.each(['user', 'client', 'vendor'])('gives a %s no step', role => {
+      expect(getStepIds(role)).toEqual([])
+    })
+
+    test('gives an unknown role no step', () => {
+      expect(getStepIds(undefined)).toEqual([])
+      expect(getStepIds('director')).toEqual([])
     })
 
     test('labels each step and points it to a page of the documentation', () => {

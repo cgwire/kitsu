@@ -86,7 +86,14 @@ export const useOnboarding = (store = useStore()) => {
       : 100
   )
 
-  const isShown = computed(() => isCurrentUserLoaded.value && state.isLoaded)
+  // Nothing to show once a change of role leaves the user of the open page
+  // with no step.
+  const isShown = computed(
+    () =>
+      isCurrentUserLoaded.value &&
+      state.isLoaded &&
+      getOnboardingSteps(user.value.role).length > 0
+  )
 
   const isAlertVisible = computed(() => isShown.value && !state.isDismissed)
 
@@ -122,6 +129,11 @@ export const useOnboarding = (store = useStore()) => {
   const refresh = ({ isForced = false } = {}) => {
     const checkedUser = user.value
     if (!checkedUser?.id) return Promise.resolve()
+    // Nothing to check, nor to save: a first check would save the checklist
+    // as closed, and the user once promoted would never see it.
+    if (getOnboardingSteps(checkedUser.role).length === 0) {
+      return Promise.resolve()
+    }
     if (state.userId !== checkedUser.id) loadUser(checkedUser.id)
     if (runningRefresh) return runningRefresh
     const now = Date.now()
