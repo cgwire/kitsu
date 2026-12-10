@@ -1741,6 +1741,110 @@ textarea.input:focus {
   }
 }
 
+// The header of the entity lists: one line of controls of one height, beside
+// a taller search field. It wraps as a last resort, to the right.
+.entity-filters {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 0.5em;
+
+  > .phone-lead {
+    flex: 1 1 200px;
+  }
+
+  .combobox-department {
+    margin-bottom: 0;
+  }
+
+  // its buttons are drawn like the comboboxes beside them
+  > .button {
+    color: var(--text);
+    min-width: 34px;
+
+    &:hover {
+      border-color: $green;
+    }
+
+    // (the minimums: a button icon is given 18px)
+    .icon {
+      height: 16px;
+      min-height: 16px;
+      min-width: 16px;
+      stroke-width: 1.5;
+      width: 16px;
+    }
+  }
+
+  // the height of a button, without the margins that take it off the line
+  .combo.thin {
+    display: block;
+    height: 32px;
+    margin: 0;
+    padding-top: 3px;
+  }
+}
+
+// Where the line runs short, a control that has an icon keeps only it.
+@mixin entity-filters-compact {
+  > .phone-lead {
+    flex-basis: 150px;
+  }
+
+  .display-icon + .selected-line,
+  .menu-label,
+  .create-button > span {
+    @include visually-hidden;
+  }
+
+  // the margins Bulma gives an icon alone
+  .create-button .icon:first-child:not(:last-child) {
+    margin: 0 calc(-1px - 0.25rem);
+  }
+}
+
+@media screen and (max-width: 999px) {
+  .entity-filters {
+    @include entity-filters-compact;
+  }
+}
+
+// the task panel takes its width from the line up to there, a drawer under
+@media screen and (max-width: 1366px) {
+  .entity-filters.beside-task {
+    @include entity-filters-compact;
+  }
+}
+
+// beside the smallest lists, the search takes a line of its own: it leaves
+// room for the button that builds a filter only
+@media screen and (min-width: 1025px) and (max-width: 1180px) {
+  .entity-filters.beside-task > .phone-lead {
+    flex-basis: 75%;
+    max-width: none;
+  }
+}
+
+// a phone is read-only
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
+  .entity-filters .import-export-menu,
+  .entity-filters .create-button {
+    display: none;
+  }
+}
+
+// the department takes what the folded line has left
+@media screen and (max-width: 768px) {
+  .entity-filters .combobox-department {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .entity-filters .department-combo {
+    width: auto !important;
+  }
+}
+
 .pa05 {
   padding: 0.5em;
 }

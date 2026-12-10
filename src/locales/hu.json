@@ -671,6 +671,7 @@
       "hours_spent": "eltöltött óra | eltöltött óra",
       "hours_expected": "elvárt óra | elvárt óra",
       "import": "Importálás",
+      "import_export": "Importálás / exportálás",
       "is_shared": "Megosztva az egész csapattal",
       "label": {
         "casting": "Szereposztás",

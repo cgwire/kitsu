@@ -997,6 +997,7 @@ export default {
     history: 'history',
     home: 'Return to the home page',
     import: 'Import',
+    import_export: 'Import / export',
     is_shared: 'Shared with the whole team',
     label:{
       casting: 'Casting',

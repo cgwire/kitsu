@@ -1,127 +1,126 @@
 <template>
-  <div class="columns fixed-page">
-    <div class="column main-column">
-      <div class="assets page">
-        <div class="asset-list-header page-header">
-          <div class="flexrow mb1">
-            <search-field
-              ref="asset-search-field"
-              class="flexrow-item"
-              :can-save="true"
-              @change="onSearchChange"
-              @save="saveSearchQuery"
-              placeholder="ex: props modeling=wip"
-            />
-            <button-simple
-              class="flexrow-item"
-              :title="$t('entities.build_filter.title')"
-              icon="funnel"
-              @click="modals.isBuildFilterDisplayed = true"
-            />
-            <div class="flexrow-item filler"></div>
-            <div class="flexrow flexrow-item">
-              <combobox-department
-                :aria-label="$t('main.department')"
-                class="combobox-department flexrow-item"
-                :selectable-departments="selectableDepartments('Asset')"
-                :display-all-and-my-departments="true"
-                rounded
-                v-model="selectedDepartment"
-                v-if="departments.length > 0 && !isCurrentUserClient"
-              />
-              <combobox-display-options
-                class="flexrow-item"
-                :has-linked-assets="isTVShow"
-                :is-all-episodes="currentEpisode?.id === 'all'"
-                :type="type"
-                v-model="displaySettings"
-              />
-            </div>
-            <div class="flexrow" v-if="isCurrentUserManager">
-              <button-simple
-                class="flexrow-item"
-                :title="$t('entities.thumbnails.title')"
-                icon="import-files"
-                @click="showAddThumbnailsModal"
-              />
-              <button-simple
-                class="flexrow-item"
-                :title="$t('main.csv.import_file')"
-                icon="import"
-                @click="showImportModal"
-              />
-              <button-simple
-                class="flexrow-item"
-                icon="export"
-                :title="$t('main.csv.export_file')"
-                @click="onExportClick"
-              />
-              <button-simple
-                class="flexrow-item"
-                :text="$t('assets.new_assets')"
-                icon="plus"
-                @click="showNewModal"
-              />
-            </div>
-          </div>
-          <div class="query-list">
-            <search-query-list
-              ref="asset-search-query-list"
-              :groups="productionAssetFilterGroups"
-              :is-group-enabled="true"
-              :queries="productionAssetSearchQueries"
-              type="asset"
-              :production-id="currentProduction?.id"
-            />
-          </div>
-          <error-text :text="cellSaveErrorText" v-if="cellSaveErrorText" />
-        </div>
-
-        <sorting-info
-          :sorting="assetSorting"
-          @clear-sorting="onChangeSortClicked(null)"
-          v-if="assetSorting?.length"
+  <panel-layout
+    class="entities assets"
+    phone-fold
+    phone-fold-icon="more"
+    :side="isTaskSidePanelOpen"
+    side-drawer
+    :side-focused="isTaskSidePanelOpen"
+  >
+    <template #filters>
+      <div
+        class="filters flexrow entity-filters"
+        :class="{ 'beside-task': isTaskSidePanelOpen }"
+      >
+        <search-field
+          ref="asset-search-field"
+          class="flexrow-item phone-lead"
+          :can-save="true"
+          @change="onSearchChange"
+          @save="saveSearchQuery"
+          placeholder="ex: props modeling=wip"
         />
-        <asset-list
-          ref="asset-list"
-          :displayed-assets="displayedAssetsByType"
-          :display-settings="displaySettings"
-          :is-loading="isAssetsLoading || initialLoading"
-          :is-error="isAssetsLoadingError"
-          :department-filter="departmentFilter"
-          :validation-columns="assetValidationColumns"
-          @change-sort="onChangeSortClicked"
-          @create-tasks="showCreateTasksModal"
-          @delete-all-tasks="onDeleteAllTasksClicked"
-          @new-clicked="showNewModal"
-          @edit-clicked="onEditClicked"
-          @delete-clicked="onDeleteClicked"
-          @restore-clicked="onRestoreClicked"
-          @add-metadata="onAddMetadataClicked"
-          @edit-metadata="onEditMetadataClicked"
-          @delete-metadata="onDeleteMetadataClicked"
-          @metadata-changed="onMetadataChanged"
-          @asset-changed="onAssetChanged"
-          @field-changed="onFieldChanged"
-          @scroll="saveScrollPosition"
-          @asset-type-clicked="onAssetTypeClicked"
-          @keep-task-panel-open="onKeepTaskPanelOpenChanged"
+        <button-simple
+          class="flexrow-item"
+          :title="$t('entities.build_filter.title')"
+          icon="funnel"
+          @click="modals.isBuildFilterDisplayed = true"
+        />
+        <div class="filler"></div>
+        <combobox-department
+          :aria-label="$t('main.department')"
+          class="combobox-department flexrow-item"
+          :selectable-departments="selectableDepartments('Asset')"
+          :display-all-and-my-departments="true"
+          :width="200"
+          rounded
+          v-model="selectedDepartment"
+          v-if="departments.length > 0 && !isCurrentUserClient"
+        />
+        <combobox-display-options
+          class="flexrow-item"
+          :has-linked-assets="isTVShow"
+          :is-all-episodes="currentEpisode?.id === 'all'"
+          :type="type"
+          v-model="displaySettings"
+        />
+        <import-export-menu class="flexrow-item" v-if="isCurrentUserManager">
+          <button-simple
+            icon="import-files"
+            :text="$t('entities.thumbnails.title')"
+            @click="showAddThumbnailsModal"
+          />
+          <button-simple
+            icon="import"
+            :text="$t('main.csv.import_file')"
+            @click="showImportModal"
+          />
+          <button-simple
+            icon="export"
+            :text="$t('main.csv.export_file')"
+            @click="onExportClick"
+          />
+        </import-export-menu>
+        <button-simple
+          class="flexrow-item create-button"
+          :text="$t('assets.new_assets')"
+          :title="$t('assets.new_assets')"
+          icon="plus"
+          @click="showNewModal"
+          v-if="isCurrentUserManager"
         />
       </div>
-    </div>
-
-    <div
-      id="side-column"
-      class="column side-column"
-      v-show="isTaskSidePanelOpen"
-    >
+    </template>
+    <template #list>
+      <search-query-list
+        class="query-list"
+        ref="asset-search-query-list"
+        :groups="productionAssetFilterGroups"
+        :is-group-enabled="true"
+        :queries="productionAssetSearchQueries"
+        type="asset"
+        :production-id="currentProduction?.id"
+      />
+      <error-text :text="cellSaveErrorText" v-if="cellSaveErrorText" />
+      <sorting-info
+        :sorting="assetSorting"
+        @clear-sorting="onChangeSortClicked(null)"
+        v-if="assetSorting?.length"
+      />
+      <asset-list
+        ref="asset-list"
+        :displayed-assets="displayedAssetsByType"
+        :display-settings="displaySettings"
+        :is-loading="isAssetsLoading || initialLoading"
+        :is-error="isAssetsLoadingError"
+        :department-filter="departmentFilter"
+        :validation-columns="assetValidationColumns"
+        @change-sort="onChangeSortClicked"
+        @create-tasks="showCreateTasksModal"
+        @delete-all-tasks="onDeleteAllTasksClicked"
+        @new-clicked="showNewModal"
+        @edit-clicked="onEditClicked"
+        @delete-clicked="onDeleteClicked"
+        @restore-clicked="onRestoreClicked"
+        @add-metadata="onAddMetadataClicked"
+        @edit-metadata="onEditMetadataClicked"
+        @delete-metadata="onDeleteMetadataClicked"
+        @metadata-changed="onMetadataChanged"
+        @asset-changed="onAssetChanged"
+        @field-changed="onFieldChanged"
+        @scroll="saveScrollPosition"
+        @asset-type-clicked="onAssetTypeClicked"
+        @keep-task-panel-open="onKeepTaskPanelOpenChanged"
+      />
+    </template>
+    <template #side>
       <task-info
         :task="selectedTasks.values().next().value"
         entity-type="Asset"
         with-actions
         @task-removed="onTaskRemoved"
       />
-    </div>
+    </template>
 
     <edit-asset-modal
       ref="edit-asset-modal"
@@ -252,7 +251,7 @@
       @confirm="confirmBuildFilter"
       @cancel="modals.isBuildFilterDisplayed = false"
     />
-  </div>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -278,6 +277,7 @@ import { useHelpPage } from '@/composables/helpPage'
 import { getExportDescriptors } from '@/lib/descriptors'
 import { isNotFound } from '@/lib/errors'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import AssetList from '@/components/lists/AssetList.vue'
 import AddMetadataModal from '@/components/modals/AddMetadataModal.vue'
 import AddThumbnailsModal from '@/components/modals/AddThumbnailsModal.vue'
@@ -294,6 +294,7 @@ import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxDepartment from '@/components/widgets/ComboboxDepartment.vue'
 import ComboboxDisplayOptions from '@/components/widgets/ComboboxDisplayOptions.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
+import ImportExportMenu from '@/components/widgets/ImportExportMenu.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import SortingInfo from '@/components/widgets/SortingInfo.vue'
@@ -663,29 +664,3 @@ useHead({
 })
 useHelpPage('guides/production/manage-assets/')
 </script>
-
-<style lang="scss" scoped>
-.data-list {
-  margin-top: 0;
-}
-
-.assets {
-  display: flex;
-  flex-direction: column;
-}
-
-.columns {
-  display: flex;
-  flex-direction: row;
-  padding: 0;
-}
-
-.column {
-  overflow-y: auto;
-  padding: 0;
-}
-
-.combobox-department {
-  margin-bottom: 0;
-}
-</style>
