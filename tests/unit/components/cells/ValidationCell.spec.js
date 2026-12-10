@@ -45,3 +45,22 @@ describe('ValidationCell, masked task', () => {
     expect(wrapper.vm.task).toBeNull()
   })
 })
+
+describe('ValidationCell, column tint', () => {
+  const column = { id: 'modeling', color: '#ff0000' }
+
+  test('tints the cell with the color of its task type', () => {
+    const { style } = mountCell({ column, isBorder: true }).element
+    expect(style.backgroundColor).toBe('rgba(255, 0, 0, 0.08)')
+    expect(style.backgroundImage).toBe('')
+  })
+
+  test('lays the tint over the opaque row background of a stuck cell', () => {
+    const { style } = mountCell({ column, isBorder: true, sticked: true })
+      .element
+    expect(style.backgroundColor).toBe('')
+    expect(style.backgroundImage).toBe(
+      'linear-gradient(rgba(255, 0, 0, 0.08), rgba(255, 0, 0, 0.08))'
+    )
+  })
+})
