@@ -32,11 +32,9 @@ const label = computed(() =>
 </script>
 
 <style lang="scss" scoped>
-.onboarding-button {
-  position: relative;
-}
-
+// The count hangs on the icon: the root is a topbar item, as tall as the bar.
 button {
+  position: relative;
   background: none;
   border: none;
   color: $light-grey;
