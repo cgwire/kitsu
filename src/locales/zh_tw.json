@@ -1886,6 +1886,7 @@
       "select_preview_file": "請從您的硬碟選擇檔案（圖片、影片等），作為目前任務的新預覽修訂版：",
       "show_assignations": "顯示指派",
       "show_infos": "顯示其他資訊",
+      "show_section_stats": "依分組顯示狀態列",
       "subscribe_notifications": "訂閱通知",
       "tasks": "任務",
       "validation": "核准",

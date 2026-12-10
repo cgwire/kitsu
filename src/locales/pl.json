@@ -2429,6 +2429,7 @@
       "set_thumbnails_from_tasks": "Ustaw ostatni podgląd wybranego zadania jako miniaturę | Ustaw ostatnie podglądy {nbSelectedTasks} wybranych zadań jako miniatury",
       "show_assignations": "Pokaż przypisania",
       "show_infos": "Pokaż dodatkowe informacje",
+      "show_section_stats": "Pokaż paski statusów dla sekcji",
       "smaller": "Zmniejsz panel zadania",
       "select_file": "Wybierz z dysku plik, który chcesz dołączyć do komentarza lub wiadomości:",
       "show_contact_sheet": "Wyświetl jako stykówkę",

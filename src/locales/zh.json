@@ -1886,6 +1886,7 @@
       "select_preview_file": "请从您的硬盘选择文件（图片、视频等）以用作当前任务的新预览修订版：",
       "show_assignations": "显示分配",
       "show_infos": "显示其他信息",
+      "show_section_stats": "按分组显示状态条",
       "subscribe_notifications": "订阅通知",
       "tasks": "任务",
       "validation": "确认",

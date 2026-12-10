@@ -1886,6 +1886,7 @@
       "select_preview_file": "Bitte wählen Sie Dateien (Bilder, Videos usw.) von Ihrer Festplatte aus, die als neue Vorschau-Revision für die aktuelle Aufgabe verwendet werden sollen:",
       "show_assignations": "Zuweisungen anzeigen",
       "show_infos": "Zusätzliche Informationen anzeigen",
+      "show_section_stats": "Statusbalken pro Abschnitt anzeigen",
       "subscribe_notifications": "Benachrichtigungen abonnieren",
       "tasks": "Aufgaben",
       "validation": "Validierung",

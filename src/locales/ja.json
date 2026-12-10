@@ -1886,6 +1886,7 @@
       "select_preview_file": "現在のタスクの新しいプレビューとして公開するファイル（画像・動画など）を選択してください:",
       "show_assignations": "担当者を表示",
       "show_infos": "追加情報を表示",
+      "show_section_stats": "セクションごとにステータスバーを表示",
       "subscribe_notifications": "通知を購読",
       "tasks": "タスク",
       "validation": "承認",

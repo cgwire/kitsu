@@ -3,13 +3,17 @@ vi.mock('@/store', () => ({ default: {} }))
 import { flushPromises } from '@vue/test-utils'
 import { nextTick, reactive } from 'vue'
 
+import shotStore from '@/store/modules/shots'
+
 import ShotList from '@/components/lists/ShotList.vue'
+import StatsBar from '@/components/widgets/StatsBar.vue'
 
 import {
   columnCounts,
   countUpdates,
   descriptor,
   filledColumns,
+  groupHeaderSpan,
   mountEntityList,
   mountEntityListInPage,
   production,
@@ -401,9 +405,181 @@ describe('lists/ShotList rows window', () => {
 
     // One pixel under the head: at a fractional zoom the rows showed through
     // the seam between the two.
-    const header = wrapper.find('.datatable-type-header--sticky th')
-    expect(header.element.style.top).toBe('38px')
+    const cells = wrapper.findAll('.datatable-type-header--sticky > *')
+    expect(cells.map(cell => cell.element.style.top)).toEqual(
+      cells.map(() => '38px')
+    )
     // Every column: the rows show nowhere through the header.
-    expect(header.attributes('colspan')).toBe('1000')
+    expect(cells.at(-1).attributes('colspan')).toBe('1000')
+  })
+})
+
+// The header of a sequence shows, under each task type, how the statuses of
+// its shots split.
+describe('lists/ShotList group stats', () => {
+  const taskStatusMap = new Map([
+    ['done', { id: 'done', short_name: 'done', color: 'green', is_done: true }],
+    ['wip', { id: 'wip', short_name: 'wip', color: 'blue' }]
+  ])
+
+  // One shot per status given, each with its task of the task type.
+  const sequence = (name, statusIds) =>
+    statusIds.map((statusId, x) => ({
+      id: `${name}-${x}`,
+      name: `SH${x}`,
+      data: {},
+      sequence_id: name,
+      sequence_name: name,
+      tasks: [`task-${name}-${x}`],
+      validations: new Map([[taskTypeId, `task-${name}-${x}`]]),
+      statusId
+    }))
+
+  const mountList = (displayedShots, { shots, getters, props } = {}) => {
+    shotStore.cache.result = shots || displayedShots.flat()
+    return mountEntityList(ShotList, {
+      getters: {
+        currentProduction: production,
+        displayedShotsCount: displayedShots.flat().length,
+        shotFilledColumns: filledColumns,
+        taskMap: new Map(
+          shotStore.cache.result.map(({ tasks: [id], statusId }) => [
+            id,
+            { id, task_type_id: taskTypeId, task_status_id: statusId }
+          ])
+        ),
+        taskStatusMap,
+        ...getters
+      },
+      props: {
+        displaySettings: { showInfos: true, showSectionStats: true },
+        displayedShots,
+        ...props
+      }
+    })
+  }
+
+  const bars = wrapper =>
+    wrapper
+      .findAll('.datatable-type-header')
+      .map(header =>
+        header.findAllComponents(StatsBar).map(bar => bar.props('data'))
+      )
+
+  afterEach(() => {
+    shotStore.cache.result = []
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    localStorage.clear()
+  })
+
+  test('counts the statuses of a sequence under its task type', async () => {
+    const wrapper = await mountList([
+      sequence('SQ01', ['done', 'wip', 'done']),
+      sequence('SQ02', ['wip'])
+    ])
+
+    expect(bars(wrapper)).toEqual([
+      [
+        [
+          ['done', 2, 'green', true],
+          ['wip', 1, 'blue', false]
+        ]
+      ],
+      [[['wip', 1, 'blue', false]]]
+    ])
+    expect(wrapper.findComponent(StatsBar).props('compact')).toBe(true)
+  })
+
+  // The list loads its rows page after page: the bar is the one of the
+  // whole sequence from the first page.
+  test('counts the shots the list has not loaded yet', async () => {
+    const shots = sequence('SQ01', ['done', 'wip', 'wip'])
+    const wrapper = await mountList([shots.slice(0, 1)], { shots })
+
+    expect(bars(wrapper)).toEqual([
+      [
+        [
+          ['done', 1, 'green', true],
+          ['wip', 2, 'blue', false]
+        ]
+      ]
+    ])
+  })
+
+  test('follows the status of a task that changes', async () => {
+    const shots = sequence('SQ01', ['done', 'wip'])
+    shotStore.cache.result = shots
+    const taskMap = reactive(
+      new Map(
+        shots.map(({ tasks: [id], statusId }) => [
+          id,
+          { id, task_type_id: taskTypeId, task_status_id: statusId }
+        ])
+      )
+    )
+    const wrapper = await mountList([shots], { getters: { taskMap } })
+
+    taskMap.get('task-SQ01-1').task_status_id = 'done'
+    await nextTick()
+
+    expect(bars(wrapper)).toEqual([[[['done', 2, 'green', true]]]])
+  })
+
+  // A display setting, off until the user asks for the bars.
+  test('shows no bar while the display setting is off', async () => {
+    const wrapper = await mountList([sequence('SQ01', ['done'])], {
+      props: { displaySettings: { showInfos: true } }
+    })
+
+    expect(bars(wrapper)).toEqual([[]])
+    expect(groupHeaderSpan(wrapper)).toBe(columnCounts(wrapper).row)
+  })
+
+  test('leaves the canceled shots out of the count', async () => {
+    const shots = sequence('SQ01', ['done', 'wip'])
+    shots[1].canceled = true
+    const wrapper = await mountList([shots])
+
+    expect(bars(wrapper)).toEqual([[[['done', 1, 'green', true]]]])
+  })
+
+  // The bar of a task type stands in the column of that task type, whatever
+  // columns come before it.
+  test('gives the header of a sequence one cell per column', async () => {
+    const wrapper = await mountList([sequence('SQ01', ['done'])], {
+      getters: { isFrames: true, isFrameIn: true }
+    })
+
+    expect(groupHeaderSpan(wrapper)).toBe(columnCounts(wrapper).row)
+    const header = wrapper.find('.datatable-type-header')
+    const bar = [...header.element.children].findIndex(cell =>
+      cell.querySelector('stats-bar-stub')
+    )
+    const row = wrapper.find('tr.datatable-row')
+    const cell = [...row.element.children].findIndex(
+      cell => cell.tagName === 'VALIDATION-CELL-STUB'
+    )
+    expect(
+      [...header.element.children]
+        .slice(0, bar)
+        .reduce((span, cell) => span + cell.colSpan, 0)
+    ).toBe(cell)
+  })
+
+  test('keeps the bar of a sticky task type in its sticky column', async () => {
+    stubHeaderWidths()
+    stickColumns('shot')
+    const wrapper = await mountList([sequence('SQ01', ['done'])], {
+      getters: { shotMetadataDescriptors: [descriptor] }
+    })
+
+    expect(groupHeaderSpan(wrapper)).toBe(columnCounts(wrapper).row)
+    const header = wrapper.find('.datatable-type-header')
+    // The name and the sticky descriptor, then the sticky task type.
+    expect(header.find('th').attributes('colspan')).toBe('2')
+    const cell = header.findAll('td')[0]
+    expect(cell.findComponent(StatsBar).exists()).toBe(true)
+    expect(cell.element.style.left).toBe('320px')
   })
 })

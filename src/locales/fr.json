@@ -1886,6 +1886,7 @@
       "select_preview_file": "Veuillez sélectionner des fichiers (images, films, etc.) sur votre disque dur pour les utiliser comme nouvelle révision de la tâche en cours :",
       "show_assignations": "Afficher les assignations",
       "show_infos": "Montrer les informations supplémentaires",
+      "show_section_stats": "Montrer les barres de statuts par section",
       "subscribe_notifications": "S'abonner aux notifications",
       "tasks": "Tâches",
       "validation": "Validation",

@@ -72,6 +72,11 @@ const options = computed(() => {
       when: !isTaskType && !isCurrentUserClient.value
     },
     {
+      label: t('tasks.show_section_stats'),
+      value: 'showSectionStats',
+      when: ['asset', 'shot'].includes(props.type)
+    },
+    {
       label: t('shots.show_timecode'),
       value: 'inOutTimecode',
       when: props.type === 'shot'

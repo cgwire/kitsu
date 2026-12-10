@@ -1886,6 +1886,7 @@
       "select_preview_file": "Seleccione los archivos (imágenes, vídeos, etc.) de su disco que se usarán como nueva revisión de vista previa de la tarea actual:",
       "show_assignations": "Mostrar asignaciones",
       "show_infos": "Mostrar información adicional",
+      "show_section_stats": "Mostrar las barras de estados por sección",
       "subscribe_notifications": "Suscribirse a las notificaciones",
       "tasks": "Tareas",
       "validation": "Validación",

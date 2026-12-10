@@ -175,7 +175,7 @@ export const computeStats = (entities, idField, taskStatusMap, taskMap) => {
         results[sequenceId] = { all: {} }
       }
 
-      entity.tasks.forEach(taskId => {
+      entity.tasks?.forEach(taskId => {
         const task = taskMap.get(taskId)
         computeTaskResult(taskStatusMap, results, sequenceId, entity, task)
       })

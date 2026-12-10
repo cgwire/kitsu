@@ -1886,6 +1886,7 @@
       "select_preview_file": "Kérlek válaszd ki a jelenlegi feladat előnézetének szánt fájlt (képet, videót, vagy egyebet) a merevlemezről:",
       "show_assignations": "Feladatkiosztás megjelenítése",
       "show_infos": "Egyéb információk megjelenítése",
+      "show_section_stats": "Állapotsávok megjelenítése szakaszonként",
       "subscribe_notifications": "Feliratkozás értesítésekre",
       "tasks": "Feladatok",
       "validation": "Jóváhagyás",

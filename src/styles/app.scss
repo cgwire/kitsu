@@ -2355,7 +2355,7 @@ tr:hover .actions.datatable-row-footer {
     top: 0;
     vertical-align: middle;
     // over the header of a group, which sticks one pixel under the head
-    z-index: 3;
+    z-index: 4;
 
     a {
       color: var(--text-alt);
@@ -2406,7 +2406,7 @@ tr:hover .actions.datatable-row-footer {
   }
 
   .datatable-row-header {
-    z-index: 4;
+    z-index: 5;
   }
   .header-icon {
     visibility: hidden;
@@ -2681,28 +2681,37 @@ tr:hover .actions.datatable-row-footer {
 }
 
 // The header of a group stays under the head of the table while its rows
-// scroll: it spans every column, and the list gives it its top.
-.datatable-type-header--sticky th {
-  background: var(--background);
-  padding: 0.5rem 0;
-  z-index: 2;
+// scroll: its cells cover every column, and the list gives them their top.
+.datatable-type-header--sticky {
+  th,
+  td {
+    background: var(--background);
+    // a line under the header, over the top border of the row it lies on
+    box-shadow: 0 1px 0 var(--border);
+    position: sticky;
+    // over the frozen cells of the rows, and the shadow they cast
+    z-index: 2;
+  }
 
-  // the shadow of the frozen column, turned down on the rows
-  &::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 100%;
-    height: 0.5rem;
-    pointer-events: none;
-    background: linear-gradient(
-      180deg,
-      rgba(var(--border-rgb), 0.4) 0%,
-      rgba(var(--border-rgb), 0.3) 20%,
-      rgba(var(--border-rgb), 0.2) 50%,
-      rgba(var(--border-rgb), 0) 100%
-    );
+  // the name stays over the bars that scroll sideways
+  th {
+    padding: 0.5rem 0;
+    z-index: 3;
+  }
+
+  // The name takes the room of its columns and no more: it would widen
+  // them.
+  th .datatable-row-header {
+    display: block;
+    min-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 0;
+  }
+
+  td {
+    padding: 0 0.5rem;
+    vertical-align: middle;
   }
 }
 

@@ -293,7 +293,7 @@
             >
               <th
                 scope="rowgroup"
-                colspan="1000"
+                :colspan="groupSpans.head"
                 :style="{ top: `${headHeight - 1}px` }"
               >
                 <span
@@ -308,6 +308,45 @@
                   {{ group[0] ? group[0].asset_type_name : '' }}
                 </span>
               </th>
+              <!-- A bar under each task type, the other columns spanned. -->
+              <td
+                :key="`sticky-stats-${columnId}`"
+                :style="{
+                  top: `${headHeight - 1}px`,
+                  left: `${offsets['validation-' + j] || 0}px`,
+                  zIndex: 3
+                }"
+                v-for="(columnId, j) in stickedDisplayedValidationColumns"
+              >
+                <stats-bar
+                  compact
+                  :data="getGroupStats(group, columnId)"
+                  v-if="
+                    displaySettings.showSectionStats &&
+                    isInWorkflow(group[0], columnId)
+                  "
+                />
+              </td>
+              <td
+                :colspan="groupSpans.infos"
+                :style="{ top: `${headHeight - 1}px` }"
+                v-if="groupSpans.infos > 0"
+              ></td>
+              <td
+                :key="`stats-${columnId}`"
+                :style="{ top: `${headHeight - 1}px` }"
+                v-for="columnId in nonStickedDisplayedValidationColumns"
+              >
+                <stats-bar
+                  compact
+                  :data="getGroupStats(group, columnId)"
+                  v-if="
+                    displaySettings.showSectionStats &&
+                    isInWorkflow(group[0], columnId)
+                  "
+                />
+              </td>
+              <td colspan="1000" :style="{ top: `${headHeight - 1}px` }"></td>
             </tr>
 
             <tr class="datatable-spacer" aria-hidden="true" v-if="before">
@@ -676,6 +715,7 @@ import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import EmptyList from '@/components/widgets/EmptyList.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import SortableFieldHeader from '@/components/widgets/SortableFieldHeader.vue'
+import StatsBar from '@/components/widgets/StatsBar.vue'
 import TableHeaderMenu from '@/components/widgets/TableHeaderMenu.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 import TableMetadataHeaderMenu from '@/components/widgets/TableMetadataHeaderMenu.vue'
@@ -850,7 +890,9 @@ const {
   columnSelectorDisplayed,
   getEntityLineNumber,
   getGroupKey,
+  getGroupStats,
   getValidationStyle,
+  groupSpans,
   headHeight,
   hiddenColumns,
   isEmptyTask,

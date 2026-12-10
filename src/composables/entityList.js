@@ -42,6 +42,7 @@ import { getMetadataEventValue, getMetadataFieldValue } from '@/lib/descriptors'
 import { isCaretMoveOnMac } from '@/lib/keyboard'
 import { getRowTop, getRowsWindow } from '@/lib/listwindow'
 import preferences from '@/lib/preferences'
+import { computeStats, getChartData } from '@/lib/stats'
 import stringHelpers from '@/lib/string'
 import assetStore from '@/store/modules/assets'
 import editStore from '@/store/modules/edits'
@@ -64,6 +65,9 @@ const HEADER_MENU_OFFSET = { left: -3, top: 4 }
 // The window of rendered rows moves by steps, and runs a step past the view
 // on both sides: a render every few rows scrolled, not at every pixel.
 const WINDOW_STEP = 200
+
+// The field that holds the group of an entity, in the lists that have groups.
+const GROUP_FIELDS = { asset: 'asset_type_id', shot: 'sequence_id' }
 
 const getWindowRange = (scrollTop, height) => ({
   top: (Math.floor(scrollTop / WINDOW_STEP) - 1) * WINDOW_STEP,
@@ -227,6 +231,7 @@ export const useEntityList = ({
   // Until a row is measured. A row counted too small only renders a few more.
   const rowHeight = ref(40)
   const groupHeaderHeight = ref(51)
+  const groupSpans = ref({ head: 1, infos: 0 })
   // jsdom lays nothing out: the height of the window stands for the view.
   const windowRange = ref(getWindowRange(0, window.innerHeight))
   const shiftKeyPressed = ref(false)
@@ -423,6 +428,59 @@ export const useEntityList = ({
     return departments.every(department =>
       descriptor.departments.includes(department)
     )
+  }
+
+  // Group header
+  // --------------------------------------------------------------------------
+
+  // A string: it changes only when another group comes into the view, not
+  // at each step of the window.
+  const shownGroupIds = computed(() =>
+    rowsWindow.value.sections
+      .map(({ group }) => group[0]?.[GROUP_FIELDS[type]])
+      .join()
+  )
+
+  // The statuses of the groups in the view, task type by task type, counted
+  // over every entity the search keeps: the rows not loaded yet are in the
+  // cache only, so the count follows the list given. The groups out of the
+  // view are left out: every task read here is watched for a change.
+  const groupStats = computed(() => {
+    const groupIds = new Set(shownGroupIds.value.split(','))
+    return entities.value
+      ? computeStats(
+          getColumnRows().filter(entity =>
+            groupIds.has(entity[GROUP_FIELDS[type]])
+          ),
+          GROUP_FIELDS[type],
+          store.getters.taskStatusMap,
+          store.getters.taskMap
+        )
+      : {}
+  })
+
+  const getGroupStats = (group, columnId) =>
+    getChartData(groupStats.value, group[0]?.[GROUP_FIELDS[type]], columnId)
+
+  // The header of a group has a cell under each task type and spans the
+  // other columns: those are counted in the head of the table, whatever
+  // columns the list shows.
+  const updateGroupSpans = () => {
+    const cells = getRef('th-name')?.parentElement.children.length
+    if (!isGrouped || !cells) return
+    const head =
+      1 +
+      (getRef('th-episode') ? 1 : 0) +
+      stickedVisibleMetadataDescriptors.value.length
+    const infos =
+      cells -
+      head -
+      stickedDisplayedValidationColumns.value.length -
+      nonStickedDisplayedValidationColumns.value.length -
+      1
+    if (head !== groupSpans.value.head || infos !== groupSpans.value.infos) {
+      groupSpans.value = { head, infos }
+    }
   }
 
   // Sticky offsets
@@ -1197,10 +1255,14 @@ export const useEntityList = ({
       }
     }
     updateWindow()
+    updateGroupSpans()
   })
 
   // Sticky headers come and go with the stick menu and the display settings.
-  onUpdated(observeStickyHeaders)
+  onUpdated(() => {
+    observeStickyHeaders()
+    updateGroupSpans()
+  })
 
   onBeforeUnmount(() => {
     stickyHeadersObserver?.disconnect()
@@ -1225,6 +1287,7 @@ export const useEntityList = ({
     shiftKeyPressed,
     stickedColumns,
 
+    groupSpans,
     isEmptyTask,
     isMetadataAddAllowed,
     nonStickedDisplayedValidationColumns,
@@ -1236,6 +1299,7 @@ export const useEntityList = ({
 
     getEntityLineNumber,
     getGroupKey,
+    getGroupStats,
     getValidationStyle,
     isMetadataColumnEditAllowed,
     isValidResolution,

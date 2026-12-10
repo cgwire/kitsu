@@ -2537,6 +2537,7 @@ export default {
     set_thumbnails_from_tasks: 'Set the last preview of the selected task as thumbnail | Set the last previews of the {nbSelectedTasks} selected tasks as thumbnails',
     show_assignations: 'Show assignments',
     show_infos: 'Show additional information',
+    show_section_stats: 'Show status bars per section',
     smaller: 'Reduce task panel',
     select_file: 'Please select the file from your hard drive you want to attach to your comment or message:',
     show_contact_sheet: 'Display as a contact sheet',
