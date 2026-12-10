@@ -9,6 +9,7 @@ import { createStore } from 'vuex'
 // Importing the page transitively pulls in the root store: stub it so no Vuex
 // store is built.
 vi.mock('@/store', () => ({ default: {} }))
+vi.mock('@/composables/tours/concepts', () => ({ useConceptsTour: vi.fn() }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
 

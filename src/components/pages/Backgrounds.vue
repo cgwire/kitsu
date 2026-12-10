@@ -2,6 +2,7 @@
   <panel-layout class="backgrounds">
     <template #tabs>
       <list-page-header
+        data-tour="backgrounds-header"
         :active-tab="activeTab"
         :tabs="tabs"
         :new-entry-label="$t('backgrounds.new_background')"
@@ -11,6 +12,7 @@
     </template>
     <template #list>
       <background-list
+        data-tour="backgrounds-list"
         :entries="backgroundsList"
         :is-loading="loading.list"
         :is-error="errors.list"
@@ -20,6 +22,7 @@
     </template>
 
     <edit-background-modal
+      data-tour="backgrounds-form"
       :active="modals.edit"
       :is-loading="loading.edit"
       :is-error="errors.edit"
@@ -49,6 +52,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useListTour } from '@/composables/tours/list'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import BackgroundList from '@/components/lists/BackgroundList.vue'
@@ -185,4 +189,5 @@ onMounted(() => {
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${t('backgrounds.title')} - Kitsu`) })
 useHelpPage('guides/production/3d-background/')
+useListTour({ id: 'backgrounds', isFormOpen: computed(() => modals.edit) })
 </script>

@@ -3,6 +3,7 @@ import { vi } from 'vitest'
 import { nextTick, reactive } from 'vue'
 import { createStore } from 'vuex'
 
+vi.mock('@/composables/tours/playlists', () => ({ usePlaylistsTour: vi.fn() }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 const crisp = vi.hoisted(() => ({ setChatVisibility: vi.fn() }))
 vi.mock('@/lib/crisp', () => ({ default: crisp }))

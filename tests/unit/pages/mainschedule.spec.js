@@ -7,6 +7,7 @@ import en from '@/locales/en'
 
 import MainSchedule from '@/components/pages/MainSchedule.vue'
 
+vi.mock('@/composables/tours/intro', () => ({ useIntroTour: vi.fn() }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 vi.mock('vue-i18n', async importOriginal => ({
   ...(await importOriginal()),

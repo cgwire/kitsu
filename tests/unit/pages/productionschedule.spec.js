@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createStore } from 'vuex'
 
+vi.mock('@/composables/tours/intro', () => ({ useIntroTour: vi.fn() }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 vi.mock('@/lib/download', () => ({ downloadBlob: vi.fn() }))
 // the export drives the workbook API at length: a stand-in that accepts

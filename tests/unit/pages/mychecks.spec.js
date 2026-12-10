@@ -7,6 +7,7 @@ import '@/lib/auth'
 
 import MyChecks from '@/components/pages/MyChecks.vue'
 
+vi.mock('@/composables/tours/intro', () => ({ useIntroTour: vi.fn() }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
 vi.mock('vue-i18n', async importOriginal => ({

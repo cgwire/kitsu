@@ -6,6 +6,7 @@ import { markRequestFailure } from '@/lib/errors'
 import EntitySearch from '@/components/pages/EntitySearch.vue'
 import CardsLoadingSkeleton from '@/components/widgets/CardsLoadingSkeleton.vue'
 
+vi.mock('@/composables/tours/intro', () => ({ useIntroTour: vi.fn() }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
 vi.mock('vue-i18n', async importOriginal => ({

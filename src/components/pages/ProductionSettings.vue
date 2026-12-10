@@ -176,6 +176,7 @@ import { useStore } from 'vuex'
 import { useDraggableRebuild } from '@/composables/draggableRebuild'
 import { useFieldCommitOnLeave } from '@/composables/fieldCommit'
 import { useHelpPage } from '@/composables/helpPage'
+import { useIntroTour } from '@/composables/tours/intro'
 import { getProductionPath } from '@/lib/path'
 import { sortTaskStatuses, sortTaskTypes } from '@/lib/sorting'
 
@@ -397,6 +398,7 @@ useHead({
   )
 })
 useHelpPage('guides/production-structure/manage-productions/')
+useIntroTour('production-settings')
 </script>
 
 <style lang="scss" scoped>

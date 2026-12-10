@@ -62,6 +62,7 @@
         </import-export-menu>
         <button-simple
           class="flexrow-item create-button"
+          data-tour="new-edits"
           :text="$t('edits.new_edits')"
           :title="$t('edits.new_edits')"
           icon="plus"
@@ -87,6 +88,7 @@
       />
       <edit-list
         ref="edit-list"
+        data-tour="edits-list"
         :displayed-edits="displayedEdits"
         :is-loading="isEditsLoading || initialLoading"
         :is-error="isEditsLoadingError"
@@ -119,6 +121,7 @@
     </template>
 
     <edit-edit-modal
+      data-tour="edits-form"
       :active="modals.isNewDisplayed"
       :is-loading="loading.edit"
       :is-error="errors.edit"
@@ -274,6 +277,7 @@ import {
   useEntityPage
 } from '@/composables/entityPage'
 import { useHelpPage } from '@/composables/helpPage'
+import { useListTour } from '@/composables/tours/list'
 import { isNotFound } from '@/lib/errors'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
@@ -574,4 +578,10 @@ useHead({
   })
 })
 useHelpPage('guides/review-publishing/manage-edits/')
+useListTour({
+  id: 'edits',
+  isReady: computed(() => !isEditsLoading.value && !initialLoading.value),
+  canCreate: isCurrentUserManager,
+  isFormOpen: computed(() => modals.isNewDisplayed)
+})
 </script>

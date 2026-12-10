@@ -631,6 +631,7 @@ import {
   getBarOrigin,
   useScheduleSave
 } from '@/composables/scheduleSave'
+import { useIntroTour } from '@/composables/tours/intro'
 import colors from '@/lib/colors'
 import { downloadBlob } from '@/lib/download'
 import { isFreeEscape } from '@/lib/keyboard'
@@ -3410,6 +3411,7 @@ useHead({
   })
 })
 useHelpPage('guides/scheduling/schedules/')
+useIntroTour('production-schedule')
 </script>
 
 <style lang="scss" scoped>

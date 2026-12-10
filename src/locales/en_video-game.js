@@ -255,5 +255,148 @@ export default {
     fields: {
       sequence: 'Level'
     }
+  },
+
+  tours: {
+    asset: {
+      intro: {
+        text: 'Everything about one asset in one place: its tasks with their comments and previews, the maps it appears in, and its details.'
+      }
+    },
+    breakdown: {
+      assets: {
+        text: 'Click an asset of this column to add it to the selected maps. On the map, its - and + buttons change the number of occurrences.'
+      },
+      intro: {
+        text: 'The breakdown lists the assets that appear in each map: its casting. The team sees which assets each map needs, and which are ready.'
+      },
+      shot: {
+        instruction: 'Click a map.',
+        text: 'Select the map to cast. Hold Ctrl or Shift to select several.',
+        title: 'Select a map'
+      }
+    },
+    entity_chats: {
+      intro: {
+        text: 'Each asset or map has a chat for quick talks about it. This page gathers the chats you joined.'
+      }
+    },
+    entity_search: {
+      intro: {
+        text: 'Search for an asset or a map by name, then open its page.'
+      }
+    },
+    episode: {
+      intro: {
+        text: 'Everything about one chapter in one place: its tasks with their comments and previews, and its details.',
+        title: 'The chapter page'
+      }
+    },
+    episode_stats: {
+      intro: {
+        text: 'Follow the progress of each chapter: how many of its tasks of each task type are in each status.',
+        title: 'Chapter statistics'
+      }
+    },
+    episodes: {
+      actions: {
+        text: 'Hover over the row of a chapter to show its buttons: edit it, or delete it.',
+        title: 'Edit and delete chapters'
+      },
+      form: {
+        text: 'Name the chapter, such as CH01, and describe it.',
+        title: 'The chapter form'
+      },
+      intro: {
+        text: 'This page lists the chapters of the series with the status of each of their tasks.',
+        title: 'Chapters'
+      },
+      new: {
+        text: 'Add the chapters of the series one by one.',
+        title: 'Create a chapter'
+      }
+    },
+    playlists: {
+      add: {
+        text: 'Click a map to add it. The buttons above add the results of a search, or all the previews waiting for review, at once.'
+      }
+    },
+    quota: {
+      intro: {
+        text: 'See the output of each artist per day, week or month, in maps or frames, to compare it with the expected pace.'
+      }
+    },
+    sequence: {
+      intro: {
+        text: 'Everything about one level in one place: its tasks with their comments and previews, and its details.',
+        title: 'The level page'
+      }
+    },
+    sequence_stats: {
+      intro: {
+        text: 'Follow the progress of each level: how many of its tasks of each task type are in each status.',
+        title: 'Level statistics'
+      }
+    },
+    sequences: {
+      actions: {
+        text: 'Hover over the row of a level to show its buttons: edit it, or delete it.',
+        title: 'Edit and delete levels'
+      },
+      form: {
+        text: 'Name the level, such as LV01, and describe it.',
+        title: 'The level form'
+      },
+      intro: {
+        text: 'This page lists the levels of the production with the status of their own tasks, for the work done on a whole level.',
+        title: 'Levels'
+      },
+      new: {
+        text: 'Levels group the maps of the production.',
+        title: 'Create a level'
+      }
+    },
+    shot: {
+      intro: {
+        text: 'Everything about one map in one place: its tasks with their comments and previews, the assets cast in it, and its details.',
+        title: 'The map page'
+      }
+    },
+    shots: {
+      actions: {
+        text: 'Hover over the row of a map to show its buttons: edit its name, level or frame range, or delete it.',
+        title: 'Edit and delete maps'
+      },
+      form: {
+        instruction: 'Click "{button}" once your maps are created.',
+        text: 'Add a level and select it, then add its maps one by one or as a numbered range. When the production has chapters, start with the chapter.',
+        title: 'Levels and maps'
+      },
+      intro: {
+        text: 'This page lists every map of the production, grouped by level, with the status of each of its tasks. The whole team follows the progress of the production here, map by map.',
+        title: 'The map list'
+      },
+      new: {
+        text: 'Levels and their maps are created in the same window.',
+        title: 'Create levels and maps'
+      }
+    },
+    status_automations: {
+      intro: {
+        text: 'An automation changes a status for you: when a task reaches a status, it changes the status of another task of the same asset or map.'
+      }
+    },
+    task_types: {
+      intro: {
+        text: 'Task types are the steps of the pipeline, such as modeling, layout or animation. Each one adds a column of tasks to the asset or map lists of the productions that use it.'
+      },
+      new: {
+        text: 'A task type added from this tab is a map task type.'
+      },
+      shots: {
+        text: 'Assets, maps, levels, chapters and edits each have their own task types.',
+        title: 'Task types of maps'
+      }
+    }
   }
 }

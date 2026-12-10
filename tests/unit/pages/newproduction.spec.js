@@ -3,6 +3,7 @@ import moment from 'moment-timezone'
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }))
 
+vi.mock('@/composables/tours/intro', () => ({ useIntroTour: vi.fn() }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 

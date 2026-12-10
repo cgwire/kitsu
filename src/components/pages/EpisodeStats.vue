@@ -138,6 +138,7 @@ import {
   STATS_DISPLAY_MODE_OPTIONS,
   useStatsPage
 } from '@/composables/statsPage'
+import { useIntroTour } from '@/composables/tours/intro'
 import csv from '@/lib/csv'
 import { logRequestFailure } from '@/lib/errors'
 import preferences from '@/lib/preferences'
@@ -386,6 +387,7 @@ useHead({
       `${currentProduction.value?.name || ''} ${t('episodes.title')} - Kitsu`
   )
 })
+useIntroTour('episode-stats')
 </script>
 
 <style lang="scss" scoped>

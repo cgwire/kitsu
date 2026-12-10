@@ -6,6 +6,7 @@ import { createStore } from 'vuex'
 
 // Importing the people module transitively pulls in the root store: stub it so
 // no Vuex store is built.
+vi.mock('@/composables/tours/intro', () => ({ useIntroTour: vi.fn() }))
 vi.mock('@/store', () => ({ default: {} }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))

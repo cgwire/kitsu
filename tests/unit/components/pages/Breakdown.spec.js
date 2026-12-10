@@ -3,6 +3,7 @@ import { vi } from 'vitest'
 import { nextTick, reactive } from 'vue'
 import { createStore } from 'vuex'
 
+vi.mock('@/composables/tours/breakdown', () => ({ useBreakdownTour: vi.fn() }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 // Keys with their parameters, as the $t of the templates below.
 vi.mock('vue-i18n', () => ({

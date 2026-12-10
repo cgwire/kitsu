@@ -49,6 +49,7 @@
           />
           <button-simple
             class="flexrow-item is-hidden-mobile phone-keep"
+            data-tour="new-person"
             :text="$t('people.new_person')"
             :is-responsive="true"
             icon="plus"
@@ -136,6 +137,7 @@
 
     <edit-person-modal
       active
+      data-tour="person-form"
       :is-create-invite-loading="loading.createAndInvite"
       :is-error="errors.edit"
       :is-email-domain-error="errors.invalidEmailDomain"
@@ -212,6 +214,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { usePeopleTour } from '@/composables/tours/people'
 import csv from '@/lib/csv'
 import { getEmailRefusal } from '@/lib/people'
 
@@ -910,6 +913,10 @@ onMounted(async () => {
 
 useHead({ title: computed(() => `${t('people.title')} - Kitsu`) })
 useHelpPage('guides/team-management/managing-teams/')
+usePeopleTour({
+  isReady: computed(() => !isPeopleLoading.value),
+  isFormOpen: computed(() => modals.edit)
+})
 </script>
 
 <style lang="scss" scoped>

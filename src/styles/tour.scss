@@ -1,0 +1,131 @@
+// Onboarding tours (driver.js), loaded with the library by
+// src/composables/tour.js. The popover lives in <body>, out of the themed
+// root of App.vue: the composable puts .dark on it, which theme.scss gives the
+// dark values of the custom properties.
+
+// The buttons of a row show on hover only (app.scss): a step that points to
+// them shows them.
+td.actions.driver-active-element {
+  a,
+  button {
+    visibility: visible;
+  }
+}
+
+.driver-popover.kitsu-tour {
+  --driver-instruction-background: var(--background-alt);
+  --driver-instruction-done-background: var(--background-alt);
+  --driver-instruction-done-color: #{$green};
+  --driver-instruction-indicator-color: #{$yellow};
+  --driver-popover-font-family: inherit;
+
+  background-color: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+  color: var(--text);
+  max-width: 340px;
+
+  .driver-popover-title {
+    color: var(--text-strong);
+    font-size: 1.15em;
+  }
+
+  .driver-popover-description {
+    line-height: 1.5;
+  }
+
+  .driver-popover-progress-text {
+    color: var(--text-alt);
+  }
+
+  .driver-popover-close-btn {
+    color: var(--text-alt);
+
+    &:hover,
+    &:focus {
+      color: var(--text-strong);
+    }
+  }
+
+  .driver-popover-footer button {
+    background: var(--background-tag-button);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text-strong);
+    padding: 4px 10px;
+    text-shadow: none;
+
+    &:hover,
+    &:focus {
+      background: var(--background-hover);
+    }
+  }
+
+  // driver.js focuses Next on each step: its colors beat the :focus of the
+  // other buttons, or its white text lands on their gray.
+  .driver-popover-footer .driver-popover-next-btn {
+    background: $green;
+    border-color: $green;
+    color: $white;
+
+    &:hover,
+    &:focus {
+      background: $dark-green;
+      border-color: $dark-green;
+    }
+  }
+
+  // after Next, which it disables until the action of the step is done
+  .driver-popover-footer .driver-popover-btn-disabled[aria-disabled] {
+    background: var(--background-tag-button);
+    border-color: var(--border);
+    color: var(--text-alt);
+  }
+
+  // the arrow is a border triangle in the color of the popover
+  .driver-popover-arrow {
+    border-color: var(--background);
+  }
+
+  .driver-popover-arrow-side-left {
+    border-bottom-color: transparent;
+    border-right-color: transparent;
+    border-top-color: transparent;
+  }
+
+  .driver-popover-arrow-side-right {
+    border-bottom-color: transparent;
+    border-left-color: transparent;
+    border-top-color: transparent;
+  }
+
+  .driver-popover-arrow-side-top {
+    border-bottom-color: transparent;
+    border-left-color: transparent;
+    border-right-color: transparent;
+  }
+
+  .driver-popover-arrow-side-bottom {
+    border-left-color: transparent;
+    border-right-color: transparent;
+    border-top-color: transparent;
+  }
+}
+
+// "Don't show tours again", added by src/composables/tour.js below the footer
+.driver-popover.kitsu-tour .kitsu-tour-off {
+  background: none;
+  border: none;
+  color: var(--text-alt);
+  cursor: pointer;
+  font-size: 0.9em;
+  margin-top: 8px;
+  padding: 0;
+  text-decoration: underline;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--text-strong);
+  }
+}

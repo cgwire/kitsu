@@ -56,6 +56,7 @@
         </import-export-menu>
         <button-simple
           class="flexrow-item create-button"
+          data-tour="new-episodes"
           :text="$t('episodes.new_episodes')"
           :title="$t('episodes.new_episodes')"
           icon="plus"
@@ -81,6 +82,7 @@
       />
       <episode-list
         ref="episode-list"
+        data-tour="episodes-list"
         :displayed-episodes="displayedEpisodes"
         :display-settings="displaySettings"
         :is-loading="isLoading || initialLoading"
@@ -213,6 +215,7 @@
     />
 
     <edit-episode-modal
+      data-tour="episodes-form"
       :active="modals.isNewDisplayed"
       :is-loading="loading.edit"
       :is-error="errors.edit"
@@ -254,6 +257,7 @@ import {
   useEntityPage
 } from '@/composables/entityPage'
 import { useHelpPage } from '@/composables/helpPage'
+import { useListTour } from '@/composables/tours/list'
 import { isNotFound, logRequestFailure } from '@/lib/errors'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
@@ -540,4 +544,10 @@ useHead({
   )
 })
 useHelpPage('guides/production-structure/manage-episodes/')
+useListTour({
+  id: 'episodes',
+  isReady: computed(() => !isLoading.value && !initialLoading.value),
+  canCreate: isCurrentUserManager,
+  isFormOpen: computed(() => modals.isNewDisplayed)
+})
 </script>

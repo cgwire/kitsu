@@ -2,6 +2,7 @@ import { shallowMount } from '@vue/test-utils'
 
 import Logs from '@/components/pages/Logs.vue'
 
+vi.mock('@/composables/tours/intro', () => ({ useIntroTour: vi.fn() }))
 vi.mock('vue-i18n', async importOriginal => ({
   ...(await importOriginal()),
   useI18n: () => ({ t: key => key })

@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useIntroTour } from '@/composables/tours/intro'
 
 import EventLogs from '@/components/pages/logs/EventLogs.vue'
 import LoginLogs from '@/components/pages/logs/LoginLogs.vue'
@@ -44,4 +45,5 @@ const activeTab = computed(() => {
 // --------------------------------------------------------------------------
 
 useHelpPage('guides/privacy-security/logs/')
+useIntroTour('logs')
 </script>

@@ -38,6 +38,7 @@ src/
   composables/
     players/        # Player-specific composables (annotation, comparison, playlistComparison, ...)
                     # Generic ones (modal, combobox, ...) stay at the root
+    tours/          # Onboarding tour of each page (assets, shots, ...), on top of tour.js; shared steps in steps.js
   lib/              # Utility libraries (csv, string, sorting, etc.)
   locales/          # i18n translation files (en.js, fr.json, etc.)
   router/           # Vue Router configuration
@@ -220,6 +221,10 @@ Shared toggle/select logic for custom combobox components.
 ### `useFormat()`
 
 Formatting that follows the user and organization settings: dates, durations and their unit, priorities. `src/composables/format.js` also exports pure helpers for the rest.
+
+### `useTour({ id, steps, isReady })`
+
+In-app onboarding tours (driver.js, loaded on the first tour). A page registers its tour through a composable of `src/composables/tours/` (`useAssetsTour`), whose steps point at `data-tour="..."` attributes. A plain list page (intro, new button, form, row actions) takes `useListTour` of `tours/list.js` instead: add it to `LIST_TOURS` and mark its header, form and list `<id>-header`, `<id>-form` and `<id>-list`. A page with nothing to create takes `useIntroTour('<id>')` of `tours/intro.js` (add the id to `INTRO_TOURS`, copy under `tours.<id>.intro`): every in-app page has a tour, except the login, error, shared-playlist and plugin pages. A page spec mocks the tour composable of its page (`tests/unit/pages/taskstatus.spec.js`). The tour starts by itself the first time the page is ready, then from the help menu of the topbar (`TopbarHelpMenu`), which resumes a closed tour at its step. The state lives in localStorage only: the `tours` key holds the state of each tour, and `tours-off` the "Don't show tours again" choice of the popover, after which no tour starts by itself (the help menu still starts one, and turns them back on). Tours are off on phones. An action step has an `instruction` and either `advanceOn: 'click'` or a reactive `advanceWhen`. A step shown by that action (a modal) sets `waitForElement`, and a resumed tour starts again from the action. Every tour opens on an `intro` step, centered, that says what the page is for, and ends on the help menu (`buildBackStep` of `tours/steps.js`), except one whose last action leaves the page (the production wizard): advancing past the last step finishes the tour. The copy lives under `tours.` and is translated into every locale like the rest. A step that names a button passes that button's own key (`assets.create`) to the shared `tours.click` instruction as `{button}`, so the instruction matches the label in every language.
 
 ### `BaseModal` component
 
