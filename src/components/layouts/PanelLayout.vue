@@ -435,6 +435,16 @@ const isUnfolded = ref(false)
     border: 1px solid var(--border);
   }
 
+  // The count under a list takes half a line above it, and as much under it
+  // out of the padding of the panel.
+  .list-panel :deep(.datatable-wrapper) {
+    margin-bottom: 0.5em;
+  }
+
+  .list-panel :deep(.data-list > p.has-text-centered) {
+    margin-bottom: -0.5em;
+  }
+
   // The frame is the outline of the whole list: the sections of a list
   // keep square rows in it, where they rounded their own first and last row
   // for a page without a frame.
