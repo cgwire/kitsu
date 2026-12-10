@@ -178,15 +178,18 @@ const priority = computed(() => formatPrioritySymbol(task.value.priority))
 const cellStyle = computed(() => {
   // the column is null when its task type is no longer in the task type map
   const columnColor = props.column?.color
-  let backgroundColor
-  if (props.isBorder && !props.sticked && columnColor) {
-    const opacity = isDarkTheme.value ? 0.15 : 0.08
-    backgroundColor = colors.hexToRGBa(columnColor, opacity)
-  }
+  const tint =
+    props.isBorder && columnColor
+      ? colors.hexToRGBa(columnColor, isDarkTheme.value ? 0.15 : 0.08)
+      : undefined
   return {
     borderLeft:
       props.isBorder && columnColor ? `1px solid ${columnColor}` : 'none',
-    backgroundColor,
+    // A stuck cell keeps the opaque background of its row, which covers the
+    // columns scrolled under it: its tint goes over it, as an image.
+    backgroundColor: props.sticked ? undefined : tint,
+    backgroundImage:
+      props.sticked && tint ? `linear-gradient(${tint}, ${tint})` : undefined,
     left: props.left
   }
 })
