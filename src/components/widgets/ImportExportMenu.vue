@@ -39,12 +39,22 @@ const isOpen = ref(false)
 
 // Drawn like the comboboxes it sits beside.
 // (the dark colors first: a hover overrides their border)
-.dark .button.menu-toggle {
-  background: $dark-grey-light;
-  border-color: $dark-grey;
+.dark {
+  .button.menu-toggle,
+  .menu-list {
+    background: $dark-grey-light;
+    border-color: $dark-grey;
+  }
+
+  .menu-list :deep(.button) {
+    border-color: $dark-grey;
+
+    &:hover {
+      background: $dark-purple;
+    }
+  }
 }
 
-// (.button: production builds load this CSS before the .button rules)
 .button.menu-toggle {
   background: $white;
   border: 1px solid $light-grey-light;
@@ -53,9 +63,13 @@ const isOpen = ref(false)
   gap: 0.5em;
   padding: 0 0.4em 0 10px;
 
-  &:hover,
-  &.open {
+  &:hover {
     border-color: $green;
+  }
+
+  &.open {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
   }
 }
 
@@ -63,37 +77,40 @@ const isOpen = ref(false)
   color: $green;
 }
 
+// The list of the comboboxes beside it: hung on the toggle, which it runs
+// past on the left.
 .menu-list {
   background: var(--background);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: 0 2px 6px var(--box-shadow);
+  border: 1px solid $light-grey-light;
+  border-radius: 1em 0 1em 1em;
   display: flex;
   flex-direction: column;
   min-width: 100%;
   overflow: hidden;
-  padding: 0.3em 0;
   position: absolute;
   right: 0;
-  top: calc(100% + 4px);
-  // above the mask that closes the menu
+  top: calc(100% - 1px);
   z-index: 205;
 
   :deep(.button) {
     background: transparent;
     border: 0;
+    border-bottom: 1px solid $light-grey-light;
     border-radius: 0;
     color: var(--text);
     gap: 0.6em;
     height: auto;
     justify-content: flex-start;
     margin: 0;
-    padding: 0.5em 0.9em;
+    padding: 0.8em;
     white-space: nowrap;
 
+    &:last-child {
+      border-bottom: 0;
+    }
+
     &:hover {
-      background: var(--background-selectable);
-      border: 0;
+      background: $purple;
     }
 
     .icon {
