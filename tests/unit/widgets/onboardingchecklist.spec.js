@@ -331,5 +331,22 @@ describe('OnboardingChecklist', () => {
         steps
       )
     })
+
+    // Each card keeps the width of one of the five of an admin.
+    test.each([
+      ['admin', '5'],
+      ['manager', '3'],
+      ['supervisor', '2']
+    ])('sizes the checklist for the steps of the %s role', async (role, nbSteps) => {
+      const { store } = makeStore({
+        user: makeUser({ role }),
+        openProductions: [production]
+      })
+
+      const { wrapper } = await mount({ store })
+
+      const content = wrapper.find('.onboarding-content').element
+      expect(content.style.getPropertyValue('--nb-steps')).toBe(nbSteps)
+    })
   })
 })
