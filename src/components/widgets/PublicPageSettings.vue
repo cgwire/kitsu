@@ -145,6 +145,7 @@ const toggleDarkTheme = () => store.dispatch('toggleDarkTheme')
 // on a phone, and with a screen reader, in the colors of the theme. iOS zooms
 // in on a focused field under 16px.
 .language-select {
+  background: var(--background);
   cursor: pointer;
   font-size: 16px;
   height: 100%;

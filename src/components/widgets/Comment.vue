@@ -1517,6 +1517,7 @@ p {
 }
 
 textarea.reply {
+  background: var(--background);
   border: 1px solid var(--border);
   border-radius: 5px;
   color: var(--text-strong);
