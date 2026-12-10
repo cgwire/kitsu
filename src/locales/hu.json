@@ -2428,7 +2428,9 @@
       "no_days_off": "Még nem rögzítettél egyetlen szabadnapot sem.",
       "period": "Időszak",
       "title": "Szabadnapok",
-      "updated_at": "Frissítés dátuma"
+      "updated_at": "Frissítés dátuma",
+      "off_day": "Szabadnap: {description}",
+      "default_description": "Szabadnap"
     },
     "chats": {
       "delete_message": "Biztosan törlöd ezt az üzenetet?",

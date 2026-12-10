@@ -2424,7 +2424,9 @@
       "delete": "休日を削除",
       "confirm_day_offs": "休日として登録すると、対象期間に記録済みの作業時間はすべて削除されます。続行してもよろしいですか？",
       "confirm_unset_day_offs": "{start} から {end} まで休日が設定されています。この期間の休日を解除してもよろしいですか？",
-      "error_days_off": "休日の更新中にエラーが発生しました。"
+      "error_days_off": "休日の更新中にエラーが発生しました。",
+      "off_day": "休日: {description}",
+      "default_description": "休日"
     },
     "library": {
       "asset_library": "アセットライブラリ",

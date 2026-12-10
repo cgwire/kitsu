@@ -2424,7 +2424,9 @@
       "delete": "Borrar día libre",
       "confirm_day_offs": "Al fijar estos días libres, se borrará todo el tiempo registrado en los días afectados. ¿Está seguro de que desea continuar?",
       "confirm_unset_day_offs": "Los días libres se aplican actualmente de {start} a {end}. ¿Está seguro de que desea eliminar este periodo?",
-      "error_days_off": "Se ha producido un error al actualizar los días libres."
+      "error_days_off": "Se ha producido un error al actualizar los días libres.",
+      "off_day": "Día libre: {description}",
+      "default_description": "Día libre"
     },
     "library": {
       "asset_library": "Biblioteca de recursos",

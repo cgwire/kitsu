@@ -2424,7 +2424,9 @@
       "delete": "Supprimer un jour de congé",
       "confirm_day_offs": "Le fait de définir ces jours de congé effacera tout le temps saisi pour les jours concernés. Êtes-vous sûr de vouloir continuer ?",
       "confirm_unset_day_offs": "Les jours de congé sont actuellement appliqués de {start} à {end}. Êtes-vous sûr de vouloir supprimer cette période ?",
-      "error_days_off": "Une erreur s'est produite lors de la mise à jour des jours de congé."
+      "error_days_off": "Une erreur s'est produite lors de la mise à jour des jours de congé.",
+      "off_day": "Jour de congé : {description}",
+      "default_description": "Jour de congé"
     },
     "library": {
       "asset_library": "Bibliothèque des assets",

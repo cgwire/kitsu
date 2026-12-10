@@ -2424,7 +2424,9 @@
       "delete": "휴무일 삭제",
       "confirm_day_offs": "이 날짜를 휴무일로 설정하면 해당 날짜에 기록된 모든 시간이 지워집니다. 계속하시겠습니까?",
       "confirm_unset_day_offs": "현재 {start}부터 {end}까지 휴무일이 적용됩니다. 이 기간을 제거하시겠습니까?",
-      "error_days_off": "휴무일을 업데이트하는 동안 오류가 발생했습니다."
+      "error_days_off": "휴무일을 업데이트하는 동안 오류가 발생했습니다.",
+      "off_day": "휴무일: {description}",
+      "default_description": "휴무일"
     },
     "library": {
       "asset_library": "어셋 라이브러리",

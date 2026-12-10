@@ -2424,7 +2424,9 @@
       "delete": "Vrije dag verwijderen",
       "confirm_day_offs": "Door deze vrije dagen in te stellen, wordt alle tijd die is ingevuld voor de betreffende dagen gewist. Weet je zeker dat je wilt doorgaan?",
       "confirm_unset_day_offs": "Vrije dagen worden momenteel toegepast van {start} tot {end}. Weet je zeker dat je deze periode wilt verwijderen?",
-      "error_days_off": "Er is een fout opgetreden tijdens het bijwerken van de vrije dagen."
+      "error_days_off": "Er is een fout opgetreden tijdens het bijwerken van de vrije dagen.",
+      "off_day": "Vrije dag: {description}",
+      "default_description": "Vrije dag"
     },
     "library": {
       "asset_library": "Asset-bibliotheek",

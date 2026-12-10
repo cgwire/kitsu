@@ -2424,7 +2424,9 @@
       "delete": "Excluir dia de folga",
       "confirm_day_offs": "A definição desses dias de folga apagará todo o tempo registrado para os dias afetados. Tem certeza de que deseja continuar?",
       "confirm_unset_day_offs": "Atualmente, os dias de folga são aplicados de {start} a {end}. Tem certeza de que deseja remover esse período?",
-      "error_days_off": "Ocorreu um erro ao atualizar os dias de folga."
+      "error_days_off": "Ocorreu um erro ao atualizar os dias de folga.",
+      "off_day": "Dia de folga: {description}",
+      "default_description": "Dia de folga"
     },
     "library": {
       "asset_library": "Biblioteca de assets",

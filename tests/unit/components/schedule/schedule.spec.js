@@ -1589,6 +1589,11 @@ describe('Schedule widget - week numbers', () => {
 })
 
 describe('Schedule widget - day columns', () => {
+  afterEach(() => {
+    profile.dateFormat = 'YYYY-MM-DD'
+    translate.mockImplementation(key => key)
+  })
+
   const dayColumns = wrapper =>
     wrapper.findAll('.date-name').map(column => {
       const dayName = column.find('.day-name')
@@ -1673,6 +1678,44 @@ describe('Schedule widget - day columns', () => {
       },
       { month: null, week: null, day: '21', off: false, classes: [] },
       { month: null, week: null, day: '22', off: false, classes: [] }
+    ])
+    wrapper.unmount()
+  })
+
+  it('gives each day its date in the format of the user', () => {
+    profile.dateFormat = 'DD/MM/YYYY'
+    const wrapper = mountSchedule({
+      startDate: moment.utc('2026-10-31'),
+      endDate: moment.utc('2026-11-02'),
+      zoomLevel: 2
+    })
+
+    expect(
+      wrapper.findAll('.day-name').map(day => day.attributes('title'))
+    ).toEqual(['Saturday 31/10/2026', 'Sunday 01/11/2026', 'Monday 02/11/2026'])
+    wrapper.unmount()
+  })
+
+  it('names the days off of the person under the date', () => {
+    translate.mockImplementation((key, params) =>
+      params ? `${key} ${JSON.stringify(params)}` : key
+    )
+    const wrapper = mountSchedule({
+      startDate: moment.utc('2026-10-28'),
+      endDate: moment.utc('2026-10-30'),
+      daysOff: [
+        { id: 'd-1', date: '2026-10-28', description: 'Vacation' },
+        { id: 'd-2', date: '2026-10-30', description: null }
+      ],
+      zoomLevel: 2
+    })
+
+    expect(
+      wrapper.findAll('.day-name').map(day => day.attributes('title'))
+    ).toEqual([
+      'Wednesday 2026-10-28\ndays_off.off_day {"description":"Vacation"}',
+      'Thursday 2026-10-29',
+      'Friday 2026-10-30\ndays_off.default_description'
     ])
     wrapper.unmount()
   })
@@ -1868,7 +1911,7 @@ describe('Schedule widget - person rows', () => {
     const hierarchy = buildSubchildrenHierarchy()
     const wrapper = mountSubchildren(hierarchy, { withMilestones: true })
     expect(wrapper.find('.add-milestone').attributes('title')).toMatch(
-      /^schedule\.milestone\.add_milestone \d{4}-\d{2}-\d{2}$/
+      /\nschedule\.milestone\.add_milestone \d{4}-\d{2}-\d{2}$/
     )
     translate.mockClear()
 
@@ -3060,6 +3103,7 @@ describe('Schedule widget - closures', () => {
   afterEach(() => {
     setClosures([])
     setWorkingDays(DEFAULT_WORKING_DAYS)
+    translate.mockImplementation(key => key)
   })
 
   // Tuesday 4 August 2026, without a description; the summer closure from
@@ -3154,19 +3198,66 @@ describe('Schedule widget - closures', () => {
 
   it('tints the closed days in the header, with their description', () => {
     setClosures(closures)
+    translate.mockImplementation((key, params) =>
+      params ? `${key} ${JSON.stringify(params)}` : key
+    )
     const wrapper = mountAugust()
     const days = wrapper.findAll('.day-name')
     expect(days[0].classes('closure')).toBe(false)
-    expect(days[0].attributes('title')).toBeUndefined()
+    expect(days[0].attributes('title')).toBe('Monday 2026-08-03')
     expect(days[1].classes('closure')).toBe(true)
     expect(days[1].classes('weekend')).toBe(false)
     expect(days[1].attributes('title')).toBe(
-      'closures.default_description'
+      'Tuesday 2026-08-04\nclosures.default_description'
     )
-    expect(days[7].attributes('title')).toBe('Summer closure')
+    expect(days[7].attributes('title')).toBe(
+      'Monday 2026-08-10\nclosures.closed_day {"description":"Summer closure"}'
+    )
     expect(days[12].classes('closure')).toBe(true)
     expect(days[12].classes('weekend')).toBe(true)
-    expect(days[12].attributes('title')).toBe('Summer closure')
+    // The Assumption, inside the summer closure, keeps its own name
+    expect(days[12].attributes('title')).toBe(
+      'Saturday 2026-08-15\n' +
+        'closures.closed_day {"description":"Summer closure"}\n' +
+        'closures.closed_day {"description":"Assumption"}'
+    )
+    wrapper.unmount()
+  })
+
+  it('names once the closures of a day that read the same', () => {
+    setClosures([
+      ...closures,
+      { id: 'c-4', date: '2026-08-04', end_date: '2026-08-04' },
+      {
+        id: 'c-5',
+        date: '2026-08-10',
+        end_date: '2026-08-10',
+        description: 'Summer closure'
+      }
+    ])
+    translate.mockImplementation((key, params) =>
+      params ? `${key} ${JSON.stringify(params)}` : key
+    )
+    const wrapper = mountAugust()
+    const days = wrapper.findAll('.day-name')
+    expect(days[1].attributes('title')).toBe(
+      'Tuesday 2026-08-04\nclosures.default_description'
+    )
+    expect(days[7].attributes('title')).toBe(
+      'Monday 2026-08-10\nclosures.closed_day {"description":"Summer closure"}'
+    )
+    wrapper.unmount()
+  })
+
+  // On hover, the add milestone button takes the place of the day: it gives
+  // the title of the day first
+  it('gives the title of the day to the add milestone button', () => {
+    setClosures(closures)
+    const wrapper = mountAugust({ withMilestones: true })
+    expect(wrapper.findAll('.add-milestone')[1].attributes('title')).toBe(
+      'Tuesday 2026-08-04\nclosures.default_description\n' +
+        'schedule.milestone.add_milestone 2026-08-04'
+    )
     wrapper.unmount()
   })
 
@@ -3201,6 +3292,9 @@ describe('Schedule widget - closures', () => {
     const days = wrapper.findAll('.day-name')
     expect(days[1].find('.closure-icon').exists()).toBe(true)
     expect(days[1].find('.day-off-icon').exists()).toBe(false)
+    expect(days[1].attributes('title')).toBe(
+      'Tuesday 2026-08-04\nclosures.default_description\ndays_off.default_description'
+    )
     expect(days[2].find('.day-off-icon').exists()).toBe(true)
     wrapper.unmount()
   })

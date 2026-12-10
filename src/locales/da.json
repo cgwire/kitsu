@@ -2424,7 +2424,9 @@
       "delete": "Slet fridag",
       "confirm_day_offs": "Hvis du markerer disse dage som fridage, vil al registreret tid for de berørte dage blive slettet. Er du sikker på, at du vil fortsætte?",
       "confirm_unset_day_offs": "Fridage er i øjeblikket angivet fra {start} til {end}. Er du sikker på, at du vil fjerne denne periode?",
-      "error_days_off": "Der opstod en fejl under opdatering af fridage."
+      "error_days_off": "Der opstod en fejl under opdatering af fridage.",
+      "off_day": "Fridag: {description}",
+      "default_description": "Fridag"
     },
     "library": {
       "asset_library": "Asset-bibliotek",

@@ -384,7 +384,7 @@
                 <span class="week-number" v-if="day.newWeek">
                   {{ day.weekNumber }}
                 </span>
-                <div :class="dayClass(day, index)" :title="closureTitle(day)">
+                <div :class="dayClass(day, index)" :title="dayTitles[index]">
                   <span v-if="zoomLevel > 3"> {{ day.dayText }} / </span>
                   <span class="day-number">
                     <calendar-off-icon
@@ -403,7 +403,7 @@
               </div>
               <div
                 class="add-milestone"
-                :title="addMilestoneTitle(day)"
+                :title="`${dayTitles[index]}\n${addMilestoneTitle(day)}`"
                 role="button"
                 tabindex="0"
                 @click="showEditMilestoneModal(day)"
@@ -754,6 +754,7 @@ import {
   formatDisplayDate,
   getBusinessDays,
   getClosure,
+  getClosuresOfDay,
   getDayOffRange,
   getWorkingDays,
   isWeekWorkingDay,
@@ -1181,8 +1182,11 @@ const daysAvailable = computed(() => {
   const days = []
   let day = props.startDate.clone().utc().startOf('day')
   const endDate = props.endDate.clone().utc().startOf('day')
-  const daysOff = new Set(
-    getDayOffRange(props.daysOff).map(dayOff => dayOff.date)
+  const daysOff = new Map(
+    getDayOffRange(props.daysOff).map(dayOff => [
+      dayOff.date,
+      dayOff.description
+    ])
   )
   // A production spans years of days, and a moment format or isoWeek costs
   // about a microsecond: format each day once, the rest once per week,
@@ -1205,6 +1209,7 @@ const daysAvailable = computed(() => {
       weekNumber = day.isoWeek()
     }
     day.off = daysOff.has(text)
+    day.offDescription = daysOff.get(text)
     day.newWeek = isoWeekday === 1
     day.newMonth = day.date() === 1
     day.closure = getClosure(text)
@@ -1377,7 +1382,34 @@ const closureBands = computed(() => {
   }))
 })
 
-const closureLabel = computed(() => t('closures.default_description'))
+// The header renders every day on each widget render (a drag frame
+// included): build the titles once, with one weekday name per weekday.
+const dayTitles = computed(() => {
+  const weekdays = new Map()
+  return daysAvailable.value.map(day => {
+    const isoWeekday = day.isoWeekday()
+    if (!weekdays.has(isoWeekday)) {
+      weekdays.set(isoWeekday, day.format('dddd'))
+    }
+    const lines = [`${weekdays.get(isoWeekday)} ${displayDate(day)}`]
+    // Two closures of the day that read the same get one line
+    const closureLines = getClosuresOfDay(day.text).map(({ description }) =>
+      description
+        ? t('closures.closed_day', { description })
+        : t('closures.default_description')
+    )
+    lines.push(...new Set(closureLines))
+    if (day.off) {
+      const description = day.offDescription
+      lines.push(
+        description
+          ? t('days_off.off_day', { description })
+          : t('days_off.default_description')
+      )
+    }
+    return lines.join('\n')
+  })
+})
 
 // isSelected runs for every bar on every render: keep it O(1)
 const selectedIds = computed(() => new Set(selection.value.map(({ id }) => id)))
@@ -2482,9 +2514,6 @@ const dayClass = (day, index = 0) => {
     'day-name-off': day.off || false
   }
 }
-
-const closureTitle = day =>
-  day.closure ? day.closure.description || closureLabel.value : undefined
 
 const dayOffStyle = dayOff => {
   return {

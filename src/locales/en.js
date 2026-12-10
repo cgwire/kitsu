@@ -2711,7 +2711,9 @@ export default {
     error_days_off: 'An error occurred while updating days off.',
     upcoming: 'Upcoming',
     past: 'Past',
-    nb_days: '{count} day | {count} days'
+    nb_days: '{count} day | {count} days',
+    off_day: 'Day off: {description}',
+    default_description: 'Day off'
   },
 
   library: {

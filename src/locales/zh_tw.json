@@ -2424,7 +2424,9 @@
       "delete": "刪除休息日",
       "confirm_day_offs": "設定這些休息日會清除受影響日子的所有時間記錄。您確定要繼續嗎？",
       "confirm_unset_day_offs": "休息日目前適用於 {start} 到 {end}。您確定要移除這個期間嗎？",
-      "error_days_off": "更新休息日時發生錯誤。"
+      "error_days_off": "更新休息日時發生錯誤。",
+      "off_day": "休息日：{description}",
+      "default_description": "休息日"
     },
     "library": {
       "asset_library": "資產庫",

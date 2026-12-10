@@ -2424,7 +2424,9 @@
       "delete": "Freien Tag löschen",
       "confirm_day_offs": "Wenn Sie diese Tage freinehmen, werden alle für die betreffenden Tage eingetragenen Zeiten gelöscht. Sind Sie sicher, dass Sie fortfahren möchten?",
       "confirm_unset_day_offs": "Freie Tage werden derzeit von {start} bis {end} angewendet. Sind Sie sicher, dass Sie diesen Zeitraum entfernen möchten?",
-      "error_days_off": "Bei der Aktualisierung der freien Tage ist ein Fehler aufgetreten."
+      "error_days_off": "Bei der Aktualisierung der freien Tage ist ein Fehler aufgetreten.",
+      "off_day": "Freier Tag: {description}",
+      "default_description": "Freier Tag"
     },
     "library": {
       "asset_library": "Asset-Bibliothek",

@@ -2596,7 +2596,9 @@
       "delete": "Usuń dzień wolny",
       "confirm_day_offs": "Ustawienie tych dni wolnych usunie cały czas wpisany w tych dniach. Czy na pewno chcesz kontynuować?",
       "confirm_unset_day_offs": "Dni wolne są obecnie ustawione od {start} do {end}. Czy na pewno chcesz usunąć ten okres?",
-      "error_days_off": "Wystąpił błąd podczas aktualizacji dni wolnych."
+      "error_days_off": "Wystąpił błąd podczas aktualizacji dni wolnych.",
+      "off_day": "Dzień wolny: {description}",
+      "default_description": "Dzień wolny"
     },
     "library": {
       "asset_library": "Biblioteka assetów",

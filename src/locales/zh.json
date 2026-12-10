@@ -2424,7 +2424,9 @@
       "delete": "删除休息日",
       "confirm_day_offs": "设置这些休息日将删除受影响天数的所有已记录时间。您确定要继续吗？",
       "confirm_unset_day_offs": "目前的休息日是从 {start} 到 {end}。您确定要删除这段时间吗？",
-      "error_days_off": "更新休息日时发生错误。"
+      "error_days_off": "更新休息日时发生错误。",
+      "off_day": "休息日：{description}",
+      "default_description": "休息日"
     },
     "library": {
       "asset_library": "资产库",

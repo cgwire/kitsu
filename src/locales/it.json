@@ -2424,7 +2424,9 @@
       "delete": "Elimina il giorno di ferie",
       "confirm_day_offs": "Impostare questi giorni di ferie cancellerà tutte le ore registrate per i giorni interessati. Sei sicuro di voler continuare?",
       "confirm_unset_day_offs": "I giorni di ferie sono attualmente applicati dal {start} al {end}. Sei sicuro di voler rimuovere questo periodo?",
-      "error_days_off": "Si è verificato un errore durante l'aggiornamento dei giorni di ferie."
+      "error_days_off": "Si è verificato un errore durante l'aggiornamento dei giorni di ferie.",
+      "off_day": "Giorno di ferie: {description}",
+      "default_description": "Giorno di ferie"
     },
     "library": {
       "asset_library": "Libreria degli asset",
