@@ -1653,8 +1653,8 @@
       "md": "enap",
       "milestone": {
         "add": "Mérföldkő hozzáadása",
-        "add_milestone": "Mérföldkő hozzáadása ehhez:",
-        "edit_milestone": "Mérföldkő szerkesztése ehhez:",
+        "add_milestone": "Mérföldkő hozzáadása: {date}",
+        "edit_milestone": "Mérföldkő szerkesztése: {date}",
         "name": "Név",
         "error": "Hiba történt a mérföldkő szerkesztésekor. Kérlek próbáld újra.",
         "delete_milestone": "Mérföldkő törlése",

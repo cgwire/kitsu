@@ -1653,8 +1653,8 @@
       "md": "인일",
       "milestone": {
         "add": "마일스톤 추가",
-        "add_milestone": "마일스톤 추가",
-        "edit_milestone": "마일스톤 편집",
+        "add_milestone": "{date}에 마일스톤 추가",
+        "edit_milestone": "{date} 마일스톤 편집",
         "name": "이름",
         "error": "마일스톤을 추가하거나 편집하는 동안 오류가 발생했습니다. 다시 시도해 주세요.",
         "delete_milestone": "마일스톤 삭제",

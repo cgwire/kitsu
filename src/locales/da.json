@@ -1653,8 +1653,8 @@
       "md": "pd",
       "milestone": {
         "add": "Tilføj en milepæl",
-        "add_milestone": "Tilføj milepæl for",
-        "edit_milestone": "Rediger milepæl for",
+        "add_milestone": "Tilføj en milepæl den {date}",
+        "edit_milestone": "Rediger milepælen den {date}",
         "name": "Navn",
         "error": "Der opstod en fejl under tilføjelse eller redigering af milepælen. Prøv venligst igen.",
         "delete_milestone": "Slet milepæl",

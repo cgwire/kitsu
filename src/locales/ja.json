@@ -1653,8 +1653,8 @@
       "md": "人日",
       "milestone": {
         "add": "マイルストーンを追加",
-        "add_milestone": "マイルストーンを追加",
-        "edit_milestone": "マイルストーンを編集",
+        "add_milestone": "{date} にマイルストーンを追加",
+        "edit_milestone": "{date} のマイルストーンを編集",
         "name": "名前",
         "error": "マイルストーンの追加または編集中にエラーが発生しました。もう一度お試しください。",
         "delete_milestone": "マイルストーンを削除",

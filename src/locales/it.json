@@ -1653,8 +1653,8 @@
       "md": "gp",
       "milestone": {
         "add": "Aggiungi una milestone",
-        "add_milestone": "Aggiungi milestone per",
-        "edit_milestone": "Modifica milestone per",
+        "add_milestone": "Aggiungi una milestone il {date}",
+        "edit_milestone": "Modifica la milestone del {date}",
         "name": "Nome",
         "error": "Si è verificato un errore durante l'aggiunta o la modifica della milestone. Riprova.",
         "delete_milestone": "Elimina milestone",

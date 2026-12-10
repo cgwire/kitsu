@@ -1653,8 +1653,8 @@
       "md": "jh",
       "milestone": {
         "add": "Ajouter un jalon",
-        "add_milestone": "Ajouter un jalon",
-        "edit_milestone": "Modifier le jalon",
+        "add_milestone": "Ajouter un jalon le {date}",
+        "edit_milestone": "Modifier le jalon du {date}",
         "name": "Nom",
         "error": "Une erreur est survenue en ajoutant ou en modifiant ce jalon. Veuillez réessayer.",
         "delete_milestone": "Supprimer le jalon",

@@ -1653,8 +1653,8 @@
       "md": "人天",
       "milestone": {
         "add": "添加里程碑",
-        "add_milestone": "添加里程碑",
-        "edit_milestone": "编辑里程碑",
+        "add_milestone": "在 {date} 添加里程碑",
+        "edit_milestone": "编辑 {date} 的里程碑",
         "name": "名称",
         "error": "添加或编辑里程碑时发生错误。请再试一次。",
         "delete_milestone": "删除里程碑",

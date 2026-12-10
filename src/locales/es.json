@@ -1653,8 +1653,8 @@
       "md": "dp",
       "milestone": {
         "add": "Añadir un hito",
-        "add_milestone": "Añadir hito para",
-        "edit_milestone": "Editar hito para",
+        "add_milestone": "Añadir un hito el {date}",
+        "edit_milestone": "Editar el hito del {date}",
         "name": "Nombre",
         "error": "Se ha producido un error al añadir o modificar el hito. Por favor, inténtelo de nuevo.",
         "delete_milestone": "Eliminar hito",

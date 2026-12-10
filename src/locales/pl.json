@@ -2142,9 +2142,9 @@
       "md": "osobodni",
       "milestone": {
         "add": "Dodaj kamień milowy",
-        "add_milestone": "Dodaj kamień milowy na",
+        "add_milestone": "Dodaj kamień milowy na dzień {date}",
         "delete_milestone": "Usuń kamień milowy",
-        "edit_milestone": "Edytuj kamień milowy na",
+        "edit_milestone": "Edytuj kamień milowy z dnia {date}",
         "name": "Nazwa",
         "error": "Wystąpił błąd podczas dodawania lub edycji kamienia milowego. Spróbuj ponownie.",
         "type": "Typ",

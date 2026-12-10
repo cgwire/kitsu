@@ -403,7 +403,7 @@
               </div>
               <div
                 class="add-milestone"
-                :title="`${dayTitles[index]}\n${addMilestoneTitle(day)}`"
+                :title="addMilestoneTitles[index]"
                 role="button"
                 tabindex="0"
                 @click="showEditMilestoneModal(day)"
@@ -1383,15 +1383,20 @@ const closureBands = computed(() => {
 })
 
 // The header renders every day on each widget render (a drag frame
-// included): build the titles once, with one weekday name per weekday.
+// included): build its titles once, from one date per day and one weekday
+// name per weekday.
+const dayDates = computed(() =>
+  daysAvailable.value.map(day => displayDate(day))
+)
+
 const dayTitles = computed(() => {
   const weekdays = new Map()
-  return daysAvailable.value.map(day => {
+  return daysAvailable.value.map((day, index) => {
     const isoWeekday = day.isoWeekday()
     if (!weekdays.has(isoWeekday)) {
       weekdays.set(isoWeekday, day.format('dddd'))
     }
-    const lines = [`${weekdays.get(isoWeekday)} ${displayDate(day)}`]
+    const lines = [`${weekdays.get(isoWeekday)} ${dayDates.value[index]}`]
     // Two closures of the day that read the same get one line
     const closureLines = getClosuresOfDay(day.text).map(({ description }) =>
       description
@@ -1414,10 +1419,13 @@ const dayTitles = computed(() => {
 // isSelected runs for every bar on every render: keep it O(1)
 const selectedIds = computed(() => new Set(selection.value.map(({ id }) => id)))
 
-// The header renders this title for every day of the range on each widget
-// render (a drag frame included): translate once and reuse the day text
-// daysAvailable already formatted.
-const addMilestoneLabel = computed(() => t('schedule.milestone.add_milestone'))
+// Under the pointer, the add milestone button takes the place of the day
+const addMilestoneTitles = computed(() =>
+  dayDates.value.map(
+    (date, index) =>
+      `${dayTitles.value[index]}\n${t('schedule.milestone.add_milestone', { date })}`
+  )
+)
 
 // Functions
 // --------------------------------------------------------------------------
@@ -2870,8 +2878,6 @@ const confirmEditMilestone = milestone =>
 
 const removeMilestone = milestone =>
   runMilestoneAction('deleteMilestone', milestone)
-
-const addMilestoneTitle = day => `${addMilestoneLabel.value} ${day.text}`
 
 const getDropForbiddenReason = (item, person) => {
   // person may be any root element (e.g. a task type row on the production

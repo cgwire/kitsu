@@ -126,6 +126,28 @@ describe('Schedule widget - milestones', () => {
     Object.keys(milestonesByDate).forEach(
       date => delete milestonesByDate[date]
     )
+    profile.dateFormat = 'YYYY-MM-DD'
+    translate.mockImplementation(key => key)
+  })
+
+  it('names the day of a new milestone in the date format of the user', () => {
+    profile.dateFormat = 'DD/MM/YYYY'
+    translate.mockImplementation((key, params) =>
+      params ? `${key} ${JSON.stringify(params)}` : key
+    )
+    const wrapper = mountSchedule({
+      startDate: moment.utc('2026-08-01'),
+      endDate: moment.utc('2026-08-02'),
+      withMilestones: true
+    })
+
+    expect(
+      wrapper.findAll('.add-milestone').map(button => button.attributes('title'))
+    ).toEqual([
+      'Saturday 01/08/2026\nschedule.milestone.add_milestone {"date":"01/08/2026"}',
+      'Sunday 02/08/2026\nschedule.milestone.add_milestone {"date":"02/08/2026"}'
+    ])
+    wrapper.unmount()
   })
 
   it('shows a milestone set on the first day of the range', () => {
@@ -1934,7 +1956,7 @@ describe('Schedule widget - person rows', () => {
     const hierarchy = buildSubchildrenHierarchy()
     const wrapper = mountSubchildren(hierarchy, { withMilestones: true })
     expect(wrapper.find('.add-milestone').attributes('title')).toMatch(
-      /\nschedule\.milestone\.add_milestone \d{4}-\d{2}-\d{2}$/
+      /\nschedule\.milestone\.add_milestone$/
     )
     translate.mockClear()
 
@@ -1944,7 +1966,8 @@ describe('Schedule widget - person rows', () => {
     await nextTick()
 
     expect(translate).not.toHaveBeenCalledWith(
-      'schedule.milestone.add_milestone'
+      'schedule.milestone.add_milestone',
+      expect.anything()
     )
     wrapper.unmount()
   })
@@ -3276,10 +3299,13 @@ describe('Schedule widget - closures', () => {
   // the title of the day first
   it('gives the title of the day to the add milestone button', () => {
     setClosures(closures)
+    translate.mockImplementation((key, params) =>
+      params ? `${key} ${JSON.stringify(params)}` : key
+    )
     const wrapper = mountAugust({ withMilestones: true })
     expect(wrapper.findAll('.add-milestone')[1].attributes('title')).toBe(
       'Tuesday 2026-08-04\nclosures.default_description\n' +
-        'schedule.milestone.add_milestone 2026-08-04'
+        'schedule.milestone.add_milestone {"date":"2026-08-04"}'
     )
     wrapper.unmount()
   })

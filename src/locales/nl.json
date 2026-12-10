@@ -1653,8 +1653,8 @@
       "md": "md",
       "milestone": {
         "add": "Mijlpaal toevoegen",
-        "add_milestone": "Mijlpaal toevoegen voor",
-        "edit_milestone": "Bewerk mijlpaal voor",
+        "add_milestone": "Mijlpaal toevoegen op {date}",
+        "edit_milestone": "Mijlpaal van {date} bewerken",
         "name": "Naam",
         "error": "Er is een fout opgetreden bij het toevoegen of bewerken van de mijlpaal. Probeer het opnieuw.",
         "delete_milestone": "Mijlpaal verwijderen",

@@ -2239,9 +2239,9 @@ export default {
     md: 'md',
     milestone: {
       add: 'Add a milestone',
-      add_milestone: 'Add milestone for',
+      add_milestone: 'Add a milestone on {date}',
       delete_milestone: 'Delete milestone',
-      edit_milestone: 'Edit milestone for',
+      edit_milestone: 'Edit the milestone on {date}',
       name: 'Name',
       error: 'An error occurred while adding or editing the milestone. Please try again.',
       type: 'Type',

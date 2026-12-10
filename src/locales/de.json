@@ -1653,8 +1653,8 @@
       "md": "PT",
       "milestone": {
         "add": "Meilenstein hinzufügen",
-        "add_milestone": "Meilenstein hinzufügen für",
-        "edit_milestone": "Meilenstein bearbeiten für",
+        "add_milestone": "Meilenstein am {date} hinzufügen",
+        "edit_milestone": "Meilenstein am {date} bearbeiten",
         "name": "Name",
         "error": "Beim Hinzufügen oder Bearbeiten des Meilensteins ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut.",
         "delete_milestone": "Meilenstein löschen",
