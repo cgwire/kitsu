@@ -1074,6 +1074,14 @@ describe('closures', () => {
     expect(getClosuresOfDay(day('2024-08-15'))).toEqual([])
   })
 
+  it('finds the closure of a day written as YYYY-MM-DD', () => {
+    setClosures([christmas, assumption])
+    expect(getClosure('2024-12-25')).toEqual(christmas)
+    expect(getClosure('2024-12-24')).toBeUndefined()
+    expect(getClosuresOfDay('2024-08-15')).toEqual([assumption])
+    expect(getClosuresOfDay('2024-08-16')).toEqual([])
+  })
+
   it('keeps the closure of a day off of the week', () => {
     const saturday = { ...christmas, date: '2024-12-28', end_date: '2024-12-28' }
     setClosures([saturday])

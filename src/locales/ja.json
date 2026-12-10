@@ -2367,6 +2367,9 @@
       "broken": "このプレビューは破損しています。",
       "processing": "このプレビューは処理中です…"
     },
+    "closures": {
+      "default_description": "休業日"
+    },
     "studios": {
       "create": "スタジオを作成",
       "create_error": "スタジオの保存中にエラーが発生しました。類似の名前のスタジオがないか確認してください。",

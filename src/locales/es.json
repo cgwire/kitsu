@@ -2367,6 +2367,9 @@
       "broken": "Esta vista previa está rota.",
       "processing": "Esta vista previa se está procesando..."
     },
+    "closures": {
+      "default_description": "Día de cierre"
+    },
     "studios": {
       "create": "Crear un estudio",
       "create_error": "Se ha producido un error al guardar este estudio. ¿Está seguro de que no hay ningún estudio con un nombre similar?",

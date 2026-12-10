@@ -513,6 +513,10 @@ export default {
     }
   },
 
+  closures: {
+    default_description: 'Closure day'
+  },
+
   studios: {
     all_studios: 'All studios',
     create: 'Create a studio',

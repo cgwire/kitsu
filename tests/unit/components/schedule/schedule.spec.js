@@ -62,6 +62,7 @@ vi.mock('vue-i18n', () => ({
 import {
   DEFAULT_WORKING_DAYS,
   parseSimpleDate,
+  setClosures,
   setWorkingDays
 } from '@/lib/time'
 
@@ -3053,6 +3054,166 @@ describe('Schedule widget - working days of the studio', () => {
       wrapper.unmount()
     }
   )
+})
+
+describe('Schedule widget - closures', () => {
+  afterEach(() => {
+    setClosures([])
+    setWorkingDays(DEFAULT_WORKING_DAYS)
+  })
+
+  // Tuesday 4 August 2026, without a description; the summer closure from
+  // Monday 10 to Friday 21 August, over a weekend; the Assumption on
+  // Saturday 15 August, inside it.
+  const closures = [
+    { id: 'c-1', date: '2026-08-04', end_date: '2026-08-04', description: null },
+    {
+      id: 'c-2',
+      date: '2026-08-10',
+      end_date: '2026-08-21',
+      description: 'Summer closure'
+    },
+    {
+      id: 'c-3',
+      date: '2026-08-15',
+      end_date: '2026-08-15',
+      description: 'Assumption'
+    }
+  ]
+
+  // From Monday 3 to Sunday 30 August 2026, in columns of 40px
+  const mountAugust = props =>
+    mountSchedule({
+      startDate: moment.utc('2026-08-03'),
+      endDate: moment.utc('2026-08-30'),
+      zoomLevel: 3,
+      ...props
+    })
+
+  const bandStyles = wrapper =>
+    wrapper.findAll('.closure-band').map(band => band.attributes('style'))
+
+  it('grays each run of closed working days over the rows', () => {
+    setClosures(closures)
+    const wrapper = mountAugust()
+    expect(bandStyles(wrapper)).toEqual([
+      'left: 41px; width: 39px;',
+      'left: 281px; width: 199px;',
+      'left: 561px; width: 199px;'
+    ])
+    wrapper.unmount()
+  })
+
+  // The dark zone out of the dates of a task type covers the bands, as it
+  // covers the gray of the weekends: neither has a z-index
+  it('draws the bands under the zones out of the sub period', () => {
+    setClosures(closures)
+    const wrapper = mountAugust({
+      subStartDate: moment.utc('2026-08-12'),
+      subEndDate: moment.utc('2026-08-19')
+    })
+    const band = wrapper.find('.closure-band').element
+    wrapper.findAll('.sub-zone').forEach(zone => {
+      expect(
+        band.compareDocumentPosition(zone.element) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+    })
+    expect(wrapper.findAll('.sub-zone')).toHaveLength(2)
+    wrapper.unmount()
+  })
+
+  it('splits the bands of two closures that follow each other', () => {
+    setClosures([
+      { id: 'c-4', date: '2026-08-13', end_date: '2026-08-13' },
+      { id: 'c-5', date: '2026-08-14', end_date: '2026-08-14' }
+    ])
+    const wrapper = mountAugust()
+    expect(bandStyles(wrapper)).toEqual([
+      'left: 401px; width: 39px;',
+      'left: 441px; width: 39px;'
+    ])
+    wrapper.unmount()
+  })
+
+  // The background grays it already: a second gray would darken it
+  it('draws no band on a closed day off of the week', () => {
+    setClosures([closures[2]])
+    const wrapper = mountAugust()
+    expect(bandStyles(wrapper)).toEqual([])
+    expect(wrapper.findAll('.day-name')[12].classes('closure')).toBe(true)
+    wrapper.unmount()
+  })
+
+  it.each([0, 1])('draws no band at zoom level %i', zoomLevel => {
+    setClosures(closures)
+    const wrapper = mountAugust({ zoomLevel })
+    expect(bandStyles(wrapper)).toEqual([])
+    wrapper.unmount()
+  })
+
+  it('tints the closed days in the header, with their description', () => {
+    setClosures(closures)
+    const wrapper = mountAugust()
+    const days = wrapper.findAll('.day-name')
+    expect(days[0].classes('closure')).toBe(false)
+    expect(days[0].attributes('title')).toBeUndefined()
+    expect(days[1].classes('closure')).toBe(true)
+    expect(days[1].classes('weekend')).toBe(false)
+    expect(days[1].attributes('title')).toBe(
+      'closures.default_description'
+    )
+    expect(days[7].attributes('title')).toBe('Summer closure')
+    expect(days[12].classes('closure')).toBe(true)
+    expect(days[12].classes('weekend')).toBe(true)
+    expect(days[12].attributes('title')).toBe('Summer closure')
+    wrapper.unmount()
+  })
+
+  const iconDays = wrapper =>
+    wrapper
+      .findAll('.day-name')
+      .map((day, index) => (day.find('.closure-icon').exists() ? index : -1))
+      .filter(index => index >= 0)
+
+  it('marks the closed days with an icon in columns of 40px', () => {
+    setClosures(closures)
+    const wrapper = mountAugust()
+    expect(iconDays(wrapper)).toEqual([
+      1, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
+    ])
+    wrapper.unmount()
+  })
+
+  it('leaves the icon out of the columns of 20px', () => {
+    setClosures(closures)
+    const wrapper = mountAugust({ zoomLevel: 2 })
+    expect(wrapper.findAll('.day-name')[1].classes('closure')).toBe(true)
+    expect(iconDays(wrapper)).toEqual([])
+    wrapper.unmount()
+  })
+
+  // A day off of the person taken before the closure was set
+  it('shows the closure icon rather than the day off one', () => {
+    setClosures(closures)
+    const daysOff = [{ id: 'd-1', date: '2026-08-04', end_date: '2026-08-05' }]
+    const wrapper = mountAugust({ daysOff })
+    const days = wrapper.findAll('.day-name')
+    expect(days[1].find('.closure-icon').exists()).toBe(true)
+    expect(days[1].find('.day-off-icon').exists()).toBe(false)
+    expect(days[2].find('.day-off-icon').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('follows a change of the closures', async () => {
+    const wrapper = mountAugust()
+    expect(bandStyles(wrapper)).toEqual([])
+    setClosures(closures)
+    await nextTick()
+    expect(bandStyles(wrapper)).toHaveLength(3)
+    expect(wrapper.findAll('.day-name')[1].classes('closure')).toBe(true)
+    wrapper.unmount()
+  })
 })
 
 // A phone has no room for a column of names: they go over the timeline, each

@@ -2367,6 +2367,9 @@
       "broken": "Deze preview is defect.",
       "processing": "Deze preview wordt verwerkt..."
     },
+    "closures": {
+      "default_description": "Sluitingsdag"
+    },
     "studios": {
       "create": "Studio maken",
       "create_error": "Er is een fout opgetreden tijdens het opslaan van deze studio. Weet je zeker dat er geen studio is met een vergelijkbare naam?",

@@ -2367,6 +2367,9 @@
       "broken": "Cette preview est cassée.",
       "processing": "Cette preview est en cours de traitement..."
     },
+    "closures": {
+      "default_description": "Jour de fermeture"
+    },
     "studios": {
       "create": "Créer un studio",
       "create_error": "Une erreur s'est produite lors de l'enregistrement de ce studio. Êtes-vous sûr qu'il n'existe pas de studio portant un nom similaire ?",

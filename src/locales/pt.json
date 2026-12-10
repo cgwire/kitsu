@@ -2367,6 +2367,9 @@
       "broken": "Esta visualização não está funcionando.",
       "processing": "Esta visualização está sendo processada..."
     },
+    "closures": {
+      "default_description": "Dia de fechamento"
+    },
     "studios": {
       "create": "Criar um estúdio",
       "create_error": "Ocorreu um erro ao salvar este estúdio. Tem certeza de que não há nenhum estúdio com um nome semelhante?",

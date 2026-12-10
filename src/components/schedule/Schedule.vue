@@ -384,13 +384,18 @@
                 <span class="week-number" v-if="day.newWeek">
                   {{ day.weekNumber }}
                 </span>
-                <div :class="dayClass(day, index)">
+                <div :class="dayClass(day, index)" :title="closureTitle(day)">
                   <span v-if="zoomLevel > 3"> {{ day.dayText }} / </span>
                   <span class="day-number">
+                    <calendar-off-icon
+                      class="closure-icon"
+                      :size="11"
+                      v-if="day.closure && cellWidth >= 40"
+                    />
                     <briefcase-icon
                       class="day-off-icon"
                       :size="14"
-                      v-if="day.off"
+                      v-else-if="day.off"
                     />
                     {{ day.dayNumber }}
                   </span>
@@ -466,6 +471,13 @@
             :style="timelineStyle"
             @mousedown="startBrowsing"
           >
+            <div
+              class="closure-band"
+              :key="band.key"
+              :style="band.style"
+              v-for="band in closureBands"
+            ></div>
+
             <div
               ref="timelineSubStartRef"
               class="sub-zone"
@@ -708,6 +720,7 @@
 import {
   BanIcon,
   BriefcaseIcon,
+  CalendarOffIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   LinkIcon,
@@ -740,9 +753,10 @@ import {
   durationToMinutes,
   formatDisplayDate,
   getBusinessDays,
+  getClosure,
   getDayOffRange,
   getWorkingDays,
-  isWorkingDay,
+  isWeekWorkingDay,
   minutesToDays,
   parseDate
 } from '@/lib/time'
@@ -1193,7 +1207,8 @@ const daysAvailable = computed(() => {
     day.off = daysOff.has(text)
     day.newWeek = isoWeekday === 1
     day.newMonth = day.date() === 1
-    day.weekend = !isWorkingDay(day)
+    day.closure = getClosure(text)
+    day.weekend = !isWeekWorkingDay(day)
     day.weekNumber = weekNumber
     day.text = text
     day.monthText = monthTexts.get(month)
@@ -1336,6 +1351,33 @@ const unitOfTime = computed(() => {
 const columns = computed(() =>
   isWeekMode.value ? weeksAvailable.value : displayedDays.value
 )
+
+// A band grays each run of closed working days, one closure at a time, as
+// the background grays the days off of the week: it skips those, a second
+// gray would darken them. The header names the closure.
+const closureBands = computed(() => {
+  if (isWeekMode.value) return []
+  const bands = []
+  daysAvailable.value.forEach((day, index) => {
+    if (day.closure && !day.weekend) {
+      const lastBand = bands[bands.length - 1]
+      if (lastBand?.closure === day.closure && lastBand.end === index - 1) {
+        lastBand.end = index
+      } else {
+        bands.push({ closure: day.closure, start: index, end: index })
+      }
+    }
+  })
+  return bands.map(({ start, end }) => ({
+    key: start,
+    style: {
+      left: `${start * cellWidth.value + 1}px`,
+      width: `${(end - start + 1) * cellWidth.value - 1}px`
+    }
+  }))
+})
+
+const closureLabel = computed(() => t('closures.default_description'))
 
 // isSelected runs for every bar on every render: keep it O(1)
 const selectedIds = computed(() => new Set(selection.value.map(({ id }) => id)))
@@ -2436,9 +2478,13 @@ const dayClass = (day, index = 0) => {
     'new-week': day.newWeek || false,
     'new-month': day.newMonth || index === 0 || false,
     weekend: day.weekend || false,
+    closure: Boolean(day.closure),
     'day-name-off': day.off || false
   }
 }
+
+const closureTitle = day =>
+  day.closure ? day.closure.description || closureLabel.value : undefined
 
 const dayOffStyle = dayOff => {
   return {
@@ -3389,11 +3435,24 @@ defineExpose({
             border-left: none;
           }
         }
+
+        // The gray of the weekday letters reads at 2.2:1 on the orange
+        &.closure {
+          background-color: var(--closure-header);
+          color: var(--text-strong);
+          font-weight: 600;
+        }
       }
 
       .day-number {
         color: var(--text-strong);
         padding-top: 0.5em;
+      }
+
+      .closure-icon {
+        color: var(--closure-icon);
+        margin-right: 1px;
+        vertical-align: -1px;
       }
 
       .day-off-icon {
@@ -4050,6 +4109,14 @@ input[type='number'] {
   opacity: 0.4;
   top: 0;
   bottom: 0;
+}
+
+.closure-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background-color: var(--closure-band);
+  pointer-events: none;
 }
 
 .droppable {

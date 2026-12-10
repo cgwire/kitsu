@@ -496,6 +496,9 @@
         "color": "Kolor"
       }
     },
+    "closures": {
+      "default_description": "Dzień zamknięcia"
+    },
     "studios": {
       "all_studios": "Wszystkie studia",
       "create": "Utwórz studio",

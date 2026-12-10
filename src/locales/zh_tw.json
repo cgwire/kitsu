@@ -2367,6 +2367,9 @@
       "broken": "此預覽已損壞。",
       "processing": "此預覽正在處理中..."
     },
+    "closures": {
+      "default_description": "休業日"
+    },
     "studios": {
       "create": "建立工作室",
       "create_error": "儲存此工作室時發生錯誤。您確定沒有名稱相似的工作室嗎？",

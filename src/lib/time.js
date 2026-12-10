@@ -436,9 +436,10 @@ const getClosuresOfKey = key => {
   return (days.size && days.get(key)) || NO_CLOSURES
 }
 
-// The closures of the day, in the order of the list
+// The closures of the day, a moment or a 'YYYY-MM-DD' string, in the order
+// of the list
 export const getClosuresOfDay = date =>
-  getClosuresOfKey(date.format('YYYY-MM-DD'))
+  getClosuresOfKey(typeof date === 'string' ? date : date.format('YYYY-MM-DD'))
 
 // The first closure of the day
 export const getClosure = date => getClosuresOfDay(date)[0]

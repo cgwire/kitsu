@@ -2297,6 +2297,9 @@
       "select_asset_type": "Válassz egy asset típust",
       "select_production": "Válassz egy produkciót"
     },
+    "closures": {
+      "default_description": "Szünetnap"
+    },
     "studios": {
       "all_studios": "Minden stúdió",
       "create": "Stúdió létrehozása",

@@ -103,7 +103,12 @@
             :title="event.extendedProps.description"
           >
             <span class="calendar-day-off-title" v-if="event.title">
-              <briefcase-icon :size="14" />
+              <calendar-off-icon
+                class="closure-icon"
+                :size="14"
+                v-if="event.extendedProps.isClosure"
+              />
+              <briefcase-icon :size="14" v-else />
               {{ event.title }}
             </span>
           </div>
@@ -161,7 +166,13 @@ import dayGridPlugin from '@fullcalendar/daygrid'
 import listPlugin from '@fullcalendar/list'
 import multiMonthPlugin from '@fullcalendar/multimonth'
 import FullCalendar from '@fullcalendar/vue3'
-import { BriefcaseIcon, ChevronLeftIcon, ChevronRightIcon } from '@lucide/vue'
+import {
+  BriefcaseIcon,
+  CalendarOffIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon
+} from '@lucide/vue'
+import moment from 'moment'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
@@ -171,9 +182,12 @@ import { hasPreviewFilePicture } from '@/lib/preview'
 import { getStatusColor } from '@/lib/stats'
 import {
   formatDayOffLabel,
+  getClosure,
+  getClosures,
   getDayOffRange,
   getWeekDaysOff,
-  getWorkingDays
+  getWorkingDays,
+  isWeekWorkingDay
 } from '@/lib/time'
 
 import ErrorText from '@/components/widgets/ErrorText.vue'
@@ -441,24 +455,55 @@ const resetEvents = () => {
       })
     })
 
+  // Gray as a day off of the week, which keeps its own gray and gets the
+  // name only. A day that an earlier closure covers stays in it.
+  const closureLabel = t('closures.default_description')
+  getClosures().forEach(closure => {
+    const description = formatDayOffLabel(
+      closure,
+      closureLabel,
+      store.getters.dateFormat
+    )
+    getDayOffRange([closure])
+      .filter(({ date }) => getClosure(date) === closure)
+      .forEach(({ date }) => {
+        calendarApi.addEvent({
+          title: closure.description || closureLabel,
+          display: 'background',
+          start: date,
+          backgroundColor: isWeekWorkingDay(moment.utc(date))
+            ? 'var(--calendar-weekend)'
+            : 'transparent',
+          extendedProps: {
+            isOff: true,
+            isClosure: true,
+            description
+          }
+        })
+      })
+  })
+
   props.daysOff.forEach(dayOff => {
     const description = formatDayOffLabel(
       dayOff,
       t('timesheets.day_off'),
       store.getters.dateFormat
     )
-    getDayOffRange([dayOff]).forEach(({ date }) => {
-      calendarApi.addEvent({
-        title: t('timesheets.day_off'),
-        display: 'background',
-        start: date,
-        backgroundColor: 'var(--calendar-day-off)',
-        extendedProps: {
-          isOff: true,
-          description
-        }
+    // A closed day already names its closure, as in the schedule header
+    getDayOffRange([dayOff])
+      .filter(({ date }) => !getClosure(date))
+      .forEach(({ date }) => {
+        calendarApi.addEvent({
+          title: t('timesheets.day_off'),
+          display: 'background',
+          start: date,
+          backgroundColor: 'var(--calendar-day-off)',
+          extendedProps: {
+            isOff: true,
+            description
+          }
+        })
       })
-    })
   })
 }
 
@@ -493,7 +538,7 @@ watch(rootRef, el => {
 })
 
 watch(
-  [() => props.tasks, previewFileStatuses, getWorkingDays],
+  [() => props.tasks, previewFileStatuses, getWorkingDays, getClosures],
   () => resetEvents(),
   { deep: true }
 )
@@ -636,6 +681,10 @@ onBeforeUnmount(() => {
     justify-content: center;
     flex-wrap: wrap;
     gap: 0.5em;
+  }
+
+  .closure-icon {
+    color: var(--closure-icon);
   }
 }
 

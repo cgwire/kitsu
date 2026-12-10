@@ -2367,6 +2367,9 @@
       "broken": "Diese Vorschau ist fehlerhaft.",
       "processing": "Diese Vorschau wird verarbeitet..."
     },
+    "closures": {
+      "default_description": "Schließtag"
+    },
     "studios": {
       "create": "Studio erstellen",
       "create_error": "Beim Speichern dieses Studios ist ein Fehler aufgetreten. Sind Sie sicher, dass es kein Studio mit einem ähnlichen Namen gibt?",
