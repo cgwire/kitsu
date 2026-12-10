@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
-import { checkClientAccess, routes } from '@/router/routes'
+import { checkAdminAccess, checkClientAccess, routes } from '@/router/routes'
 
 const loadSavedScrollPosition = (to, from, savedPosition) => {
   if (savedPosition) {
@@ -15,6 +15,7 @@ const router = createRouter({
   routes
 })
 
+router.beforeEach(checkAdminAccess)
 router.beforeEach(checkClientAccess)
 
 export default router

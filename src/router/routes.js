@@ -135,6 +135,21 @@ const checkStudioFeedAccess = to => {
   if (!isManager) return { name: 'not-found' }
 }
 
+// The guard of the main route checks the role on the way in, once it has
+// loaded the user, but skips the moves between its children: this one checks
+// the admin pages there. The sidebar links the team schedule by the role on
+// the open production, so the moves to it stay unchecked.
+export const checkAdminAccess = (to, from) => {
+  const isMove = from.matched.includes(to.matched[0])
+  if (
+    isMove &&
+    !userStore.getters.isCurrentUserAdmin(userStore.state) &&
+    to.matched.some(record => record.meta.requiresAdmin)
+  ) {
+    return { name: 'not-found' }
+  }
+}
+
 // Runs on every navigation, as the guard of the main route skips moves
 // between its children, such as a production switch.
 export const checkClientAccess = to => {
