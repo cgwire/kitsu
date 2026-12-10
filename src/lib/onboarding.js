@@ -64,19 +64,26 @@ export const ONBOARDING_STEPS = {
   }
 }
 
-const DEFAULT_STEPS = [
-  ONBOARDING_STEPS.profile,
-  ONBOARDING_STEPS.team_member,
-  ONBOARDING_STEPS.production,
-  ONBOARDING_STEPS.shot,
-  ONBOARDING_STEPS.task_assignment
-]
+// The steps each role can do. Only an admin invites a person and creates a
+// production, and only a manager or an admin creates a shot. A role left
+// out, such as an artist, a client, or a vendor, gets no checklist.
+const STEPS_BY_ROLE = {
+  admin: [
+    ONBOARDING_STEPS.profile,
+    ONBOARDING_STEPS.team_member,
+    ONBOARDING_STEPS.production,
+    ONBOARDING_STEPS.shot,
+    ONBOARDING_STEPS.task_assignment
+  ],
+  manager: [
+    ONBOARDING_STEPS.profile,
+    ONBOARDING_STEPS.shot,
+    ONBOARDING_STEPS.task_assignment
+  ],
+  supervisor: [ONBOARDING_STEPS.profile, ONBOARDING_STEPS.task_assignment]
+}
 
-// The steps of a role that does not take the default ones, by role: admin,
-// manager, supervisor, user, client or vendor.
-const STEPS_BY_ROLE = {}
-
-export const getOnboardingSteps = role => STEPS_BY_ROLE[role] || DEFAULT_STEPS
+export const getOnboardingSteps = role => STEPS_BY_ROLE[role] || []
 
 const getStorageKey = userId => `onboarding:${userId}`
 

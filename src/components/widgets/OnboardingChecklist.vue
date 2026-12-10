@@ -4,7 +4,7 @@
     :aria-label="$t('onboarding.title')"
     v-if="isAlertVisible"
   >
-    <div class="onboarding-content">
+    <div class="onboarding-content" :style="{ '--nb-steps': steps.length }">
       <div class="onboarding-header">
         <h2 class="onboarding-title">{{ $t('onboarding.title') }}</h2>
         <p class="onboarding-progress">
@@ -148,10 +148,19 @@ onMounted(() => refresh({ isForced: true }))
   color: var(--text);
   flex: none;
   padding: 1em 2em 1.2em;
-  position: relative;
 }
 
+// Centered: the cards of the steps, each as wide as one of the five of an
+// admin, then the room the header needs beyond them
 .onboarding-content {
+  --step-gap: 0.75em;
+
+  display: grid;
+  grid-template-columns:
+    calc(var(--nb-steps) * (100% + var(--step-gap)) / 5 - var(--step-gap))
+    minmax(0, max-content);
+  justify-content: center;
+  margin: 0 auto;
   max-width: 1280px;
 }
 
@@ -159,9 +168,8 @@ onMounted(() => refresh({ isForced: true }))
   align-items: center;
   display: flex;
   gap: 1em;
+  grid-column: 1 / -1;
   margin-bottom: 0.9em;
-  // the room of the close button
-  padding-right: 2.5em;
 }
 
 // (the global h2 rule underlines it and pushes it down)
@@ -180,10 +188,11 @@ onMounted(() => refresh({ isForced: true }))
   white-space: nowrap;
 }
 
-// (the track of ProgressBar fades into the background of the band)
+// (the track of ProgressBar fades into the background of the band; a width,
+// not a flex basis, counts in the width of the header)
 .onboarding-header .onboarding-bar {
   background: var(--border);
-  flex: 0 1 200px;
+  width: 200px;
 }
 
 .onboarding-close {
@@ -193,11 +202,8 @@ onMounted(() => refresh({ isForced: true }))
   color: var(--text-alt);
   cursor: pointer;
   display: flex;
+  margin-left: auto;
   padding: 0.3em;
-  // at the right of the band, whatever the width of its content
-  position: absolute;
-  right: 1em;
-  top: 0.8em;
 
   &:hover {
     background: var(--background-hover);
@@ -208,9 +214,10 @@ onMounted(() => refresh({ isForced: true }))
 // One row of steps, in their order: as many columns as steps
 .onboarding-steps {
   display: grid;
-  gap: 0.75em;
+  gap: var(--step-gap);
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
+  grid-column: 1;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -337,13 +344,8 @@ onMounted(() => refresh({ isForced: true }))
     padding: 0.8em 1em 1em;
   }
 
-  .onboarding-close {
-    right: 0.5em;
-    top: 0.6em;
-  }
-
-  .onboarding-steps {
-    gap: 0.5em;
+  .onboarding-content {
+    --step-gap: 0.5em;
   }
 
   .onboarding-step {
@@ -351,11 +353,24 @@ onMounted(() => refresh({ isForced: true }))
   }
 }
 
-// A portrait tablet: too narrow for every step on one row, a grid of them
+// A portrait tablet: too narrow for every step on one row, three steps a row
 @media screen and (min-width: 769px) and (max-width: 1024px) {
+  .onboarding-content {
+    grid-template-columns:
+      calc(
+        min(var(--nb-steps), 3) * (100% + var(--step-gap)) / 3 - var(--step-gap)
+      )
+      minmax(0, max-content);
+  }
+
+  // As many columns as fit at a quarter of the width, three, the empty ones
+  // folded
   .onboarding-steps {
     grid-auto-flow: row;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(calc((100% - 2 * var(--step-gap)) / 4), 1fr)
+    );
   }
 }
 

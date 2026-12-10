@@ -11,8 +11,8 @@ import { mountWithI18n } from '../fixtures/i18n'
 
 let userCount = 0
 
-const makeStore = () => {
-  const user = { id: `button-user-${++userCount}`, role: 'admin' }
+const makeStore = (role = 'admin') => {
+  const user = { id: `button-user-${++userCount}`, role }
   return createStore({
     getters: {
       user: () => user,
@@ -28,12 +28,13 @@ const makeStore = () => {
 
 // The checklist of the page loads the progress of the user: the button
 // shares it.
-const mountButton = async ({ isDismissed }) => {
-  const store = makeStore()
-  saveOnboardingProgress(store.getters.user.id, {
-    doneStepIds: ['profile', 'production'],
-    isDismissed
-  })
+const mountButton = async ({
+  role,
+  doneStepIds = ['profile', 'production'],
+  isDismissed
+}) => {
+  const store = makeStore(role)
+  saveOnboardingProgress(store.getters.user.id, { doneStepIds, isDismissed })
   const onboarding = useOnboarding(store)
   await onboarding.refresh({ isForced: true })
   const wrapper = mountWithI18n(OnboardingButton, {
@@ -73,4 +74,27 @@ describe('OnboardingButton', () => {
     expect(onboarding.isAlertVisible.value).toBe(true)
     expect(wrapper.find('button').exists()).toBe(false)
   })
+
+  test('counts the steps of the role', async () => {
+    const { wrapper } = await mountButton({
+      role: 'manager',
+      isDismissed: true
+    })
+
+    expect(wrapper.find('.number').text()).toBe('1/3')
+  })
+
+  // The progress Kitsu 1.0.84 saved with the steps of an admin.
+  test.each(['user', 'client', 'vendor'])(
+    'stays out of the topbar of a %s with a closed checklist',
+    async role => {
+      const { wrapper } = await mountButton({
+        role,
+        doneStepIds: ['profile'],
+        isDismissed: true
+      })
+
+      expect(wrapper.find('button').exists()).toBe(false)
+    }
+  )
 })

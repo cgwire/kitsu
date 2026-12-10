@@ -32,10 +32,8 @@ const label = computed(() =>
 </script>
 
 <style lang="scss" scoped>
-.onboarding-button {
-  position: relative;
-}
-
+// The number hangs from the icon: the topbar stretches its items to its
+// whole height.
 button {
   background: none;
   border: none;
@@ -43,6 +41,7 @@ button {
   cursor: pointer;
   display: flex;
   padding: 0;
+  position: relative;
 
   &:hover {
     color: var(--text);

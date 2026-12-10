@@ -263,4 +263,90 @@ describe('OnboardingChecklist', () => {
       'Steps done: 1/5'
     )
   })
+
+  describe('roles', () => {
+    const production = { id: 'production-1', production_type: 'short' }
+
+    // No progress, then the ones Kitsu 1.0.84 saved with the admin steps.
+    test.each(
+      ['user', 'client', 'vendor'].flatMap(role => [
+        [role, 'no progress', null],
+        [role, 'an open checklist', { doneStepIds: [], isDismissed: false }],
+        [
+          role,
+          'a closed checklist',
+          { doneStepIds: ['profile'], isDismissed: true }
+        ]
+      ])
+    )('shows nothing to a %s with %s', async (role, name, progress) => {
+      const user = makeUser({ role })
+      if (progress) saveOnboardingProgress(user.id, progress)
+      const { store, actions } = makeStore({ user })
+
+      const { wrapper } = await mount({ store })
+
+      expect(wrapper.find('.onboarding-checklist').exists()).toBe(false)
+      expect(actions.countShots).not.toHaveBeenCalled()
+      expect(actions.hasTaskAssignedBy).not.toHaveBeenCalled()
+    })
+
+    test.each([
+      [
+        'manager',
+        [
+          ['To do: Set up your profile', '/profile'],
+          [
+            'To do: Create your first shot',
+            '/productions/production-1/shots?search='
+          ],
+          [
+            'To do: Assign your first task',
+            '/productions/production-1/shots?search='
+          ]
+        ]
+      ],
+      [
+        'supervisor',
+        [
+          ['To do: Set up your profile', '/profile'],
+          [
+            'To do: Assign your first task',
+            '/productions/production-1/shots?search='
+          ]
+        ]
+      ]
+    ])('lists the steps a %s can do', async (role, steps) => {
+      const { store } = makeStore({
+        user: makeUser({ role }),
+        openProductions: [production]
+      })
+
+      const { wrapper } = await mount({ store })
+
+      expect(wrapper.find('.onboarding-progress').text()).toBe(
+        `Steps done: 0/${steps.length}`
+      )
+      const links = wrapper.findAll('.step-link')
+      expect(links.map(link => [link.text(), link.attributes('href')])).toEqual(
+        steps
+      )
+    })
+
+    // Each card keeps the width of one of the five of an admin.
+    test.each([
+      ['admin', '5'],
+      ['manager', '3'],
+      ['supervisor', '2']
+    ])('sizes the checklist for the steps of the %s role', async (role, nbSteps) => {
+      const { store } = makeStore({
+        user: makeUser({ role }),
+        openProductions: [production]
+      })
+
+      const { wrapper } = await mount({ store })
+
+      const content = wrapper.find('.onboarding-content').element
+      expect(content.style.getPropertyValue('--nb-steps')).toBe(nbSteps)
+    })
+  })
 })

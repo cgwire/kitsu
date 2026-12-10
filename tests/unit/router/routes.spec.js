@@ -62,10 +62,12 @@ vi.mock('@/store/modules/user', () => ({
 vi.mock('@/components/Main.vue', () => ({ default: {} }))
 vi.mock('@/components/pages/Login.vue', () => ({ default: {} }))
 vi.mock('@/components/pages/NotFound.vue', () => ({ default: {} }))
+vi.mock('@/components/pages/People.vue', () => ({ default: {} }))
 vi.mock('@/components/pages/Playlist.vue', () => ({ default: {} }))
 vi.mock('@/components/pages/ProductionNewsFeed.vue', () => ({ default: {} }))
 vi.mock('@/components/pages/Shot.vue', () => ({ default: {} }))
 vi.mock('@/components/pages/Shots.vue', () => ({ default: {} }))
+vi.mock('@/components/pages/TeamSchedule.vue', () => ({ default: {} }))
 // The app router, on a history that needs no browser.
 vi.mock('vue-router', async importOriginal => {
   const original = await importOriginal()
@@ -109,6 +111,7 @@ const ADMIN_ONLY_ROUTES = [
   'departments',
   'logs',
   'main-schedule',
+  'new-production',
   'people',
   'productions',
   'project-templates',
@@ -395,6 +398,47 @@ describe('router/routes', () => {
       await router.push('/productions/production-1/shots')
       await router.push('/news-feed')
       expect(router.currentRoute.value.name).toBe('not-found')
+    })
+  })
+
+  // The guard of the main route runs once, on the way in: a move from
+  // another page checks the role of the admin pages too.
+  describe('admin pages on in-app navigation', () => {
+    const moveTo = async path => {
+      await router.push('/productions/production-1/shots')
+      await router.push(path)
+      return router.currentRoute.value.name
+    }
+
+    test.each(['/main-schedule', '/new-production', '/people'])(
+      'sends a manager to not-found on %s',
+      async path => {
+        h.isManager = true
+        expect(await moveTo(path)).toBe('not-found')
+      }
+    )
+
+    test('opens an admin page to an admin', async () => {
+      h.isAdmin = true
+      expect(await moveTo('/people')).toBe('people')
+    })
+
+    // The sidebar links it from the pages of a production the user
+    // supervises.
+    test('leaves the moves to the team schedule unchecked', async () => {
+      expect(await moveTo('/team-schedule')).toBe('team-schedule')
+    })
+
+    // On the way in, the guard of the main route loads the user first.
+    test('lets an admin log in to an admin page', async () => {
+      await router.push('/login')
+      vi.spyOn(auth, 'requireAuth').mockImplementationOnce(async () => {
+        h.isAdmin = true
+      })
+
+      await router.push('/people')
+
+      expect(router.currentRoute.value.name).toBe('people')
     })
   })
 
