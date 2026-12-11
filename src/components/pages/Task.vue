@@ -1519,8 +1519,10 @@ const postComment = (
       loading.value.addComment = false
     })
     .catch(err => {
-      console.error(err)
       loading.value.addComment = false
+      // The box keeps what it holds, to publish it with another comment.
+      if (err.isPublicationCancelled) return
+      console.error(err)
       dropRefusedComment(taskId)
       const isRetakeError = err.body?.message?.includes('retake') ?? false
       errors.value.addCommentUnreadablePicture = isUnreadablePicture(err)

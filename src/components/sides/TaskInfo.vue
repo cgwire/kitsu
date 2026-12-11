@@ -1132,6 +1132,11 @@ const postComment = (
         emit('comment-added')
       })
       .catch(err => {
+        // The box keeps what it holds, to publish it with another comment.
+        if (err.isPublicationCancelled) {
+          loading.addComment = false
+          return
+        }
         console.error(err)
         const isRetakeError = err.body?.message?.includes('retake') ?? false
         errors.addCommentUnreadablePicture = isUnreadablePicture(err)

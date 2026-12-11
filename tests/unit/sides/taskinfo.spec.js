@@ -3352,6 +3352,42 @@ describe('TaskInfo.vue', () => {
       })
     })
 
+    // Deleted by the user or a colleague: nothing failed, and the files can go
+    // with another comment.
+    it('stops without an error once the comment it publishes is deleted', async () => {
+      const { wrapper, store, reset } = await mountCommentingPanel()
+      const cancellation = Object.assign(new Error('Aborted'), {
+        isPublicationCancelled: true
+      })
+      let cancel = null
+      store.dispatch.mockImplementation(type =>
+        type === 'commentTaskWithPreview'
+          ? new Promise((resolve, reject) => {
+              cancel = () => reject(cancellation)
+            })
+          : Promise.resolve()
+      )
+      const consoleError = vi.spyOn(console, 'error')
+      const form = previewForm('sh010.mp4')
+      commentBox(wrapper).vm.$emit('file-drop', [form])
+      await publish(wrapper)
+      expect(commentBox(wrapper).vm.$attrs['is-loading']).toBe(true)
+      reset.mockClear()
+
+      cancel()
+      await flushPromises()
+
+      expect(commentBox(wrapper).vm.$attrs).toMatchObject({
+        'is-loading': false,
+        'is-error': false
+      })
+      expect(commentBox(wrapper).props('previewForms')).toEqual([form])
+      expect(reset).not.toHaveBeenCalled()
+      expect(wrapper.emitted('comment-added')).toBeUndefined()
+      expect(consoleError).not.toHaveBeenCalled()
+      consoleError.mockRestore()
+    })
+
     // The extra preview modal uploads its own files: the comment box keeps
     // what it holds, and a refused file never lands in it.
     describe('beside an extra preview', () => {

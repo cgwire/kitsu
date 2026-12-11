@@ -595,6 +595,22 @@ describe('store/api/client', () => {
       ])
     })
 
+    // Kitsu gives up the upload of a file whose comment was deleted.
+    test('does not hear of an upload Kitsu aborts', async () => {
+      const reporter = vi.fn()
+      setErrorReporter(reporter)
+      h.error = Object.assign(new Error('Aborted'), { code: 'ABORTED' })
+
+      await expect(client.ppostFile('/api/data/c', {}).promise).rejects.toBe(
+        h.error
+      )
+      await settle()
+
+      expect(reporter).not.toHaveBeenCalled()
+      expect(errors.markRequestFailure).not.toHaveBeenCalled()
+      expect(getRequestStats().inFlight).toBe(0)
+    })
+
     test('tells how long the failed request ran', async () => {
       const reporter = vi.fn()
       setErrorReporter(reporter)

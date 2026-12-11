@@ -740,7 +740,12 @@ const confirmAddConceptModal = async forms => {
         fileName: form.get('file')?.name ?? '',
         filePercent: 0
       })
-      await store.dispatch('newConcept', { form, parentId })
+      try {
+        await store.dispatch('newConcept', { form, parentId })
+      } catch (err) {
+        // Its comment was deleted meanwhile: the next files still go.
+        if (!err.isPublicationCancelled) throw err
+      }
       Object.assign(upload, { done: upload.done + 1, filePercent: 0 })
     })
     upload.total = 0

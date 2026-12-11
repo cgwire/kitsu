@@ -5382,6 +5382,42 @@ describe('Task.vue publishing', () => {
     expect(commentBox(wrapper).props('previewForms')).toEqual([form])
   })
 
+  // Deleted by the user or a colleague: nothing failed, and the files can go
+  // with another comment.
+  it('stops without an error once the comment it publishes is deleted', async () => {
+    const { wrapper, store, reset } = await mountCommentingPage()
+    const cancellation = Object.assign(new Error('Aborted'), {
+      isPublicationCancelled: true
+    })
+    let cancel = null
+    store.dispatch.mockImplementation(type =>
+      type === 'commentTaskWithPreview'
+        ? new Promise((resolve, reject) => {
+            cancel = () => reject(cancellation)
+          })
+        : Promise.resolve()
+    )
+    const consoleError = vi.spyOn(console, 'error')
+    const form = previewForm('sh010.mp4')
+    commentBox(wrapper).vm.$emit('file-drop', [form])
+    commentBox(wrapper).vm.$emit('add-comment', 'Done', [], [], 'status-1')
+    await flushPromises()
+    expect(commentBox(wrapper).vm.$attrs['is-loading']).toBe(true)
+    reset.mockClear()
+
+    cancel()
+    await flushPromises()
+
+    expect(commentBox(wrapper).vm.$attrs).toMatchObject({
+      'is-loading': false,
+      'is-error': false
+    })
+    expect(commentBox(wrapper).props('previewForms')).toEqual([form])
+    expect(reset).not.toHaveBeenCalled()
+    expect(consoleError).not.toHaveBeenCalled()
+    consoleError.mockRestore()
+  })
+
   // Zou names no file in its refusal: the store tells which one it was.
   describe('refused by Zou', () => {
     const refusal = (status, message) =>

@@ -48,7 +48,11 @@ const mountApp = async ({ actions, getters, mutations, path = '/' }) => {
   await router.isReady()
 
   const store = createStore({
-    actions: { setMainConfig: () => ({}), ...actions },
+    actions: {
+      cancelPublication: () => {},
+      setMainConfig: () => ({}),
+      ...actions
+    },
     getters,
     mutations: { TOGGLE_DARK_THEME: () => {}, ...mutations }
   })
@@ -1851,6 +1855,23 @@ describe('App', () => {
         expect(reloadTaskLastComment).toHaveBeenCalledWith(expect.anything(), {
           commentId: 'comment-9',
           taskId: 'task-1'
+        })
+      })
+
+      it('cancels the publication of the deleted comment', async () => {
+        const cancelPublication = vi.fn()
+        const { socket } = await mountApp({
+          actions: {
+            cancelPublication,
+            reloadTaskLastComment: () => Promise.resolve()
+          },
+          getters: {}
+        })
+
+        emitSocketEvent(socket, 'comment:delete', deletion)
+
+        expect(cancelPublication).toHaveBeenCalledWith(expect.anything(), {
+          commentId: 'comment-9'
         })
       })
 
