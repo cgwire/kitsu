@@ -4,6 +4,7 @@
     ref="page"
     :active-tab="activeTab"
     :menu-groups="menuGroups"
+    v-if="isRouteProduction && isCurrentUserProductionManager"
   >
     <div class="tab" v-show="isActiveTab('parameters')">
       <production-parameters />
@@ -172,6 +173,7 @@ import { useStore } from 'vuex'
 import { useDraggableRebuild } from '@/composables/draggableRebuild'
 import { useFieldCommitOnLeave } from '@/composables/fieldCommit'
 import { useHelpPage } from '@/composables/helpPage'
+import { getProductionPath } from '@/lib/path'
 import { sortTaskStatuses, sortTaskTypes } from '@/lib/sorting'
 
 import BooleanCell from '@/components/cells/BooleanCell.vue'
@@ -232,6 +234,13 @@ const sortedAssetTaskTypes = computed(() =>
 )
 const isCurrentUserProductionManager = computed(
   () => store.getters.isCurrentUserProductionManager
+)
+const isCurrentUserVendor = computed(() => store.getters.isCurrentUserVendor)
+// On a link, the store holds the first open production until the top bar sets
+// the one of the route, which it may have to load first. The role is the one
+// on the production of the store.
+const isRouteProduction = computed(
+  () => currentProduction.value?.id === route.params.production_id
 )
 const restrictedAssetTypes = computed(() => {
   const ids = currentProduction.value?.asset_types ?? []
@@ -335,6 +344,20 @@ watch(activeTab, tab => {
 
 watch(sortedProductionTaskStatuses, resetTaskStatusItems, { immediate: true })
 
+// The section menu shows the brief in place of the settings to these users,
+// and no brief to a vendor. Replace: Back would land on the refused page,
+// which would leave again.
+watch(
+  () => isRouteProduction.value && !isCurrentUserProductionManager.value,
+  isRefused => {
+    if (isRefused) {
+      const section = isCurrentUserVendor.value ? 'assets' : 'brief'
+      router.replace(getProductionPath(currentProduction.value, section))
+    }
+  },
+  { immediate: true }
+)
+
 // Lifecycle
 // --------------------------------------------------------------------------
 useFieldCommitOnLeave(
@@ -343,11 +366,6 @@ useFieldCommitOnLeave(
 )
 
 onMounted(() => {
-  if (!isCurrentUserProductionManager.value) {
-    router.push({ name: 'not-found' })
-    return
-  }
-
   if (remainingTaskStatuses.value.length > 0) {
     taskStatusId.value = remainingTaskStatuses.value[0].id
   }
