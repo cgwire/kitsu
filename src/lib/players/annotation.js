@@ -149,6 +149,11 @@ export const PENCIL_WIDTHS = {
 export const DEFAULT_PENCIL_WIDTH = 'big'
 export const DEFAULT_PENCIL_COLOR = '#ff3860'
 
+// The simulated pressure a stroke of the mouse starts from. Every release goes
+// back to it, and a new brush holds it too: its first stroke is as thick as the
+// next ones.
+export const MOUSE_PRESSURE = 0.8
+
 // Shapes don't get pressure modulation so the same px value as the pen
 // (10) looks heavy. 4 lines up nicely with what the studio uses for
 // other UI strokes.
@@ -294,7 +299,7 @@ export const createAnnotationCanvas = (canvasEl, options = {}) => {
   brush.color = DEFAULT_PENCIL_COLOR
   brush.width = PENCIL_WIDTHS[DEFAULT_PENCIL_WIDTH]
   if (brush.pressureManager) {
-    brush.pressureManager.fallback = 0.5
+    brush.pressureManager.fallback = MOUSE_PRESSURE
   }
   // PSBrush overrides BaseBrush.initialize without super, losing the round
   // cap/join defaults — restore them so strokes don't render with flat ends.
@@ -535,7 +540,7 @@ export const attachMousePressureSimulation = (canvas, options = {}) => {
   const cfg = {
     pressureMode: 'distance', // 'fade' | 'distance' | null
     minPressure: 0.4,
-    maxPressure: 0.8,
+    maxPressure: MOUSE_PRESSURE,
     fadeTime: 100,
     distanceFalloff: 2,
     maxChangeRate: 0.03,

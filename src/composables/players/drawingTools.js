@@ -8,6 +8,7 @@ import { PSBrush } from 'fabricjs-psbrush'
 
 import {
   DEFAULT_TEXT_SIZE,
+  MOUSE_PRESSURE,
   lockBrushToFirstPointer
 } from '@/lib/players/annotation'
 import { EraserBrush } from '@/lib/players/eraserbrush'
@@ -126,7 +127,7 @@ export const useDrawingTools = ({
       fabricCanvas.value.isDrawingMode = true
     }
     const brush = new PSBrush(fabricCanvas.value)
-    brush.pressureManager.fallback = 0.5
+    brush.pressureManager.fallback = MOUSE_PRESSURE
     // PSBrush drops BaseBrush's round cap/join defaults (its initialize
     // doesn't call super), so restore them or strokes get flat ends.
     brush.strokeLineCap = 'round'
@@ -179,7 +180,7 @@ export const useDrawingTools = ({
         isEraserModeOn.value = false
         dropStroke()
         const brush = new PSBrush(fabricCanvas.value)
-        brush.pressureManager.fallback = 0.5
+        brush.pressureManager.fallback = MOUSE_PRESSURE
         brush.strokeLineCap = 'round'
         brush.strokeLineJoin = 'round'
         lockBrushToFirstPointer(brush)

@@ -19,6 +19,7 @@ import { markRaw, onBeforeUnmount, ref, watch } from 'vue'
 import { useDrawingTools } from '@/composables/players/drawingTools'
 import {
   DEFAULT_TEXT_SIZE,
+  MOUSE_PRESSURE,
   SHAPE_WIDTHS,
   TEXT_SIZES,
   addSerialization,
@@ -179,7 +180,7 @@ export const useAnnotation = ({
   const mouseDrawingPressureMode = ref('distance')
   const mouseDrawingStartTime = ref(null)
   const mouseDrawingMinPressure = ref(0.4)
-  const mouseDrawingMaxPressure = ref(0.8)
+  const mouseDrawingMaxPressure = ref(MOUSE_PRESSURE)
   const mouseDrawingFadeTime = ref(100)
   const mouseDrawingDistanceFalloff = ref(2)
   const mouseDrawingMaxChangeRate = ref(0.03)

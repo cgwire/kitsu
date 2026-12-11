@@ -5,6 +5,8 @@ import { createStore } from 'vuex'
 
 import AnnotationCanvas from '@/components/players/annotations/AnnotationCanvas.vue'
 
+import { pointer } from '../fixtures/fabric-canvas'
+
 // A media element whose box the test sets.
 const createMedia = (width, height) => {
   const media = document.createElement('div')
@@ -101,6 +103,21 @@ describe('AnnotationCanvas.vue', () => {
 
     const [stroke] = canvas.getObjects()
     expect(stroke.strokePoints.at(-1).x).toBe(60)
+  })
+
+  // Each release sets the simulated pressure of the next stroke: the first
+  // one came out thinner than the others.
+  it('opens the first stroke of a mouse as thick as the next ones', () => {
+    wrapper = mountCanvas()
+    const canvas = wrapper.vm.canvas
+    canvas.isDrawingMode = true
+
+    canvas.upperCanvasEl.dispatchEvent(pointer('pointerdown', 10, 20))
+    canvas.upperCanvasEl.dispatchEvent(pointer('pointermove', 60, 20))
+    canvas.upperCanvasEl.dispatchEvent(pointer('pointerup', 60, 20))
+
+    const [{ strokePoints }] = canvas.getObjects()
+    expect(strokePoints[0].pressure).toBe(0.8)
   })
 
   // On a phone the keyboard resizes the player as it opens: a note ending

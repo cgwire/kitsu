@@ -37,6 +37,7 @@ import {
 import { useStore } from 'vuex'
 
 import {
+  MOUSE_PRESSURE,
   ignoreOtherPointerReleases,
   lockBrushToFirstPointer
 } from '@/lib/players/annotation'
@@ -182,7 +183,7 @@ const createFabric = () => {
     const brush = new PSBrush(canvas)
     brush.width = 20
     brush.color = '#000'
-    brush.pressureManager.fallback = 0.5
+    brush.pressureManager.fallback = MOUSE_PRESSURE
     // PSBrush overrides BaseBrush.initialize without calling super, so the
     // round cap/join defaults are lost and strokes render with flat ends.
     brush.strokeLineCap = 'round'

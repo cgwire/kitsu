@@ -849,6 +849,15 @@ describe('composables/annotation', () => {
       send('pointerdown', 50, 50)
       send('pointermove', 80, 80)
     }
+    const drawPressures = () => {
+      startStroke()
+      send('pointermove', 110, 110)
+      send('pointerup', 110, 110)
+      return canvas
+        .getObjects()
+        .at(-1)
+        .strokePoints.map(({ pressure }) => pressure)
+    }
     const addedStrokes = () =>
       api.additions.value.flatMap(entry => entry.drawing.objects)
     const isStrokeShown = (width = canvas.width, height = canvas.height) =>
@@ -959,25 +968,16 @@ describe('composables/annotation', () => {
 
     // The simulated pressure of the dropped stroke carried over to the next.
     it('draws as thick after a dropped stroke', () => {
-      const drawStroke = () => {
-        startStroke()
-        send('pointermove', 110, 110)
-        send('pointerup', 110, 110)
-        return canvas
-          .getObjects()
-          .at(-1)
-          .strokePoints.map(({ pressure }) => pressure)
-      }
       api.setAnnotationDrawingMode(true)
-      drawStroke()
-      const pressures = drawStroke()
+      drawPressures()
+      const pressures = drawPressures()
 
       startStroke()
       api.setAnnotationDrawingMode(false)
       send('pointerup', 80, 80)
       api.setAnnotationDrawingMode(true)
 
-      expect(drawStroke()).toEqual(pressures)
+      expect(drawPressures()).toEqual(pressures)
     })
 
     // The next stroke opened with a line from the end of the dropped one.
@@ -993,6 +993,18 @@ describe('composables/annotation', () => {
 
       expect(isStrokeShown()).toBe(true)
       expect(isStrokeShown(200, 200)).toBe(false)
+    })
+
+    it.each([
+      ['setAnnotationDrawingMode', () => api.setAnnotationDrawingMode(true)],
+      ['onAnnotateClicked', () => api.onAnnotateClicked()]
+    ])('draws as thick after the eraser, by %s', (_, pickPencil) => {
+      api.onEraseClicked()
+      pickPencil()
+
+      const first = drawPressures()
+
+      expect(first).toEqual(drawPressures())
     })
 
     // The release reached a brush that had not seen the press, and threw.
