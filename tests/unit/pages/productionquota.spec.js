@@ -537,8 +537,48 @@ describe('ProductionQuota', () => {
     expect(exportedQuotas).toEqual(quotas)
     expect(people).toEqual([person])
     expect(countMode).toBe('frames')
+    expect(generateQuotas.mock.calls[0].at(-1)).toBe('Person')
     personStore.cache.personMap.delete(person.id)
     generateQuotas.mockRestore()
+  })
+
+  it('exports the quotas of a person by task type', async () => {
+    const production = {
+      ...currentProduction,
+      task_types_priority: { 'shot-1': 1, 'shot-2': 2 }
+    }
+    personStore.cache.personMap.set(jane.id, jane)
+    const quotas = {
+      'shot-2': dayQuota(),
+      'shot-1': dayQuota(),
+      total: dayQuota()
+    }
+    const buildCsvFile = vi
+      .spyOn(csv, 'buildCsvFile')
+      .mockImplementation(() => {})
+
+    const { wrapper } = await mountPage(
+      { tab: 'persons', personId: jane.id },
+      {
+        quotas,
+        getters: {
+          currentProduction: () => production,
+          taskTypeMap: () => new Map(shotTaskTypes.map(type => [type.id, type]))
+        },
+        stubs: { Quota: false }
+      }
+    )
+    await wrapper
+      .findAll('button-simple-stub')
+      .find(button => button.attributes('icon') === 'download')
+      .trigger('click')
+
+    const [, lines] = buildCsvFile.mock.calls[0]
+    expect(lines.map(line => line.slice(0, 3))).toEqual([
+      ['Task Type', '2026-09-01', '2026-09-02'],
+      ['Layout', 5, '-'],
+      ['Animation', 5, '-']
+    ])
   })
 
   // A failed load left the panel closed, or loading for good when it was

@@ -174,7 +174,7 @@ import errors from '@/lib/errors'
 import { episodifyRoute as addEpisodeToRoute } from '@/lib/path'
 import { roleOptions } from '@/lib/people'
 import preferences from '@/lib/preferences'
-import { sortPeople } from '@/lib/sorting'
+import { sortPeople, sortTaskTypes } from '@/lib/sorting'
 import stringHelpers from '@/lib/string'
 import { monthToString, range } from '@/lib/time'
 import personStore from '@/store/modules/people'
@@ -255,6 +255,7 @@ const quotasSearchFilterGroups = computed(
   () => store.getters.quotasSearchFilterGroups
 )
 const quotasSearchQueries = computed(() => store.getters.quotasSearchQueries)
+const taskTypeMap = computed(() => store.getters.taskTypeMap)
 const user = computed(() => store.getters.user)
 
 // the filters of the folded row: its people filters and the highlight
@@ -414,21 +415,26 @@ const exportQuotas = () => {
     ...(detailLevel === 'day' ? [currentMonth.value] : [])
   ]
   const name = stringHelpers.slugify(nameData.join('_'))
-  const people = Object.keys(quotas)
-    .map(personId => personMap.get(personId))
+  // The quotas of a person come by task type
+  const isPersonTab = activeTab.value === 'persons'
+  const rowMap = isPersonTab ? taskTypeMap.value : personMap
+  const rows = Object.keys(quotas)
+    .map(id => rowMap.get(id))
     .filter(Boolean)
-    .sort((a, b) => a.full_name.localeCompare(b.full_name))
   csv.generateQuotas(
     name,
     quotas,
-    people,
+    isPersonTab
+      ? sortTaskTypes(rows, currentProduction.value)
+      : rows.sort((a, b) => a.full_name.localeCompare(b.full_name)),
     params.value.countMode,
     detailLevel,
     moment().year(),
     moment().month() + 1,
     currentYear.value,
     currentMonth.value,
-    currentWeek.value
+    currentWeek.value,
+    isPersonTab ? 'Task Type' : 'Person'
   )
 }
 

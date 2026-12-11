@@ -681,7 +681,8 @@ describe('lib/csv', () => {
           11,
           year,
           month,
-          1
+          1,
+          'Person'
         )
 
       test('reads the quota of each day of the month, to two decimals', () => {
