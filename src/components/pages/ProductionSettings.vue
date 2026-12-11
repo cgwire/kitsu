@@ -4,6 +4,7 @@
     ref="page"
     :active-tab="activeTab"
     :menu-groups="menuGroups"
+    v-if="isRouteProduction && isCurrentUserProductionManager"
   >
     <div class="tab" v-show="isActiveTab('parameters')">
       <production-parameters />
@@ -163,7 +164,7 @@
 <script setup>
 import { GripVerticalIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
-import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import draggable from 'vuedraggable'
@@ -172,6 +173,7 @@ import { useStore } from 'vuex'
 import { useDraggableRebuild } from '@/composables/draggableRebuild'
 import { useFieldCommitOnLeave } from '@/composables/fieldCommit'
 import { useHelpPage } from '@/composables/helpPage'
+import { getProductionPath } from '@/lib/path'
 import { sortTaskStatuses, sortTaskTypes } from '@/lib/sorting'
 
 import BooleanCell from '@/components/cells/BooleanCell.vue'
@@ -221,6 +223,7 @@ const tabIds = menuGroups.flatMap(group => group.items.map(item => item.id))
 const activeTab = ref('parameters')
 const taskStatusItems = ref([])
 const taskStatusId = ref('')
+let isAddingTaskStatus = false
 const layout = useTemplateRef('page')
 
 // Computed
@@ -232,6 +235,13 @@ const sortedAssetTaskTypes = computed(() =>
 )
 const isCurrentUserProductionManager = computed(
   () => store.getters.isCurrentUserProductionManager
+)
+const isCurrentUserVendor = computed(() => store.getters.isCurrentUserVendor)
+// On a link, the store holds the first open production until the top bar sets
+// the one of the route, which it may have to load first. The role is the one
+// on the production of the store.
+const isRouteProduction = computed(
+  () => currentProduction.value?.id === route.params.production_id
 )
 const restrictedAssetTypes = computed(() => {
   const ids = currentProduction.value?.asset_types ?? []
@@ -283,11 +293,20 @@ const updateAssetTypeWorkflow = payload => {
 const changeTaskStatuses = async (action, payload) => {
   await store.dispatch(action, payload)
   await store.dispatch('loadContext')
-  taskStatusId.value = remainingTaskStatuses.value[0]?.id
 }
 
-const addTaskStatus = () =>
-  changeTaskStatuses('addTaskStatusToProduction', taskStatusId.value)
+// The store adds the status before Zou answers, and the next one is then
+// selected: a second click would add it too. Disabling the button would drop
+// the keyboard focus.
+const addTaskStatus = async () => {
+  if (isAddingTaskStatus) return
+  isAddingTaskStatus = true
+  try {
+    await changeTaskStatuses('addTaskStatusToProduction', taskStatusId.value)
+  } finally {
+    isAddingTaskStatus = false
+  }
+}
 
 const removeTaskStatus = id =>
   changeTaskStatuses('removeTaskStatusFromProduction', id)
@@ -335,23 +354,37 @@ watch(activeTab, tab => {
 
 watch(sortedProductionTaskStatuses, resetTaskStatusItems, { immediate: true })
 
+// The top bar switches the production under the mounted page.
+watch(
+  remainingTaskStatuses,
+  statuses => {
+    if (!statuses.some(({ id }) => id === taskStatusId.value)) {
+      taskStatusId.value = statuses[0]?.id
+    }
+  },
+  { immediate: true }
+)
+
+// The section menu shows the brief in place of the settings to these users,
+// and no brief to a vendor. Replace: Back would land on the refused page,
+// which would leave again.
+watch(
+  () => isRouteProduction.value && !isCurrentUserProductionManager.value,
+  isRefused => {
+    if (isRefused) {
+      const section = isCurrentUserVendor.value ? 'assets' : 'brief'
+      router.replace(getProductionPath(currentProduction.value, section))
+    }
+  },
+  { immediate: true }
+)
+
 // Lifecycle
 // --------------------------------------------------------------------------
 useFieldCommitOnLeave(
   computed(() => layout.value?.$el),
   (to, from) => to.params.production_id !== from.params.production_id
 )
-
-onMounted(() => {
-  if (!isCurrentUserProductionManager.value) {
-    router.push({ name: 'not-found' })
-    return
-  }
-
-  if (remainingTaskStatuses.value.length > 0) {
-    taskStatusId.value = remainingTaskStatuses.value[0].id
-  }
-})
 
 // Head
 // --------------------------------------------------------------------------
