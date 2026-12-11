@@ -79,7 +79,11 @@ export const useStatsPage = ({
     if (selectedDepartment.value === 'MY_DEPARTMENTS') {
       return store.getters.user.departments
     }
-    return [selectedDepartment.value]
+    // a URL kept from another production names a department of none of these
+    const isSelectable = selectableDepartments.value.some(
+      ({ id }) => id === selectedDepartment.value
+    )
+    return isSelectable ? [selectedDepartment.value] : []
   })
 
   // As on the entity lists, a task type of no department stays in every one.
