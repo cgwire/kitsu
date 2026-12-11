@@ -1151,6 +1151,22 @@ describe('PreviewPlayer.vue', () => {
       expect(canvas.getObjects()).toEqual([shape])
       expect(onError).not.toHaveBeenCalled()
     })
+
+    it('stops erasing once the text tool is picked', async () => {
+      const shape = new Rect({ left: 60, top: 60, width: 80, height: 80 })
+      canvas.add(shape)
+      press('e')
+      await nextTick()
+
+      click('type-clicked')
+      await nextTick()
+      send('pointerdown', 50, 50)
+      send('pointermove', 80, 80)
+      send('pointerup', 80, 80)
+      await flushPromises()
+
+      expect(shape.eraser).toBeUndefined()
+    })
   })
 
   // Nothing saves the annotations of a viewer who may not annotate the task:

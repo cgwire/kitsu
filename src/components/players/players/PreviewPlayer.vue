@@ -1791,6 +1791,8 @@ const onTypeClicked = () => {
   if (isTyping.value) {
     isTyping.value = false
   } else {
+    // The eraser draws too, with isDrawing off.
+    if (fabricCanvas.value) fabricCanvas.value.isDrawingMode = false
     isDrawing.value = false
     isShapeMode.value = false
     isEraserModeOn.value = false
