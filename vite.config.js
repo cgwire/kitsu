@@ -182,9 +182,9 @@ export default defineConfig({
       // Floors set just under the measured coverage: raise them as coverage
       // grows, never lower them.
       thresholds: {
-        statements: 90,
-        branches: 85,
-        functions: 87,
+        statements: 91,
+        branches: 86,
+        functions: 88,
         lines: 91
       }
     }
