@@ -1,6 +1,6 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import moment from 'moment'
-import { ref } from 'vue'
+import { h, onMounted, reactive, ref } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { createStore } from 'vuex'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -74,6 +74,11 @@ const shotsLoads = store =>
     ([action]) => action === 'getPersonQuotaShots'
   )
 
+const teamLoads = store =>
+  store.dispatch.mock.calls.filter(
+    ([action]) => action === 'loadProductionTeam'
+  )
+
 // The shots loads, answered when and how the test decides.
 const holdLoads = () => {
   const loads = []
@@ -99,7 +104,8 @@ const mountPage = async (
     quotas = {},
     stubs = {},
     path = '/productions/production-1/quota/day/2026/9',
-    loadPersonShots = () => Promise.resolve([])
+    loadPersonShots = () => Promise.resolve([]),
+    siblings = []
   } = {}
 ) => {
   const store = createStore({
@@ -123,7 +129,10 @@ const mountPage = async (
   })
   await router.push({ path, query })
   await router.isReady()
-  wrapper = shallowMount(ProductionQuota, {
+  const page = siblings.length
+    ? { render: () => [...siblings, ProductionQuota].map(child => h(child)) }
+    : ProductionQuota
+  wrapper = shallowMount(page, {
     global: {
       plugins: [store, router],
       stubs: { PanelLayout: false, SearchField: searchFieldStub, ...stubs }
@@ -358,6 +367,45 @@ describe('ProductionQuota', () => {
     await flushPromises()
 
     expect(store.dispatch).not.toHaveBeenCalledWith('loadShots')
+  })
+
+  // On a direct link, the topbar, mounted before the page, replaces the first
+  // open production with the one of the route
+  it('loads the team once on a direct link', async () => {
+    const state = reactive({ production: { ...currentProduction, id: 'other' } })
+    const Topbar = {
+      name: 'Topbar',
+      setup: () => onMounted(() => (state.production = currentProduction)),
+      render: () => null
+    }
+    const { store } = await mountPage(
+      {},
+      {
+        getters: { currentProduction: () => state.production },
+        siblings: [Topbar],
+        stubs: { ProductionQuota: false, Topbar: false }
+      }
+    )
+
+    expect(teamLoads(store)).toHaveLength(1)
+    expect(wrapper.findComponent(ComboboxTaskType).props('modelValue')).toBe(
+      'shot-1'
+    )
+  })
+
+  it('loads the team again on a production switch', async () => {
+    const production = ref(currentProduction)
+    const { store } = await mountPage(
+      {},
+      { getters: { currentProduction: () => production.value } }
+    )
+    expect(teamLoads(store)).toHaveLength(1)
+
+    await router.push('/productions/production-2/quota/day/2026/9')
+    production.value = { ...currentProduction, id: 'production-2' }
+    await flushPromises()
+
+    expect(teamLoads(store)).toHaveLength(2)
   })
 
   it('loads no shot on a production or an episode switch', async () => {

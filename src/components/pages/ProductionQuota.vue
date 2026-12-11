@@ -598,6 +598,9 @@ watch(
 
 watch(currentProduction, () => {
   if (!currentProduction.value) return
+  // On a direct link, the topbar sets the production of the route between the
+  // setup of the page and its mount: the page already started from it.
+  if (currentProduction.value.id === paramsProductionId) return
   // The params of the production left must neither be saved under this
   // one nor written into its URL.
   initParams()
