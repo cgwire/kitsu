@@ -892,6 +892,32 @@ describe('entity list task range selection', () => {
     ).toEqual(['task-0-0', 'task-1-0', 'task-2-0'])
   })
 
+  // The rows of a collapsed group are out of sight: a bulk change would
+  // reach tasks nobody sees.
+  test('leaves the rows of a collapsed group out of the range', async () => {
+    const inSequence = (x, sequenceId) => ({
+      ...gridRow(x),
+      sequence_id: sequenceId
+    })
+    const groups = [
+      [inSequence(0, 'a')],
+      [inSequence(1, 'b')],
+      [inSequence(2, 'c')]
+    ]
+    const wrapper = await mountGrid({}, { rows: groups, columns: 1 })
+    wrapper.vm.list.toggleGroup(groups[1])
+
+    wrapper.vm.list.onTaskSelected(firstClick, true)
+    wrapper.vm.list.onTaskSelected(
+      { x: 2, y: 0, task: { id: 'task-2-0' }, isShiftKey: true },
+      true
+    )
+
+    expect(
+      committed(wrapper, 'ADD_SELECTED_TASKS')[0].map(({ task }) => task.id)
+    ).toEqual(['task-0-0', 'task-2-0'])
+  })
+
   test('leaves the cells already selected out of the range', async () => {
     const wrapper = await mountGrid({ shotSelectionGrid: new Set(['0-0']) })
 

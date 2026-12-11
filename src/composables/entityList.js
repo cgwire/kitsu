@@ -961,7 +961,11 @@ export const useEntityList = ({
           for (let j = startY; j <= endY; j++) {
             const cell = getGridCell(grid, i, j)
             const isSelectedCell = selectionGrid.value?.has(`${i}-${j}`)
-            if (cell?.selectable && !isSelectedCell) {
+            // a collapsed group hides its tasks from the range
+            const isHidden = collapsedGroupIds.value.has(
+              cell?.entity[GROUP_FIELDS[type]]
+            )
+            if (cell?.selectable && !isSelectedCell && !isHidden) {
               const { entity, column, task, x, y } = cell
               selection.push({ entity, column, task, x, y })
             }
