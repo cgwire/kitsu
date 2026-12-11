@@ -12,22 +12,81 @@ import Combobox from '@/components/widgets/Combobox.vue'
 
 const ann = { id: 'ann', name: 'Ann', role: 'user', departments: [] }
 
-const createTeamStore = () =>
+// Both manager getters follow the role held on the production, which may
+// differ from the global role of the user.
+const createTeamStore = ({
+  role = 'manager',
+  isProductionManager = true
+} = {}) =>
   createStore({
     getters: {
-      isCurrentUserManager: () => true,
-      isCurrentUserProductionManager: () => true,
-      user: () => ({ id: 'me' })
+      isCurrentUserManager: () => isProductionManager,
+      isCurrentUserProductionManager: () => isProductionManager,
+      user: () => ({ id: 'me', role })
     }
   })
 
-const mountList = (entries, { store = createTeamStore(), stubs = {} } = {}) =>
+const mountList = (
+  entries,
+  { store = createTeamStore(), stubs = {}, emails } = {}
+) =>
   shallowMount(ProductionTeamList, {
-    props: { entries },
+    props: { entries, emails },
     global: { plugins: [store], stubs }
   })
 
 describe('ProductionTeamList', () => {
+  it.each([
+    ['a global admin', { role: 'admin' }],
+    ['a global manager', { role: 'manager' }],
+    [
+      'a global manager with a lower role on the production',
+      { role: 'manager', isProductionManager: false }
+    ]
+  ])('shows the emails and contracts to %s', (name, rights) => {
+    const member = {
+      ...ann,
+      email: 'ann@example.com',
+      contract_type: 'freelance'
+    }
+    const wrapper = mountList([member], { store: createTeamStore(rights) })
+
+    expect(wrapper.find('th.email').text()).toBe('people.list.email')
+    expect(wrapper.find('td.email').text()).toBe('ann@example.com')
+    expect(wrapper.find('th.contract').text()).toBe('people.list.contract')
+    expect(wrapper.find('td.contract').text()).toBe('people.contract.freelance')
+  })
+
+  // The persons of the studio reach a production manager without these two
+  // fields: the emails come with the team, the contracts stay out.
+  it('shows the emails, not the contracts, to a production manager', () => {
+    const wrapper = mountList([ann, { ...ann, id: 'bob' }], {
+      emails: { ann: 'ann@example.com' },
+      store: createTeamStore({ role: 'user' })
+    })
+    const cells = wrapper.findAll('td.email')
+
+    expect(wrapper.find('th.email').text()).toBe('people.list.email')
+    expect(cells.map(cell => cell.text())).toEqual(['ann@example.com', ''])
+    expect(cells.map(cell => cell.attributes('data-label'))).toEqual([
+      'people.list.email',
+      undefined
+    ])
+    expect(wrapper.find('.contract').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('people.contract')
+    expect(wrapper.findComponent(Combobox).exists()).toBe(true)
+    expect(wrapper.find('td.actions button').text()).toBe('main.remove')
+  })
+
+  it('shows no email and no contract to the rest of the team', () => {
+    const wrapper = mountList([ann], {
+      store: createTeamStore({ role: 'user', isProductionManager: false })
+    })
+
+    expect(wrapper.find('.email').exists()).toBe(false)
+    expect(wrapper.find('.contract').exists()).toBe(false)
+  })
+
   it('shows the role of a client as text, without a role select', () => {
     const wrapper = mountList([
       { id: 'cli', name: 'Cli', role: 'client', departments: [] }
