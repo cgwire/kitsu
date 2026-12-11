@@ -19,7 +19,7 @@ const FAST_MOVES = [
 ]
 
 // The guest canvas listens to pointer events, as the studio one does.
-const mouse = (type, x, y) =>
+const pointerOf = (pointerType, pointerId) => (type, x, y) =>
   new PointerEvent(type, {
     bubbles: true,
     cancelable: true,
@@ -28,9 +28,12 @@ const mouse = (type, x, y) =>
     clientX: x,
     clientY: y,
     isPrimary: true,
-    pointerId: 1,
-    pointerType: 'mouse'
+    pointerId,
+    pointerType
   })
+const mouse = pointerOf('mouse', 1)
+const pen = pointerOf('pen', 2)
+const finger = pointerOf('touch', 3)
 
 // Once the button is down, fabric listens on the document: the events bubble
 // there since the canvas is attached.
@@ -1040,6 +1043,28 @@ describe('useSharedAnnotationCanvas', () => {
       release(brush, 'mouse', 120, 120)
 
       expect(annotation.getDiff().additions[0].drawing.objects).toHaveLength(2)
+    })
+  })
+
+  // The guest toolbar changes the tool without ending the stroke: the release
+  // of the finger that taps it does.
+  describe('a finger on the toolbar during a pen stroke', () => {
+    it('lets the mouse draw the shape it picked', () => {
+      const canvas = openDrawingCanvas()
+      const surface = canvas.upperCanvasEl
+      surface.dispatchEvent(pen('pointerdown', 10, 20))
+      surface.dispatchEvent(pen('pointermove', 30, 40))
+      document.body.dispatchEvent(finger('pointerdown', 5, 5))
+      document.body.dispatchEvent(finger('pointerup', 5, 5))
+      annotation.setTool('rectangle')
+      surface.dispatchEvent(pen('pointerup', 30, 40))
+
+      drag(canvas, [
+        [100, 80],
+        [160, 110]
+      ])
+
+      expect(onlyObject()).toMatchObject({ type: 'rect', width: 60, height: 30 })
     })
   })
 

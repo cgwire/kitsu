@@ -310,12 +310,12 @@
             @change-text-size="onChangeTextSize"
             @comment-clicked="onCommentClicked"
             @delete-clicked="onDeleteClicked"
-            @erase-clicked="onEraseClicked"
+            @erase-clicked="pickTool(onEraseClicked)"
             @object-background-selected="onObjectBackgroundSelected"
-            @pencil-annotate-clicked="onPencilAnnotateClicked"
+            @pencil-annotate-clicked="pickTool(onPencilAnnotateClicked)"
             @redo="redoLastAction"
-            @shape-mode-clicked="onShapeModeClicked"
-            @type-clicked="onTypeClicked"
+            @shape-mode-clicked="pickTool(onShapeModeClicked)"
+            @type-clicked="pickTool(onTypeClicked)"
             @undo="undoLastAction"
             @zoom-pan-clicked="onResetZoomClicked"
           />
@@ -807,6 +807,7 @@ const {
   _resetColor,
   _resetPencil,
   resetPencilConfiguration,
+  pickTool,
   onWindowsClosed,
   undoLastAction,
   redoLastAction,
@@ -2330,12 +2331,12 @@ const { isAltHeld } = usePreviewShortcuts({
   onAnnotate: () => {
     if (props.readOnly) return
     container.value.focus()
-    onPencilAnnotateClicked()
+    pickTool(onPencilAnnotateClicked)
   },
   onErase: () => {
     if (props.readOnly) return
     container.value.focus()
-    onEraseClicked()
+    pickTool(onEraseClicked)
   },
   onUndo: () => {
     if (props.readOnly) return

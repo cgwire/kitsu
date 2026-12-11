@@ -78,6 +78,37 @@ export const useDrawingTools = ({
     _resetPencil()
   }
 
+  // A stroke lasts from the press to the release of the pointer, and fabric
+  // hands its moves and its release to the brush of the moment. A shortcut, or
+  // a second pointer on the toolbar, changes the tool in between: the stroke
+  // ends there, as if the pointer were released, and fabric ignores the
+  // release that follows.
+  const finishStroke = () => {
+    const canvas = fabricCanvas.value
+    if (!canvas?._isCurrentlyDrawing) return
+    canvas._onMouseUp(new PointerEvent('pointerup', { isPrimary: true }))
+  }
+
+  // For a tool the user picks or turns off, with a shortcut or on the toolbar.
+  const pickTool = changeTool => {
+    finishStroke()
+    changeTool()
+  }
+
+  // For a tool turned off by something else, such as the loss of the right to
+  // annotate: the canvas may show another preview by then, and the stroke
+  // would land on it. Left open, it would go on, with no button down, at the
+  // next use of the tool.
+  const dropStroke = () => {
+    const canvas = fabricCanvas.value
+    if (!canvas?._isCurrentlyDrawing) return
+    canvas._isCurrentlyDrawing = false
+    canvas.clearContext(canvas.contextTop)
+    // PSBrush forgets its last point on a release only, and would start the
+    // next stroke from there.
+    canvas.freeDrawingBrush.oldEnd = undefined
+  }
+
   const onAnnotateClicked = () => {
     showCanvas()
     // Toggle off only when the pencil itself is the active brush. If the
@@ -107,6 +138,7 @@ export const useDrawingTools = ({
   // `erasable` flag (IText is non-erasable), not by z-order.
   const onEraseClicked = () => {
     showCanvas()
+    dropStroke()
     if (isEraserModeOn.value) {
       isEraserModeOn.value = false
       if (fabricCanvas.value) fabricCanvas.value.isDrawingMode = false
@@ -141,6 +173,7 @@ export const useDrawingTools = ({
       // PreviewPlayer — never re-create a PSBrush themselves).
       if (fabricCanvas.value?.freeDrawingBrush instanceof EraserBrush) {
         isEraserModeOn.value = false
+        dropStroke()
         const brush = new PSBrush(fabricCanvas.value)
         brush.pressureManager.fallback = 0.5
         brush.strokeLineCap = 'round'
@@ -156,6 +189,8 @@ export const useDrawingTools = ({
       // (onEraseClicked set isDrawing=false) — must not tear it down, or the
       // eraser stops working and its ring cursor reverts to the default.
       return
+    } else {
+      dropStroke()
     }
     fabricCanvas.value.isDrawingMode = isDrawingMode
   }
@@ -187,6 +222,7 @@ export const useDrawingTools = ({
     _resetPencil,
     _resetEraserWidth,
     resetPencilConfiguration,
+    pickTool,
     onAnnotateClicked,
     onEraseClicked,
     setAnnotationDrawingMode,

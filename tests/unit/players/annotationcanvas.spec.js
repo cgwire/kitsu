@@ -30,15 +30,15 @@ const mountCanvas = (props = {}) =>
     attachTo: document.body
   })
 
-const touch = (target, type, x) =>
+const point = (target, type, x, pointerType = 'touch') =>
   target.dispatchEvent(
     new PointerEvent(type, {
       bubbles: true,
       cancelable: true,
       clientX: x,
       clientY: 20,
-      pointerId: 1,
-      pointerType: 'touch',
+      pointerId: pointerType === 'touch' ? 1 : 2,
+      pointerType,
       isPrimary: true,
       pressure: 0.5
     })
@@ -75,14 +75,32 @@ describe('AnnotationCanvas.vue', () => {
     const canvas = wrapper.vm.canvas
     canvas.isDrawingMode = true
 
-    touch(canvas.upperCanvasEl, 'pointerdown', 10)
-    touch(canvas.upperCanvasEl, 'pointermove', 30)
-    touch(canvas.upperCanvasEl, 'pointermove', 60)
-    touch(canvas.upperCanvasEl, 'pointerup', 60)
+    point(canvas.upperCanvasEl, 'pointerdown', 10)
+    point(canvas.upperCanvasEl, 'pointermove', 30)
+    point(canvas.upperCanvasEl, 'pointermove', 60)
+    point(canvas.upperCanvasEl, 'pointerup', 60)
 
     expect(canvas.getObjects().map(object => object.type)).toEqual([
       'PSStroke'
     ])
+  })
+
+  // A finger taps the toolbar while the pen draws: the tool it picks ends
+  // the stroke, its release does not.
+  it('keeps the stroke of a pen through the release of a finger', () => {
+    wrapper = mountCanvas()
+    const canvas = wrapper.vm.canvas
+    canvas.isDrawingMode = true
+
+    point(canvas.upperCanvasEl, 'pointerdown', 10, 'pen')
+    point(canvas.upperCanvasEl, 'pointermove', 30, 'pen')
+    point(document.body, 'pointerdown', 200)
+    point(document.body, 'pointerup', 200)
+    point(canvas.upperCanvasEl, 'pointermove', 60, 'pen')
+    point(canvas.upperCanvasEl, 'pointerup', 60, 'pen')
+
+    const [stroke] = canvas.getObjects()
+    expect(stroke.strokePoints.at(-1).x).toBe(60)
   })
 
   // On a phone the keyboard resizes the player as it opens: a note ending

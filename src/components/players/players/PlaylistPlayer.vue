@@ -737,7 +737,8 @@
         v-model:current-shape="currentShape"
         v-model:is-environment-skybox="isEnvironmentSkybox"
         v-model:is-eraser-mode-on="isEraserModeOn"
-        v-model:is-laser-mode-on="isLaserModeOn"
+        :is-laser-mode-on="isLaserModeOn"
+        @update:is-laser-mode-on="pickTool(() => (isLaserModeOn = $event))"
         :is-onion-skin-on="isLightBar ? undefined : isOnionSkinOn"
         @update:is-onion-skin-on="isOnionSkinOn = $event"
         v-model:onion-skin-frames="onionSkinFrames"
@@ -754,12 +755,12 @@
         @change-text-size="onChangeTextSize"
         @comment-clicked="onCommentClicked"
         @delete-clicked="onDeleteClicked"
-        @erase-clicked="onEraseClicked"
+        @erase-clicked="pickTool(onEraseClicked)"
         @object-background-selected="onObjectBackgroundSelected"
-        @pencil-annotate-clicked="onAnnotateClicked"
+        @pencil-annotate-clicked="pickTool(onAnnotateClicked)"
         @redo="redoLastAction"
-        @shape-mode-clicked="onShapeModeClicked"
-        @type-clicked="onTypeClicked"
+        @shape-mode-clicked="pickTool(onShapeModeClicked)"
+        @type-clicked="pickTool(onTypeClicked)"
         @undo="undoLastAction"
         @zoom-pan-clicked="onResetZoomClicked"
       />
@@ -1938,6 +1939,7 @@ const {
   _resetColor,
   _resetPencil,
   resetPencilConfiguration,
+  pickTool,
   onWindowsClosed,
   resetUndoStacks,
   undoLastAction,
@@ -2097,11 +2099,13 @@ const { isAltHeld } = usePreviewShortcuts({
   onNextAnnotation: () => onNextDrawingClicked(),
   // A tool the user may not use still turns off.
   onAnnotate: () => {
-    if (isDrawing.value || canAnnotateCurrentPreview.value) onAnnotateClicked()
+    if (isDrawing.value || canAnnotateCurrentPreview.value) {
+      pickTool(onAnnotateClicked)
+    }
   },
   onErase: () => {
     if (isEraserModeOn.value || canAnnotateCurrentPreview.value) {
-      onEraseClicked()
+      pickTool(onEraseClicked)
     }
   },
   onUndo: () => {

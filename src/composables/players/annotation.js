@@ -1521,15 +1521,17 @@ export const useAnnotation = ({
   }
 
   const endDrawing = () => {
-    if (fabricCanvas.value?.isDrawingMode) {
-      if (mouseIsDrawing.value) {
-        mouseIsDrawing.value = false
-        mouseDrawingStartTime.value = null
-        mouseDrawingPrevPoint.value = null
-        mouseDrawingDynamicDistanceMult.value = null
-        fabricCanvas.value.freeDrawingBrush.pressureManager.fallback =
-          mouseDrawingMaxPressure.value
-      }
+    if (!fabricCanvas.value) return
+    // Out of the drawing mode too: it may have been turned off mid-stroke.
+    if (mouseIsDrawing.value) {
+      mouseIsDrawing.value = false
+      mouseDrawingStartTime.value = null
+      mouseDrawingPrevPoint.value = null
+      mouseDrawingDynamicDistanceMult.value = null
+      fabricCanvas.value.freeDrawingBrush.pressureManager.fallback =
+        mouseDrawingMaxPressure.value
+    }
+    if (fabricCanvas.value.isDrawingMode) {
       clearUndoneStack()
       if (!isLaserModeOn.value) {
         saveAnnotationsCb()
@@ -1852,6 +1854,7 @@ export const useAnnotation = ({
     _resetColor,
     _resetPencil,
     resetPencilConfiguration,
+    pickTool,
     onAnnotateClicked,
     onEraseClicked,
     setAnnotationDrawingMode,
@@ -1988,6 +1991,7 @@ export const useAnnotation = ({
     _resetColor,
     _resetPencil,
     resetPencilConfiguration,
+    pickTool,
     onAnnotateClicked,
     onEraseClicked,
     isEraserModeOn,

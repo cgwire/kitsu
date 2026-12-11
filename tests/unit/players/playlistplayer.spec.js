@@ -1,7 +1,16 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
+import { Rect } from 'fabric'
 import process from 'node:process'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp, defineAsyncComponent, h, markRaw, reactive, ref } from 'vue'
+import {
+  createApp,
+  defineAsyncComponent,
+  h,
+  markRaw,
+  nextTick,
+  reactive,
+  ref
+} from 'vue'
 import { createStore } from 'vuex'
 
 vi.mock('vue-i18n', async importOriginal => ({
@@ -28,6 +37,11 @@ import playlistStore from '@/store/modules/playlists'
 
 import PlaylistPlayer from '@/components/players/players/PlaylistPlayer.vue'
 
+import {
+  createFabricCanvas,
+  pointer as mousePointer,
+  tapFinger
+} from '../fixtures/fabric-canvas'
 import { resetFullScreen, setFullScreenElement } from '../fixtures/full-screen'
 
 const playlist = {
@@ -6491,6 +6505,90 @@ describe('PlaylistPlayer.vue', () => {
 
       expect(event.defaultPrevented).toBe(false)
       expect(isPanelShown()).toBe(true)
+    })
+  })
+
+  describe('switching the annotation tool', () => {
+    let canvas, destroy
+    const onError = vi.fn()
+
+    const press = key =>
+      window.dispatchEvent(new KeyboardEvent('keydown', { key }))
+    // A finger on the toolbar, while the mouse is down on the canvas.
+    const click = (...event) => {
+      tapFinger()
+      wrapper.findComponent({ name: 'PlayerAnnotationBar' }).vm.$emit(...event)
+    }
+    const send = (type, x, y) =>
+      canvas.upperCanvasEl.dispatchEvent(mousePointer(type, x, y))
+
+    beforeEach(async () => {
+      ;({ canvas, destroy } = createFabricCanvas())
+      window.addEventListener('error', onError)
+      wrapper = mountPlayer({
+        entities: [{ ...entity, preview_file_extension: 'png' }],
+        stubs: { AnnotationCanvas: mainCanvasStub(canvas) }
+      })
+      await flushPromises()
+    })
+
+    afterEach(() => {
+      window.removeEventListener('error', onError)
+      onError.mockClear()
+      wrapper.unmount()
+      wrapper = null
+      destroy()
+    })
+
+    // The pointer still down at the change, by a key or by a second pointer on
+    // the toolbar, the new tool got the end of a stroke it had not seen begin:
+    // it threw, or lost the stroke.
+    const strokeInterruptedBy = async changeTool => {
+      send('pointerdown', 50, 50)
+      send('pointermove', 80, 80)
+      changeTool()
+      await nextTick()
+      send('pointermove', 200, 200)
+      send('pointerup', 200, 200)
+      await flushPromises()
+    }
+
+    it.each([
+      ['d turns it off', () => press('d')],
+      ['e picks the eraser', () => press('e')],
+      ['its button turns it off', () => click('pencil-annotate-clicked')],
+      ['a button picks the eraser', () => click('erase-clicked')],
+      ['a button picks the shapes', () => click('shape-mode-clicked')],
+      ['a button picks the text', () => click('type-clicked')],
+      ['a button turns the laser on', () => click('update:isLaserModeOn', true)]
+    ])('keeps the stroke of the pencil when %s', async (_, changeTool) => {
+      press('d')
+      await nextTick()
+
+      await strokeInterruptedBy(changeTool)
+
+      expect(canvas.getObjects()).toHaveLength(1)
+      expect(canvas.getObjects()[0].getBoundingRect().width).toBeLessThan(100)
+    })
+
+    it.each([
+      ['e turns it off', () => press('e')],
+      ['d picks the pencil', () => press('d')],
+      ['its button turns it off', () => click('erase-clicked')],
+      ['a button picks the pencil', () => click('pencil-annotate-clicked')],
+      ['a button picks the shapes', () => click('shape-mode-clicked')],
+      ['a button picks the text', () => click('type-clicked')]
+    ])('keeps what the eraser went over when %s', async (_, changeTool) => {
+      const shape = new Rect({ left: 60, top: 60, width: 80, height: 80 })
+      canvas.add(shape)
+      press('e')
+      await nextTick()
+
+      await strokeInterruptedBy(changeTool)
+
+      expect(shape.eraser?.getObjects()).toHaveLength(1)
+      expect(canvas.getObjects()).toEqual([shape])
+      expect(onError).not.toHaveBeenCalled()
     })
   })
 
