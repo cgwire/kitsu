@@ -70,19 +70,19 @@
       <span class="error" v-if="isErrorExpenses">
         {{ $t('budget.expenses_error') }}
       </span>
-      <div class="filler"></div>
-      <button-simple
-        class="flexrow-item is-hidden-mobile"
-        icon="export"
-        :title="$t('main.csv.export_file')"
-        @click="$emit('export-budget')"
-      />
-      <button-simple
-        class="is-hidden-mobile"
-        :text="$t('budget.new_version')"
-        icon="plus"
-        @click="$emit('new-version')"
-      />
+      <div class="flexrow end-actions is-hidden-mobile">
+        <button-simple
+          class="flexrow-item"
+          icon="export"
+          :title="$t('main.csv.export_file')"
+          @click="$emit('export-budget')"
+        />
+        <button-simple
+          :text="$t('budget.new_version')"
+          icon="plus"
+          @click="$emit('new-version')"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -153,6 +153,19 @@ defineEmits([
 
 .selected-budget {
   font-size: 1.3rem;
+}
+
+// Wraps rather than pushing its last buttons out of the main column, which
+// clips them: a long version name or label takes the room of a tablet. The
+// skeleton stays on one line: a phone header has only one.
+.budget-actions:not([aria-hidden]) {
+  flex-wrap: wrap;
+  row-gap: 0.5em;
+}
+
+// on the right of its line, wrapped or not
+.end-actions {
+  margin-left: auto;
 }
 
 .budget-actions .button {

@@ -253,7 +253,7 @@ const getDepartmentMonthCost = (departmentEntry, month) => {
 }
 
 .department-header-content {
-  color: $white;
+  color: var(--text-strong);
   height: 100%;
   min-width: 400px;
   max-width: 400px;

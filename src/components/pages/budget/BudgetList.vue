@@ -319,7 +319,7 @@ onMounted(() => {
 
       :deep(td),
       :deep(td[data-label]::before) {
-        color: $white;
+        color: var(--text-strong);
       }
 
       // the desktop paints and sizes the name alone
