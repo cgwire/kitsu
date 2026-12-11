@@ -4,6 +4,16 @@
 export const getProductionRole = (person, projectRoles = {}) =>
   (person.role !== 'admin' && projectRoles[person.id]) || person.role
 
+// The team schedule spans the productions. It opens to the supervisors and
+// the managers, and to an artist who is one of them on an open production:
+// Zou lets the same people read the task dates of the team.
+export const canOpenTeamSchedule = (user, projectRoles, openProductions) =>
+  ['admin', 'manager', 'supervisor'].includes(user?.role) ||
+  (user?.role === 'user' &&
+    openProductions.some(({ id }) =>
+      ['manager', 'supervisor'].includes(projectRoles[id])
+    ))
+
 // The persons of a department holding a production role, 'all' and an
 // empty department standing for no filter.
 export const filterPeople = (

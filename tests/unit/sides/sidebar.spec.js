@@ -21,12 +21,17 @@ import Sidebar from '@/components/sides/Sidebar.vue'
 import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
 
 // isManagerHere is the role on the page shown, which a project role sets.
-const mountSidebar = ({ role, isManagerHere = false }) =>
+const mountSidebar = ({
+  role,
+  isManagerHere = false,
+  canOpenTeamSchedule = isManagerHere
+}) =>
   shallowMount(Sidebar, {
     global: {
       plugins: [
         createStore({
           getters: {
+            canOpenTeamSchedule: () => canOpenTeamSchedule,
             isCurrentUserAdmin: () => role === 'admin',
             isCurrentUserClient: () => false,
             isCurrentUserManager: () => isManagerHere,
@@ -90,6 +95,22 @@ describe('Sidebar', () => {
       .map(link => link.props('to')?.name)
 
     expect(names.indexOf('settings') - names.indexOf('closures')).toBe(1)
+  })
+
+  // The team schedule spans the productions: its link follows the rule of
+  // its route, not the role on the production shown.
+  test('links the team schedule to a user who can open it', () => {
+    const wrapper = mountSidebar({ role: 'user', canOpenTeamSchedule: true })
+    expect(linksTo(wrapper, 'team-schedule')).toBe(true)
+  })
+
+  test('does not link it to a manager here who cannot open it', () => {
+    const wrapper = mountSidebar({
+      role: 'client',
+      isManagerHere: true,
+      canOpenTeamSchedule: false
+    })
+    expect(linksTo(wrapper, 'team-schedule')).toBe(false)
   })
 
   test('draws with Lucide the icons Lucide has', () => {

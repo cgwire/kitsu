@@ -4,6 +4,7 @@ import auth from '@/lib/auth'
 import errors from '@/lib/errors'
 import init from '@/lib/init'
 import lang from '@/lib/lang'
+import { canOpenTeamSchedule } from '@/lib/people'
 import pickedLocale from '@/lib/picked-locale'
 import sentry from '@/lib/sentry'
 import timezone from '@/lib/timezone'
@@ -136,17 +137,22 @@ const checkStudioFeedAccess = to => {
   if (!isManager) return { name: 'not-found' }
 }
 
-// The guard of the main route checks the role on the way in, once it has
+const isRoleProhibited = to =>
+  (to?.matched.some(record => record.meta.requiresAdmin) &&
+    !userStore.getters.isCurrentUserAdmin(userStore.state)) ||
+  (to?.matched.some(record => record.meta.requiresSupervisorOrManager) &&
+    !canOpenTeamSchedule(
+      userStore.state.user,
+      userStore.state.projectRoles,
+      store.state.productions.openProductions
+    ))
+
+// The guard of the main route checks the roles on the way in, once it has
 // loaded the user, but skips the moves between its children: this one checks
-// the admin pages there. The sidebar links the team schedule by the role on
-// the open production, so the moves to it stay unchecked.
-export const checkAdminAccess = (to, from) => {
+// them there.
+export const checkRoleAccess = (to, from) => {
   const isMove = from.matched.includes(to.matched[0])
-  if (
-    isMove &&
-    !userStore.getters.isCurrentUserAdmin(userStore.state) &&
-    to.matched.some(record => record.meta.requiresAdmin)
-  ) {
+  if (isMove && isRoleProhibited(to)) {
     return { name: 'not-found' }
   }
 }
@@ -263,16 +269,7 @@ export const routes = [
       }
 
       // After init: it loads the project roles and the production flags.
-      const isSupervisorOrManager =
-        userStore.getters.isCurrentUserManager(userStore.state) ||
-        userStore.getters.isCurrentUserSupervisor(userStore.state)
-      const isProhibited =
-        (!userStore.getters.isCurrentUserAdmin(userStore.state) &&
-          to?.matched.some(record => record.meta.requiresAdmin)) ||
-        (!isSupervisorOrManager &&
-          to?.matched.some(record => record.meta.requiresSupervisorOrManager))
-
-      if (isProhibited) return { name: 'not-found' }
+      if (isRoleProhibited(to)) return { name: 'not-found' }
       return checkClientAccess(to)
     },
 
