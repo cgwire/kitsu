@@ -36,7 +36,7 @@ vi.mock('@/components/sides/TaskInfo.vue', () => taskInfo.mockModule())
 import '@/lib/auth'
 
 import { markRequestFailure } from '@/lib/errors'
-import { today } from '@/lib/timesheet'
+import { getToday } from '@/lib/timesheet'
 
 import TimesheetList from '@/components/lists/TimesheetList.vue'
 import PeopleQuotaInfo from '@/components/sides/PeopleQuotaInfo.vue'
@@ -1032,6 +1032,7 @@ describe('Todos page', () => {
     })
 
     it('keeps the month up to today in the current year', async () => {
+      const today = getToday()
       const wrapper = await mountProductivity({
         year: String(today.year - 1),
         month: '12',

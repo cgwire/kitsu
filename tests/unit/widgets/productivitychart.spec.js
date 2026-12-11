@@ -8,7 +8,7 @@ import {
   setClosures,
   setWorkingDays
 } from '@/lib/time'
-import { today } from '@/lib/timesheet'
+import { getToday } from '@/lib/timesheet'
 
 import ChartLoadingSkeleton from '@/components/widgets/ChartLoadingSkeleton.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
@@ -37,6 +37,7 @@ const router = createRouter({
 })
 
 // March of last year: a full past month of 31 days.
+const today = getToday()
 const year = today.year - 1
 const rows = [
   { date: `${year}-03-03`, duration: 90, project_id: 'p1', task_type_id: 't1' },
@@ -169,6 +170,21 @@ describe('ProductivityChart', () => {
   it('sets a week target of five working days', () => {
     const line = targetLine(mountChart({ level: 'week' }))
     expect(line.data[0][1]).toBe(35)
+  })
+
+  // Zou files 1 to 3 January 2027 in week 53 of 2027, which has 52
+  it('sets a week target on the week of 1 January 2027', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2027, 0, 1, 10))
+    try {
+      const line = targetLine(
+        mountChart({ level: 'week', year: 2027, timeSpents: [] })
+      )
+      expect(line.data).toHaveLength(53)
+      expect(line.data.at(-1)).toEqual(['53', 35])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   describe('in a studio with another week', () => {
@@ -305,6 +321,86 @@ describe('ProductivityChart', () => {
     expect(options.map(({ value }) => value)).toEqual(
       [4, 3, 2, 1, 0].map(delta => `${today.year - delta}`)
     )
+  })
+
+  // The app loads the timesheet helpers long before the page opens, and a
+  // tab can stay open into another month
+  it('offers the months and years up to the current ones when it mounts', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2025-03-14T12:00:00Z'))
+    try {
+      const combo = (wrapper, selector) => wrapper.findComponent(selector)
+      const values = (wrapper, selector) =>
+        combo(wrapper, selector)
+          .props('options')
+          .map(({ value }) => value)
+      const wrapper = mountChart({ year: 2025 })
+      expect(values(wrapper, '.year-combobox')).toEqual([
+        '2021',
+        '2022',
+        '2023',
+        '2024',
+        '2025'
+      ])
+      expect(values(wrapper, '.month-combobox')).toEqual(['1', '2', '3'])
+      const lastYear = mountChart({ year: 2024 })
+      expect(values(lastYear, '.month-combobox')).toHaveLength(12)
+
+      const fallback = mountChart({ year: undefined, month: undefined })
+      expect(combo(fallback, '.year-combobox').props('modelValue')).toBe('2025')
+      expect(combo(fallback, '.month-combobox').props('modelValue')).toBe('3')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  // A tab can stay open past midnight, and the chart is drawn again at each
+  // change of selection, theme, or size
+  describe('mark of today', () => {
+    const marked = wrapper => {
+      const { color } = chart(wrapper).props('library').scales.x.ticks
+      return series(wrapper)
+        .data.map(([label]) => label)
+        .filter((label, index) => color({ index }) === '#00b242')
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2025, 2, 14, 23, 50))
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('shows at each level, in the current period only', () => {
+      expect(marked(mountChart({ year: 2025 }))).toEqual(['14'])
+      expect(marked(mountChart({ year: 2025, level: 'week' }))).toEqual(['11'])
+      expect(marked(mountChart({ year: 2025, level: 'month' }))).toEqual([
+        'Mar'
+      ])
+      expect(marked(mountChart({ year: 2024 }))).toEqual([])
+    })
+
+    it('stays on the last column past midnight', async () => {
+      const wrapper = mountChart({ year: 2025 })
+      expect(marked(wrapper)).toEqual(['14'])
+
+      vi.setSystemTime(new Date(2025, 2, 15, 0, 10))
+      await wrapper.setProps({ selectedIndex: 3 })
+      expect(series(wrapper).data).toHaveLength(14)
+      expect(marked(wrapper)).toEqual(['14'])
+    })
+
+    // The toolbar total reads the columns before the chart shows up
+    it('follows the columns when the data arrives past midnight', async () => {
+      const wrapper = mountChart({ year: 2025, isLoading: true })
+
+      vi.setSystemTime(new Date(2025, 2, 15, 0, 10))
+      await wrapper.setProps({ isLoading: false })
+      expect(series(wrapper).data).toHaveLength(14)
+      expect(marked(wrapper)).toEqual(['14'])
+    })
   })
 
   it('emits the new period on a year change', async () => {

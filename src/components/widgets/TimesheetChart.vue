@@ -40,7 +40,6 @@ import {
   convertHours,
   formatTimesheetValue,
   getTimesheetColumns,
-  isCurrentTimesheetColumn,
   timesheetColumnLabel
 } from '@/lib/timesheet'
 
@@ -71,13 +70,15 @@ const organisation = computed(() => store.getters.organisation)
 const use12HourClock = computed(() => store.getters.use12HourClock)
 
 // the same columns as the grid
-const columns = computed(() =>
+const timesheetColumns = computed(() =>
   getTimesheetColumns(props.detailLevel, {
     year: props.year,
     month: props.month,
     firstYear: firstYear.value
   })
 )
+
+const columns = computed(() => timesheetColumns.value.columns)
 
 const totals = computed(() =>
   columns.value.map(index =>
@@ -172,11 +173,7 @@ const format = value =>
 
 const label = index => timesheetColumnLabel(props.detailLevel, index)
 
-const isCurrentColumn = index =>
-  isCurrentTimesheetColumn(props.detailLevel, index, {
-    year: props.year,
-    month: props.month
-  })
+const isCurrentColumn = index => index === timesheetColumns.value.currentColumn
 </script>
 
 <style lang="scss" scoped>

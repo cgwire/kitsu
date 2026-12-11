@@ -253,7 +253,6 @@ import {
   formatTimesheetValue,
   getTimesheetColumns,
   getTimesheetPeriod,
-  isCurrentTimesheetColumn,
   timesheetColumnLabel
 } from '@/lib/timesheet'
 
@@ -289,13 +288,15 @@ const organisation = computed(() => store.getters.organisation)
 const use12HourClock = computed(() => store.getters.use12HourClock)
 const firstYear = computed(() => store.getters.firstTimesheetYear)
 
-const columnRange = computed(() =>
+const timesheetColumns = computed(() =>
   getTimesheetColumns(props.detailLevel, {
     year: props.year,
     month: props.month,
     firstYear: firstYear.value
   })
 )
+
+const columnRange = computed(() => timesheetColumns.value.columns)
 
 const columnPeriod = index =>
   getTimesheetPeriod(props.detailLevel, {
@@ -419,11 +420,7 @@ const getCellTitle = (index, personId) => {
   ].join(', ')
 }
 
-const isCurrentColumn = index =>
-  isCurrentTimesheetColumn(props.detailLevel, index, {
-    year: props.year,
-    month: props.month
-  })
+const isCurrentColumn = index => index === timesheetColumns.value.currentColumn
 
 const isOvertime = (index, personId) =>
   hours(index, personId) > expectedHours.value[index][personId]
@@ -448,13 +445,12 @@ const getDetailRoute = (person, params) => ({
 })
 
 const getWeekStart = week =>
-  formatDayMonth(moment(`${props.year}-${week}`, 'YYYY-W'), localeCode.value)
+  formatDayMonth(columnPeriod(week).start, localeCode.value)
 
 const getWeekTitle = week => {
-  const beginning = moment(`${props.year}-${week}`, 'YYYY-W')
-  const end = beginning.clone().add(6, 'days')
+  const { start, end } = columnPeriod(week)
   const format = date => formatDisplayDate(date, dateFormat.value)
-  return `${format(beginning)} - ${format(end)}`
+  return `${format(start)} - ${format(end)}`
 }
 
 // Watchers

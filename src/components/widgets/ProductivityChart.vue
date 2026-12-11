@@ -96,9 +96,8 @@ import {
   getTimeSpentColumnTotals,
   getTimesheetColumns,
   getTimesheetPeriod,
-  isCurrentTimesheetColumn,
-  timesheetColumnLabel,
-  today
+  getToday,
+  timesheetColumnLabel
 } from '@/lib/timesheet'
 
 import ChartLoadingSkeleton from '@/components/widgets/ChartLoadingSkeleton.vue'
@@ -115,8 +114,8 @@ const store = useStore()
 // --------------------------------------------------------------------------
 const props = defineProps({
   level: { type: String, default: 'day' },
-  year: { type: Number, default: today.year },
-  month: { type: Number, default: today.month },
+  year: { type: Number, default: () => getToday().year },
+  month: { type: Number, default: () => getToday().month },
   timeSpents: { type: Array, default: () => [] },
   productionId: { type: String, default: null },
   taskTypeId: { type: String, default: null },
@@ -180,29 +179,33 @@ const levelOptions = computed(() =>
   ['day', 'week', 'month'].map(value => ({ label: t(`main.${value}`), value }))
 )
 
-const monthOptions = computed(() =>
-  range(1, props.year === today.year ? today.month : 12).map(month => ({
+const monthOptions = computed(() => {
+  const today = getToday()
+  return range(1, props.year === today.year ? today.month : 12).map(month => ({
     label: monthToString(month),
     value: `${month}`
   }))
-)
+})
 
-const yearOptions = computed(() =>
-  range(today.year - 4, today.year).map(year => ({
+const yearOptions = computed(() => {
+  const { year: currentYear } = getToday()
+  return range(currentYear - 4, currentYear).map(year => ({
     label: `${year}`,
     value: `${year}`
   }))
-)
+})
 
 // getTimesheetColumns builds every level eagerly: the year one needs a
 // first year even though this chart has no year level
-const columns = computed(() =>
+const timesheetColumns = computed(() =>
   getTimesheetColumns(props.level, {
     year: props.year,
     month: props.month,
     firstYear: props.year
   })
 )
+
+const columns = computed(() => timesheetColumns.value.columns)
 
 // hours per column in the time metric, count units in the quotas one
 const totals = computed(() =>
@@ -426,11 +429,7 @@ const roundValue = value =>
     ? Math.round(value)
     : Math.round(value * 10) / 10
 
-const isCurrentColumn = index =>
-  isCurrentTimesheetColumn(props.level, index, {
-    year: props.year,
-    month: props.month
-  })
+const isCurrentColumn = index => index === timesheetColumns.value.currentColumn
 
 const onMonthChanged = month => {
   emit('period-changed', { year: props.year, month: Number(month) })
