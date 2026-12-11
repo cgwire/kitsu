@@ -408,6 +408,45 @@ describe('ProductionQuota', () => {
     expect(teamLoads(store)).toHaveLength(2)
   })
 
+  // The first open production stands in for a closed one until the topbar has
+  // loaded it: moving to that first one leaves the store unchanged
+  it('starts when a closed production is left for the first open one', async () => {
+    const { store } = await mountPage(
+      {},
+      { path: '/productions/closed/quota/day/2026/9' }
+    )
+    expect(teamLoads(store)).toHaveLength(0)
+
+    await router.push('/productions/production-1/quota/day/2026/9')
+    await flushPromises()
+
+    expect(teamLoads(store)).toHaveLength(1)
+    expect(router.currentRoute.value.query.taskTypeId).toBe('shot-1')
+  })
+
+  it('keeps the params of the production left out of the URL of a closed one', async () => {
+    await mountPage({ countMode: 'seconds', taskTypeId: 'shot-2' })
+
+    await router.push('/productions/closed/quota/day/2026/9')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('waits for the production of a user without any open one', async () => {
+    const production = ref(null)
+    const { store } = await mountPage(
+      {},
+      { getters: { currentProduction: () => production.value } }
+    )
+    expect(teamLoads(store)).toHaveLength(0)
+
+    production.value = currentProduction
+    await flushPromises()
+
+    expect(teamLoads(store)).toHaveLength(1)
+  })
+
   it('loads no shot on a production or an episode switch', async () => {
     const production = ref(currentProduction)
     const episode = ref(null)

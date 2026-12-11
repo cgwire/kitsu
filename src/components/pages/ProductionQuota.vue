@@ -534,6 +534,20 @@ const pushPeriodRoute = (name, periodParams) => {
   router.push(episodifyRoute({ name, params: periodParams, query: getQuery() }))
 }
 
+// The store and the route reach a production in any order, and the first open
+// production stands in for one still loading: the page starts once both name
+// the same one. The params of the production left must neither be saved under
+// this one nor written into its URL.
+const startProduction = () => {
+  const productionId = currentProduction.value?.id
+  const isReady = productionId && productionId === route.params.production_id
+  if (!isReady || productionId === paramsProductionId) return
+  initParams()
+  loadTeamRoles()
+  resetRouteQuery()
+  loadRoute()
+}
+
 // Watchers
 // --------------------------------------------------------------------------
 watch(
@@ -596,26 +610,16 @@ watch(
   }
 )
 
-watch(currentProduction, () => {
-  if (!currentProduction.value) return
-  // On a direct link, the topbar sets the production of the route between the
-  // setup of the page and its mount: the page already started from it.
-  if (currentProduction.value.id === paramsProductionId) return
-  // The params of the production left must neither be saved under this
-  // one nor written into its URL.
-  initParams()
-  loadTeamRoles()
-  resetRouteQuery()
-  loadRoute()
-})
+watch(currentProduction, () => startProduction())
 
 watch(
   () => route.fullPath,
   () => {
     activeTab.value = route.query.tab || 'tasktypes'
-    // A production switch: the production watcher starts over from the
-    // params of the new production.
-    if (route.params.production_id !== paramsProductionId) return
+    if (route.params.production_id !== paramsProductionId) {
+      startProduction()
+      return
+    }
     applyRouteQuery()
     resetRouteQuery()
     loadRoute()
@@ -627,13 +631,7 @@ watch(
 onMounted(() => {
   currentPerson.value = getCurrentPerson()
   activeTab.value = route.query.tab || 'tasktypes'
-  // Mounted before the topbar set the production of the route: the
-  // production watcher starts from the params of that production.
-  if (route.params.production_id !== currentProduction.value.id) return
-  initParams()
-  loadTeamRoles()
-  resetRouteQuery()
-  loadRoute()
+  startProduction()
 })
 
 // Head
