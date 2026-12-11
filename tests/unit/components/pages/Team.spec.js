@@ -37,6 +37,7 @@ const mountTeam = (query = {}, { actions = {}, getters = {} } = {}) =>
       },
       personMap: new Map([...people, dan].map(person => [person.id, person])),
       // Cat supervises this production
+      productionTeamEmails: { ann: 'ann@example.com' },
       productionTeamRoles: { cat: 'supervisor' },
       activePeople: [...people, dan],
       openProductions: [],
@@ -53,7 +54,7 @@ const mountTeam = (query = {}, { actions = {}, getters = {} } = {}) =>
       PanelLayout: false,
       ProductionTeamList: {
         name: 'ProductionTeamList',
-        props: ['entries', 'roleRedraws'],
+        props: ['emails', 'entries', 'roleRedraws'],
         template: '<div>{{ roleRedraws }}</div>'
       }
     }
@@ -75,6 +76,14 @@ describe('Team page', () => {
     const { wrapper } = await mountTeam()
 
     expect(listedNames(wrapper)).toEqual(['Ann', 'Bob', 'Cat'])
+  })
+
+  test('hands the emails of the team to the list', async () => {
+    const { wrapper } = await mountTeam()
+
+    expect(teamList(wrapper).props('emails')).toEqual({
+      ann: 'ann@example.com'
+    })
   })
 
   test('filters the team on a department', async () => {

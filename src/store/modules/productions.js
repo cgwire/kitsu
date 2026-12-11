@@ -79,6 +79,10 @@ const initialState = {
   // productionId -> personId -> explicit project role, null or absent means
   // the person inherits their global role
   teamRoles: {},
+  // productionId -> personId -> email. The persons of the studio come with
+  // their email for the global managers only, those of a team for the
+  // managers of its production too.
+  teamEmails: {},
   productionAvatarFormData: null,
 
   isProductionsLoading: false,
@@ -517,6 +521,8 @@ const getters = {
   openProductions: state => state.openProductions,
   productionStatus: state => state.productionStatus,
 
+  productionTeamEmails: state =>
+    state.teamEmails[state.currentProduction?.id] || {},
   productionTeamRoles: state =>
     state.teamRoles[state.currentProduction?.id] || {},
   teamRolesForProduction: state => productionId =>
@@ -1719,6 +1725,12 @@ const mutations = {
       ...state.teamRoles,
       [productionId]: Object.fromEntries(
         team.map(member => [member.id, member.project_role])
+      )
+    }
+    state.teamEmails = {
+      ...state.teamEmails,
+      [productionId]: Object.fromEntries(
+        team.map(member => [member.id, member.email])
       )
     }
   },

@@ -360,6 +360,18 @@ describe('Productions store', () => {
       })
     })
 
+    test('productionTeamEmails lists those of the current production', () => {
+      const teamEmails = { 'production-1': { 123: 'ann@example.com' } }
+      const emails = id =>
+        store.getters.productionTeamEmails({
+          currentProduction: id && { id },
+          teamEmails
+        })
+      expect(emails('production-1')).toEqual({ 123: 'ann@example.com' })
+      expect(emails('production-2')).toEqual({})
+      expect(emails(null)).toEqual({})
+    })
+
     describe('team roles', () => {
       const state = {
         currentProduction: { id: 'production-1' },
@@ -2079,14 +2091,29 @@ describe('Productions store', () => {
       })
     })
 
-    test('RESET_ALL forgets the team roles', () => {
+    test('TEAM_ROLES_LOADED keeps the emails of the team', () => {
+      state.teamEmails = { 'production-2': { 789: 'cat@example.com' } }
+      store.mutations.TEAM_ROLES_LOADED(state, {
+        productionId: 'production-1',
+        team: [{ id: 123, email: 'ann@example.com', project_role: null }]
+      })
+      expect(state.teamEmails).toEqual({
+        'production-1': { 123: 'ann@example.com' },
+        'production-2': { 789: 'cat@example.com' }
+      })
+    })
+
+    test('RESET_ALL forgets the team roles and emails', () => {
       store.mutations.RESET_ALL(state)
       store.mutations.TEAM_ROLES_LOADED(state, {
         productionId: 'production-1',
-        team: [{ id: 123, project_role: 'supervisor' }]
+        team: [
+          { id: 123, email: 'ann@example.com', project_role: 'supervisor' }
+        ]
       })
       store.mutations.RESET_ALL(state)
       expect(state.teamRoles).toEqual({})
+      expect(state.teamEmails).toEqual({})
     })
 
     test('RESET_ALL forgets the production access error', () => {

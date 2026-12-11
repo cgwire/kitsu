@@ -224,6 +224,7 @@ import 'vue-multiselect/dist/vue-multiselect.min.css'
 import { useStore } from 'vuex'
 
 import { useTime } from '@/composables/time'
+import { logRequestFailure } from '@/lib/errors'
 import { formatDisplayDate, formatSimpleDate } from '@/lib/time'
 
 import BaseModal from '@/components/modals/BaseModal.vue'
@@ -269,12 +270,18 @@ const isCreateFormVisible = ref(false)
 
 const currentProduction = computed(() => store.getters.currentProduction)
 const personMap = computed(() => store.getters.personMap)
+const teamEmails = computed(() => store.getters.productionTeamEmails)
 
 const recipientOptions = computed(() => {
   const team = currentProduction.value?.team || []
   return team
     .map(personId => personMap.value.get(personId))
-    .filter(person => person?.role === 'client' && person.email)
+    .filter(person => person?.role === 'client')
+    .map(person => ({
+      ...person,
+      email: person.email || teamEmails.value[person.id]
+    }))
+    .filter(person => person.email)
     .map(person => ({
       id: person.id,
       type: 'person',
@@ -464,6 +471,9 @@ const formatDate = dateStr => {
 
 onMounted(() => {
   loadLinks()
+  // For whoever manages this production but not the studio, Zou leaves the
+  // emails out of the persons: those of the team come with its roles.
+  store.dispatch('loadProductionTeam').catch(logRequestFailure)
 })
 </script>
 
