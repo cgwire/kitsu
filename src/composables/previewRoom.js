@@ -92,6 +92,8 @@ const noop = () => {}
  * @param {Function} [options.changePreviewFile]
  * @param {Function} [options.setRawPlayerFrame] - replaces direct
  *   `this.rawPlayer.setCurrentFrame()` call from the mixin.
+ * @param {Function} [options.setCurrentPreviewIndex] - shows the file of a
+ *   remote change; writes `currentPreviewIndex` by default.
  * @param {Function} [options.setCurrentTimeRaw]
  * @param {Function} [options.exists] - existence helper from player
  *   mixin (`v => v !== undefined && v !== null`).
@@ -169,6 +171,9 @@ export const usePreviewRoom = options => {
     findEntityIndex = () => -1,
     changePreviewFile = noop,
     setRawPlayerFrame = noop,
+    setCurrentPreviewIndex = index => {
+      currentPreviewIndex.value = index
+    },
     setCurrentTimeRaw = noop,
     exists = v => v !== undefined && v !== null,
     frameDuration = ref(1 / 25),
@@ -455,7 +460,7 @@ export const usePreviewRoom = options => {
       eventData.current_preview_file_index !== unref(currentPreviewIndex) &&
       'value' in currentPreviewIndex
     ) {
-      currentPreviewIndex.value = eventData.current_preview_file_index
+      setCurrentPreviewIndex(eventData.current_preview_file_index)
       isEntityChanged = true
     }
 

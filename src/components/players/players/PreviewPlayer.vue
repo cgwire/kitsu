@@ -807,12 +807,15 @@ const {
   _resetColor,
   _resetPencil,
   resetPencilConfiguration,
+  finishStroke,
   pickTool,
+  dropStroke,
   onWindowsClosed,
   undoLastAction,
   redoLastAction,
   resetUndoStacks,
   clearCanvas,
+  leaveFrame,
   clearComparisonCanvas,
   loadOnionSkin,
   clearOnionCanvas,
@@ -1209,6 +1212,7 @@ const setCurrentFrame = frame => {
   // Null once closed: a timecode click moves the frame 20 ms later.
   if (!Number.isFinite(frame) || !previewViewer.value) return
   if (currentFrame.value !== frame) {
+    finishStroke()
     setVideoFrameContext(frame)
     previewViewer.value.setCurrentFrame(frame)
   }
@@ -1329,7 +1333,7 @@ const play = () => {
     if (is3DModel.value) {
       previewViewer.value.playModelAnimation(current3DAnimation.value)
     } else {
-      clearCanvas()
+      leaveFrame()
       const endFrame = hasTrimEnd.value ? handleOut.value : nbFrames.value - 1
       if (
         currentFrame.value >= endFrame ||
@@ -1385,7 +1389,7 @@ const goPreviousFrame = () => {
     return
   }
   if (currentFrame.value <= 0) return
-  clearCanvas()
+  leaveFrame()
   previewViewer.value.goPreviousFrame()
   syncComparisonViewer()
 }
@@ -1396,7 +1400,7 @@ const goNextFrame = () => {
     return
   }
   if (currentFrame.value >= nbFrames.value - 1) return
-  clearCanvas()
+  leaveFrame()
   previewViewer.value.goNextFrame()
   syncComparisonViewer()
 }
@@ -1407,7 +1411,7 @@ const goToFirstFrame = () => {
     return
   }
   if (!isMovie.value || currentFrame.value <= 0) return
-  clearCanvas()
+  leaveFrame()
   setCurrentFrame(0)
   syncComparisonViewer()
 }
@@ -1418,7 +1422,7 @@ const goToLastFrame = () => {
     return
   }
   if (!isMovie.value || currentFrame.value >= nbFrames.value - 1) return
-  clearCanvas()
+  leaveFrame()
   setCurrentFrame(nbFrames.value - 1)
   syncComparisonViewer()
 }
@@ -1442,7 +1446,7 @@ const jumpToAnnotationFrame = annotation => {
     // On the frame on screen (always frame 0 on a picture), setCurrentFrame
     // reloads nothing after a wipe: its drawing is shown already.
     if (frame === currentFrame.value) return
-    clearCanvas()
+    leaveFrame()
     setCurrentFrame(frame)
     syncComparisonViewer()
   }
@@ -1523,7 +1527,7 @@ const onComparisonCanvasResized = () => {
 const onProgressChanged = frame => {
   reloadAnnotations()
   if (currentFrame.value !== frame) {
-    clearCanvas()
+    leaveFrame()
     setCurrentFrame(frame)
   }
 }
@@ -2478,6 +2482,7 @@ const changeCurrentPreviewFile = previewFileId => {
 }
 
 const changeCurrentPreview = previewFile => {
+  finishStroke()
   emit('change-current-preview', previewFile)
 }
 
@@ -2494,6 +2499,7 @@ const onValidationStatusClicked = previewFile => {
 }
 
 const onPreviousClicked = () => {
+  finishStroke()
   if (currentIndex.value > 1) {
     currentIndex.value--
   } else {
@@ -2502,6 +2508,7 @@ const onPreviousClicked = () => {
 }
 
 const onNextClicked = () => {
+  finishStroke()
   if (currentIndex.value < props.previews.length) {
     currentIndex.value++
   } else {
@@ -2648,6 +2655,7 @@ const onFocusToggle = event => {
 // Revision previews
 
 const onRevisionPreviewSelected = index => {
+  finishStroke()
   currentIndex.value = index
 }
 
@@ -2689,6 +2697,8 @@ watch(current3DAnimation, () => {
 })
 
 watch(currentPreview, (newPreview, oldPreview) => {
+  // The stroke the change did not end has no place on the new preview.
+  dropStroke()
   endAnnotationSaving()
   // Wipe the fabric canvas before the new preview's annotations are
   // re-loaded — otherwise switching between tasks (or between

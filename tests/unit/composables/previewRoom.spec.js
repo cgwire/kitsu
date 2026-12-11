@@ -631,6 +631,24 @@ describe('composables/previewRoom', () => {
       wrapper.unmount()
     })
 
+    // The player ends a stroke on the former image first.
+    it('hands the position of a remote change to the player', () => {
+      const setCurrentPreviewIndex = vi.fn()
+      const { wrapper, api, currentPreviewIndex } = mountPlayerState({
+        setCurrentPreviewIndex
+      })
+      api.loadRoomCurrentState({
+        is_playing: false,
+        current_entity_id: 'entity-7',
+        current_entity_index: 0,
+        current_preview_file_id: 'sub-preview-2',
+        current_preview_file_index: 2
+      })
+      expect(setCurrentPreviewIndex).toHaveBeenCalledWith(2)
+      expect(currentPreviewIndex.value).toBe(0)
+      wrapper.unmount()
+    })
+
     it('goes back to the first image without treating it as a version change', () => {
       const { wrapper, api, changePreviewFile, currentPreviewIndex } =
         mountPlayerState({

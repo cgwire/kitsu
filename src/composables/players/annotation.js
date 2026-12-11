@@ -198,7 +198,7 @@ export const useAnnotation = ({
   let annotatedPreview = null
   let annotationToSave = null
   let pendingSave = null
-  let detachShapeDrawing = null
+  let shapeDrawing = null
 
   // Init
   const resetUndoStacks = () => {
@@ -1360,11 +1360,11 @@ export const useAnnotation = ({
     fabricCanvas.value.on('mouse:up', endDrawing)
     fabricCanvas.value.on('mouse:up', onCanvasReleasedCb)
 
-    if (detachShapeDrawing) {
-      detachShapeDrawing()
-      detachShapeDrawing = null
+    if (shapeDrawing) {
+      shapeDrawing.detach()
+      shapeDrawing = null
     }
-    detachShapeDrawing = attachShapeDrawing(fabricCanvas.value, {
+    shapeDrawing = attachShapeDrawing(fabricCanvas.value, {
       getTool: () => (isShapeMode.value ? currentShape.value : null),
       getColor: () => pencilColor.value,
       getWidth: () => SHAPE_WIDTHS[pencilWidth.value],
@@ -1372,6 +1372,9 @@ export const useAnnotation = ({
         // Suppress the object:added listener for the in-progress 1×1
         // shape; we'll add it to additions manually in onShapeAdded.
         silentAnnotation = true
+      },
+      onShapeDropped: () => {
+        silentAnnotation = false
       },
       onShapeAdded: shape => {
         silentAnnotation = false
@@ -1569,6 +1572,14 @@ export const useAnnotation = ({
       }
     }
     clearComparisonCanvas()
+  }
+
+  // For a player about to show another frame or preview: the stroke in
+  // progress belongs to the one on screen. A mere reload, such as the one of a
+  // remote change, comes in the middle of a stroke without ending it.
+  const leaveFrame = () => {
+    finishStroke()
+    clearCanvas()
   }
 
   const clearComparisonCanvas = () => {
@@ -1854,7 +1865,9 @@ export const useAnnotation = ({
     _resetColor,
     _resetPencil,
     resetPencilConfiguration,
+    finishStroke,
     pickTool,
+    dropStroke,
     onAnnotateClicked,
     onEraseClicked,
     setAnnotationDrawingMode,
@@ -1870,7 +1883,9 @@ export const useAnnotation = ({
     textColor,
     textSize,
     showCanvas,
-    localPreferences
+    localPreferences,
+    finishShape: () => shapeDrawing?.finish(),
+    dropShape: () => shapeDrawing?.drop()
   })
 
   // Helper to get the current preview (needed by updateAnnotationsInStore)
@@ -1991,7 +2006,9 @@ export const useAnnotation = ({
     _resetColor,
     _resetPencil,
     resetPencilConfiguration,
+    finishStroke,
     pickTool,
+    dropStroke,
     onAnnotateClicked,
     onEraseClicked,
     isEraserModeOn,
@@ -2029,6 +2046,7 @@ export const useAnnotation = ({
     // Canvas
     isEmptyCanvas,
     clearCanvas,
+    leaveFrame,
     clearComparisonCanvas,
     loadOnionSkin,
     clearOnionCanvas,

@@ -22,7 +22,9 @@ export const useDrawingTools = ({
   textColor,
   textSize,
   showCanvas,
-  localPreferences
+  localPreferences,
+  finishShape,
+  dropShape
 }) => {
   const onChangePencilColor = color => {
     pencilColor.value = color
@@ -82,8 +84,9 @@ export const useDrawingTools = ({
   // hands its moves and its release to the brush of the moment. A shortcut, or
   // a second pointer on the toolbar, changes the tool in between: the stroke
   // ends there, as if the pointer were released, and fabric ignores the
-  // release that follows.
+  // release that follows. The same goes for the drag of a shape.
   const finishStroke = () => {
+    finishShape()
     const canvas = fabricCanvas.value
     if (!canvas?._isCurrentlyDrawing) return
     canvas._onMouseUp(new PointerEvent('pointerup', { isPrimary: true }))
@@ -100,6 +103,7 @@ export const useDrawingTools = ({
   // would land on it. Left open, it would go on, with no button down, at the
   // next use of the tool.
   const dropStroke = () => {
+    dropShape()
     const canvas = fabricCanvas.value
     if (!canvas?._isCurrentlyDrawing) return
     canvas._isCurrentlyDrawing = false
@@ -222,7 +226,9 @@ export const useDrawingTools = ({
     _resetPencil,
     _resetEraserWidth,
     resetPencilConfiguration,
+    finishStroke,
     pickTool,
+    dropStroke,
     onAnnotateClicked,
     onEraseClicked,
     setAnnotationDrawingMode,

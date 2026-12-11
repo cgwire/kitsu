@@ -1169,6 +1169,253 @@ describe('PreviewPlayer.vue', () => {
     })
   })
 
+  // Saved at the release of the pointer, what is drawn or erased went to the
+  // preview and the frame on screen by then.
+  describe('leaving a preview or a frame during a stroke', () => {
+    let canvas, destroy
+
+    const note = (time, id = 'note') => ({
+      time,
+      width: 400,
+      height: 300,
+      drawing: {
+        objects: [
+          {
+            id,
+            type: 'path',
+            path: 'M 0 0 L 100 100',
+            left: 60,
+            top: 60,
+            width: 100,
+            height: 100,
+            scaleX: 1,
+            scaleY: 1,
+            stroke: '#ff0000',
+            strokeWidth: 10,
+            canvasWidth: 400,
+            canvasHeight: 300
+          }
+        ]
+      }
+    })
+    const press = (key, modifiers = {}) =>
+      window.dispatchEvent(new KeyboardEvent('keydown', { key, ...modifiers }))
+    const send = (type, x, y) =>
+      canvas.upperCanvasEl.dispatchEvent(mousePointer(type, x, y))
+    const mainViewer = () =>
+      wrapper.findAllComponents({ name: 'PreviewViewer' })[0].vm
+    const savedEdits = () =>
+      (wrapper.emitted('annotation-changed') || []).flatMap(
+        ([{ preview: { id }, additions, updates, deletions }]) => [
+          ...additions.map(({ time }) => ['drawn', id, time]),
+          ...updates.map(({ time }) => ['erased', id, time]),
+          ...deletions.map(({ time }) => ['deleted', id, time])
+        ]
+      )
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      ;({ canvas, destroy } = createFabricCanvas())
+    })
+
+    afterEach(() => {
+      wrapper.unmount()
+      destroy()
+      vi.useRealTimers()
+      viewer.goNextFrame.mockReset()
+      viewer.goPreviousFrame.mockReset()
+      viewer.setCurrentFrame.mockReset()
+    })
+
+    const mountDrawing = async (previews, frame = 0) => {
+      wrapper = mountPlayer({
+        props: { readOnly: false, previews },
+        stubs: {
+          AnnotationCanvas: {
+            name: 'AnnotationCanvas',
+            template: '<div />',
+            // The other canvases of the player are static.
+            setup: (_, { attrs }) => ({
+              canvas: markRaw(attrs.static ? createFakeCanvas() : canvas),
+              overlay: ref(null)
+            })
+          }
+        }
+      })
+      await flushPromises()
+      const showFrame = frame => mainViewer().$emit('frame-update', frame)
+      viewer.goNextFrame.mockImplementation(() => showFrame(frame + 1))
+      viewer.goPreviousFrame.mockImplementation(() => showFrame(frame - 1))
+      viewer.setCurrentFrame.mockImplementation(showFrame)
+      if (frame > 0) {
+        showFrame(frame)
+        await flushPromises()
+      }
+    }
+
+    const strokeInterruptedBy = async leave => {
+      send('pointerdown', 50, 50)
+      send('pointermove', 100, 100)
+      leave()
+      await flushPromises()
+      send('pointermove', 180, 180)
+      send('pointerup', 180, 180)
+      await flushPromises()
+      // The edits go out 3 s after the first one, and the next ones once
+      // those are saved.
+      vi.advanceTimersByTime(3000)
+      wrapper.vm.confirmAnnotationsSaved()
+      await flushPromises()
+    }
+
+    const pictures = () => [
+      { ...preview, annotations: [note(0, 'first')] },
+      { ...preview, id: 'preview-3', annotations: [note(0, 'second')] }
+    ]
+    const tools = [
+      ['drawn', 'd'],
+      ['erased', 'e']
+    ]
+    const otherFiles = [
+      ['the next file', () => press('k', { altKey: true })],
+      ['the previous file', () => press('j', { altKey: true })],
+      [
+        'a file picked in the list',
+        () =>
+          wrapper
+            .findAllComponents({ name: 'RevisionPreview' })[1]
+            .vm.$emit('selected', 2)
+      ]
+    ]
+
+    it.each(
+      tools.flatMap(tool => otherFiles.map(file => [...tool, ...file]))
+    )('saves what is %s (%s) on its file on %s', async (edit, key, _, leave) => {
+      await mountDrawing(pictures())
+      press(key)
+      await nextTick()
+
+      await strokeInterruptedBy(leave)
+
+      expect(savedEdits()).toEqual([[edit, 'preview-1', 0]])
+      expect(canvas.getObjects().map(({ id }) => id)).toEqual(['second'])
+      expect(canvas.getObjects()[0].eraser).toBeUndefined()
+    })
+
+    // The page answers with the previews of that version.
+    it.each(tools)(
+      'saves what is %s (%s) on its version on a timecode of another',
+      async (edit, key) => {
+        const version = {
+          ...preview,
+          id: 'preview-5',
+          revision: 2,
+          annotations: [note(0, 'version')]
+        }
+        await mountDrawing(pictures())
+        await wrapper.setProps({ lastPreviewFiles: [version, preview] })
+        press(key)
+        await nextTick()
+
+        await strokeInterruptedBy(() => {
+          wrapper
+            .findComponent({ name: 'TaskInfo' })
+            .vm.$emit('time-code-clicked', { versionRevision: '2', frame: 0 })
+          wrapper.setProps({ previews: [version] })
+        })
+
+        expect(wrapper.emitted('change-current-preview')).toEqual([[version]])
+        expect(savedEdits()).toEqual([[edit, 'preview-1', 0]])
+        expect(canvas.getObjects().map(({ id }) => id)).toEqual(['version'])
+        expect(canvas.getObjects()[0].eraser).toBeUndefined()
+      }
+    )
+
+    // 25 fps: frame 100 stands at 4 s.
+    const otherFrames = [
+      ['ArrowRight', () => press('ArrowRight')],
+      ['ArrowLeft', () => press('ArrowLeft')],
+      ['Home', () => press('Home')],
+      ['End', () => press('End')],
+      ['the next drawing', () => press('.')],
+      ['the previous drawing', () => press(',')],
+      [
+        'a click on the timeline',
+        () =>
+          wrapper
+            .findComponent({ name: 'VideoProgress' })
+            .vm.$emit('progress-changed', 150)
+      ],
+      ['the playback', () => press(' ')],
+      ['a timecode of a comment', () => wrapper.vm.setCurrentFrame(50)]
+    ]
+
+    it.each(
+      tools.flatMap(tool => otherFrames.map(frame => [...tool, ...frame]))
+    )(
+      'saves what is %s (%s) on its frame on %s',
+      async (edit, key, _, leave) => {
+        await mountDrawing(
+          [{ ...moviePreview, annotations: [note(2), note(4), note(6)] }],
+          100
+        )
+        press(key)
+        await nextTick()
+
+        await strokeInterruptedBy(leave)
+
+        expect(savedEdits()).toEqual([[edit, 'preview-2', 4]])
+      }
+    )
+
+    const pickShapes = () =>
+      wrapper
+        .findComponent({ name: 'PlayerAnnotationBar' })
+        .vm.$emit('shape-mode-clicked')
+
+    it.each(otherFiles)('saves a shape on its file on %s', async (_, leave) => {
+      await mountDrawing(pictures())
+      pickShapes()
+      await nextTick()
+
+      await strokeInterruptedBy(leave)
+
+      expect(savedEdits()).toEqual([['drawn', 'preview-1', 0]])
+      expect(canvas.getObjects().map(({ id }) => id)).toEqual(['second'])
+    })
+
+    it.each(otherFrames)('saves a shape on its frame on %s', async (_, leave) => {
+      await mountDrawing(
+        [{ ...moviePreview, annotations: [note(2), note(4), note(6)] }],
+        100
+      )
+      pickShapes()
+      await nextTick()
+
+      await strokeInterruptedBy(leave)
+
+      expect(savedEdits()).toEqual([['drawn', 'preview-2', 4]])
+    })
+
+    // Too late to save it on the former ones.
+    it.each(tools)(
+      'drops what is %s (%s) once other previews came in',
+      async (_, key) => {
+        await mountDrawing(pictures().slice(0, 1))
+        press(key)
+        await nextTick()
+
+        await strokeInterruptedBy(() =>
+          wrapper.setProps({ previews: pictures().slice(1) })
+        )
+
+        expect(savedEdits()).toEqual([])
+        expect(canvas.getObjects().map(({ id }) => id)).toEqual(['second'])
+        expect(canvas.getObjects()[0].eraser).toBeUndefined()
+      }
+    )
+  })
+
   // Nothing saves the annotations of a viewer who may not annotate the task:
   // that viewer gets no tool.
   describe('annotation tools of a read-only viewer', () => {

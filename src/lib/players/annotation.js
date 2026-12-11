@@ -439,7 +439,7 @@ const updateShape = (shape, tool, startX, startY, currentX, currentY) => {
 
 export const attachShapeDrawing = (
   canvas,
-  { getTool, getColor, getWidth, onShapeAdded, onShapeStart }
+  { getTool, getColor, getWidth, onShapeAdded, onShapeStart, onShapeDropped }
 ) => {
   let drawing = null
   let startX = 0
@@ -495,15 +495,29 @@ export const attachShapeDrawing = (
     drawingTool = null
   }
 
+  // For a drag that ends before the release, which then finds no shape: as a
+  // stroke, the shape is kept where it was drawn, or dropped.
+  const finish = () => onMouseUp()
+
+  const drop = () => {
+    if (!drawing) return
+    canvas.remove(drawing)
+    drawing = null
+    drawingTool = null
+    onShapeDropped?.()
+  }
+
   canvas.on('mouse:down', onMouseDown)
   canvas.on('mouse:move', onMouseMove)
   canvas.on('mouse:up', onMouseUp)
 
-  return () => {
+  const detach = () => {
     canvas.off('mouse:down', onMouseDown)
     canvas.off('mouse:move', onMouseMove)
     canvas.off('mouse:up', onMouseUp)
   }
+
+  return { detach, finish, drop }
 }
 
 /* -------------------------------------------------------------------------

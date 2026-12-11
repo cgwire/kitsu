@@ -1164,6 +1164,65 @@ describe('composables/annotation', () => {
     destroy()
   })
 
+  describe('a shape being dragged', () => {
+    let canvas, destroy, api, currentTime, postAnnotationAddition, wrapper
+
+    beforeEach(async () => {
+      ;({ canvas, destroy } = createFabricCanvas())
+      currentTime = ref(4)
+      ;({ api, postAnnotationAddition, wrapper } = mountAnnotation({
+        canvas,
+        currentTime
+      }))
+      await nextTick()
+      api.isShapeMode.value = true
+      await nextTick()
+    })
+
+    afterEach(() => {
+      wrapper.unmount()
+      destroy()
+    })
+
+    const send = (type, x, y) =>
+      canvas.upperCanvasEl.dispatchEvent(pointer(type, x, y))
+    const drag = (from, to) => {
+      send('pointerdown', from, from)
+      send('pointermove', to, to)
+    }
+
+    it('lands on the frame left during the drag', () => {
+      drag(50, 70)
+      api.leaveFrame()
+      currentTime.value = 4.04
+      send('pointermove', 120, 120)
+      send('pointerup', 120, 120)
+
+      expect(postAnnotationAddition).toHaveBeenCalledTimes(1)
+      expect(api.additions.value.map(({ time }) => time)).toEqual([4])
+      const [shape] = api.additions.value[0].drawing.objects
+      expect(shape.width).toBeCloseTo(20)
+      expect(canvas.getObjects()).toEqual([])
+    })
+
+    it('is dropped with the tool, and the next stroke recorded', () => {
+      drag(50, 70)
+      api.dropStroke()
+      send('pointermove', 120, 120)
+      send('pointerup', 120, 120)
+
+      expect(canvas.getObjects()).toEqual([])
+      expect(postAnnotationAddition).not.toHaveBeenCalled()
+
+      api.setAnnotationDrawingMode(true)
+      drag(150, 190)
+      send('pointerup', 190, 190)
+
+      expect(postAnnotationAddition).toHaveBeenCalledTimes(1)
+      expect(canvas.getObjects()).toHaveLength(1)
+    })
+  })
+
   describe('addObjectToCanvas — eraser selectivity', () => {
     // fabric.IText internally calls getContext('2d') to measure text.
     // jsdom returns null for canvas 2D contexts, so we install a minimal stub.

@@ -38,7 +38,7 @@ vi.mock('fabric', () => {
     constructor(pathData, opts = {}) { this.path = pathData; Object.assign(this, opts) }
     set(props) { Object.assign(this, props); return this }
     calcTransformMatrix() { return [1, 0, 0, 1, 0, 0] }
-    clone() { return Promise.resolve(new FakePath(this.path, { ...this })) }
+    toObject() { return { type: 'path', ...this } }
     setCoords() {}
   }
   class FakePencilBrush {
@@ -220,16 +220,14 @@ describe('EraserBrush._addPathToObjectEraser', () => {
 
   // Erasing a pasted object again used to call add() on a plain object; the
   // throw escaped onMouseUp and cancelled erasing:end for every other target.
-  it('rebuilds an unrevived mask instead of adding onto a plain object', async () => {
+  it('rebuilds an unrevived mask instead of adding onto a plain object', () => {
     const brush = new EraserBrush({})
     const obj = makeObj()
     obj.eraser = { type: 'eraser', objects: [{ type: 'path', path: 'M 0 0 L 1 0' }] }
     const path = brush.createPath('M 0 0 L 2 0')
     const ctx = { targets: [], subTargets: [] }
 
-    await expect(
-      brush._addPathToObjectEraser(obj, path, ctx)
-    ).resolves.toBeDefined()
+    expect(brush._addPathToObjectEraser(obj, path, ctx)).toBeDefined()
 
     expect(obj.eraser).toBeInstanceOf(Eraser)
     expect(obj.eraser.getObjects()).toHaveLength(2)
@@ -309,6 +307,23 @@ describe('EraserBrush._finalizeAndAddPath', () => {
     expect(erasable.eraser).toBeDefined()
     expect(text.eraser).toBeUndefined()
     expect(end.data.path).toBeDefined()
+  })
+
+  // The player may show another preview or frame right after the release, and
+  // saves the erasing on the one it shows.
+  it('is done erasing when it returns', () => {
+    const erasable = makeErasable(true)
+    const canvas = makeCanvas([erasable])
+    const brush = new EraserBrush(canvas)
+    brush._points = [{ x: 0, y: 0 }, { x: 10, y: 10 }]
+
+    brush._finalizeAndAddPath()
+
+    expect(erasable.eraser.getObjects()).toHaveLength(1)
+    expect(canvas._fired.map(({ name }) => name)).toEqual([
+      'before:path:created',
+      'erasing:end'
+    ])
   })
 
   it('fires a bare erasing:end and creates no path when there are too few points', async () => {
