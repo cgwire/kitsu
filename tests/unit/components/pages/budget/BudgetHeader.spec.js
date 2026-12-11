@@ -21,9 +21,29 @@ describe('BudgetHeader', () => {
     expect(
       wrapper
         .findAllComponents({ name: 'ButtonSimple' })
-        .filter(button => button.classes().includes('is-hidden-mobile'))
+        .filter(button => button.element.closest('.is-hidden-mobile'))
         .map(button => button.props('icon'))
     ).toEqual(['pencil', 'trash', 'export', 'plus'])
+  })
+
+  // Wrapped one at a time, the export stayed behind on the first line.
+  it('groups the export and the new version, hidden on a phone', () => {
+    const wrapper = shallowMount(BudgetHeader, {
+      props: {
+        budget: { id: 'budget-1', name: 'First', revision: 1 },
+        budgetOptions: [{ label: 'First', value: 'budget-1' }],
+        isErrorExpenses: false
+      },
+      global: { mocks: { $t: key => key } }
+    })
+    const group = wrapper.find('.budget-actions > .end-actions')
+
+    expect(group.classes()).toContain('is-hidden-mobile')
+    expect(
+      group
+        .findAllComponents({ name: 'ButtonSimple' })
+        .map(button => button.props('icon'))
+    ).toEqual(['export', 'plus'])
   })
 
   // The skeleton has the row of the real header: the version, its two
