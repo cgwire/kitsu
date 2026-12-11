@@ -1623,6 +1623,8 @@
       "confirm_move_children": "A sáv mozgatása {count} alelem dátumait is módosítja. Folytatod? | A sáv mozgatása {count} alelem dátumait is módosítja. Folytatod?",
       "clear_daily_quota": "A beírt érték törlése",
       "create_version": "Időbeosztás-verzió létrehozása",
+      "cut_tool": "Vágás",
+      "cut_tool_description": "Kattintson egy sávra, hogy kettévágja, kattintson egy résre, hogy újra bezárja",
       "daily_quota": "Feladat személyenként és naponta",
       "daily_quota_estimated": "Minden feladatnak van becslése: a dátumok azt követik, {quota} személyenként és naponta. A beírt érték minden feladatra érvényes, a becsültekre is.",
       "daily_quota_help": "Üresen: a becslés nélküli feladat a becsült feladatok által hagyott időt kapja, {quota} személyenként és naponta. A beírt érték minden feladatra érvényes, a becsültekre is: kisebb érték feladatokat hagy az időszakon kívül, nagyobb érték korábban végez. | Üresen: a {count} becslés nélküli feladat megosztja a becsült feladatok által hagyott időt, {quota} személyenként és naponta. A beírt érték minden feladatra érvényes, a becsültekre is: kisebb érték feladatokat hagy az időszakon kívül, nagyobb érték korábban végez.",

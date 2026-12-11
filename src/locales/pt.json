@@ -1623,6 +1623,8 @@
       "confirm_move_children": "Mover esta barra também altera as datas de {count} subitem. Continuar? | Mover esta barra também altera as datas de {count} subitens. Continuar?",
       "clear_daily_quota": "Limpar o valor digitado",
       "create_version": "Criar versão do cronograma",
+      "cut_tool": "Cortar",
+      "cut_tool_description": "Clique numa barra para a cortar em duas, clique num intervalo para o fechar novamente",
       "daily_quota": "Tarefas por pessoa por dia",
       "daily_quota_estimated": "Todas as tarefas têm uma estimativa: as datas seguem as estimativas, {quota} por pessoa por dia. Um valor digitado se aplica a todas as tarefas, estimativas incluídas.",
       "daily_quota_help": "Vazio: a tarefa sem estimativa recebe o tempo que as tarefas estimadas deixam, {quota} por pessoa por dia. Um valor digitado se aplica a todas as tarefas, estimativas incluídas: um menor deixa tarefas fora do período, um maior termina mais cedo. | Vazio: as {count} tarefas sem estimativa compartilham o tempo que as tarefas estimadas deixam, {quota} por pessoa por dia. Um valor digitado se aplica a todas as tarefas, estimativas incluídas: um menor deixa tarefas fora do período, um maior termina mais cedo.",

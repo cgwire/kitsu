@@ -1623,6 +1623,8 @@
       "confirm_move_children": "Spostare questa barra cambia anche le date di {count} sottoelemento. Continuare? | Spostare questa barra cambia anche le date di {count} sottoelementi. Continuare?",
       "clear_daily_quota": "Cancella il valore inserito",
       "create_version": "Crea una versione della pianificazione",
+      "cut_tool": "Taglia",
+      "cut_tool_description": "Clicca su una barra per tagliarla in due, clicca su uno spazio per richiuderlo",
       "daily_quota": "Task per persona al giorno",
       "daily_quota_estimated": "Tutti i task hanno una stima: le date la seguono, {quota} per persona al giorno. Un valore inserito si applica a tutti i task, stime comprese.",
       "daily_quota_help": "Vuoto: il task senza stima riceve il tempo lasciato dai task stimati, {quota} per persona al giorno. Un valore inserito si applica a tutti i task, stime comprese: uno più basso lascia task fuori dal periodo, uno più alto finisce prima. | Vuoto: i {count} task senza stima si dividono il tempo lasciato dai task stimati, {quota} per persona al giorno. Un valore inserito si applica a tutti i task, stime comprese: uno più basso lascia task fuori dal periodo, uno più alto finisce prima.",

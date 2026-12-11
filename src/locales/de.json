@@ -1623,6 +1623,8 @@
       "confirm_move_children": "Das Verschieben dieses Balkens ändert auch die Termine von {count} Unterelement. Fortfahren? | Das Verschieben dieses Balkens ändert auch die Termine von {count} Unterelementen. Fortfahren?",
       "clear_daily_quota": "Eingegebenen Wert löschen",
       "create_version": "Version des Zeitplans erstellen",
+      "cut_tool": "Schneiden",
+      "cut_tool_description": "Auf einen Balken klicken, um ihn zu zerteilen, auf eine Lücke klicken, um sie wieder zu schließen",
       "daily_quota": "Aufgaben pro Person und Tag",
       "daily_quota_estimated": "Jede Aufgabe hat eine Schätzung: Die Termine folgen ihr, {quota} pro Person und Tag. Ein eingegebener Wert gilt für alle Aufgaben, Schätzungen eingeschlossen.",
       "daily_quota_help": "Leer: Die Aufgabe ohne Schätzung erhält die Zeit, die die geschätzten Aufgaben übrig lassen, {quota} pro Person und Tag. Ein eingegebener Wert gilt für alle Aufgaben, Schätzungen eingeschlossen: ein kleinerer lässt Aufgaben aus dem Zeitraum fallen, ein größerer endet früher. | Leer: Die {count} Aufgaben ohne Schätzung teilen sich die Zeit, die die geschätzten Aufgaben übrig lassen, {quota} pro Person und Tag. Ein eingegebener Wert gilt für alle Aufgaben, Schätzungen eingeschlossen: ein kleinerer lässt Aufgaben aus dem Zeitraum fallen, ein größerer endet früher.",

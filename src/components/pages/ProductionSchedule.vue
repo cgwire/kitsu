@@ -143,6 +143,16 @@
             @click="scrollScheduleToToday"
           />
           <button-simple
+            :active="cutMode"
+            class="flexrow-item"
+            :disabled="isLockedSchedule"
+            icon="scissors"
+            :text="$t('schedule.cut_tool')"
+            :title="$t('schedule.cut_tool_description')"
+            @click="cutMode = !cutMode"
+            v-if="!isAllEpisodes"
+          />
+          <button-simple
             :active="isSidePanelOpen && assignments.type !== 'task'"
             class="flexrow-item"
             :disabled="isLockedSchedule"
@@ -179,6 +189,7 @@
         :zoom-level="zoomLevel"
         :is-loading="loading.schedule"
         clip-children
+        :cut-mode="cutMode"
         hide-man-days
         :multiline="isAllEpisodes"
         :reassignable="!isLockedSchedule && !isAllEpisodes"
@@ -190,6 +201,7 @@
         @item-changed="onScheduleItemChanged"
         @item-selected="selectTaskTypeElement"
         @item-unassign="onScheduleItemUnassigned"
+        @bar-cut="onBarCut"
         @root-element-expanded="expandTaskTypeElement"
         @root-element-selected="selectParentElement"
         @task-selected="selectTaskElement"
@@ -750,6 +762,11 @@ const entityLoads = new Map()
 const taskEntities = ref([])
 const endDate = ref(getUserDay().add(6, 'months').endOf('day'))
 const entityType = ref(null)
+const cutMode = ref(false)
+// a fast double-click fires two click events; without this, both read
+// the same pre-cut segment rows and race to create duplicate ones
+const cuttingOwnerIds = new Set()
+const segmentsByOwner = ref({})
 const expandAll = ref(false)
 const hiddenTaskTypeIds = ref([])
 const isSidePanelOpen = ref(false)
@@ -1247,6 +1264,12 @@ const loadData = async () => {
       currentProduction.value,
       taskTypeMap.value
     )
+    // Segments arrive for the whole production in one request, before any
+    // drill-down: every level reads them while building its bars.
+    await reloadSegments()
+    scheduleItems.value.forEach(item => {
+      item.segments = buildSegments(item)
+    })
   } catch (err) {
     console.error(err)
   } finally {
@@ -1360,6 +1383,7 @@ const refreshScheduleItemsEditable = () => {
   scheduleItems.value.forEach(item => {
     const taskType = taskTypeMap.value.get(item.task_type_id)
     item.editable = isInDepartment(taskType) && !isLockedSchedule.value
+    item.segments = buildSegments(item)
   })
 }
 
@@ -1389,7 +1413,7 @@ const convertScheduleItems = (taskTypeElement, items) => {
     if (itemEndDate.isAfter(endDate.value)) {
       itemEndDate = endDate.value.clone()
     }
-    return {
+    const scheduleItem = {
       ...item,
       startDate: itemStartDate,
       endDate: itemEndDate,
@@ -1401,6 +1425,8 @@ const convertScheduleItems = (taskTypeElement, items) => {
       children: [],
       parentElement: taskTypeElement
     }
+    scheduleItem.segments = buildSegments(scheduleItem)
+    return scheduleItem
   })
 }
 
@@ -1780,6 +1806,7 @@ const loadTaskTypeRows = async taskTypeElement => {
         task.editable = !isLockedSchedule.value
         task.unresizable = false
         task.parentElement = entityTypeItem
+        task.segments = buildSegments(task)
 
         tasksByType[task.entity_type_id][assigneeId].push(task)
         placed = true
@@ -1894,6 +1921,12 @@ const saveTaskChanged = task => {
 
 // Whether Zou took every save of the change: a move to confirm saves later.
 const onScheduleItemChanged = async item => {
+  // a piece of a cut bar carries a back reference to the bar it cuts up
+  if (item.owner) {
+    await saveSegmentChanged(item)
+    return true
+  }
+
   // read before the rows of a collapsed bar load: a new drag stamps again
   const origin = getBarOrigin(item)
   if (!item.parentElement && !item.expanded && !subItemsOf(item).length) {
@@ -1946,11 +1979,11 @@ const saveScheduleItemBar = (item, origin = getBarOrigin(item)) =>
 
 // A task and the rows it widens: whether Zou took the task, and each row.
 const saveTaskChange = async (item, origin) => {
-  // A bar the user drew keeps the window it was drawn with: deriving the end
-  // from the estimation is what made a resized bar snap back, and a rough
-  // draft has to be allowed to disagree with its estimation. An estimation
-  // typed in the side panel still dates the task, though, and that edit
-  // carries no drag stamps.
+  // A bar the user drew keeps the window it was drawn with: deriving the
+  // end from the estimation is what made a resized bar snap back, and a
+  // rough draft has to be allowed to disagree with its estimation. An
+  // estimation typed in the side panel still dates the task, though, and
+  // that edit carries no drag stamps.
   if (!item._dragOrigStartDate && !item._dragOrigEndDate) {
     const daysOff = item.assignees
       .flatMap(assigneeId => daysOffByPerson.value[assigneeId])
@@ -1999,18 +2032,27 @@ const ancestorsOf = item =>
     ? [item.parentElement, ...ancestorsOf(item.parentElement)]
     : []
 
-// Fit the bars above the one that moved, then save each of them with the
-// dates it had before the fit, so a refusal puts it back. The drag stamps
-// are dropped afterwards: they outlive the drag, and a later side panel edit
-// would otherwise read as a move in whichever direction it was last dragged.
+// Save each bar and each piece a fit changed. A bar goes through the bar
+// save, with the dates it had before the fit, so a refusal puts it back.
+const saveFitResult = ({ items, segments }, datesByParent) =>
+  Promise.all([
+    ...items.map(parent =>
+      saveScheduleItemBar(parent, datesByParent.get(parent))
+    ),
+    ...segments.map(piece => store.dispatch('updateScheduleSegment', piece))
+  ])
+
+// Fit the bars above the one that moved, then save what the fit changed.
+// The drag stamps are dropped afterwards: they outlive the drag, and a
+// later side panel edit would otherwise read as a move in whichever
+// direction the bar was last dragged.
 const fitScheduleItemParents = async item => {
   const datesByParent = new Map(
     ancestorsOf(item).map(parent => [parent, getBarDates(parent)])
   )
-  const saves = await Promise.all(
-    fitParentsToChildren(item, movedRangeOf(item)).map(parent =>
-      saveScheduleItemBar(parent, datesByParent.get(parent))
-    )
+  const saves = await saveFitResult(
+    fitParentsToChildren(item, movedRangeOf(item)),
+    datesByParent
   )
   clearDragOrigin(item)
   return saves
@@ -2023,10 +2065,307 @@ const updateScheduleItem = async item => {
   }
 }
 
-const saveMovedElement = element =>
-  element.type === 'Task'
+// Cut tool
+// --------------------------------------------------------------------------
+
+const reloadSegments = async () => {
+  let segments = []
+  try {
+    segments =
+      (await store.dispatch('loadScheduleSegments', {
+        production: currentProduction.value
+      })) || []
+  } catch (err) {
+    console.error(err)
+  }
+  segmentsByOwner.value = segments.reduce((acc, segment) => {
+    const ownerId = segment.task_id || segment.schedule_item_id
+    acc[ownerId] = acc[ownerId] || []
+    acc[ownerId].push(segment)
+    return acc
+  }, {})
+}
+
+// Segments are drawn and dragged like any other bar, so they are given
+// moments and a back reference to the bar they cut up.
+const buildSegments = owner => {
+  const raw = segmentsByOwner.value[owner.id] || []
+  return raw
+    .map(segment => ({
+      ...segment,
+      startDate: parseSimpleDate(segment.start_date),
+      endDate: parseSimpleDate(segment.end_date),
+      editable: owner.editable,
+      owner
+    }))
+    .sort((a, b) => a.startDate - b.startDate)
+}
+
+const ownerKeyOf = owner =>
+  owner.type === 'Task' ? { task_id: owner.id } : { schedule_item_id: owner.id }
+
+// Cutting a day that is covered opens a gap there, cutting a day that
+// already sits in a gap fills it back in. One gesture, both directions.
+const toggleCutDay = (ranges, day) => {
+  const before = moment(day).subtract(1, 'days').format('YYYY-MM-DD')
+  const after = moment(day).add(1, 'days').format('YYYY-MM-DD')
+  const covering = ranges.find(
+    range => range.start_date <= day && day <= range.end_date
+  )
+
+  if (covering) {
+    return ranges
+      .flatMap(range =>
+        range === covering
+          ? [
+              { start_date: range.start_date, end_date: before },
+              { start_date: after, end_date: range.end_date }
+            ]
+          : [range]
+      )
+      .filter(range => range.start_date <= range.end_date)
+  }
+
+  const filled = [...ranges, { start_date: day, end_date: day }].sort((a, b) =>
+    a.start_date.localeCompare(b.start_date)
+  )
+  return filled.reduce((merged, range) => {
+    const last = merged[merged.length - 1]
+    const joins =
+      last &&
+      moment(last.end_date).add(1, 'days').format('YYYY-MM-DD') >=
+        range.start_date
+    if (joins) {
+      last.end_date =
+        last.end_date > range.end_date ? last.end_date : range.end_date
+      return merged
+    }
+    return [...merged, { ...range }]
+  }, [])
+}
+
+const saveOwnerSpan = async owner => {
+  if (owner.type === 'Task') {
+    await saveTaskChanged(owner)
+  } else {
+    await updateScheduleItem(owner)
+  }
+}
+
+// A cut that takes the first or last day off a bar trims it, so its pieces
+// stop spanning the dates the bar itself carries. Those dates are what the
+// task list and every export read, so they follow the pieces rather than
+// keeping the span the bar had before it was cut.
+const syncOwnerToSegments = async owner => {
+  if (!owner.segments.length) return
+  const start = moment.min(owner.segments.map(piece => piece.startDate))
+  const end = moment.max(owner.segments.map(piece => piece.endDate))
+  if (start.isSame(owner.startDate) && end.isSame(owner.endDate)) return
+  owner.startDate = start.clone()
+  owner.endDate = end.clone()
+  // Only ever a trim, and the fit above grows bars rather than shrinking
+  // them, so there is nothing for the parents to follow here.
+  await saveOwnerSpan(owner)
+}
+
+// Rows are replaced rather than edited in place: the intermediate states of
+// a partial rewrite would trip the backend's overlap check.
+const rewriteSegments = async (owner, desired, existing = owner.segments) => {
+  await Promise.all(
+    (existing || []).map(segment =>
+      store.dispatch('deleteScheduleSegment', segment)
+    )
+  )
+  const ownerKey = ownerKeyOf(owner)
+  const created = []
+  for (const range of desired) {
+    created.push(
+      await store.dispatch('createScheduleSegment', { ...range, ...ownerKey })
+    )
+  }
+  segmentsByOwner.value[owner.id] = created
+  owner.segments = buildSegments(owner)
+}
+
+const onBarCut = async (owner, day) => {
+  // a fast double-click delivers two click events before the first cut has
+  // saved; both would read the same pre-cut rows and race to create
+  // duplicate segments, so the second one is dropped
+  if (cuttingOwnerIds.has(owner.id)) return
+  cuttingOwnerIds.add(owner.id)
+  try {
+    const wholeBar = {
+      start_date: owner.startDate.format('YYYY-MM-DD'),
+      end_date: owner.endDate.format('YYYY-MM-DD')
+    }
+    const existing = owner.segments || []
+    const current = existing.length
+      ? existing.map(segment => ({
+          start_date: segment.start_date,
+          end_date: segment.end_date
+        }))
+      : [wholeBar]
+
+    // Closing a gap wider than a day takes one click per day in it, so only
+    // a cut or a heal that fully rejoins the bar counts as "done". A heal
+    // that still leaves more than one piece needs another click right after,
+    // so the tool has to stay armed for it.
+    const wasCut = current.some(
+      range => range.start_date <= day && day <= range.end_date
+    )
+
+    const desired = toggleCutDay(current, day)
+    // refuse to cut a bar out of existence, there would be nothing left to
+    // click on to bring it back
+    if (!desired.length) return
+
+    if (wasCut || desired.length === 1) {
+      cutMode.value = false
+    }
+
+    const backToWhole =
+      desired.length === 1 &&
+      desired[0].start_date === wholeBar.start_date &&
+      desired[0].end_date === wholeBar.end_date
+    if (backToWhole) {
+      await Promise.all(
+        existing.map(segment =>
+          store.dispatch('deleteScheduleSegment', segment)
+        )
+      )
+      segmentsByOwner.value[owner.id] = []
+      owner.segments = []
+      return
+    }
+
+    await rewriteSegments(owner, desired)
+    await syncOwnerToSegments(owner)
+  } finally {
+    cuttingOwnerIds.delete(owner.id)
+  }
+}
+
+// Dragging a piece onto or against a sibling piece is really rejoining them:
+// two rows for the same day is what the backend rejects outright, and even a
+// touching pair is one piece with no gap left between them. If the merge
+// swallows every other piece, the bar goes back to whole rather than sitting
+// at one segment with cut styling and no gap left to click.
+const mergeDraggedSegment = async (owner, segment, overlapping) => {
+  const group = [segment, ...overlapping]
+  const mergedStart = moment.min(group.map(item => item.startDate))
+  const mergedEnd = moment.max(group.map(item => item.endDate))
+  const untouched = owner.segments
+    .filter(item => !group.includes(item))
+    .map(item => ({
+      start_date: item.start_date,
+      end_date: item.end_date
+    }))
+  const desired = [
+    ...untouched,
+    {
+      start_date: mergedStart.format('YYYY-MM-DD'),
+      end_date: mergedEnd.format('YYYY-MM-DD')
+    }
+  ]
+
+  if (desired.length === 1) {
+    await Promise.all(
+      owner.segments.map(item => store.dispatch('deleteScheduleSegment', item))
+    )
+    segmentsByOwner.value[owner.id] = []
+    owner.segments = []
+    owner.startDate = mergedStart.clone()
+    owner.endDate = mergedEnd.clone()
+    return
+  }
+
+  await rewriteSegments(owner, desired)
+}
+
+const saveSegmentChanged = async segment => {
+  const owner = segment.owner
+
+  const overlapping = owner.segments.filter(
+    other =>
+      other !== segment &&
+      segment.startDate.isSameOrBefore(other.endDate.clone().add(1, 'days')) &&
+      segment.endDate.isSameOrAfter(other.startDate.clone().subtract(1, 'days'))
+  )
+
+  if (overlapping.length) {
+    await mergeDraggedSegment(owner, segment, overlapping)
+  } else {
+    await store.dispatch('updateScheduleSegment', {
+      ...segment,
+      start_date: segment.startDate.format('YYYY-MM-DD'),
+      end_date: segment.endDate.format('YYYY-MM-DD')
+    })
+    segment.start_date = segment.startDate.format('YYYY-MM-DD')
+    segment.end_date = segment.endDate.format('YYYY-MM-DD')
+  }
+
+  // The piece is what moved, so it is the piece that decides which way and
+  // which part of a cut parent follows. Measuring the bar's whole span
+  // instead misses every move that leaves it unchanged - dragging an inner
+  // piece around inside its own bar.
+  const moved = movedRangeOf(segment)
+  if (owner.segments.length) {
+    owner.startDate = moment
+      .min(owner.segments.map(item => item.startDate))
+      .clone()
+    owner.endDate = moment.max(owner.segments.map(item => item.endDate)).clone()
+  }
+  const datesByParent = new Map(
+    ancestorsOf(owner).map(parent => [parent, getBarDates(parent)])
+  )
+  await saveFitResult(fitParentsToChildren(owner, moved), datesByParent)
+  clearDragOrigin(segment)
+
+  await saveOwnerSpan(owner)
+}
+
+const saveMovedElement = async element => {
+  const isSaved = await (element.type === 'Task'
     ? saveChangedItem(element)
-    : saveScheduleItemBar(element)
+    : saveScheduleItemBar(element))
+  await saveDraggedPieces(element)
+  return isSaved
+}
+
+// A dragged bar brings its pieces with it. Carried, they all moved by the
+// same days and only need saving. Trimmed, the set itself changed - pieces
+// pushed together merge, pieces the window no longer has room for go - so
+// it is rewritten against the set the drag started from.
+const saveDraggedPieces = async element => {
+  const pieces = element.segments ?? []
+  const originals =
+    element._dragOrigSegments ??
+    pieces.filter(piece => piece._dragOrigStartDate)
+  delete element._dragOrigSegments
+  if (!originals.length) return
+
+  if (pieces.length === originals.length) {
+    const moved = pieces.filter(
+      piece => !piece.startDate.isSame(piece._dragOrigStartDate)
+    )
+    originals.forEach(clearDragOrigin)
+    await Promise.all(
+      moved.map(piece => {
+        piece.start_date = piece.startDate.format('YYYY-MM-DD')
+        piece.end_date = piece.endDate.format('YYYY-MM-DD')
+        return store.dispatch('updateScheduleSegment', piece)
+      })
+    )
+    return
+  }
+
+  const desired = pieces.map(piece => ({
+    start_date: piece.startDate.format('YYYY-MM-DD'),
+    end_date: piece.endDate.format('YYYY-MM-DD')
+  }))
+  originals.forEach(clearDragOrigin)
+  await rewriteSegments(element, desired, originals)
+}
 
 // a thousand tasks at once would flood the browser's connection pool
 const SAVE_BATCH_SIZE = 10
