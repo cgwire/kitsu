@@ -272,6 +272,38 @@ describe('Quota weeks', () => {
     expect(weekCells[2].classes()).toContain('quota-low')
     expect(weekCells[3].classes()).not.toContain('quota-low')
   })
+
+  // ISO week 1 of 2026 starts on Monday, December 29, 2025. 30 of its 50
+  // frames, and 3 of its 5 shots, were done on December 30: Zou counts them in
+  // the year 2025 and in this week
+  test.each([
+    { year: 2025, countMode: 'frames', average: '10.00' },
+    { year: 2026, countMode: 'frames', average: '40.00' },
+    { year: 2026, countMode: 'count', average: '4.50' }
+  ])('averages the $countMode of the ISO weeks of $year', async row => {
+    const { year, countMode, average } = row
+    const wrapper = await mountQuota(
+      { detailLevel: 'week', year, countMode },
+      { weighted: ['ann'] },
+      () => ({
+        ...periods(),
+        week: {
+          frames: { '2025-51': 10, '2026-1': 50, '2026-2': 30 },
+          count: { '2025-51': 1, '2026-1': 5, '2026-2': 4 },
+          entries: { 2025: 1, 2026: 2 }
+        },
+        year: {
+          frames: { 2025: 40, 2026: 50 },
+          count: { 2025: 4, 2026: 6 }
+        }
+      })
+    )
+
+    const averages = wrapper
+      .findAll('.datatable-row .average')
+      .map(cell => cell.text())
+    expect(averages).toEqual([average, average])
+  })
 })
 
 // A route change of the page brings a selected cell into view 100 ms later:

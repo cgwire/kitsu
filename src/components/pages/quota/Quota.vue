@@ -385,7 +385,11 @@ const getQuotaAverage = (personId, opt = {}) => {
     total = periods.month[props.countMode][monthKey]
     nbEntries = periods.day.entries[monthKey]
   } else if (props.detailLevel === 'week') {
-    total = periods.year[props.countMode][opt.year]
+    // A week can cross New Year: Zou files it under its ISO year, so the
+    // total of the calendar year does not cover the same days.
+    total = Object.entries(periods.week[props.countMode])
+      .filter(([week]) => week.startsWith(`${opt.year}-`))
+      .reduce((sum, [, quota]) => sum + quota, 0)
     nbEntries = periods.week.entries[opt.year]
   } else if (props.detailLevel === 'month') {
     total = periods.year[props.countMode][opt.year]
