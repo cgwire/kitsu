@@ -25,8 +25,8 @@
       </template>
       <template v-else>{{ day }} {{ monthString }} {{ year }}</template>
     </div>
-    <div class="info-range" v-if="currentLevel === 'week'">
-      {{ weekDays }} {{ year }}
+    <div class="info-range" dir="auto" v-if="currentLevel === 'week'">
+      {{ weekRange }}
     </div>
 
     <div class="info-stats">
@@ -82,7 +82,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { isFreeEscape } from '@/lib/keyboard'
-import { getBusinessDays, monthToString } from '@/lib/time'
+import { formatWeekRange, getBusinessDays, monthToString } from '@/lib/time'
 import {
   convertHours,
   formatTimesheetValue,
@@ -149,10 +149,7 @@ const monthString = computed(() => monthToString(props.month))
 
 const period = computed(() => getTimesheetPeriod(currentLevel.value, props))
 
-const weekDays = computed(() => {
-  const { start, end } = period.value
-  return `${start.date()} - ${end.date()} ${start.format('MMM')}`
-})
+const weekRange = computed(() => formatWeekRange(period.value.start))
 
 const businessDays = computed(() =>
   getBusinessDays(period.value.start, period.value.end)
@@ -250,6 +247,7 @@ onBeforeUnmount(() => {
 .info-range {
   color: var(--text-alt);
   margin-top: 0.25em;
+  text-align: left;
 }
 
 .info-stats {
