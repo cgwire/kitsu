@@ -3,13 +3,17 @@ vi.mock('@/store', () => ({ default: {} }))
 import { flushPromises } from '@vue/test-utils'
 import { nextTick, reactive } from 'vue'
 
+import shotStore from '@/store/modules/shots'
+
 import ShotList from '@/components/lists/ShotList.vue'
+import StatsBar from '@/components/widgets/StatsBar.vue'
 
 import {
   columnCounts,
   countUpdates,
   descriptor,
   filledColumns,
+  groupHeaderSpan,
   mountEntityList,
   mountEntityListInPage,
   production,
@@ -284,5 +288,372 @@ describe('lists/ShotList selection', () => {
     )
 
     wrapper.unmount()
+  })
+})
+
+// A production has thousands of shots: the list renders the rows around the
+// view only. jsdom lays nothing out: the view is 768px tall, a row 40px, the
+// header of a sequence 51px.
+describe('lists/ShotList rows window', () => {
+  const sequence = (name, count) =>
+    Array.from({ length: count }, (_, x) => ({
+      id: `${name}-${x}`,
+      name: `SH${x}`,
+      data: {},
+      sequence_name: name,
+      validations: new Map([[taskTypeId, `task-${name}-${x}`]])
+    }))
+
+  const mountList = displayedShots =>
+    mountEntityList(ShotList, {
+      getters: {
+        currentProduction: production,
+        displayedShotsCount: displayedShots.flat().length,
+        shotFilledColumns: filledColumns
+      },
+      props: { displayedShots }
+    })
+
+  const scrollTo = (wrapper, scrollTop) => {
+    const body = wrapper.find('.datatable-wrapper')
+    body.element.scrollTop = scrollTop
+    return body.trigger('scroll')
+  }
+
+  const rowIds = wrapper =>
+    wrapper.findAll('tr.datatable-row').map(row => row.attributes('data-id'))
+
+  const spacerHeights = wrapper =>
+    wrapper
+      .findAll('tr.datatable-spacer td')
+      .map(cell => cell.element.style.height)
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  test('renders the rows of the view, over a spacer for the next ones', async () => {
+    const wrapper = await mountList([sequence('SQ01', 300)])
+
+    const rows = rowIds(wrapper)
+    expect(rows[0]).toBe('SQ01-0')
+    expect(rows.length).toBeLessThan(40)
+    expect(spacerHeights(wrapper)).toEqual([`${(300 - rows.length) * 40}px`])
+  })
+
+  test('renders the rows the scroll reaches, between two spacers', async () => {
+    const wrapper = await mountList([sequence('SQ01', 300)])
+
+    await scrollTo(wrapper, 4000)
+
+    const rows = rowIds(wrapper)
+    const first = Number(rows[0].split('-')[1])
+    expect(rows).toContain('SQ01-100')
+    expect(rows).not.toContain('SQ01-0')
+    expect(spacerHeights(wrapper)).toEqual([
+      `${first * 40}px`,
+      `${(300 - first - rows.length) * 40}px`
+    ])
+    // The header stays over its rows, the spacer under it.
+    expect(
+      wrapper.findAll('tbody.datatable-body > tr').map(row => row.classes()[0])
+    ).toEqual([
+      'datatable-type-header',
+      'datatable-spacer',
+      ...rows.map(() => 'datatable-row'),
+      'datatable-spacer'
+    ])
+  })
+
+  // The selection grid numbers the rows of the whole list.
+  test('keeps the number of a row in the grid past the rows left out', async () => {
+    const wrapper = await mountList([sequence('SQ01', 150), sequence('SQ02', 150)])
+
+    await scrollTo(wrapper, 150 * 40 + 51 + 1000)
+
+    const row = wrapper.find('tr[data-id="SQ02-30"]')
+    expect(row.find('validation-cell-stub').attributes('rowx')).toBe('180')
+  })
+
+  test('leaves the sequences out of the view to the spacers around the list', async () => {
+    const wrapper = await mountList([
+      sequence('SQ01', 100),
+      sequence('SQ02', 100),
+      sequence('SQ03', 100)
+    ])
+
+    await scrollTo(wrapper, 100 * 40 + 51 + 2000)
+
+    expect(
+      wrapper.findAll('.datatable-type-header').map(header => header.text())
+    ).toEqual(['SQ02'])
+    const outer = wrapper
+      .findAll('tbody:not(.datatable-body) > tr.datatable-spacer td')
+      .map(cell => cell.element.style.height)
+    expect(outer).toEqual(['4051px', '4051px'])
+  })
+
+  // The rows of a sequence scroll under its name.
+  test('sticks the header of a sequence under the head of the table', async () => {
+    const resize = stubResizeObserver()
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(39)
+    const wrapper = await mountList([sequence('SQ01', 3)])
+
+    resize(wrapper.find('thead th.name').element)
+    await flushPromises()
+
+    // One pixel under the head: at a fractional zoom the rows showed through
+    // the seam between the two.
+    const cells = wrapper.findAll('.datatable-type-header--sticky > *')
+    expect(cells.map(cell => cell.element.style.top)).toEqual(
+      cells.map(() => '38px')
+    )
+    // Every column: the rows show nowhere through the header.
+    expect(cells.at(-1).attributes('colspan')).toBe('1000')
+  })
+})
+
+// The header of a sequence shows, under each task type, how the statuses of
+// its shots split.
+describe('lists/ShotList group stats', () => {
+  const taskStatusMap = new Map([
+    ['done', { id: 'done', short_name: 'done', color: 'green', is_done: true }],
+    ['wip', { id: 'wip', short_name: 'wip', color: 'blue' }]
+  ])
+
+  // One shot per status given, each with its task of the task type.
+  const sequence = (name, statusIds) =>
+    statusIds.map((statusId, x) => ({
+      id: `${name}-${x}`,
+      name: `SH${x}`,
+      data: {},
+      sequence_id: name,
+      sequence_name: name,
+      tasks: [`task-${name}-${x}`],
+      validations: new Map([[taskTypeId, `task-${name}-${x}`]]),
+      statusId
+    }))
+
+  const mountList = (displayedShots, { shots, getters, props } = {}) => {
+    shotStore.cache.result = shots || displayedShots.flat()
+    return mountEntityList(ShotList, {
+      getters: {
+        currentProduction: production,
+        displayedShotsCount: displayedShots.flat().length,
+        shotFilledColumns: filledColumns,
+        taskMap: new Map(
+          shotStore.cache.result.map(({ tasks: [id], statusId }) => [
+            id,
+            { id, task_type_id: taskTypeId, task_status_id: statusId }
+          ])
+        ),
+        taskStatusMap,
+        ...getters
+      },
+      props: {
+        displaySettings: { showInfos: true, showSectionStats: true },
+        displayedShots,
+        ...props
+      }
+    })
+  }
+
+  const bars = wrapper =>
+    wrapper
+      .findAll('.datatable-type-header')
+      .map(header =>
+        header.findAllComponents(StatsBar).map(bar => bar.props('data'))
+      )
+
+  afterEach(() => {
+    shotStore.cache.result = []
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    localStorage.clear()
+  })
+
+  test('counts the statuses of a sequence under its task type', async () => {
+    const wrapper = await mountList([
+      sequence('SQ01', ['done', 'wip', 'done']),
+      sequence('SQ02', ['wip'])
+    ])
+
+    expect(bars(wrapper)).toEqual([
+      [
+        [
+          ['done', 2, 'green', true],
+          ['wip', 1, 'blue', false]
+        ]
+      ],
+      [[['wip', 1, 'blue', false]]]
+    ])
+    expect(wrapper.findComponent(StatsBar).props('compact')).toBe(true)
+  })
+
+  // The list loads its rows page after page: the bar is the one of the
+  // whole sequence from the first page.
+  test('counts the shots the list has not loaded yet', async () => {
+    const shots = sequence('SQ01', ['done', 'wip', 'wip'])
+    const wrapper = await mountList([shots.slice(0, 1)], { shots })
+
+    expect(bars(wrapper)).toEqual([
+      [
+        [
+          ['done', 1, 'green', true],
+          ['wip', 2, 'blue', false]
+        ]
+      ]
+    ])
+  })
+
+  test('follows the status of a task that changes', async () => {
+    const shots = sequence('SQ01', ['done', 'wip'])
+    shotStore.cache.result = shots
+    const taskMap = reactive(
+      new Map(
+        shots.map(({ tasks: [id], statusId }) => [
+          id,
+          { id, task_type_id: taskTypeId, task_status_id: statusId }
+        ])
+      )
+    )
+    const wrapper = await mountList([shots], { getters: { taskMap } })
+
+    taskMap.get('task-SQ01-1').task_status_id = 'done'
+    await nextTick()
+
+    expect(bars(wrapper)).toEqual([[[['done', 2, 'green', true]]]])
+  })
+
+  // A display setting, off until the user asks for the bars.
+  test('shows no bar while the display setting is off', async () => {
+    const wrapper = await mountList([sequence('SQ01', ['done'])], {
+      props: { displaySettings: { showInfos: true } }
+    })
+
+    expect(bars(wrapper)).toEqual([[]])
+    expect(groupHeaderSpan(wrapper)).toBe(columnCounts(wrapper).row)
+  })
+
+  test('leaves the canceled shots out of the count', async () => {
+    const shots = sequence('SQ01', ['done', 'wip'])
+    shots[1].canceled = true
+    const wrapper = await mountList([shots])
+
+    expect(bars(wrapper)).toEqual([[[['done', 1, 'green', true]]]])
+  })
+
+  // The bar of a task type stands in the column of that task type, whatever
+  // columns come before it.
+  test('gives the header of a sequence one cell per column', async () => {
+    const wrapper = await mountList([sequence('SQ01', ['done'])], {
+      getters: { isFrames: true, isFrameIn: true }
+    })
+
+    expect(groupHeaderSpan(wrapper)).toBe(columnCounts(wrapper).row)
+    const header = wrapper.find('.datatable-type-header')
+    const bar = [...header.element.children].findIndex(cell =>
+      cell.querySelector('stats-bar-stub')
+    )
+    const row = wrapper.find('tr.datatable-row')
+    const cell = [...row.element.children].findIndex(
+      cell => cell.tagName === 'VALIDATION-CELL-STUB'
+    )
+    expect(
+      [...header.element.children]
+        .slice(0, bar)
+        .reduce((span, cell) => span + cell.colSpan, 0)
+    ).toBe(cell)
+  })
+
+  test('keeps the bar of a sticky task type in its sticky column', async () => {
+    stubHeaderWidths()
+    stickColumns('shot')
+    const wrapper = await mountList([sequence('SQ01', ['done'])], {
+      getters: { shotMetadataDescriptors: [descriptor] }
+    })
+
+    expect(groupHeaderSpan(wrapper)).toBe(columnCounts(wrapper).row)
+    const header = wrapper.find('.datatable-type-header')
+    // The name and the sticky descriptor, then the sticky task type.
+    expect(header.find('th').attributes('colspan')).toBe('2')
+    const cell = header.findAll('td')[0]
+    expect(cell.findComponent(StatsBar).exists()).toBe(true)
+    expect(cell.element.style.left).toBe('320px')
+  })
+})
+
+// The chevron of a sequence folds its shots under its header, the button of
+// the head of the table folds every sequence.
+describe('lists/ShotList collapsed sequences', () => {
+  const sequence = (name, count) =>
+    Array.from({ length: count }, (_, x) => ({
+      id: `${name}-${x}`,
+      name: `SH${x}`,
+      data: {},
+      sequence_id: name,
+      sequence_name: name,
+      validations: new Map([[taskTypeId, `task-${name}-${x}`]])
+    }))
+
+  const mountList = () => {
+    const displayedShots = [sequence('SQ01', 2), sequence('SQ02', 2)]
+    return mountEntityList(ShotList, {
+      getters: {
+        currentProduction: production,
+        displayedShotsCount: 4,
+        shotFilledColumns: filledColumns
+      },
+      props: { displayedShots },
+      // The button of the head is in a slot of the name header.
+      stubs: { SortableFieldHeader: false }
+    })
+  }
+
+  const rowIds = wrapper =>
+    wrapper.findAll('tr.datatable-row').map(row => row.attributes('data-id'))
+
+  const toggles = wrapper =>
+    wrapper.findAll('.datatable-type-header .group-toggle')
+
+  const expanded = wrapper =>
+    toggles(wrapper).map(toggle => toggle.attributes('aria-expanded'))
+
+  test('folds the shots of a sequence under its header, and back', async () => {
+    const wrapper = await mountList()
+    expect(expanded(wrapper)).toEqual(['true', 'true'])
+    expect(toggles(wrapper)[0].attributes('title')).toBe('main.collapse')
+
+    await toggles(wrapper)[0].trigger('click')
+
+    expect(rowIds(wrapper)).toEqual(['SQ02-0', 'SQ02-1'])
+    expect(
+      wrapper.findAll('.datatable-type-header').map(header => header.text())
+    ).toEqual(['SQ01', 'SQ02'])
+    expect(expanded(wrapper)).toEqual(['false', 'true'])
+    expect(toggles(wrapper)[0].attributes('title')).toBe('main.expand')
+    // The name still filters the list on its sequence, the chevron does not.
+    expect(wrapper.emitted('sequence-clicked')).toBeUndefined()
+
+    await toggles(wrapper)[0].trigger('click')
+
+    expect(rowIds(wrapper)).toHaveLength(4)
+  })
+
+  test('folds every sequence from the head of the table, and back', async () => {
+    const wrapper = await mountList()
+    const button = () => wrapper.find('thead .collapse-all')
+    expect(button().attributes('title')).toBe('main.collapse_all')
+
+    await button().trigger('click')
+
+    expect(rowIds(wrapper)).toEqual([])
+    expect(expanded(wrapper)).toEqual(['false', 'false'])
+    expect(button().attributes('title')).toBe('main.expand_all')
+
+    await button().trigger('click')
+
+    expect(rowIds(wrapper)).toHaveLength(4)
   })
 })

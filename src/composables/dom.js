@@ -38,14 +38,14 @@ export const pauseEvent = e => {
 }
 
 export const addEvents = events => {
-  events.forEach(([type, listener]) => {
-    document.addEventListener(type, listener)
+  events.forEach(([type, listener, options]) => {
+    document.addEventListener(type, listener, options)
   })
 }
 
 export const removeEvents = events => {
-  events.forEach(([type, listener]) => {
-    document.removeEventListener(type, listener)
+  events.forEach(([type, listener, options]) => {
+    document.removeEventListener(type, listener, options)
   })
 }
 

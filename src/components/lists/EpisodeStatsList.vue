@@ -26,6 +26,12 @@
                   class="flexrow validation-content"
                   :style="getValidationStyle(columnId)"
                 >
+                  <department-name
+                    :department="columnDepartment(columnId)"
+                    no-padding
+                    only-dot
+                    v-if="columnDepartment(columnId)"
+                  />
                   <router-link
                     class="flexrow-item ellipsis"
                     :title="taskTypeMap.get(columnId)?.name"
@@ -259,6 +265,7 @@ import {
 import { range } from '@/lib/time'
 
 import StatsCell from '@/components/cells/StatsCell.vue'
+import DepartmentName from '@/components/widgets/DepartmentName.vue'
 import EmptyList from '@/components/widgets/EmptyList.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 
@@ -291,6 +298,7 @@ const currentProduction = computed(() => store.getters.currentProduction)
 const episodeSearchText = computed(() => store.getters.episodeSearchText)
 const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
 const taskStatusMap = computed(() => store.getters.taskStatusMap)
+const departmentMap = computed(() => store.getters.departmentMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
 
 const isEmptyList = computed(
@@ -360,6 +368,9 @@ const isStats = (entryId, columnId) => props.episodeStats[entryId]?.[columnId]
 const toggleExpanded = episodeId => {
   expanded.value[episodeId] = !expanded.value[episodeId]
 }
+
+const columnDepartment = columnId =>
+  departmentMap.value.get(taskTypeMap.value.get(columnId)?.department_id)
 
 const getValidationStyle = columnId => {
   const taskType = taskTypeMap.value.get(columnId)

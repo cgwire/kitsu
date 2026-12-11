@@ -189,6 +189,16 @@ describe('PanelLayout', () => {
       expect(wrapper.find('.phone-toggle .filters-toggle').text()).toBe('2')
     })
 
+    it('gives its funnel the icon the page asks for', () => {
+      const icon = props =>
+        mountLayout({ phoneFold: true, ...props })
+          .findComponent({ name: 'FiltersToggle' })
+          .props('icon')
+
+      expect(icon()).toBe('funnel')
+      expect(icon({ phoneFoldIcon: 'more' })).toBe('more')
+    })
+
     it('follows the funnel of the page when it has one', async () => {
       const wrapper = mountLayout({ filtersShown: false, phoneFold: true })
       const panel = wrapper.find('.filters-panel')

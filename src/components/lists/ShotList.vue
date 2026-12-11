@@ -55,6 +55,17 @@
               >
                 <template #actions>
                   <button-simple
+                    class="is-small flexrow collapse-all"
+                    icon="expand"
+                    :text="''"
+                    :title="
+                      areAllGroupsCollapsed
+                        ? $t('main.expand_all')
+                        : $t('main.collapse_all')
+                    "
+                    @click="toggleAllGroups"
+                  />
+                  <button-simple
                     class="is-small flexrow"
                     :title="$t('productions.metadata.title')"
                     icon="plus"
@@ -297,34 +308,100 @@
           </tr>
         </thead>
 
+        <!-- Only the rows around the view are rendered, between spacers. -->
         <template v-if="!isLoading && isListVisible">
+          <tbody aria-hidden="true" v-if="rowsWindow.before">
+            <tr class="datatable-spacer">
+              <td :style="{ height: `${rowsWindow.before}px` }"></td>
+            </tr>
+          </tbody>
           <tbody
             class="datatable-body"
             :key="getGroupKey(group, k, 'sequence_id')"
             @mousedown="startBrowsing"
             @touchstart="startBrowsing"
-            v-for="(group, k) in displayedShots"
+            v-for="{ group, k, rows, before, after } in rowsWindow.sections"
           >
-            <tr class="datatable-type-header">
-              <th scope="rowgroup">
-                <div
-                  class="datatable-row-header pointer"
-                  role="button"
-                  tabindex="0"
-                  @click="$emit('sequence-clicked', group[0].sequence_name)"
-                  @keydown.enter.prevent="
-                    $emit('sequence-clicked', group[0].sequence_name)
-                  "
-                >
-                  {{ groupHeader(group) }}
+            <tr class="datatable-type-header datatable-type-header--sticky">
+              <th
+                scope="rowgroup"
+                :colspan="groupSpans.head"
+                :style="{ top: `${headHeight - 1}px` }"
+              >
+                <div class="datatable-row-header">
+                  <button
+                    class="group-toggle"
+                    type="button"
+                    :aria-expanded="!isGroupCollapsed(group)"
+                    :title="
+                      isGroupCollapsed(group)
+                        ? $t('main.expand')
+                        : $t('main.collapse')
+                    "
+                    @click="toggleGroup(group)"
+                  >
+                    <chevron-right-icon
+                      :size="14"
+                      v-if="isGroupCollapsed(group)"
+                    />
+                    <chevron-down-icon :size="14" v-else />
+                  </button>
+                  <span
+                    class="pointer"
+                    role="button"
+                    tabindex="0"
+                    @click="$emit('sequence-clicked', group[0].sequence_name)"
+                    @keydown.enter.prevent="
+                      $emit('sequence-clicked', group[0].sequence_name)
+                    "
+                  >
+                    {{ groupHeader(group) }}
+                  </span>
                 </div>
               </th>
+              <!-- A bar under each task type, the other columns spanned. -->
+              <td
+                :key="`sticky-stats-${columnId}`"
+                :style="{
+                  top: `${headHeight - 1}px`,
+                  left: `${offsets['validation-' + j] || 0}px`,
+                  zIndex: 3
+                }"
+                v-for="(columnId, j) in stickedDisplayedValidationColumns"
+              >
+                <stats-bar
+                  compact
+                  :data="getGroupStats(group, columnId)"
+                  v-if="displaySettings.showSectionStats"
+                />
+              </td>
+              <td
+                :colspan="groupSpans.infos"
+                :style="{ top: `${headHeight - 1}px` }"
+                v-if="groupSpans.infos > 0"
+              ></td>
+              <td
+                :key="`stats-${columnId}`"
+                :style="{ top: `${headHeight - 1}px` }"
+                v-for="columnId in nonStickedDisplayedValidationColumns"
+              >
+                <stats-bar
+                  compact
+                  :data="getGroupStats(group, columnId)"
+                  v-if="displaySettings.showSectionStats"
+                />
+              </td>
+              <td colspan="1000" :style="{ top: `${headHeight - 1}px` }"></td>
+            </tr>
+            <tr class="datatable-spacer" aria-hidden="true" v-if="before">
+              <td :style="{ height: `${before}px` }"></td>
             </tr>
             <tr
               class="datatable-row"
+              :data-id="shot.id"
               :key="shot.id"
               :class="{ canceled: shot.canceled }"
-              v-for="(shot, i) in group"
+              v-for="{ entity: shot, i } in rows"
             >
               <th
                 scope="row"
@@ -759,6 +836,14 @@
               />
               <td class="actions" v-else></td>
             </tr>
+            <tr class="datatable-spacer" aria-hidden="true" v-if="after">
+              <td :style="{ height: `${after}px` }"></td>
+            </tr>
+          </tbody>
+          <tbody aria-hidden="true" v-if="rowsWindow.after">
+            <tr class="datatable-spacer">
+              <td :style="{ height: `${rowsWindow.after}px` }"></td>
+            </tr>
           </tbody>
         </template>
       </table>
@@ -818,6 +903,7 @@
 </template>
 
 <script setup>
+import { ChevronDownIcon, ChevronRightIcon } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStore } from 'vuex'
@@ -845,6 +931,7 @@ import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import EmptyList from '@/components/widgets/EmptyList.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import SortableFieldHeader from '@/components/widgets/SortableFieldHeader.vue'
+import StatsBar from '@/components/widgets/StatsBar.vue'
 import TableHeaderMenu from '@/components/widgets/TableHeaderMenu.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 import TableMetadataHeaderMenu from '@/components/widgets/TableMetadataHeaderMenu.vue'
@@ -952,12 +1039,17 @@ const isListVisible = computed(
 )
 
 const {
+  areAllGroupsCollapsed,
   columnSelectorDisplayed,
   getEntityLineNumber,
   getGroupKey,
+  getGroupStats,
   getValidationStyle,
+  groupSpans,
+  headHeight,
   hiddenColumns,
   isEmptyTask,
+  isGroupCollapsed,
   isMetadataAddAllowed,
   isMetadataColumnEditAllowed,
   isValidResolution,
@@ -984,6 +1076,7 @@ const {
   onSortByTaskTypeClicked,
   onTaskSelected,
   onTaskUnselected,
+  rowsWindow,
   selectTaskFromQuery,
   setScrollPosition,
   shiftKeyPressed,
@@ -995,7 +1088,9 @@ const {
   stickedColumns,
   stickedDisplayedValidationColumns,
   stickedVisibleMetadataDescriptors,
+  toggleAllGroups,
   toggleColumnSelector,
+  toggleGroup,
   unselectTask,
   updateOffsets
 } = useEntityList({

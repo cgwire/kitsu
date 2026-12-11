@@ -959,6 +959,7 @@ export default {
     color: 'Color',
     copy: 'Copy',
     collapse: 'Collapse',
+    collapse_all: 'Collapse all',
     column_options: 'Column options',
     column_visibility: 'Visible columns',
     continue: 'Continue',
@@ -1022,6 +1023,7 @@ export default {
     history: 'history',
     home: 'Return to the home page',
     import: 'Import',
+    import_export: 'Import / export',
     is_shared: 'Shared with the whole team',
     label:{
       casting: 'Casting',
@@ -2562,6 +2564,7 @@ export default {
     set_thumbnails_from_tasks: 'Set the last preview of the selected task as thumbnail | Set the last previews of the {nbSelectedTasks} selected tasks as thumbnails',
     show_assignations: 'Show assignments',
     show_infos: 'Show additional information',
+    show_section_stats: 'Show status bars per section',
     smaller: 'Reduce task panel',
     select_file: 'Please select the file from your hard drive you want to attach to your comment or message:',
     show_contact_sheet: 'Display as a contact sheet',

@@ -29,6 +29,12 @@ describe('FiltersToggle', () => {
     expect(toggle.attributes('aria-expanded')).toBe('false')
   })
 
+  it('takes the icon of a header that folds more than filters', () => {
+    const toggle = buttonOf(mountToggle({ icon: 'more' }), 'filters-toggle')
+
+    expect(toggle.props('icon')).toBe('more')
+  })
+
   it('offers to fold the filters once they show, and counts nothing at zero', () => {
     const toggle = buttonOf(
       mountToggle({ count: 0, modelValue: true }),

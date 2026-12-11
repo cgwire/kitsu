@@ -10,11 +10,13 @@ import ValidationCell from '@/components/cells/ValidationCell.vue'
 import ValidationHeader from '@/components/cells/ValidationHeader.vue'
 import AssetList from '@/components/lists/AssetList.vue'
 import AssetListNumbers from '@/components/widgets/AssetListNumbers.vue'
+import StatsBar from '@/components/widgets/StatsBar.vue'
 import TableHeaderMenu from '@/components/widgets/TableHeaderMenu.vue'
 
 import {
   columnCounts,
   descriptor,
+  groupHeaderSpan,
   mountEntityList,
   mountEntityListInPage,
   production,
@@ -729,6 +731,181 @@ describe('lists/AssetList sticky columns', () => {
     expect(stickyLeft(wrapper, 'validation-header-stub')).toBe('290px')
 
     wrapper.unmount()
+  })
+})
+
+// jsdom lays nothing out: the view is 768px tall, a row 40px, the header of
+// an asset type 51px.
+describe('lists/AssetList rows window', () => {
+  const assetType = (name, count) =>
+    Array.from({ length: count }, (_, x) => ({
+      id: `${name}-${x}`,
+      name: `${name} ${x}`,
+      data: {},
+      asset_type_id: name,
+      asset_type_name: name,
+      validations: new Map()
+    }))
+
+  test('renders the rows of the view only, under the header of their type', async () => {
+    const wrapper = await mountEntityList(AssetList, {
+      getters: {
+        currentProduction: production,
+        displayedAssetsCount: 400,
+        getAssetTypeWorkflow: () => []
+      },
+      props: {
+        displaySettings: { showSharedAssets: true, showLinkedAssets: true },
+        displayedAssets: [assetType('Props', 200), assetType('Sets', 200)]
+      }
+    })
+    const body = wrapper.find('.datatable-wrapper')
+    body.element.scrollTop = 4000
+    await body.trigger('scroll')
+
+    const rows = wrapper.findAll('tr.datatable-row')
+    const first = Number(rows[0].attributes('data-id').split('-')[1])
+    expect(first).toBeGreaterThan(85)
+    expect(rows.length).toBeLessThan(40)
+    expect(
+      wrapper
+        .findAll('tr.datatable-spacer td')
+        .map(cell => cell.element.style.height)
+    ).toEqual([
+      `${first * 40}px`,
+      `${(200 - first - rows.length) * 40}px`,
+      `${51 + 200 * 40}px`
+    ])
+    const header = wrapper.find('.datatable-type-header--sticky')
+    expect(header.find('th').text()).toBe('Props')
+    expect(header.findAll('td').at(-1).attributes('colspan')).toBe('1000')
+  })
+
+  test('folds the assets of a type under its header, and every type at once', async () => {
+    const wrapper = await mountEntityList(AssetList, {
+      getters: {
+        currentProduction: production,
+        displayedAssetsCount: 4,
+        getAssetTypeWorkflow: () => []
+      },
+      props: {
+        displaySettings: { showSharedAssets: true, showLinkedAssets: true },
+        displayedAssets: [assetType('Props', 2), assetType('Sets', 2)]
+      },
+      // The button of the head is in a slot of the name header.
+      stubs: { SortableFieldHeader: false }
+    })
+    const rowIds = () =>
+      wrapper.findAll('tr.datatable-row').map(row => row.attributes('data-id'))
+    const toggles = () =>
+      wrapper.findAll('.datatable-type-header .group-toggle')
+
+    await toggles()[0].trigger('click')
+
+    expect(rowIds()).toEqual(['Sets-0', 'Sets-1'])
+    expect(toggles().map(toggle => toggle.attributes('aria-expanded'))).toEqual(
+      ['false', 'true']
+    )
+    expect(
+      wrapper.findAll('.datatable-type-header').map(header => header.text())
+    ).toEqual(['Props', 'Sets'])
+
+    await wrapper.find('thead .collapse-all').trigger('click')
+
+    expect(rowIds()).toEqual([])
+  })
+
+  // Under each task type, how the statuses of the assets of the type split.
+  test('counts the statuses of an asset type under its task type', async () => {
+    const assets = ['done', 'wip', 'done'].map((statusId, x) => ({
+      id: `asset-${x}`,
+      name: `Asset ${x}`,
+      data: {},
+      asset_type_id: 'props',
+      asset_type_name: 'Props',
+      tasks: [`task-${x}`],
+      validations: new Map([[taskTypeId, `task-${x}`]]),
+      statusId
+    }))
+    assetStore.cache.result = assets
+    const wrapper = await mountEntityList(AssetList, {
+      getters: {
+        currentProduction: production,
+        displayedAssetsCount: 1,
+        getAssetTypeWorkflow: () => [],
+        isAssetDescription: true,
+        productionAssetTaskTypes: [{ id: taskTypeId }],
+        taskMap: new Map(
+          assets.map(({ tasks: [id], statusId }) => [
+            id,
+            { id, task_type_id: taskTypeId, task_status_id: statusId }
+          ])
+        ),
+        taskStatusMap: new Map([
+          ['done', { id: 'done', short_name: 'done', color: 'green', is_done: true }],
+          ['wip', { id: 'wip', short_name: 'wip', color: 'blue' }]
+        ])
+      },
+      props: {
+        displaySettings: { showInfos: true, showSectionStats: true },
+        displayedAssets: [assets.slice(0, 1)]
+      }
+    })
+
+    const header = wrapper.find('.datatable-type-header')
+    expect(
+      header.findAllComponents(StatsBar).map(bar => bar.props('data'))
+    ).toEqual([
+      [
+        ['done', 2, 'green', true],
+        ['wip', 1, 'blue', false]
+      ]
+    ])
+    expect(groupHeaderSpan(wrapper)).toBe(columnCounts(wrapper).row)
+    assetStore.cache.result = []
+  })
+
+  // The cells of such a task type are grayed in the rows of the type.
+  test('shows no bar for a task type the asset type does not take', async () => {
+    const asset = (typeId, x) => ({
+      id: `${typeId}-${x}`,
+      name: `Asset ${x}`,
+      data: {},
+      asset_type_id: typeId,
+      asset_type_name: typeId,
+      tasks: [`task-${typeId}`],
+      validations: new Map([[taskTypeId, `task-${typeId}`]])
+    })
+    const assets = [asset('props', 0), asset('sets', 1)]
+    assetStore.cache.result = assets
+    const wrapper = await mountEntityList(AssetList, {
+      getters: {
+        currentProduction: production,
+        displayedAssetsCount: 2,
+        getAssetTypeWorkflow: typeId => (typeId === 'sets' ? ['other'] : []),
+        productionAssetTaskTypes: [{ id: taskTypeId }],
+        taskMap: new Map(
+          assets.map(({ tasks: [id] }) => [
+            id,
+            { id, task_type_id: taskTypeId, task_status_id: 'done' }
+          ])
+        ),
+        taskStatusMap: new Map([
+          ['done', { id: 'done', short_name: 'done', color: 'green' }]
+        ])
+      },
+      props: {
+        displaySettings: { showInfos: true, showSectionStats: true },
+        displayedAssets: [[assets[0]], [assets[1]]]
+      }
+    })
+
+    expect(
+      wrapper
+        .findAll('.datatable-type-header')
+        .map(header => header.findAllComponents(StatsBar).length)
+    ).toEqual([1, 0])
+    assetStore.cache.result = []
   })
 })
 

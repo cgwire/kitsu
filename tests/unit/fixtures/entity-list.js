@@ -75,6 +75,13 @@ export const columnCounts = wrapper => ({
   row: wrapper.find('tbody tr.datatable-row').element.children.length
 })
 
+// Columns the header of the first group takes, its last cell left out: that
+// one fills whatever is left of the table.
+export const groupHeaderSpan = wrapper =>
+  [...wrapper.find('tbody tr.datatable-type-header').element.children]
+    .slice(0, -1)
+    .reduce((span, cell) => span + cell.colSpan, 1)
+
 // Sticks the metadata descriptor and the task type for the production.
 export const stickColumns = type => {
   localStorage.setItem(

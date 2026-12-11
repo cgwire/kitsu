@@ -9,7 +9,7 @@
         v-for="(segment, index) in segments"
       ></span>
     </div>
-    <span class="done-share">
+    <span class="done-share" v-if="!compact">
       <span class="done-value">{{ donePercent }}%</span>
       {{ $t('statistics.validated') }}
     </span>
@@ -31,6 +31,8 @@ import { getDoneRatio, roundPercent } from '@/lib/stats'
 // Props / Emits
 // --------------------------------------------------------------------------
 const props = defineProps({
+  // the bar alone, where a column is all the room there is
+  compact: { type: Boolean, default: false },
   data: { type: Array, default: () => [] }
 })
 

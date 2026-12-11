@@ -923,6 +923,7 @@
       "color": "Kolor",
       "copy": "Kopiuj",
       "collapse": "Zwiń",
+      "collapse_all": "Zwiń wszystko",
       "column_options": "Opcje kolumny",
       "column_visibility": "Widoczne kolumny",
       "continue": "Kontynuuj",
@@ -985,6 +986,7 @@
       "history": "historia",
       "home": "Wróć do strony głównej",
       "import": "Importuj",
+      "import_export": "Import / eksport",
       "is_shared": "Udostępnione całemu zespołowi",
       "label": {
         "casting": "Casting",
@@ -2453,6 +2455,7 @@
       "set_thumbnails_from_tasks": "Ustaw ostatni podgląd wybranego zadania jako miniaturę | Ustaw ostatnie podglądy {nbSelectedTasks} wybranych zadań jako miniatury",
       "show_assignations": "Pokaż przypisania",
       "show_infos": "Pokaż dodatkowe informacje",
+      "show_section_stats": "Pokaż paski statusów dla sekcji",
       "smaller": "Zmniejsz panel zadania",
       "select_file": "Wybierz z dysku plik, który chcesz dołączyć do komentarza lub wiadomości:",
       "show_contact_sheet": "Wyświetl jako stykówkę",

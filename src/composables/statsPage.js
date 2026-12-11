@@ -40,6 +40,7 @@ export const useStatsPage = ({
   const displayMode = ref(preferences.getPreference(preferenceKey) || 'pie')
   const hiddenRowIds = ref(parseIds(route.query[rowsParam]))
   const hiddenColumnIds = ref(parseIds(route.query.hiddenTaskTypes))
+  const selectedDepartment = ref(route.query.department || 'ALL')
 
   const rowOptions = computed(() =>
     rows.value.map(({ id, name }) => ({ label: name, value: id }))
@@ -64,12 +65,48 @@ export const useStatsPage = ({
     allColumnIds.value.filter(store.getters.clientAccess.isTaskTypeVisible)
   )
 
+  const selectableDepartments = computed(() => [
+    ...new Set(
+      columnIds.value
+        .map(id => store.getters.taskTypeMap.get(id)?.department_id)
+        .map(id => store.getters.departmentMap.get(id))
+        .filter(Boolean)
+    )
+  ])
+
+  const departmentFilter = computed(() => {
+    if (selectedDepartment.value === 'ALL') return []
+    if (selectedDepartment.value === 'MY_DEPARTMENTS') {
+      return store.getters.user.departments
+    }
+    // a URL kept from another production names a department of none of these
+    const isSelectable = selectableDepartments.value.some(
+      ({ id }) => id === selectedDepartment.value
+    )
+    return isSelectable ? [selectedDepartment.value] : []
+  })
+
+  // As on the entity lists, a task type of no department stays in every one.
+  const isInDepartmentFilter = id => {
+    const departmentId = store.getters.taskTypeMap.get(id)?.department_id
+    return (
+      departmentFilter.value.length === 0 ||
+      !departmentId ||
+      departmentFilter.value.includes(departmentId)
+    )
+  }
+
   const columnTaskTypes = computed(() =>
-    columnIds.value.map(id => store.getters.taskTypeMap.get(id)).filter(Boolean)
+    columnIds.value
+      .filter(isInDepartmentFilter)
+      .map(id => store.getters.taskTypeMap.get(id))
+      .filter(Boolean)
   )
 
   const displayedColumns = computed(() =>
-    columnIds.value.filter(id => !hiddenColumnIds.value.includes(id))
+    columnIds.value.filter(
+      id => !hiddenColumnIds.value.includes(id) && isInDepartmentFilter(id)
+    )
   )
 
   // Totals only cover what is displayed: the "all" column of a row sums its
@@ -83,7 +120,9 @@ export const useStatsPage = ({
     const { isTaskTypeVisible } = store.getters.clientAccess
     const omitted = entry => [
       ...hiddenColumnIds.value,
-      ...Object.keys(entry).filter(key => !isTaskTypeVisible(key))
+      ...Object.keys(entry).filter(
+        key => !isTaskTypeVisible(key) || !isInDepartmentFilter(key)
+      )
     ]
     const entries = Object.fromEntries(
       ids.map(id => [id, omitColumns(stats[id], omitted(stats[id]))])
@@ -98,15 +137,20 @@ export const useStatsPage = ({
     query => {
       hiddenRowIds.value = parseIds(query[rowsParam])
       hiddenColumnIds.value = parseIds(query.hiddenTaskTypes)
+      selectedDepartment.value = query.department || 'ALL'
     }
   )
 
-  watch([hiddenRowIds, hiddenColumnIds], () => {
+  watch([hiddenRowIds, hiddenColumnIds, selectedDepartment], () => {
     router.replace({
       query: {
         ...route.query,
         [rowsParam]: hiddenRowIds.value.join(',') || undefined,
-        hiddenTaskTypes: hiddenColumnIds.value.join(',') || undefined
+        hiddenTaskTypes: hiddenColumnIds.value.join(',') || undefined,
+        department:
+          selectedDepartment.value === 'ALL'
+            ? undefined
+            : selectedDepartment.value
       }
     })
   })
@@ -126,6 +170,8 @@ export const useStatsPage = ({
     hiddenRowIds,
     isFiltered,
     resetFilters,
-    rowOptions
+    rowOptions,
+    selectableDepartments,
+    selectedDepartment
   }
 }
