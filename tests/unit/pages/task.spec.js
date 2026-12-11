@@ -6280,6 +6280,16 @@ describe('Task.vue preview player permissions', () => {
   it('is read only for a plain artist', async () => {
     const { wrapper } = await mountPage({ previews })
     expect(isReadOnly(wrapper)).toBe(true)
+    expect(wrapper.findComponent(PreviewPlayer).props('isClient')).toBe(false)
+  })
+
+  it('lets a client annotate, but add no file', async () => {
+    const { wrapper } = await mountPage({
+      previews,
+      getterOverrides: { isCurrentUserClient: () => true }
+    })
+    expect(isReadOnly(wrapper)).toBe(false)
+    expect(wrapper.findComponent(PreviewPlayer).props('isClient')).toBe(true)
   })
 
   it('is writable for a production manager', async () => {

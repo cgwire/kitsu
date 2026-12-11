@@ -53,6 +53,18 @@ describe('players/BrowsingBar', () => {
     }
   )
 
+  // Zou lets a client neither add nor delete a preview file, even when
+  // assigned to the task.
+  it('hides the file buttons from a client', () => {
+    const wrapper = mountBar('png', {
+      isAssigned: true,
+      isClient: true,
+      light: false
+    })
+    expect(icons(wrapper)).not.toContain('plus')
+    expect(icons(wrapper)).not.toContain('trash')
+  })
+
   // the task page hides it on a phone, which only reads
   it('marks the button that adds a file', () => {
     const wrapper = mountBar('png')

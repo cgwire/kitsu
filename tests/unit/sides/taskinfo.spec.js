@@ -166,7 +166,7 @@ const mountPanel = async ({
         // reset() focuses the player and the timecode handler seeks it;
         // the default stub carries neither method.
         PreviewPlayer: {
-          props: ['canComment', 'fps', 'previews', 'readOnly'],
+          props: ['canComment', 'fps', 'isClient', 'previews', 'readOnly'],
           template: '<div />',
           methods: { focus: () => {}, setCurrentFrame: () => {} }
         },
@@ -1506,10 +1506,13 @@ describe('TaskInfo.vue', () => {
     const previews = [{ id: 'preview-1', revision: 1, extension: 'mp4' }]
     const isReadOnly = wrapper =>
       wrapper.findComponent(PreviewPlayer).props('readOnly')
+    const isClient = wrapper =>
+      wrapper.findComponent(PreviewPlayer).props('isClient')
 
     it('is read only for a plain artist', async () => {
       const { wrapper } = await mountPanel({ previews })
       expect(isReadOnly(wrapper)).toBe(true)
+      expect(isClient(wrapper)).toBe(false)
     })
 
     it('is writable for a manager', async () => {
@@ -1526,6 +1529,8 @@ describe('TaskInfo.vue', () => {
         getterOverrides: { currentUserRoleForProduction: () => () => 'client' }
       })
       expect(isReadOnly(wrapper)).toBe(false)
+      // They annotate, but add no file.
+      expect(isClient(wrapper)).toBe(true)
     })
 
     it('is writable for an admin', async () => {
@@ -1629,8 +1634,18 @@ describe('TaskInfo.vue', () => {
           previousTask: otherTask('task-a', { project_id: 'production-2' }),
           nextTask: otherTask('task-b'),
           roles: { 'production-1': 'client', 'production-2': 'user' },
+          isClientOnceLoaded: true,
           readOnlyWhileLoading: true,
           readOnlyOnceLoaded: false
+        },
+        {
+          title: 'hides their file buttons from a client of their production only',
+          previousTask: otherTask('task-a', { project_id: 'production-2' }),
+          nextTask: otherTask('task-b'),
+          roles: { 'production-1': 'user', 'production-2': 'client' },
+          isClientWhileLoading: true,
+          readOnlyWhileLoading: false,
+          readOnlyOnceLoaded: true
         },
         // All Tasks and Concepts keep their tasks out of the store.
         {
@@ -1659,6 +1674,8 @@ describe('TaskInfo.vue', () => {
           nextTask,
           roles,
           areTasksStored = true,
+          isClientWhileLoading = false,
+          isClientOnceLoaded = false,
           readOnlyWhileLoading,
           readOnlyOnceLoaded
         }) => {
@@ -1692,12 +1709,14 @@ describe('TaskInfo.vue', () => {
 
           expect(player().props('previews')).toEqual(['a'])
           expect(player().props('readOnly')).toBe(readOnlyWhileLoading)
+          expect(player().props('isClient')).toBe(isClientWhileLoading)
 
           endCommentsLoad()
           await flushPromises()
 
           expect(player().props('previews')).toEqual(['b'])
           expect(player().props('readOnly')).toBe(readOnlyOnceLoaded)
+          expect(player().props('isClient')).toBe(isClientOnceLoaded)
         }
       )
 

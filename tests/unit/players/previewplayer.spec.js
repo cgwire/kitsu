@@ -2020,6 +2020,15 @@ describe('PreviewPlayer.vue', () => {
         ).toHaveProperty('editable-markers', String(isShown))
       }
     )
+
+    // A client annotates, but Zou lets them neither add nor delete a
+    // preview file.
+    it.each([true, false])('tells its bar about a client: %s', isClient => {
+      wrapper = mountPlayer({ props: { isClient, readOnly: false } })
+      expect(
+        wrapper.getComponent({ name: 'BrowsingBar' }).props('isClient')
+      ).toBe(isClient)
+    })
   })
 
   describe('mounted hook', () => {

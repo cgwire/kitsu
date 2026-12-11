@@ -352,6 +352,7 @@
             :light="light"
             :full-screen="fullScreen"
             :is-assigned="isAssigned"
+            :is-client="isClient"
             @add-preview-clicked="$emit('add-extra-preview')"
             @next-clicked="onNextClicked"
             @previous-clicked="onPreviousClicked"
@@ -600,6 +601,10 @@ const props = defineProps({
     default: null
   },
   isAssigned: {
+    type: Boolean,
+    default: false
+  },
+  isClient: {
     type: Boolean,
     default: false
   },

@@ -159,6 +159,7 @@
                     :extra-wide="isExtraWide"
                     :fps="currentFps"
                     :is-assigned="isAssignedToPreviewsTask"
+                    :is-client="previewsTaskRole === 'client'"
                     :last-preview-files="taskPreviews"
                     :light="!isWide"
                     :link="currentPreviewComment?.links?.[0]"
@@ -816,19 +817,22 @@ const isDepartmentSupervisor = computed(() =>
   )
 )
 
+const previewsTaskRole = computed(() =>
+  store.getters.currentUserRoleForProduction(
+    previewsTask.value?.project_id || currentProduction.value?.id
+  )
+)
+
 const isPreviewPlayerReadOnly = computed(() => {
   const task = previewsTask.value
   if (!props.task || !task) return true
   if (store.getters.isCurrentUserAdmin) return false
-  const role = store.getters.currentUserRoleForProduction(
-    task.project_id || currentProduction.value?.id
-  )
   return !(
-    role === 'client' ||
-    role === 'manager' ||
+    previewsTaskRole.value === 'client' ||
+    previewsTaskRole.value === 'manager' ||
     isSupervisorInDepartments(
       user.value,
-      role === 'supervisor',
+      previewsTaskRole.value === 'supervisor',
       taskTypeMap.value.get(task.task_type_id)?.department_id
     )
   )

@@ -220,6 +220,7 @@
                 :entity-preview-files="taskEntityPreviews"
                 :extra-wide="!isPhoneWidth"
                 :fps="currentFps"
+                :is-client="isCurrentUserClient"
                 :last-preview-files="taskPreviews || []"
                 :light="isPhoneWidth"
                 :link="currentPreviewComment?.links?.[0]"
