@@ -42,6 +42,7 @@
     "color-hash": "2.0.2",
     "core-js": "3.51.0",
     "date-fns": "4.4.0",
+    "driver.js": "1.14.0",
     "diff2html": "3.8.14",
     "exceljs": "4.4.0",
     "fabric": "7.4.0",

@@ -147,6 +147,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useIntroTour } from '@/composables/tours/intro'
 import { logRequestFailure } from '@/lib/errors'
 import { isSearchShortcut } from '@/lib/keyboard'
 import { getEntityPath } from '@/lib/path'
@@ -389,6 +390,7 @@ onBeforeUnmount(() => {
 // --------------------------------------------------------------------------
 
 useHead({ title: computed(() => `${t('search.title')} - Kitsu`) })
+useIntroTour('entity-search')
 </script>
 
 <style lang="scss" scoped>

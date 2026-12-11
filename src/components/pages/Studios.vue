@@ -2,6 +2,7 @@
   <panel-layout class="studios">
     <template #tabs>
       <list-page-header
+        data-tour="studios-header"
         :active-tab="activeTab"
         :tabs="tabs"
         :new-entry-label="$t('studios.new_studios')"
@@ -12,6 +13,7 @@
     </template>
     <template #list>
       <studio-list
+        data-tour="studios-list"
         :entries="displayedStudios"
         :is-loading="loading.studios"
         :is-error="errors.studios"
@@ -21,6 +23,7 @@
     </template>
 
     <edit-studios-modal
+      data-tour="studios-form"
       :active="modals.edit"
       :is-loading="loading.edit"
       :is-error="errors.edit"
@@ -49,6 +52,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useListTour } from '@/composables/tours/list'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
@@ -189,4 +193,5 @@ onMounted(async () => {
 
 useHead({ title: computed(() => `${t('studios.title')} - Kitsu`) })
 useHelpPage('guides/production-structure/manage-studios/')
+useListTour({ id: 'studios', isFormOpen: computed(() => modals.edit) })
 </script>

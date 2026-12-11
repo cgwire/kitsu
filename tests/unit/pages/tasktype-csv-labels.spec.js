@@ -4,6 +4,7 @@ import { createI18n } from 'vue-i18n'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { createStore } from 'vuex'
 
+vi.mock('@/composables/tours/intro', () => ({ useIntroTour: vi.fn() }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
 // Pre-load the real store to avoid circular-import race from child components.

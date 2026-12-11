@@ -520,6 +520,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useIntroTour } from '@/composables/tours/intro'
 import csv from '@/lib/csv'
 import { logRequestFailure } from '@/lib/errors'
 import { removeModelFromList } from '@/lib/models'
@@ -1127,6 +1128,7 @@ onMounted(() => {
   nameField.value?.focus()
   store.dispatch('loadProjectTemplates')
 })
+useIntroTour('new-production')
 </script>
 
 <style lang="scss" scoped>

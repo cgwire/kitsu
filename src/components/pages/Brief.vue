@@ -15,6 +15,8 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useIntroTour } from '@/composables/tours/intro'
+
 import ProductionBrief from '@/components/pages/production/ProductionBrief.vue'
 
 const { t } = useI18n()
@@ -40,6 +42,7 @@ useHead({
       `${currentProduction.value?.name} | ${t('productions.brief.title')} - Kitsu`
   )
 })
+useIntroTour('brief')
 </script>
 
 <style lang="scss" scoped>

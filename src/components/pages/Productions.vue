@@ -32,6 +32,7 @@
         />
         <button-link
           class="flexrow-item is-hidden-mobile phone-keep"
+          data-tour="new-production"
           :text="$t('productions.new_production')"
           icon="plus"
           :path="{ name: 'new-production' }"
@@ -117,6 +118,7 @@ import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
 import { usePhoneLayout } from '@/composables/phoneLayout'
+import { useProductionsTour } from '@/composables/tours/productions'
 import { isTakenDescriptorNameError } from '@/lib/descriptors'
 import { logRequestFailure } from '@/lib/errors'
 
@@ -482,6 +484,9 @@ onBeforeUnmount(() => {
 
 useHead({ title: computed(() => `${t('productions.title')} - Kitsu`) })
 useHelpPage('guides/production-structure/manage-productions/')
+useProductionsTour({
+  isReady: computed(() => !isProductionsLoading.value)
+})
 </script>
 
 <style lang="scss" scoped>

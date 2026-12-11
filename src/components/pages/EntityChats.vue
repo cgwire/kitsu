@@ -86,6 +86,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useFormat } from '@/composables/format'
+import { useIntroTour } from '@/composables/tours/intro'
 
 import PageLeftSideLayout from '@/components/layouts/PageLeftSideLayout.vue'
 import EntityChat from '@/components/pages/entities/EntityChat.vue'
@@ -232,6 +233,7 @@ onBeforeUnmount(() => {
 // Head
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${t('chats.title')} - Kitsu`) })
+useIntroTour('entity-chats')
 </script>
 
 <style lang="scss" scoped>

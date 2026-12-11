@@ -11,6 +11,7 @@
         </span>
         <span class="filler"></span>
         <list-page-header
+          data-tour="project-templates-header"
           class="flexrow-item"
           :new-entry-label="$t('project_templates.new_project_template')"
           :is-exportable="true"
@@ -21,6 +22,7 @@
     </template>
     <template #list>
       <project-template-list
+        data-tour="project-templates-list"
         :entries="projectTemplates"
         :is-loading="loading.list"
         :is-error="errors.list"
@@ -43,6 +45,7 @@
     </template>
 
     <edit-project-template-modal
+      data-tour="project-templates-form"
       :active="modals.edit"
       :is-loading="loading.edit"
       :is-error="errors.edit"
@@ -70,6 +73,7 @@ import { ref, computed, reactive, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
+import { useListTour } from '@/composables/tours/list'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
@@ -105,6 +109,10 @@ const deleteText = computed(() =>
 )
 
 useHead({ title: computed(() => `${t('project_templates.title')} - Kitsu`) })
+useListTour({
+  id: 'project-templates',
+  isFormOpen: computed(() => modals.edit)
+})
 
 const onExportClicked = () => {
   const name = stringHelpers.slugify(t('project_templates.title'))

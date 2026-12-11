@@ -10,6 +10,7 @@
       <div class="flexrow filters">
         <template v-if="isCurrentUserProductionManager">
           <people-field
+            data-tour="team-add"
             ref="peopleFieldRef"
             class="flexrow-item"
             :people="unlistedPeople"
@@ -60,6 +61,7 @@
       />
       <error-text :text="cellSaveErrorText" v-if="cellSaveErrorText" />
       <production-team-list
+        data-tour="team-list"
         :entries="filteredTeam"
         :project-roles="projectRoles"
         :role-redraws="roleRedraws"
@@ -143,6 +145,7 @@ import { useStore } from 'vuex'
 
 import { useCellSave } from '@/composables/cellSave'
 import { useHelpPage } from '@/composables/helpPage'
+import { useTeamTour } from '@/composables/tours/team'
 import { filterPeople, roleOptions } from '@/lib/people'
 import { sortPeople } from '@/lib/sorting'
 
@@ -312,6 +315,11 @@ useHead({
   )
 })
 useHelpPage('guides/team-management/managing-teams/')
+useTeamTour({
+  isManager: isCurrentUserProductionManager,
+  canAdd: computed(() => unlistedPeople.value.length > 0),
+  teamSize: computed(() => teamPersons.value.length)
+})
 </script>
 
 <style lang="scss" scoped>

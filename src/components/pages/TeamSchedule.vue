@@ -308,6 +308,7 @@ import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
 import { getBarOrigin, useScheduleSave } from '@/composables/scheduleSave'
+import { useIntroTour } from '@/composables/tours/intro'
 import colors from '@/lib/colors'
 import { getPersonPath } from '@/lib/path'
 import { getZoomOptions } from '@/lib/productionSchedule'
@@ -1221,6 +1222,7 @@ useHead({
   title: computed(() => `${t('team_schedule.title_main')} - Kitsu`)
 })
 useHelpPage('guides/scheduling/schedules/')
+useIntroTour('team-schedule')
 </script>
 
 <style lang="scss" scoped>

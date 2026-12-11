@@ -26,6 +26,7 @@
       </p>
       <p class="mt1 has-text-centered create-budget-button is-hidden-mobile">
         <button-simple
+          data-tour="new-budget"
           :text="$t('budget.create_budget')"
           is-big
           @click="$emit('new-version')"
@@ -33,7 +34,11 @@
       </p>
     </div>
 
-    <div class="flexrow budget-actions phone-row" v-else>
+    <div
+      class="flexrow budget-actions phone-row"
+      data-tour="budget-actions"
+      v-else
+    >
       <h3 class="selected-budget flexrow-item phone-lead">
         <combobox-styled
           :aria-label="$t('budget.title')"

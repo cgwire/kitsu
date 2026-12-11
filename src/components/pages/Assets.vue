@@ -58,6 +58,7 @@
               />
               <button-simple
                 class="flexrow-item"
+                data-tour="new-asset"
                 :text="$t('assets.new_assets')"
                 icon="plus"
                 @click="showNewModal"
@@ -84,6 +85,7 @@
         />
         <asset-list
           ref="asset-list"
+          data-tour="asset-list"
           :displayed-assets="displayedAssetsByType"
           :display-settings="displaySettings"
           :is-loading="isAssetsLoading || initialLoading"
@@ -125,6 +127,7 @@
 
     <edit-asset-modal
       ref="edit-asset-modal"
+      data-tour="asset-form"
       :active="modals.isNewDisplayed"
       :is-loading="loading.edit"
       :is-loading-stay="loading.stay"
@@ -275,6 +278,7 @@ import {
   useEntityPage
 } from '@/composables/entityPage'
 import { useHelpPage } from '@/composables/helpPage'
+import { useAssetsTour } from '@/composables/tours/assets'
 import { getExportDescriptors } from '@/lib/descriptors'
 import { isNotFound } from '@/lib/errors'
 
@@ -662,6 +666,11 @@ useHead({
   })
 })
 useHelpPage('guides/production/manage-assets/')
+useAssetsTour({
+  isReady: computed(() => !initialLoading.value && !isAssetsLoading.value),
+  isManager: isCurrentUserManager,
+  isNewModalOpen: computed(() => modals.isNewDisplayed)
+})
 </script>
 
 <style lang="scss" scoped>

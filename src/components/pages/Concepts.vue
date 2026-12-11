@@ -134,6 +134,7 @@
           </template>
           <button-simple
             class="add-concepts"
+            data-tour="new-concepts"
             icon="image"
             :disabled="isUploading"
             :text="$t('concepts.add_new_concept')"
@@ -173,6 +174,7 @@
         </div>
         <div
           class="concept-list pb1"
+          data-tour="concept-list"
           v-if="filteredConcepts.length || shownFolders.length"
         >
           <ul class="folders" v-if="shownFolders.length">
@@ -233,6 +235,7 @@
     </template>
 
     <add-preview-modal
+      data-tour="concept-form"
       ref="add-preview-modal"
       :active="modals.addConcept"
       :extensions="imgExtensions"
@@ -310,6 +313,7 @@ import { useStore } from 'vuex'
 
 import { pauseEvent } from '@/composables/dom'
 import { useHelpPage } from '@/composables/helpPage'
+import { useConceptsTour } from '@/composables/tours/concepts'
 import { logRequestFailure } from '@/lib/errors'
 import files from '@/lib/files'
 import func from '@/lib/func'
@@ -1034,6 +1038,10 @@ useHead({
   )
 })
 useHelpPage('guides/production/manage-concepts/')
+useConceptsTour({
+  isReady: computed(() => !loading.loadingConcepts),
+  isFormOpen: computed(() => modals.addConcept)
+})
 </script>
 
 <style lang="scss" scoped>

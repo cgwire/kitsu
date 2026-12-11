@@ -5,6 +5,8 @@ import SalaryScale from '@/components/pages/budget/SalaryScale.vue'
 
 import { useNumberField } from '../../../fixtures/number-input'
 
+vi.mock('@/composables/tours/intro', () => ({ useIntroTour: vi.fn() }))
+
 const positions = ['supervisor', 'lead', 'artist']
 const seniorities = ['senior', 'mid', 'junior']
 

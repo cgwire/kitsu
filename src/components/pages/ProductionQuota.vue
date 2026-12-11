@@ -169,6 +169,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useIntroTour } from '@/composables/tours/intro'
 import csv from '@/lib/csv'
 import errors from '@/lib/errors'
 import { episodifyRoute as addEpisodeToRoute } from '@/lib/path'
@@ -641,6 +642,7 @@ useHead({
   )
 })
 useHelpPage('guides/tracking-reporting/quotas/')
+useIntroTour('quota')
 </script>
 
 <style lang="scss" scoped>

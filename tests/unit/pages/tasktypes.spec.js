@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
+vi.mock('@/composables/tours/taskTypes', () => ({ useTaskTypesTour: vi.fn() }))
 
 import TaskTypeList from '@/components/lists/TaskTypeList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'

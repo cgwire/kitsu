@@ -138,16 +138,7 @@
         </div>
         <onboarding-button class="nav-item onboarding-button" />
         <notification-bell class="nav-item notification-bell" />
-        <div class="nav-item">
-          <a
-            class="help-button"
-            :title="$t('main.documentation')"
-            :href="helpPageUrl"
-            target="_blank"
-          >
-            <help-circle-icon />
-          </a>
-        </div>
+        <topbar-help-menu class="nav-item help-nav-item" />
         <div
           class="nav-item pointer"
           role="button"
@@ -311,7 +302,6 @@
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
-  HelpCircleIcon,
   LogOutIcon,
   ZapIcon
 } from '@lucide/vue'
@@ -332,7 +322,6 @@ import { useStore } from 'vuex'
 
 import { version as kitsuVersion } from '@/../package.json'
 import { useDesktopNotifications } from '@/composables/desktopNotifications'
-import { useHelpPageUrl } from '@/composables/helpPage'
 import errors from '@/lib/errors'
 import {
   buildDesktopNotificationPayload,
@@ -343,6 +332,7 @@ import localPreferences from '@/lib/preferences'
 import ShortcutModal from '@/components/modals/ShortcutModal.vue'
 import GlobalSearchField from '@/components/tops/GlobalSearchField.vue'
 import TopbarEpisodeList from '@/components/tops/TopbarEpisodeList.vue'
+import TopbarHelpMenu from '@/components/tops/TopbarHelpMenu.vue'
 import TopbarProductionList from '@/components/tops/TopbarProductionList.vue'
 import TopbarSectionList from '@/components/tops/TopbarSectionList.vue'
 import NotificationBell from '@/components/widgets/NotificationBell.vue'
@@ -364,7 +354,7 @@ const SHOT_SECTIONS = ['shots']
 
 const SEPARATOR = { label: 'separator', value: 'separator' }
 
-const { locale, t } = useI18n()
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
@@ -403,7 +393,6 @@ const currentEpisode = computed(() => store.getters.currentEpisode)
 const currentProduction = computed(() => store.getters.currentProduction)
 const episodeOptionGroups = computed(() => store.getters.episodeOptionGroups)
 const episodes = computed(() => store.getters.episodes)
-const helpPageUrl = useHelpPageUrl(locale)
 const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
 const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
 const isCurrentUserManager = computed(() => store.getters.isCurrentUserManager)
@@ -1358,10 +1347,6 @@ a.nav-item {
   }
 }
 
-.help-button {
-  margin-top: 3px;
-}
-
 // The search field, the icons and the avatar stand 16px from one another
 // (the bell is 40px wide around its 24px icon), the avatar 20px from the
 // edge of the screen.
@@ -1381,7 +1366,7 @@ a.nav-item {
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
   .nav-item:has(.changelog-button),
-  .nav-item:has(.help-button) {
+  .help-nav-item {
     display: none;
   }
 

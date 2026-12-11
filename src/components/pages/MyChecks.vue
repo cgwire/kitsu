@@ -138,6 +138,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { usePhoneLayout } from '@/composables/phoneLayout'
+import { useIntroTour } from '@/composables/tours/intro'
 import { toSortedQueryString } from '@/lib/query'
 import { sortPeople } from '@/lib/sorting'
 import { getStartOfWeek } from '@/lib/week'
@@ -486,6 +487,7 @@ onMounted(() => {
 // Head
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${t('tasks.my_checks')} - Kitsu`) })
+useIntroTour('my-checks')
 </script>
 
 <style lang="scss" scoped>

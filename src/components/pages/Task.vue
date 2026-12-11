@@ -540,6 +540,7 @@ import { useStore } from 'vuex'
 import { isListOfPageLoaded } from '@/composables/entity'
 import { useFullScreenTarget } from '@/composables/fullScreen'
 import { usePhoneLayout } from '@/composables/phoneLayout'
+import { useIntroTour } from '@/composables/tours/intro'
 import { isCommentReplyable } from '@/lib/comments'
 import { getMetadataDisplayValue } from '@/lib/descriptors'
 import drafts from '@/lib/drafts'
@@ -2319,6 +2320,7 @@ useHead({
     return `${title.value} / ${taskTypeName} - Kitsu`
   })
 })
+useIntroTour('task')
 </script>
 
 <style lang="scss" scoped>

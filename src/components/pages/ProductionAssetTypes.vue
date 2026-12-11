@@ -86,6 +86,7 @@ import {
   STATS_DISPLAY_MODE_OPTIONS,
   useStatsPage
 } from '@/composables/statsPage'
+import { useIntroTour } from '@/composables/tours/intro'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
@@ -211,6 +212,7 @@ useHead({
   })
 })
 useHelpPage('guides/production/managing-asset-types/')
+useIntroTour('production-asset-types')
 </script>
 
 <style lang="scss" scoped>

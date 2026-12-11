@@ -320,6 +320,7 @@ import { usePhoneLayout } from '@/composables/phoneLayout'
 import { useProductivity } from '@/composables/productivity'
 import { getBarOrigin, useScheduleSave } from '@/composables/scheduleSave'
 import { useTaskFilters } from '@/composables/taskFilters'
+import { useIntroTour } from '@/composables/tours/intro'
 import colors from '@/lib/colors'
 import { logRequestFailure } from '@/lib/errors'
 import preferences from '@/lib/preferences'
@@ -1249,6 +1250,7 @@ onUnmounted(() => {
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${person.value?.name || '...'} - Kitsu`) })
 useHelpPage('guides/team-management/managing-teams/')
+useIntroTour('person')
 </script>
 
 <style lang="scss" scoped>

@@ -2053,6 +2053,683 @@
       "confirm_unset_day_offs": "Les jours de congé sont actuellement appliqués de {start} à {end}. Êtes-vous sûr de vouloir supprimer cette période ?",
       "off": "Congé"
     },
+    "tours": {
+      "close": "Fermer la visite guidée",
+      "click": "Cliquez sur \"{button}\".",
+      "done": "Terminer",
+      "help": "Aide",
+      "progress": "{current} sur {total}",
+      "restart": "Refaire la visite guidée",
+      "resume": "Reprendre la visite guidée",
+      "start": "Faire la visite guidée de cette page",
+      "turn_off": "Ne plus afficher les visites guidées",
+      "turn_on": "Afficher à nouveau les visites guidées",
+      "all_tasks": {
+        "intro": {
+          "text": "Cette page liste les tâches de toutes les productions ouvertes au même endroit. Filtrez-les par production, statut ou type de tâche pour suivre le travail de tout le studio.",
+          "title": "Toutes les tâches"
+        }
+      },
+      "asset": {
+        "intro": {
+          "text": "Tout sur un asset au même endroit : ses tâches avec leurs commentaires et leurs aperçus, les plans où il apparaît et ses informations.",
+          "title": "La page d'un asset"
+        }
+      },
+      "asset_library": {
+        "intro": {
+          "text": "La bibliothèque rassemble les assets partagés entre productions. Importez-les dans une production au lieu de les refaire.",
+          "title": "La bibliothèque des assets"
+        }
+      },
+      "asset_types": {
+        "actions": {
+          "text": "Survolez la ligne d'un type pour afficher ses boutons : modifiez-le ou supprimez-le.",
+          "title": "Modifier et supprimer des types d'assets"
+        },
+        "form": {
+          "text": "Nommez le type, puis choisissez les types de tâches par lesquels passent ses assets.",
+          "title": "Le formulaire de type d'asset"
+        },
+        "intro": {
+          "text": "Les types d'assets classent les assets de chaque production : personnages, accessoires, décors, effets. Chaque type fixe les types de tâches de ses assets : une liste claire garde les pages d'assets lisibles et épargne du paramétrage à chaque nouvelle production.",
+          "title": "Types d'assets"
+        },
+        "new": {
+          "text": "Ajoutez un type pour chaque famille d'assets que fabrique votre studio.",
+          "title": "Ajouter un type d'asset"
+        }
+      },
+      "assets": {
+        "actions": {
+          "text": "Survolez la ligne d'un asset pour afficher ses boutons : modifiez son nom, son type ou sa description, ou supprimez-le.",
+          "title": "Modifier et supprimer des assets"
+        },
+        "form": {
+          "text": "Choisissez un type et un nom pour votre premier asset.",
+          "title": "Le formulaire d'asset"
+        },
+        "intro": {
+          "text": "Les assets sont les briques de la production : personnages, accessoires, décors, effets. Cette page les liste tous avec le statut de chacune de leurs tâches, pour que toute l'équipe voie ce qui est fait et ce qui reste à faire.",
+          "title": "La liste des assets"
+        },
+        "new": {
+          "text": "Commencez par un seul asset. Plus tard, importez une liste complète depuis un fichier CSV avec le bouton d'import.",
+          "title": "Créer un asset"
+        },
+        "panel": {
+          "text": "Commentez la tâche, changez son statut et envoyez des previews ici, sans quitter la liste.",
+          "title": "Le panneau de la tâche"
+        },
+        "status": {
+          "instruction": "Cliquez sur un statut.",
+          "text": "Chaque type de tâche a sa colonne, et chaque cellule contient la tâche de l'asset avec son statut. Ouvrez une tâche pour travailler dessus.",
+          "title": "Ouvrir une tâche"
+        }
+      },
+      "back": {
+        "text": "Reprenez cette visite guidée ou refaites-la à tout moment depuis le menu d'aide.",
+        "title": "Retour à la visite guidée"
+      },
+      "backgrounds": {
+        "actions": {
+          "text": "Survolez la ligne d'un arrière-plan pour afficher ses boutons : modifiez-le ou supprimez-le.",
+          "title": "Modifier et supprimer des arrière-plans"
+        },
+        "form": {
+          "text": "Choisissez un fichier HDRi (.hdr) et nommez l'arrière-plan. Celui par défaut s'affiche en premier dans le lecteur.",
+          "title": "Le formulaire d'arrière-plan"
+        },
+        "intro": {
+          "text": "Les arrière-plans HDRi éclairent et entourent les aperçus 3D dans le lecteur. Chaque production choisit ceux qu'elle propose.",
+          "title": "Arrière-plans 3D"
+        },
+        "new": {
+          "text": "Importez un premier arrière-plan HDRi.",
+          "title": "Ajouter un arrière-plan"
+        }
+      },
+      "bots": {
+        "actions": {
+          "text": "Survolez la ligne d'un bot pour afficher ses boutons : modifiez-le, renouvelez son jeton ou supprimez-le.",
+          "title": "Modifier et supprimer des bots"
+        },
+        "form": {
+          "text": "Nommez le bot et choisissez son rôle : il peut faire ce que fait une personne de ce rôle.",
+          "title": "Le formulaire de bot"
+        },
+        "intro": {
+          "text": "Les bots sont des comptes pour les scripts et les outils du pipeline : ils accèdent à l'API de Kitsu avec un jeton au lieu d'un mot de passe.",
+          "title": "Bots"
+        },
+        "new": {
+          "text": "Créez-en un pour chaque outil qui communique avec Kitsu.",
+          "title": "Ajouter un bot"
+        },
+        "token": {
+          "instruction": "Copiez le jeton, puis fermez la fenêtre.",
+          "text": "Générez le jeton du bot et collez-le dans votre outil : il ne s'affiche qu'une fois.",
+          "title": "Le jeton du bot"
+        }
+      },
+      "breakdown": {
+        "assets": {
+          "text": "Cliquez sur un asset de cette colonne pour l'ajouter aux plans sélectionnés. Sur le plan, ses boutons - et + changent son nombre d'occurrences.",
+          "title": "Caster des assets"
+        },
+        "intro": {
+          "text": "Le casting liste les assets présents dans chaque plan. L'équipe voit de quels assets chaque plan a besoin, et lesquels sont prêts.",
+          "title": "Le casting"
+        },
+        "shot": {
+          "instruction": "Cliquez sur un plan.",
+          "text": "Sélectionnez le plan à caster. Maintenez Ctrl ou Maj pour en sélectionner plusieurs.",
+          "title": "Sélectionner un plan"
+        }
+      },
+      "brief": {
+        "intro": {
+          "text": "Le brief présente la production à toute l'équipe : son histoire, son style et ses contraintes.",
+          "title": "Le brief"
+        }
+      },
+      "budget": {
+        "actions": {
+          "text": "Survolez la ligne d'une entrée pour afficher ses boutons : modifiez-la ou supprimez-la.",
+          "title": "Modifier et supprimer des entrées"
+        },
+        "budget_actions": {
+          "text": "Passez d'une version du budget à l'autre ici. Le crayon renomme la version sélectionnée, et la corbeille la supprime.",
+          "title": "Modifier et supprimer le budget"
+        },
+        "entry": {
+          "text": "Une entrée est le salaire d'une personne, ou d'un poste encore à pourvoir, sur une période.",
+          "title": "Ajouter une entrée"
+        },
+        "entry_form": {
+          "text": "Choisissez le département et la personne ou le poste, puis la date de début, la durée et le salaire journalier.",
+          "title": "Le formulaire d'entrée"
+        },
+        "form": {
+          "text": "Nommez le budget et choisissez sa devise.",
+          "title": "Le formulaire de budget"
+        },
+        "intro": {
+          "text": "Planifiez les coûts de la production, département par département et mois par mois, puis comparez-les aux coûts réels du temps saisi.",
+          "title": "Le budget"
+        },
+        "new": {
+          "text": "Commencez par une première version. Une nouvelle version garde les précédentes pour les comparer.",
+          "title": "Créer un budget"
+        }
+      },
+      "concepts": {
+        "form": {
+          "text": "Sélectionnez ou déposez vos images, puis ajoutez-les.",
+          "title": "Choisir les fichiers"
+        },
+        "intro": {
+          "text": "Les concepts rassemblent les concept arts de la production. Chacun reçoit une tâche de validation et se lie aux assets qu'il dessine.",
+          "title": "Concepts"
+        },
+        "new": {
+          "text": "Chaque image devient un concept.",
+          "title": "Ajouter des concepts"
+        },
+        "select": {
+          "instruction": "Cliquez sur un concept.",
+          "text": "Ouvrez un concept pour le commenter, changer son statut ou le lier à des assets. La barre en haut de la page supprime les concepts sélectionnés.",
+          "title": "Ouvrir un concept"
+        }
+      },
+      "custom_actions": {
+        "actions": {
+          "text": "Survolez la ligne d'une action personnalisée pour afficher ses boutons : modifiez-la ou supprimez-la.",
+          "title": "Modifier et supprimer des actions personnalisées"
+        },
+        "form": {
+          "text": "Nommez l'action, puis saisissez l'URL qui reçoit la sélection et le type d'entité auquel elle s'applique.",
+          "title": "Le formulaire d'action personnalisée"
+        },
+        "intro": {
+          "text": "Une action personnalisée envoie les tâches sélectionnées à une URL de votre pipeline, comme un script qui construit une scène. Elle apparaît dans la barre d'actions des listes.",
+          "title": "Actions personnalisées"
+        },
+        "new": {
+          "text": "Ajoutez-en une pour chaque outil du pipeline à lancer depuis Kitsu.",
+          "title": "Ajouter une action personnalisée"
+        }
+      },
+      "departments": {
+        "actions": {
+          "text": "Survolez la ligne d'un département pour afficher ses boutons : modifiez-le ou supprimez-le.",
+          "title": "Modifier et supprimer des départements"
+        },
+        "form": {
+          "text": "Nommez le département et choisissez sa couleur.",
+          "title": "Le formulaire de département"
+        },
+        "intro": {
+          "text": "Les départements regroupent les personnes par métier, comme Modélisation ou Animation. Les superviseurs gèrent les tâches de leurs départements, et chaque liste se filtre par département.",
+          "title": "Départements"
+        },
+        "new": {
+          "text": "Ajoutez-en un pour chaque équipe du studio.",
+          "title": "Ajouter un département"
+        }
+      },
+      "edit": {
+        "intro": {
+          "text": "Tout sur un montage au même endroit : ses tâches avec leurs commentaires et leurs versions, et ses informations.",
+          "title": "La page d'un montage"
+        }
+      },
+      "edits": {
+        "actions": {
+          "text": "Survolez la ligne d'un montage pour afficher ses boutons : modifiez-le ou supprimez-le.",
+          "title": "Modifier et supprimer des montages"
+        },
+        "form": {
+          "text": "Nommez le montage et décrivez-le.",
+          "title": "Le formulaire de montage"
+        },
+        "intro": {
+          "text": "Les montages sont les versions montées de la production, comme l'animatique ou le montage final. Chacun a ses propres tâches et versions à valider.",
+          "title": "Montages"
+        },
+        "new": {
+          "text": "Commencez par le montage que vous validez en premier.",
+          "title": "Créer un montage"
+        }
+      },
+      "entity_chats": {
+        "intro": {
+          "text": "Chaque asset ou plan a un chat pour en discuter rapidement. Cette page rassemble les chats que vous avez rejoints.",
+          "title": "Chats d'entités"
+        }
+      },
+      "entity_search": {
+        "intro": {
+          "text": "Cherchez un asset ou un plan par son nom, puis ouvrez sa page.",
+          "title": "Recherche d'entités"
+        }
+      },
+      "episode": {
+        "intro": {
+          "text": "Tout sur un épisode au même endroit : ses tâches avec leurs commentaires et leurs aperçus, et ses informations.",
+          "title": "La page d'un épisode"
+        }
+      },
+      "episode_stats": {
+        "intro": {
+          "text": "Suivez l'avancement de chaque épisode : combien de ses tâches de chaque type sont dans chaque statut.",
+          "title": "Statistiques des épisodes"
+        }
+      },
+      "episodes": {
+        "actions": {
+          "text": "Survolez la ligne d'un épisode pour afficher ses boutons : modifiez-le ou supprimez-le.",
+          "title": "Modifier et supprimer des épisodes"
+        },
+        "form": {
+          "text": "Nommez l'épisode, par exemple E01, et décrivez-le.",
+          "title": "Le formulaire d'épisode"
+        },
+        "intro": {
+          "text": "Cette page liste les épisodes de la série avec le statut de chacune de leurs tâches.",
+          "title": "Épisodes"
+        },
+        "new": {
+          "text": "Ajoutez les épisodes de la série un par un.",
+          "title": "Créer un épisode"
+        }
+      },
+      "hardware_items": {
+        "actions": {
+          "text": "Survolez la ligne d'un élément pour afficher ses boutons : modifiez-le ou supprimez-le.",
+          "title": "Modifier et supprimer des éléments matériels"
+        },
+        "form": {
+          "text": "Nommez l'élément, puis saisissez son stock et son coût mensuel.",
+          "title": "Le formulaire d'élément matériel"
+        },
+        "intro": {
+          "text": "Listez les postes de travail et appareils du studio avec leur coût mensuel. Les départements se lient à ceux dont ils ont besoin, et les budgets les comptent.",
+          "title": "Éléments matériels"
+        },
+        "new": {
+          "text": "Ajoutez-en un pour chaque type d'appareil.",
+          "title": "Ajouter un élément matériel"
+        }
+      },
+      "logs": {
+        "intro": {
+          "text": "Retrouvez ce qui s'est passé dans Kitsu : les modifications des données, les connexions et les aperçus importés.",
+          "title": "Journaux"
+        }
+      },
+      "main_schedule": {
+        "intro": {
+          "text": "Voyez les dates de toutes les productions sur une seule frise, pour équilibrer le travail du studio.",
+          "title": "Le planning du studio"
+        }
+      },
+      "my_checks": {
+        "intro": {
+          "text": "Cette page liste les tâches de vos départements qui attendent votre validation. Ouvrez-en une pour la commenter et changer son statut.",
+          "title": "Mes validations"
+        }
+      },
+      "new_production": {
+        "intro": {
+          "text": "Cet assistant configure la production étape par étape : son nom, son type et ses dates, puis ses types d'asset, types de tâche et statuts. Un modèle les remplit d'un coup.",
+          "title": "Créer une production"
+        }
+      },
+      "news_feed": {
+        "intro": {
+          "text": "Suivez l'activité de la production en direct : changements de statut, commentaires et nouveaux aperçus.",
+          "title": "Le fil d'actualité"
+        }
+      },
+      "notifications": {
+        "intro": {
+          "text": "Kitsu vous prévient ici quand quelqu'un commente vos tâches, vous mentionne ou vous assigne une tâche.",
+          "title": "Notifications"
+        }
+      },
+      "open_productions": {
+        "intro": {
+          "text": "Cette page d'accueil liste les productions ouvertes auxquelles vous participez. Tout le reste de Kitsu se passe dans une production : ouvrez-en une pour accéder à ses listes, ses tâches et ses validations.",
+          "title": "Vos productions"
+        }
+      },
+      "people": {
+        "form": {
+          "text": "Saisissez le nom et l'e-mail de la personne, puis ajoutez ses départements, comme Modélisation ou Animation. Créez le compte et envoyez l'invitation en un clic : elle reçoit un e-mail pour choisir son mot de passe.",
+          "title": "Départements et invitation"
+        },
+        "intro": {
+          "text": "Toute personne qui travaille sur vos productions a besoin d'un compte. Le rôle fixe ce que chacun peut faire, et les départements regroupent les personnes par métier : les superviseurs gèrent les tâches de leurs départements, et chaque liste se filtre par département.",
+          "title": "L'équipe du studio"
+        },
+        "new": {
+          "text": "Ajoutez un membre de l'équipe avec son adresse e-mail.",
+          "title": "Inviter un membre de l'équipe"
+        }
+      },
+      "person": {
+        "intro": {
+          "text": "Voyez les tâches d'une personne, son planning et le temps qu'elle a saisi.",
+          "title": "La page d'une personne"
+        }
+      },
+      "playlists": {
+        "actions": {
+          "text": "Le crayon renomme la playlist, et la corbeille à côté la supprime.",
+          "title": "Modifier et supprimer la playlist"
+        },
+        "add": {
+          "text": "Cliquez sur un plan pour l'ajouter. Les boutons au-dessus ajoutent d'un coup les résultats d'une recherche, ou tous les aperçus en attente de validation.",
+          "title": "Remplir la playlist"
+        },
+        "form": {
+          "text": "Nommez la playlist, puis choisissez ce qu'elle contient et le type de tâche de ses aperçus.",
+          "title": "Le formulaire de playlist"
+        },
+        "intro": {
+          "text": "Les playlists rassemblent des aperçus pour les valider ensemble, en dailies ou avec le client.",
+          "title": "Playlists"
+        },
+        "new": {
+          "text": "Préparez une playlist pour votre prochaine séance de validation.",
+          "title": "Créer une playlist"
+        }
+      },
+      "production_asset_types": {
+        "intro": {
+          "text": "Suivez l'avancement des assets type par type : combien de leurs tâches de chaque type sont dans chaque statut.",
+          "title": "Statistiques des types d'asset"
+        }
+      },
+      "production_schedule": {
+        "intro": {
+          "text": "Planifiez la production dans le temps : les dates de chaque type de tâche et les jalons.",
+          "title": "Le planning de la production"
+        }
+      },
+      "production_settings": {
+        "intro": {
+          "text": "Réglez les paramètres de la production, comme ses dates et sa cadence d'images, et choisissez les types de tâche, statuts et types d'asset qu'elle utilise.",
+          "title": "Paramètres de la production"
+        }
+      },
+      "productions": {
+        "intro": {
+          "text": "Chaque film, série ou jeu du studio est une production. Cette page les liste toutes, ouvertes et fermées, pour modifier leurs réglages ou les fermer une fois livrées.",
+          "title": "Les productions"
+        },
+        "new": {
+          "text": "Un court assistant fixe son nom, son type et ses dates, puis ses types d'assets, ses types de tâches et ses statuts.",
+          "title": "Créer une production"
+        }
+      },
+      "profile": {
+        "avatar": {
+          "text": "Votre photo s'affiche à côté de vos commentaires et sur les tâches qui vous sont assignées.",
+          "title": "Ajouter votre photo"
+        },
+        "avatar_form": {
+          "text": "Choisissez une photo et cadrez-la, puis enregistrez-la.",
+          "title": "Votre photo"
+        },
+        "intro": {
+          "text": "Votre nom, votre photo, votre langue et vos notifications se règlent ici. Une photo aide l'équipe à vous reconnaître, et un mot de passe à vous protège les productions.",
+          "title": "Votre profil"
+        },
+        "password": {
+          "text": "Remplacez le mot de passe qui vous a été donné par le vôtre, d'au moins 8 caractères.",
+          "title": "Changer votre mot de passe"
+        }
+      },
+      "project_template_settings": {
+        "intro": {
+          "text": "Réglez ce que ce modèle donne à une nouvelle production : ses paramètres, types de tâche, statuts et types d'asset.",
+          "title": "Paramètres du modèle"
+        }
+      },
+      "project_templates": {
+        "actions": {
+          "text": "Cliquez sur le nom d'un modèle pour ouvrir ses paramètres, ou sur la corbeille de sa carte pour le supprimer.",
+          "title": "Ouvrir et supprimer des modèles"
+        },
+        "form": {
+          "text": "Nommez le modèle et choisissez son type de production. Cliquez ensuite sur son nom dans la liste pour régler sa configuration.",
+          "title": "Le formulaire de modèle"
+        },
+        "intro": {
+          "text": "Un modèle enregistre la configuration d'une production : types de tâche, statuts, types d'asset et plus encore. Une nouvelle production en part en une étape.",
+          "title": "Modèles de production"
+        },
+        "new": {
+          "text": "Commencez par la configuration que vous utilisez le plus.",
+          "title": "Ajouter un modèle"
+        }
+      },
+      "quota": {
+        "intro": {
+          "text": "Voyez la production de chaque artiste par jour, semaine ou mois, en plans ou en images, pour la comparer au rythme attendu.",
+          "title": "Quotas"
+        }
+      },
+      "salary_scale": {
+        "intro": {
+          "text": "Fixez le salaire de base de chaque poste et niveau d'ancienneté, département par département. Les budgets s'en servent pour remplir le salaire de leurs entrées.",
+          "title": "Le barème des salaires"
+        }
+      },
+      "sequence": {
+        "intro": {
+          "text": "Tout sur une séquence au même endroit : ses tâches avec leurs commentaires et leurs aperçus, et ses informations.",
+          "title": "La page d'une séquence"
+        }
+      },
+      "sequence_stats": {
+        "intro": {
+          "text": "Suivez l'avancement de chaque séquence : combien de ses tâches de chaque type sont dans chaque statut.",
+          "title": "Statistiques des séquences"
+        }
+      },
+      "sequences": {
+        "actions": {
+          "text": "Survolez la ligne d'une séquence pour afficher ses boutons : modifiez-la ou supprimez-la.",
+          "title": "Modifier et supprimer des séquences"
+        },
+        "form": {
+          "text": "Nommez la séquence, par exemple SQ01, et décrivez-la.",
+          "title": "Le formulaire de séquence"
+        },
+        "intro": {
+          "text": "Cette page liste les séquences de la production avec le statut de leurs propres tâches, pour le travail fait sur une séquence entière.",
+          "title": "Séquences"
+        },
+        "new": {
+          "text": "Les séquences regroupent les plans de la production.",
+          "title": "Créer une séquence"
+        }
+      },
+      "settings": {
+        "intro": {
+          "text": "Réglez ce qui s'applique à tout le studio : son nom et son logo, ses jours et heures de travail, et ses intégrations aux outils de discussion.",
+          "title": "Paramètres du studio"
+        }
+      },
+      "shot": {
+        "intro": {
+          "text": "Tout sur un plan au même endroit : ses tâches avec leurs commentaires et leurs aperçus, les assets castés dedans et ses informations.",
+          "title": "La page d'un plan"
+        }
+      },
+      "shots": {
+        "actions": {
+          "text": "Survolez la ligne d'un plan pour afficher ses boutons : modifiez son nom, sa séquence ou sa plage d'images, ou supprimez-le.",
+          "title": "Modifier et supprimer des plans"
+        },
+        "form": {
+          "instruction": "Cliquez sur \"{button}\" une fois vos plans créés.",
+          "text": "Ajoutez une séquence et sélectionnez-la, puis ajoutez ses plans un par un ou en une plage numérotée. Si la production a des épisodes, commencez par l'épisode.",
+          "title": "Séquences et plans"
+        },
+        "intro": {
+          "text": "Cette page liste tous les plans de la production, groupés par séquence, avec le statut de chacune de leurs tâches. Toute l'équipe y suit l'avancement de la production, plan par plan.",
+          "title": "La liste des plans"
+        },
+        "new": {
+          "text": "Les séquences et leurs plans se créent dans la même fenêtre.",
+          "title": "Créer des séquences et des plans"
+        }
+      },
+      "software_licenses": {
+        "actions": {
+          "text": "Survolez la ligne d'une licence pour afficher ses boutons : modifiez-la ou supprimez-la.",
+          "title": "Modifier et supprimer des licences de logiciel"
+        },
+        "form": {
+          "text": "Nommez le logiciel, puis saisissez sa version, son stock de licences et son coût mensuel.",
+          "title": "Le formulaire de licence de logiciel"
+        },
+        "intro": {
+          "text": "Listez les licences de logiciel du studio avec leur coût mensuel. Les départements se lient à celles qu'ils utilisent, et les budgets les comptent.",
+          "title": "Licences de logiciel"
+        },
+        "new": {
+          "text": "Ajoutez-en une pour chaque logiciel que le studio paie.",
+          "title": "Ajouter une licence de logiciel"
+        }
+      },
+      "status_automations": {
+        "actions": {
+          "text": "Survolez la ligne d'une automatisation pour afficher ses boutons : modifiez-la ou supprimez-la.",
+          "title": "Modifier et supprimer des automatisations"
+        },
+        "form": {
+          "text": "Choisissez le type de tâche et le statut qui la déclenchent, puis le type de tâche et le statut qu'elle applique.",
+          "title": "Le formulaire d'automatisation"
+        },
+        "intro": {
+          "text": "Une automatisation change un statut pour vous : quand une tâche atteint un statut, elle change le statut d'une autre tâche du même asset ou plan.",
+          "title": "Automatisations de statut"
+        },
+        "new": {
+          "text": "Ajoutez-en une pour chaque passage de relais entre deux types de tâche.",
+          "title": "Ajouter une automatisation"
+        }
+      },
+      "studios": {
+        "actions": {
+          "text": "Survolez la ligne d'un studio pour afficher ses boutons : modifiez-le ou supprimez-le.",
+          "title": "Modifier et supprimer des studios"
+        },
+        "form": {
+          "text": "Nommez le studio et choisissez sa couleur.",
+          "title": "Le formulaire de studio"
+        },
+        "intro": {
+          "text": "Quand plusieurs studios ou prestataires travaillent sur vos productions, rattachez chaque personne à son studio pour distinguer les équipes.",
+          "title": "Studios"
+        },
+        "new": {
+          "text": "Ajoutez-en un pour chaque studio ou prestataire.",
+          "title": "Ajouter un studio"
+        }
+      },
+      "task": {
+        "intro": {
+          "text": "Tout sur une tâche : ses commentaires, ses aperçus et l'historique de ses statuts.",
+          "title": "La page d'une tâche"
+        }
+      },
+      "task_status": {
+        "actions": {
+          "text": "Survolez la ligne d'un statut pour afficher ses boutons : modifiez-le ou supprimez-le. Le statut par défaut ne peut pas être supprimé.",
+          "title": "Modifier et supprimer des statuts"
+        },
+        "form": {
+          "text": "Choisissez un nom, un nom court et une couleur. Les options fixent le sens du statut, comme demander une validation ou marquer la tâche comme terminée.",
+          "title": "Le formulaire de statut"
+        },
+        "intro": {
+          "text": "Un statut indique où en est chaque tâche : à faire, en cours, en attente de validation, retake, terminée. Chaque production choisit ses statuts dans cette liste, et ils pilotent les listes de tâches, les validations et les statistiques.",
+          "title": "Statuts de tâche"
+        },
+        "new": {
+          "text": "Ajoutez un statut pour chaque étape de votre processus de validation.",
+          "title": "Ajouter un statut"
+        }
+      },
+      "task_type": {
+        "intro": {
+          "text": "Suivez toutes les tâches de ce type dans la production : assignez-les, estimez-les et planifiez-les dans le temps.",
+          "title": "Un type de tâche de la production"
+        }
+      },
+      "task_types": {
+        "actions": {
+          "text": "Survolez la ligne d'un type de tâche pour afficher ses boutons : modifiez-le, ou supprimez-le quand plus aucune tâche ne l'utilise.",
+          "title": "Modifier et supprimer des types de tâches"
+        },
+        "form": {
+          "text": "Nommez le type de tâche, puis choisissez sa couleur et le département responsable.",
+          "title": "Le formulaire de type de tâche"
+        },
+        "intro": {
+          "text": "Les types de tâches sont les étapes du pipeline, comme la modélisation, le layout ou l'animation. Chacun ajoute une colonne de tâches aux listes d'assets ou de plans des productions qui l'utilisent.",
+          "title": "Types de tâches"
+        },
+        "new": {
+          "text": "Un type de tâche ajouté depuis cet onglet est un type de tâche de plan.",
+          "title": "Ajouter un type de tâche"
+        },
+        "shots": {
+          "instruction": "Cliquez sur l'onglet \"{tab}\".",
+          "text": "Les assets, plans, séquences, épisodes et montages ont chacun leurs propres types de tâches.",
+          "title": "Types de tâches des plans"
+        }
+      },
+      "team": {
+        "actions": {
+          "text": "Le bouton en bout de ligne retire la personne de l'équipe.",
+          "title": "Retirer un membre"
+        },
+        "add": {
+          "instruction": "Choisissez une personne, puis cliquez sur \"{button}\".",
+          "text": "Le panneau latéral ajoute d'un coup tout un département ou l'équipe d'une autre production.",
+          "title": "Ajouter un membre à l'équipe"
+        },
+        "intro": {
+          "text": "L'équipe d'une production regroupe les personnes qui y travaillent : les artistes ne voient que les productions dont ils font partie de l'équipe.",
+          "title": "L'équipe de la production"
+        }
+      },
+      "team_schedule": {
+        "intro": {
+          "text": "Voyez qui travaille sur quoi et quand, personne par personne, pour équilibrer la charge de l'équipe.",
+          "title": "Le planning d'équipe"
+        }
+      },
+      "timesheets": {
+        "intro": {
+          "text": "Voyez le temps saisi par chaque personne, par jour, semaine, mois ou année.",
+          "title": "Feuilles de temps"
+        }
+      },
+      "todos": {
+        "intro": {
+          "text": "Cette page liste les tâches qui vous sont assignées. Ouvrez-en une pour la commenter, importer un aperçu ou changer son statut, et saisissez votre temps dans l'onglet des feuilles de temps.",
+          "title": "Mes tâches"
+        }
+      }
+    },
     "wrong_browser": {
       "title": "Votre navigateur n'est pas pris en charge par Kitsu",
       "outdated": "Votre navigateur ({browser}) est trop ancien : veuillez le mettre à jour vers sa dernière version, ou installer un navigateur moderne et à jour (Chrome, Firefox, Safari, Edge ou Opera)."

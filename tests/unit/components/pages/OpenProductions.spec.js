@@ -5,6 +5,9 @@ import { createStore } from 'vuex'
 
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
+vi.mock('@/composables/tours/productions', () => ({
+  useOpenProductionsTour: vi.fn()
+}))
 
 import OpenProductions from '@/components/pages/OpenProductions.vue'
 import ProductionOverview from '@/components/widgets/ProductionOverview.vue'

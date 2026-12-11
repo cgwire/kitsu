@@ -2,6 +2,7 @@
   <panel-layout class="task-status">
     <template #tabs>
       <list-page-header
+        data-tour="task-status-header"
         :active-tab="activeTab"
         :tabs="tabs"
         :new-entry-label="$t('task_status.new_task_status')"
@@ -18,6 +19,7 @@
       />
 
       <task-status-list
+        data-tour="task-status-list"
         :entries="taskStatusList"
         :is-loading="loading.list"
         :is-error="errors.list"
@@ -27,6 +29,7 @@
         v-if="entityTab === 'entities'"
       />
       <task-status-list
+        data-tour="task-status-list"
         :entries="conceptStatusList"
         :is-loading="loading.list"
         :is-error="errors.list"
@@ -38,6 +41,7 @@
     </template>
 
     <edit-task-status-modal
+      data-tour="task-status-form"
       :active="modals.edit"
       :is-loading="loading.edit"
       :is-error="errors.edit"
@@ -67,6 +71,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useTaskStatusTour } from '@/composables/tours/taskStatus'
 import csv from '@/lib/csv'
 import func from '@/lib/func'
 import stringHelpers from '@/lib/string'
@@ -277,6 +282,7 @@ onMounted(() => {
 
 useHead({ title: computed(() => `${t('task_status.title')} - Kitsu`) })
 useHelpPage('guides/task-configuration/managing-task-statuses/')
+useTaskStatusTour({ isFormOpen: computed(() => modals.edit) })
 </script>
 
 <style lang="scss" scoped>

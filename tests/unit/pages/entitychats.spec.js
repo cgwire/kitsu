@@ -4,6 +4,7 @@ import { createStore } from 'vuex'
 
 import EntityChats from '@/components/pages/EntityChats.vue'
 
+vi.mock('@/composables/tours/intro', () => ({ useIntroTour: vi.fn() }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
 vi.mock('vue-i18n', async importOriginal => ({
