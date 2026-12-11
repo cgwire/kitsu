@@ -164,7 +164,7 @@
 <script setup>
 import { GripVerticalIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
-import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import draggable from 'vuedraggable'
@@ -223,6 +223,7 @@ const tabIds = menuGroups.flatMap(group => group.items.map(item => item.id))
 const activeTab = ref('parameters')
 const taskStatusItems = ref([])
 const taskStatusId = ref('')
+let isAddingTaskStatus = false
 const layout = useTemplateRef('page')
 
 // Computed
@@ -292,11 +293,20 @@ const updateAssetTypeWorkflow = payload => {
 const changeTaskStatuses = async (action, payload) => {
   await store.dispatch(action, payload)
   await store.dispatch('loadContext')
-  taskStatusId.value = remainingTaskStatuses.value[0]?.id
 }
 
-const addTaskStatus = () =>
-  changeTaskStatuses('addTaskStatusToProduction', taskStatusId.value)
+// The store adds the status before Zou answers, and the next one is then
+// selected: a second click would add it too. Disabling the button would drop
+// the keyboard focus.
+const addTaskStatus = async () => {
+  if (isAddingTaskStatus) return
+  isAddingTaskStatus = true
+  try {
+    await changeTaskStatuses('addTaskStatusToProduction', taskStatusId.value)
+  } finally {
+    isAddingTaskStatus = false
+  }
+}
 
 const removeTaskStatus = id =>
   changeTaskStatuses('removeTaskStatusFromProduction', id)
@@ -344,6 +354,17 @@ watch(activeTab, tab => {
 
 watch(sortedProductionTaskStatuses, resetTaskStatusItems, { immediate: true })
 
+// The top bar switches the production under the mounted page.
+watch(
+  remainingTaskStatuses,
+  statuses => {
+    if (!statuses.some(({ id }) => id === taskStatusId.value)) {
+      taskStatusId.value = statuses[0]?.id
+    }
+  },
+  { immediate: true }
+)
+
 // The section menu shows the brief in place of the settings to these users,
 // and no brief to a vendor. Replace: Back would land on the refused page,
 // which would leave again.
@@ -364,12 +385,6 @@ useFieldCommitOnLeave(
   computed(() => layout.value?.$el),
   (to, from) => to.params.production_id !== from.params.production_id
 )
-
-onMounted(() => {
-  if (remainingTaskStatuses.value.length > 0) {
-    taskStatusId.value = remainingTaskStatuses.value[0].id
-  }
-})
 
 // Head
 // --------------------------------------------------------------------------

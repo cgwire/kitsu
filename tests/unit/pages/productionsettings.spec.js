@@ -24,6 +24,7 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
 
 import AssetTypeSettings from '@/components/pages/production/AssetTypeSettings.vue'
 import ProductionSettings from '@/components/pages/ProductionSettings.vue'
+import ComboboxStatus from '@/components/widgets/ComboboxStatus.vue'
 
 const allAssetTypes = [
   { id: 'at-1', name: 'Character' },
@@ -360,6 +361,10 @@ const mountWithTaskStatuses = async (taskStatusIds, { errorHandler } = {}) => {
       taskStatus: () => taskStatuses
     },
     mutations: {
+      // In place, as the real one.
+      addTaskStatusId: (state, id) => {
+        state.taskStatusIds.push(id)
+      },
       setTaskStatusIds: (state, ids) => {
         state.taskStatusIds = ids
       }
@@ -379,6 +384,74 @@ const mountWithTaskStatuses = async (taskStatusIds, { errorHandler } = {}) => {
 }
 
 describe('ProductionSettings task status tab', () => {
+  // Regression: the status to add was chosen once, when the page opened. On
+  // another production, the Add button sent one that was not on offer.
+  it('selects a status the production can add, and keeps the one picked', async () => {
+    const { store, wrapper } = await mountWithTaskStatuses(['todo'])
+    const combobox = wrapper.findComponent(ComboboxStatus)
+    const add = async () => {
+      store.dispatch.mockClear()
+      await wrapper.find('.add-task-status button').trigger('click')
+      return store.dispatch.mock.calls[0]
+    }
+    expect(combobox.props('modelValue')).toBe('wip')
+
+    store.commit('setTaskStatusIds', ['todo', 'wip', 'wfa'])
+    await flushPromises()
+    expect(combobox.props('modelValue')).toBe('retake')
+    expect(await add()).toEqual(['addTaskStatusToProduction', 'retake'])
+
+    combobox.vm.$emit('update:modelValue', 'done')
+    store.commit('setTaskStatusIds', ['todo'])
+    await flushPromises()
+    expect(combobox.props('modelValue')).toBe('done')
+  })
+
+  // The store adds the status before Zou answers, and the next one is then
+  // selected: the second click of a double click would add it too.
+  it('adds one status on a double click on Add', async () => {
+    const { store, wrapper } = await mountWithTaskStatuses(['todo'])
+    const button = wrapper.find('.add-task-status button')
+    const selected = () =>
+      wrapper.findComponent(ComboboxStatus).props('modelValue')
+    let endAddition
+    store.dispatch.mockImplementation((action, id) => {
+      if (action !== 'addTaskStatusToProduction') return Promise.resolve()
+      store.commit('addTaskStatusId', id)
+      return new Promise(resolve => {
+        endAddition = resolve
+      })
+    })
+
+    await button.trigger('click')
+    expect(selected()).toBe('wfa')
+    await button.trigger('click')
+    endAddition()
+    await flushPromises()
+
+    expect(store.dispatch.mock.calls).toEqual([
+      ['addTaskStatusToProduction', 'wip'],
+      ['loadContext']
+    ])
+  })
+
+  it('lets the user add again after a failure', async () => {
+    const errorHandler = vi.fn()
+    const { store, wrapper } = await mountWithTaskStatuses(['todo'], {
+      errorHandler
+    })
+    const error = new Error('Bad Gateway')
+    store.dispatch.mockRejectedValue(error)
+    const button = wrapper.find('.add-task-status button')
+
+    await button.trigger('click')
+    await flushPromises()
+    await button.trigger('click')
+    await flushPromises()
+
+    expect(errorHandler.mock.calls.map(([err]) => err)).toEqual([error, error])
+  })
+
   // Regression: quick removals made a reload put a removed status back while
   // the next Remove button was held. On the release, Sortable reported the
   // shifted row as moved, vuedraggable threw, and no drag worked afterwards.

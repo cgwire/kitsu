@@ -1,7 +1,9 @@
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { createStore } from 'vuex'
 import { describe, expect, it } from 'vitest'
 
+import ComboboxProduction from '@/components/widgets/ComboboxProduction.vue'
 import SettingImporter from '@/components/widgets/SettingImporter.vue'
 
 const items = [
@@ -72,6 +74,49 @@ describe('SettingImporter', () => {
     await second.trigger('keydown', { key: ' ' })
 
     expect(wrapper.emitted('import-item')).toEqual([[items[0]], [items[1]]])
+    wrapper.unmount()
+  })
+
+  // Regression: the production to import from was chosen once, when the tab
+  // opened. After a switch from the top bar, the button sent the production
+  // switched to, while the combobox showed another one.
+  it('offers the other productions, and keeps the one picked', async () => {
+    const store = createStore({
+      state: { currentId: 'production-1' },
+      getters: {
+        currentProduction: state => ({ id: state.currentId }),
+        openProductions: () =>
+          ['Alpha', 'Beta', 'Gamma'].map((name, index) => ({
+            id: `production-${index + 1}`,
+            name
+          }))
+      },
+      mutations: {
+        setCurrentId: (state, id) => {
+          state.currentId = id
+        }
+      }
+    })
+    const wrapper = mount(SettingImporter, {
+      props: { items, loadingImport: false },
+      global: { plugins: [store] }
+    })
+    await nextTick()
+    const combobox = wrapper.findComponent(ComboboxProduction)
+    const switchTo = async id => {
+      store.commit('setCurrentId', id)
+      await nextTick()
+    }
+    expect(combobox.props('modelValue')).toBe('production-2')
+
+    await switchTo('production-2')
+    expect(combobox.props('modelValue')).toBe('production-1')
+
+    combobox.vm.$emit('update:model-value', 'production-3')
+    await switchTo('production-1')
+    expect(combobox.props('modelValue')).toBe('production-3')
+    await wrapper.find('.project-import button').trigger('click')
+    expect(wrapper.emitted('import-from-production')).toEqual([['production-3']])
     wrapper.unmount()
   })
 

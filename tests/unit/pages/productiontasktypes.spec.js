@@ -22,6 +22,7 @@ vi.mock('vue-i18n', () => ({
 import RemoveTaskTypeModal from '@/components/modals/RemoveTaskTypeModal.vue'
 import ProductionTaskType from '@/components/pages/production/ProductionTaskType.vue'
 import ProductionTaskTypes from '@/components/pages/production/ProductionTaskTypes.vue'
+import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import InfoQuestionMark from '@/components/widgets/InfoQuestionMark.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
 import SettingImporter from '@/components/widgets/SettingImporter.vue'
@@ -72,11 +73,12 @@ const mountComponent = async (
     task_types: [assetTaskType.id, ...shotTaskTypes.map(taskType => taskType.id)]
   }
   const store = createStore({
+    state: { currentProduction },
     getters: {
-      currentProduction: () => currentProduction,
+      currentProduction: state => state.currentProduction,
       currentScheduleItems: () => scheduleItems,
       getProductionTaskTypes: () => () => [],
-      isTVShow: () => productionType === 'tvshow',
+      isTVShow: state => state.currentProduction.production_type === 'tvshow',
       // An instance whose MOVIE_HIGHDEF_BITRATE is above the usual 28.
       movieBitrateDefaults: () => ({
         hd_bitrate_compression: 40,
@@ -89,6 +91,15 @@ const mountComponent = async (
       productionShotTaskTypes: () => shotTaskTypes,
       taskTypeMap: () => new Map(taskTypes.map(taskType => [taskType.id, taskType])),
       taskTypes: () => taskTypes
+    },
+    mutations: {
+      // In place, as the real one.
+      addTaskTypeId: (state, id) => {
+        state.currentProduction.task_types.push(id)
+      },
+      setProduction: (state, production) => {
+        state.currentProduction = production
+      }
     }
   })
   store.dispatch = vi.fn(() => Promise.resolve())
@@ -194,6 +205,127 @@ describe('ProductionTaskTypes', () => {
 
     const { wrapper: assetsOnly } = await mountComponent('assets')
     expect(tabNames(assetsOnly)).toEqual(['assets'])
+  })
+
+  // Regression: the top bar switches the production under the mounted tab,
+  // and its links keep the section of the URL.
+  it('shows a section the production has, the one of the URL when it can', async () => {
+    const { store, wrapper } = await mountComponent('tvshow')
+    const activeSection = () =>
+      wrapper.findComponent(RouteSectionTabs).props('activeTab')
+    const switchTo = async (id, productionType) => {
+      store.commit('setProduction', {
+        id,
+        production_type: productionType,
+        task_types: []
+      })
+      await flushPromises()
+    }
+    await router.push('/settings?section=episodes')
+    await flushPromises()
+    expect(activeSection()).toBe('episodes')
+
+    await switchTo('production-2', 'short')
+    expect(activeSection()).toBe('assets')
+
+    await switchTo('production-3', 'tvshow')
+    expect(activeSection()).toBe('episodes')
+
+    await switchTo('production-4', 'shots')
+    expect(activeSection()).toBe('shots')
+  })
+
+  it('keeps its section when the URL loses it', async () => {
+    const { wrapper } = await mountComponent()
+
+    await router.push('/settings')
+    await flushPromises()
+
+    expect(wrapper.findComponent(RouteSectionTabs).props('activeTab')).toBe(
+      'shots'
+    )
+  })
+
+  // Regression: the task type to add was that of the first section on a link
+  // to another one, and that of the production left after a switch.
+  it('selects a task type the section can add, and keeps the one picked', async () => {
+    const { store, wrapper } = await mountComponent()
+    const selected = () =>
+      wrapper.findComponent(ComboboxTaskType).props('modelValue')
+    const switchTo = async (id, taskTypeIds) => {
+      store.commit('setProduction', {
+        id,
+        production_type: 'short',
+        task_types: taskTypeIds
+      })
+      await flushPromises()
+    }
+    expect(selected()).toBe('shot-3')
+
+    await switchTo('production-2', ['shot-3'])
+    expect(selected()).toBe('shot-1')
+
+    wrapper
+      .findComponent(ComboboxTaskType)
+      .vm.$emit('update:modelValue', 'shot-2')
+    await switchTo('production-3', [])
+    expect(selected()).toBe('shot-2')
+  })
+
+  // The store adds the task type before Zou answers, and the next one is then
+  // selected: the second click of a double click would add it too.
+  it('adds one task type on a double click on Add', async () => {
+    const { store, wrapper } = await mountComponent()
+    store.commit('setProduction', {
+      id: 'production-2',
+      production_type: 'short',
+      task_types: []
+    })
+    await flushPromises()
+    const button = wrapper.find('.add-task-type button')
+    const selected = () =>
+      wrapper.findComponent(ComboboxTaskType).props('modelValue')
+    const added = () =>
+      store.dispatch.mock.calls
+        .filter(([action]) => action === 'addTaskTypeToProduction')
+        .map(([, { taskTypeId }]) => taskTypeId)
+    let endAddition
+    store.dispatch.mockImplementation((action, payload) => {
+      if (action !== 'addTaskTypeToProduction') return Promise.resolve()
+      store.commit('addTaskTypeId', payload.taskTypeId)
+      return new Promise(resolve => {
+        endAddition = resolve
+      })
+    })
+    expect(selected()).toBe('shot-3')
+
+    await button.trigger('click')
+    expect(selected()).toBe('shot-1')
+    await button.trigger('click')
+    endAddition()
+    await flushPromises()
+
+    expect(added()).toEqual(['shot-3'])
+  })
+
+  it('lets the user add a task type again after a failure', async () => {
+    const errorHandler = vi.fn()
+    const { store, wrapper } = await mountComponent(
+      'short',
+      [],
+      { draggable: DraggableStub },
+      errorHandler
+    )
+    const error = new Error('Bad Gateway')
+    store.dispatch.mockRejectedValue(error)
+    const button = wrapper.find('.add-task-type button')
+
+    await button.trigger('click')
+    await flushPromises()
+    await button.trigger('click')
+    await flushPromises()
+
+    expect(errorHandler.mock.calls.map(([err]) => err)).toEqual([error, error])
   })
 
   it('appends a shot task type after the existing shot workflow', async () => {
