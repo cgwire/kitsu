@@ -301,6 +301,7 @@ export default {
     unknown_status_error:
       'The selected task status is not available anymore. Please reload the page and try again.',
     unreadable_picture_error: '"{name}" could not be read as a picture.',
+    upload_in_progress: 'Upload in progress',
     no_attachments: 'There are no attachments for this comment.',
     pin: 'Pin',
     pinned: 'Pinned',

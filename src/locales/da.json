@@ -155,6 +155,7 @@
       "revision_taken_error": "Revision {revision} findes allerede. Vælg et andet nummer.",
       "unknown_status_error": "Den valgte opgavestatus er ikke længere tilgængelig. Genindlæs venligst siden og prøv igen.",
       "unreadable_picture_error": "\"{name}\" kunne ikke læses som et billede.",
+      "upload_in_progress": "Upload i gang",
       "previews": "Preview-filer til publicering som en ny revision",
       "selected_files": "Markerede filer",
       "no_attachments": "Der er ingen vedhæftninger til denne kommentar.",

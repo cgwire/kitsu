@@ -20,6 +20,7 @@ vi.mock('moment', async () => {
 import Comment from '@/components/widgets/Comment.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import PeopleName from '@/components/widgets/PeopleName.vue'
+import ProgressBar from '@/components/widgets/ProgressBar.vue'
 
 import { shallowMountWithI18n } from '../fixtures/i18n'
 
@@ -70,6 +71,7 @@ const makeStore = ({
     actions,
     getters: {
       canValidatePreviewFiles: () => () => false,
+      commentUploadProgress: () => ({}),
       dateFormat: () => 'dd/MM/yyyy',
       departmentMap: () => new Map(),
       getProductionDepartmentIds: () => () => [],
@@ -187,6 +189,93 @@ describe('Comment', () => {
         .join(' ')
       expect(linkText).not.toContain('voice.wav')
       expect(linkText).not.toContain('clip.mp4')
+    })
+  })
+
+  describe('upload of its files', () => {
+    const mountUploading = (progress, comment = makeComment()) =>
+      mountComment({
+        comment,
+        storeOptions: { getters: { commentUploadProgress: () => progress } }
+      })
+
+    test.each([0, 42])('shows its progress at %i percent', percent => {
+      const wrapper = mountUploading({ 'comment-1': percent })
+
+      const bar = wrapper.findComponent(ProgressBar)
+      const label = wrapper.find('.upload-info .upload-label')
+      expect(bar.props('progress')).toBe(percent)
+      expect(bar.attributes()).toMatchObject({
+        role: 'progressbar',
+        'aria-labelledby': label.attributes('id'),
+        'aria-valuenow': String(percent)
+      })
+      expect(bar.attributes('aria-label')).toBeUndefined()
+      // Read once, as the name of the bar.
+      expect(label.attributes('aria-hidden')).toBe('true')
+      expect(label.text()).toBe('Upload in progress')
+    })
+
+    test('names each bar by the label of its own comment', () => {
+      const host = {
+        components: { Comment },
+        props: ['comments', 'task'],
+        template: `<div>
+          <Comment v-for="c in comments" :key="c.id" :comment="c" :task="task" />
+        </div>`
+      }
+      const wrapper = shallowMountWithI18n(host, {
+        props: {
+          comments: [makeComment(), makeComment({ id: 'comment-2' })],
+          task
+        },
+        global: {
+          plugins: [
+            makeStore({
+              getters: {
+                commentUploadProgress: () => ({
+                  'comment-1': 10,
+                  'comment-2': 20
+                })
+              }
+            }),
+            router
+          ],
+          stubs: { Comment: false, AddAttachmentModal: true, 'at-ta': true }
+        }
+      })
+
+      const labels = wrapper
+        .findAll('.upload-label')
+        .map(label => label.attributes('id'))
+      const bars = wrapper
+        .findAllComponents(ProgressBar)
+        .map(bar => bar.attributes('aria-labelledby'))
+      expect(bars).toEqual(labels)
+      expect(new Set(labels).size).toBe(2)
+    })
+
+    // Zou answers the comment before its first file entry: a comment with no
+    // text has nothing else to show meanwhile.
+    test('shows the progress of a comment with nothing else yet', () => {
+      const wrapper = mountUploading(
+        { 'comment-1': 0 },
+        makeComment({ text: '', previews: [] })
+      )
+
+      expect(wrapper.find('.empty-comment').exists()).toBe(false)
+      expect(wrapper.findComponent(ProgressBar).props('progress')).toBe(0)
+    })
+
+    test.each([
+      ['no comment', {}],
+      ['another comment', { 'comment-2': 42 }]
+    ])('shows nothing while the files are those of %s', (_, progress) => {
+      const wrapper = mountUploading(progress)
+
+      expect(wrapper.find('.comment').exists()).toBe(true)
+      expect(wrapper.findComponent(ProgressBar).exists()).toBe(false)
+      expect(wrapper.find('.upload-info').exists()).toBe(false)
     })
   })
 

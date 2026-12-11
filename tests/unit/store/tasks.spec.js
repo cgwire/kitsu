@@ -1766,7 +1766,10 @@ describe('Tasks store, failed preview publications', () => {
     'commentTaskWithPreview lets the comment events in again when the %s fails',
     async (step, fail) => {
       fail()
-      const state = { isSavingCommentPreview: false }
+      const state = {
+        commentUploadProgress: {},
+        isSavingCommentPreview: false
+      }
       const commit = (type, payload) =>
         tasksStore.mutations[type](state, payload)
 
@@ -1818,6 +1821,7 @@ describe('Tasks store, rolled back preview publications', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     state = {
+      commentUploadProgress: {},
       isSavingCommentPreview: false,
       taskComments: {},
       taskEntityPreviews: {},
@@ -2631,6 +2635,7 @@ describe('Tasks store, publication in progress', () => {
 
   test('commentTaskWithPreview marks its comment until its last file is up', async () => {
     const state = {
+      commentUploadProgress: {},
       isSavingCommentPreview: false,
       taskComments: {},
       taskPreviews: {},
@@ -2670,7 +2675,11 @@ describe('Tasks store, publication in progress', () => {
   })
 
   test('commentTaskWithPreview releases its comment when it fails', async () => {
-    const state = { isSavingCommentPreview: false, taskComments: {} }
+    const state = {
+      commentUploadProgress: {},
+      isSavingCommentPreview: false,
+      taskComments: {}
+    }
     // A proxy error: Zou may still process the file, the comment stays.
     const err = Object.assign(new Error('502'), { status: 502 })
     tasksApi.commentTask.mockResolvedValueOnce({ id: 'comment-1', previews: [] })

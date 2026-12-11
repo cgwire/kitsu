@@ -492,6 +492,20 @@
           "
         ></span>
       </div>
+      <div
+        class="content-wrapper upload-info"
+        v-if="uploadPercent !== undefined"
+      >
+        <span class="upload-label" :id="uploadLabelId" aria-hidden="true">
+          {{ $t('comments.upload_in_progress') }}
+        </span>
+        <progress-bar
+          role="progressbar"
+          :aria-labelledby="uploadLabelId"
+          :aria-valuenow="uploadPercent"
+          :progress="uploadPercent"
+        />
+      </div>
     </article>
     <div class="empty-comment" v-else>
       <div class="flexrow content-wrapper">
@@ -586,6 +600,7 @@ import {
   onMounted,
   reactive,
   ref,
+  useId,
   watch
 } from 'vue'
 import AtTa from 'vue-at/dist/vue-at-textarea'
@@ -629,6 +644,7 @@ import Checklist from '@/components/widgets/Checklist.vue'
 import EmojiButton from '@/components/widgets/EmojiButton.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import PeopleName from '@/components/widgets/PeopleName.vue'
+import ProgressBar from '@/components/widgets/ProgressBar.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 import ValidationTag from '@/components/widgets/ValidationTag.vue'
 
@@ -838,13 +854,20 @@ const pendingAttachmentNames = computed(
   () => props.comment.pendingAttachmentNames || []
 )
 
+// Undefined once its files are up.
+const uploadPercent = computed(
+  () => store.getters.commentUploadProgress[props.comment.id]
+)
+const uploadLabelId = useId()
+
 const isEmpty = computed(() => {
   return (
     props.comment.text.length === 0 &&
     (!props.comment.checklist || props.comment.checklist.length === 0) &&
     props.comment.attachment_files.length === 0 &&
     pendingAttachmentNames.value.length === 0 &&
-    props.comment.previews.length === 0
+    props.comment.previews.length === 0 &&
+    uploadPercent.value === undefined
   )
 })
 
@@ -1352,6 +1375,16 @@ article.comment {
 .dark .content .for-client-tag {
   background: color.adjust($green, $lightness: 20%, $saturation: -40%);
   color: $white;
+}
+
+.upload-info {
+  padding-top: 0;
+}
+
+.upload-label {
+  display: block;
+  font-size: var(--font-size-2xs);
+  margin-bottom: var(--space-1);
 }
 
 .round-name {

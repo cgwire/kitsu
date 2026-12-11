@@ -87,6 +87,8 @@ import {
   UPDATE_COMMENT_REPLIES,
   SET_UPLOAD_PROGRESS,
   CLEAR_UPLOAD_PROGRESS,
+  SET_COMMENT_UPLOAD_PROGRESS,
+  CLEAR_COMMENT_UPLOAD_PROGRESS,
   ADD_ATTACHMENT_TO_COMMENT,
   REMOVE_ATTACHMENT_FROM_COMMENT,
   UPDATE_REVISION_PREVIEW_POSITION,
@@ -236,7 +238,10 @@ const initialState = {
 
   isSavingCommentPreview: false,
 
-  uploadProgress: {}
+  uploadProgress: {},
+  // Percent of its files already sent, by comment id: the files above leave
+  // with the comment box once the user opens another task.
+  commentUploadProgress: {}
 }
 
 const state = {
@@ -246,6 +251,29 @@ const state = {
 const helpers = {
   getFileNames(forms) {
     return forms.map(form => form.get('file').name)
+  },
+
+  // The share of the bytes of its files a comment has sent: they go one
+  // after the other. An empty file counts one byte, to have its share too,
+  // and 100 waits for the last byte.
+  getSentPercent(forms, form, percent) {
+    const sizes = forms.map(f => Math.max(f.get('file').size, 1))
+    const index = forms.indexOf(form)
+    const sum = values => values.reduce((total, size) => total + size, 0)
+    const sent = sum(sizes.slice(0, index)) + (sizes[index] * percent) / 100
+    const total = sum(sizes)
+    return sent < total ? Math.min(Math.round((sent / total) * 100), 99) : 100
+  },
+
+  // The answer of Zou emits the event too, and superagent gives no percent
+  // when the browser gives no total.
+  setCommentUploadProgress(commit, { commentId, forms, form, event }) {
+    if (event.direction !== 'download' && event.percent !== undefined) {
+      commit(SET_COMMENT_UPLOAD_PROGRESS, {
+        commentId,
+        percent: helpers.getSentPercent(forms, form, event.percent)
+      })
+    }
   },
 
   getPerson(personId) {
@@ -359,7 +387,8 @@ const getters = {
   isShowAssignations: state => state.isShowAssignations,
   isShowInfos: state => state.isShowInfos,
   isSavingCommentPreview: state => state.isSavingCommentPreview,
-  uploadProgress: state => state.uploadProgress
+  uploadProgress: state => state.uploadProgress,
+  commentUploadProgress: state => state.commentUploadProgress
 }
 
 const actions = {
@@ -1014,6 +1043,12 @@ const actions = {
           percent: e.percent,
           name: form.get('file').name
         })
+        helpers.setCommentUploadProgress(commit, {
+          commentId: newComment.id,
+          forms,
+          form,
+          event: e
+        })
       })
       return promise.catch(err => {
         throw helpers.nameUploadFailure(err, form)
@@ -1030,6 +1065,10 @@ const actions = {
         .then(comment => {
           newComment = comment
           publications.set(comment.id, publication)
+          commit(SET_COMMENT_UPLOAD_PROGRESS, {
+            commentId: comment.id,
+            percent: 0
+          })
           const previewData = {
             taskId,
             commentId: newComment.id,
@@ -1108,6 +1147,7 @@ const actions = {
         .finally(() => {
           locks[taskId] = false
           publications.delete(newComment?.id)
+          commit(CLEAR_COMMENT_UPLOAD_PROGRESS, newComment?.id)
         })
     )
   },
@@ -1118,6 +1158,7 @@ const actions = {
   ) {
     // A retry starts the bars of its files from zero.
     commit(CLEAR_UPLOAD_PROGRESS, helpers.getFileNames(forms))
+    commit(SET_COMMENT_UPLOAD_PROGRESS, { commentId, percent: 0 })
     const addPreview = form => {
       return tasksApi
         .addExtraPreview(previewId, taskId, commentId)
@@ -1128,6 +1169,12 @@ const actions = {
               previewId: preview.id,
               percent: e.percent,
               name: form.get('file').name
+            })
+            helpers.setCommentUploadProgress(commit, {
+              commentId,
+              forms,
+              form,
+              event: e
             })
           })
           return promise.catch(async err => {
@@ -1165,6 +1212,7 @@ const actions = {
         commit(CLEAR_UPLOAD_PROGRESS, helpers.getFileNames(forms))
         return preview
       })
+      .finally(() => commit(CLEAR_COMMENT_UPLOAD_PROGRESS, commentId))
   },
 
   deleteTaskPreview({ commit }, { taskId, commentId, previewId }) {
@@ -2272,6 +2320,14 @@ const mutations = {
     } else {
       state.uploadProgress = {}
     }
+  },
+
+  [SET_COMMENT_UPLOAD_PROGRESS](state, { commentId, percent }) {
+    state.commentUploadProgress[commentId] = percent
+  },
+
+  [CLEAR_COMMENT_UPLOAD_PROGRESS](state, commentId) {
+    delete state.commentUploadProgress[commentId]
   },
 
   [ADD_ANNOTATION](state, { annotations, annotation }) {
