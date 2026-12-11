@@ -386,6 +386,12 @@ describe('SequenceStats page', () => {
     expect(listProps().validationColumns).toEqual(['anim'])
   })
 
+  // The URL kept from another production names a department of its own.
+  test('shows every column for a department none of them is in', async () => {
+    await mountPage({ query: { department: 'dep-other' } })
+    expect(listProps().validationColumns).toEqual(['layout', 'anim'])
+  })
+
   test('keeps the task types of no department under any department', async () => {
     await mountPage({
       getters: {
