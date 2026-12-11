@@ -1,0 +1,2 @@
+import{t as e}from"./createLucideIcon-Bxu-UVPF.js";var t=e({name:`arrow-right`,size:24,node:[[`path`,{d:`M5 12h14`,key:`1ays0h`}],[`path`,{d:`m12 5 7 7-7 7`,key:`xquz4c`}]]});export{t};
+//# sourceMappingURL=arrow-right-CiW3z3v_.js.map
