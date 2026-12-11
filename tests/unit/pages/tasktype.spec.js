@@ -959,6 +959,24 @@ describe('TaskType page', () => {
       ).toBe(dataDisplay.element.parentElement)
     })
 
+    // the hook of the landscape phones, whose schedule scrolls with the page
+    it('marks the page on the schedule tab only', async () => {
+      await mountTasks('')
+      const isMarked = () =>
+        wrapper.find('.task-type-page').classes('schedule-tab')
+      const base = '/productions/production-1/assets/task-types/task-type-1'
+
+      expect(isMarked()).toBe(false)
+
+      await wrapper.vm.$router.push(`${base}/schedule`)
+      await flushPromises()
+      expect(isMarked()).toBe(true)
+
+      await wrapper.vm.$router.push(`${base}/estimation`)
+      await flushPromises()
+      expect(isMarked()).toBe(false)
+    })
+
     it('picks the zoom of the schedule tab in a styled combobox', async () => {
       await mountTasks('')
       await wrapper.vm.$router.push(
