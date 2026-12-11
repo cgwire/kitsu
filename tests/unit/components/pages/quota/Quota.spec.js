@@ -306,6 +306,74 @@ describe('Quota weeks', () => {
   })
 })
 
+describe('Quota average', () => {
+  // The shots of the second period have no frame count, and the last period
+  // falls outside the month or the year on screen
+  const quotaOf = (level, [first, second, third, last]) => ({
+    ...periods(),
+    [level]: {
+      frames: { [first]: 10, [second]: 0, [third]: 20, [last]: 90 },
+      count: { [first]: 1, [second]: 3, [third]: 2, [last]: 9 },
+      entries: { 2025: 3, '2025-09': 3 }
+    },
+    month: {
+      frames: { '2025-09': 30 },
+      count: { '2025-09': 6 },
+      entries: {}
+    },
+    year: { frames: { 2025: 30 }, count: { 2025: 6 } }
+  })
+
+  const averageOf = async (props, quota) => {
+    const wrapper = await mountQuota(
+      { year: 2025, month: 9, ...props },
+      { weighted: ['ann'] },
+      () => quota
+    )
+    return wrapper.find('.datatable-row .average').text()
+  }
+
+  test.each([
+    {
+      detailLevel: 'day',
+      keys: ['2025-09-01', '2025-09-02', '2025-09-03', '2025-10-01']
+    },
+    {
+      detailLevel: 'week',
+      keys: ['2025-36', '2025-37', '2025-38', '2026-1']
+    }
+  ])('averages the $detailLevel cells that show a quota', async row => {
+    const { detailLevel, keys } = row
+    const quota = quotaOf(detailLevel, keys)
+
+    expect(await averageOf({ detailLevel, countMode: 'frames' }, quota)).toBe(
+      '15.00'
+    )
+    expect(await averageOf({ detailLevel, countMode: 'count' }, quota)).toBe(
+      '2.00'
+    )
+  })
+
+  test('averages the month cells that show a quota', async () => {
+    const quota = {
+      ...periods(),
+      month: {
+        frames: { '2024-12': 90, '2025-01': 10, '2025-02': 0, '2025-03': 20 },
+        entries: { 2024: 1, 2025: 3 }
+      },
+      year: { frames: { 2024: 90, 2025: 30 } }
+    }
+
+    expect(await averageOf({ detailLevel: 'month' }, quota)).toBe('15.00')
+  })
+
+  test('shows a dash without any quota to average', async () => {
+    const quota = quotaOf('week', ['2024-36', '2024-37', '2024-38', '2024-39'])
+
+    expect(await averageOf({ detailLevel: 'week' }, quota)).toBe('-')
+  })
+})
+
 // A route change of the page brings a selected cell into view 100 ms later:
 // the page can be left in between.
 describe('Quota scroll to the selection', () => {

@@ -375,28 +375,22 @@ const getQuota = (personId, opt = {}) => {
   return quota || '-'
 }
 
+// The mean of the cells that show a quota: the entries of Zou also count the
+// periods that show a dash, such as the ones of shots without a frame count.
+// The weeks go by ISO year, as in the table.
 const getQuotaAverage = (personId, opt = {}) => {
   if (!personId) return '-'
-  const periods = quotaMap.value[personId]
-  let total = 0
-  let nbEntries
-  if (props.detailLevel === 'day') {
-    const monthKey = `${opt.year}-${dateDigit(opt.month)}`
-    total = periods.month[props.countMode][monthKey]
-    nbEntries = periods.day.entries[monthKey]
-  } else if (props.detailLevel === 'week') {
-    // A week can cross New Year: Zou files it under its ISO year, so the
-    // total of the calendar year does not cover the same days.
-    total = Object.entries(periods.week[props.countMode])
-      .filter(([week]) => week.startsWith(`${opt.year}-`))
-      .reduce((sum, [, quota]) => sum + quota, 0)
-    nbEntries = periods.week.entries[opt.year]
-  } else if (props.detailLevel === 'month') {
-    total = periods.year[props.countMode][opt.year]
-    nbEntries = periods.month.entries[opt.year]
-  }
-  const average = total / nbEntries
-  return average ? average.toFixed(2) : '-'
+  const periods = quotaMap.value[personId][props.detailLevel]
+  const prefix =
+    props.detailLevel === 'day'
+      ? `${opt.year}-${dateDigit(opt.month)}-`
+      : `${opt.year}-`
+  const quotas = Object.entries(periods[props.countMode])
+    .filter(([period, quota]) => quota && period.startsWith(prefix))
+    .map(([, quota]) => quota)
+  if (!quotas.length) return '-'
+  const total = quotas.reduce((sum, quota) => sum + quota, 0)
+  return (total / quotas.length).toFixed(2)
 }
 
 const isPeriodSelected = (personId, params) =>
