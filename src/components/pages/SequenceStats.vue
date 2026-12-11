@@ -104,7 +104,14 @@
 // --------------------------------------------------------------------------
 import { useHead } from '@unhead/vue'
 import moment from 'moment'
-import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useTemplateRef,
+  watch
+} from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
@@ -139,6 +146,7 @@ const searchFieldRef = useTemplateRef('sequence-search-field')
 
 const countMode = ref('count')
 const initialLoading = ref(true)
+let isUnmounted = false
 
 // Computed
 // --------------------------------------------------------------------------
@@ -218,9 +226,18 @@ const displayedStats = computed(() => getDisplayedStats(sequenceStats.value))
 const loadSequences = async () => {
   try {
     await store.dispatch('loadShots')
-    await store.dispatch('initSequences')
+    if (!isUnmounted) await store.dispatch('initSequences')
   } catch (err) {
     logRequestFailure(err)
+  }
+}
+
+// A load lists every sequence again. The stats follow: the search renews the
+// filters, whose watcher computes them. The other pages read the same list:
+// once this one is left, their search holds.
+const applySearch = () => {
+  if (!isUnmounted) {
+    store.dispatch('setSequenceStatsSearch', searchFieldRef.value?.getValue())
   }
 }
 
@@ -228,7 +245,7 @@ const reloadData = async () => {
   initialLoading.value = true
   try {
     await store.dispatch('loadShots')
-    store.dispatch('computeSequenceStats')
+    applySearch()
   } catch (err) {
     logRequestFailure(err)
   } finally {
@@ -248,7 +265,7 @@ const onSearchChange = () => {
   router.replace({
     query: { ...route.query, search: searchQuery || undefined }
   })
-  store.dispatch('setSequenceStatsSearch', searchQuery)
+  applySearch()
 }
 
 const exportStatisticsToCsv = () => {
@@ -273,10 +290,12 @@ const exportStatisticsToCsv = () => {
 
 // Watchers
 // --------------------------------------------------------------------------
+// The topbar links another production without a search, while a production
+// set after the first load keeps the search of the link.
 watch(currentProduction, () => {
-  searchFieldRef.value?.setValue('')
+  searchFieldRef.value?.setValue(route.query.search ?? '')
   countMode.value = 'count'
-  if (!isTVShow.value) loadSequences()
+  if (!isTVShow.value) loadSequences().then(applySearch)
 })
 
 watch(currentEpisode, async () => {
@@ -286,6 +305,7 @@ watch(currentEpisode, async () => {
     } finally {
       initialLoading.value = false
     }
+    applySearch()
   }
 })
 
@@ -313,8 +333,14 @@ onMounted(async () => {
   } finally {
     initialLoading.value = false
   }
-  setSearchFromUrl()
-  onSearchChange()
+  if (!isUnmounted) {
+    setSearchFromUrl()
+    onSearchChange()
+  }
+})
+
+onBeforeUnmount(() => {
+  isUnmounted = true
 })
 
 // Head

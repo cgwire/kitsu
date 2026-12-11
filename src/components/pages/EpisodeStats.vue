@@ -122,7 +122,14 @@
 // --------------------------------------------------------------------------
 import { useHead } from '@unhead/vue'
 import moment from 'moment'
-import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useTemplateRef,
+  watch
+} from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
@@ -166,6 +173,7 @@ const dataMode = ref(
 const isLoading = ref(true)
 const isLoadingError = ref(false)
 const statusMode = ref('running')
+let isUnmounted = false
 
 const dataModeOptions = [
   { label: 'retakes', value: 'retakes' },
@@ -191,6 +199,7 @@ const episodeStatsSearchQueries = computed(
 )
 const episodeStatColumns = computed(() => store.getters.episodeStatColumns)
 const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
+const isEpisodeListLoaded = computed(() => store.getters.isEpisodeListLoaded)
 const isPaperProduction = computed(() => store.getters.isPaperProduction)
 const taskStatusMap = computed(() => store.getters.taskStatusMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
@@ -321,9 +330,18 @@ const reset = async () => {
 
 // Watchers
 // --------------------------------------------------------------------------
+// The topbar links another production without a search, while a production
+// set after the first load keeps the search of the link. The topbar then
+// lists its episodes again, unsearched: the search applies once they are in.
 watch(currentProduction, () => {
-  searchFieldRef.value?.setValue('')
+  searchFieldRef.value?.setValue(route.query.search ?? '')
   reset()
+})
+
+watch(isEpisodeListLoaded, isLoaded => {
+  if (isLoaded) {
+    store.dispatch('setEpisodeSearch', searchFieldRef.value?.getValue())
+  }
 })
 
 // A saved search, or the back button, sets a search the page did not write.
@@ -345,13 +363,19 @@ onMounted(async () => {
   setSearchFromUrl()
   try {
     await store.dispatch('initEpisodeStats')
-    onSearchChange()
+    // The episode search and the URL belong to the next page once this one
+    // is left.
+    if (!isUnmounted) onSearchChange()
   } catch (err) {
     isLoadingError.value = true
     logRequestFailure(err)
   } finally {
     isLoading.value = false
   }
+})
+
+onBeforeUnmount(() => {
+  isUnmounted = true
 })
 
 // Head

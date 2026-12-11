@@ -9,6 +9,8 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
 import '@/lib/auth'
 
 import csv from '@/lib/csv'
+import realStore from '@/store'
+import shotsApi from '@/store/api/shots'
 
 import SequenceStatsList from '@/components/lists/SequenceStatsList.vue'
 import SequenceStats from '@/components/pages/SequenceStats.vue'
@@ -335,7 +337,7 @@ describe('SequenceStats page', () => {
       expect(listProps().isLoading).toBe(false)
     })
 
-    test('leaves a bug of an episode load to Sentry and stops loading', async () => {
+    test('leaves a bug of an episode load to Sentry, stops loading, skips the search', async () => {
       const errorHandler = vi.fn()
       // The first load is still running when the episode comes.
       let shotLoads = 0
@@ -354,17 +356,239 @@ describe('SequenceStats page', () => {
       await flushPromises()
       expect(errorHandler.mock.calls.map(([err]) => err)).toEqual([bug])
       expect(listProps().isLoading).toBe(false)
+      expect(
+        dispatch.mock.calls.filter(
+          ([action]) => action === 'setSequenceStatsSearch'
+        )
+      ).toEqual([])
     })
 
-    test('leaves a bug of a production load to Sentry', async () => {
+    test('leaves a bug of a production load to Sentry, skips the search', async () => {
       const { state, dispatch } = failAfterMount()
       const { store } = await mountPage({ dispatch })
       state.failing = true
+      dispatch.mockClear()
       const rejections = await recordUnhandledRejections(async () => {
         store.state.currentProduction = { id: 'production-2', name: 'Other' }
         await flushPromises()
       })
       expect(rejections).toEqual([bug])
+      expect(
+        dispatch.mock.calls.filter(
+          ([action]) => action === 'setSequenceStatsSearch'
+        )
+      ).toEqual([])
+    })
+  })
+
+  describe('production switch', () => {
+    afterEach(() => {
+      wrapper?.unmount()
+      wrapper = null
+    })
+
+    // The search field sends a typed search to the URL after a pause: the
+    // switch may come first.
+    test('clears a search typed before a switch to another production', async () => {
+      const { store } = await mountPage()
+      const searchField = wrapper.findComponent(SearchField)
+      searchField.vm.setValue('sq01')
+
+      store.state.currentProduction = { id: 'production-2', name: 'Other' }
+      await flushPromises()
+
+      expect(searchField.vm.getValue()).toBe('')
+    })
+  })
+
+  // A load lists every sequence again in the store: mocked, it would not.
+  describe('search kept by a load', () => {
+    const buildProduction = fields => ({
+      id: 'production-1',
+      name: 'Wing It',
+      asset_types: [],
+      descriptors: [],
+      production_type: 'short',
+      task_statuses: [],
+      task_types: [],
+      team: [],
+      ...fields
+    })
+    const mountWithStore = async (productions = [buildProduction()]) => {
+      realStore.state.route = { params: { production_id: 'production-1' } }
+      realStore.commit('LOAD_OPEN_PRODUCTIONS_END', productions)
+      await router.push({
+        path: '/productions/production-1/sequence-stats',
+        query: { search: 'sq01' }
+      })
+      wrapper = shallowMount(SequenceStats, {
+        global: {
+          plugins: [realStore, router],
+          stubs: { PanelLayout: false, SearchField: false }
+        }
+      })
+      await flushPromises()
+    }
+    const listedNames = () => listProps().entries.map(({ name }) => name)
+    const buildShot = (id, sequenceId) => ({
+      id,
+      name: id,
+      data: {},
+      episode_id: 'episode-1',
+      project_id: 'production-1',
+      sequence_id: sequenceId,
+      tasks: []
+    })
+
+    beforeEach(() => {
+      const loadSequences = async () =>
+        [sq01, sq02].map(sequence => ({
+          ...sequence,
+          data: {},
+          project_id: 'production-1',
+          tasks: []
+        }))
+      vi.spyOn(shotsApi, 'getSequences').mockImplementation(loadSequences)
+      vi.spyOn(shotsApi, 'getSequencesWithTasks').mockImplementation(
+        loadSequences
+      )
+      vi.spyOn(shotsApi, 'getShots').mockImplementation(async () => [
+        buildShot('sh01', 'sq01')
+      ])
+    })
+
+    afterEach(() => {
+      wrapper.unmount()
+      wrapper = null
+      realStore.commit('CLEAR_SHOTS')
+      realStore.commit('CLEAR_EPISODES')
+      realStore.commit('SET_CURRENT_PRODUCTION', null)
+    })
+
+    test('keeps the searched sequences on a reload, with the new stats', async () => {
+      await mountWithStore()
+      expect(listedNames()).toEqual(['SQ01'])
+      expect(listProps().shotCounts).toEqual({ sq01: 1 })
+
+      shotsApi.getShots.mockResolvedValue([
+        buildShot('sh01', 'sq01'),
+        buildShot('sh02', 'sq01')
+      ])
+      await findButton('refresh').vm.$emit('click')
+      await flushPromises()
+
+      expect(listedNames()).toEqual(['SQ01'])
+      expect(listProps().shotCounts).toEqual({ sq01: 2 })
+      expect(console.error).not.toHaveBeenCalled()
+    })
+
+    test('keeps the searched sequences when the episode comes after the page', async () => {
+      await mountWithStore([buildProduction({ production_type: 'tvshow' })])
+      expect(listedNames()).toEqual(['SQ01'])
+
+      realStore.commit('LOAD_EPISODES_END', {
+        episodes: [{ id: 'episode-1', name: 'E01', data: {}, tasks: [] }],
+        routeEpisodeId: 'episode-1'
+      })
+      await flushPromises()
+
+      expect(shotsApi.getShots).toHaveBeenCalled()
+      expect(listedNames()).toEqual(['SQ01'])
+      expect(listProps().shotCounts).toEqual({ sq01: 1 })
+      expect(console.error).not.toHaveBeenCalled()
+    })
+
+    // The store gives the first open production until the topbar sets the one
+    // of the route.
+    test('keeps the searched sequences when the production comes after the page', async () => {
+      const answers = []
+      const sequences = await shotsApi.getSequences()
+      shotsApi.getSequences.mockImplementation(
+        () => new Promise(resolve => answers.push(() => resolve(sequences)))
+      )
+      await mountWithStore([
+        buildProduction({ id: 'production-2', name: 'Other' }),
+        buildProduction()
+      ])
+      realStore.commit('SET_CURRENT_PRODUCTION', 'production-1')
+      await flushPromises()
+      expect(answers).toHaveLength(2)
+      answers[0]()
+      await flushPromises()
+      answers[1]()
+      await flushPromises()
+
+      expect(wrapper.findComponent(SearchField).vm.getValue()).toBe('sq01')
+      expect(listedNames()).toEqual(['SQ01'])
+      expect(console.error).not.toHaveBeenCalled()
+    })
+
+    // On a link to a closed production, the topbar may set it once the first
+    // load is over: the URL still holds the search.
+    test('keeps the search of the URL when the production comes after the first load', async () => {
+      await mountWithStore([
+        buildProduction({ id: 'production-2', name: 'Other' }),
+        buildProduction()
+      ])
+      expect(wrapper.findComponent(SearchField).vm.getValue()).toBe('sq01')
+
+      realStore.commit('SET_CURRENT_PRODUCTION', 'production-1')
+      await flushPromises()
+
+      expect(wrapper.findComponent(SearchField).vm.getValue()).toBe('sq01')
+      expect(listedNames()).toEqual(['SQ01'])
+      expect(router.currentRoute.value.query).toEqual({ search: 'sq01' })
+      expect(console.error).not.toHaveBeenCalled()
+    })
+
+    // The Sequences page reads the same list.
+    describe('once the page is left', () => {
+      const holdShots = () => {
+        let answer
+        shotsApi.getShots.mockImplementation(
+          () =>
+            new Promise(resolve => {
+              answer = () => resolve([buildShot('sh01', 'sq01')])
+            })
+        )
+        return () => {
+          answer()
+          return flushPromises()
+        }
+      }
+      const searchOnNextPage = async () => {
+        wrapper.unmount()
+        await router.push({
+          path: '/productions/production-1/sequence-stats',
+          query: { search: 'sq02' }
+        })
+        realStore.dispatch('setSequenceSearch', 'sq02')
+      }
+      const expectNextPageSearch = () => {
+        expect(
+          realStore.getters.displayedSequences.map(({ name }) => name)
+        ).toEqual(['SQ02'])
+        expect(realStore.getters.sequenceSearchText).toBe('sq02')
+        expect(router.currentRoute.value.query).toEqual({ search: 'sq02' })
+      }
+
+      test('leaves the search of the next page alone after a reload', async () => {
+        await mountWithStore()
+        const answerShots = holdShots()
+        await findButton('refresh').vm.$emit('click')
+        await flushPromises()
+        await searchOnNextPage()
+        await answerShots()
+        expectNextPageSearch()
+      })
+
+      test('leaves the search of the next page alone after the first load', async () => {
+        const answerShots = holdShots()
+        await mountWithStore()
+        await searchOnNextPage()
+        await answerShots()
+        expectNextPageSearch()
+      })
     })
   })
 
