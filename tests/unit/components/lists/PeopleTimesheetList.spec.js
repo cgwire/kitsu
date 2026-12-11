@@ -216,6 +216,30 @@ describe('lists/PeopleTimesheetList', () => {
     })
   })
 
+  // Zou files Friday 1 January 2027 in week 53 of 2027, a year of 52 weeks: it
+  // belongs to the last week of 2026
+  test('shows the week of 1 January when it opened the year before', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-01-01T12:00:00Z'))
+    try {
+      const wrapper = mountList({
+        detailLevel: 'week',
+        timesheet: { 53: { 'person-1': 120 } },
+        year: 2027,
+        month: 1
+      })
+
+      const headers = wrapper.findAll('thead th.daytime')
+      expect(headers).toHaveLength(53)
+      expect(headers[0].find('.week-start').text()).toBe('Jan 4')
+      expect(headers[52].find('.week-start').text()).toBe('Dec 28')
+      expect(headers[52].attributes('title')).toBe('2026-12-28 - 2027-01-03')
+      expect(headers[52].classes()).toContain('today')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   // The studio works from Sunday to Thursday: Friday 3 January 2025 is a day
   // off of its week, where no hour is expected
   describe('days off of the studio week', () => {

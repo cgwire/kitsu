@@ -445,13 +445,12 @@ const getDetailRoute = (person, params) => ({
 })
 
 const getWeekStart = week =>
-  formatDayMonth(moment(`${props.year}-${week}`, 'YYYY-W'), localeCode.value)
+  formatDayMonth(columnPeriod(week).start, localeCode.value)
 
 const getWeekTitle = week => {
-  const beginning = moment(`${props.year}-${week}`, 'YYYY-W')
-  const end = beginning.clone().add(6, 'days')
+  const { start, end } = columnPeriod(week)
   const format = date => formatDisplayDate(date, dateFormat.value)
-  return `${format(beginning)} - ${format(end)}`
+  return `${format(start)} - ${format(end)}`
 }
 
 // Watchers

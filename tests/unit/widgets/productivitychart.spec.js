@@ -172,6 +172,21 @@ describe('ProductivityChart', () => {
     expect(line.data[0][1]).toBe(35)
   })
 
+  // Zou files 1 to 3 January 2027 in week 53 of 2027, which has 52
+  it('sets a week target on the week of 1 January 2027', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2027, 0, 1, 10))
+    try {
+      const line = targetLine(
+        mountChart({ level: 'week', year: 2027, timeSpents: [] })
+      )
+      expect(line.data).toHaveLength(53)
+      expect(line.data.at(-1)).toEqual(['53', 35])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   describe('in a studio with another week', () => {
     afterEach(() => {
       setWorkingDays(DEFAULT_WORKING_DAYS)

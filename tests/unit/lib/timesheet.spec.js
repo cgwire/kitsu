@@ -7,7 +7,8 @@ import {
   getProductivityRange,
   getQuotaColumnTotals,
   getTimeSpentColumnTotals,
-  getTimesheetColumns
+  getTimesheetColumns,
+  getTimesheetPeriod
 } from '@/lib/timesheet'
 
 describe('lib/timesheet', () => {
@@ -74,6 +75,21 @@ describe('lib/timesheet', () => {
       expect(currentColumn('month', january)).toBe(1)
       expect(currentColumn('month', december)).toBeNull()
       expect(currentColumn('year', january)).toBe(2026)
+    })
+  })
+
+  describe('getTimesheetPeriod', () => {
+    // 2026 has 53 ISO weeks and 2027 has 52, but Zou files the first three
+    // days of January 2027 in week 53 of 2027
+    test.each([
+      [2026, 53, '2026-12-28', '2027-01-03'],
+      [2027, 53, '2026-12-28', '2027-01-03'],
+      [2027, 1, '2027-01-04', '2027-01-10'],
+      [2027, 52, '2027-12-27', '2028-01-02']
+    ])('in %i, covers week %i', (year, week, first, last) => {
+      const { start, end } = getTimesheetPeriod('week', { year, week })
+      expect(start.format('YYYY-MM-DD')).toBe(first)
+      expect(end.format('YYYY-MM-DD')).toBe(last)
     })
   })
 

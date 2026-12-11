@@ -61,13 +61,21 @@ export const getTimesheetColumns = (level, { year, month, firstYear }) => {
 export const timesheetColumnLabel = (level, index) =>
   level === 'month' ? monthToString(index) : `${index}`
 
+// Zou files the first days of January that belong to the last ISO week of the
+// year before under its number: 1 January 2027 goes in week 53 of 2027, which
+// has 52.
+const getWeekStart = (year, week) => {
+  const start = moment(`${year}-${week}`, 'YYYY-W')
+  return start.isValid() ? start : moment({ year }).startOf('isoWeek')
+}
+
 // Start and end of one column; weeks start on the Monday of the ISO week,
 // as aggregated by the backend.
 export const getTimesheetPeriod = (level, { year, month, week, day }) => {
   const start = {
     year: moment({ year }),
     month: moment({ year, month: month - 1 }),
-    week: moment(`${year}-${week}`, 'YYYY-W'),
+    week: getWeekStart(year, week),
     day: moment({ year, month: month - 1, day })
   }[level]
   const end =
