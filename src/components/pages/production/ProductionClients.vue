@@ -23,8 +23,9 @@
 
         <button-simple
           class="create-button"
+          :disabled="isWorking || isReading"
           :is-primary="true"
-          :is-loading="isWorking"
+          :is-loading="isWorking || isReading"
           :text="$t('productions.clients.create')"
           @click="create"
           v-if="isLoaded && !account && !hasError"
@@ -72,13 +73,13 @@
               <button-simple
                 class="open-button"
                 :is-primary="true"
-                :disabled="isWorking"
+                :disabled="isWorking || isReading"
                 :text="$t('productions.clients.open_for_hour')"
                 @click="setOpen(true)"
               />
               <button-simple
                 class="block-button"
-                :disabled="isWorking"
+                :disabled="isWorking || isReading"
                 :text="$t('productions.clients.block')"
                 @click="setOpen(false)"
                 v-if="isOpen"
@@ -87,15 +88,15 @@
             <div class="action-group">
               <button-simple
                 class="regenerate-button"
-                :disabled="isWorking"
+                :disabled="isWorking || isReading"
                 :text="$t('productions.clients.regenerate')"
                 @click="create"
               />
               <button-simple
                 class="delete-button"
-                :disabled="isWorking"
+                :disabled="isWorking || isReading"
                 :text="$t('productions.clients.delete')"
-                @click="isDeleteModalActive = true"
+                @click="openDeleteModal"
               />
             </div>
           </div>
@@ -112,7 +113,7 @@
     </p>
 
     <client-access-settings
-      :key="checkboxKey"
+      :key="`${productionId}-${checkboxKey}`"
       :settings="currentProduction ?? {}"
       :task-types="clientTaskTypes"
       :task-statuses="clientTaskStatuses"
@@ -165,9 +166,9 @@
       :active="isDeleteModalActive"
       :confirm-button-text="$t('productions.clients.delete_button')"
       :is-danger="true"
-      :is-error="hasError"
+      :is-error="isDeleteSent && !isWorking"
       :error-text="$t('productions.clients.error')"
-      :is-loading="isWorking"
+      :is-loading="isWorking || isReading"
       :text="$t('productions.clients.delete_confirm')"
       @cancel="isDeleteModalActive = false"
       @confirm="remove"
@@ -204,16 +205,27 @@ const { formatTime } = useTime()
 const account = ref(null)
 const hasError = ref(false)
 const isDeleteModalActive = ref(false)
+// Still open once its own deletion has answered, the confirmation shows that
+// Zou refused it, and no other error
+const isDeleteSent = ref(false)
 const isLoaded = ref(false)
+// The buttons wait for the last account read sent
+const isReading = ref(false)
 const isSaving = ref(false)
 const isWorking = ref(false)
 const password = ref('')
 const saveError = ref(false)
-// Bumped on a failed save to reset the checkbox DOM state to the store value
+// Bumped on a failed save to reset the checkbox DOM state to the store value.
+// The client access boxes also remount on a production switch, else a click
+// still saving stays on the box of the production shown.
 const checkboxKey = ref(0)
 // Ticked every minute so the open state flips once the window expires
 const now = ref(moment())
 let clock = null
+let loadCount = 0
+let readCount = 0
+// Saves in flight in the current load
+let saveCount = 0
 
 // Computed
 // --------------------------------------------------------------------------
@@ -293,34 +305,56 @@ const openUntil = computed(() =>
 
 // Functions
 // --------------------------------------------------------------------------
-// The password lives only in this component: any other action or a remount
-// drops it, as zou never returns it again.
-const run = async (action, { keepPassword = false } = {}) => {
+// A production switch loads the tab again, and so does the switch back: an
+// answer to a request sent before the last load must not land, even on the
+// same production. The one exception is an action back on its production:
+// it reads the account again, and its answer shows if Zou refuses that read
+// while it is still the last one sent.
+const trackLoad = () => {
+  const count = loadCount
+  return () => count === loadCount
+}
+
+// Reads of the account may answer out of order, as Zou may read it before an
+// action in flight is applied: only the last one sent lands, and ends the
+// loading of the tab.
+const trackRead = () => {
+  const count = ++readCount
+  return () => count === readCount
+}
+
+// The password lives only in this component, as zou never returns it again:
+// another action sent in the load shown and accepted by Zou, a production
+// switch or a remount drops it. An action is done once Zou accepts it, and the
+// read that follows only refreshes the account: run() returns true if the same
+// load is still shown once that read ends. Back on its production, the account
+// read on the way back may predate an earlier action: once it lands, read the
+// account again.
+const run = async action => {
+  const runId = productionId.value
+  const isShown = trackLoad()
   isWorking.value = true
   hasError.value = false
   try {
-    const result = await action()
-    if (!keepPassword) password.value = ''
-    account.value = await store.dispatch(
-      'getPreviewAccount',
-      productionId.value
-    )
-    return result
+    const answer = await action()
+    if (!isShown()) {
+      if (productionId.value === runId) await loadAccount({ account: answer })
+      return false
+    }
+    password.value = answer?.password ?? ''
+    await loadAccount({ account: answer })
+    return isShown()
   } catch (err) {
-    hasError.value = true
+    if (isShown()) hasError.value = true
     logRequestFailure(err)
+    return false
   } finally {
-    isWorking.value = false
+    if (isShown()) isWorking.value = false
   }
 }
 
-const create = async () => {
-  const created = await run(
-    () => store.dispatch('createPreviewAccount', productionId.value),
-    { keepPassword: true }
-  )
-  if (created?.password) password.value = created.password
-}
+const create = () =>
+  run(() => store.dispatch('createPreviewAccount', productionId.value))
 
 const setOpen = isOpenValue =>
   run(() =>
@@ -330,9 +364,17 @@ const setOpen = isOpenValue =>
     })
   )
 
+const openDeleteModal = () => {
+  isDeleteSent.value = false
+  isDeleteModalActive.value = true
+}
+
 const remove = async () => {
-  await run(() => store.dispatch('deletePreviewAccount', productionId.value))
-  if (!hasError.value) isDeleteModalActive.value = false
+  isDeleteSent.value = true
+  const isDone = await run(() =>
+    store.dispatch('deletePreviewAccount', productionId.value)
+  )
+  if (isDone) isDeleteModalActive.value = false
 }
 
 const copy = async text => {
@@ -344,16 +386,23 @@ const copy = async text => {
 }
 
 const save = async action => {
+  const isShown = trackLoad()
+  saveCount++
   isSaving.value = true
   saveError.value = false
   try {
     await action()
   } catch (err) {
-    saveError.value = true
-    checkboxKey.value++
+    if (isShown()) {
+      saveError.value = true
+      checkboxKey.value++
+    }
     logRequestFailure(err)
   } finally {
-    isSaving.value = false
+    if (isShown()) {
+      saveCount--
+      isSaving.value = saveCount > 0
+    }
   }
 }
 
@@ -392,33 +441,61 @@ const setForClient = (descriptor, value) =>
     })
   )
 
-const loadAccount = async () => {
+// Zou answers an action with the account it leaves, none after a deletion:
+// when Zou refuses the read that follows while it is still the last one
+// sent, the tab shows that answer.
+const loadAccount = async (afterAction = null) => {
+  const isShown = trackLoad()
+  const isLastRead = trackRead()
+  isReading.value = true
   try {
-    account.value = await store.dispatch(
-      'getPreviewAccount',
-      productionId.value
-    )
+    const loaded = await store.dispatch('getPreviewAccount', productionId.value)
+    if (isShown() && isLastRead()) {
+      account.value = loaded
+      hasError.value = false
+      isLoaded.value = true
+    }
   } catch (err) {
-    hasError.value = true
+    if (isShown() && isLastRead()) {
+      if (afterAction) account.value = afterAction.account
+      hasError.value = true
+    }
     logRequestFailure(err)
+  } finally {
+    if (isShown() && isLastRead()) isReading.value = false
   }
 }
 
 const load = async () => {
+  loadCount++
   password.value = ''
   account.value = null
   hasError.value = false
   saveError.value = false
   isLoaded.value = false
+  isWorking.value = false
+  isSaving.value = false
+  saveCount = 0
+  isDeleteModalActive.value = false
   if (!productionId.value) return
   store.dispatch('loadProductionTeam').catch(logRequestFailure)
   if (isEnabled.value) await loadAccount()
-  isLoaded.value = true
 }
 
 // Watchers
 // --------------------------------------------------------------------------
-watch(productionId, load)
+// A production switch loads the tab again. The config only reads the
+// account, so that a save sent before it came stays part of the load.
+watch([productionId, isEnabled], ([id, isOn], [previousId]) => {
+  if (id !== previousId) load()
+  else if (isOn && id) loadAccount()
+})
+
+// A deletion from before a round trip may land while the confirmation is
+// open again: there is no account left to delete
+watch(account, value => {
+  if (!value) isDeleteModalActive.value = false
+})
 
 // Lifecycle
 // --------------------------------------------------------------------------
