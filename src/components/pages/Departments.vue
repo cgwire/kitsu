@@ -14,7 +14,7 @@
       <department-list
         :entries="departmentList"
         :is-loading="loading.departments"
-        :is-error="errors.departments"
+        :is-error="isListError"
         :linked-hardware-items="linkedHardwareItems"
         :linked-software-licenses="linkedSoftwareLicenses"
         @edit-clicked="onEditClicked"
@@ -22,7 +22,10 @@
         v-if="activeTab === 'active' || activeTab === 'archived'"
       />
 
+      <table-info is-error v-if="isLinksError" />
+      <error-text :text="linkErrorText" v-if="linkErrorText" />
       <department-links
+        :is-linked-items-unknown="isLinkedItemsUnknown"
         :linked-items="linkedItems"
         :items="items"
         @link-item="onLinkItem"
@@ -63,6 +66,7 @@ import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
 import csv from '@/lib/csv'
+import { logRequestFailure } from '@/lib/errors'
 import stringHelpers from '@/lib/string'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
@@ -70,7 +74,9 @@ import DepartmentList from '@/components/lists/DepartmentList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditDepartmentsModal from '@/components/modals/EditDepartmentsModal.vue'
 import DepartmentLinks from '@/components/pages/departments/DepartmentLinks.vue'
+import ErrorText from '@/components/widgets/ErrorText.vue'
 import ListPageHeader from '@/components/widgets/ListPageHeader.vue'
+import TableInfo from '@/components/widgets/TableInfo.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -83,8 +89,29 @@ const departmentToDelete = ref(null)
 const departmentToEdit = ref(null)
 const linkedHardwareItems = ref({})
 const linkedSoftwareLicenses = ref({})
+// The refused link changes of the tab shown, as
+// { departmentId, itemId, name, change }.
+const refusedLinks = ref([])
+// The overlapping saves of a tab make one change, as for the cells of the
+// lists.
+const linkChanges = {
+  'linked-hardware': { change: 0, nbPending: 0 },
+  'linked-software': { change: 0, nbPending: 0 }
+}
+// The saves of a link still waiting for Zou, by tab, department and item,
+// with the state Zou took last: once they have all answered, the link shows
+// that state, as the bars of the schedules do.
+const linkSavesInFlight = new Map()
 
-const errors = reactive({ del: false, departments: false, edit: false })
+const errors = reactive({
+  del: false,
+  departments: false,
+  edit: false,
+  hardwareItems: false,
+  linkedHardwareItems: false,
+  linkedSoftwareLicenses: false,
+  softwareLicenses: false
+})
 const loading = reactive({ del: false, departments: false, edit: false })
 const modals = reactive({ del: false, edit: false })
 
@@ -125,6 +152,40 @@ const items = computed(() =>
     ? hardwareItems.value
     : softwareLicenses.value
 )
+
+// The list shows the linked items too: without them, its columns would
+// read as nothing linked.
+const isListError = computed(
+  () =>
+    errors.departments ||
+    errors.linkedHardwareItems ||
+    errors.linkedSoftwareLicenses
+)
+
+const isLinkedItemsUnknown = computed(
+  () =>
+    loading.departments ||
+    (activeTab.value === 'linked-hardware'
+      ? errors.linkedHardwareItems
+      : errors.linkedSoftwareLicenses)
+)
+
+const linkErrorText = computed(() => {
+  const refusals = refusedLinks.value
+  if (refusals.length > 1) return t('main.cells_save_error')
+  if (refusals.length === 0) return ''
+  return t('main.cell_save_error', { name: refusals[0].name })
+})
+
+const isLinksError = computed(() => {
+  if (activeTab.value === 'linked-hardware') {
+    return errors.hardwareItems || errors.linkedHardwareItems
+  }
+  if (activeTab.value === 'linked-software') {
+    return errors.softwareLicenses || errors.linkedSoftwareLicenses
+  }
+  return false
+})
 
 // Functions
 
@@ -196,49 +257,98 @@ const confirmDeleteDepartment = async () => {
   loading.del = false
 }
 
-const onLinkItem = ({ itemId, departmentId }) => {
-  if (activeTab.value === 'linked-hardware') {
-    store.dispatch('linkHardwareItem', {
-      hardwareItemId: itemId,
-      departmentId
-    })
-    const item = hardwareItems.value.find(i => i.id === itemId)
-    if (!linkedHardwareItems.value[departmentId]) {
-      linkedHardwareItems.value[departmentId] = []
-    }
-    linkedHardwareItems.value[departmentId].push(item)
-  } else if (activeTab.value === 'linked-software') {
-    store.dispatch('linkSoftwareLicense', {
-      softwareLicenseId: itemId,
-      departmentId
-    })
-    const item = softwareLicenses.value.find(i => i.id === itemId)
-    if (!linkedSoftwareLicenses.value[departmentId]) {
-      linkedSoftwareLicenses.value[departmentId] = []
-    }
-    linkedSoftwareLicenses.value[departmentId].push(item)
+const linkSaves = {
+  'linked-hardware': {
+    idKey: 'hardwareItemId',
+    items: hardwareItems,
+    link: 'linkHardwareItem',
+    links: linkedHardwareItems,
+    unlink: 'unlinkHardwareItem'
+  },
+  'linked-software': {
+    idKey: 'softwareLicenseId',
+    items: softwareLicenses,
+    link: 'linkSoftwareLicense',
+    links: linkedSoftwareLicenses,
+    unlink: 'unlinkSoftwareLicense'
   }
 }
 
-const onUnlinkItem = ({ itemId, departmentId }) => {
-  if (activeTab.value === 'linked-hardware') {
-    store.dispatch('unlinkHardwareItem', {
-      hardwareItemId: itemId,
-      departmentId
+const saveLink = async ({ itemId, departmentId }, isLinked) => {
+  const tab = activeTab.value
+  const save = linkSaves[tab]
+  if (!save) return
+  const { links } = save
+  const item = (isLinked ? save.items.value : links.value[departmentId]).find(
+    i => i.id === itemId
+  )
+  const setLinked = linked => {
+    const others = (links.value[departmentId] || []).filter(
+      i => i.id !== itemId
+    )
+    links.value[departmentId] = linked ? [...others, item] : others
+  }
+  const isOther = refusal =>
+    refusal.departmentId !== departmentId || refusal.itemId !== itemId
+  // An answer that comes after the tab was left must not touch the line of
+  // the tab now shown.
+  const setRefusals = refusals => {
+    if (activeTab.value === tab) refusedLinks.value = refusals
+  }
+  const changes = linkChanges[tab]
+  if (changes.nbPending === 0) changes.change += 1
+  const { change } = changes
+  changes.nbPending += 1
+  const key = `${tab} ${departmentId} ${itemId}`
+  if (!linkSavesInFlight.has(key)) {
+    linkSavesInFlight.set(key, {
+      nbSaves: 0,
+      nbPending: 0,
+      kept: {
+        index: 0,
+        isLinked: (links.value[departmentId] || []).some(i => i.id === itemId)
+      }
     })
-    linkedHardwareItems.value[departmentId] = linkedHardwareItems.value[
-      departmentId
-    ].filter(i => i.id !== itemId)
-  } else if (activeTab.value === 'linked-software') {
-    store.dispatch('unlinkSoftwareLicense', {
-      softwareLicenseId: itemId,
-      departmentId
+  }
+  const saves = linkSavesInFlight.get(key)
+  saves.nbSaves += 1
+  saves.nbPending += 1
+  const index = saves.nbSaves
+  setLinked(isLinked)
+  try {
+    await store.dispatch(isLinked ? save.link : save.unlink, {
+      departmentId,
+      [save.idKey]: itemId
     })
-    linkedSoftwareLicenses.value[departmentId] = linkedSoftwareLicenses.value[
-      departmentId
-    ].filter(i => i.id !== itemId)
+    if (index > saves.kept.index) saves.kept = { index, isLinked }
+  } catch (err) {
+    logRequestFailure(err)
+  } finally {
+    changes.nbPending -= 1
+    saves.nbPending -= 1
+    if (saves.nbPending === 0) {
+      linkSavesInFlight.delete(key)
+      if (saves.kept.index === saves.nbSaves) {
+        // Within its change, a save only answers for its own link.
+        setRefusals(
+          refusedLinks.value.filter(
+            refusal => refusal.change === change && isOther(refusal)
+          )
+        )
+      } else {
+        setLinked(saves.kept.isLinked)
+        setRefusals([
+          ...refusedLinks.value.filter(isOther),
+          { departmentId, itemId, name: item.name, change }
+        ])
+      }
+    }
   }
 }
+
+const onLinkItem = event => saveLink(event, true)
+
+const onUnlinkItem = event => saveLink(event, false)
 
 // Watchers
 
@@ -246,6 +356,7 @@ watch(
   () => route.query.tab,
   tab => {
     activeTab.value = tab || 'active'
+    refusedLinks.value = []
   }
 )
 
@@ -254,20 +365,34 @@ watch(
 onMounted(async () => {
   activeTab.value = route.query.tab || 'active'
   loading.departments = true
-  errors.departments = false
-  try {
-    await store.dispatch('loadDepartments')
-    await store.dispatch('loadHardwareItems')
-    await store.dispatch('loadSoftwareLicenses')
-    linkedHardwareItems.value = await store.dispatch('loadLinkedHardwareItems')
-    linkedSoftwareLicenses.value = await store.dispatch(
-      'loadLinkedSoftwareLicenses'
-    )
-  } catch (err) {
-    console.error(err)
-    errors.departments = true
+  const reads = await Promise.allSettled([
+    store.dispatch('loadDepartments'),
+    store.dispatch('loadHardwareItems'),
+    store.dispatch('loadSoftwareLicenses'),
+    store.dispatch('loadLinkedHardwareItems'),
+    store.dispatch('loadLinkedSoftwareLicenses')
+  ])
+  const [
+    departmentsRead,
+    hardwareRead,
+    softwareRead,
+    hardwareLinksRead,
+    softwareLinksRead
+  ] = reads
+  const isRejected = read => read.status === 'rejected'
+  errors.departments = isRejected(departmentsRead)
+  errors.hardwareItems = isRejected(hardwareRead)
+  errors.softwareLicenses = isRejected(softwareRead)
+  errors.linkedHardwareItems = isRejected(hardwareLinksRead)
+  errors.linkedSoftwareLicenses = isRejected(softwareLinksRead)
+  if (!errors.linkedHardwareItems) {
+    linkedHardwareItems.value = hardwareLinksRead.value
+  }
+  if (!errors.linkedSoftwareLicenses) {
+    linkedSoftwareLicenses.value = softwareLinksRead.value
   }
   loading.departments = false
+  reads.filter(isRejected).forEach(read => logRequestFailure(read.reason))
 })
 
 // Head

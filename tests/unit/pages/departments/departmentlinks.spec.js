@@ -14,7 +14,7 @@ const items = [
   { id: 'hw-3', name: 'Dual monitor' }
 ]
 
-const mountLinks = () => {
+const mountLinks = (props = {}) => {
   // In the state, as in the app: a second press deselects a department only
   // when the row and the selection hold the same reactive object.
   const store = createStore({
@@ -22,7 +22,7 @@ const mountLinks = () => {
     getters: { departments: state => state.departments }
   })
   return mount(DepartmentLinks, {
-    props: { items, linkedItems: { 'dep-anim': [items[0]] } },
+    props: { items, linkedItems: { 'dep-anim': [items[0]] }, ...props },
     global: { plugins: [store] }
   })
 }
@@ -118,6 +118,20 @@ describe('DepartmentLinks', () => {
     expect(linkedColumn(wrapper).text()).toContain(
       'departments.no_items_linked'
     )
+    wrapper.unmount()
+  })
+
+  // The links are loading or Zou did not give them: the department may have
+  // some, and an item offered may be linked already.
+  it('says and offers nothing while the links are unknown', async () => {
+    const wrapper = mountLinks({ linkedItems: {}, isLinkedItemsUnknown: true })
+    await selectDepartment(wrapper, 'Compositing')
+
+    expect(linkedColumn(wrapper).text()).not.toContain(
+      'departments.no_items_linked'
+    )
+    expect(availableColumn(wrapper).text()).toContain('Wacom Cintiq')
+    expect(actionRows(availableColumn(wrapper))).toHaveLength(0)
     wrapper.unmount()
   })
 })

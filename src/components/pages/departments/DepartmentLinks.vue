@@ -27,7 +27,12 @@
         <p class="list-line" v-if="selectedDepartment === null">
           {{ $t('departments.select_department') }}
         </p>
-        <p class="list-line" v-else-if="departmentLinkedItems.length === 0">
+        <p
+          class="list-line"
+          v-else-if="
+            departmentLinkedItems.length === 0 && !isLinkedItemsUnknown
+          "
+        >
           {{ $t('departments.no_items_linked') }}
         </p>
         <template v-else>
@@ -47,7 +52,7 @@
         {{ $t('departments.available_items') }}
       </label>
       <div class="element-list">
-        <template v-if="selectedDepartment">
+        <template v-if="selectedDepartment && !isLinkedItemsUnknown">
           <transfer-list-item
             :key="item.id"
             @add="selectItem(item)"
@@ -76,6 +81,12 @@ import TransferListItem from '@/components/widgets/TransferListItem.vue'
 const store = useStore()
 
 const props = defineProps({
+  // The linked items are loading or Zou did not give them: an item offered
+  // may be linked already.
+  isLinkedItemsUnknown: {
+    type: Boolean,
+    default: false
+  },
   items: {
     type: Array,
     required: true
