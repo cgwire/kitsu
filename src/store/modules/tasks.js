@@ -543,9 +543,15 @@ const actions = {
           p => p.previews || []
         )
       ].filter(preview => preview.revision !== undefined)
-      comment.previews = comment.previews.map(
-        id => knownPreviews.find(preview => preview.id === id) || { id }
-      )
+      // Zou lists them in no order: first the previews the store knows, as
+      // it holds them, then the file Zou is adding, with no revision yet.
+      const rankOf = ({ id }) => {
+        const index = knownPreviews.findIndex(preview => preview.id === id)
+        return index < 0 ? knownPreviews.length : index
+      }
+      comment.previews = comment.previews
+        .map(id => knownPreviews.find(preview => preview.id === id) || { id })
+        .sort((a, b) => rankOf(a) - rankOf(b))
       // Moved to another task meanwhile, the comment leaves that one alone.
       commit(NEW_TASK_COMMENT_END, {
         comment,

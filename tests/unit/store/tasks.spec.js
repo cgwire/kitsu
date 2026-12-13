@@ -2174,6 +2174,26 @@ describe('Tasks store, comment reloads', () => {
     expect(comment.previews[0]).toBe(head)
     expect(comment.previews[1]).toBe(copy)
   })
+
+  // Zou lists them in no order: the file it is adding to the revision can come
+  // first, and the comment showed its revision without a number.
+  test('loadComment keeps the order of the previews it knows, the others last', async () => {
+    const main = { id: 'preview-main', revision: 2 }
+    const extra = { id: 'preview-extra', revision: 2 }
+    const state = {
+      taskComments: { 'task-1': [{ id: 'comment-1', previews: [main, extra] }] },
+      taskPreviews: {}
+    }
+
+    const comment = await reloadComment(state, [
+      'preview-new',
+      'preview-extra',
+      'preview-main'
+    ])
+
+    expect(comment.previews).toEqual([main, extra, { id: 'preview-new' }])
+    expect(comment.previews[0]).toBe(main)
+  })
 })
 
 // Zou can save an edit before another session deletes the comment, and the
