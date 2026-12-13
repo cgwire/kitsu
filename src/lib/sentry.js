@@ -120,8 +120,9 @@ const getFailureKind = err => {
   return err?.timeout ? 'timeout' : 'no response'
 }
 
-// The API client reported the failure as a warning named after its route,
-// and the raw error, grouped by the superagent stack, would only repeat it.
+// The API client reported the failure as a warning named after its route
+// (or left it out when it could tell a sleep cut the request), and the raw
+// error, grouped by the superagent stack, would only repeat it.
 // A refusal Zou answered with a 200, which a store action marks, is no bug
 // either. A deliberate capture brings its own context: it stays.
 const isReportedRequestFailure = (event, hint) =>
@@ -247,8 +248,10 @@ const getMedian = sortedTimes => {
 // What came of the timed requests sent while the reported one waited or
 // downloaded its answer: answered, ended without headers, or still waiting for
 // them. Those answered or ended are counted over the last 10 minutes only. A
-// request whose headers came past their timeout is in none of the three, but
-// the longest wait, like duration_ms, counts a sleep of the computer.
+// request whose headers came past their timeout, or that the API client can
+// tell a sleep cut before they came (see isCutPastTimeout), is in none of the
+// three, but the longest wait, like duration_ms, counts a sleep of the
+// computer.
 const getWaitReport = ({ headersMs, nbWithoutHeaders, waitsMs }) => {
   const sortedTimes = [...headersMs].sort((a, b) => b - a)
   return {

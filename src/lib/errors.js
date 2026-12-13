@@ -10,8 +10,9 @@ export const markRequestFailure = err => {
 export const isRequestFailure = err => requestFailures.has(err)
 
 // Ends a promise chain nobody else waits on: a failed request is already
-// reported, a refusal Zou answered with a 200 is no bug, and anything else
-// is one, which must stay unhandled for Sentry.
+// reported (or left out when the client can tell a sleep cut it), a refusal
+// Zou answered with a 200 is no bug, and anything else is one, which must
+// stay unhandled for Sentry.
 export const logRequestFailure = err => {
   if (!isRequestFailure(err)) throw err
   console.error(err)
