@@ -1660,7 +1660,7 @@ describe('TaskType page', () => {
     // which it replaces with the props of the link once the page asks.
     const openLink = async (
       query,
-      { actions = {}, heldTasks = [], isLoaded = false } = {}
+      { actions = {}, getters = {}, heldTasks = [], isLoaded = false } = {}
     ) => {
       if (isLoaded) loadProps()
       heldTasks.forEach(heldTask => {
@@ -1683,6 +1683,11 @@ describe('TaskType page', () => {
           {
             name: 'task',
             path: '/productions/:production_id/:type/tasks/:task_id',
+            component: Page
+          },
+          {
+            name: 'episode-task',
+            path: '/productions/:production_id/episodes/:episode_id/:type/tasks/:task_id',
             component: Page
           }
         ],
@@ -1707,7 +1712,8 @@ describe('TaskType page', () => {
           taskMap: () =>
             new Map([...linkTasks, ...heldTasks].map(t => [t.id, t])),
           taskTypeMap: () => new Map(),
-          user: () => ({ id: 'manager-1', departments: [], full_name: 'M' })
+          user: () => ({ id: 'manager-1', departments: [], full_name: 'M' }),
+          ...getters
         }
       })
       wrapper = page.wrapper
@@ -1795,6 +1801,44 @@ describe('TaskType page', () => {
       ).toEqual(['task-20', 'task-21', 'task-22', 'task-23', 'task-24'])
     })
 
+    // Zou refuses a vendor the schedule items of a production: the page
+    // showed its load error, over the tasks or instead of them.
+    it.each([
+      ['a production', 'loadScheduleItems', {}],
+      [
+        'an episode',
+        'loadEpisodeScheduleItems',
+        {
+          currentEpisode: () => ({ id: 'episode-1', name: 'E01' }),
+          isTVShow: () => true
+        }
+      ]
+    ])(
+      'lists the tasks of a link for a vendor on %s',
+      async (_, scheduleAction, getters) => {
+        const consoleError = vi
+          .spyOn(console, 'error')
+          .mockImplementation(() => {})
+        const refuse = vi.fn(() => Promise.reject(buildRefusal(403)))
+        const selection = await openLink('?task_id=task-24', {
+          actions: { [scheduleAction]: refuse },
+          getters: {
+            ...getters,
+            isCurrentUserProductionManager: () => false,
+            isCurrentUserVendor: () => true
+          }
+        })
+
+        const taskList = wrapper.findComponent(TaskList)
+        expect(taskList.props('isError')).toBe(false)
+        expect(taskList.props('isLoading')).toBe(false)
+        expect(taskList.props('tasks')).toHaveLength(linkTasks.length)
+        expect(selection.selectedIds()).toEqual(['task-24'])
+        expect(refuse).not.toHaveBeenCalled()
+        expect(consoleError).not.toHaveBeenCalled()
+      }
+    )
+
     // A return to the page loaded its schedule items with no error handling:
     // their failure left the spinner on.
     it('tells a failed load of the schedule items on a return to the page', async () => {
@@ -1859,11 +1903,15 @@ describe('TaskType page', () => {
     const mountSchedule = async ({
       actions = {},
       getters = {},
-      socket
+      mutations,
+      socket,
+      state
     } = {}) => {
       const page = await mountPage({
         section: 'schedule',
+        mutations,
         socket,
+        state,
         actions: {
           loadProductionDaysOff: vi.fn(() => ({})),
           loadProductionTimeSpents: vi.fn(() => ({})),
@@ -1900,7 +1948,48 @@ describe('TaskType page', () => {
       wrapper = page.wrapper
       await vi.advanceTimersByTimeAsync(400)
       await flushPromises()
+      return page
     }
+
+    // The page asks no schedule item for a vendor, and drops the one of the
+    // production before: kept, it would make the schedule ask the days off
+    // over its dates.
+    it('keeps no schedule item of the production before for a vendor', async () => {
+      const productions = ['production-1', 'production-2'].map(id => ({
+        id,
+        name: id,
+        start_date: '2026-01-01',
+        end_date: '2026-12-31',
+        team: [person.id]
+      }))
+      const { router, storeActions } = await mountSchedule({
+        getters: {
+          currentProduction: state => state.production,
+          isCurrentUserVendor: state => state.production.id === 'production-2'
+        },
+        mutations: {
+          SET_PRODUCTION: (state, production) => {
+            state.production = production
+          }
+        },
+        state: { production: productions[0] }
+      })
+      const nbDaysOffLoads = storeActions.loadProductionDaysOff.mock.calls.length
+      expect(nbDaysOffLoads).toBeGreaterThan(0)
+
+      await router.push(
+        '/productions/production-2/assets/task-types/task-type-1/schedule'
+      )
+      wrapper.vm.$store.commit('SET_PRODUCTION', productions[1])
+      await vi.advanceTimersByTimeAsync(400)
+      await flushPromises()
+
+      expect(storeActions.initTaskType).toHaveBeenCalledTimes(2)
+      expect(storeActions.loadScheduleItems).toHaveBeenCalledTimes(1)
+      expect(storeActions.loadProductionDaysOff).toHaveBeenCalledTimes(
+        nbDaysOffLoads
+      )
+    })
 
     // The timesheet stores a day logged with its preset in whole minutes, 498
     // for 8.3 hours by day, while 8.3 * 60 makes 498.00000000000006. What it

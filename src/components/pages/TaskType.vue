@@ -804,6 +804,7 @@ const isCurrentUserProductionManager = computed(
 const isCurrentUserProductionSupervisor = computed(
   () => store.getters.isCurrentUserProductionSupervisor
 )
+const isCurrentUserVendor = computed(() => store.getters.isCurrentUserVendor)
 const isPaperProduction = computed(() => store.getters.isPaperProduction)
 const isTVShow = computed(() => store.getters.isTVShow)
 const nbSelectedTasks = computed(() => store.getters.nbSelectedTasks)
@@ -1189,6 +1190,12 @@ const applySearchAndScheduleState = () => {
 }
 
 const setCurrentScheduleItem = () => {
+  // Zou refuses a vendor the schedule items: the page lists the tasks
+  // without them, as for a task type with no schedule item.
+  if (isCurrentUserVendor.value) {
+    currentScheduleItem.value = null
+    return null
+  }
   const episodeId = currentEpisode.value?.id
   if (isTVShow.value && episodeId && !['all', 'main'].includes(episodeId)) {
     return store
