@@ -89,6 +89,7 @@ import {
   CLEAR_UPLOAD_PROGRESS,
   SET_COMMENT_UPLOAD_PROGRESS,
   CLEAR_COMMENT_UPLOAD_PROGRESS,
+  SET_COMMENT_PREVIEW_REVISION,
   ADD_ATTACHMENT_TO_COMMENT,
   REMOVE_ATTACHMENT_FROM_COMMENT,
   UPDATE_REVISION_PREVIEW_POSITION,
@@ -292,6 +293,16 @@ const helpers = {
   resolveAuthor(personId, embedded) {
     const person = personStore.cache.personMap.get(personId) || embedded
     return personStore.helpers.addAdditionalInformation(person)
+  },
+
+  // Zou shows a vendor the comments of every task of the shots they work on,
+  // but the file entries of their own tasks only.
+  canReadPreviewFiles(rootGetters, task) {
+    const role = rootGetters.currentUserRoleForProduction(task?.project_id)
+    return (
+      role !== 'vendor' ||
+      Boolean(task?.assignees?.includes(rootGetters.user?.id))
+    )
   },
 
   enrichCommentAuthors(comment) {
@@ -529,7 +540,10 @@ const actions = {
   // Given its task, as Zou names it for a new comment, the comment also moves
   // the task. The reload of an edit leaves it: an old comment would roll the
   // status back.
-  loadComment({ commit, state }, { commentId, taskId = undefined }) {
+  loadComment(
+    { commit, rootGetters, state },
+    { commentId, taskId = undefined }
+  ) {
     return tasksApi.getTaskComment({ id: commentId }).then(comment => {
       // The API returns a list of preview IDs instead of objects: keep the
       // previews the store holds, a bare ID has no revision to show.
@@ -557,7 +571,29 @@ const actions = {
         comment,
         taskId: taskId === commentTaskId ? taskId : undefined
       })
-      return comment
+
+      // Zou announces a new revision of a colleague before its file is up:
+      // the entry of the file alone tells its number. The comment is stored
+      // first, so that a later reload or a deletion keeps the last word.
+      const [firstPreview] = comment.previews
+      if (!firstPreview || firstPreview.revision !== undefined) return comment
+      const task =
+        state.taskMap.get(commentTaskId) ||
+        rootGetters.todoMap.get(commentTaskId)
+      if (!helpers.canReadPreviewFiles(rootGetters, task)) return comment
+      return tasksApi
+        .getPreviewFile(firstPreview.id)
+        .then(
+          ({ revision }) =>
+            commit(SET_COMMENT_PREVIEW_REVISION, {
+              taskId: commentTaskId,
+              commentId: comment.id,
+              previewId: firstPreview.id,
+              revision
+            }),
+          errors.logRequestFailure
+        )
+        .then(() => comment)
     })
   },
 
@@ -2334,6 +2370,19 @@ const mutations = {
 
   [CLEAR_COMMENT_UPLOAD_PROGRESS](state, commentId) {
     delete state.commentUploadProgress[commentId]
+  },
+
+  // A file up meanwhile, or a comment deleted, keeps what the store holds.
+  [SET_COMMENT_PREVIEW_REVISION](
+    state,
+    { taskId, commentId, previewId, revision }
+  ) {
+    const preview = state.taskComments[taskId]
+      ?.find(({ id }) => id === commentId)
+      ?.previews.find(({ id }) => id === previewId)
+    if (preview && preview.revision === undefined) {
+      preview.revision = revision
+    }
   },
 
   [ADD_ANNOTATION](state, { annotations, annotation }) {
