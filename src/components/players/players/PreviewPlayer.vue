@@ -1211,10 +1211,18 @@ const onSubPreviewsWheel = event => {
 const setCurrentFrame = frame => {
   // Null once closed: a timecode click moves the frame 20 ms later.
   if (!Number.isFinite(frame) || !previewViewer.value) return
+  // A timecode typed by hand may point before the first frame.
+  frame = Math.max(frame, 0)
   if (currentFrame.value !== frame) {
-    finishStroke()
+    // The frame to come may hold no drawing, and nothing would wipe the
+    // one of the frame left.
+    leaveFrame()
+    const frameLeft = currentFrame.value
     setVideoFrameContext(frame)
     previewViewer.value.setCurrentFrame(frame)
+    // Past the last frame, the player stays on the frame left: its drawing
+    // comes back.
+    if (currentFrame.value === frameLeft && !isPlaying.value) loadAnnotation()
   }
 }
 
@@ -1411,7 +1419,6 @@ const goToFirstFrame = () => {
     return
   }
   if (!isMovie.value || currentFrame.value <= 0) return
-  leaveFrame()
   setCurrentFrame(0)
   syncComparisonViewer()
 }
@@ -1422,7 +1429,6 @@ const goToLastFrame = () => {
     return
   }
   if (!isMovie.value || currentFrame.value >= nbFrames.value - 1) return
-  leaveFrame()
   setCurrentFrame(nbFrames.value - 1)
   syncComparisonViewer()
 }
@@ -1443,10 +1449,8 @@ const jumpToAnnotationFrame = annotation => {
     // string), which landed 1-2 frames past the drawing and lost the
     // next step.
     const frame = Math.round(annotation.time / frameDuration.value)
-    // On the frame on screen (always frame 0 on a picture), setCurrentFrame
-    // reloads nothing after a wipe: its drawing is shown already.
+    // Always the case on a picture: its drawings all stand on frame 0.
     if (frame === currentFrame.value) return
-    leaveFrame()
     setCurrentFrame(frame)
     syncComparisonViewer()
   }
@@ -1527,7 +1531,6 @@ const onComparisonCanvasResized = () => {
 const onProgressChanged = frame => {
   reloadAnnotations()
   if (currentFrame.value !== frame) {
-    leaveFrame()
     setCurrentFrame(frame)
   }
 }

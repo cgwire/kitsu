@@ -1,8 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { computed, defineComponent, nextTick, ref, unref } from 'vue'
-
 import { ActiveSelection, Group, IText, Point, Rect, Text } from 'fabric'
-import { PSStroke, PSPoint } from 'fabricjs-psbrush'
+import { PSPoint, PSStroke } from 'fabricjs-psbrush'
+import { computed, defineComponent, nextTick, ref, unref } from 'vue'
 
 import { useAnnotation } from '@/composables/players/annotation'
 import { Eraser, EraserBrush } from '@/lib/players/eraserbrush'

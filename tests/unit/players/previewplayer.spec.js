@@ -1414,6 +1414,56 @@ describe('PreviewPlayer.vue', () => {
         expect(canvas.getObjects()[0].eraser).toBeUndefined()
       }
     )
+
+    // A timecode of the task panel or of the Task page: the drawing of the
+    // frame left stayed over a frame without one.
+    it('shows nothing of the frame left on a timecode', async () => {
+      await mountDrawing(
+        [{ ...moviePreview, annotations: [note(2), note(4, 'shown')] }],
+        100
+      )
+      expect(canvas.getObjects().map(({ id }) => id)).toEqual(['shown'])
+
+      wrapper.vm.setCurrentFrame(30)
+      await flushPromises()
+
+      expect(canvas.getObjects()).toEqual([])
+    })
+
+    // A timecode typed by hand may point past the ends of the movie: the
+    // player stays on its frame, 249 the last one at 10 s.
+    it.each([
+      ['past the end', 249, 9.96, 300],
+      ['before the start', 0, 0, -1]
+    ])(
+      'keeps the drawing of the frame on screen on a timecode %s',
+      async (_, frame, time, target) => {
+        await mountDrawing(
+          [{ ...moviePreview, annotations: [note(time, 'shown')] }],
+          frame
+        )
+        expect(canvas.getObjects().map(({ id }) => id)).toEqual(['shown'])
+
+        wrapper.vm.setCurrentFrame(target)
+        await flushPromises()
+
+        expect(canvas.getObjects().map(({ id }) => id)).toEqual(['shown'])
+      }
+    )
+
+    it('keeps playing without a drawing on a timecode past the end', async () => {
+      await mountDrawing([{ ...moviePreview, annotations: [note(9.96)] }])
+      wrapper.vm.play()
+      mainViewer().$emit('frame-update', 249)
+      await flushPromises()
+      viewer.pause.mockClear()
+
+      wrapper.vm.setCurrentFrame(300)
+      await flushPromises()
+
+      expect(viewer.pause).not.toHaveBeenCalled()
+      expect(canvas.getObjects()).toEqual([])
+    })
   })
 
   // Nothing saves the annotations of a viewer who may not annotate the task:

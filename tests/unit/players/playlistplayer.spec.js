@@ -2371,9 +2371,11 @@ describe('PlaylistPlayer.vue', () => {
     const openComparison = async (
       entities,
       loadAnnotations,
-      canvas = createFakeCanvas()
+      canvas = createFakeCanvas(),
+      options = {}
     ) => {
       wrapper = mountPlayer({
+        ...options,
         entities,
         taskTypeMap: comparedTaskTypeMap,
         stubs: {
@@ -2430,6 +2432,68 @@ describe('PlaylistPlayer.vue', () => {
 
       expect(loads()).toContain('shot-1-layout')
       expect(marks()).toEqual([annotation])
+    })
+
+    // A timecode wipes the drawings of the frame left, and the compared one of
+    // the frame to come came back only with a drawing of the main movie.
+    // A timecode "(0)" points one frame before the first.
+    it.each([
+      ['in the movie', 30, 'layout-30'],
+      ['before the start', -1, 'layout-start']
+    ])('draws the one of the frame a timecode goes to, %s', async (_, frame, shown) => {
+      const canvas = createFakeCanvas()
+      await openComparison(
+        [{ ...comparedEntity('shot-1'), preview_file_task_id: 'task-1' }],
+        previewFileId =>
+          previewFileId === 'shot-1-layout'
+            ? [drawing(0, 'layout-start'), drawing(1.2, 'layout-30')]
+            : [],
+        canvas,
+        { taskMap: new Map([['task-1', { id: 'task-1', task_type_id: 'tt-anim' }]]) }
+      )
+      expect(shownIds(canvas)).toEqual(['layout-start'])
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+      try {
+        wrapper
+          .findComponent({ ref: 'task-info' })
+          .vm.$emit('time-code-clicked', { versionRevision: '1', frame })
+        vi.advanceTimersByTime(100)
+        await flushPromises()
+      } finally {
+        vi.useRealTimers()
+      }
+
+      expect(shownIds(canvas)).toEqual([shown])
+    })
+
+    // Drawn then, it would stay over the frames that follow.
+    it('draws nothing over the playing compared movie on a resize', async () => {
+      const canvas = createFakeCanvas()
+      await openComparison(
+        [comparedEntity('shot-1')],
+        previewFileId =>
+          previewFileId === 'shot-1-layout' ? [drawing(0, 'layout-start')] : [],
+        canvas
+      )
+      expect(shownIds(canvas)).toEqual(['layout-start'])
+      wrapper.findComponent({ ref: 'raw-player' }).vm.isPlaying = true
+      playbackBar().vm.$emit('play-pause-clicked')
+      await flushPromises()
+      expect(playbackBar().props('isPlaying')).toBe(true)
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+
+      try {
+        // Past the throttle of the resizes the player went through.
+        vi.setSystemTime(Date.now() + 1000)
+        window.dispatchEvent(new Event('resize'))
+        vi.advanceTimersByTime(200)
+        await flushPromises()
+      } finally {
+        vi.useRealTimers()
+      }
+
+      expect(shownIds(canvas)).toEqual([])
     })
 
     it('draws them over the compared movie once they come', async () => {
@@ -6693,6 +6757,71 @@ describe('PlaylistPlayer.vue', () => {
       wrapper.vm.confirmAnnotationsSaved()
       await flushPromises()
     }
+
+    // A timecode of the comments: the drawing of the frame left stayed over a
+    // frame without one.
+    it('shows nothing of the frame left on a timecode', async () => {
+      await mountDrawing(
+        [
+          {
+            ...entity,
+            preview_file_extension: 'mp4',
+            preview_file_duration: 10,
+            preview_file_task_id: 'task-1',
+            preview_files: {
+              'tt-anim': [{ id: 'preview-1', revision: 1, extension: 'mp4' }]
+            },
+            preview_file_annotations: [note(2), note(4, 'shown')]
+          }
+        ],
+        new Map([['task-1', { id: 'task-1', task_type_id: 'tt-anim' }]])
+      )
+      wrapper
+        .findComponent({ ref: 'video-progress' })
+        .vm.$emit('progress-changed', 100)
+      await flushPromises()
+      expect(canvas.getObjects().map(({ id }) => id)).toEqual(['shown'])
+
+      wrapper
+        .findComponent({ ref: 'task-info' })
+        .vm.$emit('time-code-clicked', { versionRevision: '1', frame: 30 })
+      vi.advanceTimersByTime(100)
+      await flushPromises()
+
+      expect(canvas.getObjects()).toEqual([])
+    })
+
+    // Past the end, the player goes to the last frame.
+    it('shows the drawing of the last frame on a timecode past the end', async () => {
+      await mountDrawing(
+        [
+          {
+            ...entity,
+            preview_file_extension: 'mp4',
+            preview_file_duration: 10,
+            preview_file_task_id: 'task-1',
+            preview_files: {
+              'tt-anim': [{ id: 'preview-1', revision: 1, extension: 'mp4' }]
+            },
+            preview_file_annotations: [note(4, 'left'), note(9.96, 'shown')]
+          }
+        ],
+        new Map([['task-1', { id: 'task-1', task_type_id: 'tt-anim' }]])
+      )
+      wrapper
+        .findComponent({ ref: 'video-progress' })
+        .vm.$emit('progress-changed', 100)
+      await flushPromises()
+      expect(canvas.getObjects().map(({ id }) => id)).toEqual(['left'])
+
+      wrapper
+        .findComponent({ ref: 'task-info' })
+        .vm.$emit('time-code-clicked', { versionRevision: '1', frame: 300 })
+      vi.advanceTimersByTime(100)
+      await flushPromises()
+
+      expect(canvas.getObjects().map(({ id }) => id)).toEqual(['shown'])
+    })
 
     const tools = [
       ['drawn', 'd'],

@@ -3066,7 +3066,15 @@ const reloadCurrentAnnotation = () => {
   let time = roundToFrame(currentTimeRaw.value, fps.value) || 0
   if (isCurrentPreviewPicture.value) time = 0
   const ann = getAnnotation(time)
-  if (ann) loadAnnotation(ann)
+  if (ann) {
+    loadAnnotation(ann)
+  } else if (
+    isComparing.value &&
+    !isComparisonOverlay.value &&
+    !isPlaying.value
+  ) {
+    loadComparisonAnnotation(time)
+  }
 }
 
 const onFilmClicked = () => {
@@ -3872,6 +3880,18 @@ const onTimeCodeClicked = ({ versionRevision, frame }) => {
   if (!previewFile) return
   onPreviewChanged({ entity: currentEntity.value, previewFile })
   setPlayerTimeout(() => {
+    // A timecode may point outside the movie shown: the player then goes to
+    // its first or last frame, and shows the drawing of that frame. Without a
+    // duration from Zou, the length is unknown until the movie loads.
+    frame = Math.max(frame, 0)
+    const isLengthKnown =
+      currentPreview.value?.duration > 0 || maxDurationRaw.value > 0
+    if (isLengthKnown) {
+      frame = Math.min(frame, nbFrames.value - 1)
+    }
+    // The frame to come may hold no drawing, and nothing would wipe the one
+    // of the frame left.
+    leaveFrame()
     rawPlayer.value.setCurrentFrame(frame)
     onFrameUpdate(frame)
     syncComparisonPlayer()
