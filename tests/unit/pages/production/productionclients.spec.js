@@ -1,7 +1,7 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { createStore } from 'vuex'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { nextTick, ref } from 'vue'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
 
@@ -362,6 +362,49 @@ describe('ProductionClients', () => {
     )
     expect(rejections).toEqual([])
     expect(consoleError.mock.calls).toEqual([[error]])
+  })
+
+  // The settings page stays mounted when the top bar leads to the same tab of
+  // another production.
+  describe('production switch', () => {
+    it('drops the account error of the production left', async () => {
+      const production = ref({ id: 'prod-1' })
+      const error = buildRefusal(502)
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const { wrapper } = await mountClients({
+        getters: { currentProduction: () => production.value },
+        responses: {
+          getPreviewAccount: () => {
+            if (production.value.id === 'prod-1') throw error
+            return null
+          }
+        }
+      })
+      expect(wrapper.find('.preview .error').exists()).toBe(true)
+      production.value = { id: 'prod-2' }
+      await flushPromises()
+      expect(consoleError.mock.calls).toEqual([[error]])
+      expect(wrapper.find('.preview .error').exists()).toBe(false)
+      expect(wrapper.findComponent('.create-button').exists()).toBe(true)
+    })
+
+    it('drops the save error of the production left', async () => {
+      const production = ref({ id: 'prod-1' })
+      const { wrapper, store } = await mountClients({
+        getters: { currentProduction: () => production.value }
+      })
+      const error = buildRefusal(502)
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      store.dispatch.mockRejectedValueOnce(error)
+      wrapper.findComponent(Checkbox).vm.$emit('change', true)
+      await flushPromises()
+      expect(wrapper.find('.save-error').exists()).toBe(true)
+      production.value = { id: 'prod-2' }
+      await flushPromises()
+      expect(wrapper.find('.save-error').exists()).toBe(false)
+    })
   })
 
   // The API client reports a failed request: anything else is a bug, which

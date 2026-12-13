@@ -407,6 +407,8 @@ const loadAccount = async () => {
 const load = async () => {
   password.value = ''
   account.value = null
+  hasError.value = false
+  saveError.value = false
   isLoaded.value = false
   if (!productionId.value) return
   store.dispatch('loadProductionTeam').catch(logRequestFailure)
