@@ -644,7 +644,7 @@ onMounted(() => {
 // --------------------------------------------------------------------------
 useHead({
   title: computed(
-    () => `${currentProduction.value?.name} | ${t('quota.title')} - Kitsu`
+    () => `${currentProduction.value?.name || ''} | ${t('quota.title')} - Kitsu`
   )
 })
 useHelpPage('guides/tracking-reporting/quotas/')

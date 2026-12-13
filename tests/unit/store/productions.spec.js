@@ -1028,14 +1028,15 @@ describe('Productions store', () => {
         ])
       })
 
-      // The pages catch its failure on the promise it returns.
-      test('loadProductionTeam rejects without a current production', async () => {
+      // On a link to a closed production, the pages mount before the top bar
+      // loads it, and their watchers load the team once it comes.
+      test('loadProductionTeam does nothing without a current production', async () => {
         const commit = vi.fn()
         const state = { currentProduction: null, teamRoles: {} }
         const rootState = { user: { user: { id: '456' } } }
         await expect(
           store.actions.loadProductionTeam({ commit, state, rootState })
-        ).rejects.toThrow()
+        ).resolves.toBeUndefined()
         expect(productionApi.getTeam).not.toHaveBeenCalled()
         expect(commit).not.toHaveBeenCalled()
       })

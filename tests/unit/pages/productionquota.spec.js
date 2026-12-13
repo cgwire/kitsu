@@ -1,3 +1,4 @@
+import { useHead } from '@unhead/vue'
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import moment from 'moment'
 import { h, onMounted, reactive, ref } from 'vue'
@@ -170,6 +171,21 @@ describe('ProductionQuota', () => {
     expect(combobox.props('modelValue')).toBe('shot-1')
     expect(combobox.props('disabled')).toBe(false)
     expect(wrapper.findComponent(PeopleField).exists()).toBe(false)
+  })
+
+  // A link opened with no production open mounts the page before the
+  // topbar sets the production.
+  it('titles the page without a production', async () => {
+    const production = ref(currentProduction)
+    useHead.mockClear()
+    await mountPage(
+      {},
+      { getters: { currentProduction: () => production.value } }
+    )
+    const title = useHead.mock.calls.at(-1)[0].title
+    expect(title.value).toBe('Wing It | quota.title - Kitsu')
+    production.value = null
+    expect(title.value).toBe(' | quota.title - Kitsu')
   })
 
   describe('panel layout', () => {

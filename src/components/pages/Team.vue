@@ -310,7 +310,7 @@ onMounted(() => {
 // Head
 useHead({
   title: computed(
-    () => `${currentProduction.value.name} | ${t('people.team')} - Kitsu`
+    () => `${currentProduction.value?.name || ''} | ${t('people.team')} - Kitsu`
   )
 })
 useHelpPage('guides/team-management/managing-teams/')

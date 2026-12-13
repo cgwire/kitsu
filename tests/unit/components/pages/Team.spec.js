@@ -1,3 +1,4 @@
+import { useHead } from '@unhead/vue'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
@@ -73,6 +74,15 @@ const listedNames = wrapper =>
     .map(({ name }) => name)
 
 describe('Team page', () => {
+  // A link to a closed production, followed with no production open, mounts
+  // the page before the topbar sets the production.
+  test('titles the page before the production comes', async () => {
+    useHead.mockClear()
+    await mountTeam({}, { getters: { currentProduction: null } })
+    const title = useHead.mock.calls.at(-1)[0].title
+    expect(title.value).toBe(' | people.team - Kitsu')
+  })
+
   test('lists the whole team', async () => {
     const { wrapper } = await mountTeam()
 
