@@ -507,6 +507,16 @@ describe('ManageShotsModal bulk creation', () => {
     expect(status.text()).toBe('')
   })
 
+  test('keeps the sequence picked when the modal opens again', async () => {
+    await openBulk([])
+    await selectSecondSequence()
+    await wrapper.setProps({ active: false })
+    await wrapper.setProps({ active: true })
+    expect(
+      wrapper.findAll('.entity-line.selected').map(line => line.text())
+    ).toEqual(['SQ02'])
+  })
+
   test('keeps the start when the creation fails', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     bulkCreateShots.mockRejectedValue(new Error('Server error'))
@@ -521,5 +531,352 @@ describe('ManageShotsModal bulk creation', () => {
       'The bulk creation failed. Please try again.'
     )
     expect(wrapper.find('[role="status"]').text()).toBe('')
+  })
+})
+
+describe('ManageShotsModal on a TV show', () => {
+  const episodes = [
+    { id: 'episode-1', name: 'E01' },
+    { id: 'episode-2', name: 'E02' }
+  ]
+  // The shape of the sequences loaded with their tasks: no parent_id
+  const sequencesOf = {
+    'episode-1': [
+      { id: 'sequence-1', name: 'SQ01', episode_id: 'episode-1' },
+      { id: 'sequence-2', name: 'SQ02', episode_id: 'episode-1' }
+    ],
+    'episode-2': [{ id: 'sequence-3', name: 'SQ10', episode_id: 'episode-2' }]
+  }
+  const bulkCreateShots = vi.fn()
+  let store
+  let wrapper
+
+  const buildShot = (name, sequenceId) => ({
+    id: `${sequenceId}-${name}`,
+    name,
+    sequence_id: sequenceId
+  })
+
+  // The store stands for the shot page, which loads an episode once the route
+  // moves to it: its sequences first, then its shots.
+  const buildStore = (currentEpisodeId, episodeList) =>
+    createStore({
+      state: {
+        currentEpisodeId,
+        episodes: episodeList,
+        sequences: sequencesOf[currentEpisodeId],
+        isShotsLoading: false,
+        isTVShow: true
+      },
+      getters: {
+        currentProduction: () => ({ id: 'production-1' }),
+        currentEpisode: state =>
+          state.episodes.find(episode => episode.id === state.currentEpisodeId),
+        displayedEpisodes: state => state.episodes,
+        displayedSequences: state => state.sequences,
+        isShotsLoading: state => state.isShotsLoading,
+        isTVShow: state => state.isTVShow
+      },
+      mutations: {
+        setEpisodes: (state, episodeList) => {
+          state.episodes = episodeList
+        },
+        // The page stays mounted when the production changes
+        switchToFilm: state => {
+          state.isTVShow = false
+          state.episodes = []
+          state.currentEpisodeId = null
+          state.sequences = [{ id: 'sequence-9', name: 'SQ90' }]
+        },
+        startLoading: (state, episodeId) => {
+          state.currentEpisodeId = episodeId
+          state.isShotsLoading = true
+        },
+        setSequences: (state, episodeId) => {
+          state.sequences = [...sequencesOf[episodeId]]
+        },
+        addSequence: (state, sequence) => {
+          state.sequences = [...state.sequences, sequence]
+        },
+        updateSequence: (state, sequence) => {
+          state.sequences = state.sequences.map(other =>
+            other.id === sequence.id ? { ...other, ...sequence } : other
+          )
+        },
+        endLoading: state => {
+          state.isShotsLoading = false
+        }
+      },
+      actions: {
+        bulkCreateShots: (_, payload) => bulkCreateShots(payload),
+        loadShots: () => {}
+      }
+    })
+
+  const open = async (currentEpisodeId, shots, episodeList = episodes) => {
+    shotStore.cache.shots = shots
+    store = buildStore(currentEpisodeId, episodeList)
+    wrapper = mountWithI18n(ManageShotsModal, {
+      attachTo: document.body,
+      props: { active: false },
+      global: { plugins: [store] }
+    })
+    await wrapper.setProps({ active: true })
+    // The opening focuses the episode field after a delay
+    vi.runOnlyPendingTimers()
+  }
+
+  const loadEpisode = async (episodeId, shots) => {
+    store.commit('startLoading', episodeId)
+    store.commit('setSequences', episodeId)
+    await flushPromises()
+    shotStore.cache.shots = shots
+    store.commit('endLoading')
+    await flushPromises()
+  }
+
+  const lines = columnIndex =>
+    wrapper
+      .findAll('.shot-column')
+      [columnIndex].findAll('.list .entity-line')
+      .map(line => (line.classes('selected') ? '*' : '') + line.text())
+  const pickEpisode = name =>
+    wrapper
+      .findAll('.shot-column')[0]
+      .findAll('.entity-line')
+      .find(line => line.text() === name)
+      .trigger('click')
+  const generateButton = () => wrapper.find('.bulk-fields ~ .field .button')
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    bulkCreateShots.mockReset()
+    push.mockClear()
+  })
+
+  afterEach(() => {
+    wrapper.unmount()
+    vi.useRealTimers()
+    shotStore.cache.shots = []
+  })
+
+  test('opens on the episode of the page', async () => {
+    await open('episode-2', [buildShot('SH50', 'sequence-3')])
+    expect(push).not.toHaveBeenCalled()
+    expect(lines(0)).toEqual(['E01', '*E02'])
+    expect(lines(1)).toEqual(['*SQ10'])
+    await wrapper.findAll('.tab-button')[1].trigger('click')
+    expect(wrapper.find('.bulk-fields input').element.value).toBe('SH51')
+  })
+
+  test('opens on the episode of the page once the episodes load', async () => {
+    await open('episode-2', [buildShot('SH50', 'sequence-3')], [])
+    expect(lines(0)).toEqual([])
+    store.commit('setEpisodes', episodes)
+    await flushPromises()
+    expect(push).not.toHaveBeenCalled()
+    expect(lines(0)).toEqual(['E01', '*E02'])
+    expect(lines(1)).toEqual(['*SQ10'])
+    expect(lines(2)).toEqual(['SH50'])
+  })
+
+  test('adds a sequence to no episode once the page moves to a film', async () => {
+    await open('episode-2', [])
+    await wrapper.setProps({ active: false })
+    store.commit('switchToFilm')
+    await wrapper.setProps({ active: true })
+    vi.runOnlyPendingTimers()
+    const sequenceColumn = wrapper.findAll('.shot-column')[0]
+    await sequenceColumn.find('input').setValue('SQ91')
+    await sequenceColumn.find('.button').trigger('click')
+    expect(wrapper.emitted('add-sequence')[0][0]).toEqual(
+      expect.objectContaining({ name: 'SQ91', episode_id: null })
+    )
+  })
+
+  test('adds no sequence on a TV show without episodes yet', async () => {
+    await open('episode-2', [])
+    await wrapper.setProps({ active: false })
+    // The page stays mounted when the production changes
+    store.commit('setEpisodes', [])
+    await wrapper.setProps({ active: true })
+    vi.runOnlyPendingTimers()
+    const sequenceColumn = wrapper.findAll('.shot-column')[1]
+    await sequenceColumn.find('input').setValue('SQ01')
+    expect(sequenceColumn.find('.button').attributes('disabled')).toBeDefined()
+  })
+
+  test('shows the shots created since the last opening', async () => {
+    await open('episode-1', [buildShot('SH01', 'sequence-1')])
+    await wrapper.setProps({ active: false })
+    shotStore.cache.shots = [
+      buildShot('SH01', 'sequence-1'),
+      buildShot('SH02', 'sequence-1')
+    ]
+    await wrapper.setProps({ active: true })
+    expect(lines(2)).toEqual(['SH01', 'SH02'])
+  })
+
+  test('creates nothing while the episode picked loads', async () => {
+    await open('episode-1', [buildShot('SH01', 'sequence-1')])
+    const [singleTab, bulkTab] = wrapper.findAll('.tab-button')
+    await bulkTab.trigger('click')
+    await pickEpisode('E02')
+    expect(push).toHaveBeenCalledWith(
+      expect.objectContaining({
+        params: { production_id: 'production-1', episode_id: 'episode-2' }
+      })
+    )
+    expect(lines(1)).toEqual([])
+    expect(generateButton().attributes('disabled')).toBeDefined()
+
+    store.commit('startLoading', 'episode-2')
+    store.commit('setSequences', 'episode-2')
+    await flushPromises()
+    expect(lines(1)).toEqual(['*SQ10'])
+    expect(generateButton().attributes('disabled')).toBeDefined()
+    const sequenceColumn = wrapper.findAll('.shot-column')[1]
+    await sequenceColumn.find('input').setValue('SQ20')
+    expect(sequenceColumn.find('.button').attributes('disabled')).toBeDefined()
+    await singleTab.trigger('click')
+    const shotField = wrapper.find('input[placeholder="SH01"]')
+    await shotField.setValue('SH60')
+    await shotField.trigger('keydown', { key: 'Enter' })
+    await shotField.trigger('keyup', { key: 'Enter' })
+    expect(wrapper.emitted('add-shot')).toBeUndefined()
+  })
+
+  test('keeps the sequence picked when the sequences reload', async () => {
+    await open('episode-1', [buildShot('SH01', 'sequence-2')])
+    await wrapper
+      .findAll('.shot-column')[1]
+      .findAll('.entity-line')[1]
+      .trigger('click')
+    // A reload empties the shots before it loads them again
+    shotStore.cache.shots = []
+    store.commit('setSequences', 'episode-1')
+    await flushPromises()
+    expect(lines(1)).toEqual(['SQ01', '*SQ02'])
+    expect(lines(2)).toEqual(['SH01'])
+  })
+
+  test('selects a sequence added from the modal', async () => {
+    await open('episode-1', [])
+    await wrapper.setProps({
+      onAddSequence: (sequence, done) => {
+        const created = {
+          id: 'sequence-4',
+          name: sequence.name,
+          parent_id: sequence.episode_id,
+          episode_id: sequence.episode_id
+        }
+        store.commit('addSequence', created)
+        done(created)
+      }
+    })
+    const sequenceColumn = wrapper.findAll('.shot-column')[1]
+    await sequenceColumn.find('input').setValue('SQ20')
+    await sequenceColumn.find('.button').trigger('click')
+    await flushPromises()
+    expect(lines(1)).toEqual(['SQ01', 'SQ02', '*SQ20'])
+  })
+
+  test('selects another sequence when the one picked moves away', async () => {
+    await open('episode-1', [])
+    await wrapper
+      .findAll('.shot-column')[1]
+      .findAll('.entity-line')[1]
+      .trigger('click')
+    // A sequence refreshed after a move carries both fields
+    store.commit('updateSequence', {
+      id: 'sequence-2',
+      parent_id: 'episode-2',
+      episode_id: 'episode-2'
+    })
+    await flushPromises()
+    expect(lines(1)).toEqual(['*SQ01'])
+  })
+
+  test('follows the page back to the previous episode', async () => {
+    await open('episode-1', [buildShot('SH01', 'sequence-1')])
+    await pickEpisode('E02')
+    await loadEpisode('episode-2', [buildShot('SH50', 'sequence-3')])
+    expect(lines(1)).toEqual(['*SQ10'])
+    await loadEpisode('episode-1', [buildShot('SH01', 'sequence-1')])
+    expect(push).toHaveBeenCalledTimes(1)
+    expect(lines(0)).toEqual(['*E01', 'E02'])
+    expect(lines(1)).toEqual(['*SQ01', 'SQ02'])
+    expect(lines(2)).toEqual(['SH01'])
+  })
+
+  test('moves the page back to an episode picked again before it moved', async () => {
+    await open('episode-1', [])
+    await pickEpisode('E02')
+    await pickEpisode('E01')
+    expect(push).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        params: { production_id: 'production-1', episode_id: 'episode-1' }
+      })
+    )
+    expect(lines(1)).toEqual(['*SQ01', 'SQ02'])
+  })
+
+  test('keeps the sequence picked when the modal opens again', async () => {
+    await open('episode-1', [buildShot('SH01', 'sequence-2')])
+    await wrapper
+      .findAll('.shot-column')[1]
+      .findAll('.entity-line')[1]
+      .trigger('click')
+    await wrapper.setProps({ active: false })
+    shotStore.cache.shots = [
+      buildShot('SH01', 'sequence-2'),
+      buildShot('SH02', 'sequence-2')
+    ]
+    await wrapper.setProps({ active: true })
+    expect(lines(1)).toEqual(['SQ01', '*SQ02'])
+    expect(lines(2)).toEqual(['SH01', 'SH02'])
+  })
+
+  test('checks a new sequence name against the episode picked', async () => {
+    await open('episode-1', [])
+    const sequenceColumn = wrapper.findAll('.shot-column')[1]
+    await sequenceColumn.find('input').setValue('SQ01')
+    expect(sequenceColumn.find('.button').attributes('disabled')).toBeDefined()
+
+    await pickEpisode('E02')
+    expect(
+      sequenceColumn.find('.button').attributes('disabled')
+    ).toBeUndefined()
+  })
+
+  test('creates the shots in the episode picked once loaded', async () => {
+    await open('episode-1', [buildShot('SH01', 'sequence-1')])
+    await wrapper.findAll('.tab-button')[1].trigger('click')
+    await pickEpisode('E02')
+    await loadEpisode('episode-2', [buildShot('SH50', 'sequence-3')])
+    expect(wrapper.find('.bulk-fields input').element.value).toBe('SH51')
+    await generateButton().trigger('click')
+    await flushPromises()
+    expect(bulkCreateShots).toHaveBeenCalledWith({
+      shotNames: expect.arrayContaining(['SH51']),
+      sequenceName: 'SQ10',
+      episodeName: 'E02'
+    })
+  })
+
+  test('adds a single shot in the episode picked once loaded', async () => {
+    await open('episode-1', [buildShot('SH01', 'sequence-1')])
+    await pickEpisode('E02')
+    expect(lines(2)).toEqual([])
+    await loadEpisode('episode-2', [buildShot('SH50', 'sequence-3')])
+    expect(lines(2)).toEqual(['SH50'])
+    const shotField = wrapper.find('input[placeholder="SH01"]')
+    await shotField.setValue('SH60')
+    await shotField.trigger('keydown', { key: 'Enter' })
+    await shotField.trigger('keyup', { key: 'Enter' })
+    expect(wrapper.emitted('add-shot')[0][0]).toMatchObject({
+      name: 'SH60',
+      sequence_id: 'sequence-3'
+    })
   })
 })

@@ -72,7 +72,7 @@
                 @click="selectSequence(sequence.id)"
                 @keydown.enter.prevent="selectSequence(sequence.id)"
                 @keydown.space.prevent="selectSequence(sequence.id)"
-                v-for="sequence in displayedSequences"
+                v-for="sequence in episodeSequences"
               >
                 {{ sequence.name }}
               </div>
@@ -289,7 +289,6 @@ const loading = reactive({
   addShot: false,
   bulkGenerate: false
 })
-const sequences = ref([])
 const displayedShots = ref([])
 const selectedEpisodeId = ref(null)
 const selectedSequenceId = ref(null)
@@ -301,10 +300,25 @@ const bulkCreatedNames = ref([])
 let autoBulkStart = ''
 let isShotEnterPressed = false
 
+const currentEpisode = computed(() => store.getters.currentEpisode)
 const currentProduction = computed(() => store.getters.currentProduction)
 const displayedEpisodes = computed(() => store.getters.displayedEpisodes)
 const displayedSequences = computed(() => store.getters.displayedSequences)
+const isShotsLoading = computed(() => store.getters.isShotsLoading)
 const isTVShow = computed(() => store.getters.isTVShow)
+
+// The route moves to an episode before the page loads it: until then, the
+// store still holds the sequences of the previous one. Sequences loaded with
+// their tasks carry an episode_id and no parent_id.
+const episodeSequences = computed(() =>
+  isTVShow.value
+    ? displayedSequences.value.filter(
+        sequence =>
+          (sequence.parent_id || sequence.episode_id) ===
+          selectedEpisodeId.value
+      )
+    : displayedSequences.value
+)
 
 const shots = computed(() => shotStore.cache.shots)
 
@@ -317,10 +331,14 @@ const isAddEpisodeAllowed = computed(() => {
 
 const isAddSequenceAllowed = computed(() => {
   if (!names.sequence) return false
-  const exists = displayedSequences.value.find(
+  const exists = episodeSequences.value.find(
     sequence => names.sequence === sequence.name
   )
-  return !exists && (selectedEpisodeId.value || !isTVShow.value)
+  return (
+    !exists &&
+    (selectedEpisodeId.value || !isTVShow.value) &&
+    !isShotsLoading.value
+  )
 })
 
 const bulkStartError = computed(
@@ -369,7 +387,8 @@ const isBulkGenerateAllowed = computed(
     !!selectedSequenceId.value &&
     (!isTVShow.value || !!selectedEpisodeId.value) &&
     !bulkPreviewNames.value.some(name => isBulkNameCollision(name)) &&
-    !loading.bulkGenerate
+    !loading.bulkGenerate &&
+    !isShotsLoading.value
 )
 
 const bulkCreatedText = computed(() => {
@@ -385,7 +404,7 @@ const bulkCreatedText = computed(() => {
 const isAddShotAllowed = computed(() => {
   if (!names.shot) return false
   const exists = displayedShots.value.find(shot => names.shot === shot.name)
-  return !exists && selectedSequenceId.value
+  return !exists && selectedSequenceId.value && !isShotsLoading.value
 })
 
 const focusAddSequence = () => {
@@ -414,6 +433,26 @@ const selectSequence = sequenceId => {
   )
 }
 
+const selectFirstSequence = () => {
+  const [firstSequence] = episodeSequences.value
+  if (firstSequence) {
+    selectSequence(firstSequence.id)
+  } else {
+    selectedSequenceId.value = null
+    displayedShots.value = []
+  }
+}
+
+const isSelectedSequenceListed = () =>
+  episodeSequences.value.some(
+    sequence => sequence.id === selectedSequenceId.value
+  )
+
+const findPageEpisode = () =>
+  displayedEpisodes.value.find(
+    episode => episode.id === currentEpisode.value?.id
+  )
+
 const selectEpisode = episodeId => {
   selectedEpisodeId.value = episodeId
   if (!isTVShow.value) {
@@ -440,7 +479,7 @@ const generateShots = async () => {
   const startUsed = bulk.start
   const sequenceId = selectedSequenceId.value
   const shotNames = bulkPreviewNames.value
-  const sequence = displayedSequences.value.find(
+  const sequence = episodeSequences.value.find(
     s => s.id === selectedSequenceId.value
   )
   const episode = isTVShow.value
@@ -489,7 +528,7 @@ const addSequence = () => {
   loading.addSequence = true
   const sequence = {
     name: names.sequence,
-    episode_id: selectedEpisodeId.value,
+    episode_id: isTVShow.value ? selectedEpisodeId.value : null,
     project_id: currentProduction.value.id
   }
   emit('add-sequence', sequence, created => {
@@ -535,13 +574,23 @@ watch(
     if (!active) return
     shotStep.value = '1'
     bulkCreatedNames.value = []
-    sequences.value = displayedSequences.value
     if (isTVShow.value) {
-      if (displayedEpisodes.value.length > 0) {
-        selectEpisode(displayedEpisodes.value[0].id)
+      const episode = findPageEpisode() ?? displayedEpisodes.value[0]
+      if (episode) {
+        if (episode.id === currentEpisode.value?.id) {
+          selectedEpisodeId.value = episode.id
+        } else {
+          selectEpisode(episode.id)
+        }
+      } else {
+        // The page stays mounted from one production to the next
+        selectedEpisodeId.value = null
       }
-    } else if (sequences.value.length > 0) {
-      selectSequence(sequences.value[0].id)
+    }
+    if (isSelectedSequenceListed()) {
+      selectSequence(selectedSequenceId.value)
+    } else {
+      selectFirstSequence()
     }
     setTimeout(() => {
       if (isTVShow.value) {
@@ -552,6 +601,14 @@ watch(
     }, 100)
   }
 )
+
+// The page can reach its episode after the opening: a cold link loads the
+// episodes late, and the browser history moves the route.
+watch(findPageEpisode, episode => {
+  if (episode) {
+    selectedEpisodeId.value = episode.id
+  }
+})
 
 // A start the user typed stays: only the one the modal put there follows the
 // sequence and the step. Two sequences can share a suggestion, SH01 when empty.
@@ -570,10 +627,18 @@ watch(selectedSequenceId, () => {
   bulkCreatedNames.value = []
 })
 
-watch(selectedEpisodeId, () => {
-  sequences.value = displayedSequences.value
-  if (sequences.value.length > 0) {
-    selectSequence(sequences.value[0].id)
+// A reload of the sequences keeps the one picked, and the shots listed until
+// the shots reload too
+watch(episodeSequences, () => {
+  if (!isSelectedSequenceListed()) {
+    selectFirstSequence()
+  }
+})
+
+// The shots of an episode arrive after its sequences
+watch(isShotsLoading, isLoading => {
+  if (!isLoading && selectedSequenceId.value) {
+    selectSequence(selectedSequenceId.value)
   }
 })
 
