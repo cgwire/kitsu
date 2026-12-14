@@ -126,6 +126,8 @@
           class="flexrow-item global-search"
           v-if="mainConfig.indexer_configured && !isCurrentUserClient"
         />
+        <!-- first of the icons: they keep their place when it shows -->
+        <onboarding-button class="nav-item onboarding-button" />
         <div class="nav-item" v-if="!isCurrentUserClient">
           <a
             class="changelog-button"
@@ -136,7 +138,6 @@
             <zap-icon />
           </a>
         </div>
-        <onboarding-button class="nav-item onboarding-button" />
         <notification-bell class="nav-item notification-bell" />
         <div class="nav-item">
           <a

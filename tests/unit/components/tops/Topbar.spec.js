@@ -299,12 +299,13 @@ describe('Topbar.vue', () => {
     })
   })
 
-  it('puts the button of the closed onboarding checklist by the bell', () => {
+  // It shows and hides: the icons after it keep their place.
+  it('puts the button of the closed onboarding checklist before the icons', () => {
     const button = wrapper.find('onboarding-button-stub')
     expect(button.classes()).toContain('nav-item')
-    expect(button.element.nextElementSibling.tagName).toBe(
-      'NOTIFICATION-BELL-STUB'
-    )
+    expect(
+      button.element.nextElementSibling.querySelector('.changelog-button')
+    ).not.toBeNull()
   })
 
   // Artists land on pages without production: the fallback production of the
