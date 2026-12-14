@@ -72,20 +72,29 @@ if (PSStroke) {
   }
 }
 
-// fabric ends a stroke at the release of any primary pointer, such as a finger
-// tapping the toolbar while the pen draws, and the brush, locked to the pen,
-// saves nothing of it. Only for a canvas whose tool changes end the stroke
-// first: the one the finger picks would leave it open. Patched at the creation
-// of the canvas, since fabric adds and removes its document listener through
-// this property.
-export const ignoreOtherPointerReleases = canvas => {
-  if (!canvas || canvas._otherReleasesIgnored) return
-  canvas._otherReleasesIgnored = true
-  const onMouseUp = canvas._onMouseUp
-  canvas._onMouseUp = event => {
+// fabric takes the press of any primary pointer for the start of a stroke, and
+// its release for the end. Mid-stroke, a mouse pressed on the canvas started a
+// stroke of its own in place of the pen's, and a finger tapping the toolbar
+// ended the pen's, saving nothing of it. Only for a canvas whose tool changes
+// end the stroke first: the one the finger picks would leave it open. Patched
+// at the creation of the canvas, since fabric adds and removes its document
+// listener through _onMouseUp.
+export const ignoreOtherPointersMidStroke = canvas => {
+  if (!canvas || canvas._otherPointersIgnored) return
+  canvas._otherPointersIgnored = true
+  const isOtherPointer = event => {
     const drawing =
       canvas._isCurrentlyDrawing && canvas.freeDrawingBrush?._activePointerType
-    if (drawing && event.pointerType && event.pointerType !== drawing) return
+    return drawing && event.pointerType && event.pointerType !== drawing
+  }
+  const onMouseDown = canvas._onMouseDownInDrawingMode.bind(canvas)
+  canvas._onMouseDownInDrawingMode = event => {
+    if (isOtherPointer(event)) return
+    onMouseDown(event)
+  }
+  const onMouseUp = canvas._onMouseUp
+  canvas._onMouseUp = event => {
+    if (isOtherPointer(event)) return
     onMouseUp(event)
   }
 }

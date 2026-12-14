@@ -105,6 +105,28 @@ describe('AnnotationCanvas.vue', () => {
     expect(stroke.strokePoints.at(-1).x).toBe(60)
   })
 
+  // The mouse presses the canvas while the pen draws, and lifts before it.
+  it('keeps the stroke of a pen through the press of a mouse', () => {
+    wrapper = mountCanvas()
+    const canvas = wrapper.vm.canvas
+    canvas.isDrawingMode = true
+    const mouse = (type, x) =>
+      canvas.upperCanvasEl.dispatchEvent(pointer(type, x, 20))
+
+    point(canvas.upperCanvasEl, 'pointerdown', 10, 'pen')
+    point(canvas.upperCanvasEl, 'pointermove', 30, 'pen')
+    mouse('pointerdown', 200)
+    mouse('pointermove', 220)
+    mouse('pointerup', 220)
+    point(canvas.upperCanvasEl, 'pointermove', 60, 'pen')
+    point(canvas.upperCanvasEl, 'pointerup', 60, 'pen')
+
+    expect(canvas.getObjects()).toHaveLength(1)
+    const xs = canvas.getObjects()[0].strokePoints.map(({ x }) => x)
+    expect(xs.at(-1)).toBe(60)
+    expect(Math.max(...xs)).toBe(60)
+  })
+
   // Each release sets the simulated pressure of the next stroke: the first
   // one came out thinner than the others.
   it('opens the first stroke of a mouse as thick as the next ones', () => {

@@ -38,7 +38,7 @@ import { useStore } from 'vuex'
 
 import {
   MOUSE_PRESSURE,
-  ignoreOtherPointerReleases,
+  ignoreOtherPointersMidStroke,
   lockBrushToFirstPointer
 } from '@/lib/players/annotation'
 import { formatDisplayDate, formatTimeOfDay } from '@/lib/time'
@@ -190,7 +190,7 @@ const createFabric = () => {
     brush.strokeLineJoin = 'round'
     lockBrushToFirstPointer(brush)
     canvas.freeDrawingBrush = brush
-    ignoreOtherPointerReleases(canvas)
+    ignoreOtherPointersMidStroke(canvas)
     canvas.on('mouse:over', onObjectHover)
     canvas.on('mouse:out', onObjectHoverEnd)
     // The end of the typing saves the note in the box it was typed in

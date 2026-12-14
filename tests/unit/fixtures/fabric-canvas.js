@@ -2,7 +2,7 @@ import { Canvas } from 'fabric'
 import { PSBrush } from 'fabricjs-psbrush'
 
 import {
-  ignoreOtherPointerReleases,
+  ignoreOtherPointersMidStroke,
   lockBrushToFirstPointer
 } from '@/lib/players/annotation'
 
@@ -17,7 +17,7 @@ export const createFabricCanvas = () => {
     enablePointerEvents: true
   })
   canvas.freeDrawingBrush = lockBrushToFirstPointer(new PSBrush(canvas))
-  ignoreOtherPointerReleases(canvas)
+  ignoreOtherPointersMidStroke(canvas)
   const destroy = () => {
     canvas.dispose()
     element.remove()
