@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import {
+  canOpenTeamSchedule,
   filterPeople,
   getEmailRefusal,
   getProductionRole
@@ -22,6 +23,47 @@ describe('getProductionRole', () => {
 
   test('ignores the project role of an admin', () => {
     expect(getProductionRole(dan, projectRoles)).toBe('admin')
+  })
+})
+
+describe('canOpenTeamSchedule', () => {
+  const openProductions = [{ id: 'production-1' }]
+  const canOpen = (role, projectRoles = {}) =>
+    canOpenTeamSchedule({ role }, projectRoles, openProductions)
+
+  test.each([
+    ['an admin', 'admin'],
+    ['a manager', 'manager'],
+    ['a supervisor', 'supervisor']
+  ])('opens to %s', (_, role) => {
+    expect(canOpen(role)).toBe(true)
+  })
+
+  test.each(['manager', 'supervisor'])(
+    'opens to an artist who is %s of an open production',
+    role => {
+      expect(canOpen('user', { 'production-1': role })).toBe(true)
+    }
+  )
+
+  test('stays closed to an artist without such a role', () => {
+    expect(canOpen('user')).toBe(false)
+    expect(canOpen('user', { 'production-1': 'user' })).toBe(false)
+  })
+
+  test('stays closed to an artist who supervises a closed production', () => {
+    expect(canOpen('user', { 'production-2': 'supervisor' })).toBe(false)
+  })
+
+  test.each(['client', 'vendor'])(
+    'stays closed to a %s who supervises a production',
+    role => {
+      expect(canOpen(role, { 'production-1': 'supervisor' })).toBe(false)
+    }
+  )
+
+  test('stays closed without a user', () => {
+    expect(canOpenTeamSchedule(null, {}, openProductions)).toBe(false)
   })
 })
 

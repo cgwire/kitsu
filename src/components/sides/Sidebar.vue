@@ -115,10 +115,7 @@
               </router-link>
             </p>
 
-            <p
-              @click="toggleSidebar()"
-              v-if="isCurrentUserSupervisor || isCurrentUserManager"
-            >
+            <p @click="toggleSidebar()" v-if="canOpenTeamSchedule">
               <router-link :to="{ name: 'team-schedule' }">
                 <kitsu-icon class="nav-icon" name="team-schedule" />
                 {{ $t('team_schedule.title_main') }}
@@ -347,6 +344,9 @@ const store = useStore()
 // Computed
 // --------------------------------------------------------------------------
 
+// The team schedule spans the productions: the link follows the rule of its
+// route, not the role held on the production shown.
+const canOpenTeamSchedule = computed(() => store.getters.canOpenTeamSchedule)
 const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
 const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
 const isCurrentUserManager = computed(() => store.getters.isCurrentUserManager)

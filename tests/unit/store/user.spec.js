@@ -350,6 +350,21 @@ describe('User store', () => {
     })
   })
 
+  describe('canOpenTeamSchedule', () => {
+    const call = openProductions =>
+      store.getters.canOpenTeamSchedule(
+        { user: { role: 'user' }, projectRoles: { 'production-1': 'manager' } },
+        {},
+        {},
+        { openProductions }
+      )
+
+    test('reads the roles of the user on the open productions', () => {
+      expect(call([{ id: 'production-1' }])).toBe(true)
+      expect(call([])).toBe(false)
+    })
+  })
+
   describe('canReadDaysOff', () => {
     const colleague = { id: 'person-2', departments: ['dep-1'], is_bot: false }
     const call = (role, departments, options = {}) => {

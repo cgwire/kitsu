@@ -181,6 +181,8 @@ describe('router/routes', () => {
     h.isClient = false
     h.isManager = false
     h.isSupervisor = false
+    delete userStore.state.user.role
+    userStore.state.projectRoles = {}
     taskTypeStore.state.taskTypes = [{ id: 'task-type-1' }]
     vi.clearAllMocks()
     // The guard tests make the initial load answer for good: a later guard
@@ -424,12 +426,6 @@ describe('router/routes', () => {
       expect(await moveTo('/people')).toBe('people')
     })
 
-    // The sidebar links it from the pages of a production the user
-    // supervises.
-    test('leaves the moves to the team schedule unchecked', async () => {
-      expect(await moveTo('/team-schedule')).toBe('team-schedule')
-    })
-
     // On the way in, the guard of the main route loads the user first.
     test('lets an admin log in to an admin page', async () => {
       await router.push('/login')
@@ -440,6 +436,98 @@ describe('router/routes', () => {
       await router.push('/people')
 
       expect(router.currentRoute.value.name).toBe('people')
+    })
+  })
+
+  // The sidebar links the team schedule to the people its route lets in.
+  describe('team schedule', () => {
+    const PROFILES = [
+      ['a supervisor', 'team-schedule', { role: 'supervisor' }],
+      [
+        'an artist supervising a production',
+        'team-schedule',
+        { role: 'user', projectRoles: { 'production-1': 'supervisor' } }
+      ],
+      [
+        'an artist managing a production',
+        'team-schedule',
+        { role: 'user', projectRoles: { 'production-1': 'manager' } }
+      ],
+      ['an artist', 'not-found', { role: 'user', projectRoles: {} }],
+      [
+        'an artist supervising a closed production',
+        'not-found',
+        { role: 'user', projectRoles: { 'production-2': 'supervisor' } }
+      ],
+      [
+        'a client supervising a production',
+        'not-found',
+        { role: 'client', projectRoles: { 'production-1': 'supervisor' } }
+      ],
+      [
+        'a vendor supervising a production',
+        'not-found',
+        { role: 'vendor', projectRoles: { 'production-1': 'supervisor' } }
+      ]
+    ]
+
+    const setRole = ({ role }) => {
+      userStore.state.user.role = role
+    }
+
+    const WAYS = {
+      'on a page load': async profile => {
+        setRole(profile)
+        userStore.state.projectRoles = profile.projectRoles || {}
+        await router.push('/login')
+        await router.push('/team-schedule')
+      },
+      'from another page': async profile => {
+        setRole(profile)
+        userStore.state.projectRoles = profile.projectRoles || {}
+        await router.push('/productions/production-1/shots')
+        await router.push('/team-schedule')
+      },
+      // The initial load brings the roles held on the productions.
+      'after a login': async profile => {
+        await router.push('/login')
+        setRole(profile)
+        userStore.state.projectRoles = {}
+        taskTypeStore.state.taskTypes = []
+        init.mockImplementationOnce(async () => {
+          userStore.state.projectRoles = profile.projectRoles || {}
+          return true
+        })
+        await router.push('/team-schedule')
+      }
+    }
+
+    beforeEach(() => {
+      store.state.productions.openProductions = [{ id: 'production-1' }]
+    })
+
+    afterEach(() => {
+      store.state.productions.openProductions = []
+    })
+
+    describe.each(Object.keys(WAYS))('%s', way => {
+      test.each(PROFILES)('sends %s to %s', async (_, name, profile) => {
+        await WAYS[way](profile)
+        expect(router.currentRoute.value.name).toBe(name)
+      })
+    })
+
+    // A logout while offline keeps the page until the network is back.
+    test('sends a logged out user to not-found from another page', async () => {
+      const { user } = userStore.state
+      await router.push('/productions/production-1/shots')
+      userStore.state.user = null
+      try {
+        await router.push('/team-schedule')
+      } finally {
+        userStore.state.user = user
+      }
+      expect(router.currentRoute.value.name).toBe('not-found')
     })
   })
 
@@ -604,13 +692,13 @@ describe('router/routes', () => {
     })
 
     test.each([
-      ['production manager', 'isManager'],
-      ['supervisor', 'isSupervisor'],
-      ['admin', 'isAdmin']
+      ['a production manager', 'manager'],
+      ['a supervisor', 'supervisor'],
+      ['an admin', 'admin']
     ])(
-      'lets a %s through on a supervisor-or-manager route',
-      async (role, flag) => {
-        h[flag] = true
+      'lets %s through on a supervisor-or-manager route',
+      async (_, role) => {
+        userStore.state.user.role = role
         const result = await runGuard({
           matched: [{ meta: { requiresSupervisorOrManager: true } }]
         })
@@ -619,6 +707,7 @@ describe('router/routes', () => {
     )
 
     test('redirects an artist to not-found on a supervisor-or-manager route', async () => {
+      userStore.state.user.role = 'user'
       const result = await runGuard({
         matched: [{ meta: { requiresSupervisorOrManager: true } }]
       })

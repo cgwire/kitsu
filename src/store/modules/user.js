@@ -13,6 +13,7 @@ import { getKeyWords } from '@/lib/filtering'
 import { addSavedRow, getSavedList } from '@/lib/searchfilters'
 import { isNotFound } from '@/lib/errors'
 import { populateTask } from '@/lib/models'
+import { canOpenTeamSchedule } from '@/lib/people'
 import stringHelpers from '@/lib/string'
 import { getFirstDayOfWeek } from '@/lib/week'
 
@@ -442,6 +443,13 @@ const getters = {
   // them from at the import.
   canEditRealDates: (state, getters, rootState, rootGetters) =>
     rootGetters.isExpertMode && getters.isCurrentUserAdmin === true,
+  // The rule of the route of the page, whatever production is shown.
+  canOpenTeamSchedule: (state, getters, rootState, rootGetters) =>
+    canOpenTeamSchedule(
+      state.user,
+      state.projectRoles,
+      rootGetters.openProductions
+    ),
   // Mirrors zou: admins, the person, the managers of a production of the
   // person, and its supervisors sharing a department with the person (a
   // supervisor without department supervises everybody). Nobody reads the
