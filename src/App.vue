@@ -146,7 +146,7 @@ const onAssignation = (eventData, assign = true) => {
   if (assign) {
     store.commit('ASSIGN_TASKS', { taskIds, personId })
   } else {
-    store.commit('UNASSIGN_TASKS', taskIds)
+    store.commit('UNASSIGN_TASKS', { taskIds, personId })
   }
 }
 

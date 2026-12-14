@@ -1463,7 +1463,7 @@ const actions = {
     const { commit, state } = context
     const selectedTaskIds = taskIds || Array.from(state.selectedTasks.keys())
     const edits = editTasksAtOnce(context, selectedTaskIds, taskId =>
-      commit(UNASSIGN_TASKS, [taskId])
+      commit(UNASSIGN_TASKS, { taskIds: [taskId] })
     )
     return tasksApi.unassignTasks(selectedTaskIds).then(
       clearedTaskIds => {
@@ -2156,11 +2156,15 @@ const mutations = {
     })
   },
 
-  [UNASSIGN_TASKS](state, taskIds) {
+  // Without a person, as for the clearing of a selection, every assignee
+  // goes.
+  [UNASSIGN_TASKS](state, { taskIds, personId }) {
     taskIds.forEach(taskId => {
       const task = state.taskMap.get(taskId)
       if (task) {
-        task.assignees = []
+        task.assignees = personId
+          ? task.assignees.filter(assigneeId => assigneeId !== personId)
+          : []
       }
     })
   },

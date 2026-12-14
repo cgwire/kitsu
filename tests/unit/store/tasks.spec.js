@@ -2422,6 +2422,36 @@ describe('Tasks store, canReadPreviewFiles', () => {
   })
 })
 
+describe('Tasks store, UNASSIGN_TASKS', () => {
+  const unassign = payload => {
+    const state = {
+      taskMap: new Map([
+        ['task-1', { id: 'task-1', assignees: ['person-1', 'person-2'] }],
+        ['task-2', { id: 'task-2', assignees: ['person-2'] }]
+      ])
+    }
+    tasksStore.mutations.UNASSIGN_TASKS(state, payload)
+    return taskId => state.taskMap.get(taskId).assignees
+  }
+
+  it('takes the person given off the tasks', () => {
+    const assigneesOf = unassign({
+      taskIds: ['task-1', 'task-unknown'],
+      personId: 'person-2'
+    })
+
+    expect(assigneesOf('task-1')).toEqual(['person-1'])
+    expect(assigneesOf('task-2')).toEqual(['person-2'])
+  })
+
+  it('takes every assignee off the tasks when no person is given', () => {
+    const assigneesOf = unassign({ taskIds: ['task-1'] })
+
+    expect(assigneesOf('task-1')).toEqual([])
+    expect(assigneesOf('task-2')).toEqual(['person-2'])
+  })
+})
+
 // Zou can save an edit before another session deletes the comment, and the
 // event of the deletion can come before the answer of the edit.
 describe('Tasks store, EDIT_COMMENT_END', () => {
