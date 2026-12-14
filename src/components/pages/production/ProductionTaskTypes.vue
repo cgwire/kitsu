@@ -544,8 +544,11 @@ const importTaskTypesFromProduction = async productionId => {
       replaceTaskTypes: true
     })
     // The task-types route creates missing items and leaves out stale ones,
-    // which Zou keeps: one reload replaces per-task-type calls.
+    // which Zou keeps: one reload replaces per-task-type calls. The bars of
+    // the whole production load last, stale ones included, so that a task
+    // type added back finds its bar instead of asking Zou for another one.
     await store.dispatch('loadScheduleItems', currentProduction.value)
+    await store.dispatch('loadAllScheduleItems', currentProduction.value)
   } catch (err) {
     console.error(err)
     errors.delete = true
