@@ -52,6 +52,6 @@ describe('ButtonSimple', () => {
     const wrapper = mount(ButtonSimple, { props: { icon } })
 
     expect(wrapper.find(`svg.lucide-${lucideName}`).exists()).toBe(true)
-    expect(wrapper.find('img').exists()).toBe(false)
+    expect(wrapper.find('.kitsu-icon').exists()).toBe(false)
   })
 })

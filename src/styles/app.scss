@@ -736,6 +736,14 @@ a.box:active {
   left: 1.5625rem;
 }
 
+// The default box of a KitsuIcon. Here and before .icon, for any class its
+// parent gives it to resize it: the scoped rule of the component would
+// outweigh them.
+.kitsu-icon {
+  height: 24px;
+  width: 24px;
+}
+
 .icon {
   display: inline-block;
   font-size: 21px;
