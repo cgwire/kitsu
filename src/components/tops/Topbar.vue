@@ -1213,6 +1213,10 @@ a.nav-item {
     color: $white-grey;
   }
 
+  .topbar .nav {
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  }
+
   .topbar .nav,
   .user-menu {
     background-color: $black;
@@ -1240,7 +1244,9 @@ a.nav-item {
   background-color: var(--background);
   display: flex;
   text-align: center;
-  box-shadow: var(--shadow-md);
+  // Between two steps of the scale: the shadow of a menu weighs too much
+  // under a bar as wide as the page.
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
   left: 0;
   max-height: 60px;
   min-height: 60px;
