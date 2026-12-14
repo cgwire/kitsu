@@ -8,7 +8,7 @@
     <template #filters>
       <div class="schedule-toolbar">
         <div class="toolbar-row phone-row">
-          <div class="flexrow-item phone-lead">
+          <div class="flexrow-item phone-lead start-date">
             <date-field
               :label="$t('main.start_date')"
               week-days-disabled
@@ -607,6 +607,18 @@ useHelpPage('guides/scheduling/schedules/')
 
   > :last-child {
     margin-right: 0;
+  }
+}
+
+// Folded on a phone or a tablet, the two dates share the first line up to the
+// funnel, half each. A date field keeps its own width there: the box of the
+// start date grows no wider than its field, so the end date follows it.
+// (one class more than the selectors of the layout)
+@media screen and (max-width: 1024px) {
+  .main-schedule.panel-layout
+    :deep(.panels .filters-panel.phone-fold.tablet-fold)
+    .start-date {
+    max-width: max-content;
   }
 }
 
