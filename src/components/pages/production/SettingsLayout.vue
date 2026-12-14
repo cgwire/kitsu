@@ -276,7 +276,7 @@ defineProps({
 
 // Dark theme keeps the background app.scss gives to .dark .box
 :global(.dark .settings-page .tab .section) {
-  background: #3d4048;
+  background: $dark-grey-light;
 }
 
 // a tablet gives the menu less of its width

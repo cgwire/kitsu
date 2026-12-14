@@ -877,7 +877,7 @@ applyStartupTheme()
 watch(
   isDarkTheme,
   () => {
-    const background = isDarkTheme.value ? '#36393F' : '#FFF'
+    const background = isDarkTheme.value ? '#292a32' : '#FFF'
     document.documentElement.style.background = background
     document.body.style.background = background
   },

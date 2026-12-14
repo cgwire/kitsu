@@ -281,11 +281,11 @@ onMounted(async () => {
 <style lang="scss" scoped>
 .dark {
   .extend-bar {
-    background: #46494f;
+    background: $dark-grey-lightmore;
   }
 
   .side {
-    background: #36393f;
+    background: $dark-grey-2;
     color: $white;
   }
 }

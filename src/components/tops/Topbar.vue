@@ -1218,8 +1218,8 @@ a.nav-item {
   .user-menu {
     background-color: $black;
     color: $white-grey;
-    border-left: 1px solid #2f3136;
-    border-bottom: 1px solid #2f3136;
+    border-left: 1px solid #22232a;
+    border-bottom: 1px solid #22232a;
   }
 
   .nav-item .changelog-button,

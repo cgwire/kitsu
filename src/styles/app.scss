@@ -1517,7 +1517,7 @@ code {
 }
 
 label.label {
-  color: $grey;
+  color: var(--text-alt);
   text-transform: uppercase;
   font-size: var(--font-size-2xs);
   letter-spacing: 1px;
@@ -1696,7 +1696,7 @@ textarea.input:focus {
 
 .button.is-toggle:active,
 .button.is-toggle:focus {
-  border-color: #dbdbdb;
+  border-color: var(--border);
 }
 
 .dark .button.is-toggle:active,
@@ -3026,7 +3026,7 @@ th.validation-cell {
 }
 
 .subtitle {
-  color: $grey;
+  color: var(--text-alt);
   font-weight: 500;
 }
 

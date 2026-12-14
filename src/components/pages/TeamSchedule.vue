@@ -1355,7 +1355,7 @@ useHelpPage('guides/scheduling/schedules/')
   height: 42px;
 }
 
-// the picker's dark input (#26292f) vanishes on the #25282e panel
+// the picker's dark input vanishes on the panel
 .dark .schedule-toolbar :deep(.dp--input) {
   background: var(--background);
 }

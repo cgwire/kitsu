@@ -106,14 +106,14 @@ const getWeight = shot =>
 
     tbody tr:hover {
       color: $white-grey;
-      background: #5e6169;
+      background: $dark-grey-lightest;
     }
   }
 }
 
 tbody {
   tr:nth-child(even) {
-    background: #f6f6f6;
+    background: var(--background-alt);
   }
 
   tr:hover {

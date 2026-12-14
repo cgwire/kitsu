@@ -661,7 +661,7 @@ label {
   padding: 0;
 
   .empty {
-    color: $light-grey;
+    color: var(--text-placeholder);
   }
 
   &.selected {

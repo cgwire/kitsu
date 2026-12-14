@@ -238,7 +238,7 @@ defineExpose({ clear, focus })
     color: $grey;
   }
   .multiselect__placeholder {
-    color: $grey;
+    color: var(--text-placeholder);
     padding-top: 0;
   }
 
