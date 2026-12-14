@@ -2135,6 +2135,11 @@ const onPreviewFileUpdate = eventData => {
     c.previews?.some(preview => preview.id === eventData.preview_file_id)
   )
   if (comment && task.value) {
+    // Zou refuses the entry of a file to a vendor off the task. The status
+    // the event tells still reaches the player, through App.vue.
+    if (!store.getters.canReadPreviewFiles(task.value.id)) {
+      return
+    }
     store
       .dispatch('refreshPreview', {
         taskId: task.value.id,
@@ -2149,7 +2154,7 @@ const onPreviewFileUpdate = eventData => {
           target.status = preview.status
         }
       })
-      .catch(console.error)
+      .catch(logRequestFailure)
   }
 }
 
@@ -2241,11 +2246,12 @@ const onAnnotationUpdate = eventData => {
     eventData.preview_file_id,
     eventData.updated_at
   )
-  if (isValid) {
+  const { currentPreview } = previewPlayerRef.value
+  if (isValid && store.getters.canReadPreviewFiles(currentPreview.task_id)) {
     store
       .dispatch('refreshPreview', {
-        previewId: previewPlayerRef.value.currentPreview.id,
-        taskId: previewPlayerRef.value.currentPreview.task_id
+        previewId: currentPreview.id,
+        taskId: currentPreview.task_id
       })
       .then(() => {
         // Asked again: a text may be typed, or a batch sent, by now.
@@ -2261,7 +2267,7 @@ const onAnnotationUpdate = eventData => {
           })
         }
       })
-      .catch(console.error)
+      .catch(logRequestFailure)
   }
 }
 

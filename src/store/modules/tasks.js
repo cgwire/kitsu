@@ -297,7 +297,8 @@ const helpers = {
 
   // Zou shows a vendor the comments of every task of the shots they work on,
   // but the file entries of their own tasks only.
-  canReadPreviewFiles(rootGetters, task) {
+  canReadPreviewFiles(state, rootGetters, taskId) {
+    const task = state.taskMap.get(taskId) || rootGetters.todoMap.get(taskId)
     const role = rootGetters.currentUserRoleForProduction(task?.project_id)
     return (
       role !== 'vendor' ||
@@ -356,6 +357,8 @@ const getters = {
   taskComments: state => state.taskComments,
   getTaskComments: state => id => state.taskComments[id] ?? [],
   getTaskPreviews: state => id => state.taskPreviews[id] ?? [],
+  canReadPreviewFiles: (state, getters, rootState, rootGetters) => taskId =>
+    helpers.canReadPreviewFiles(state, rootGetters, taskId),
   // A player may still show the previews of a task of another entity.
   getTaskEntityPreviews: state => entityId =>
     state.taskEntityPreviewsEntityId === entityId
@@ -577,10 +580,9 @@ const actions = {
       // first, so that a later reload or a deletion keeps the last word.
       const [firstPreview] = comment.previews
       if (!firstPreview || firstPreview.revision !== undefined) return comment
-      const task =
-        state.taskMap.get(commentTaskId) ||
-        rootGetters.todoMap.get(commentTaskId)
-      if (!helpers.canReadPreviewFiles(rootGetters, task)) return comment
+      if (!helpers.canReadPreviewFiles(state, rootGetters, commentTaskId)) {
+        return comment
+      }
       return tasksApi
         .getPreviewFile(firstPreview.id)
         .then(

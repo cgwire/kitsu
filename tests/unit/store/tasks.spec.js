@@ -2367,6 +2367,61 @@ describe('Tasks store, comment reloads', () => {
   })
 })
 
+// Zou shows a vendor the comments of every task of the shots they work on,
+// but the file entries of their own tasks only.
+describe('Tasks store, canReadPreviewFiles', () => {
+  const canRead = ({
+    role,
+    globalRole = 'user',
+    assignees,
+    held = 'taskMap'
+  }) => {
+    const task = { id: 'task-1', project_id: 'production-1', assignees }
+    const holds = map => new Map(held === map ? [['task-1', task]] : [])
+    const state = { taskMap: holds('taskMap') }
+    const rootGetters = {
+      currentUserRoleForProduction: productionId =>
+        productionId === 'production-1' ? role : globalRole,
+      todoMap: holds('todoMap'),
+      user: { id: 'person-1' }
+    }
+    return tasksStore.getters.canReadPreviewFiles(
+      state,
+      {},
+      {},
+      rootGetters
+    )('task-1')
+  }
+
+  test.each([
+    ['a supervisor', { role: 'supervisor', assignees: [] }, true],
+    ['a vendor on their task', { role: 'vendor', assignees: ['person-1'] }, true],
+    [
+      'a vendor on their todo',
+      { role: 'vendor', assignees: ['person-1'], held: 'todoMap' },
+      true
+    ],
+    [
+      'a vendor on another task of the shot',
+      { role: 'vendor', assignees: ['person-2'] },
+      false
+    ],
+    // Without the task, the role of the user outside any production.
+    [
+      'a vendor of every production on a task the store lacks',
+      { role: 'vendor', globalRole: 'vendor', assignees: [], held: 'none' },
+      false
+    ],
+    [
+      'a vendor of this production only on a task the store lacks',
+      { role: 'vendor', assignees: [], held: 'none' },
+      true
+    ]
+  ])('canReadPreviewFiles answers for %s', (_, options, expected) => {
+    expect(canRead(options)).toBe(expected)
+  })
+})
+
 // Zou can save an edit before another session deletes the comment, and the
 // event of the deletion can come before the answer of the edit.
 describe('Tasks store, EDIT_COMMENT_END', () => {

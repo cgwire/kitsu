@@ -111,6 +111,7 @@ const mountPanel = async ({
         task_types: [taskType.id],
         fps: 25
       }),
+      canReadPreviewFiles: () => () => true,
       currentUserRoleForProduction: () => () => 'user',
       getTaskComment: () => () => null,
       getTaskComments: () => () => comments,
@@ -3805,6 +3806,7 @@ describe('TaskInfo.vue', () => {
         .spyOn(console, 'error')
         .mockImplementation(() => {})
       const error = new Error('Request has been terminated')
+      markRequestFailure(error)
       const comment = {
         id: 'comment-1',
         text: 'v1',
@@ -3818,6 +3820,51 @@ describe('TaskInfo.vue', () => {
       await emitPreviewFileUpdate(socket, { preview_file_id: 'preview-1' })
 
       expect(consoleError).toHaveBeenCalledWith(error)
+    })
+
+    it('lets a bug of the refresh through', async () => {
+      const bug = new TypeError('broken')
+      const comment = {
+        id: 'comment-1',
+        text: 'v1',
+        previews: [{ id: 'preview-1', revision: 1, status: 'processing' }]
+      }
+      const { socket, store } = await mountPanel({ comments: [comment] })
+      store.dispatch = vi.fn(type =>
+        type === 'refreshPreview' ? Promise.reject(bug) : Promise.resolve()
+      )
+
+      const rejections = await recordUnhandledRejections(() =>
+        emitPreviewFileUpdate(socket, { preview_file_id: 'preview-1' })
+      )
+
+      expect(rejections).toEqual([bug])
+    })
+
+    // Zou refuses the entry of a file to a vendor off the task. App.vue
+    // passes the status of the event on to the player.
+    it('reads no file entry the user may not read', async () => {
+      const comment = {
+        id: 'comment-1',
+        text: 'v1',
+        previews: [{ id: 'preview-1', revision: 1, status: 'processing' }]
+      }
+      const canReadPreviewFiles = vi.fn(() => false)
+      const { socket, store } = await mountPanel({
+        comments: [comment],
+        getterOverrides: { canReadPreviewFiles: () => canReadPreviewFiles }
+      })
+
+      await emitPreviewFileUpdate(socket, {
+        preview_file_id: 'preview-1',
+        status: 'ready'
+      })
+
+      expect(canReadPreviewFiles).toHaveBeenCalledWith(TASK_ID)
+      expect(store.dispatch).not.toHaveBeenCalledWith(
+        'refreshPreview',
+        expect.anything()
+      )
     })
 
     it('updates a preview that is not first in the comment, a second or third bulk-upload image', async () => {
@@ -3880,7 +3927,10 @@ describe('TaskInfo.vue', () => {
       { id: 'preview-1', revision: 1, extension: 'mp4', previews: ['p-1'] }
     ]
 
-    const emitAnnotationUpdate = async isValidPreviewModification => {
+    const emitAnnotationUpdate = async (
+      isValidPreviewModification,
+      { getterOverrides = {}, previewTaskId = TASK_ID } = {}
+    ) => {
       const player = {
         isValidPreviewModification,
         loadAnnotation: vi.fn(),
@@ -3888,12 +3938,13 @@ describe('TaskInfo.vue', () => {
       }
       const { socket, store } = await mountPanel({
         previews,
+        getterOverrides,
         stubs: {
           PreviewPlayer: {
             props: ['canComment', 'fps', 'previews', 'readOnly'],
             template: '<div />',
             data: () => ({
-              currentPreview: { id: 'preview-1', task_id: TASK_ID },
+              currentPreview: { id: 'preview-1', task_id: previewTaskId },
               notSaved: false
             }),
             methods: { focus: () => {}, setCurrentFrame: () => {}, ...player }
@@ -3937,6 +3988,21 @@ describe('TaskInfo.vue', () => {
       )
       expect(player.reloadAnnotations).not.toHaveBeenCalled()
       expect(player.loadAnnotation).not.toHaveBeenCalled()
+    })
+
+    it('reloads nothing when the user may not read the file the player shows', async () => {
+      const canReadPreviewFiles = vi.fn(taskId => taskId !== 'task-2')
+      const { player, store } = await emitAnnotationUpdate(() => true, {
+        getterOverrides: { canReadPreviewFiles: () => canReadPreviewFiles },
+        previewTaskId: 'task-2'
+      })
+
+      expect(canReadPreviewFiles).toHaveBeenCalledWith('task-2')
+      expect(store.dispatch).not.toHaveBeenCalledWith(
+        'refreshPreview',
+        expect.anything()
+      )
+      expect(player.reloadAnnotations).not.toHaveBeenCalled()
     })
   })
 
@@ -4029,6 +4095,7 @@ describe('TaskInfo.vue', () => {
       }
     }
     const error = new Error('Request has been terminated')
+    markRequestFailure(error)
 
     afterEach(() => {
       vi.restoreAllMocks()
@@ -4196,6 +4263,30 @@ describe('TaskInfo.vue', () => {
         taskId: TASK_ID
       })
       expect(consoleError).toHaveBeenCalledWith(error)
+    })
+
+    it('lets a bug of the annotation refresh through', async () => {
+      const bug = new TypeError('broken')
+      const { socket, store } = await mountPanel({
+        previews,
+        stubs: { PreviewPlayer: PlayerStub }
+      })
+      store.dispatch = vi.fn(type =>
+        type === 'refreshPreview' ? Promise.reject(bug) : Promise.resolve()
+      )
+      const [, onRemoteAnnotationUpdate] = socket.on.mock.calls.find(
+        ([event]) => event === 'preview-file:annotation-update'
+      )
+
+      const rejections = await recordUnhandledRejections(async () => {
+        onRemoteAnnotationUpdate({
+          preview_file_id: 'preview-1',
+          updated_at: '2026-10-01T10:00:00'
+        })
+        await flushPromises()
+      })
+
+      expect(rejections).toEqual([bug])
     })
 
     it('logs a thumbnail that fails to save', async () => {
