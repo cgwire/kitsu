@@ -470,6 +470,7 @@ p:hover {
 }
 
 .nav-icon {
+  height: 20px;
   margin-left: 0;
   margin-right: 0.5em;
   width: 20px;

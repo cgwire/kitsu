@@ -89,12 +89,15 @@ const sectionValues = (source = SOURCES['/src/components/tops/Topbar.vue']) => [
   )
 ]
 
-// A Lucide icon, or a Kitsu image with an SVG drawing, inlined when small:
-// a name such as constructor finds a function in the table of KitsuIcon.
+// A Lucide icon, or a Kitsu icon with an SVG drawing as its mask, inlined
+// when small: a name such as constructor finds a function in the table of
+// KitsuIcon.
 const isDrawn = icon =>
   icon.exists() &&
   (icon.element.tagName.toLowerCase() === 'svg' ||
-    /^data:image\/svg\+xml,|\.svg$/.test(icon.attributes('src')))
+    /^url\("(data:image\/svg\+xml,.*|.*\.svg)"\)$/.test(
+      icon.element.style.getPropertyValue('--icon')
+    ))
 
 const drawsAnIcon = (wrapper, selector) => {
   const drawn = isDrawn(wrapper.find(selector))
@@ -129,7 +132,7 @@ const mountSection = async value => {
   return wrapper
 }
 
-// A name with no drawing shows a broken image: KitsuIcon finds no file.
+// A name with no drawing shows nothing: KitsuIcon finds no file.
 describe('icon names', () => {
   it('finds the names to check', () => {
     const files = Object.keys(SOURCES)
@@ -151,7 +154,7 @@ describe('icon names', () => {
   it('draw an icon for each name a template gives', () => {
     const missing = allIconNames()
       .filter(
-        ({ component, name }) => !drawsAnIcon(MOUNTS[component](name), 'svg, img')
+        ({ component, name }) => !drawsAnIcon(MOUNTS[component](name), 'svg, .kitsu-icon')
       )
       .map(({ at, component, name }) => `${at} <${component}> ${name}`)
 

@@ -301,17 +301,15 @@ hr {
 }
 
 .section-icon {
+  color: #515151;
   cursor: pointer;
+  height: 20px;
   margin-right: var(--icon-gap);
   min-width: 20px;
   width: 20px;
 }
 
-svg.section-icon {
-  color: #515151;
-}
-
-.dark svg.section-icon {
+.dark .section-icon {
   color: #ffffff;
 }
 

@@ -2372,10 +2372,9 @@ useHead({
   margin-top: 0.75em;
 }
 
-.playlist-button {
-  img {
-    width: 20px;
-  }
+.playlist-button .kitsu-icon {
+  height: 20px;
+  width: 20px;
 }
 
 // for a phone or a tablet, which show the comments once asked

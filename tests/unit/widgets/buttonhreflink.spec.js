@@ -38,7 +38,7 @@ describe('ButtonHrefLink', () => {
     })
 
     expect(wrapper.find('svg.lucide-file-down').exists()).toBe(true)
-    expect(wrapper.find('img').exists()).toBe(false)
+    expect(wrapper.find('.kitsu-icon').exists()).toBe(false)
   })
 
   it('draws the Kitsu icon of an export of lines', () => {
@@ -46,6 +46,6 @@ describe('ButtonHrefLink', () => {
       props: { path: '/api/export/csv/lines.csv', icon: 'export-lines' }
     })
 
-    expect(wrapper.find('img.icon').exists()).toBe(true)
+    expect(wrapper.find('.kitsu-icon.icon').exists()).toBe(true)
   })
 })

@@ -2191,10 +2191,6 @@ onBeforeUnmount(() => {
   transform: scale(0.9);
   padding: 0.2em 0.6em 0.4em 0.6em;
 
-  > img {
-    max-width: none;
-  }
-
   &.active {
     color: var(--text-selected);
 
