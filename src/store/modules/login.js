@@ -36,6 +36,25 @@ const reloadWhenOnline = dispatch => {
   }
 }
 
+// A login page reloaded would show its form over that session.
+const LOGIN_PATHS = ['/login', '/login/2fa']
+
+// The session to reload into is the one another tab opened: no logout.
+const reloadOnceOnline = () => {
+  const reload = () => {
+    if (LOGIN_PATHS.includes(window.location.pathname)) {
+      window.location.assign('/')
+    } else {
+      window.location.reload()
+    }
+  }
+  if (navigator.onLine) {
+    reload()
+  } else {
+    window.addEventListener('online', reload, { once: true })
+  }
+}
+
 const getters = {
   email: state => state.email,
   password: state => state.password,
@@ -92,6 +111,27 @@ const actions = {
     commit(USER_LOGOUT)
     commit(RESET_ALL)
     reloadWhenOnline(dispatch)
+  },
+
+  // Another tab logged in under another account, whose cookie Zou set for
+  // this tab too: the tab reloads into that session rather than send
+  // requests under another name than the one it shows. The socket stays up:
+  // when the browser keeps the page (an annotation not saved yet), a later
+  // reconnect or person:update reads the user again and comes back here.
+  leaveReplacedSession() {
+    pickedLocale.clear()
+    reloadOnceOnline()
+  },
+
+  // Another tab logged in while this one showed the login page: this tab
+  // cleans what its own login would have. The login page would show the
+  // password typed here again on Back, the home page would jump to the path
+  // of an SSO login given up here, and a language picked here would go to
+  // the profile of that login.
+  followOtherTabLogin({ commit }) {
+    pickedLocale.clear()
+    auth.popSSORedirect()
+    commit(LOGIN_SUCCESS)
   },
 
   resetPassword({}, email) {

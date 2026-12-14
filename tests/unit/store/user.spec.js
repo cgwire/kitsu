@@ -4,7 +4,9 @@ import { vi } from 'vitest'
 import { computed } from 'vue'
 import { createStore } from 'vuex'
 
-vi.mock('@/lib/auth', () => ({ default: { logIn: vi.fn(), logOut: vi.fn() } }))
+vi.mock('@/lib/auth', () => ({
+  default: { logIn: vi.fn(), logOut: vi.fn(), postLoginMessage: vi.fn() }
+}))
 vi.mock('@/store/api/people', () => ({
   default: {
     createFilter: vi.fn(),
@@ -31,6 +33,7 @@ vi.mock('@/store/api/people', () => ({
   }
 }))
 
+import auth from '@/lib/auth'
 import peopleApi from '@/store/api/people'
 import peopleStore from '@/store/modules/people'
 import store from '@/store/modules/user'
@@ -688,8 +691,9 @@ describe('User store', () => {
       })
     })
 
-    const createAppStore = (user = {}) =>
+    const createAppStore = (user = {}, actions = {}) =>
       createStore({
+        actions,
         modules: {
           people: {
             state: { displayedPeople: [], personMapVersion: 0 },
@@ -814,29 +818,55 @@ describe('User store', () => {
         peopleApi.getAuthenticatedUser.mockResolvedValueOnce(
           answer(artistWithout2FA)
         )
-        const appStore = createAppStore({ role: 'user' })
+        const leaveReplacedSession = vi.fn()
+        const appStore = createAppStore(
+          { role: 'user' },
+          { leaveReplacedSession }
+        )
 
         const reading = appStore.dispatch('reloadUser')
         appStore.commit('USER_LOGOUT')
         await reading
 
         expect(appStore.state.user.user).toBeNull()
+        expect(leaveReplacedSession).not.toHaveBeenCalled()
       })
 
-      // Another account logged in the tab while the answer was on its way.
-      test('ignores an answer about another account', async () => {
+      // Another tab logged in under another account: Zou sends the requests
+      // of this one under that account now.
+      test('leaves a session another tab replaced', async () => {
         peopleApi.getAuthenticatedUser.mockResolvedValueOnce(
           answer({ ...artistWithout2FA, id: 'person-2' })
         )
-        const appStore = createAppStore({ role: 'user' })
+        const leaveReplacedSession = vi.fn()
+        const appStore = createAppStore(
+          { role: 'user' },
+          { leaveReplacedSession }
+        )
 
         await appStore.dispatch('reloadUser')
 
+        expect(leaveReplacedSession).toHaveBeenCalled()
         expect(appStore.getters.user).toMatchObject({
           id: 'person-1',
           totp_enabled: true,
           fido_devices: ['Yubikey']
         })
+      })
+
+      // Zou answers this route with a user: an odd answer leaves nothing.
+      test('keeps the session on an answer without a user', async () => {
+        peopleApi.getAuthenticatedUser.mockResolvedValueOnce(answer(null))
+        const leaveReplacedSession = vi.fn()
+        const appStore = createAppStore(
+          { role: 'user' },
+          { leaveReplacedSession }
+        )
+
+        await appStore.dispatch('reloadUser')
+
+        expect(leaveReplacedSession).not.toHaveBeenCalled()
+        expect(appStore.getters.user).toMatchObject({ id: 'person-1' })
       })
     })
 
@@ -1728,9 +1758,8 @@ describe('User store', () => {
         response: { clientDataJSON: new Uint8Array([2]).buffer }
       }
 
-      afterEach(() => vi.unstubAllGlobals())
-
-      test.each([
+      const user = { id: 'person-1' }
+      const methods = [
         { action: 'enableTOTP', payload: { totp: '111111' }, sent: ['111111'] },
         {
           action: 'enableEmailOTP',
@@ -1742,22 +1771,43 @@ describe('User store', () => {
           payload: { registrationResponse: credential, deviceName: 'Yubikey' },
           sent: [expect.objectContaining({ id: 'key' }), 'Yubikey']
         }
-      ])(
+      ]
+
+      const setUp = async ({ action, payload }) => {
+        // The credential of a FIDO device is encoded with window.btoa.
+        vi.stubGlobal('window', globalThis)
+        peopleApi[action].mockResolvedValue(['recovery'])
+        await store.actions[action](
+          { commit: vi.fn(), state: { user } },
+          { ...payload, twoFactorPayload }
+        )
+      }
+
+      afterEach(() => {
+        vi.unstubAllGlobals()
+        vi.clearAllMocks()
+      })
+
+      test.each(methods)(
         '$action sends the code of an enabled factor',
-        async ({ action, payload, sent }) => {
-          // The credential of a FIDO device is encoded with window.btoa.
-          vi.stubGlobal('window', globalThis)
-          peopleApi[action].mockResolvedValue(['recovery'])
+        async method => {
+          await setUp(method)
 
-          await store.actions[action](
-            { commit: vi.fn() },
-            { ...payload, twoFactorPayload }
-          )
-
-          expect(peopleApi[action]).toHaveBeenCalledWith(
-            ...sent,
+          expect(peopleApi[method.action]).toHaveBeenCalledWith(
+            ...method.sent,
             twoFactorPayload
           )
+        }
+      )
+
+      // Zou sends the session again, without the restriction of a mandatory
+      // setup: the tabs waiting on that setup page can go on.
+      test.each(methods)(
+        '$action tells the other tabs of the session',
+        async method => {
+          await setUp(method)
+
+          expect(auth.postLoginMessage).toHaveBeenCalledWith(user)
         }
       )
     })

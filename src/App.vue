@@ -83,6 +83,12 @@ let columnCatchUpRetry = null
 // Each connection after a drop starts a series of tries, which stops the
 // previous one, a read of it still running included.
 let columnCatchUpSeries = 0
+// The message of another tab that follows the same login, or of a second
+// login, can come while this tab still shows the login page.
+let isFollowingLogin = false
+// A login announced while this tab follows another login, or has no user
+// off a public page, as while it loads: its read of the session can be older.
+let keptLogin = null
 
 // Computed
 // --------------------------------------------------------------------------
@@ -271,17 +277,60 @@ const setupSentry = config => {
   }
 }
 
+// Zou set the session cookie of that login for this tab too.
+const onOtherTabLogin = ({ userId }) => {
+  if (user.value) {
+    // The message can come from a tab whose read of the session left before
+    // that login: the session read again decides. On the 2FA setup page, it
+    // can tell a setup another tab of that person finished.
+    const isOtherPerson = user.value.id !== userId
+    if (isOtherPerson || route.name === 'login-2fa') {
+      store.dispatch('reloadUser').catch(err => {
+        try {
+          errors.logRequestFailure(err)
+        } finally {
+          // Unread, the session goes by the message of another person.
+          if (isOtherPerson) {
+            store.dispatch('leaveReplacedSession')
+          }
+        }
+      })
+    }
+  } else if (route.name === 'login' && !isFollowingLogin) {
+    store.dispatch('followOtherTabLogin')
+    isFollowingLogin = true
+    router.push(route.query.redirect || '/').finally(() => {
+      isFollowingLogin = false
+      // Back on the login page when its read of the session found none.
+      checkKeptLogin()
+    })
+  } else if (isFollowingLogin || !route.meta.isPublic) {
+    keptLogin = userId
+  }
+}
+
+// A kept login is checked once the read of the session of this tab lands,
+// followed from the login page that read leads to, and dropped on another
+// public page.
+const checkKeptLogin = () => {
+  if (keptLogin && (user.value || route.name)) {
+    const userId = keptLogin
+    keptLogin = null
+    onOtherTabLogin({ userId })
+  }
+}
+
 const setupAuthChannel = () => {
   const channel = auth.getBroadcastChannel()
   if (!channel) return
   channel.onmessage = async event => {
-    // A shared playlist tab has no session to purge, and the redirect would
-    // carry its share token to the login page, where Crisp loads.
-    if (
-      route.name !== 'login' &&
-      !isSharedPlaylistPage() &&
-      event.data === 'logout'
-    ) {
+    // A shared playlist tab has no session to purge or open, and the
+    // redirect would carry its share token to the login page, where Crisp
+    // loads.
+    if (isSharedPlaylistPage()) return
+    if (event.data?.type === 'login') {
+      onOtherTabLogin(event.data)
+    } else if (route.name !== 'login' && event.data === 'logout') {
       // Another tab logged out: purge this tab's session too, otherwise
       // store and socket keep the previous user's data. Navigate first:
       // purging while the current page is still mounted crashes the
@@ -938,16 +987,32 @@ watch(
   { immediate: true }
 )
 
+// The route guards set the context of Sentry on entering the app: a role
+// changed since (person:update reloads the user in place) would leave the
+// events with a stale role tag. A login is left to the guards.
+watch(
+  () => user.value?.role,
+  (role, formerRole) => {
+    if (role && formerRole) {
+      sentry.setContext(store.getters.organisation, user.value)
+    }
+  }
+)
+
+watch([() => user.value?.id, () => route.name], checkKeptLogin)
+
 // Lifecycle
 // --------------------------------------------------------------------------
 
 onMounted(async () => {
+  // The read of the session leaves with the one of the settings: a login of
+  // another tab can come before them.
+  setupAuthChannel()
   const config = await store.dispatch('setMainConfig')
   lang.applyStudioLocale(config.default_locale)
   setupDarkTheme(config)
   setupCrisp(config)
   setupSentry(config)
-  setupAuthChannel()
 })
 </script>
 

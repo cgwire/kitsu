@@ -9,6 +9,7 @@ import auth from '@/lib/auth'
 import errors from '@/lib/errors'
 import i18n, { loadLocaleMessages } from '@/lib/i18n'
 import lang from '@/lib/lang'
+import sentry from '@/lib/sentry'
 import assetsStore from '@/store/modules/assets'
 import editsStore from '@/store/modules/edits'
 import episodesStore from '@/store/modules/episodes'
@@ -31,7 +32,13 @@ const mountApp = async ({ actions, getters, mutations, path = '/', state }) => {
     history: createMemoryHistory(),
     routes: [
       { path: '/', component: Page },
-      { path: '/login', name: 'login', component: Page },
+      {
+        path: '/login',
+        name: 'login',
+        component: Page,
+        meta: { isPublic: true }
+      },
+      { path: '/login/2fa', name: 'login-2fa', component: Page },
       {
         path: '/reset-password',
         name: 'reset-password',
@@ -74,7 +81,7 @@ const mountApp = async ({ actions, getters, mutations, path = '/', state }) => {
     }
   })
   await flushPromises()
-  return { router, socket }
+  return { router, socket, store }
 }
 
 const emitSocketEvent = (socket, event, eventData) => {
@@ -2356,6 +2363,441 @@ describe('App', () => {
 
       expect(router.currentRoute.value.name).toBe('shared-playlist')
       expect(logoutLocal).not.toHaveBeenCalled()
+    })
+  })
+
+  // Zou sets the session cookie of a login for every tab of the browser.
+  describe('login in another tab', () => {
+    const mountTab = async ({
+      path = '/',
+      reloadUser = vi.fn(),
+      setMainConfig = () => ({}),
+      user = null
+    } = {}) => {
+      const channel = {}
+      vi.spyOn(auth, 'getBroadcastChannel').mockReturnValue(channel)
+      const followOtherTabLogin = vi.fn()
+      const leaveReplacedSession = vi.fn()
+      const logoutLocal = vi.fn()
+      const { router, store } = await mountApp({
+        actions: {
+          followOtherTabLogin,
+          leaveReplacedSession,
+          logoutLocal,
+          reloadUser,
+          setMainConfig
+        },
+        getters: { user: state => state.user },
+        mutations: {
+          SET_USER: (state, newUser) => {
+            state.user = newUser
+          }
+        },
+        path,
+        state: { user }
+      })
+      const receive = async data => {
+        await channel.onmessage({ data })
+        await flushPromises()
+      }
+      const receiveLogin = userId => receive({ type: 'login', userId })
+      return {
+        followOtherTabLogin,
+        leaveReplacedSession,
+        logoutLocal,
+        receive,
+        receiveLogin,
+        reloadUser,
+        router,
+        store
+      }
+    }
+
+    afterEach(() => {
+      window.history.replaceState(null, '', '/')
+    })
+
+    // The message can come from a tab whose read of the session left before
+    // that login: the session read again decides.
+    it('reads the session again on the login of another person', async () => {
+      const {
+        followOtherTabLogin,
+        leaveReplacedSession,
+        receiveLogin,
+        reloadUser
+      } = await mountTab({ user: { id: 'person-1' } })
+
+      await receiveLogin('person-2')
+
+      expect(reloadUser).toHaveBeenCalledTimes(1)
+      expect(leaveReplacedSession).not.toHaveBeenCalled()
+      expect(followOtherTabLogin).not.toHaveBeenCalled()
+    })
+
+    // Zou already sends the requests of this tab under that login.
+    it('leaves the session when the read of it fails', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const error = new Error('Request has been terminated')
+      errors.markRequestFailure(error)
+      let leaveReplacedSession
+
+      const rejections = await recordUnhandledRejections(async () => {
+        const tab = await mountTab({
+          reloadUser: () => Promise.reject(error),
+          user: { id: 'person-1' }
+        })
+        leaveReplacedSession = tab.leaveReplacedSession
+        await tab.receiveLogin('person-2')
+      })
+
+      expect(rejections).toEqual([])
+      expect(consoleError).toHaveBeenCalledWith(error)
+      expect(leaveReplacedSession).toHaveBeenCalledTimes(1)
+      // Logged before the reload, which can cut off its report.
+      expect(consoleError.mock.invocationCallOrder[0]).toBeLessThan(
+        leaveReplacedSession.mock.invocationCallOrder[0]
+      )
+    })
+
+    // A message of the same person tells no change of session.
+    it('stays on the 2FA setup page when the read of it fails', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const error = new Error('Request has been terminated')
+      errors.markRequestFailure(error)
+      let leaveReplacedSession
+
+      const rejections = await recordUnhandledRejections(async () => {
+        const tab = await mountTab({
+          path: '/login/2fa',
+          reloadUser: () => Promise.reject(error),
+          user: { id: 'person-1' }
+        })
+        leaveReplacedSession = tab.leaveReplacedSession
+        await tab.receiveLogin('person-1')
+      })
+
+      expect(rejections).toEqual([])
+      expect(consoleError).toHaveBeenCalledWith(error)
+      expect(leaveReplacedSession).not.toHaveBeenCalled()
+    })
+
+    // Its own read of the session can have left before that login.
+    it('reads the session again when a login came while it loaded', async () => {
+      const { receiveLogin, reloadUser, store } = await mountTab()
+
+      await receiveLogin('person-2')
+      store.commit('SET_USER', { id: 'person-1' })
+      await flushPromises()
+
+      expect(reloadUser).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps the session when the login that came while it loaded is its own', async () => {
+      const { receiveLogin, reloadUser, store } = await mountTab()
+
+      await receiveLogin('person-1')
+      store.commit('SET_USER', { id: 'person-1' })
+      await flushPromises()
+
+      expect(reloadUser).not.toHaveBeenCalled()
+    })
+
+    // The read of the session leaves with the one of the settings.
+    it('hears a login that came before the settings of the studio', async () => {
+      const { receiveLogin, reloadUser, store } = await mountTab({
+        setMainConfig: () => new Promise(() => {})
+      })
+
+      await receiveLogin('person-2')
+      store.commit('SET_USER', { id: 'person-1' })
+      await flushPromises()
+
+      expect(reloadUser).toHaveBeenCalledTimes(1)
+    })
+
+    it('checks a login that came while it loaded once', async () => {
+      const { receiveLogin, reloadUser, store } = await mountTab()
+
+      await receiveLogin('person-2')
+      store.commit('SET_USER', { id: 'person-1' })
+      await flushPromises()
+      store.commit('SET_USER', null)
+      await flushPromises()
+      store.commit('SET_USER', { id: 'person-1' })
+      await flushPromises()
+
+      expect(reloadUser).toHaveBeenCalledTimes(1)
+    })
+
+    // Its own read of the session, older than that login, found none.
+    it('follows a login that came while it loaded from the login page', async () => {
+      const { followOtherTabLogin, receiveLogin, router } = await mountTab()
+
+      await receiveLogin('person-2')
+      await router.push('/login')
+      await flushPromises()
+
+      expect(followOtherTabLogin).toHaveBeenCalledTimes(1)
+      expect(router.currentRoute.value.path).toBe('/')
+    })
+
+    it('drops a login that came while it loaded once on another public page', async () => {
+      const { followOtherTabLogin, receiveLogin, router } = await mountTab()
+
+      await receiveLogin('person-2')
+      await router.push('/reset-password')
+      await router.push('/login')
+      await flushPromises()
+
+      expect(followOtherTabLogin).not.toHaveBeenCalled()
+    })
+
+    // Zou sends the session again, without the restriction of a 2FA setup,
+    // once another tab of the same person finishes that setup.
+    it('reads the session again on the 2FA setup page', async () => {
+      const { receiveLogin, reloadUser } = await mountTab({
+        path: '/login/2fa',
+        user: { id: 'person-1' }
+      })
+
+      await receiveLogin('person-1')
+
+      expect(reloadUser).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps the session of the same person', async () => {
+      const { leaveReplacedSession, receiveLogin, reloadUser, router } =
+        await mountTab({ user: { id: 'person-1' } })
+
+      await receiveLogin('person-1')
+
+      expect(reloadUser).not.toHaveBeenCalled()
+      expect(leaveReplacedSession).not.toHaveBeenCalled()
+      expect(router.currentRoute.value.path).toBe('/')
+    })
+
+    it('follows the login from the login page', async () => {
+      const {
+        followOtherTabLogin,
+        leaveReplacedSession,
+        receiveLogin,
+        router
+      } = await mountTab({ path: '/login?redirect=%2Freset-password' })
+
+      await receiveLogin('person-2')
+
+      expect(router.currentRoute.value.path).toBe('/reset-password')
+      expect(followOtherTabLogin).toHaveBeenCalledTimes(1)
+      expect(leaveReplacedSession).not.toHaveBeenCalled()
+    })
+
+    it('follows the login to the home page', async () => {
+      const { receiveLogin, router } = await mountTab({ path: '/login' })
+
+      await receiveLogin('person-2')
+
+      expect(router.currentRoute.value.path).toBe('/')
+    })
+
+    // The guard of another tab that follows the same login reads the
+    // session again, whose message comes while this tab still shows the
+    // login page.
+    it('follows once while its navigation runs', async () => {
+      const { followOtherTabLogin, receiveLogin, router } = await mountTab({
+        path: '/login'
+      })
+      let release
+      const guard = vi.fn(
+        () =>
+          new Promise(resolve => {
+            release = resolve
+          })
+      )
+      router.beforeEach(guard)
+
+      await receiveLogin('person-2')
+      await receiveLogin('person-2')
+      release()
+      await flushPromises()
+
+      expect(guard).toHaveBeenCalledTimes(1)
+      expect(followOtherTabLogin).toHaveBeenCalledTimes(1)
+      expect(router.currentRoute.value.path).toBe('/')
+    })
+
+    // Its read of the session can have left before the second login.
+    it('checks a second login that came while it followed one', async () => {
+      const { receiveLogin, reloadUser, router, store } = await mountTab({
+        path: '/login'
+      })
+      let release
+      router.beforeEach(
+        () =>
+          new Promise(resolve => {
+            release = resolve
+          })
+      )
+
+      await receiveLogin('person-2')
+      await receiveLogin('person-3')
+      store.commit('SET_USER', { id: 'person-2' })
+      release()
+      await flushPromises()
+
+      expect(reloadUser).toHaveBeenCalledTimes(1)
+    })
+
+    // Its read of the session, older than the second login, found none.
+    it('follows a second login once its follow comes back to the login page', async () => {
+      const { followOtherTabLogin, receiveLogin, router } = await mountTab({
+        path: '/login'
+      })
+      let release
+      router.beforeEach(
+        vi
+          .fn()
+          .mockImplementationOnce(
+            () =>
+              new Promise(resolve => {
+                release = resolve
+              })
+          )
+          .mockReturnValue(true)
+      )
+
+      await receiveLogin('person-2')
+      await receiveLogin('person-3')
+      release('/login')
+      await flushPromises()
+
+      expect(followOtherTabLogin).toHaveBeenCalledTimes(2)
+      expect(router.currentRoute.value.path).toBe('/')
+    })
+
+    it('follows again once back on the login page', async () => {
+      const { receiveLogin, router } = await mountTab({ path: '/login' })
+      await receiveLogin('person-2')
+      await router.push('/login')
+
+      await receiveLogin('person-2')
+
+      expect(router.currentRoute.value.path).toBe('/')
+    })
+
+    it('stays on a public page without a session', async () => {
+      const { receiveLogin, router } = await mountTab({
+        path: '/reset-password'
+      })
+
+      await receiveLogin('person-2')
+
+      expect(router.currentRoute.value.path).toBe('/reset-password')
+    })
+
+    it('keeps no login heard on a public page for the login page', async () => {
+      const { followOtherTabLogin, receiveLogin, router } = await mountTab({
+        path: '/reset-password'
+      })
+
+      await receiveLogin('person-2')
+      await router.push('/login')
+      await flushPromises()
+
+      expect(followOtherTabLogin).not.toHaveBeenCalled()
+      expect(router.currentRoute.value.path).toBe('/login')
+    })
+
+    it('leaves a shared playlist tab alone', async () => {
+      window.history.replaceState(null, '', '/playlists/shared/token-1')
+      const { leaveReplacedSession, receiveLogin, reloadUser, router } =
+        await mountTab({
+          path: '/playlists/shared/token-1',
+          user: { id: 'person-1' }
+        })
+
+      await receiveLogin('person-2')
+
+      expect(router.currentRoute.value.name).toBe('shared-playlist')
+      expect(reloadUser).not.toHaveBeenCalled()
+      expect(leaveReplacedSession).not.toHaveBeenCalled()
+    })
+
+    // It has no session to purge.
+    it('stays on the login page when another tab logs out', async () => {
+      const { logoutLocal, receive, router } = await mountTab({
+        path: '/login'
+      })
+
+      await receive('logout')
+
+      expect(logoutLocal).not.toHaveBeenCalled()
+      expect(router.currentRoute.value.path).toBe('/login')
+    })
+  })
+
+  // The route guards set the context once per page load.
+  describe('Sentry context', () => {
+    const organisation = { name: 'Studio' }
+
+    const mountWithUser = user =>
+      mountApp({
+        getters: {
+          organisation: () => organisation,
+          user: state => state.user
+        },
+        mutations: {
+          SET_USER: (state, newUser) => {
+            state.user = newUser
+          },
+          SET_ROLE: (state, role) => {
+            state.user.role = role
+          }
+        },
+        state: { user }
+      })
+
+    it('follows a role changed during the session', async () => {
+      const setContext = vi
+        .spyOn(sentry, 'setContext')
+        .mockImplementation(() => {})
+      const { store } = await mountWithUser({ id: 'person-1', role: 'admin' })
+
+      store.commit('SET_ROLE', 'user')
+      await flushPromises()
+
+      expect(setContext).toHaveBeenCalledWith(organisation, {
+        id: 'person-1',
+        role: 'user'
+      })
+    })
+
+    it('leaves the context of a login to the route guards', async () => {
+      const setContext = vi
+        .spyOn(sentry, 'setContext')
+        .mockImplementation(() => {})
+      const { store } = await mountWithUser(null)
+
+      store.commit('SET_USER', { id: 'person-1', role: 'admin' })
+      await flushPromises()
+
+      expect(setContext).not.toHaveBeenCalled()
+    })
+
+    // The reload that follows sets it.
+    it('leaves the context of a logout alone', async () => {
+      const setContext = vi
+        .spyOn(sentry, 'setContext')
+        .mockImplementation(() => {})
+      const { store } = await mountWithUser({ id: 'person-1', role: 'admin' })
+
+      store.commit('SET_USER', null)
+      await flushPromises()
+
+      expect(setContext).not.toHaveBeenCalled()
     })
   })
 

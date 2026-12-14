@@ -7,6 +7,7 @@ vi.mock('@/lib/auth', () => ({
     checkResetToken: vi.fn(),
     logIn: vi.fn(),
     logout: vi.fn(),
+    popSSORedirect: vi.fn(),
     resetChangePassword: vi.fn()
   }
 }))
@@ -103,13 +104,55 @@ describe('Login store', () => {
     })
   })
 
+  // What a login in this tab would clean.
+  describe('followOtherTabLogin action', () => {
+    const follow = () => {
+      const state = {
+        ...loginStore.state,
+        email: 'user@studio.com',
+        password: 'secret'
+      }
+      const commit = type => loginStore.mutations[type](state)
+      loginStore.actions.followOtherTabLogin({ commit, state })
+      return state
+    }
+
+    afterEach(() => {
+      pickedLocale.clear()
+    })
+
+    // The login page would show it again on Back.
+    test('clears the password typed in this tab', () => {
+      const state = follow()
+
+      expect(state.password).toBe('')
+      expect(state.email).toBe('user@studio.com')
+    })
+
+    // The home page would jump to it.
+    test('drops the path of an SSO login given up in this tab', () => {
+      follow()
+
+      expect(auth.popSSORedirect).toHaveBeenCalled()
+    })
+
+    // It would go to the profile of that login.
+    test('drops the language picked on the login page', () => {
+      pickedLocale.set('fr_FR')
+
+      follow()
+
+      expect(pickedLocale.get()).toBeNull()
+    })
+  })
+
   describe('logout actions', () => {
     const store = { $socket: { disconnect: vi.fn() } }
     let page
 
     beforeEach(() => {
       page = new EventTarget()
-      page.location = { reload: vi.fn() }
+      page.location = { assign: vi.fn(), pathname: '/', reload: vi.fn() }
       vi.stubGlobal('window', page)
       vi.stubGlobal('navigator', { onLine: true })
     })
@@ -152,6 +195,33 @@ describe('Login store', () => {
       expect(page.location.reload).toHaveBeenCalled()
     })
 
+    test('reload the tab when another tab opened another session', () => {
+      loginStore.actions.leaveReplacedSession.call(store)
+
+      expect(page.location.reload).toHaveBeenCalled()
+    })
+
+    // Reloaded, a login page would show its form over that session.
+    test.each(['/login', '/login/2fa'])(
+      'open the home page from %s when another tab opened another session',
+      pathname => {
+        page.location.pathname = pathname
+
+        loginStore.actions.leaveReplacedSession.call(store)
+
+        expect(page.location.assign).toHaveBeenCalledWith('/')
+        expect(page.location.reload).not.toHaveBeenCalled()
+      }
+    )
+
+    // An annotation not saved yet makes the browser ask before the reload:
+    // a tab kept open still reads the user again on a socket reconnect.
+    test('keep the socket when another tab opened another session', () => {
+      loginStore.actions.leaveReplacedSession.call(store)
+
+      expect(store.$socket.disconnect).not.toHaveBeenCalled()
+    })
+
     // It would land in the next profile of the tab.
     describe('language picked before login', () => {
       beforeEach(() => {
@@ -183,6 +253,12 @@ describe('Login store', () => {
 
       test('goes with the logout of another tab', () => {
         loginStore.actions.logoutLocal.call(store, { commit: vi.fn() })
+
+        expect(pickedLocale.get()).toBeNull()
+      })
+
+      test('goes when another tab opens another session', () => {
+        loginStore.actions.leaveReplacedSession.call(store)
 
         expect(pickedLocale.get()).toBeNull()
       })
@@ -241,6 +317,31 @@ describe('Login store', () => {
 
         expect(auth.logout).toHaveBeenCalledTimes(1)
         expect(page.location.reload).toHaveBeenCalledTimes(1)
+      })
+
+      // The session is the one another tab opened: nothing to log out.
+      test('reload once the network is back when another tab logged in', () => {
+        loginStore.actions.leaveReplacedSession.call(store)
+
+        expect(page.location.reload).not.toHaveBeenCalled()
+
+        goOnline()
+
+        expect(page.location.reload).toHaveBeenCalledTimes(1)
+        expect(auth.logout).not.toHaveBeenCalled()
+      })
+
+      test('open the home page from a login page once the network is back', () => {
+        page.location.pathname = '/login'
+
+        loginStore.actions.leaveReplacedSession.call(store)
+
+        expect(page.location.assign).not.toHaveBeenCalled()
+
+        goOnline()
+
+        expect(page.location.assign).toHaveBeenCalledWith('/')
+        expect(page.location.reload).not.toHaveBeenCalled()
       })
     })
   })
