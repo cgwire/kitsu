@@ -407,7 +407,7 @@
                 v-if="withMilestones && canEditMilestones"
               >
                 <span class="button">
-                  <plus-icon :size="12" :stroke-width="3" />
+                  <plus-icon :size="12" />
                 </span>
               </div>
             </div>

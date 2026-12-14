@@ -158,13 +158,9 @@ const LUCIDE_ICONS = new Map([
   ['waveform', AudioLinesIcon]
 ])
 
-const STROKE_WIDTHS = new Map([
-  ['calendar', 1.5],
-  ['calendar-plus', 1.5],
-  ['export', 1.5],
-  ['file-digit', 1.2],
-  ['funnel', 1.5]
-])
+// A glyph made of many strokes reads heavier than its neighbours at the same
+// width: it gets a thinner line.
+const STROKE_WIDTHS = new Map([['assets', 1.25]])
 
 const props = defineProps({
   active: {

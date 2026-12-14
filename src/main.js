@@ -1,6 +1,7 @@
 import './polyfills'
 
 import { createApp, defineAsyncComponent } from 'vue'
+import { LUCIDE_CONTEXT } from '@lucide/vue'
 import { createHead } from '@unhead/vue/client'
 import { sync } from 'vuex-router-sync'
 
@@ -31,6 +32,10 @@ app.use(resizableColumn)
 app.config.globalProperties.$socket = createSocket()
 app.directive('autosize', vAutosize)
 app.use(VueAnimXYZ)
+
+// Lucide scales its stroke with the icon: one constant line for every size,
+// whether the size comes from a prop or from CSS.
+app.provide(LUCIDE_CONTEXT, { nonScalingStroke: true, strokeWidth: 1.5 })
 
 // chart.js weighs ~90 kB gzipped and only a handful of screens draw a chart:
 // registering the tags lazily keeps it out of the initial payload.

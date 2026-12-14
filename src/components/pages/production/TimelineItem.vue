@@ -64,7 +64,7 @@ defineProps({
   height: 36px;
   width: 36px;
   padding: 9px;
-  stroke-width: 4;
+  stroke-width: 2;
 }
 
 .step {

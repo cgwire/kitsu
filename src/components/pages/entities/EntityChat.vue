@@ -95,7 +95,7 @@
               @keydown.enter.prevent="removeAttachment(attachment)"
               @keydown.space.prevent="removeAttachment(attachment)"
             >
-              <x-icon :size="8" />
+              <x-icon :size="8" :stroke-width="1" />
             </span>
           </div>
         </div>

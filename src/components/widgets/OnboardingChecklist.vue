@@ -41,7 +41,7 @@
           v-for="(step, index) in steps"
         >
           <span class="step-marker" aria-hidden="true">
-            <check-icon :size="14" :stroke-width="3" v-if="step.isDone" />
+            <check-icon :size="14" :stroke-width="2" v-if="step.isDone" />
             <template v-else>{{ index + 1 }}</template>
           </span>
           <router-link class="step-link" :to="step.route">
