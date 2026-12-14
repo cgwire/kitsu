@@ -5,17 +5,30 @@
       role="switch"
       class="toggle-button"
       :class="{ 'is-active': modelValue }"
-      @click="$emit('update:model-value', !modelValue)"
+      @click="toggle"
       :aria-checked="modelValue"
+      :aria-labelledby="label ? labelId : undefined"
     >
       <span class="toggle-slider"></span>
     </button>
-    <span v-if="label" class="toggle-label">{{ label }}</span>
+    <span
+      :id="labelId"
+      aria-hidden="true"
+      class="toggle-label"
+      @click="toggle"
+      v-if="label"
+    >
+      {{ label }}
+    </span>
   </div>
 </template>
 
 <script setup>
-defineProps({
+import { useId } from 'vue'
+
+// Props / Emits
+// --------------------------------------------------------------------------
+const props = defineProps({
   modelValue: {
     type: Boolean,
     required: true
@@ -26,7 +39,19 @@ defineProps({
   }
 })
 
-defineEmits(['update:model-value'])
+const emit = defineEmits(['update:model-value'])
+
+// State
+// --------------------------------------------------------------------------
+const labelId = useId()
+
+// Functions
+// --------------------------------------------------------------------------
+// The label names the switch and toggles it, like the label of a checkbox.
+// The switch alone reads it, so that a menu option holding it says it once.
+// (no <label> around both: inside a clickable row, the click a label hands
+// to its button would reach the row twice)
+const toggle = () => emit('update:model-value', !props.modelValue)
 </script>
 
 <style lang="scss" scoped>
@@ -37,6 +62,7 @@ defineEmits(['update:model-value'])
 }
 
 .toggle-label {
+  cursor: pointer;
   font-size: 14px;
   user-select: none;
 }

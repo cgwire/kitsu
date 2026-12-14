@@ -57,11 +57,15 @@
             >
               {{ section.title }}
             </div>
+            <!-- the label of the switch is hidden from assistive
+            technologies, read once through the switch: name the option
+            itself -->
             <div
               :id="optionId(index)"
               :key="option.value"
               class="option-line flexrow"
               role="option"
+              :aria-label="$slots.option ? undefined : option.label"
               :aria-selected="!!modelValue[option.value]"
               @click="onUpdateValue(option.value)"
               v-for="{ option, index } in section.options"
