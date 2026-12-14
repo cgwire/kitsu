@@ -18,7 +18,6 @@
           :key="participant.id"
           :person="participant"
           :size="20"
-          :font-size="10"
           v-for="participant in participantList"
         />
         <span class="filler"></span>

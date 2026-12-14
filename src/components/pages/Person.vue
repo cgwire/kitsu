@@ -7,7 +7,7 @@
       <div class="person page task-page" v-if="person">
         <div class="flexrow page-header">
           <div class="flexrow-item">
-            <people-avatar :person="person" :size="80" :font-size="30" />
+            <people-avatar :person="person" :size="80" />
           </div>
           <div class="flexrow-item entity-title">
             {{ person.name }}

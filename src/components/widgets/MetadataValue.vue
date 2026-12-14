@@ -30,12 +30,7 @@
   <!-- person: avatar + name -->
   <span class="person" v-else-if="descriptor.data_type === 'person'">
     <template v-if="person">
-      <people-avatar
-        :person="person"
-        :size="22"
-        :font-size="11"
-        :is-link="false"
-      />
+      <people-avatar :person="person" :size="22" :is-link="false" />
       <span class="ml05">{{ person.name }}</span>
     </template>
   </span>

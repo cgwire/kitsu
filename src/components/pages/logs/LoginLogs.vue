@@ -90,7 +90,6 @@
                     <people-avatar
                       class="flexrow-item"
                       :size="20"
-                      :font-size="10"
                       :person="log.person"
                     />
                     <people-name

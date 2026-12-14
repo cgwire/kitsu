@@ -2,12 +2,7 @@
   <div class="profile page">
     <div class="profile-content">
       <header class="profile-header">
-        <people-avatar
-          :is-lazy="false"
-          :person="user"
-          :size="120"
-          :font-size="48"
-        />
+        <people-avatar :is-lazy="false" :person="user" :size="120" />
         <h1 class="profile-name">{{ user.full_name }}</h1>
         <p class="profile-role" v-if="user.role">
           {{ $t(`people.role.${user.role}`) }}

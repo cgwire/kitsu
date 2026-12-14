@@ -347,12 +347,7 @@
             <ul class="side-list assignees">
               <li :key="person.id" v-for="person in availablePersons">
                 <div class="person">
-                  <people-avatar
-                    :is-link="false"
-                    :font-size="14"
-                    :person="person"
-                    :size="28"
-                  />
+                  <people-avatar :is-link="false" :person="person" :size="28" />
                   <people-name :person="person" />
                 </div>
                 <button-simple

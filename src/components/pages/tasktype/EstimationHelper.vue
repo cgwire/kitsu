@@ -56,7 +56,6 @@
                       class="flexrow-item"
                       :person="personMap.get(personId)"
                       :size="30"
-                      :font-size="17"
                     />
                     <people-name
                       class="flexrow-item"
@@ -163,7 +162,6 @@
                     class="flexrow-item"
                     :person="person"
                     :size="30"
-                    :font-size="17"
                   />
                   <people-name class="flexrow-item" :person="person" />
                 </td>

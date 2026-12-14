@@ -83,7 +83,6 @@
                   :key="`${task.id}-${person.id}`"
                   :person="person"
                   :size="20"
-                  :font-size="12"
                   v-for="person in getSortedPeople(task.assignees)"
                 />
                 <span

@@ -69,11 +69,7 @@
             <span
               class="avatar has-text-centered"
               :title="person.full_name"
-              :style="{
-                backgroundColor: person.color,
-                color: isDarkTheme ? '#333' : '#FFF',
-                'font-weight': isDarkTheme ? 600 : 400
-              }"
+              :style="{ backgroundColor: person.color }"
               :key="`avatar-${person.id}`"
               v-for="person in assignees"
             >
@@ -83,7 +79,7 @@
                 :src="person.avatarPath"
                 v-if="person.has_avatar"
               />
-              <template v-else>{{ person.initials }}</template>
+              <span class="initials" v-else>{{ person.initials }}</span>
             </span>
           </template>
           <span class="subscribed" v-if="task?.is_subscribed">

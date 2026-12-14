@@ -509,7 +509,7 @@ describe('modals/EditCommentModal', () => {
 
       expect(
         wrapper.find('.atwho-li').findComponent(PeopleAvatar).props()
-      ).toMatchObject({ size: 20, fontSize: 11, isLazy: false, isLink: false })
+      ).toMatchObject({ size: 20, isLazy: false, isLink: false })
     })
   })
 })

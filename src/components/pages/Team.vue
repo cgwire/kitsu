@@ -119,7 +119,6 @@
           >
             <people-avatar
               class="flexrow-item"
-              :font-size="14"
               :key="unlistedPerson.id"
               :person="unlistedPerson"
               :size="30"

@@ -212,7 +212,6 @@
                   :key="`${task.id}-${personId}`"
                   :person="personMap.get(personId)"
                   :size="30"
-                  :font-size="16"
                   @unassign="person => onUnassign(task, person)"
                   v-for="personId in task.assignees"
                 />
@@ -497,7 +496,6 @@
                 :key="`${task.id}-${personId}`"
                 :person="personMap.get(personId)"
                 :size="20"
-                :font-size="10"
                 @unassign="person => onUnassign(task, person)"
                 v-for="personId in task.assignees"
               />

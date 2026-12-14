@@ -113,7 +113,6 @@
           <people-avatar
             :key="`assignee-${assigneeId}`"
             class="flexrow-item"
-            :font-size="14"
             :person="personMap.get(assigneeId)"
             :size="24"
             v-for="assigneeId in task.assignees"

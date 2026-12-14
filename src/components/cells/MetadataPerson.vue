@@ -10,12 +10,7 @@
       @keydown.enter.stop.prevent="onOpen"
     >
       <template v-if="person">
-        <people-avatar
-          :person="person"
-          :size="22"
-          :font-size="11"
-          :is-link="false"
-        />
+        <people-avatar :person="person" :size="22" :is-link="false" />
         <span class="ml05 ellipsis">{{ person.name }}</span>
       </template>
     </span>

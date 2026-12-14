@@ -118,7 +118,6 @@
                   :key="`${entry.id}-${person.id}`"
                   :person="person"
                   :size="30"
-                  :font-size="16"
                   v-for="person in getSortedPeople(entry.assignees)"
                 />
               </div>

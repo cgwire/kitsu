@@ -28,8 +28,8 @@ describe('colors', () => {
   })
 
   test('fromString', () => {
-    expect(colors.fromString('123456')).toEqual('#f0ee75')
-    expect(colors.fromString('Jhon Doe')).toEqual('#9e75f0')
+    expect(colors.fromString('123456')).toEqual('#d2d02d')
+    expect(colors.fromString('Jhon Doe')).toEqual('#642dd2')
   })
 
   test('lightenColor', () => {
