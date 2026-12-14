@@ -46,7 +46,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
@@ -82,11 +82,17 @@ const availableProductions = computed(() => {
   )
 })
 
-onMounted(() => {
-  if (availableProductions.value.length > 0) {
-    importProductionId.value = availableProductions.value[0].id
-  }
-})
+// The selected production stays as long as it is on offer: the top bar may
+// switch the production under the mounted tab.
+watch(
+  availableProductions,
+  productions => {
+    if (!productions.some(({ id }) => id === importProductionId.value)) {
+      importProductionId.value = productions[0]?.id ?? null
+    }
+  },
+  { immediate: true }
+)
 </script>
 
 <style lang="scss" scoped>

@@ -25,7 +25,7 @@
               <button
                 class="button flexrow-item"
                 :disabled="loading.scheduleTimeDelete"
-                @click="addTaskType"
+                @click="addSelectedTaskType"
               >
                 {{ $t('main.add') }}
               </button>
@@ -179,6 +179,7 @@ const episodeTaskTypes = ref({ list: [] })
 const sequenceTaskTypes = ref({ list: [] })
 const shotTaskTypes = ref({ list: [] })
 const taskTypeId = ref('')
+let isAddingTaskType = false
 const loading = reactive({
   import: false,
   scheduleTimeDelete: false
@@ -333,10 +334,6 @@ const {
   onRowReleased
 } = useDraggableRebuild(buildDisplayedTaskTypes)
 
-const updateTaskTypeIdFromRemaining = () => {
-  taskTypeId.value = remainingTaskTypesForEntity.value[0]?.id || null
-}
-
 const addTaskType = async taskType => {
   const id = taskType?.id || taskTypeId.value
   const taskTypeToAdd = taskTypeMap.value.get(id)
@@ -356,8 +353,20 @@ const addTaskType = async taskType => {
   } catch (err) {
     console.error(err)
   }
-  updateTaskTypeIdFromRemaining()
   resetDisplayedTaskTypes()
+}
+
+// The store adds the task type before Zou answers, and the next one is then
+// selected: a second click would add it too. Disabling the button would drop
+// the keyboard focus.
+const addSelectedTaskType = async () => {
+  if (isAddingTaskType) return
+  isAddingTaskType = true
+  try {
+    await addTaskType()
+  } finally {
+    isAddingTaskType = false
+  }
 }
 
 const applyTaskTypeRemoval = async ({ taskType, scheduleItem }) => {
@@ -376,7 +385,6 @@ const applyTaskTypeRemoval = async ({ taskType, scheduleItem }) => {
     return
   }
   await nextTick()
-  updateTaskTypeIdFromRemaining()
   resetDisplayedTaskTypes()
 }
 
@@ -515,7 +523,6 @@ const importTaskTypesFromProduction = async productionId => {
     console.error(err)
     errors.delete = true
   }
-  updateTaskTypeIdFromRemaining()
   resetDisplayedTaskTypes()
   loading.import = false
 }
@@ -531,26 +538,32 @@ watch(
   { deep: true }
 )
 
+// The top bar switches the production under the mounted tab, and keeps the
+// section of the URL, which another type of production may lack.
 watch(
-  () => route.query.section,
-  section => {
-    if (!visibleEntities.value.includes(section)) return
-    activeTab.value = section
-    nextTick(() => {
-      updateTaskTypeIdFromRemaining()
-    })
-  }
+  [() => route.query.section, visibleEntities],
+  ([section, entities]) => {
+    activeTab.value = [section, activeTab.value, entities[0]].find(entity =>
+      entities.includes(entity)
+    )
+  },
+  { immediate: true }
+)
+
+// The production or the section may change, and an addition selects the next.
+watch(
+  remainingTaskTypesForEntity,
+  remaining => {
+    if (!remaining.some(({ id }) => id === taskTypeId.value)) {
+      taskTypeId.value = remaining[0]?.id || null
+    }
+  },
+  { immediate: true }
 )
 
 // Lifecycle
 // --------------------------------------------------------------------------
 onMounted(() => {
-  updateTaskTypeIdFromRemaining()
-
-  activeTab.value = visibleEntities.value.includes(route.query.section)
-    ? route.query.section
-    : visibleEntities.value[0]
-
   resetDisplayedTaskTypes()
   if (currentProduction.value) {
     store.dispatch('loadAllScheduleItems', currentProduction.value).then(() => {

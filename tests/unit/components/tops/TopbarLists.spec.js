@@ -7,7 +7,7 @@ import {
   SettingsIcon,
   UsersIcon
 } from '@lucide/vue'
-import { shallowMount } from '@vue/test-utils'
+import { RouterLinkStub, shallowMount } from '@vue/test-utils'
 import { vi } from 'vitest'
 import { nextTick } from 'vue'
 import { createStore } from 'vuex'
@@ -15,6 +15,7 @@ import { createStore } from 'vuex'
 import '@/lib/auth'
 
 import TopbarEpisodeList from '@/components/tops/TopbarEpisodeList.vue'
+import TopbarProductionList from '@/components/tops/TopbarProductionList.vue'
 import TopbarSectionList from '@/components/tops/TopbarSectionList.vue'
 import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
 
@@ -78,6 +79,39 @@ describe('TopbarEpisodeList', () => {
       params: { production_id: 'production-1', episode_id: 'all' },
       query: { for_entity: 'episode' }
     })
+  })
+})
+
+describe('TopbarProductionList', () => {
+  const otherProduction = { id: 'production-2', production_type: 'short' }
+
+  const linkTo = (section, query) => {
+    route.query = query
+    const wrapper = shallowMount(TopbarProductionList, {
+      global: {
+        plugins: [createStore({ getters: { currentProduction: () => production } })],
+        stubs: { RouterLink: RouterLinkStub }
+      },
+      props: { productionList: [production, otherProduction], section }
+    })
+    return wrapper.findAllComponents(RouterLinkStub)[1].props('to')
+  }
+
+  it('keeps the tab of the settings from one production to another', () => {
+    const query = { tab: 'taskTypes', section: 'shots' }
+
+    expect(linkTo('production-settings', query)).toEqual({
+      name: 'production-settings',
+      params: { production_id: 'production-2' },
+      query
+    })
+  })
+
+  it('drops the query of the other pages, about the production left', () => {
+    const query = { search: 'bob', task_id: 'task-1' }
+
+    expect(linkTo('assets', query).query).toEqual({ search: '' })
+    expect(linkTo('team', query).query).toBeUndefined()
   })
 })
 

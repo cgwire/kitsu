@@ -100,13 +100,18 @@ const toggleProductionList = async () => {
   }
 }
 
-const productionPath = production =>
-  getProductionPath(
+const productionPath = production => {
+  const path = getProductionPath(
     production,
     props.section,
     props.episodeId || 'all',
     route.params.plugin_id
   )
+  // The settings page stays on its tab, which its query names.
+  return props.section === 'production-settings'
+    ? { ...path, query: route.query }
+    : path
+}
 </script>
 
 <style lang="scss" scoped>
