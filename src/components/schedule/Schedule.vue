@@ -3118,15 +3118,21 @@ const onTaskDrop = (event, rootElement) => {
 
   const ranges = getDropRanges(event, rootElement, items)
   ranges.forEach(({ item, startDate, endDate }) => {
-    // convert to schedule item
-    item.full_entity_name = `${item.entity_type_name} / ${item.entity_name}`
-    item.start_date = startDate.format('YYYY-MM-DD')
-    item.due_date = endDate.format('YYYY-MM-DD')
-    item.parentElement = rootElement
+    // a copy: the task of a refused drop stays in the unassigned tasks as
+    // it was, under the name the page gave it (with its sequence)
+    const scheduleItem = {
+      ...item,
+      full_entity_name:
+        item.full_entity_name ||
+        `${item.entity_type_name} / ${item.entity_name}`,
+      start_date: startDate.format('YYYY-MM-DD'),
+      due_date: endDate.format('YYYY-MM-DD'),
+      parentElement: rootElement
+    }
 
     emit(
       'item-drop',
-      item,
+      scheduleItem,
       rootElement,
       props.multiline ? refreshItemPositions : undefined
     )

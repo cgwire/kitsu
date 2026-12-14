@@ -3839,3 +3839,69 @@ describe('Schedule widget - inactive person', () => {
     wrapper.unmount()
   })
 })
+
+describe('Schedule widget - drop from the unassigned tasks', () => {
+  // the team schedule names its backlog tasks with their sequence
+  const backlogTask = () => ({
+    ...task,
+    type: 'Task',
+    entity_type_name: 'Shot',
+    entity_name: 'SH010',
+    full_entity_name: 'Shot / SQ01 / SH010',
+    estimation: 480,
+    start_date: null,
+    due_date: null
+  })
+
+  // trigger() drops the clientX of a drag event in jsdom
+  const dropOnRow = async (wrapper, clientX) => {
+    const row = wrapper.find('.children[data-root-element-id]')
+    await row.trigger('dragenter', { clientX })
+    row.element.dispatchEvent(
+      new MouseEvent('drop', { bubbles: true, cancelable: true, clientX })
+    )
+    await nextTick()
+  }
+
+  it('hands the page a dated copy that keeps the name of the task', async () => {
+    const dragged = { ...backlogTask(), estimation: 1440 }
+    const wrapper = mountSchedule({ draggedItems: [dragged] })
+
+    await dropOnRow(wrapper, 300)
+
+    const [[dropped, row]] = wrapper.emitted('item-drop')
+    expect(dropped.full_entity_name).toBe('Shot / SQ01 / SH010')
+    // three days of work
+    expect([dropped.start_date, dropped.due_date]).toEqual([
+      '2026-08-17',
+      '2026-08-19'
+    ])
+    expect(dropped.parentElement.id).toBe(row.id)
+    wrapper.unmount()
+  })
+
+  // a refused drop leaves the task in the backlog, as its card showed it
+  it('leaves the dragged task as it was', async () => {
+    const dragged = backlogTask()
+    const wrapper = mountSchedule({ draggedItems: [dragged] })
+
+    await dropOnRow(wrapper, 300)
+
+    expect(wrapper.emitted('item-drop')).toHaveLength(1)
+    expect(dragged).toEqual(backlogTask())
+    wrapper.unmount()
+  })
+
+  it('names a task the page left unnamed after its entity', async () => {
+    const unnamed = backlogTask()
+    delete unnamed.full_entity_name
+    const wrapper = mountSchedule({ draggedItems: [unnamed] })
+
+    await dropOnRow(wrapper, 300)
+
+    expect(wrapper.emitted('item-drop')[0][0].full_entity_name).toBe(
+      'Shot / SH010'
+    )
+    wrapper.unmount()
+  })
+})
