@@ -224,6 +224,7 @@ describe('PreviewPlayer.vue', () => {
       'ResizeObserver',
       class {
         constructor(callback) {
+          this.callback = callback
           onResize = callback
         }
 
@@ -2152,6 +2153,32 @@ describe('PreviewPlayer.vue', () => {
 
       expect(canvas.clear).not.toHaveBeenCalled()
       expect(viewer.resize).toHaveBeenCalled()
+    })
+  })
+
+  // At 1112 px, the buttons of a movie stood out of the bar.
+  describe('room in the button bar', () => {
+    // jsdom lays nothing out.
+    it('marks the bar as lacking room while its content overflows', async () => {
+      vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(
+        callback => callback()
+      )
+      const observe = vi.spyOn(ResizeObserver.prototype, 'observe')
+      wrapper = mountPlayer()
+      await nextTick()
+      const bar = wrapper.get('.buttons').element
+      const barObserver =
+        observe.mock.contexts[
+          observe.mock.calls.findIndex(([target]) => target === bar)
+        ]
+      Object.defineProperty(bar, 'clientWidth', { value: 677 })
+      Object.defineProperty(bar, 'scrollWidth', { value: 711 })
+
+      barObserver.callback([])
+
+      expect([...bar.classList]).toEqual(
+        expect.arrayContaining(['lacks-room', 'lacks-more-room'])
+      )
     })
   })
 

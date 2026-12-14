@@ -3318,10 +3318,7 @@ describe('PlaylistPlayer.vue', () => {
       wrapper = mountPlayer()
       await flushPromises()
       const footer = wrapper.get('.playlist-footer').element
-      expect(observed).toEqual([
-        footer,
-        wrapper.get('.playlist-footer > .filler').element
-      ])
+      expect(observed).toEqual([footer, ...footer.children])
 
       setContentWidth(footer, { width: 1548 })
       resize([])

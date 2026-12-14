@@ -1,7 +1,10 @@
 <template>
   <panel-layout
     class="task-type-page"
-    :class="{ collapsed: !showFilters }"
+    :class="{
+      collapsed: !showFilters,
+      'schedule-tab': isActiveTab('schedule')
+    }"
     :filters-shown="showFilters"
     phone-fold
     :side="nbSelectedTasks >= 1"
@@ -2794,6 +2797,27 @@ useHead({ title: computed(() => `${title.value} - Kitsu`) })
 
   .search-field {
     max-width: none;
+  }
+}
+
+// A landscape phone is too short to share its height between the header and
+// the schedule, which had no row left: the page scrolls, to a schedule of
+// its own height. (shorter than the screen: a finger needs the panel around
+// it to scroll back)
+@media screen and (max-height: 500px) and (orientation: landscape) {
+  .schedule-tab {
+    :deep(.main-column) {
+      overflow-y: auto;
+    }
+
+    :deep(.panels) {
+      height: auto;
+    }
+
+    .task-type-schedule {
+      flex: none;
+      height: 60vh;
+    }
   }
 }
 </style>

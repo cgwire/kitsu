@@ -213,8 +213,8 @@
         v-show="isMovie"
       />
 
-      <!-- useBarRoom adds lacks-room to this element by hand: a :class on it
-           would drop that class at its next change. -->
+      <!-- useBarRoom adds its classes to this element by hand: a :class on it
+           would drop them at its next change. -->
       <div class="buttons flexrow pull-bottom" ref="buttons">
         <player-playback-bar
           :available-3-d-animations="available3DAnimations"
@@ -3179,7 +3179,24 @@ defineExpose({
   color: $light-grey-2;
   border: 0;
   margin: 0;
-  transition: all 0.3s ease;
+  // (no size here: useBarRoom would measure a button on its way)
+  transition:
+    background 0.3s ease,
+    border-radius 0.3s ease,
+    color 0.3s ease;
+}
+
+// The bar still lacks room without the time of the movie (see useBarRoom):
+// its separators go, and its buttons close up.
+.buttons.lacks-more-room {
+  :deep(.separator) {
+    display: none;
+  }
+
+  :deep(.button) {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
 }
 
 .buttons :deep(.background-combo) {

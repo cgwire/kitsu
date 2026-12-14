@@ -602,9 +602,26 @@ td {
   }
 }
 
+// Side by side, the tasks take the width of their columns first: the last
+// one holds the fields to fill in, and half of the page hid it. The summary
+// scrolls sideways in the room left. (two halves again once both fit: 7px is
+// half of the gap between them)
+@media screen and (min-width: 1280px) {
+  .task-list {
+    flex: 0 1 auto;
+    min-width: calc(50% - 7px);
+    width: min-content;
+  }
+
+  .person-list {
+    min-width: 250px;
+  }
+}
+
 // On a tablet the two sheets stack, the summary first, and scroll as a
-// whole: side by side, each one scrolled sideways in half of the page.
-@media screen and (min-width: 769px) and (max-width: 1024px) {
+// whole: side by side, the fields or the totals of the summary were out of
+// sight.
+@media screen and (min-width: 769px) and (max-width: 1279px) {
   .estimation-wrapper {
     overflow-y: auto;
   }
