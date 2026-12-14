@@ -908,6 +908,16 @@ describe('composables/annotation', () => {
       expect(canvas.getObjects()[0].getBoundingRect().width).toBeGreaterThan(60)
     })
 
+    it('saves the stroke of a cancelled pointer', () => {
+      api.setAnnotationDrawingMode(true)
+      startStroke()
+
+      document.body.dispatchEvent(pointer('pointercancel', 0, 0))
+
+      expect(addedStrokes()).toHaveLength(1)
+      expect(saveAnnotationsCb).toHaveBeenCalledTimes(1)
+    })
+
     it('lets a finger go once the stroke is dropped', () => {
       const onRelease = vi.fn()
       canvas.on('mouse:up', onRelease)

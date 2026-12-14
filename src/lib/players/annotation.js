@@ -97,6 +97,22 @@ export const ignoreOtherPointersMidStroke = canvas => {
     if (isOtherPointer(event)) return
     onMouseUp(event)
   }
+  // fabric does not listen to pointercancel: a pen taken away by the system
+  // left its stroke open, and the guards above shut every other pointer out.
+  // The stroke ends there, as at a release.
+  const onCancel = event => {
+    const drawing =
+      canvas._isCurrentlyDrawing && canvas.freeDrawingBrush?._activePointerType
+    if (!drawing || event.pointerType !== drawing) return
+    canvas._onMouseUp(new PointerEvent('pointerup', { isPrimary: true }))
+  }
+  const doc = canvas.upperCanvasEl.ownerDocument
+  doc.addEventListener('pointercancel', onCancel)
+  const removeListeners = canvas.removeListeners.bind(canvas)
+  canvas.removeListeners = () => {
+    removeListeners()
+    doc.removeEventListener('pointercancel', onCancel)
+  }
 }
 
 /**

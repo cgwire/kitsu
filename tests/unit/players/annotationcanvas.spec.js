@@ -127,6 +127,59 @@ describe('AnnotationCanvas.vue', () => {
     expect(Math.max(...xs)).toBe(60)
   })
 
+  // The system takes the pen away in the middle of a stroke, with no release.
+  it('keeps the stroke of a cancelled pen and lets the mouse draw', () => {
+    wrapper = mountCanvas()
+    const canvas = wrapper.vm.canvas
+    canvas.isDrawingMode = true
+    const mouse = (type, x) =>
+      canvas.upperCanvasEl.dispatchEvent(pointer(type, x, 20))
+
+    point(canvas.upperCanvasEl, 'pointerdown', 10, 'pen')
+    point(canvas.upperCanvasEl, 'pointermove', 30, 'pen')
+    point(document.body, 'pointercancel', 0, 'pen')
+    mouse('pointerdown', 100)
+    mouse('pointermove', 150)
+    mouse('pointerup', 150)
+
+    const ends = canvas
+      .getObjects()
+      .map(({ strokePoints }) => Math.max(...strokePoints.map(({ x }) => x)))
+    expect(ends).toEqual([30, 150])
+  })
+
+  it('stops listening to the cancels once unmounted', () => {
+    wrapper = mountCanvas()
+    const canvas = wrapper.vm.canvas
+    canvas.isDrawingMode = true
+    const onRelease = vi.fn()
+    canvas.on('mouse:up', onRelease)
+
+    point(canvas.upperCanvasEl, 'pointerdown', 10, 'pen')
+    point(canvas.upperCanvasEl, 'pointermove', 30, 'pen')
+    wrapper.unmount()
+    wrapper = null
+    point(document.body, 'pointercancel', 0, 'pen')
+
+    expect(onRelease).not.toHaveBeenCalled()
+  })
+
+  it('leaves the cancel of another pointer to the stroke under way', () => {
+    wrapper = mountCanvas()
+    const canvas = wrapper.vm.canvas
+    canvas.isDrawingMode = true
+
+    point(canvas.upperCanvasEl, 'pointerdown', 10, 'pen')
+    point(canvas.upperCanvasEl, 'pointermove', 30, 'pen')
+    point(document.body, 'pointercancel', 0)
+    point(canvas.upperCanvasEl, 'pointermove', 60, 'pen')
+    point(canvas.upperCanvasEl, 'pointerup', 60, 'pen')
+
+    expect(canvas.getObjects()).toHaveLength(1)
+    const xs = canvas.getObjects()[0].strokePoints.map(({ x }) => x)
+    expect(Math.max(...xs)).toBe(60)
+  })
+
   // Each release sets the simulated pressure of the next stroke: the first
   // one came out thinner than the others.
   it('opens the first stroke of a mouse as thick as the next ones', () => {
