@@ -274,6 +274,7 @@ describe('modals/EditCommentModal', () => {
       const productionStore = createStore({
         getters: {
           currentProduction: () => currentProduction,
+          currentUserRoleForProduction: () => () => 'user',
           departmentMap: () => new Map(),
           getProductionDepartmentIds: () => () => [],
           getTaskStatusForCurrentUser: () => productionId =>
@@ -469,6 +470,7 @@ describe('modals/EditCommentModal', () => {
     it('offers the departments of the given production', async () => {
       const departmentStore = createStore({
         getters: {
+          currentUserRoleForProduction: () => () => 'user',
           departmentMap: () =>
             new Map([
               ['department-layout', { id: 'department-layout', name: 'Layout' }],
@@ -498,6 +500,52 @@ describe('modals/EditCommentModal', () => {
       expect(wrapper.find('.atwho-view').text()).toContain('Modeling')
       expect(wrapper.find('.atwho-view').text()).not.toContain('Layout')
     })
+
+    // The task page passes the modal no production: the role of the page
+    // applies. The task panel passes the production of its task: on
+    // Notifications, the role of the page is the one the user has in the
+    // studio.
+    it.each([
+      ['the page', { isClientOnPage: true, productionId: null }],
+      ['the given production', { isClientOnPage: false, productionId: 'production-2' }]
+    ])(
+      'offers a client of %s no artist',
+      async (title, { isClientOnPage, productionId }) => {
+        const clientStore = createStore({
+          getters: {
+            currentUserRoleForProduction: () => id =>
+              id === 'production-2' ? 'client' : 'user',
+            departmentMap: () => new Map(),
+            getProductionDepartmentIds: () => () => [],
+            getTaskStatusForCurrentUser: () => () => [],
+            isCurrentUserClient: () => isClientOnPage
+          }
+        })
+        wrapper.unmount()
+        wrapper = shallowMount(EditCommentModal, {
+          attachTo: document.body,
+          global: {
+            plugins: [clientStore],
+            stubs: { AtTextarea: false, TextField: TextFieldStub }
+          },
+          props: {
+            active: false,
+            commentToEdit: null,
+            productionId,
+            team: [
+              { id: 'person-1', full_name: 'Ana Artist', role: 'user' },
+              { id: 'person-2', full_name: 'Max Manager', role: 'manager' }
+            ]
+          }
+        })
+        await openOn(wrapper, buildComment('comment-1', []))
+        await wrapper.find('textarea').setValue('Ready @')
+        await vi.advanceTimersByTimeAsync(20)
+
+        expect(wrapper.find('.atwho-view').text()).toContain('Max Manager')
+        expect(wrapper.find('.atwho-view').text()).not.toContain('Ana Artist')
+      }
+    )
 
     // The other comment fields show the same avatar, which is no link.
     it('lists people with the small avatar of the comment fields', async () => {

@@ -30,6 +30,7 @@ vi.mock('@/store/api/tasks', () => ({
     deleteAllTasks: vi.fn(),
     deletePreview: vi.fn(),
     deleteTaskComment: vi.fn(),
+    editTaskComment: vi.fn(),
     getTask: vi.fn(),
     getTaskComment: vi.fn(),
     getPreviewFile: vi.fn(),
@@ -944,6 +945,53 @@ describe('Tasks store', () => {
       await expect(pinAndSave(comment)).rejects.toBe(error)
 
       expect(comment.pinned).toBe(false)
+    })
+  })
+
+  describe('editTaskComment action', () => {
+    // Zou checks a status sent with an edit against the role, even an unchanged
+    // one: an artist could not fix a comment whose status got closed to them.
+    const state = { taskComments: {} }
+    const editComment = comment => {
+      state.taskComments = {
+        'task-1': [{ id: 'comment-1', text: 'Old', task_status_id: 'wip' }]
+      }
+      tasksApi.editTaskComment.mockImplementationOnce(sent =>
+        Promise.resolve({ task_status_id: 'wip', ...sent })
+      )
+      const commit = (type, payload) =>
+        tasksStore.mutations[type](state, payload)
+      return tasksStore.actions.editTaskComment(
+        { commit, state },
+        { taskId: 'task-1', comment }
+      )
+    }
+    const sentComment = () => tasksApi.editTaskComment.mock.lastCall[0]
+
+    test('leaves out a status that did not change', async () => {
+      await editComment({ id: 'comment-1', text: 'New', task_status_id: 'wip' })
+
+      expect(sentComment()).toEqual({ id: 'comment-1', text: 'New' })
+      expect(sentComment()).not.toHaveProperty('task_status_id')
+      expect(state.taskComments['task-1'][0]).toMatchObject({
+        text: 'New',
+        task_status_id: 'wip'
+      })
+    })
+
+    test('sends a status that changed', async () => {
+      await editComment({
+        id: 'comment-1',
+        text: 'New',
+        task_status_id: 'done'
+      })
+
+      expect(sentComment()).toEqual({
+        id: 'comment-1',
+        text: 'New',
+        task_status_id: 'done'
+      })
+      expect(state.taskComments['task-1'][0].task_status_id).toBe('done')
     })
   })
 

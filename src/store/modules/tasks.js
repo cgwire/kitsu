@@ -353,10 +353,12 @@ const getters = {
 }
 
 const actions = {
-  loadTask({ commit }, { taskId }) {
+  loadTask({ commit, state }, { taskId }) {
     return tasksApi.getTask(taskId).then(task => {
       commit(LOAD_TASK_END, task)
-      return task
+      // LOAD_TASK_END merges the answer into the task the store already
+      // holds: return that one, which later changes also reach.
+      return state.taskMap.get(task.id)
     })
   },
 
@@ -880,8 +882,16 @@ const actions = {
     )
   },
 
-  editTaskComment({ commit }, { taskId, comment }) {
-    return tasksApi.editTaskComment(comment).then(comment => {
+  editTaskComment({ commit, state }, { taskId, comment }) {
+    // Zou checks a status sent with an edit against the role, even an
+    // unchanged one.
+    const oldComment = state.taskComments[taskId]?.find(
+      ({ id }) => id === comment.id
+    )
+    const { task_status_id: taskStatusId, ...changes } = comment
+    const sentComment =
+      taskStatusId === oldComment?.task_status_id ? changes : comment
+    return tasksApi.editTaskComment(sentComment).then(comment => {
       commit(EDIT_COMMENT_END, { taskId, comment })
       return comment
     })

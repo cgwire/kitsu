@@ -1,6 +1,6 @@
 import { useHead } from '@unhead/vue'
 import { flushPromises, shallowMount } from '@vue/test-utils'
-import { reactive, ref, shallowRef } from 'vue'
+import { nextTick, reactive, ref, shallowRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createStore } from 'vuex'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -156,10 +156,13 @@ const mountPage = async ({
       getTaskComments: () => () => comments,
       getTaskEntityPreviews: () => () => ({}),
       getTaskPreviews: () => () => previews,
+      getTaskStatus: () => () => undefined,
       isCurrentUserArtist: () => false,
       isCurrentUserClient: () => false,
       isCurrentUserProductionManager: () => false,
       isCurrentUserProductionSupervisor: () => false,
+      isCurrentUserVendor: () => false,
+      isTaskStatusAllowedForCurrentUser: () => () => true,
       isTVShow: () => false,
       organisation: () => ({ format_duration_in_hours: false }),
       personMap: () => new Map(),
@@ -396,6 +399,135 @@ describe('Task.vue', () => {
       expect(wrapper.findComponent(AddComment).props('isStatusLocked')).toBe(
         false
       )
+    })
+
+    // A mention gives a vendor no right in Zou, not even to reply.
+    describe('of a vendor', () => {
+      const mountAsVendor = ({ task, getterOverrides = {} } = {}) =>
+        mountPage({
+          task,
+          comments: [{ id: 'comment-1', mentions: ['user-1'], replies: [] }],
+          getterOverrides: {
+            isCurrentUserArtist: () => true,
+            isCurrentUserVendor: () => true,
+            ...getterOverrides
+          }
+        })
+
+      it('gives a mentioned vendor neither form nor reply', async () => {
+        const { wrapper } = await mountAsVendor()
+        expect(wrapper.findComponent(AddComment).exists()).toBe(false)
+        expect(wrapper.findComponent(Comment).props('isReplyable')).toBe(false)
+      })
+
+      it('does not tell a mentioned vendor that they can reply', async () => {
+        const { wrapper } = await mountAsVendor({
+          getterOverrides: {
+            getTaskStatus: () => id => ({ id, is_artist_allowed: false }),
+            isTaskStatusAllowedForCurrentUser: () => () => false
+          }
+        })
+        expect(wrapper.find('.status-closed').exists()).toBe(false)
+      })
+
+      it('keeps the form of an assigned vendor', async () => {
+        const { wrapper } = await mountAsVendor({
+          task: buildTask({ assignees: ['user-1'] })
+        })
+        expect(wrapper.findComponent(AddComment).exists()).toBe(true)
+      })
+    })
+
+    // Zou checks the status of a comment against the role, even one that
+    // stays the same: a comment from someone only mentioned would fail.
+    describe('on a status closed to the role', () => {
+      const retake = { id: 'retake', is_artist_allowed: false }
+      const statuses = { retake, wip: { id: 'wip', is_artist_allowed: true } }
+      // Like the store getter, which refuses an artist an unknown status.
+      const isTaskStatusAllowed = vi.fn((projectId, taskStatus) =>
+        Boolean(taskStatus?.is_artist_allowed)
+      )
+      beforeEach(() => isTaskStatusAllowed.mockClear())
+      const mountOnRetake = async ({ task = {}, previews = [] } = {}) => {
+        const shownTask = reactive(
+          buildTask({ task_status_id: 'retake', ...task })
+        )
+        const { wrapper } = await mountPage({
+          task: shownTask,
+          comments: [{ id: 'comment-1', mentions: ['user-1'], replies: [] }],
+          previews,
+          getterOverrides: {
+            getTaskStatus: () => id => statuses[id],
+            isTaskStatusAllowedForCurrentUser: () => isTaskStatusAllowed
+          }
+        })
+        return { shownTask, wrapper }
+      }
+
+      it('tells someone only mentioned that they can only reply', async () => {
+        const { wrapper } = await mountOnRetake()
+
+        expect(isTaskStatusAllowed).toHaveBeenCalledWith(
+          'production-1',
+          retake
+        )
+        expect(wrapper.findComponent(AddComment).exists()).toBe(false)
+        expect(wrapper.find('.status-closed').text()).toBe(
+          'comments.mention_status_closed'
+        )
+        const comment = wrapper.findComponent(Comment)
+        expect(comment.props('isReplyable')).toBe(true)
+        // Its copy fills the comment form.
+        expect(comment.props('isDuplicable')).toBe(false)
+      })
+
+      // In full screen, the player shows the comments and their replies.
+      it('keeps the comments in the player', async () => {
+        const { wrapper } = await mountOnRetake({
+          previews: [
+            { id: 'preview-1', revision: 1, extension: 'mp4', task_id: TASK_ID }
+          ]
+        })
+        expect(wrapper.findComponent(PreviewPlayer).props('canComment')).toBe(
+          true
+        )
+      })
+
+      it('keeps the form of an assignee', async () => {
+        const { wrapper } = await mountOnRetake({
+          task: { assignees: ['user-1'] }
+        })
+        expect(wrapper.findComponent(AddComment).exists()).toBe(true)
+        expect(wrapper.find('.status-closed').exists()).toBe(false)
+      })
+
+      // The store updates the task in place when someone else changes it.
+      it('follows the status while the task is shown', async () => {
+        const { shownTask, wrapper } = await mountOnRetake({
+          task: { task_status_id: 'wip' }
+        })
+        expect(wrapper.findComponent(AddComment).exists()).toBe(true)
+
+        shownTask.task_status_id = 'retake'
+        await nextTick()
+        expect(wrapper.findComponent(AddComment).exists()).toBe(false)
+        expect(wrapper.find('.status-closed').exists()).toBe(true)
+
+        shownTask.task_status_id = 'wip'
+        await nextTick()
+        expect(wrapper.findComponent(AddComment).exists()).toBe(true)
+        expect(wrapper.find('.status-closed').exists()).toBe(false)
+      })
+
+      // A status missing from the store is a stale cache: the form then
+      // asks to reload the page.
+      it('keeps the form on a status the store does not know', async () => {
+        const { wrapper } = await mountOnRetake({
+          task: { task_status_id: 'new-status' }
+        })
+        expect(wrapper.findComponent(AddComment).exists()).toBe(true)
+        expect(wrapper.find('.status-closed').exists()).toBe(false)
+      })
     })
 
     // Its copy fills the comment form: a click without one threw.
@@ -6148,6 +6280,16 @@ describe('Task.vue preview player permissions', () => {
   it('is read only for a plain artist', async () => {
     const { wrapper } = await mountPage({ previews })
     expect(isReadOnly(wrapper)).toBe(true)
+    expect(wrapper.findComponent(PreviewPlayer).props('isClient')).toBe(false)
+  })
+
+  it('lets a client annotate, but add no file', async () => {
+    const { wrapper } = await mountPage({
+      previews,
+      getterOverrides: { isCurrentUserClient: () => true }
+    })
+    expect(isReadOnly(wrapper)).toBe(false)
+    expect(wrapper.findComponent(PreviewPlayer).props('isClient')).toBe(true)
   })
 
   it('is writable for a production manager', async () => {

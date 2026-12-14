@@ -248,7 +248,8 @@ useModal(toRef(props, 'active'), emit)
 const { membersForAts, atOptionsFilter } = useAtMentionsMembers(
   () => props.team,
   () => props.taskTypes,
-  () => store.getters.getProductionDepartmentIds(props.productionId)
+  () => store.getters.getProductionDepartmentIds(props.productionId),
+  () => props.productionId
 )
 const commentSuggestionsRef = ref(null)
 // A frame points at a movie: a picture or no preview has none.

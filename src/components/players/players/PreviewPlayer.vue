@@ -352,6 +352,7 @@
             :light="light"
             :full-screen="fullScreen"
             :is-assigned="isAssigned"
+            :is-client="isClient"
             @add-preview-clicked="$emit('add-extra-preview')"
             @next-clicked="onNextClicked"
             @previous-clicked="onPreviousClicked"
@@ -603,6 +604,10 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
+  isClient: {
+    type: Boolean,
+    default: false
+  },
   lastPreviewFiles: {
     type: Array,
     default: () => []
@@ -723,7 +728,11 @@ const videoDuration = ref(0)
 // rest of the computeds live under the `// Computed` section below.
 
 const assetMap = computed(() => store.getters.assetMap)
-const isCurrentUserArtist = computed(() => store.getters.isCurrentUserArtist)
+const isCurrentUserArtist = computed(() =>
+  ['user', 'vendor'].includes(
+    store.getters.currentUserRoleForProduction(props.task?.project_id)
+  )
+)
 const canValidatePreviews = computed(() =>
   store.getters.canValidatePreviewFiles(props.task)
 )

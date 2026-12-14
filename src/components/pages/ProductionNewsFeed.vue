@@ -84,6 +84,7 @@
     <template #side>
       <side-panel-close @click="closeTask" />
       <task-info
+        ref="task-info"
         :entity-type="currentEntityType"
         :task="currentTask"
         with-actions
@@ -107,6 +108,7 @@ import {
   onMounted,
   reactive,
   ref,
+  useTemplateRef,
   watch
 } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -151,6 +153,7 @@ const socket = instance.appContext.config.globalProperties.$socket
 const after = ref(null)
 const before = ref(null)
 const body = ref(null)
+const taskInfoRef = useTemplateRef('task-info')
 const currentNewsId = ref(null)
 const currentPage = ref(1)
 const currentTask = ref(null)
@@ -330,8 +333,12 @@ const onNewsSelected = news => {
         // Answers come in any order: a slower load of a news selected
         // before would replace the task of this one.
         if (news.id !== selectedNewsId) return
+        const shownTask = currentTask.value
         currentTask.value = task
         currentNewsId.value = news.id
+        // The panel opens a task when its task changes: the task of another
+        // news may be the one it shows.
+        if (currentTask.value === shownTask) taskInfoRef.value?.openTask()
       })
       .catch(err => {
         console.error(err)

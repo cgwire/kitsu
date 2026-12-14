@@ -149,8 +149,8 @@ const mountPlayer = ({
       assetMap: () => new Map(),
       canEditTrim: () => () => false,
       canValidatePreviewFiles: () => () => false,
+      currentUserRoleForProduction: () => () => null,
       getProductionBackgrounds: () => () => [],
-      isCurrentUserArtist: () => false,
       isShotsLoading: () => false,
       isTVShow: () => false,
       organisation: () => ({}),
@@ -1988,6 +1988,46 @@ describe('PreviewPlayer.vue', () => {
         'a[href="/api/pictures/originals/preview-files/preview-1/download"]'
       )
       expect(link.attributes('download')).toBe('')
+    })
+
+    // Notifications names no production in its address: the role of the route
+    // is the one the user has in the studio.
+    it.each([
+      ['client', 'user', true],
+      ['user', 'supervisor', false],
+      ['vendor', 'supervisor', false]
+    ])(
+      'shows the link and download buttons and editable markers by the role on the production: %s',
+      (role, studioRole, isShown) => {
+        wrapper = mountPlayer({
+          props: {
+            link: 'https://example.com/review',
+            previews: [moviePreview],
+            readOnly: false
+          },
+          getterOverrides: {
+            currentUserRoleForProduction: () => productionId =>
+              productionId === task.project_id ? role : studioRole,
+            isCurrentUserArtist: () => studioRole === 'user'
+          }
+        })
+        expect(wrapper.find('a[download]').exists()).toBe(isShown)
+        expect(wrapper.find('a[href="https://example.com/review"]').exists()).toBe(
+          isShown
+        )
+        expect(
+          wrapper.getComponent({ name: 'VideoProgress' }).attributes()
+        ).toHaveProperty('editable-markers', String(isShown))
+      }
+    )
+
+    // A client annotates, but Zou lets them neither add nor delete a
+    // preview file.
+    it.each([true, false])('tells its bar about a client: %s', isClient => {
+      wrapper = mountPlayer({ props: { isClient, readOnly: false } })
+      expect(
+        wrapper.getComponent({ name: 'BrowsingBar' }).props('isClient')
+      ).toBe(isClient)
     })
   })
 

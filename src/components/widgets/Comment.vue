@@ -736,7 +736,8 @@ const menuWrapper = ref(null)
 const { membersForAts, atOptionsFilter } = useAtMentionsMembers(
   () => props.team,
   () => props.taskTypes,
-  () => store.getters.getProductionDepartmentIds(props.task?.project_id)
+  () => store.getters.getProductionDepartmentIds(props.task?.project_id),
+  () => props.task?.project_id
 )
 // vue-at gets one array of members: the comment renders again at each frame
 // of the player. A frame points at a movie: a picture or no preview has none.
@@ -765,16 +766,25 @@ let lastCall = 0
 const dateFormat = computed(() => store.getters.dateFormat)
 const departmentMap = computed(() => store.getters.departmentMap)
 const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
-const isCurrentUserArtist = computed(() => store.getters.isCurrentUserArtist)
-const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
-// Resolved against the comment's own task, not currentProduction: TaskInfo
-// (this widget's main host) can be shown outside a matching production
-// route (Todos, MyChecks, ...).
+// Resolved against the comment's own task, not the route or
+// currentProduction: TaskInfo (this widget's main host) can be shown outside
+// a matching production route (Todos, MyChecks, ...).
+const taskProductionRole = computed(() =>
+  store.getters.currentUserRoleForProduction(props.task?.project_id)
+)
+const isCurrentUserArtist = computed(() =>
+  props.task?.project_id
+    ? ['user', 'vendor'].includes(taskProductionRole.value)
+    : store.getters.isCurrentUserArtist
+)
+const isCurrentUserClient = computed(() =>
+  props.task?.project_id
+    ? taskProductionRole.value === 'client'
+    : store.getters.isCurrentUserClient
+)
 const isCurrentUserManager = computed(() =>
   props.task?.project_id
-    ? isCurrentUserAdmin.value ||
-      store.getters.currentUserRoleForProduction(props.task.project_id) ===
-        'manager'
+    ? isCurrentUserAdmin.value || taskProductionRole.value === 'manager'
     : store.getters.isCurrentUserManager
 )
 const canValidatePreviews = computed(() =>

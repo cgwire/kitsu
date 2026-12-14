@@ -75,9 +75,10 @@ const makeStore = ({
       getProductionDepartmentIds: () => () => [],
       isCurrentUserAdmin: () => isAdmin,
       isCurrentUserArtist: () => false,
-      isCurrentUserClient: () => isClient,
+      isCurrentUserClient: () => false,
       isCurrentUserManager: () => false,
-      currentUserRoleForProduction: () => () => null,
+      currentUserRoleForProduction: () => productionId =>
+        isClient && productionId === task.project_id ? 'client' : null,
       personMap: () =>
         new Map([
           ['person-1', { id: 'person-1' }],
@@ -534,6 +535,32 @@ describe('Comment', () => {
     })
   })
 
+  // Notifications names no production in its address: the role of the route
+  // is the one the user has in the studio.
+  test.each([
+    ['client', 'user', true],
+    ['user', 'supervisor', false],
+    ['vendor', 'supervisor', false]
+  ])(
+    'shows the link of a revision by the role on its production: %s',
+    (role, studioRole, isShown) => {
+      const wrapper = mountComment({
+        comment: makeComment({
+          previews: [{ id: 'preview-1', revision: 1 }],
+          links: ['https://example.com/review']
+        }),
+        storeOptions: {
+          getters: {
+            currentUserRoleForProduction: () => productionId =>
+              productionId === task.project_id ? role : studioRole,
+            isCurrentUserArtist: () => studioRole === 'user'
+          }
+        }
+      })
+      expect(wrapper.find('.preview-link').exists()).toBe(isShown)
+    }
+  )
+
   describe('acknowledgment button', () => {
     test('shows the thumbs up with its counter', () => {
       const wrapper = mountComment({
@@ -692,6 +719,22 @@ describe('Comment', () => {
 
       expect(wrapper.find('.atwho-view').text()).toContain('Modeling')
       expect(wrapper.find('.atwho-view').text()).not.toContain('Layout')
+    })
+
+    // Notifications shows the tasks of any production.
+    test('offers a client of the production of the task no artist', async () => {
+      const wrapper = mountReplyable({ isClient: true })
+      await wrapper.setProps({
+        team: [
+          { id: 'person-1', full_name: 'Ana Artist', role: 'user' },
+          { id: 'person-2', full_name: 'Max Manager', role: 'manager' }
+        ]
+      })
+
+      await typeReply(wrapper, 'Thanks @')
+
+      expect(wrapper.find('.atwho-view').text()).toContain('Max Manager')
+      expect(wrapper.find('.atwho-view').text()).not.toContain('Ana Artist')
     })
 
     // A frame points at a movie: a picture or no preview has none.

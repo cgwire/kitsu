@@ -1,5 +1,5 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
-import { nextTick, shallowRef } from 'vue'
+import { nextTick, reactive, shallowRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createStore } from 'vuex'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -116,11 +116,13 @@ const mountPanel = async ({
       getTaskComments: () => () => comments,
       getTaskEntityPreviews: () => () => ({}),
       getTaskPreviews: () => () => previews,
+      getTaskStatus: () => () => undefined,
       getTaskStatusForCurrentUser: () => () => [],
       isCurrentUserAdmin: () => false,
       isCurrentUserArtist: () => true,
       isCurrentUserClient: () => false,
       isSavingCommentPreview: () => false,
+      isTaskStatusAllowedForCurrentUser: () => () => true,
       isTVShow: () => false,
       nbSelectedTasks: () => 0,
       nbSelectedValidations: () => 0,
@@ -151,13 +153,20 @@ const mountPanel = async ({
     global: {
       mocks,
       stubs: {
+        // Each task the panel opens picks its status again in the comment box;
+        // the default stub has no such method.
+        AddComment: {
+          props: AddComment.props,
+          template: '<div />',
+          methods: { resetStatus: () => {} }
+        },
         // reset() runs after every load; the default stub has no such method
         // and the resulting throw would cut the reset short.
         AddPreviewModal: { template: '<div />', methods: { reset: () => {} } },
         // reset() focuses the player and the timecode handler seeks it;
         // the default stub carries neither method.
         PreviewPlayer: {
-          props: ['canComment', 'fps', 'previews', 'readOnly'],
+          props: ['canComment', 'fps', 'isClient', 'previews', 'readOnly'],
           template: '<div />',
           methods: { focus: () => {}, setCurrentFrame: () => {} }
         },
@@ -244,6 +253,32 @@ describe('TaskInfo.vue', () => {
         entityId: ENTITY_ID,
         withEntityPreviews: true
       })
+    })
+
+    // Notifications and the News Feed call it through a ref when another row
+    // brings the task the panel already shows.
+    it('lets the page load the comments again after a failed load', async () => {
+      const failure = new Error('Request has been terminated')
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const { wrapper, store } = await mountPanel({ props: { silent: true } })
+      let isServerDown = true
+      store.dispatch.mockImplementation(type =>
+        type === 'loadTaskComments' && isServerDown
+          ? Promise.reject(failure)
+          : Promise.resolve()
+      )
+      await wrapper.setProps({ silent: false })
+      await flushPromises()
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      expect(wrapper.find('.no-comment').text()).toBe('main.loading_error')
+
+      isServerDown = false
+      wrapper.vm.$.exposed.openTask()
+      await flushPromises()
+      expect(wrapper.find('.no-comment').text()).toBe('tasks.no_comment')
+      consoleError.mockRestore()
     })
 
     // The comments of an earlier load may answer last.
@@ -556,6 +591,19 @@ describe('TaskInfo.vue', () => {
       expect(wrapper.findComponent(ActionPanel).exists()).toBe(false)
     })
 
+    // A selection of My Tasks may span productions: the actions follow the
+    // page, not the task shown.
+    it('shows the actions to a client of the production of the task', async () => {
+      const { wrapper } = await mountPanel({
+        props: { withActions: true },
+        getterOverrides: {
+          currentUserRoleForProduction: () => () => 'client',
+          nbSelectedTasks: () => 1
+        }
+      })
+      expect(wrapper.findComponent(ActionPanel).exists()).toBe(true)
+    })
+
     describe('beside a movie', () => {
       const previews = [{ id: 'preview-1', revision: 1, extension: 'mp4' }]
       const mountWithMovie = (stubs = {}) =>
@@ -666,7 +714,7 @@ describe('TaskInfo.vue', () => {
 
     it('drops the entity link for a client', async () => {
       const { wrapper } = await mountPanel({
-        getterOverrides: { isCurrentUserClient: () => true }
+        getterOverrides: { currentUserRoleForProduction: () => () => 'client' }
       })
       // Clients have no access to the entity page behind that link.
       expect(wrapper.find('.header-title .title').text()).toBe('SH01')
@@ -1012,7 +1060,7 @@ describe('TaskInfo.vue', () => {
 
     it('allows a client', async () => {
       const { wrapper } = await mountPanel({
-        getterOverrides: { isCurrentUserClient: () => true }
+        getterOverrides: { currentUserRoleForProduction: () => () => 'client' }
       })
       expect(canComment(wrapper)).toBe(true)
     })
@@ -1039,6 +1087,59 @@ describe('TaskInfo.vue', () => {
         }
       })
       expect(canComment(wrapper)).toBe(true)
+    })
+
+    // A mention gives a vendor no right in Zou, not even to reply.
+    describe('of a vendor', () => {
+      const mountAsVendor = ({ task, getterOverrides = {} } = {}) =>
+        mountPanel({
+          task,
+          comments: [{ id: 'comment-1', mentions: [USER_ID] }],
+          getterOverrides: {
+            currentUserRoleForProduction: () => () => 'vendor',
+            ...getterOverrides
+          }
+        })
+
+      it('gives a mentioned vendor neither form nor reply', async () => {
+        const { wrapper } = await mountAsVendor()
+        expect(canComment(wrapper)).toBe(false)
+        expect(wrapper.findComponent(Comment).props('isReplyable')).toBe(false)
+      })
+
+      it('does not tell a mentioned vendor that they can reply', async () => {
+        const { wrapper } = await mountAsVendor({
+          getterOverrides: {
+            getTaskStatus: () => id => ({ id, is_artist_allowed: false }),
+            isTaskStatusAllowedForCurrentUser: () => () => false
+          }
+        })
+        expect(wrapper.find('.status-closed').exists()).toBe(false)
+      })
+
+      it('keeps the form of an assigned vendor', async () => {
+        const { wrapper } = await mountAsVendor({
+          task: buildTask({ assignees: [USER_ID] })
+        })
+        expect(canComment(wrapper)).toBe(true)
+      })
+
+      // On My Tasks or Notifications, the production chosen last may give
+      // another role.
+      it('reads the vendor role on the production of the task', async () => {
+        const roles = { 'production-1': 'vendor', 'production-2': 'user' }
+        const { wrapper } = await mountAsVendor({
+          getterOverrides: {
+            currentProduction: () => ({
+              id: 'production-2',
+              team: [],
+              task_types: []
+            }),
+            currentUserRoleForProduction: () => id => roles[id]
+          }
+        })
+        expect(canComment(wrapper)).toBe(false)
+      })
     })
 
     // Its copy fills the comment form: a click without one threw.
@@ -1141,8 +1242,7 @@ describe('TaskInfo.vue', () => {
           ],
           getterOverrides: {
             currentUserRoleForProduction: () => () => 'client',
-            isCurrentUserArtist: () => false,
-            isCurrentUserClient: () => true
+            isCurrentUserArtist: () => false
           }
         })
 
@@ -1177,11 +1277,38 @@ describe('TaskInfo.vue', () => {
           getterOverrides: {
             currentUserRoleForProduction: () => () => 'client',
             isCurrentUserArtist: () => false,
-            isCurrentUserClient: () => true,
             user: () => ({ id: USER_ID, departments: [], studio_id: 'studio-1' })
           }
         })
         expect(replyable(wrapper)).toEqual({ 'same-studio': true })
+      })
+
+      // Notifications and My Tasks name no production in their address, so
+      // the role of the route is the one the user has in the studio.
+      it('takes its role from the production of the task', async () => {
+        const { wrapper } = await mountPanel({
+          comments: [
+            {
+              id: 'for-client',
+              for_client: true,
+              mentions: [USER_ID],
+              person: { id: 'author-1', role: 'supervisor' }
+            }
+          ],
+          getterOverrides: {
+            currentProduction: () => ({
+              id: 'production-2',
+              team: [],
+              task_types: []
+            }),
+            currentUserRoleForProduction: () => productionId =>
+              productionId === 'production-1' ? 'client' : 'user'
+          }
+        })
+        expect(replyable(wrapper)).toEqual({ 'for-client': true })
+        expect(
+          wrapper.findComponent(AddComment).props('isStatusLocked')
+        ).toBe(false)
       })
     })
 
@@ -1225,6 +1352,96 @@ describe('TaskInfo.vue', () => {
         getterOverrides: { currentUserRoleForProduction: () => () => 'manager' }
       })
       expect(isStatusLocked(wrapper)).toBe(false)
+    })
+
+    // Zou checks the status of a comment against the role, even one that
+    // stays the same: a comment from someone only mentioned would fail.
+    describe('on a status closed to the role', () => {
+      const retake = { id: 'retake', is_artist_allowed: false }
+      const statuses = { retake, wip: { id: 'wip', is_artist_allowed: true } }
+      // Like the store getter, which refuses an artist an unknown status.
+      const isTaskStatusAllowed = vi.fn((projectId, taskStatus) =>
+        Boolean(taskStatus?.is_artist_allowed)
+      )
+      beforeEach(() => isTaskStatusAllowed.mockClear())
+      const mountOnRetake = async ({ task = {}, previews = [] } = {}) => {
+        const shownTask = reactive(
+          buildTask({ task_status_id: 'retake', ...task })
+        )
+        const { wrapper } = await mountPanel({
+          task: shownTask,
+          comments: [{ id: 'comment-1', mentions: [USER_ID] }],
+          previews,
+          getterOverrides: {
+            getTaskStatus: () => id => statuses[id],
+            isTaskStatusAllowedForCurrentUser: () => isTaskStatusAllowed
+          }
+        })
+        return { shownTask, wrapper }
+      }
+
+      it('tells someone only mentioned that they can only reply', async () => {
+        const { wrapper } = await mountOnRetake()
+
+        expect(isTaskStatusAllowed).toHaveBeenCalledWith(
+          'production-1',
+          retake
+        )
+        expect(wrapper.findComponent(AddComment).exists()).toBe(false)
+        expect(wrapper.find('.status-closed').text()).toBe(
+          'comments.mention_status_closed'
+        )
+        const comment = wrapper.findComponent(Comment)
+        expect(comment.props('isReplyable')).toBe(true)
+        // Its copy fills the comment form.
+        expect(comment.props('isDuplicable')).toBe(false)
+      })
+
+      // In full screen, the player shows the comments and their replies.
+      it('keeps the comments in the player', async () => {
+        const { wrapper } = await mountOnRetake({
+          previews: [{ id: 'preview-1', revision: 1, extension: 'mp4' }]
+        })
+        expect(wrapper.findComponent(PreviewPlayer).props('canComment')).toBe(
+          true
+        )
+      })
+
+      it('keeps the form of an assignee', async () => {
+        const { wrapper } = await mountOnRetake({
+          task: { assignees: [USER_ID] }
+        })
+        expect(wrapper.findComponent(AddComment).exists()).toBe(true)
+        expect(wrapper.find('.status-closed').exists()).toBe(false)
+      })
+
+      // The store updates the task in place when someone else changes it.
+      it('follows the status while the task is shown', async () => {
+        const { shownTask, wrapper } = await mountOnRetake({
+          task: { task_status_id: 'wip' }
+        })
+        expect(wrapper.findComponent(AddComment).exists()).toBe(true)
+
+        shownTask.task_status_id = 'retake'
+        await nextTick()
+        expect(wrapper.findComponent(AddComment).exists()).toBe(false)
+        expect(wrapper.find('.status-closed').exists()).toBe(true)
+
+        shownTask.task_status_id = 'wip'
+        await nextTick()
+        expect(wrapper.findComponent(AddComment).exists()).toBe(true)
+        expect(wrapper.find('.status-closed').exists()).toBe(false)
+      })
+
+      // A status missing from the store is a stale cache: the form then
+      // asks to reload the page.
+      it('keeps the form on a status the store does not know', async () => {
+        const { wrapper } = await mountOnRetake({
+          task: { task_status_id: 'new-status' }
+        })
+        expect(wrapper.findComponent(AddComment).exists()).toBe(true)
+        expect(wrapper.find('.status-closed').exists()).toBe(false)
+      })
     })
   })
 
@@ -1289,10 +1506,13 @@ describe('TaskInfo.vue', () => {
     const previews = [{ id: 'preview-1', revision: 1, extension: 'mp4' }]
     const isReadOnly = wrapper =>
       wrapper.findComponent(PreviewPlayer).props('readOnly')
+    const isClient = wrapper =>
+      wrapper.findComponent(PreviewPlayer).props('isClient')
 
     it('is read only for a plain artist', async () => {
       const { wrapper } = await mountPanel({ previews })
       expect(isReadOnly(wrapper)).toBe(true)
+      expect(isClient(wrapper)).toBe(false)
     })
 
     it('is writable for a manager', async () => {
@@ -1306,9 +1526,11 @@ describe('TaskInfo.vue', () => {
     it('is writable for a client', async () => {
       const { wrapper } = await mountPanel({
         previews,
-        getterOverrides: { isCurrentUserClient: () => true }
+        getterOverrides: { currentUserRoleForProduction: () => () => 'client' }
       })
       expect(isReadOnly(wrapper)).toBe(false)
+      // They annotate, but add no file.
+      expect(isClient(wrapper)).toBe(true)
     })
 
     it('is writable for an admin', async () => {
@@ -1407,6 +1629,24 @@ describe('TaskInfo.vue', () => {
           readOnlyWhileLoading: false,
           readOnlyOnceLoaded: true
         },
+        {
+          title: 'leaves them open to a client of their production only',
+          previousTask: otherTask('task-a', { project_id: 'production-2' }),
+          nextTask: otherTask('task-b'),
+          roles: { 'production-1': 'client', 'production-2': 'user' },
+          isClientOnceLoaded: true,
+          readOnlyWhileLoading: true,
+          readOnlyOnceLoaded: false
+        },
+        {
+          title: 'hides their file buttons from a client of their production only',
+          previousTask: otherTask('task-a', { project_id: 'production-2' }),
+          nextTask: otherTask('task-b'),
+          roles: { 'production-1': 'user', 'production-2': 'client' },
+          isClientWhileLoading: true,
+          readOnlyWhileLoading: false,
+          readOnlyOnceLoaded: true
+        },
         // All Tasks and Concepts keep their tasks out of the store.
         {
           title: 'leaves them open to a manager on a page without stored tasks',
@@ -1434,6 +1674,8 @@ describe('TaskInfo.vue', () => {
           nextTask,
           roles,
           areTasksStored = true,
+          isClientWhileLoading = false,
+          isClientOnceLoaded = false,
           readOnlyWhileLoading,
           readOnlyOnceLoaded
         }) => {
@@ -1467,12 +1709,14 @@ describe('TaskInfo.vue', () => {
 
           expect(player().props('previews')).toEqual(['a'])
           expect(player().props('readOnly')).toBe(readOnlyWhileLoading)
+          expect(player().props('isClient')).toBe(isClientWhileLoading)
 
           endCommentsLoad()
           await flushPromises()
 
           expect(player().props('previews')).toEqual(['b'])
           expect(player().props('readOnly')).toBe(readOnlyOnceLoaded)
+          expect(player().props('isClient')).toBe(isClientOnceLoaded)
         }
       )
 
@@ -1702,6 +1946,18 @@ describe('TaskInfo.vue', () => {
       player(wrapper).vm.$emit('change-current-preview', previews[1])
       await flushPromises()
       expect(player(wrapper).props('previews')).toEqual(['from-1'])
+    })
+
+    // Notifications and the News Feed open the task again when another row
+    // brings the task the panel already shows.
+    it('shows the latest preview again when the page opens the task again', async () => {
+      const { wrapper } = await mountPanel({ previews })
+      player(wrapper).vm.$emit('change-current-preview', previews[1])
+      await flushPromises()
+
+      wrapper.vm.$.exposed.openTask()
+      await flushPromises()
+      expect(player(wrapper).props('previews')).toEqual(['from-2'])
     })
 
     it('shows no player at all while the task has no preview', async () => {
@@ -2698,6 +2954,26 @@ describe('TaskInfo.vue', () => {
       wrapper.vm.focusCommentTextarea()
       expect(focus).toHaveBeenCalled()
     })
+
+    // The store hands Notifications and the News Feed back the task the panel
+    // shows: the comment box sees no new task, and would keep a status that
+    // someone else has changed since.
+    it('picks the status of the task again when the page opens it again', async () => {
+      const resetStatus = vi.fn()
+      const { wrapper } = await mountPanel({
+        task: buildTask({ assignees: [USER_ID] }),
+        stubs: {
+          AddComment: {
+            template: '<div />',
+            methods: { focus: () => {}, resetStatus }
+          }
+        }
+      })
+      expect(resetStatus).not.toHaveBeenCalled()
+
+      wrapper.vm.$.exposed.openTask()
+      expect(resetStatus).toHaveBeenCalledTimes(1)
+    })
   })
 
   describe('publishing', () => {
@@ -2724,7 +3000,7 @@ describe('TaskInfo.vue', () => {
           AddComment: {
             props: ['previewForms'],
             template: '<div />',
-            methods: { focus: () => {}, reset }
+            methods: { focus: () => {}, reset, resetStatus: () => {} }
           },
           ...stubs
         }
@@ -2750,6 +3026,32 @@ describe('TaskInfo.vue', () => {
         'commentTaskWithPreview',
         expect.objectContaining({ taskId: TASK_ID, forms: [form] })
       )
+    })
+
+    // The load of the next task clears the files once it ends, which a failed
+    // load never does.
+    it('publishes no file dropped for the task shown before, even when the next one fails to load', async () => {
+      const { wrapper, store } = await mountCommentingPanel()
+      commentBox(wrapper).vm.$emit('file-drop', [previewForm('sh010.mp4')])
+      const failure = new Error('Server down')
+      store.dispatch.mockImplementation(type =>
+        type === 'loadTaskComments' ? Promise.reject(failure) : Promise.resolve()
+      )
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+
+      await wrapper.setProps({ task: buildTask({ id: 'task-2' }) })
+      await flushPromises()
+      expect(consoleError).toHaveBeenCalledWith(failure)
+      await publish(wrapper)
+
+      expect(dispatchedTypes(store)).not.toContain('commentTaskWithPreview')
+      expect(store.dispatch).toHaveBeenCalledWith(
+        'commentTask',
+        expect.objectContaining({ taskId: 'task-2', forms: [] })
+      )
+      consoleError.mockRestore()
     })
 
     // The extra preview modal may upload at the same time.

@@ -31,7 +31,7 @@
       icon="plus"
       :title="$t('playlists.actions.files_add')"
       @click="$emit('add-preview-clicked')"
-      v-if="(isAssigned || !readOnly) && allowExtraPreview"
+      v-if="(isAssigned || !readOnly) && allowExtraPreview && !isClient"
     />
 
     <button-simple
@@ -39,7 +39,7 @@
       icon="trash"
       :title="$t('playlists.actions.files_delete')"
       @click="$emit('remove-preview-clicked')"
-      v-if="!readOnly && (!light || fullScreen)"
+      v-if="!readOnly && !isClient && (!light || fullScreen)"
     />
 
     <div class="separator" v-if="isBigDisplay"></div>
@@ -67,6 +67,12 @@ const props = defineProps({
     default: false
   },
   isAssigned: {
+    type: Boolean,
+    default: false
+  },
+  // A client annotates, but Zou lets them neither add nor delete a preview
+  // file.
+  isClient: {
     type: Boolean,
     default: false
   },

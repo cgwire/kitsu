@@ -86,7 +86,7 @@ describe('Notifications.vue', () => {
   const getSocketHandler = event =>
     socketMock.on.mock.calls.findLast(([e]) => e === event)?.[1]
 
-  const mountPage = store => {
+  const mountPage = (store, stubs = {}) => {
     const router = createRouter({
       history: createWebHashHistory(),
       routes: [{ path: '/', component: { template: '<div />' } }]
@@ -102,7 +102,11 @@ describe('Notifications.vue', () => {
             }
           }
         ],
-        stubs: { ButtonSimple: ButtonSimpleStub, PanelLayout: false }
+        stubs: {
+          ButtonSimple: ButtonSimpleStub,
+          PanelLayout: false,
+          ...stubs
+        }
       }
     })
   }
@@ -480,13 +484,15 @@ describe('Notifications.vue', () => {
     })
     const notifications = [
       notificationOf('notification-1', 'task-1'),
-      notificationOf('notification-2', 'task-2')
+      notificationOf('notification-2', 'task-2'),
+      notificationOf('notification-3', 'task-1')
     ]
 
     // Each task load ends on demand: the user may select another
     // notification, or change a filter, before it lands.
-    const mountWithDeferredLoads = async () => {
+    const mountWithDeferredLoads = async stubs => {
       const settlers = new Map()
+      const tasks = new Map()
       wrapper.unmount()
       let actions
       ;({ store, actions } = makeStore({ notifications: () => notifications }))
@@ -496,10 +502,12 @@ describe('Notifications.vue', () => {
             settlers.set(taskId, { resolve, reject })
           })
       )
-      wrapper = mountPage(store)
+      wrapper = mountPage(store, stubs)
       await flushPromises()
+      // Like the store, which hands back the task it already holds.
       const finish = async taskId => {
-        settlers.get(taskId).resolve({ id: taskId })
+        if (!tasks.has(taskId)) tasks.set(taskId, { id: taskId })
+        settlers.get(taskId).resolve(tasks.get(taskId))
         await flushPromises()
       }
       const fail = async taskId => {
@@ -594,6 +602,33 @@ describe('Notifications.vue', () => {
       expect(actions.loadTask).toHaveBeenCalledTimes(2)
       expect(consoleError).toHaveBeenCalledTimes(1)
       expect(panelTask()?.id).toBe('task-1')
+    })
+
+    // The panel loads its comments when its task changes, and the store hands
+    // back the task it holds: that load may have failed.
+    it('asks the panel to open the task again on another notification of the task shown', async () => {
+      const openTask = vi.fn()
+      const { finish } = await mountWithDeferredLoads({
+        TaskInfo: {
+          name: 'TaskInfo',
+          props: ['task'],
+          template: '<div />',
+          methods: { openTask }
+        }
+      })
+
+      await rows()[0].trigger('click')
+      await finish('task-1')
+      expect(openTask).not.toHaveBeenCalled()
+
+      await rows()[2].trigger('click')
+      await finish('task-1')
+      expect(openTask).toHaveBeenCalledTimes(1)
+      expect(isSelected(rows()[2])).toBe(true)
+
+      await rows()[1].trigger('click')
+      await finish('task-2')
+      expect(openTask).toHaveBeenCalledTimes(1)
     })
   })
 

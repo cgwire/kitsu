@@ -176,9 +176,79 @@ describe('AddComment', () => {
 
   it('keeps the publish tab from a client', async () => {
     wrapper.unmount()
-    await mountComment({ isCurrentUserClient: () => true })
+    await mountComment({ currentUserRoleForProduction: () => () => 'client' })
     expect(wrapper.findAll('.tab-row span')).toHaveLength(1)
     expect(draftComment.mode).toBe('status')
+  })
+
+  // The task panel also serves pages outside any production, where the role
+  // of the route is the one the user has in the studio: Zou refuses a
+  // revision to a client of the production of the task.
+  describe('role on the production of the task', () => {
+    const roles = { 'production-1': 'user', 'production-2': 'client' }
+    const mountOffProduction = () =>
+      mountComment({
+        currentUserRoleForProduction: () => productionId => roles[productionId],
+        isCurrentUserArtist: () => true
+      })
+
+    it('keeps the publish tab from a client of that production', async () => {
+      wrapper.unmount()
+      await mountOffProduction()
+      await wrapper.setProps({ task: { ...task, project_id: 'production-2' } })
+      expect(wrapper.findAll('.tab-row span')).toHaveLength(1)
+    })
+
+    it('leaves the publish mode for a task where the user is a client', async () => {
+      wrapper.unmount()
+      await mountOffProduction()
+      await wrapper.findAll('.tab-row span')[1].trigger('click')
+      expect(draftComment.mode).toBe('publish')
+
+      await wrapper.setProps({
+        task: { ...task, id: 'task-2', project_id: 'production-2' }
+      })
+
+      expect(draftComment.mode).toBe('status')
+    })
+
+    const publishingProductions = () =>
+      new Map([
+        [
+          'production-1',
+          { id: 'production-1', is_publish_default_for_artists: true }
+        ]
+      ])
+
+    it.each(['user', 'vendor'])(
+      'opens in publish mode for an artist of a production that defaults to it: %s',
+      async role => {
+        wrapper.unmount()
+        await mountComment({
+          currentUserRoleForProduction: () => () => role,
+          productionMap: publishingProductions
+        })
+        expect(draftComment.mode).toBe('publish')
+      }
+    )
+
+    // Going into publish mode empties the checklist, saved as the draft of
+    // the task.
+    it('stays out of the publish mode on the way back from a client task', async () => {
+      wrapper.unmount()
+      await mountComment({
+        currentUserRoleForProduction: () => productionId => roles[productionId],
+        productionMap: publishingProductions
+      })
+      await wrapper.setProps({
+        task: { ...task, id: 'task-2', project_id: 'production-2' }
+      })
+      expect(draftComment.mode).toBe('status')
+
+      await wrapper.setProps({ task: { ...task, id: 'task-3' } })
+
+      expect(draftComment.mode).toBe('status')
+    })
   })
 
   // The task panel offers the statuses the role of the user on the production
@@ -221,7 +291,6 @@ describe('AddComment', () => {
     it('leaves a status the production of the task closes to clients', async () => {
       wrapper.unmount()
       await mountComment({
-        isCurrentUserClient: () => true,
         currentUserRoleForProduction: () => productionId =>
           productionId === 'production-1' ? 'client' : null,
         productionMap: () =>
@@ -262,7 +331,7 @@ describe('AddComment', () => {
     const postAsClient = async props => {
       wrapper.unmount()
       await mountComment(
-        { isCurrentUserClient: () => true },
+        { currentUserRoleForProduction: () => () => 'client' },
         { AtTextarea: false }
       )
       await wrapper.setProps({ fps: 25, frame: 24, revision: 3, ...props })
@@ -289,6 +358,47 @@ describe('AddComment', () => {
 
     it('leaves the frame out beside a picture', async () => {
       expect(await postAsClient({ isMovie: false })).toBe('Nice')
+    })
+
+    // The task panel keeps the form from one task to the next, across
+    // productions, and the toggle shows to a client only.
+    describe('on the next task', () => {
+      const postOnTaskOf = async roles => {
+        wrapper.unmount()
+        await mountComment(
+          {
+            currentUserRoleForProduction: () => productionId =>
+              roles[productionId]
+          },
+          { AtTextarea: false }
+        )
+        await wrapper.setProps({
+          fps: 25,
+          frame: 24,
+          revision: 3,
+          isMovie: true,
+          task: { ...task, id: 'task-2', project_id: 'production-2' }
+        })
+        await wrapper.find('textarea').setValue('Nice')
+        await wrapper.find('.post-button').trigger('click')
+        return wrapper.emitted('add-comment')[0][0]
+      }
+
+      it('drops the frame where the user is not a client', async () => {
+        const roles = { 'production-1': 'client', 'production-2': 'user' }
+        expect(await postOnTaskOf(roles)).toBe('Nice')
+      })
+
+      it('puts the frame first where the user is a client', async () => {
+        const roles = { 'production-1': 'user', 'production-2': 'client' }
+        expect(await postOnTaskOf(roles)).toBe('v3 00:00:00:24 (25) \n\nNice')
+      })
+
+      it('keeps the frame off for a client who turned it off', async () => {
+        localStorage.setItem('comments:add-frame-when-posting', 'false')
+        const roles = { 'production-1': 'user', 'production-2': 'client' }
+        expect(await postOnTaskOf(roles)).toBe('Nice')
+      })
     })
   })
 
@@ -345,6 +455,41 @@ describe('AddComment', () => {
     })
     await wrapper.find('.post-button').trigger('click')
     expect(wrapper.emitted('add-comment')[0][0]).toBe('`S:\\8_anim\\_lib`')
+  })
+
+  // The page and the panel leave the form to someone only mentioned on a task
+  // whose status the store does not know: a stale cache.
+  it('asks a locked form to reload on a status it does not know', async () => {
+    wrapper.unmount()
+    await mountComment({}, { AtTextarea: false })
+    await wrapper.setProps({
+      isStatusLocked: true,
+      task: { ...task, task_status_id: 'task-status-new' }
+    })
+    await wrapper.find('textarea').setValue('Noted')
+
+    await wrapper.find('.post-button').trigger('click')
+
+    expect(wrapper.emitted('add-comment')).toBeUndefined()
+    expect(wrapper.text()).toContain(
+      'The selected task status is not available anymore.'
+    )
+  })
+
+  // The store updates the task in place when someone else changes its status,
+  // and Zou refuses the comment of someone only mentioned with any other one.
+  it('posts the status the task holds now from a locked form', async () => {
+    wrapper.unmount()
+    await mountComment({}, { AtTextarea: false })
+    const liveTask = reactive({ ...task })
+    await wrapper.setProps({ isStatusLocked: true, task: liveTask })
+    await wrapper.find('textarea').setValue('Noted')
+
+    liveTask.task_status_id = 'task-status-2'
+    await nextTick()
+    await wrapper.find('.post-button').trigger('click')
+
+    expect(wrapper.emitted('add-comment')[0][3]).toBe('task-status-2')
   })
 
   // The extra preview modal of the panel may upload at the same time.
@@ -843,6 +988,40 @@ describe('AddComment', () => {
 
       expect(wrapper.find('.atwho-view').text()).toContain('Modeling')
       expect(wrapper.find('.atwho-view').text()).not.toContain('Layout')
+    })
+
+    // Notifications shows the tasks of any production, and the form stays from
+    // one task to the next.
+    it('offers a client of the production of its task no artist', async () => {
+      const roles = { 'production-1': 'user', 'production-2': 'client' }
+      // Both productions have the same team and departments.
+      const departmentIds = []
+      wrapper.unmount()
+      await mountComment(
+        {
+          currentUserRoleForProduction: () => productionId =>
+            roles[productionId],
+          getProductionDepartmentIds: () => () => departmentIds
+        },
+        { AtTextarea: false },
+        {},
+        { attachTo: document.body }
+      )
+      await wrapper.setProps({
+        team: [
+          { id: 'person-1', full_name: 'Ana Artist', role: 'user' },
+          { id: 'person-2', full_name: 'Max Manager', role: 'manager' }
+        ]
+      })
+      await typeComment('Ready @')
+      expect(wrapper.find('.atwho-view').text()).toContain('Ana Artist')
+
+      await wrapper.setProps({
+        task: { ...task, id: 'task-2', project_id: 'production-2' }
+      })
+      await typeComment('Ready @')
+      expect(wrapper.find('.atwho-view').text()).toContain('Max Manager')
+      expect(wrapper.find('.atwho-view').text()).not.toContain('Ana Artist')
     })
 
     // A frame points at a movie: a picture or no preview has none.

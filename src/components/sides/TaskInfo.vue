@@ -10,7 +10,7 @@
       <action-panel
         v-if="
           withActions &&
-          !isCurrentUserClient &&
+          !isCurrentUserClientOnPage &&
           (!isConceptTask || selectedConcepts.size > 0) &&
           (nbSelectedEntities > 0 ||
             nbSelectedTasks > 0 ||
@@ -159,6 +159,7 @@
                     :extra-wide="isExtraWide"
                     :fps="currentFps"
                     :is-assigned="isAssignedToPreviewsTask"
+                    :is-client="previewsTaskRole === 'client'"
                     :last-preview-files="taskPreviews"
                     :light="!isWide"
                     :link="currentPreviewComment?.links?.[0]"
@@ -213,8 +214,11 @@
                   @annotation-snapshots-with-label-requested="
                     () => extractAnnotationSnapshots(true)
                   "
-                  v-if="isCommentingAllowed"
+                  v-if="canPostComment"
                 />
+                <div class="status-closed" v-else-if="isStatusClosedToMention">
+                  <em>{{ $t('comments.mention_status_closed') }}</em>
+                </div>
 
                 <div
                   class="comments"
@@ -242,7 +246,7 @@
                         isDepartmentSupervisor ||
                         isCurrentUserManager
                       "
-                      :is-duplicable="isCommentingAllowed"
+                      :is-duplicable="canPostComment"
                       :is-editable="
                         (user && user.id === comment.person?.id) ||
                         isCurrentUserManager
@@ -617,12 +621,22 @@ const sideWrapperRef = useTemplateRef('side-wrapper')
 // --------------------------------------------------------------------------
 const currentProduction = computed(() => store.getters.currentProduction)
 const isCurrentUserArtist = computed(() => store.getters.isCurrentUserArtist)
-const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
 // Role gating follows the displayed task's production, not the globally
 // selected one: this panel also serves cross-production views (Todos,
 // All Tasks, checks, notifications).
 const currentUserProductionRole = computed(() =>
   store.getters.currentUserRoleForProduction(currentProductionId.value)
+)
+const isCurrentUserClient = computed(
+  () => currentUserProductionRole.value === 'client'
+)
+// The actions apply to the whole selection, which may span productions:
+// they follow the page.
+const isCurrentUserClientOnPage = computed(
+  () => store.getters.isCurrentUserClient
+)
+const isCurrentUserVendor = computed(
+  () => currentUserProductionRole.value === 'vendor'
 )
 const isCurrentUserManager = computed(
   () =>
@@ -730,7 +744,8 @@ const isAssigned = computed(
 
 const isMentioned = computed(() => {
   const personId = user.value?.id
-  if (!personId) return false
+  // A mention gives a vendor no right in Zou, not even to reply.
+  if (!personId || isCurrentUserVendor.value) return false
   const departmentIds = user.value.departments || []
   // Replies carry their own mentions, and that is where people usually get
   // named once a conversation is going.
@@ -765,6 +780,28 @@ const isCommentingAllowed = computed(
       isCurrentUserManager.value)
 )
 
+// Zou checks the status of a comment against the role, even one that stays
+// the same: someone only mentioned may still reply, which needs no status.
+const isStatusClosedToMention = computed(() => {
+  if (!isMentionedOnly.value) return false
+  const taskStatus = store.getters.getTaskStatus(props.task?.task_status_id)
+  // A status missing from the store is a stale cache: the form asks to
+  // reload the page.
+  return (
+    Boolean(taskStatus) &&
+    !store.getters.isTaskStatusAllowedForCurrentUser(
+      props.task?.project_id,
+      taskStatus
+    )
+  )
+})
+
+// The player still takes isCommentingAllowed: in full screen, it shows the
+// comments and their replies.
+const canPostComment = computed(
+  () => isCommentingAllowed.value && !isStatusClosedToMention.value
+)
+
 const isConceptTask = computed(() => props.entityType === 'Concept')
 
 // The roles the comment authors hold on the production of the task.
@@ -780,20 +817,22 @@ const isDepartmentSupervisor = computed(() =>
   )
 )
 
+const previewsTaskRole = computed(() =>
+  store.getters.currentUserRoleForProduction(
+    previewsTask.value?.project_id || currentProduction.value?.id
+  )
+)
+
 const isPreviewPlayerReadOnly = computed(() => {
   const task = previewsTask.value
   if (!props.task || !task) return true
-  if (store.getters.isCurrentUserAdmin || isCurrentUserClient.value) {
-    return false
-  }
-  const role = store.getters.currentUserRoleForProduction(
-    task.project_id || currentProduction.value?.id
-  )
+  if (store.getters.isCurrentUserAdmin) return false
   return !(
-    role === 'manager' ||
+    previewsTaskRole.value === 'client' ||
+    previewsTaskRole.value === 'manager' ||
     isSupervisorInDepartments(
       user.value,
-      role === 'supervisor',
+      previewsTaskRole.value === 'supervisor',
       taskTypeMap.value.get(task.task_type_id)?.department_id
     )
   )
@@ -1021,6 +1060,22 @@ const loadTaskData = () => {
         loading.task = false
         errors.task = true
       })
+  }
+}
+
+// Notifications and the News Feed call it when another row brings the task
+// already shown: the store hands them the same object, which neither the task
+// watcher nor the comment box sees.
+const openTask = () => {
+  clearPreviewFiles()
+  addCommentRef.value?.resetStatus()
+  pickedPreviewId.value = null
+  failedActionCommentId.value = null
+  errors.addComment = false
+  errors.addCommentMaxRetakes = false
+  errors.addCommentUnreadablePicture = ''
+  if (!props.silent) {
+    loadTaskData()
   }
 }
 
@@ -1948,20 +2003,7 @@ const socketEvents = [
 
 // Watchers
 // --------------------------------------------------------------------------
-watch(
-  () => props.task,
-  () => {
-    clearPreviewFiles()
-    pickedPreviewId.value = null
-    failedActionCommentId.value = null
-    errors.addComment = false
-    errors.addCommentMaxRetakes = false
-    errors.addCommentUnreadablePicture = ''
-    if (!props.silent) {
-      loadTaskData()
-    }
-  }
-)
+watch(() => props.task, openTask)
 
 watch(
   () => props.silent,
@@ -2000,14 +2042,16 @@ onBeforeUnmount(() => {
 })
 
 defineExpose({
-  focusCommentTextarea
+  focusCommentTextarea,
+  openTask
 })
 </script>
 
 <style lang="scss" scoped>
 .dark {
   .add-comment,
-  .no-comment {
+  .no-comment,
+  .status-closed {
     background: var(--background-alt);
     border-color: $dark-grey;
     box-shadow: 0 0 6px #333;
@@ -2062,11 +2106,16 @@ defineExpose({
   flex: 1;
 }
 
-.no-comment {
+.no-comment,
+.status-closed {
   background: var(--background-block);
   padding: 1em;
   border-radius: 5px;
   box-shadow: 0 0 6px #e0e0e0;
+}
+
+.status-closed {
+  margin-bottom: 0.5em;
 }
 
 .task-columns {

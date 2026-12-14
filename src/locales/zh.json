@@ -151,6 +151,7 @@
       "attachments": "附件",
       "attachments_to_add": "添加附件",
       "max_retakes_error": "您无法再为此任务添加返修。",
+      "mention_status_closed": "您可以回复评论，但不能提交新评论：此任务的状态未为您的角色启用。",
       "revision_taken_error": "修订 {revision} 已存在。请选择其他编号。",
       "unknown_status_error": "所选的任务状态已不可用。请重新加载页面并重试。",
       "unreadable_picture_error": "无法将“{name}”读取为图片。",
