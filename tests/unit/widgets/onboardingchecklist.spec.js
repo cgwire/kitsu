@@ -109,7 +109,7 @@ describe('OnboardingChecklist', () => {
     )
     const steps = wrapper.findAll('.onboarding-step')
     expect(steps.map(step => step.find('.step-label').text())).toEqual([
-      'Done: Set up your profile',
+      'Done: Add a profile picture',
       'To do: Invite your first team member',
       'To do: Create a new production',
       'To do: Create your first shot',
@@ -187,7 +187,7 @@ describe('OnboardingChecklist', () => {
     expect(guide.find('svg').exists()).toBe(true)
     // its only text is the one of the screen readers
     expect(guide.text()).toBe(guide.find('.visuallyhidden').text())
-    expect(guide.text()).toBe('Read the guide: Set up your profile')
+    expect(guide.text()).toBe('Read the guide: Add a profile picture')
   })
 
   test('hides itself when closed, and remembers it', async () => {
@@ -294,7 +294,7 @@ describe('OnboardingChecklist', () => {
       [
         'manager',
         [
-          ['To do: Set up your profile', '/profile'],
+          ['To do: Add a profile picture', '/profile'],
           [
             'To do: Create your first shot',
             '/productions/production-1/shots?search='
@@ -308,7 +308,7 @@ describe('OnboardingChecklist', () => {
       [
         'supervisor',
         [
-          ['To do: Set up your profile', '/profile'],
+          ['To do: Add a profile picture', '/profile'],
           [
             'To do: Assign your first task',
             '/productions/production-1/shots?search='

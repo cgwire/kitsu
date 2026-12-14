@@ -836,7 +836,7 @@
       "step_pending": "Pendiente:",
       "steps": {
         "production": "Crear una nueva producción",
-        "profile": "Configurar su perfil",
+        "profile": "Añadir una foto de perfil",
         "shot": "Crear su primera toma",
         "task_assignment": "Asignar su primera tarea",
         "team_member": "Invitar a su primer miembro del equipo"

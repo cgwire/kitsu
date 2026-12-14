@@ -836,7 +836,7 @@
       "step_pending": "未完了:",
       "steps": {
         "production": "新しいプロダクションを作成",
-        "profile": "プロフィールを設定",
+        "profile": "プロフィール画像を追加",
         "shot": "最初のショットを作成",
         "task_assignment": "最初のタスクをアサイン",
         "team_member": "最初のチームメンバーを招待"

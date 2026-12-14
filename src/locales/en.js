@@ -1321,7 +1321,7 @@ export default {
     step_pending: 'To do:',
     steps: {
       production: 'Create a new production',
-      profile: 'Set up your profile',
+      profile: 'Add a profile picture',
       shot: 'Create your first shot',
       task_assignment: 'Assign your first task',
       team_member: 'Invite your first team member'
