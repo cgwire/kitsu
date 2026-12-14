@@ -60,6 +60,7 @@
       />
       <error-text :text="cellSaveErrorText" v-if="cellSaveErrorText" />
       <production-team-list
+        :emails="teamEmails"
         :entries="filteredTeam"
         :project-roles="projectRoles"
         :role-redraws="roleRedraws"
@@ -186,6 +187,7 @@ const openProductions = computed(() => store.getters.openProductions)
 const personMap = computed(() => store.getters.personMap)
 const productionMap = computed(() => store.getters.productionMap)
 const projectRoles = computed(() => store.getters.productionTeamRoles)
+const teamEmails = computed(() => store.getters.productionTeamEmails)
 const teamSearchFilterGroups = computed(
   () => store.getters.teamSearchFilterGroups
 )

@@ -29,14 +29,13 @@ const mountList = (component, props) => {
     getters: {
       getDepartment: () => id => ({ id, name: 'Modeling' }),
       getTaskType: () => () => undefined,
-      isCurrentUserManager: () => true,
       isCurrentUserProductionManager: () => true,
       isDarkTheme: () => false,
       isStatusAutomationDisabled: () => () => false,
       taskStatusMap: () =>
         new Map([['todo', { id: 'todo', name: 'Todo', short_name: 'todo' }]]),
       taskTypeMap: () => new Map(),
-      user: () => ({ id: 'me' })
+      user: () => ({ id: 'me', role: 'manager' })
     }
   })
   return shallowMount(component, {

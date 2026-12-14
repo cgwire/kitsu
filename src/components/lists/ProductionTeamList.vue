@@ -7,13 +7,12 @@
             <th scope="col" class="name datatable-row-header">
               {{ $t('people.list.name') }}
             </th>
-            <!-- Email and contract stay on the global role: zou only serves
-                 these person fields to global managers, a per-project manager
-                 would get empty cells. -->
-            <th scope="col" class="email" v-if="isCurrentUserManager">
+            <th scope="col" class="email" v-if="isEmailShown">
               {{ $t('people.list.email') }}
             </th>
-            <th scope="col" class="contract" v-if="isCurrentUserManager">
+            <!-- The contracts are for the global admins and managers, not
+                 for someone who manages this production only. -->
+            <th scope="col" class="contract" v-if="isStudioManager">
               {{ $t('people.list.contract') }}
             </th>
             <th scope="col" class="role">
@@ -37,17 +36,17 @@
             />
             <td
               class="email"
-              :data-label="person.email ? $t('people.list.email') : null"
-              v-if="isCurrentUserManager"
+              :data-label="getEmail(person) ? $t('people.list.email') : null"
+              v-if="isEmailShown"
             >
-              {{ person.email }}
+              {{ getEmail(person) }}
             </td>
             <td
               class="contract"
               :data-label="
                 person.contract_type ? $t('people.list.contract') : null
               "
-              v-if="isCurrentUserManager"
+              v-if="isStudioManager"
             >
               {{ $t(`people.contract.${person.contract_type}`) }}
             </td>
@@ -126,6 +125,9 @@ const store = useStore()
 
 // Props / Emits
 const props = defineProps({
+  // personId -> email: the entries come without it for someone who manages
+  // this production only.
+  emails: { type: Object, default: () => ({}) },
   entries: { type: Array, default: () => [] },
   projectRoles: { type: Object, default: () => ({}) },
   // Bumped for a person whose role Zou refused: drawn again, the select shows
@@ -136,11 +138,16 @@ const props = defineProps({
 const emit = defineEmits(['remove-person', 'update-role'])
 
 // Computed
-const isCurrentUserManager = computed(() => store.getters.isCurrentUserManager)
 const isCurrentUserProductionManager = computed(
   () => store.getters.isCurrentUserProductionManager
 )
 const user = computed(() => store.getters.user)
+const isStudioManager = computed(() =>
+  ['admin', 'manager'].includes(user.value?.role)
+)
+const isEmailShown = computed(
+  () => isStudioManager.value || isCurrentUserProductionManager.value
+)
 const isEmpty = computed(() => !props.entries?.length)
 
 // No 'client' here: making someone a client on a single project makes no
@@ -155,6 +162,8 @@ const roleOptions = computed(() =>
 )
 
 // Functions
+const getEmail = person => person.email || props.emails[person.id]
+
 // Admins ignore project overrides (zou refuses to set one on them, but a
 // stale link role can linger from before a promotion to admin).
 const isOverridden = person =>
