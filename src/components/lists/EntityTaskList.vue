@@ -169,7 +169,6 @@
                     :key="task.id + '-' + personId"
                     :person="personMap.get(personId)"
                     :size="30"
-                    :font-size="15"
                   />
                 </div>
               </div>

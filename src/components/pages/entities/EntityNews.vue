@@ -26,7 +26,6 @@
 
         <people-avatar
           class="flexrow-item"
-          :font-size="14"
           :is-link="false"
           :person="news.person"
           :size="30"

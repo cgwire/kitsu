@@ -2930,7 +2930,14 @@ th.validation-cell {
 .avatar {
   border-radius: 50%;
   color: $white;
+  font-weight: 600;
   overflow: hidden;
+
+  // Lato sets its capitals above the middle of the line.
+  .initials {
+    position: relative;
+    top: 0.055em;
+  }
 
   a,
   a:hover {

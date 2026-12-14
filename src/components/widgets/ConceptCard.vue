@@ -41,7 +41,6 @@
           {{ taskStatus.short_name }}
         </span>
         <people-avatar
-          :font-size="12"
           :is-link="false"
           :person="personMap.get(concept.created_by)"
           :size="24"

@@ -103,7 +103,6 @@
                   :key="task.id + '-' + personId"
                   :person="personMap.get(personId)"
                   :size="30"
-                  :font-size="16"
                   @unassign="person => onUnassign(task, person)"
                   v-for="personId in task.assignees"
                 />
@@ -491,7 +490,7 @@ td.due-date {
 
     // size and font come inline from the avatar props, tuned for the rows
     td.assignees :deep(.avatar) {
-      font-size: var(--font-size-xs) !important;
+      font-size: var(--font-size-2xs) !important;
       height: 24px !important;
       width: 24px !important;
     }

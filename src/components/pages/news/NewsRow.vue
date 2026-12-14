@@ -36,7 +36,6 @@
           class="flexrow-item"
           :person="personMap.get(news.author_id)"
           :size="30"
-          :font-size="14"
           :is-link="false"
           v-if="personMap.get(news.author_id)"
         />

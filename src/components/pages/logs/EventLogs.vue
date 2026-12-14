@@ -134,7 +134,6 @@
               <people-avatar
                 class="flexrow-item"
                 :size="20"
-                :font-size="10"
                 :person="event.person"
                 v-if="event.user_id"
               />

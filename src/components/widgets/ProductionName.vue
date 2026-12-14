@@ -2,6 +2,7 @@
   <div class="production-name flexrow" v-if="production">
     <span
       class="flexrow-item avatar has-text-centered"
+      :class="{ letter: !production.has_avatar }"
       :style="{
         background: avatarColor,
         width: `${size}px`,
@@ -88,6 +89,11 @@ const thumbnailPath = computed(() => {
 .avatar {
   flex-shrink: 0;
   font-weight: 600;
+}
+
+// Lato sets its capitals above the middle of the line.
+.letter {
+  padding-top: 0.055em;
 }
 
 .avatar-name {

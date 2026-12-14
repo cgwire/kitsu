@@ -15,7 +15,6 @@
           class="message-avatar flexrow-item"
           :person="personMap.get(chatMessage.data.person_id)"
           :size="30"
-          :font-size="15"
         />
         <div class="message-content">
           <div class="message-header-wrapper flexrow">

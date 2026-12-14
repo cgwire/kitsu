@@ -95,7 +95,6 @@
                   class="flexrow-item"
                   :person="person"
                   :size="28"
-                  :font-size="14"
                 />
               </span>
             </template>
@@ -323,7 +322,6 @@
                       class="flexrow-item"
                       :person="personForDescriptor(descriptor)"
                       :size="22"
-                      :font-size="11"
                       :is-link="false"
                     />
                     <span class="flexrow-item">

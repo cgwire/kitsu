@@ -155,7 +155,7 @@
       </p>
       <ul class="client-list" v-else>
         <li class="team-client" v-for="person in teamClients" :key="person.id">
-          <people-avatar :font-size="14" :person="person" :size="30" />
+          <people-avatar :person="person" :size="30" />
           <people-name :person="person" :with-link="true" />
         </li>
       </ul>

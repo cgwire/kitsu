@@ -12,12 +12,7 @@
         accept=".png,.jpg,.jpeg"
         @change="updateAvatar"
       />
-      <people-avatar
-        :is-lazy="false"
-        :person="person"
-        :size="150"
-        :font-size="60"
-      />
+      <people-avatar :is-lazy="false" :person="person" :size="150" />
       <div class="flexrow right mt2">
         <button
           class="button flexrow-item is-primary"

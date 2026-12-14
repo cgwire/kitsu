@@ -97,7 +97,6 @@
                 <people-avatar
                   :person="rootElement"
                   :is-link="false"
-                  :font-size="14"
                   :size="28"
                   v-else
                 />
@@ -207,7 +206,6 @@
                     <people-avatar
                       :person="rootElement.people[personId]"
                       :is-link="false"
-                      :font-size="14"
                       :size="28"
                     />
                     {{ rootElement.people[personId].full_name }}

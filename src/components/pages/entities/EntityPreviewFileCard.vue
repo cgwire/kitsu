@@ -38,7 +38,6 @@
         <people-avatar
           class="person"
           :person="personMap.get(previewFile.person_id)"
-          :font-size="10"
           :size="20"
         />
         <span class="filler"></span>

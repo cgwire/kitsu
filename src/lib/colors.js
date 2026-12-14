@@ -35,8 +35,9 @@ export default {
     const isDark =
       darken || (localStorage && localStorage.getItem('dark-theme') === 'true')
     const colorHash = new colorHashConstructor({
-      lightness: isDark ? 0.6 : 0.7,
-      saturation: 0.8
+      // Deep enough for white initials, where a pastel washes them out.
+      lightness: isDark ? 0.45 : 0.5,
+      saturation: 0.65
     })
     return colorHash.hex(str)
   },

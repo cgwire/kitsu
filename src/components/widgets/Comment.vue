@@ -21,7 +21,6 @@
           <people-avatar
             class="flexrow-item"
             :size="25"
-            :font-size="12"
             :person="comment.person"
             :is-link="isAvatarLink"
             v-if="comment.person?.id && !isAuthorHidden"
@@ -198,7 +197,6 @@
                     <people-avatar
                       class="flexrow-item"
                       :size="18"
-                      :font-size="10"
                       :person="replyComment.person"
                       :is-link="isAvatarLink"
                     />
@@ -336,7 +334,6 @@
                             class="flexrow-item"
                             :person="item"
                             :size="20"
-                            :font-size="11"
                             :is-lazy="false"
                             :is-link="false"
                           />
@@ -508,7 +505,6 @@
           class="flexrow-item"
           :person="comment.person"
           :size="25"
-          :font-size="12"
           :is-link="isAvatarLink"
           v-if="!isAuthorHidden"
         />

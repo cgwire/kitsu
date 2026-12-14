@@ -17,7 +17,6 @@
       :key="person.id"
       :person="person"
       :size="30"
-      :font-size="15"
       :is-link="false"
       v-for="person in peopleInRoom"
     />

@@ -83,7 +83,6 @@
                 class="flexrow-item"
                 :person="item"
                 :size="20"
-                :font-size="11"
                 :is-lazy="false"
                 :is-link="false"
               />

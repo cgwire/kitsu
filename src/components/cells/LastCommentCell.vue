@@ -9,7 +9,6 @@
       <people-avatar
         class="flexrow-item avatar-wrapper"
         :size="25"
-        :font-size="14"
         :person="task.last_comment.person"
         :is-link="false"
         v-if="task.last_comment.person"
