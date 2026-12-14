@@ -1064,7 +1064,7 @@ a {
   }
 
   &:hover {
-    background-color: var(--background-hover);
+    background-color: var(--background-selectable);
     border-color: var(--selectable-accent);
 
     &.playlist-ready-notification {
