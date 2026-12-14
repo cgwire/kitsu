@@ -447,7 +447,7 @@ onBeforeUnmount(() => {
 }
 
 .entity-chat {
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-alt);
   display: flex;
   flex-direction: column;
@@ -464,8 +464,8 @@ onBeforeUnmount(() => {
   .participants {
     background: var(--background-alt);
     border-bottom: 2px solid var(--border-alt);
-    border-top-left-radius: 17px;
-    border-top-right-radius: 17px;
+    border-top-left-radius: var(--radius-lg);
+    border-top-right-radius: var(--radius-lg);
     display: flex;
     justify-content: space-between;
     min-height: 30px;
@@ -517,7 +517,7 @@ onBeforeUnmount(() => {
 
   .attachment-name {
     background: var(--background-alt);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     color: var(--text);
     cursor: pointer;
     font-size: var(--font-size-xs);

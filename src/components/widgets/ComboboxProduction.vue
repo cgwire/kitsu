@@ -133,7 +133,7 @@ const currentProduction = computed(() => {
   border: 1px solid $light-grey-light;
   user-select: none;
   cursor: pointer;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   margin: 0;
   padding: 0.15em;
   position: relative;

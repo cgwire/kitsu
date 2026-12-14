@@ -281,7 +281,7 @@ onBeforeUnmount(() => {
   background: $blue-light;
   width: 9px;
   height: 9px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 
   &.red {
     background: $red;
@@ -325,8 +325,8 @@ onBeforeUnmount(() => {
   margin-bottom: 1px;
   padding-top: 0.3em;
   padding-bottom: 0.3em;
-  border-radius: 0.5em;
-  transition: border 0.1s linear;
+  border-radius: var(--radius-md);
+  transition: border var(--duration-fast) linear;
 
   &:hover,
   &:active {

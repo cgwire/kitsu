@@ -651,7 +651,7 @@ useHelpPage('guides/team-management/profile-settings/')
   .cancel-button {
     background: transparent;
     border-color: var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     color: var(--text);
 
     &:hover:not([disabled]) {

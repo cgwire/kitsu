@@ -120,7 +120,7 @@ const onPencilPicked = width => {
 
 .pencil-palette {
   background-color: $dark-grey-light;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   bottom: calc(100% + 0.1rem);
   left: 50%;
   padding: 0.5rem;
@@ -132,12 +132,12 @@ const onPencilPicked = width => {
   background-color: $dark-grey;
 }
 .pencil-palette label {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   display: block;
   margin: 0.25rem 0;
   padding: 0.15rem 0.4rem;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--duration-fast) ease;
 }
 .pencil-palette label:hover {
   background-color: rgba(255, 255, 255, 0.12);

@@ -290,7 +290,7 @@ defineExpose({ focus })
   border: 1px solid $light-grey-light;
   user-select: none;
   cursor: pointer;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   margin: 0;
   padding: 0.15em;
   position: relative;
@@ -338,8 +338,8 @@ defineExpose({ focus })
 
 .select-input {
   background: $white;
-  border-bottom-left-radius: 10px;
-  border-bottom-right-radius: 10px;
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
   position: absolute;
   border: 1px solid $light-grey-light;
   z-index: $z-dropdown;
@@ -354,7 +354,7 @@ defineExpose({ focus })
 }
 
 .rounded {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 
   &.opened {
     border-bottom-left-radius: 0;
@@ -364,7 +364,7 @@ defineExpose({ focus })
   .selected-department-line {
     padding-top: 0;
     padding-bottom: 0;
-    border-radius: 50px;
+    border-radius: var(--radius-pill);
   }
 }
 </style>

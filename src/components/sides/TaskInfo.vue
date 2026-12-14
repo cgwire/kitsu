@@ -2061,7 +2061,7 @@ defineExpose({
   .status-closed {
     background: var(--background-alt);
     border-color: $dark-grey;
-    box-shadow: 0 0 6px #333;
+    box-shadow: var(--shadow-md);
   }
 
   .extend-bar {
@@ -2087,7 +2087,7 @@ defineExpose({
 .add-comment {
   padding: 0.5em;
   margin-bottom: 0.5em;
-  box-shadow: 0 0 6px #e0e0e0;
+  box-shadow: var(--shadow-md);
 }
 
 .header-title .flexrow-item {
@@ -2117,8 +2117,8 @@ defineExpose({
 .status-closed {
   background: var(--background-block);
   padding: 1em;
-  border-radius: 5px;
-  box-shadow: 0 0 6px #e0e0e0;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
 }
 
 .status-closed {
@@ -2139,7 +2139,7 @@ defineExpose({
 }
 
 .preview-column-content {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 }
 
 .selected-task-line,

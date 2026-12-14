@@ -10,6 +10,22 @@
   --font-size-2xl: 28px;
   --font-size-3xl: 42px;
 
+  // Corner scale: every border-radius is one of these steps, 0 or 50%.
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  // Elevation scale: a control, a menu or a card, a modal.
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.2);
+
+  // Transition durations: a hover or a press, a panel that moves.
+  --duration-fast: 0.15s;
+  --duration-slow: 0.3s;
+
   --background: #ffffff;
   --background-alt: #f6f6f6;
   --background-alt-2: #fff;
@@ -68,6 +84,10 @@
 // charte variables to their light values.
 .dark,
 .dp--theme-dark {
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+
   --background: #36393f;
   --background-alt: #46494f;
   --background-alt-2: #46494f;

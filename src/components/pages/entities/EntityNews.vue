@@ -222,7 +222,7 @@ onBeforeUnmount(() => {
       background: $blue-light;
       width: 14px;
       height: 14px;
-      border-radius: 16px;
+      border-radius: var(--radius-lg);
       z-index: 10;
 
       &.red {

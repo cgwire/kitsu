@@ -74,14 +74,14 @@ const statMax = computed(() =>
 
 .stat-track {
   background: var(--background);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   grid-column: 1 / -1;
   height: 6px;
   overflow: hidden;
 }
 
 .stat-bar {
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   display: block;
   height: 100%;
 }

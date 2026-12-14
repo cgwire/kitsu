@@ -286,7 +286,7 @@ watch(
 .combo {
   background: $white;
   border: 1px solid $light-grey-light;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   user-select: none;
   cursor: pointer;
   display: inline-block;
@@ -344,8 +344,8 @@ watch(
 .select-input {
   background: var(--background);
   border: 1px solid $light-grey-light;
-  border-bottom-left-radius: 1em;
-  border-bottom-right-radius: 1em;
+  border-bottom-left-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-lg);
   left: 0;
   margin-left: -1px;
   max-height: 180px;
@@ -362,7 +362,7 @@ watch(
   // overflowing the viewport when the combo sits near the right border.
   // The part extending past the combo needs its own top-left rounding.
   &.open-left {
-    border-top-left-radius: 1em;
+    border-top-left-radius: var(--radius-lg);
     left: auto;
     margin-left: 0;
     margin-right: -1px;
@@ -412,13 +412,13 @@ watch(
   &.open {
     border-top-left-radius: 0;
     border-top-right-radius: 0;
-    border-bottom-left-radius: 1em;
-    border-bottom-right-radius: 1em;
+    border-bottom-left-radius: var(--radius-lg);
+    border-bottom-right-radius: var(--radius-lg);
   }
 
   .select-input {
-    border-top-left-radius: 1em;
-    border-top-right-radius: 1em;
+    border-top-left-radius: var(--radius-lg);
+    border-top-right-radius: var(--radius-lg);
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
     height: 180px;

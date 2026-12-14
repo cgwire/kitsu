@@ -44,7 +44,7 @@ const onError = () => {
 
 .attachment-image {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   display: block;
   margin: 0.5em auto;
   max-width: 100%;
@@ -54,7 +54,7 @@ const onError = () => {
   align-items: center;
   background: var(--background-page);
   border: 1px solid var(--border-alt);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text);
   display: flex;
   gap: 0.6em;

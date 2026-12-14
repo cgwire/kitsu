@@ -288,8 +288,8 @@ const comboStyles = computed(() => ({
   min-width: calc(100% + 2px);
   position: absolute;
   border: 1px solid var(--border);
-  border-bottom-left-radius: 10px;
-  border-bottom-right-radius: 10px;
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
   z-index: $z-dropdown;
   margin-left: -1px;
   max-height: 180px;

@@ -153,14 +153,14 @@ const getFactGroups = entry => [
 .template-card {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
   gap: 0.9em;
   padding: 1.2em 1.2em 1em;
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 
   .dark & {
     background: var(--background-alt);
@@ -169,7 +169,7 @@ const getFactGroups = entry => [
   &:hover,
   &:focus-within {
     border-color: var(--border-alt);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+    box-shadow: var(--shadow-md);
   }
 }
 
@@ -219,7 +219,7 @@ const getFactGroups = entry => [
 @media (hover: hover) and (pointer: fine) {
   .action {
     opacity: 0;
-    transition: opacity 0.15s ease;
+    transition: opacity var(--duration-fast) ease;
   }
 
   .template-card:hover .action,
@@ -237,7 +237,7 @@ const getFactGroups = entry => [
 
 .tag {
   background: var(--background-alt);
-  border-radius: 1em;
+  border-radius: var(--radius-pill);
   color: var(--text);
   font-size: var(--font-size-2xs);
   font-weight: 500;
@@ -295,7 +295,7 @@ const getFactGroups = entry => [
 // The format of the productions, in an inset strip
 .facts-format {
   background: var(--background-alt);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   gap: 0.5em;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 0.6em 0.8em;

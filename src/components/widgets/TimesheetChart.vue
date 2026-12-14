@@ -203,7 +203,7 @@ const isCurrentColumn = index => index === timesheetColumns.value.currentColumn
 
 .legend-bar {
   background: $green;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   display: inline-block;
   height: 12px;
   width: 18px;
@@ -216,7 +216,7 @@ const isCurrentColumn = index => index === timesheetColumns.value.currentColumn
 
 .chart-wrapper {
   background: var(--background-alt);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   flex: 1;
   min-height: 250px;
   padding: 2.5em;

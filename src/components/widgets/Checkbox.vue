@@ -86,7 +86,7 @@ const onChange = event => {
       width: 1rem;
       height: 1rem;
       border: 1px solid $light-grey;
-      border-radius: 2px;
+      border-radius: var(--radius-xs);
       background-color: transparent;
     }
     &:after {
@@ -110,11 +110,11 @@ const onChange = event => {
     padding-left: 3.5rem;
 
     &:before {
-      border-radius: 0.75rem;
+      border-radius: var(--radius-md);
       width: 2.6rem;
       height: 1.5rem;
       background-color: $light-grey;
-      transition: background-color 200ms ease-in;
+      transition: background-color var(--duration-fast) ease-in;
     }
     &:after {
       left: 0.15rem;
@@ -122,7 +122,7 @@ const onChange = event => {
       height: 1.2rem;
       background-color: $white;
       border-radius: 50%;
-      transition: left 150ms ease-in;
+      transition: left var(--duration-fast) ease-in;
     }
   }
   input[type='checkbox']:checked + label {

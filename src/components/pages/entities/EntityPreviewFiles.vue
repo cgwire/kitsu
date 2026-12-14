@@ -336,7 +336,7 @@ td.type {
 
 .preview-thumbnail {
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .datatable-row-header::after {

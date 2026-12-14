@@ -132,7 +132,7 @@ const onEditLabelClicked = () => {
   margin: 0 1em 0.5em 0;
   font-size: var(--font-size-xs);
   word-wrap: break-word;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   height: 40px;
 
   .asset-wrapper {
@@ -180,7 +180,7 @@ const onEditLabelClicked = () => {
   flex-direction: column;
   position: relative;
   width: 60px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
@@ -227,14 +227,14 @@ const onEditLabelClicked = () => {
   font-size: var(--font-size-3xs);
 
   img {
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
   }
 }
 
 .asset-label {
   background: $dark-green;
-  border-bottom-left-radius: 5px;
-  border-bottom-right-radius: 5px;
+  border-bottom-left-radius: var(--radius-sm);
+  border-bottom-right-radius: var(--radius-sm);
   color: $white;
   font-size: var(--font-size-3xs);
   height: 20px;
@@ -254,7 +254,7 @@ const onEditLabelClicked = () => {
 .nb-occurences {
   background: rgba(160, 160, 180, 0.8);
   font-size: var(--font-size-3xs);
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   color: white;
   position: absolute;
   padding: 2px;

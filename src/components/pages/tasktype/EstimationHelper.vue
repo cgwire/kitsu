@@ -685,13 +685,13 @@ td {
     // what remains closes the card of its person
     .datatable-row.with-remaining {
       border-bottom: 0;
-      border-radius: 10px 10px 0 0;
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
       margin-bottom: 0;
       padding-bottom: 0;
     }
 
     .datatable-row.remaining-row {
-      border-radius: 0 0 10px 10px;
+      border-radius: 0 0 var(--radius-md) var(--radius-md);
       border-top: 0;
       padding-top: 0;
 

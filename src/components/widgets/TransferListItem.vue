@@ -87,7 +87,7 @@ onUnmounted(() => {
 <style lang="scss" scoped>
 .transfer-list-item {
   align-items: center;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   display: flex;
   gap: 0.5em;

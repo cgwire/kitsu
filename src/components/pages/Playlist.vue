@@ -2060,7 +2060,7 @@ useHelpPage('guides/review-publishing/playlist/')
   overflow-y: auto;
   padding: 1em;
   border-right: 1px solid $dark-grey;
-  box-shadow: 0 0 6px #333;
+  box-shadow: var(--shadow-md);
   z-index: 201;
 }
 
@@ -2068,12 +2068,12 @@ useHelpPage('guides/review-publishing/playlist/')
   display: block;
   background: $dark-grey-lightmore;
   border: 2px solid $dark-grey;
-  border-radius: 3px;
-  box-shadow: 0 0 6px #333;
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-md);
   color: $white-grey;
   margin: 0.2em;
   padding: 0.4em;
-  transition: all 0.2s ease;
+  transition: all var(--duration-fast) ease;
 
   &.for-client {
     background: $purple-grey;
@@ -2124,13 +2124,13 @@ useHelpPage('guides/review-publishing/playlist/')
     img,
     span.thumbnail-picture {
       border: 2px solid $purple;
-      border-radius: 5px;
+      border-radius: var(--radius-sm);
     }
   }
 }
 
 span.thumbnail-picture {
-  box-shadow: 0 0 6px #333;
+  box-shadow: var(--shadow-md);
   margin-bottom: 2px;
 }
 
@@ -2230,15 +2230,15 @@ h2 {
     overflow: hidden;
     background: $dark-grey-lightmore;
     border: 2px solid $dark-grey;
-    box-shadow: 0 0 6px #333;
-    border-radius: 1em;
+    box-shadow: var(--shadow-md);
+    border-radius: var(--radius-lg);
     padding: 0;
     width: 100%;
     transition: all 0.6s ease;
 
     img {
-      border-top-left-radius: 10px;
-      border-top-right-radius: 10px;
+      border-top-left-radius: var(--radius-md);
+      border-top-right-radius: var(--radius-md);
     }
 
     &:hover {
@@ -2314,7 +2314,7 @@ h2 {
 
 .thumbnail-picture,
 .playlist-thumbnail {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .playlist-item-content {
@@ -2389,7 +2389,7 @@ h2 {
 .entity-loading-spinner {
   align-items: center;
   background: rgba(0, 0, 0, 0.5);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   bottom: 22px;
   display: flex;
   justify-content: center;

@@ -131,7 +131,7 @@ watch(value, v => {
 .value {
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--text-strong);
   font-size: var(--font-size-xl);
   font-variant-numeric: tabular-nums;
@@ -157,12 +157,12 @@ watch(value, v => {
 
   :deep(.vue-slider-rail) {
     background: rgba(var(--skeleton-rgb), 0.4);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
   }
 
   :deep(.vue-slider-process) {
     background: $purple-strong;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
   }
 
   :deep(.vue-slider-mark-step) {
@@ -196,7 +196,7 @@ watch(value, v => {
   :deep(.vue-slider-dot-handle) {
     background: var(--background-alt-2, white);
     border: 2px solid $purple-strong;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--shadow-sm);
   }
 
   :deep(.vue-slider-dot-handle-focus) {

@@ -3102,7 +3102,7 @@ defineExpose({
 <style lang="scss" scoped>
 .dark {
   .preview-player {
-    box-shadow: 0 0 4px #0008;
+    box-shadow: var(--shadow-sm);
   }
 }
 
@@ -3141,8 +3141,8 @@ defineExpose({
 
 .buttons {
   background: $dark-grey-2;
-  border-bottom-left-radius: 5px;
-  border-bottom-right-radius: 5px;
+  border-bottom-left-radius: var(--radius-sm);
+  border-bottom-right-radius: var(--radius-sm);
   font-variant-numeric: tabular-nums;
   height: 32px;
   position: relative;
@@ -3156,8 +3156,8 @@ defineExpose({
 .comparison-dock {
   background: $dark-grey-2;
   border: 1px solid $dark-grey-strong;
-  border-bottom-left-radius: 5px;
-  border-bottom-right-radius: 5px;
+  border-bottom-left-radius: var(--radius-sm);
+  border-bottom-right-radius: var(--radius-sm);
   left: 0;
   padding: 0.4rem 0.75rem;
   position: absolute;
@@ -3167,10 +3167,10 @@ defineExpose({
 }
 
 .buttons :deep(.button:first-child) {
-  border-bottom-left-radius: 5px;
+  border-bottom-left-radius: var(--radius-sm);
 }
 .buttons :deep(.button:last-child) {
-  border-bottom-right-radius: 5px;
+  border-bottom-right-radius: var(--radius-sm);
 }
 
 .buttons :deep(.button) {
@@ -3181,9 +3181,9 @@ defineExpose({
   margin: 0;
   // (no size here: useBarRoom would measure a button on its way)
   transition:
-    background 0.3s ease,
-    border-radius 0.3s ease,
-    color 0.3s ease;
+    background var(--duration-slow) ease,
+    border-radius var(--duration-slow) ease,
+    color var(--duration-slow) ease;
 }
 
 // The bar still lacks room without the time of the movie (see useBarRoom):
@@ -3214,7 +3214,7 @@ defineExpose({
 
 .buttons :deep(.button:hover) {
   background: var(--background-tag-button);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 }
 
 .buttons :deep(.comparison-button) {
@@ -3238,7 +3238,7 @@ defineExpose({
   cursor: pointer;
   color: white;
   background: $purple-strong;
-  transition: 0.3s background ease;
+  transition: var(--duration-slow) background ease;
 }
 
 .buttons :deep(.button.ml1) {
@@ -3247,8 +3247,8 @@ defineExpose({
 
 .preview-viewer {
   background: $dark-grey-stronger;
-  border-top-left-radius: 5px;
-  border-top-right-radius: 5px;
+  border-top-left-radius: var(--radius-sm);
+  border-top-right-radius: var(--radius-sm);
 }
 
 .center {
@@ -3265,8 +3265,8 @@ defineExpose({
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  border-radius: 5px;
-  box-shadow: 0 0 4px #0007;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
   min-height: 200px;
 
   // WebKit lays a fixed element out in the size container holding it: the
@@ -3284,7 +3284,7 @@ defineExpose({
 
     .button {
       padding: 1.5em;
-      transition: background 0.3s ease;
+      transition: background var(--duration-slow) ease;
 
       &:hover {
         background: $dark-grey-lightest;
@@ -3419,7 +3419,7 @@ defineExpose({
   letter-spacing: 1px;
 
   .tag {
-    transition: transform 0.1s linear;
+    transition: transform var(--duration-fast) linear;
 
     a {
       display: inline-flex;

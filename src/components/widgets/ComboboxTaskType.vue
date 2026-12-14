@@ -227,7 +227,7 @@ watch(isDarkTheme, () => {
   border: 1px solid var(--border);
   user-select: none;
   cursor: pointer;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   margin: 0;
   padding: 0.15em;
   position: relative;
@@ -304,7 +304,7 @@ watch(isDarkTheme, () => {
   min-width: 100%;
   width: 100%;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 
   .down-icon {
     opacity: 0;

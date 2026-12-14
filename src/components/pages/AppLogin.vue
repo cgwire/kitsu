@@ -119,7 +119,7 @@ useHead({ title: computed(() => `${t('app_login.title')} - Kitsu`) })
 
 <style lang="scss" scoped>
 .box {
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
 }
 
 .container {

@@ -1012,7 +1012,7 @@ useHead({
   align-items: center;
   gap: 0.4em;
   padding: 0.15em 0.6em;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: var(--background-alt);
   color: var(--text);
   font-size: var(--font-size-xs);

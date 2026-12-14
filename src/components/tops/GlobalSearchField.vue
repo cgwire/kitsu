@@ -368,15 +368,15 @@ onUnmounted(() => {
   }
 
   &:last-child {
-    border-bottom-left-radius: 5px;
-    border-bottom-right-radius: 5px;
+    border-bottom-left-radius: var(--radius-sm);
+    border-bottom-right-radius: var(--radius-sm);
   }
 }
 
 .search-results {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: var(--text);
   min-width: 120px;
   position: absolute;
@@ -398,7 +398,7 @@ onUnmounted(() => {
   position: relative;
 
   input {
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     padding-left: 35px;
   }
 
@@ -421,7 +421,7 @@ onUnmounted(() => {
 // focus, of a click on the icon or of the shortcut.
 @media screen and (min-width: 769px) and (max-width: 1024px) {
   .global-search-field {
-    transition: width 0.2s ease;
+    transition: width var(--duration-fast) ease;
     width: 42px;
 
     &:focus-within {

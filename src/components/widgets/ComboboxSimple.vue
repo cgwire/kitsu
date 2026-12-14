@@ -136,7 +136,7 @@ watch(
 .choice {
   align-items: center;
   border: 2px solid var(--border);
-  border-radius: 25px;
+  border-radius: var(--radius-pill);
   color: $grey;
   cursor: pointer;
   display: inline-block;
@@ -144,7 +144,7 @@ watch(
   font-weight: 500;
   padding: 0.5em 1.2em;
   text-transform: uppercase;
-  transition: 0.3s ease all;
+  transition: var(--duration-slow) ease all;
 
   &.selected {
     color: $light-green;

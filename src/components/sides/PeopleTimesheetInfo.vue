@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
 
 .people-timesheet-info {
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   color: var(--text);
   min-height: 100%;
   padding: 1.5em 1.5em 1em;
@@ -263,7 +263,7 @@ onBeforeUnmount(() => {
 // of the panel in both themes
 .info-stat {
   background: var(--background);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   flex: 1;
   padding: 0.75em 1em;
 }
@@ -277,7 +277,7 @@ onBeforeUnmount(() => {
   // holds the line while the figures load, so the tile does not jump
   &.skeleton {
     background: rgba(var(--skeleton-rgb), 0.3);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     height: 1.2em;
     width: 3em;
   }

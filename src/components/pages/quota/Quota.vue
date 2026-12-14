@@ -526,7 +526,7 @@ defineExpose({ quotaMap })
 }
 
 .quota-button {
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
   padding: 0.5rem;
   background: transparent;
   border: 0;

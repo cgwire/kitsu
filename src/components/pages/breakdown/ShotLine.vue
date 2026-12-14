@@ -609,7 +609,7 @@ label {
 .copy-casting {
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   color: var(--text-alt);
   bottom: 4px;
   cursor: pointer;
@@ -899,7 +899,7 @@ input[type='number'] {
 
   .shot {
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     flex-direction: column;
     margin-bottom: 0.5em;
     overflow: hidden;

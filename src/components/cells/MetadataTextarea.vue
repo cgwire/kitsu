@@ -115,8 +115,8 @@ const onClose = () => {
 .metadata-textarea-popup {
   background: var(--background);
   border: 1px solid $green;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px var(--box-shadow);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
   padding: 0.4rem;

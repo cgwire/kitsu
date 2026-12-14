@@ -627,7 +627,7 @@ useHelpPage('guides/scheduling/schedules/')
 // tone they came out as patches.
 .main-schedule .schedule-wrapper {
   background: var(--background);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   flex: 1;
   min-height: 0;
   overflow: hidden;

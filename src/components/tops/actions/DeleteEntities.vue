@@ -106,7 +106,7 @@ const confirmDeletion = () => {
 <style lang="scss" scoped>
 .is-wide {
   margin: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   flex: 1;
   width: 100%;
 }

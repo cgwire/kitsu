@@ -97,8 +97,8 @@ const downloadPath = computed(() => {
 <style lang="scss" scoped>
 .preview-card {
   background: var(--background);
-  border-radius: 10px;
-  box-shadow: 4px 4px 5px 0 rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
   margin-right: 1rem;
   margin-bottom: 1rem;
   max-width: 300px;
@@ -123,7 +123,7 @@ const downloadPath = computed(() => {
 
   .card-extension {
     background: var(--background-alt);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     font-size: var(--font-size-2xs);
     padding: 0.2rem 0.5rem;
     text-transform: uppercase;

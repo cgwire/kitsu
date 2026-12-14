@@ -110,7 +110,7 @@ defineEmits(['delete-clicked', 'edit-clicked'])
     display: inline-block;
     width: 20px;
     height: 20px;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
   }
 }
 

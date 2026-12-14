@@ -158,8 +158,8 @@ onBeforeUnmount(() => {
 .milestone-popover {
   background: var(--background-alt-2);
   border: 1px solid var(--border);
-  border-radius: 5px;
-  box-shadow: 0 2px 6px var(--box-shadow);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
   color: var(--text-strong);
   font-size: var(--font-size-2xs);
   max-width: 280px;
@@ -197,7 +197,7 @@ onBeforeUnmount(() => {
 }
 
 .milestone-popover-color {
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   flex-shrink: 0;
   width: 4px;
 }

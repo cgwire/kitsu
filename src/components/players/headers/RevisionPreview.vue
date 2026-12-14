@@ -141,13 +141,13 @@ const onDropped = event => {
 
 .drop-area {
   width: 15px;
-  transition: width 0.3s ease;
+  transition: width var(--duration-slow) ease;
 }
 
 .revision-preview {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   border: 3px solid transparent;
-  box-shadow: 2px 2px 2px $dark-grey-strong;
+  box-shadow: var(--shadow-sm);
   background: $dark-grey-lighter;
   height: 109px;
   min-width: 150px;
@@ -181,7 +181,7 @@ const onDropped = event => {
   }
 
   img {
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     margin: 0;
   }
 

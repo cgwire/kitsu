@@ -723,7 +723,7 @@ useHelpPage('guides/tracking-reporting/quotas/')
 .quotas .people-quota-info {
   background: var(--background-panel);
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   height: auto;
   min-height: 100%;
 }

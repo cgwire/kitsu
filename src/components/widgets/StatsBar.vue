@@ -83,7 +83,7 @@ const donePercent = computed(() => roundPercent(getDoneRatio(props.data)))
 .bar {
   display: flex;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   overflow: hidden;
 }
 

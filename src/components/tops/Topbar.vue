@@ -1241,7 +1241,7 @@ a.nav-item {
   background-color: var(--background);
   display: flex;
   text-align: center;
-  box-shadow: 0 0 6px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-md);
   left: 0;
   max-height: 60px;
   min-height: 60px;
@@ -1254,10 +1254,10 @@ a.nav-item {
 .user-menu {
   animation: slide-down 0.5s ease;
   background-color: $white;
-  box-shadow: 2px 3px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-sm);
   border-left: 1px solid $white-grey;
   border-bottom: 1px solid $white-grey;
-  border-bottom-left-radius: 10px;
+  border-bottom-left-radius: var(--radius-md);
   // Not 100vh: on mobile it counts the height under the browser toolbars,
   // while % of a fixed box is the visible window.
   max-height: calc(100% - 60px);
@@ -1319,7 +1319,7 @@ a.nav-item {
   &:not(.version):hover {
     cursor: pointer;
     background: var(--background-hover);
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
   }
 }
 
@@ -1469,7 +1469,7 @@ a.nav-item {
   padding: 0;
 
   .studio-logo {
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     min-height: 36px;
     width: 36px;
   }

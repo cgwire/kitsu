@@ -844,7 +844,7 @@ defineExpose({ updateProgressBar })
 <style lang="scss" scoped>
 .annotation-mark {
   background: #ee2750;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
   display: inline-block;
   height: 20px;
@@ -876,7 +876,7 @@ defineExpose({ updateProgressBar })
 // Above the frame thumbnail, whose box has a fixed height.
 .annotation-authors {
   background: $black;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   bottom: calc(100% + 4px);
   font-size: var(--font-size-xs);
   left: 0;
@@ -895,7 +895,7 @@ defineExpose({ updateProgressBar })
 
   .minimap-window {
     background: rgba(255, 255, 255, 0.35);
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
     height: 100%;
     position: absolute;
     top: 0;
@@ -948,7 +948,7 @@ progress {
 
 .frame-number {
   background: $black;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: $white;
   position: absolute;
   padding: 0.3em;
@@ -1011,7 +1011,7 @@ progress {
     bottom: 0;
     position: absolute;
     top: 0;
-    transition: width 0.1s ease-in-out;
+    transition: width var(--duration-fast) ease-in-out;
     width: 4px;
     z-index: 120;
   }

@@ -212,11 +212,11 @@ const formatPriority = computed(() => {
 .tag.dynamic:hover {
   cursor: pointer;
   transform: scale(1.15);
-  transition: all 0.1s ease-in-out;
+  transition: all var(--duration-fast) ease-in-out;
 }
 
 .priority {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   display: inline-block;
   color: white;
   margin-left: 5px;

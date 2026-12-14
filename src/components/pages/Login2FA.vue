@@ -63,7 +63,7 @@ useHead({
 
 <style lang="scss" scoped>
 .box {
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
 }
 
 .container {

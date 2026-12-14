@@ -154,13 +154,13 @@ const removeItem = item => {
 
 .column-departments,
 .column-hardware {
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 
 .element-list {
   padding: 0;
   border: 1px solid var(--border-alt);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   flex: 1;
   margin: 0;
   overflow-y: auto;

@@ -2171,7 +2171,7 @@ onBeforeUnmount(() => {
   .concept-links {
     background: $dark-grey-light;
     border: 1px solid #222;
-    box-shadow: 0 0 6px #222;
+    box-shadow: var(--shadow-md);
   }
 }
 
@@ -2216,7 +2216,7 @@ onBeforeUnmount(() => {
 
   &:hover {
     transform: scale(1.1);
-    transition: transform ease 0.3s;
+    transition: transform ease var(--duration-slow);
   }
 
   &.active {
@@ -2234,11 +2234,11 @@ onBeforeUnmount(() => {
 }
 
 .button {
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .comment-text {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   height: 43px;
   min-height: 43px;
   padding: 8px;
@@ -2271,8 +2271,8 @@ onBeforeUnmount(() => {
 .more-actions-list {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
   color: var(--text);
   min-width: 200px;
   overflow: hidden;
@@ -2312,7 +2312,7 @@ onBeforeUnmount(() => {
 .status-item {
   align-items: center;
   border: 2px solid var(--text);
-  border-radius: 15px;
+  border-radius: var(--radius-lg);
   color: var(--text);
   font-weight: 600;
   display: flex;
@@ -2355,7 +2355,7 @@ onBeforeUnmount(() => {
     display: inline-flex;
     gap: 1em;
     border: 1px solid $light-green;
-    transition: transform 0.1s linear;
+    transition: transform var(--duration-fast) linear;
 
     &:hover {
       transform: scale(1.1);
@@ -2368,8 +2368,8 @@ onBeforeUnmount(() => {
   padding: 1em;
   background: $white;
   border: 1px solid $white-grey;
-  box-shadow: 0 0 6px #e0e0e0;
-  border-radius: 1em;
+  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-lg);
 
   .subtitle {
     margin-top: 0;

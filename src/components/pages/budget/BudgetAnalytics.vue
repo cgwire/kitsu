@@ -87,7 +87,7 @@ defineProps({
 <style lang="scss" scoped>
 .analytics-container {
   background-color: var(--background-panel);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   margin-top: 1em;
   margin-right: 1em;
   padding: 1em 1em 2em 1em;

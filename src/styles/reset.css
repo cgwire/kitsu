@@ -87,7 +87,7 @@ body {
 a {
   cursor: pointer;
   text-decoration: none;
-  transition: none 86ms ease-out;
+  transition: none var(--duration-fast) ease-out;
 }
 
 code {

@@ -297,18 +297,18 @@ onMounted(() => {
 
     .datatable-row:first-child,
     .datatable-row.department-row {
-      border-radius: 10px 10px 0 0;
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
       border-top-width: 1px;
     }
 
     .datatable-row.group-end {
-      border-radius: 0 0 10px 10px;
+      border-radius: 0 0 var(--radius-md) var(--radius-md);
       margin-bottom: 0.5em;
     }
 
     .datatable-row:first-child,
     .datatable-row.department-row.group-end {
-      border-radius: 10px;
+      border-radius: var(--radius-md);
       margin-bottom: 0.5em;
     }
 

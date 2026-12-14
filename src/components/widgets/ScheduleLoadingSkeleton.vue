@@ -56,7 +56,7 @@ const barStyle = row => {
   min-width: 0;
 
   .skeleton-block {
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     height: 20px;
   }
 }

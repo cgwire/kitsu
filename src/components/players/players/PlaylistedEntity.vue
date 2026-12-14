@@ -344,13 +344,13 @@ onMounted(() => {
 .drop-area {
   width: 15px;
   height: 220px;
-  transition: width 0.3s ease;
+  transition: width var(--duration-slow) ease;
 }
 
 .playlisted-entity {
   border: 3px solid transparent;
-  border-radius: 5px;
-  box-shadow: 2px 2px 2px $dark-grey-strong;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
   background: $dark-grey-lighter;
   display: flex;
   flex-direction: column;
@@ -415,7 +415,7 @@ onMounted(() => {
   height: 20px;
   right: 0;
   margin: 0.4em;
-  border-radius: 2em;
+  border-radius: var(--radius-pill);
   text-align: center;
   background: rgba(0, 0, 0, 0.3);
   cursor: pointer;

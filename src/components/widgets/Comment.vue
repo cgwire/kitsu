@@ -1256,7 +1256,7 @@ watch(menuVisible, visible => {
 
 article.comment {
   background: white;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 0;
   margin: 1em 0;
   word-wrap: anywhere;
@@ -1330,7 +1330,7 @@ article.comment {
 }
 
 .content .client-comment {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: color.adjust($red, $lightness: 80%);
   color: color.adjust($red, $lightness: -30%, $saturation: -20%);
   font-size: var(--font-size-2xs);
@@ -1342,7 +1342,7 @@ article.comment {
 }
 
 .content .for-client-tag {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: color.adjust($green, $lightness: 65%);
   color: color.adjust($green, $lightness: -15%, $saturation: -10%);
   font-size: var(--font-size-2xs);
@@ -1359,7 +1359,7 @@ article.comment {
 }
 
 .round-name {
-  border-radius: 1em;
+  border-radius: var(--radius-pill);
   font-size: var(--font-size-2xs);
   margin: 0;
   margin-right: 0.5em;
@@ -1449,7 +1449,7 @@ p {
   align-items: center;
   background: var(--background-page);
   border: 1px solid var(--border-alt);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text);
   display: flex;
   gap: 0.5em;
@@ -1457,8 +1457,8 @@ p {
   padding: 0.5em 0.7em;
   text-decoration: none;
   transition:
-    background 0.15s ease,
-    border-color 0.15s ease;
+    background var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
 
   &:hover,
   &:focus-visible {
@@ -1482,7 +1482,7 @@ p {
     color: var(--text-alt);
     flex-shrink: 0;
     opacity: 0.5;
-    transition: opacity 0.15s ease;
+    transition: opacity var(--duration-fast) ease;
   }
 
   &:hover .attachment-download-icon,
@@ -1518,7 +1518,7 @@ p {
 }
 
 .reply-button {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: var(--text);
   cursor: pointer;
   font-size: var(--font-size-2xs);
@@ -1529,7 +1529,7 @@ p {
 textarea.reply {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: var(--text-strong);
   font-size: var(--font-size-sm);
   margin-top: 0.5em;
@@ -1595,7 +1595,7 @@ textarea.reply {
   border-radius: 50%;
   height: 20px;
   min-width: 20px;
-  transition: background 0.3s ease;
+  transition: background var(--duration-slow) ease;
   width: 20px;
 
   &[data-status='validated'] {

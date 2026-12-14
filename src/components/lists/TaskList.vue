@@ -1341,7 +1341,7 @@ td.retake-count {
 
 .datatable-wrapper {
   min-height: calc(100% - 50px);
-  transition: margin-top 0.3s ease;
+  transition: margin-top var(--duration-slow) ease;
 
   // Without the schedule beside it, the wrapper is the only child of
   // the flex row and must claim the remaining page width itself.
@@ -1384,8 +1384,8 @@ td.retake-count {
 
   .task-card {
     border: 2px solid transparent;
-    border-radius: 10px;
-    box-shadow: 0 1px 3px var(--box-shadow);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
     background: var(--background-alt);
     cursor: pointer;
     display: flex;
@@ -1394,12 +1394,12 @@ td.retake-count {
     padding: 0;
     padding-bottom: 0.4em;
     transition:
-      border 0.3s ease,
-      box-shadow 0.2s ease,
-      transform 0.2s ease;
+      border var(--duration-slow) ease,
+      box-shadow var(--duration-fast) ease,
+      transform var(--duration-fast) ease;
 
     &:hover {
-      box-shadow: 0 3px 8px var(--box-shadow);
+      box-shadow: var(--shadow-md);
       transform: translateY(-2px);
     }
 

@@ -132,7 +132,7 @@ onBeforeUnmount(() => {
   max-width: 1000px;
   margin: auto;
   img {
-    border-radius: 3rem;
+    border-radius: var(--radius-pill);
     margin-bottom: 2rem;
   }
 }

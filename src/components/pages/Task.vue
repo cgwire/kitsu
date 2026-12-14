@@ -2422,7 +2422,7 @@ useHead({
 // it holds too much for the width of the preview alone.
 .page-header {
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   margin: 0;
   padding: 10px 14px;
 }
@@ -2433,7 +2433,7 @@ useHead({
 .status-closed {
   background: var(--background-block);
   border-color: var(--border);
-  box-shadow: 0 0 6px var(--box-shadow);
+  box-shadow: var(--shadow-md);
 }
 
 .add-comment {
@@ -2444,7 +2444,7 @@ useHead({
 .no-comment,
 .status-closed {
   padding: 1em;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 }
 
 .status-closed {
@@ -2475,7 +2475,7 @@ useHead({
 
 .comments-column {
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   height: 100%;
   overflow-y: auto;
   padding: 14px;

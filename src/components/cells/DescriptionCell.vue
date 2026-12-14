@@ -203,7 +203,7 @@ const onEditorEnter = event => {
 <style lang="scss" scoped>
 .dark.tooltip {
   background: $dark-grey-light;
-  box-shadow: 0 0 3px 0 $dark-grey-strong;
+  box-shadow: var(--shadow-sm);
 
   &::after {
     border-top-color: $dark-grey-light;
@@ -235,7 +235,7 @@ span.description-shorten-text {
 
 .tooltip {
   background-color: $white;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
   display: block;
   font-size: var(--font-size-sm);
   min-height: 100px;
@@ -243,7 +243,7 @@ span.description-shorten-text {
   padding: 0.6rem;
   position: absolute;
   width: 320px;
-  box-shadow: 0 0 3px 0 $grey;
+  box-shadow: var(--shadow-sm);
   z-index: 1000;
 
   // A click focuses the tooltip, for its Escape, or its text, as Enter

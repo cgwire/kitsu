@@ -451,7 +451,7 @@ onBeforeUnmount(() => clearInterval(clock))
 
 .state-tag {
   background: var(--background-alt);
-  border-radius: 1em;
+  border-radius: var(--radius-pill);
   color: var(--text-alt);
   font-size: var(--font-size-xs);
   padding: 0.2em 0.8em;
@@ -481,7 +481,7 @@ onBeforeUnmount(() => clearInterval(clock))
   // Matches the 3em height of the Kitsu text inputs
   .copy-button {
     align-items: center;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     display: inline-flex;
     flex: 0 0 3em;
     height: 3em;

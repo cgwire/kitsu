@@ -1039,7 +1039,7 @@ onUnmounted(() => {
 
 <style lang="scss" scoped>
 .otp-input {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   height: 3em !important;
 }
 
@@ -1070,7 +1070,7 @@ onUnmounted(() => {
   padding: 1em;
   background: $white;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   line-height: 0;
 }
 
@@ -1151,7 +1151,7 @@ onUnmounted(() => {
 }
 
 .cancel-flow-button {
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: transparent;
   border-color: var(--border);
   color: var(--text);
@@ -1174,7 +1174,7 @@ onUnmounted(() => {
 
 .two-fa-card {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 1em 1.2em;
   background: var(--background);
 }
@@ -1229,7 +1229,7 @@ onUnmounted(() => {
 }
 
 .two-fa-action {
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-weight: 500;
   min-width: 140px;
 

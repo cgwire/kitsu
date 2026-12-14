@@ -268,12 +268,12 @@ onMounted(() => refresh({ isForced: true }))
   align-items: flex-start;
   background: var(--background-alt);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   display: flex;
   gap: 0.7em;
   padding: 0.7em 0.6em 0.7em 0.9em;
   position: relative;
-  transition: background 0.15s ease;
+  transition: background var(--duration-fast) ease;
 
   &:hover {
     background: var(--background-hover);
@@ -354,7 +354,7 @@ button.step-marker {
 
   // the whole card opens the page
   &::after {
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     bottom: 0;
     content: '';
     left: 0;

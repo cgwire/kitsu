@@ -231,7 +231,7 @@ const lucideIcon = computed(() => LUCIDE_ICONS.get(props.icon))
 // Production builds load this CSS before Bulma and app.scss, so the rules
 // that compete with their .button rules take the .button prefix to win.
 .button.is-primary {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .is-big {
@@ -246,7 +246,7 @@ const lucideIcon = computed(() => LUCIDE_ICONS.get(props.icon))
 }
 
 .is-thin {
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-size: var(--font-size-2xs);
   padding: 0.25em 0.5em;
 }

@@ -177,11 +177,11 @@ const volume = defineModel('volume', { type: Number, default: 100 })
 .playlist-button {
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: rgba(244, 245, 250, 0.6);
   margin: 0 0.1em;
   padding: 0.35em 0.6em;
-  transition: all 0.18s ease;
+  transition: all var(--duration-fast) ease;
 
   &.active {
     background: rgba(124, 92, 255, 0.16);

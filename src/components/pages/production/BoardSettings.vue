@@ -134,14 +134,14 @@ const onUnselectAll = taskStatusId => {
 
   .button {
     border: 2px dashed transparent;
-    border-radius: 25px;
+    border-radius: var(--radius-pill);
     color: $grey;
     background: none;
     font-size: var(--font-size-sm);
     font-weight: 500;
     height: 100%;
     padding: 0.5em 1.2em;
-    transition: 0.3s ease all;
+    transition: var(--duration-slow) ease all;
 
     &:hover {
       color: $light-green;

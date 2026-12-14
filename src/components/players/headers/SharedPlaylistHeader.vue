@@ -132,7 +132,7 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
     align-items: center;
     background: #0e0e13;
     border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     flex-shrink: 0;
     gap: 0.25em;
     padding: 0.15em 0.5em;
@@ -161,7 +161,7 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
     align-items: center;
     display: inline-flex;
     line-height: 0;
-    transition: opacity 0.2s ease;
+    transition: opacity var(--duration-fast) ease;
 
     &:hover {
       opacity: 0.75;
@@ -172,13 +172,13 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
     align-items: center;
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     color: rgba(244, 245, 250, 0.6);
     cursor: pointer;
     display: flex;
     margin-right: -0.6em;
     padding: 0.45em 0.55em;
-    transition: all 0.2s ease;
+    transition: all var(--duration-fast) ease;
 
     &:hover {
       background: rgba(255, 255, 255, 0.04);
@@ -190,11 +190,11 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
   .playlist-button {
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     color: rgba(244, 245, 250, 0.6);
     margin: 0 0.1em;
     padding: 0.35em 0.6em;
-    transition: all 0.18s ease;
+    transition: all var(--duration-fast) ease;
 
     &:hover {
       background: rgba(255, 255, 255, 0.04);
@@ -228,14 +228,14 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
   .zip-download {
     align-items: center;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     color: rgba(244, 245, 250, 0.6);
     display: flex;
     flex-shrink: 0;
     font-size: var(--font-size-xs);
     gap: 0.6em;
     padding: 0.45em 0.55em;
-    transition: all 0.2s ease;
+    transition: all var(--duration-fast) ease;
 
     &:hover {
       background: rgba(255, 255, 255, 0.04);

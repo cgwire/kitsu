@@ -478,7 +478,7 @@ onMounted(scrollToLatestWeeks)
   --text-strong: var(--text-panel);
 
   background: var(--background-panel-raised);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 1em;
 }
 

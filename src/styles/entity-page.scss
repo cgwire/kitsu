@@ -33,7 +33,7 @@
 
   .entity-thumbnail {
     margin-bottom: 0;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
   }
 
   .entity-data {
@@ -60,7 +60,7 @@
   .task-list {
     background: var(--background);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     flex: 1;
     margin: 0;
     min-height: 150px;
@@ -101,7 +101,7 @@
   .entity-data .wrapper {
     background: var(--background);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     flex: 1;
     min-height: 0;
   }
@@ -242,8 +242,8 @@
 
   .casting-card {
     background: var(--background);
-    border-radius: 1em;
-    box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
     color: var(--text-strong);
     display: flex;
     flex-direction: column;
@@ -271,7 +271,7 @@
 
     .nb-occurences {
       background: rgba(160, 160, 180, 0.8);
-      border-radius: 2px;
+      border-radius: var(--radius-xs);
       bottom: 4px;
       color: white;
       font-size: var(--font-size-2xs);
@@ -290,7 +290,7 @@
 
     .asset-label {
       background: $dark-green;
-      border-radius: 4px;
+      border-radius: var(--radius-sm);
       color: $white;
       font-size: var(--font-size-3xs);
       font-weight: 500;
@@ -322,8 +322,8 @@
       color: $white;
       opacity: 0;
       transition:
-        opacity 0.15s,
-        background 0.15s;
+        opacity var(--duration-fast),
+        background var(--duration-fast);
 
       :deep(.icon) {
         width: 16px;

@@ -157,7 +157,7 @@ const onError = () => {
 .attachment-video {
   background: #000;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   display: block;
   max-width: 32em;
   overflow: hidden;
@@ -228,7 +228,7 @@ const onError = () => {
   pointer-events: none;
   position: absolute;
   right: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--duration-fast) ease;
 }
 
 .attachment-video:hover .player-controls,
@@ -253,7 +253,7 @@ const onError = () => {
 
 .player-progress {
   background: rgba(255, 255, 255, 0.3);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
   flex: 1;
   height: 6px;
@@ -276,7 +276,7 @@ const onError = () => {
   align-items: center;
   background: var(--background-page);
   border: 1px solid var(--border-alt);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text);
   display: flex;
   gap: 0.6em;

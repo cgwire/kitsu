@@ -954,7 +954,7 @@ defineExpose({ addSearch })
 
 <style lang="scss" scoped>
 .tag {
-  border-radius: 1em;
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
@@ -975,9 +975,9 @@ defineExpose({ addSearch })
     align-items: flex-start;
     background-color: var(--background-alt);
     border: inherit;
-    border-top-right-radius: 1em;
-    border-bottom-left-radius: 1em;
-    border-bottom-right-radius: 1em;
+    border-top-right-radius: var(--radius-lg);
+    border-bottom-left-radius: var(--radius-lg);
+    border-bottom-right-radius: var(--radius-lg);
     display: flex;
     flex-direction: column;
     left: 0;

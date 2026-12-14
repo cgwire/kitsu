@@ -125,7 +125,7 @@ const onShapePicked = newShape => {
 
 .shape-palette {
   background-color: $dark-grey-light;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   bottom: calc(100% + 0.1rem);
   display: flex;
   flex-direction: column;
@@ -144,10 +144,10 @@ const onShapePicked = newShape => {
 .shape-option {
   background: transparent;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   padding: 0.4rem;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--duration-fast) ease;
 
   .icon {
     color: white;

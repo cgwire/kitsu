@@ -75,7 +75,7 @@ watch(isShowInfosBreakdown, () => {
 }
 
 .button {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 0 10px;
 }
 

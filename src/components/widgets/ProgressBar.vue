@@ -13,7 +13,7 @@ defineProps({
 
 <style lang="scss" scoped>
 .progress-wrapper {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--background-alt);
   height: 5px;
 }

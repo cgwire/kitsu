@@ -185,7 +185,7 @@ watch(
 
 .day-off-count {
   background: rgba(var(--skeleton-rgb), 0.25);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--text-strong);
   font-size: var(--font-size-2xs);
   font-weight: 600;
@@ -196,7 +196,7 @@ watch(
 .day-off-warning {
   align-items: flex-start;
   background: rgba($orange, 0.15);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text-strong);
   display: flex;
   gap: 0.75em;

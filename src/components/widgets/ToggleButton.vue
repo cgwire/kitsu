@@ -73,10 +73,10 @@ const toggle = () => emit('update:model-value', !props.modelValue)
   height: 18px;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background-color: #e4e4e4;
   cursor: pointer;
-  transition: background-color 0.3s ease;
+  transition: background-color var(--duration-slow) ease;
   outline: none;
 
   .dark & {
@@ -96,7 +96,7 @@ const toggle = () => emit('update:model-value', !props.modelValue)
   height: 13px;
   border-radius: 50%;
   background-color: white;
-  transition: transform 0.3s ease;
+  transition: transform var(--duration-slow) ease;
 }
 
 .toggle-button.is-active .toggle-slider {

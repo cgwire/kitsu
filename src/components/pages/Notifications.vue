@@ -861,7 +861,7 @@ useHead({ title: computed(() => `${t('notifications.title')} - Kitsu`) })
   .notification {
     background: $dark-grey-lighter;
     color: $white-grey;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    box-shadow: var(--shadow-sm);
   }
 
   .icon,
@@ -945,7 +945,7 @@ a {
   align-items: center;
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 0.75em;
+  border-radius: var(--radius-md);
   box-shadow: 0 0 0 2px rgba($green, 0.3);
   display: flex;
   gap: 2em;
@@ -1039,7 +1039,7 @@ a {
   animation-delay:
     calc(var(--row-index) * 60ms), calc(var(--row-index) * 60ms + 0.3s);
   background: rgba(var(--skeleton-rgb), 0.45);
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
   height: 72px;
   opacity: 0;
 }
@@ -1059,13 +1059,13 @@ a {
   align-items: flex-start;
   background: white;
   border: 3px solid transparent;
-  border-radius: 1em;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
   margin-bottom: 0.5em;
   overflow-x: auto;
   padding: 1rem;
-  transition: border-color 0.15s ease-in-out;
+  transition: border-color var(--duration-fast) ease-in-out;
 
   &.unread {
     border-color: var(--unread-border);
@@ -1090,7 +1090,7 @@ a {
 
   .icon {
     opacity: 0.7;
-    transition: opacity 0.15s ease-in-out;
+    transition: opacity var(--duration-fast) ease-in-out;
   }
 
   .actor-avatar :deep(.avatar) {
@@ -1201,7 +1201,7 @@ a {
 }
 
 .notification-line {
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
   align-items: start;
 }
 
@@ -1240,7 +1240,7 @@ a {
 .comment-text {
   background: var(--background-tag);
   border: 1px solid var(--border);
-  border-radius: 0.5em;
+  border-radius: var(--radius-md);
   padding: 1em 1em 0 1em;
   margin-top: 0.3em;
   margin-bottom: 0;

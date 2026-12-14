@@ -244,7 +244,7 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
 .header {
   align-items: center;
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   margin: 0.5em 0 1em;
   padding: 1em;
 }
@@ -256,7 +256,7 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
 
 .day-off-group {
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   margin-bottom: 1em;
   padding: 1em;
 }
@@ -291,7 +291,7 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
   // from the panel, which sits close to background-alt there
   background: var(--background-alt-2);
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.12),
     0 2px 8px rgba(0, 0, 0, 0.06);
@@ -306,7 +306,7 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
 
   .actions {
     opacity: 0;
-    transition: opacity 150ms ease-out;
+    transition: opacity var(--duration-fast) ease-out;
   }
 
   &:hover .actions,
@@ -324,7 +324,7 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
 .day-off-tile {
   align-items: center;
   background: rgba($purple-strong, 0.15);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text-strong);
   display: flex;
   flex-direction: column;
@@ -369,7 +369,7 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
 
 .day-off-count {
   background: rgba(var(--skeleton-rgb), 0.25);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--text-strong);
   font-size: var(--font-size-2xs);
   font-weight: 600;
