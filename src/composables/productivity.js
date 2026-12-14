@@ -2,7 +2,7 @@ import { computed, nextTick, ref, toValue, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
-import { getProductivityRange, today } from '@/lib/timesheet'
+import { getProductivityRange, getToday } from '@/lib/timesheet'
 
 const productivityLevels = ['day', 'week', 'month']
 const productivityMetrics = ['time', 'quotas']
@@ -34,6 +34,10 @@ export const useProductivity = ({
 
   // State
   // --------------------------------------------------------------------------
+  // The month shown by default, read when the page mounts: past midnight, a
+  // change of view, metric, or filter keeps the month that the chart and its
+  // month list show
+  const openedOn = getToday()
   const productivityTimeSpents = ref([])
   const isProductivityLoading = ref(false)
   const isProductivityLoadingError = ref(false)
@@ -59,8 +63,8 @@ export const useProductivity = ({
   const productivityLevel = computed(() =>
     queryOption('view', productivityLevels)
   )
-  const productivityYear = computed(() => queryNumber('year', today.year))
-  const productivityMonth = computed(() => queryNumber('month', today.month))
+  const productivityYear = computed(() => queryNumber('year', openedOn.year))
+  const productivityMonth = computed(() => queryNumber('month', openedOn.month))
   const productivityPeriod = computed(() => queryNumber('period', 0))
 
   const productivityMetric = computed(() =>
@@ -129,6 +133,7 @@ export const useProductivity = ({
 
   // the chart offers the months up to today in the current year only
   const onProductivityPeriodChanged = ({ year, month }) => {
+    const today = getToday()
     const isFuture = year === today.year && month > today.month
     setProductivityQuery({
       year: `${year}`,
@@ -146,12 +151,21 @@ export const useProductivity = ({
 
   // the side column stacks under the chart on a phone, out of view
   // a second click on the selected column closes its period
+  // the URL also gets the year and month shown: when Back or a link opens it
+  // again, the current ones may differ
   const onProductivityColumnSelected = async index => {
     if (index === productivityPeriod.value) {
       await router.push(productivityCloseRoute.value)
       return
     }
-    await router.push({ query: { ...route.query, period: `${index}` } })
+    await router.push({
+      query: {
+        ...route.query,
+        year: `${productivityYear.value}`,
+        month: `${productivityMonth.value}`,
+        period: `${index}`
+      }
+    })
     if (globalThis.matchMedia?.('(max-width: 768px)').matches) {
       await nextTick()
       toValue(sideColumn)?.scrollIntoView({

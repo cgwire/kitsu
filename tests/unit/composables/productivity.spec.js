@@ -3,7 +3,9 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { effectScope, reactive, ref } from 'vue'
 
 import { useProductivity } from '@/composables/productivity'
-import { today } from '@/lib/timesheet'
+import { getToday } from '@/lib/timesheet'
+
+const today = getToday()
 
 const route = reactive({ query: {} })
 const router = {
@@ -97,6 +99,66 @@ describe('useProductivity', () => {
       expect(productivity.productivityQuotaMode.value).toBe('weighted')
       expect(productivity.productivityCountMode.value).toBe('frames')
       expect(productivity.isPaper.value).toBe(false)
+    })
+
+    // The app loads the timesheet helpers long before the page opens
+    test('reads the current month when the page opens', () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2025-03-14T12:00:00Z'))
+      try {
+        const { productivity } = run({ isActive: false })
+        expect(productivity.productivityYear.value).toBe(2025)
+        expect(productivity.productivityMonth.value).toBe(3)
+        productivity.onProductivityPeriodChanged({ year: 2025, month: 12 })
+        expect(route.query).toMatchObject({ year: '2025', month: '3' })
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    // The chart and its month list stay on the month in which the page mounted
+    test('keeps its month past midnight when the metric changes', () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2025, 11, 31, 12))
+      try {
+        const { productivity } = run({ isActive: false })
+        expect(productivity.productivityMonth.value).toBe(12)
+
+        vi.setSystemTime(new Date(2026, 0, 1, 12))
+        productivity.onProductivityMetricChanged('quotas')
+        expect(productivity.productivityMetric.value).toBe('quotas')
+        expect(productivity.productivityYear.value).toBe(2025)
+        expect(productivity.productivityMonth.value).toBe(12)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    // The chart on screen keeps its columns past midnight, and the URL gives
+    // the same day when Back or a link opens it again
+    test('opens the day of the month shown, even past midnight', () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2025-12-30T12:00:00Z'))
+      try {
+        const { productivity } = run({ isActive: false })
+        expect(productivity.productivityMonth.value).toBe(12)
+
+        vi.setSystemTime(new Date('2026-01-02T12:00:00Z'))
+        productivity.onProductivityColumnSelected(15)
+        expect(productivity.productivityPeriodParams.value).toEqual({
+          year: 2025,
+          month: 12,
+          day: 15
+        })
+        expect(route.query).toEqual({ year: '2025', month: '12', period: '15' })
+
+        productivity.onProductivityPeriodChanged({ year: 2026, month: 1 })
+        expect(route.query).toMatchObject({ year: '2026', month: '1' })
+        productivity.onProductivityPeriodChanged({ year: 2026, month: 12 })
+        expect(route.query).toMatchObject({ year: '2026', month: '1' })
+      } finally {
+        vi.useRealTimers()
+      }
     })
 
     test('reads the valid values of the URL', () => {
@@ -212,10 +274,16 @@ describe('useProductivity', () => {
       })
     })
 
-    test('push the selected column', () => {
+    test('push the selected column with its year and month', () => {
       const { productivity } = run({ isActive: false })
       productivity.onProductivityColumnSelected(7)
-      expect(router.push).toHaveBeenCalledWith({ query: { period: '7' } })
+      expect(router.push).toHaveBeenCalledWith({
+        query: {
+          year: `${today.year}`,
+          month: `${today.month}`,
+          period: '7'
+        }
+      })
     })
 
     test('closes the period when its column is clicked again', () => {
