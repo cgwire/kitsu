@@ -1315,6 +1315,10 @@ a.nav-item {
   font-size: var(--font-size-lg);
   list-style-type: none;
 
+  svg {
+    margin-right: var(--icon-gap);
+  }
+
   &:not(.version):hover {
     cursor: pointer;
     background: var(--background-hover);

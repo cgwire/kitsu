@@ -123,7 +123,7 @@ defineEmits([
   align-items: center;
   cursor: pointer;
   display: flex;
-  gap: 0.6em;
+  gap: var(--icon-gap);
   padding: 0.5em 0.9em;
 
   &:hover {

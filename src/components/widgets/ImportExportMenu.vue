@@ -60,7 +60,7 @@ const isOpen = ref(false)
   border: 1px solid $light-grey-light;
   border-radius: var(--radius-md);
   color: var(--text);
-  gap: 0.5em;
+  gap: var(--icon-gap);
   padding: 0 0.4em 0 10px;
 
   &:hover {
@@ -98,7 +98,7 @@ const isOpen = ref(false)
     border-bottom: 1px solid $light-grey-light;
     border-radius: 0;
     color: var(--text);
-    gap: 0.6em;
+    gap: var(--icon-gap);
     height: auto;
     justify-content: flex-start;
     margin: 0;

@@ -26,7 +26,7 @@
     <span
       class="flexrow-item avatar-name"
       :style="{
-        'margin-left': withAvatar ? '0.8em' : '0'
+        'margin-left': withAvatar ? 'var(--icon-gap)' : '0'
       }"
       v-if="!onlyAvatar"
     >
