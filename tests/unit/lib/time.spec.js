@@ -24,6 +24,7 @@ import {
   formatSimpleDate,
   formatTimeOfDay,
   formatVerboseDate,
+  formatWeekRange,
   getBusinessDays,
   getClosure,
   getClosures,
@@ -229,6 +230,14 @@ describe('time', () => {
       ).toBe(month)
       expect(formatCalendarDate(date, locale, { year: 'numeric' })).toBe(year)
     })
+  })
+
+  test.each([
+    ['2026-10-05', '5 - 11 Oct 2026'],
+    ['2026-09-28', '28 Sep - 4 Oct 2026'],
+    ['2025-12-29', '29 Dec 2025 - 4 Jan 2026']
+  ])('formatWeekRange of %s', (monday, range) => {
+    expect(formatWeekRange(moment(monday))).toEqual(range)
   })
 
   test('formatVerboseDate', () => {

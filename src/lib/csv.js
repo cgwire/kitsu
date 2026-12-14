@@ -647,14 +647,15 @@ const csv = {
   generateQuotas(
     name,
     quotas,
-    people,
+    rows,
     countMode,
     detailLevel,
     todayYear,
     todayMonth,
     year,
     month,
-    week
+    week,
+    rowHeader
   ) {
     const headers = csv.getTimesheetHeaders(
       {},
@@ -665,9 +666,10 @@ const csv = {
       month,
       week
     )
+    headers[0] = rowHeader
     const entries = csv.getQuotaEntries(
       quotas,
-      people,
+      rows,
       countMode,
       detailLevel,
       headers,
@@ -677,18 +679,11 @@ const csv = {
     csv.buildCsvFile(name, entries)
   },
 
-  getQuotaEntries(
-    quotas,
-    people,
-    countMode,
-    detailLevel,
-    headers,
-    year,
-    month
-  ) {
+  getQuotaEntries(quotas, rows, countMode, detailLevel, headers, year, month) {
     const entries = [headers]
-    people.forEach(person => {
-      const line = [person.full_name]
+    rows.forEach(row => {
+      // A person, or a task type
+      const line = [row.full_name ?? row.name]
       headers.forEach((h, index) => {
         if (index > 0) {
           let key
@@ -702,10 +697,10 @@ const csv = {
           }
           if (
             quotas &&
-            quotas[person.id] &&
-            quotas[person.id][detailLevel][countMode][key]
+            quotas[row.id] &&
+            quotas[row.id][detailLevel][countMode][key]
           ) {
-            let value = quotas[person.id][detailLevel][countMode][key]
+            let value = quotas[row.id][detailLevel][countMode][key]
             if (typeof value === 'number')
               value = Math.round((value + Number.EPSILON) * 100) / 100
             line.push(value)

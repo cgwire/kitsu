@@ -18,7 +18,7 @@
     <div class="info-date" v-if="isMonthInfo">{{ monthString }} {{ year }}</div>
     <div class="info-date" v-else-if="isWeekInfo">
       {{ $t('main.week') }}
-      {{ week }}, {{ startDay }} - {{ endDay }} {{ weekMonth }} {{ year }}
+      {{ week }}, {{ weekRange }}
     </div>
     <div class="info-date" v-else-if="isDayInfo">
       {{ day }} {{ monthString }} {{ year }}
@@ -44,7 +44,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { isFreeEscape } from '@/lib/keyboard'
-import { monthToString } from '@/lib/time'
+import { formatWeekRange, monthToString } from '@/lib/time'
 
 import QuotaShotList from '@/components/lists/QuotaShotList.vue'
 import PageTitle from '@/components/widgets/PageTitle.vue'
@@ -77,14 +77,13 @@ const currentEpisode = computed(() => store.getters.currentEpisode)
 const currentProduction = computed(() => store.getters.currentProduction)
 
 // 4 January always falls in ISO week 1, unlike the locale week 1
-const weekStart = computed(() =>
-  moment({ year: props.year, month: 0, day: 4 })
-    .isoWeek(props.week)
-    .startOf('isoWeek')
+const weekRange = computed(() =>
+  formatWeekRange(
+    moment({ year: props.year, month: 0, day: 4 })
+      .isoWeek(props.week)
+      .startOf('isoWeek')
+  )
 )
-const startDay = computed(() => weekStart.value.date())
-const endDay = computed(() => weekStart.value.clone().add(6, 'days').date())
-const weekMonth = computed(() => weekStart.value.format('MMM'))
 const monthString = computed(() => monthToString(props.month))
 
 const isLevel = name =>

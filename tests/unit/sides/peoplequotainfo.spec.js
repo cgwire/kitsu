@@ -76,6 +76,16 @@ describe('sides/PeopleQuotaInfo', () => {
     expect(wrapper.find('.info-date').text()).toMatch(/1, 4 - 10 Jan 2027/)
   })
 
+  test.each([
+    { year: 2026, week: 40, range: '40, 28 Sep - 4 Oct 2026' },
+    { year: 2026, week: 1, range: '1, 29 Dec 2025 - 4 Jan 2026' },
+    { year: 2026, week: 53, range: '53, 28 Dec 2026 - 3 Jan 2027' }
+  ])('names both months of the week $week of $year', row => {
+    const { year, week, range } = row
+    const wrapper = mountPanel({ level: 'week', year, week })
+    expect(wrapper.find('.info-date').text()).toContain(range)
+  })
+
   test('closes on Escape', () => {
     const closeRoute = { query: { section: 'productivity' } }
     const wrapper = mountPanel({ level: 'week', closeRoute })

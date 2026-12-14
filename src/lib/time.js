@@ -195,6 +195,15 @@ export const formatVerboseDate = (date, dateFormat = 'YYYY-MM-DD') => {
   return moment(date).format(dateFormat === 'DD/MM/YYYY' ? 'D MMMM YYYY' : 'LL')
 }
 
+// "5 - 11 Oct 2026": the Monday names its month and its year only when the
+// Sunday falls in another one
+export const formatWeekRange = start => {
+  const end = start.clone().add(6, 'days')
+  const month = start.isSame(end, 'month') ? '' : ' MMM'
+  const year = start.isSame(end, 'year') ? '' : ' YYYY'
+  return `${start.format(`D${month}${year}`)} - ${end.format('D MMM YYYY')}`
+}
+
 export const monthToString = month => {
   return moment(`${month}`, 'M').format('MMM')
 }

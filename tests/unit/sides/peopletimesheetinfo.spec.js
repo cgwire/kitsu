@@ -59,6 +59,15 @@ describe('sides/PeopleTimesheetInfo', () => {
     expect(push).toHaveBeenCalledWith(closeRoute)
   })
 
+  // week 1 of 2026 starts in 2025
+  test('names both months of a week that spans two', async () => {
+    await wrapper.setProps({ level: 'week', week: 1 })
+    const range = wrapper.find('.info-range')
+    expect(range.text()).toBe('29 Dec 2025 - 4 Jan 2026')
+    // keeps the day beside its month in Persian
+    expect(range.attributes('dir')).toBe('auto')
+  })
+
   test('stays open when the Escape closes a modal', () => {
     modal = document.createElement('div')
     modal.className = 'modal is-active'

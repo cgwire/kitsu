@@ -1,6 +1,6 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import moment from 'moment'
-import { ref } from 'vue'
+import { h, onMounted, reactive, ref } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { createStore } from 'vuex'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -74,6 +74,11 @@ const shotsLoads = store =>
     ([action]) => action === 'getPersonQuotaShots'
   )
 
+const teamLoads = store =>
+  store.dispatch.mock.calls.filter(
+    ([action]) => action === 'loadProductionTeam'
+  )
+
 // The shots loads, answered when and how the test decides.
 const holdLoads = () => {
   const loads = []
@@ -99,7 +104,8 @@ const mountPage = async (
     quotas = {},
     stubs = {},
     path = '/productions/production-1/quota/day/2026/9',
-    loadPersonShots = () => Promise.resolve([])
+    loadPersonShots = () => Promise.resolve([]),
+    siblings = []
   } = {}
 ) => {
   const store = createStore({
@@ -123,7 +129,10 @@ const mountPage = async (
   })
   await router.push({ path, query })
   await router.isReady()
-  wrapper = shallowMount(ProductionQuota, {
+  const page = siblings.length
+    ? { render: () => [...siblings, ProductionQuota].map(child => h(child)) }
+    : ProductionQuota
+  wrapper = shallowMount(page, {
     global: {
       plugins: [store, router],
       stubs: { PanelLayout: false, SearchField: searchFieldStub, ...stubs }
@@ -360,6 +369,84 @@ describe('ProductionQuota', () => {
     expect(store.dispatch).not.toHaveBeenCalledWith('loadShots')
   })
 
+  // On a direct link, the topbar, mounted before the page, replaces the first
+  // open production with the one of the route
+  it('loads the team once on a direct link', async () => {
+    const state = reactive({ production: { ...currentProduction, id: 'other' } })
+    const Topbar = {
+      name: 'Topbar',
+      setup: () => onMounted(() => (state.production = currentProduction)),
+      render: () => null
+    }
+    const { store } = await mountPage(
+      {},
+      {
+        getters: { currentProduction: () => state.production },
+        siblings: [Topbar],
+        stubs: { ProductionQuota: false, Topbar: false }
+      }
+    )
+
+    expect(teamLoads(store)).toHaveLength(1)
+    expect(wrapper.findComponent(ComboboxTaskType).props('modelValue')).toBe(
+      'shot-1'
+    )
+  })
+
+  it('loads the team again on a production switch', async () => {
+    const production = ref(currentProduction)
+    const { store } = await mountPage(
+      {},
+      { getters: { currentProduction: () => production.value } }
+    )
+    expect(teamLoads(store)).toHaveLength(1)
+
+    await router.push('/productions/production-2/quota/day/2026/9')
+    production.value = { ...currentProduction, id: 'production-2' }
+    await flushPromises()
+
+    expect(teamLoads(store)).toHaveLength(2)
+  })
+
+  // The first open production stands in for a closed one until the topbar has
+  // loaded it: moving to that first one leaves the store unchanged
+  it('starts when a closed production is left for the first open one', async () => {
+    const { store } = await mountPage(
+      {},
+      { path: '/productions/closed/quota/day/2026/9' }
+    )
+    expect(teamLoads(store)).toHaveLength(0)
+
+    await router.push('/productions/production-1/quota/day/2026/9')
+    await flushPromises()
+
+    expect(teamLoads(store)).toHaveLength(1)
+    expect(router.currentRoute.value.query.taskTypeId).toBe('shot-1')
+  })
+
+  it('keeps the params of the production left out of the URL of a closed one', async () => {
+    await mountPage({ countMode: 'seconds', taskTypeId: 'shot-2' })
+
+    await router.push('/productions/closed/quota/day/2026/9')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('waits for the production of a user without any open one', async () => {
+    const production = ref(null)
+    const { store } = await mountPage(
+      {},
+      { getters: { currentProduction: () => production.value } }
+    )
+    expect(teamLoads(store)).toHaveLength(0)
+
+    production.value = currentProduction
+    await flushPromises()
+
+    expect(teamLoads(store)).toHaveLength(1)
+  })
+
   it('loads no shot on a production or an episode switch', async () => {
     const production = ref(currentProduction)
     const episode = ref(null)
@@ -450,8 +537,48 @@ describe('ProductionQuota', () => {
     expect(exportedQuotas).toEqual(quotas)
     expect(people).toEqual([person])
     expect(countMode).toBe('frames')
+    expect(generateQuotas.mock.calls[0].at(-1)).toBe('Person')
     personStore.cache.personMap.delete(person.id)
     generateQuotas.mockRestore()
+  })
+
+  it('exports the quotas of a person by task type', async () => {
+    const production = {
+      ...currentProduction,
+      task_types_priority: { 'shot-1': 1, 'shot-2': 2 }
+    }
+    personStore.cache.personMap.set(jane.id, jane)
+    const quotas = {
+      'shot-2': dayQuota(),
+      'shot-1': dayQuota(),
+      total: dayQuota()
+    }
+    const buildCsvFile = vi
+      .spyOn(csv, 'buildCsvFile')
+      .mockImplementation(() => {})
+
+    const { wrapper } = await mountPage(
+      { tab: 'persons', personId: jane.id },
+      {
+        quotas,
+        getters: {
+          currentProduction: () => production,
+          taskTypeMap: () => new Map(shotTaskTypes.map(type => [type.id, type]))
+        },
+        stubs: { Quota: false }
+      }
+    )
+    await wrapper
+      .findAll('button-simple-stub')
+      .find(button => button.attributes('icon') === 'download')
+      .trigger('click')
+
+    const [, lines] = buildCsvFile.mock.calls[0]
+    expect(lines.map(line => line.slice(0, 3))).toEqual([
+      ['Task Type', '2026-09-01', '2026-09-02'],
+      ['Layout', 5, '-'],
+      ['Animation', 5, '-']
+    ])
   })
 
   // A failed load left the panel closed, or loading for good when it was
