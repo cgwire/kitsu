@@ -420,14 +420,10 @@ aside p a {
   display: flex;
   font-size: var(--font-size-xl);
   font-weight: 400;
-  // The background of the hover and of the current page runs past the text,
-  // which stays aligned with the section titles.
-  margin: 0 -8px;
-  padding: 0 8px;
-
-  &:hover {
-    background: var(--background-hover);
-  }
+  // Fills its paragraph, for the background of the current page to cover
+  // the one the paragraph takes on hover.
+  margin-left: -0.3rem;
+  padding-left: 0.3rem;
 
   &.router-link-active {
     background: var(--background-selectable);
