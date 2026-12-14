@@ -371,6 +371,10 @@ const toggleSidebar = () => store.dispatch('toggleSidebar')
   a {
     color: $white-grey;
   }
+
+  p a.router-link-active {
+    color: $white;
+  }
 }
 
 aside {
@@ -403,8 +407,21 @@ aside p a {
   border-radius: var(--radius-sm);
   color: $grey-strong;
   display: flex;
-  align-items: center;
+  font-size: var(--font-size-xl);
   font-weight: 400;
+  // The background of the hover and of the current page runs past the text,
+  // which stays aligned with the section titles.
+  margin: 0 -8px;
+  padding: 0 8px;
+
+  &:hover {
+    background: var(--background-hover);
+  }
+
+  &.router-link-active {
+    background: var(--background-selectable);
+    color: $dark-purple;
+  }
 
   svg {
     margin-right: 0.5em;
