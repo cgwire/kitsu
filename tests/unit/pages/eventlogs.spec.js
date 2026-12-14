@@ -1,4 +1,5 @@
 import { shallowMount } from '@vue/test-utils'
+import moment from 'moment-timezone'
 import { createStore } from 'vuex'
 
 import EventLogs from '@/components/pages/logs/EventLogs.vue'
@@ -16,10 +17,13 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ push: routing.push })
 }))
 
-const mountPage = (query = {}) => {
+let store = null
+
+const mountPage = (query = {}, timezone = 'UTC') => {
   routing.query = query
   routing.push.mockClear()
-  const store = createStore({
+  moment.tz.setDefault(timezone)
+  store = createStore({
     getters: {
       dateFormat: () => 'YYYY-MM-DD',
       eventLogsSearchFilterGroups: () => [],
@@ -29,7 +33,7 @@ const mountPage = (query = {}) => {
       productionMap: () => new Map(),
       productions: () => [],
       use12HourClock: () => false,
-      user: () => ({ timezone: 'UTC' })
+      user: () => ({ timezone })
     }
   })
   store.dispatch = vi.fn(() => Promise.resolve([]))
@@ -41,6 +45,10 @@ const mountPage = (query = {}) => {
 
 describe('pages/logs/EventLogs', () => {
   const findToggle = wrapper => wrapper.findComponent({ name: 'FiltersToggle' })
+
+  afterEach(() => {
+    moment.tz.setDefault()
+  })
 
   test('marks the export button for the read-only phone layout', () => {
     const wrapper = mountPage()
@@ -149,6 +157,120 @@ describe('pages/logs/EventLogs', () => {
       await findToggle(wrapper).vm.$emit('reset')
 
       expect(routing.push).toHaveBeenCalledWith({ query: { tab: 'events' } })
+    })
+  })
+
+  // The URL holds the days of the range. The field holds each one at UTC
+  // midnight, and the events start at midnight on the first day and end at
+  // midnight after the last one, in the time zone of the user profile: the
+  // default zone of moment in the app.
+  describe('date range', () => {
+    const range = { after: '2026-12-02', before: '2026-12-05' }
+    const dateField = wrapper => wrapper.findComponent({ name: 'DateField' })
+    const utcDay = day => new Date(`${day}T00:00:00Z`)
+    const eventQuery = () =>
+      store.dispatch.mock.calls.find(([action]) => action === 'loadEvents')[1]
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    test('shows the days of the URL', () => {
+      const wrapper = mountPage(range, 'America/Los_Angeles')
+
+      expect(dateField(wrapper).props()).toMatchObject({
+        modelValue: [utcDay('2026-12-02'), utcDay('2026-12-05')],
+        utc: true
+      })
+    })
+
+    test.each([
+      {
+        days: 'these days in the zone of the profile',
+        timezone: 'America/Los_Angeles',
+        query: range,
+        after: '2026-12-02T08:00:00',
+        before: '2026-12-06T08:00:00'
+      },
+      {
+        days: 'these days in a profile zone east of UTC',
+        timezone: 'Asia/Kolkata',
+        query: range,
+        after: '2026-12-01T18:30:00',
+        before: '2026-12-05T18:30:00'
+      },
+      {
+        days: 'a single day',
+        timezone: 'America/Los_Angeles',
+        query: { after: '2026-12-03', before: '2026-12-03' },
+        after: '2026-12-03T08:00:00',
+        before: '2026-12-04T08:00:00'
+      },
+      {
+        // daylight saving time ends on 1 November 2026 in Los Angeles: the
+        // last day lasts 25 hours
+        days: 'days across a change of clock time',
+        timezone: 'America/Los_Angeles',
+        query: { after: '2026-10-30', before: '2026-11-01' },
+        after: '2026-10-30T07:00:00',
+        before: '2026-11-02T08:00:00'
+      }
+    ])('asks for the events of $days', ({ timezone, query, after, before }) => {
+      mountPage(query, timezone)
+
+      expect(eventQuery()).toMatchObject({ after, before })
+    })
+
+    test('shows the events of today in the zone of the profile by default', () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      // 9 pm on 14 December in Los Angeles
+      vi.setSystemTime(new Date('2026-12-15T05:00:00Z'))
+      const wrapper = mountPage({}, 'America/Los_Angeles')
+
+      expect(dateField(wrapper).props()).toMatchObject({
+        maxDate: utcDay('2026-12-14'),
+        modelValue: [utcDay('2026-12-14'), utcDay('2026-12-14')]
+      })
+      expect(eventQuery()).toMatchObject({
+        after: '2026-12-14T08:00:00',
+        before: '2026-12-15T08:00:00'
+      })
+    })
+
+    test('ends today, in the zone of the profile, a range of the URL with no last day', () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      // 9 pm on 14 December in Los Angeles
+      vi.setSystemTime(new Date('2026-12-15T05:00:00Z'))
+      const wrapper = mountPage({ after: '2026-12-10' }, 'America/Los_Angeles')
+
+      expect(dateField(wrapper).props('modelValue')).toEqual([
+        utcDay('2026-12-10'),
+        utcDay('2026-12-14')
+      ])
+      expect(eventQuery()).toMatchObject({
+        after: '2026-12-10T08:00:00',
+        before: '2026-12-15T08:00:00'
+      })
+    })
+
+    test('leaves out a range of the URL it cannot read', () => {
+      const wrapper = mountPage({ after: 'soon', before: 'later' })
+
+      expect(dateField(wrapper).props('modelValue')).toBeNull()
+      expect(eventQuery()).not.toHaveProperty('after')
+    })
+
+    test('writes the picked days in the URL', async () => {
+      const wrapper = mountPage({ tab: 'events' }, 'America/Los_Angeles')
+
+      await dateField(wrapper).vm.$emit('change', [
+        utcDay('2026-12-02'),
+        utcDay('2026-12-05')
+      ])
+
+      expect(routing.push).toHaveBeenCalledWith({
+        query: { tab: 'events', ...range }
+      })
     })
   })
 

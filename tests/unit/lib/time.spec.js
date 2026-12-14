@@ -284,12 +284,15 @@ describe('time', () => {
     expect(dateString).toEqual('2019-09-02 01:23:12')
   })
 
-  test('formatFullDateWithRevertedTimezone', () => {
-    const dateString = formatFullDateWithRevertedTimezone(
-      new Date('2019-09-02'),
-      'Europe/Paris'
+  // A day as text or at local midnight: a Date at UTC midnight is the day
+  // before west of UTC
+  test.each([
+    ['as text', '2019-09-02'],
+    ['at local midnight', new Date(2019, 8, 2)]
+  ])('formatFullDateWithRevertedTimezone with a day %s', (_, day) => {
+    expect(formatFullDateWithRevertedTimezone(day, 'Europe/Paris')).toEqual(
+      '2019-09-01T22:00:00'
     )
-    expect(dateString).toEqual('2019-09-01T22:00:00')
   })
 
   test('monthToString', () => {
