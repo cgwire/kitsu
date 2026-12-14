@@ -496,8 +496,8 @@
       <div id="waveform"></div>
     </div>
 
-    <!-- useBarRoom adds lacks-room to this element by hand: a :class on it
-         would drop that class at its next change. -->
+    <!-- useBarRoom adds its classes to this element by hand: a :class on it
+         would drop them at its next change. -->
     <div
       ref="button-bar"
       class="playlist-footer flexrow"
@@ -5999,7 +5999,11 @@ const playerProxy = {
   background: none;
   border: 0;
   border-radius: 0;
-  transition: all 0.3s ease;
+  // (no size here: useBarRoom would measure a button on its way)
+  transition:
+    background 0.3s ease,
+    border-radius 0.3s ease,
+    color 0.3s ease;
 
   &:hover {
     background: var(--background-tag-button);
@@ -6102,6 +6106,19 @@ const playerProxy = {
 // stood half out of the page
 .playlist-footer.lacks-room :deep(.separator) {
   display: none;
+}
+
+// the drawing tools or the comparison open, that is not always enough: the
+// buttons close up
+.playlist-footer.lacks-more-room {
+  > .comparison-buttons {
+    margin-right: 0;
+  }
+
+  :deep(.button) {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
 }
 
 .video-container {

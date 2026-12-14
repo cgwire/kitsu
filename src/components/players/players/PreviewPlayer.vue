@@ -213,8 +213,8 @@
         v-show="isMovie"
       />
 
-      <!-- useBarRoom adds lacks-room to this element by hand: a :class on it
-           would drop that class at its next change. -->
+      <!-- useBarRoom adds its classes to this element by hand: a :class on it
+           would drop them at its next change. -->
       <div class="buttons flexrow pull-bottom" ref="buttons">
         <player-playback-bar
           :available-3-d-animations="available3DAnimations"
