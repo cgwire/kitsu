@@ -363,7 +363,6 @@ defineExpose({
   background: var(--background-page);
   border: 1px solid var(--border);
   cursor: grab;
-  outline: none;
   overflow: hidden;
   position: relative;
   touch-action: none;
@@ -458,7 +457,6 @@ defineExpose({
   border-radius: var(--radius-pill);
   flex: 1;
   height: 4px;
-  outline: none;
 
   &::-webkit-slider-thumb {
     -webkit-appearance: none;

@@ -93,7 +93,6 @@ const onVolumeChange = event => {
   background: var(--background-alt);
   cursor: pointer;
   height: 6px;
-  outline: none;
   width: 80px;
 
   &::-webkit-slider-thumb {

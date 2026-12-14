@@ -128,7 +128,6 @@ const removeTaskStatus = (taskStatusId, index) => {
   display: inline-block;
   font-size: var(--font-size-md);
   height: 20px;
-  outline: none;
   position: relative;
   transform: rotate(45deg);
   transform-origin: center center;

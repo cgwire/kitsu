@@ -1254,7 +1254,6 @@ useHelpPage('guides/production/manage-concepts/')
   flex-direction: column;
   gap: 0.5em;
   justify-content: center;
-  outline: none;
   padding: 2em;
   text-align: center;
   transition:

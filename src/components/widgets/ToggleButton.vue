@@ -77,7 +77,6 @@ const toggle = () => emit('update:model-value', !props.modelValue)
   background-color: #e4e4e4;
   cursor: pointer;
   transition: background-color var(--duration-slow) ease;
-  outline: none;
 
   .dark & {
     background-color: #666;
