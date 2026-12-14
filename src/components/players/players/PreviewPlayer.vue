@@ -3116,7 +3116,7 @@ defineExpose({
 .preview-viewer {
   width: 100%;
   text-align: center;
-  background: #36393f;
+  background: $dark-grey-2;
   border-radius: 0;
 }
 

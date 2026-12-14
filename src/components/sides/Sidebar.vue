@@ -365,7 +365,7 @@ const toggleSidebar = () => store.dispatch('toggleSidebar')
 
 <style lang="scss" scoped>
 .dark aside {
-  background-color: #2f3136;
+  background-color: #22232a;
   color: $white-grey;
 
   a {
@@ -390,7 +390,7 @@ aside {
     border: 0;
     text-transform: uppercase;
     font-size: 1em;
-    color: $grey;
+    color: var(--text-alt);
   }
 }
 

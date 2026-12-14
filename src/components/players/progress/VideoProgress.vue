@@ -292,7 +292,7 @@ const backgroundSize = computed(() => {
 // several frames per stripe so it never gets thinner than this.
 const MIN_STRIPE_WIDTH = 4
 
-const DENSE_FRAME_FALLBACK = 'linear-gradient(rgb(54, 57, 63), rgb(54, 57, 63))'
+const DENSE_FRAME_FALLBACK = 'linear-gradient(rgb(41, 42, 50), rgb(41, 42, 50))'
 
 const frameTicksGradient = computed(() => {
   const size = effectiveFrameSize.value
@@ -304,7 +304,7 @@ const frameTicksGradient = computed(() => {
   const phase = -(viewStartFrame.value % (2 * framesPerStripe)) * size
   return (
     `repeating-linear-gradient(to right, ` +
-    `rgb(54, 57, 63) ${phase}px, rgb(54, 57, 63) ${phase + stripe}px, ` +
+    `rgb(41, 42, 50) ${phase}px, rgb(41, 42, 50) ${phase + stripe}px, ` +
     `rgb(84, 89, 98) ${phase + stripe}px, ` +
     `rgb(84, 89, 98) ${phase + 2 * stripe}px)`
   )

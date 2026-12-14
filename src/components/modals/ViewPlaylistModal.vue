@@ -495,7 +495,7 @@ onBeforeUnmount(() => {
   width: 100%;
 
   .box {
-    background: #3d4048;
+    background: $dark-grey-light;
     padding-bottom: 0;
   }
 }

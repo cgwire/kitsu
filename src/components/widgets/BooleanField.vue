@@ -109,7 +109,7 @@ watch(localValue, () => {
   align-items: center;
   border: 2px solid var(--border);
   border-radius: var(--radius-pill);
-  color: $grey;
+  color: var(--text-alt);
   cursor: pointer;
   display: inline-block;
   font-size: var(--font-size-sm);

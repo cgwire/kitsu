@@ -141,12 +141,12 @@ onMounted(reset)
 
   .table tr:nth-child(odd) {
     color: $white-grey;
-    background: #36393f;
+    background: $dark-grey-2;
   }
 
   .table tr:nth-child(even) {
     color: $white-grey;
-    background: #46494f;
+    background: $dark-grey-lightmore;
   }
 }
 

@@ -3370,7 +3370,7 @@ defineExpose({
       }
 
       .week-number {
-        color: $grey;
+        color: var(--text-alt);
         display: inline-block;
         font-size: var(--font-size-3xs);
         padding-left: 3px;
