@@ -1199,17 +1199,22 @@ const actions = {
 
   addMetadataDescriptor({ commit, state }, descriptor) {
     if (descriptor.id) {
+      const productionId = state.currentProduction.id
       return productionsApi
-        .updateMetadataDescriptor(state.currentProduction.id, descriptor)
+        .updateMetadataDescriptor(productionId, descriptor)
         .then(descriptor => {
           // Read once Zou answers, as the productions do: a rename of this
-          // column by someone else may have come in during the save.
-          const previousDescriptorFieldName =
-            state.currentProduction?.descriptors?.find(
-              d => d.id === descriptor.id
-            )?.field_name
+          // column by someone else may have come in during the save. The
+          // production shown may have changed too: update the one saved.
+          const production =
+            state.currentProduction?.id === productionId
+              ? state.currentProduction
+              : findProductionInState(state, productionId)
+          const previousDescriptorFieldName = production?.descriptors?.find(
+            d => d.id === descriptor.id
+          )?.field_name
           commit(UPDATE_METADATA_DESCRIPTOR_END, {
-            production: state.currentProduction,
+            production,
             previousDescriptorFieldName,
             descriptor
           })

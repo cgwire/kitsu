@@ -1456,6 +1456,89 @@ describe('Productions store', () => {
       })
     })
 
+    // The Clients tab of the settings stays open on a production switch.
+    test('addMetadataDescriptor updates the production saved after a switch', async () => {
+      const saved = {
+        id: 'production-1',
+        descriptors: [{ id: 1, field_name: 'mood', for_client: false }]
+      }
+      const other = { id: 'production-2', descriptors: [] }
+      const state = {
+        currentProduction: saved,
+        productionMap: new Map([
+          [saved.id, saved],
+          [other.id, other]
+        ]),
+        openProductions: [saved, other],
+        productions: [saved, other]
+      }
+      const commit = (type, payload) => store.mutations[type](state, payload)
+      let answer
+      productionApi.updateMetadataDescriptor = vi.fn(
+        () =>
+          new Promise(resolve => {
+            answer = resolve
+          })
+      )
+      const saving = store.actions.addMetadataDescriptor(
+        { commit, state },
+        { id: 1, field_name: 'mood', for_client: true }
+      )
+      state.currentProduction = other
+      answer({ id: 1, field_name: 'mood', for_client: true })
+      await saving
+
+      expect(productionApi.updateMetadataDescriptor).toHaveBeenCalledWith(
+        'production-1',
+        { id: 1, field_name: 'mood', for_client: true }
+      )
+      expect(saved.descriptors).toEqual([
+        { id: 1, field_name: 'mood', for_client: true }
+      ])
+      expect(other.descriptors).toEqual([])
+    })
+
+    // The lists rename the values of the column from its name in the
+    // production saved.
+    test('addMetadataDescriptor passes the old name of a column renamed before a switch', async () => {
+      const mockCommit = vi.fn()
+      const saved = {
+        id: 'production-1',
+        descriptors: [{ id: 1, field_name: 'mood' }]
+      }
+      const other = { id: 'production-2', descriptors: [] }
+      const state = {
+        currentProduction: saved,
+        productionMap: new Map([
+          [saved.id, saved],
+          [other.id, other]
+        ]),
+        openProductions: [saved, other],
+        productions: [saved, other]
+      }
+      let answer
+      productionApi.updateMetadataDescriptor = vi.fn(
+        () =>
+          new Promise(resolve => {
+            answer = resolve
+          })
+      )
+      const saving = store.actions.addMetadataDescriptor(
+        { commit: mockCommit, state },
+        { id: 1, field_name: 'feel' }
+      )
+      state.currentProduction = other
+      const descriptor = { id: 1, field_name: 'feel', project_id: saved.id }
+      answer(descriptor)
+      await saving
+
+      expect(mockCommit).toHaveBeenCalledWith(UPDATE_METADATA_DESCRIPTOR_END, {
+        production: saved,
+        previousDescriptorFieldName: 'mood',
+        descriptor
+      })
+    })
+
     // A logout during the save empties the store.
     test('addMetadataDescriptor ends a save answered after a logout', async () => {
       const mockCommit = vi.fn()
