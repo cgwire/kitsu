@@ -9,6 +9,7 @@ import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditCommentModal from '@/components/modals/EditCommentModal.vue'
 import SharedCommentsPanel from '@/components/players/sides/SharedCommentsPanel.vue'
 import Checklist from '@/components/widgets/Checklist.vue'
+import ComboboxStatus from '@/components/widgets/ComboboxStatus.vue'
 import TaskComment from '@/components/widgets/Comment.vue'
 
 import { resetFullScreen, setFullScreenElement } from '../fixtures/full-screen'
@@ -253,6 +254,38 @@ describe('players/SharedCommentsPanel', () => {
 
   const isBoxChecked = wrapper =>
     findComment(wrapper, 'comment-2').props('comment').checklist[0].checked
+
+  // Zou refuses a status outside the ones of the task type, except the
+  // current one of the task.
+  it('offers the statuses of the task type of the task', async () => {
+    actions.loadSharedPlaylistContext.mockResolvedValue({
+      task_statuses: ['status-1', 'status-2', 'status-3'].map(id => ({
+        id,
+        is_client_allowed: true
+      })),
+      task_types: [{ id: 'task-type-1', task_status_ids: ['status-2'] }]
+    })
+    actions.loadSharedPlaylistComments.mockResolvedValue([
+      {
+        id: 'comment-1',
+        object_id: 'task-1',
+        person_id: 'person-1',
+        task_status_id: 'status-3',
+        text: 'Nice timing',
+        created_at: '2026-10-01T10:00:00'
+      }
+    ])
+    const wrapper = await mountGuestPanel()
+    await wrapper.setProps({
+      entity: { preview_file_task_type: { id: 'task-type-1' } }
+    })
+    const combobox = wrapper.findComponent(ComboboxStatus)
+    expect(combobox.props('taskStatusList').map(({ id }) => id)).toEqual([
+      'status-2',
+      'status-3'
+    ])
+    expect(combobox.props('modelValue')).toBe('status-2')
+  })
 
   // A frame points at a movie: a picture has none.
   it('offers the frame of a movie only', async () => {

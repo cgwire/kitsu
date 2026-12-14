@@ -1569,7 +1569,8 @@
         "priority": "Prioridade",
         "department": "Departamento",
         "short_name": "Nome curto",
-        "description": "Descrição"
+        "description": "Descrição",
+        "task_statuses": "Status"
       },
       "no_task_types": "Não existe um tipo de tarefa para esse tipo de entidade",
       "add_task_type_placeholder": "+ Adicionar tipo de tarefa",
@@ -1581,6 +1582,7 @@
       "remove_error": "Não foi possível remover o tipo de tarefa. Tente novamente.",
       "remove_title": "Remover o tipo de tarefa",
       "select_task_type": "Selecione um tipo de tarefa...",
+      "task_statuses_help": "Os status que as tarefas deste tipo podem assumir. Sem status selecionado, todos os status da produção ficam disponíveis. Uma tarefa mantém seu status atual.",
       "add_task_type_to_library": "Adicionar um tipo de tarefa à biblioteca"
     },
     "sequences": {

@@ -11,7 +11,7 @@ const taskType = {
   for_entity: 'Shot'
 }
 
-const mountRow = ({ production = {}, link = {} } = {}) => {
+const mountRow = ({ production = {}, link = {}, taskStatuses = [] } = {}) => {
   const store = createStore({
     getters: {
       currentProduction: () => ({
@@ -31,6 +31,7 @@ const mountRow = ({ production = {}, link = {} } = {}) => {
   return mount(ProductionTaskType, {
     props: {
       taskType,
+      taskStatuses,
       scheduleItem: {
         id: 'item-1',
         start_date: '2026-10-01',
@@ -39,7 +40,11 @@ const mountRow = ({ production = {}, link = {} } = {}) => {
     },
     global: {
       plugins: [store],
-      stubs: { GripVerticalIcon: true, TaskTypeCell: true }
+      stubs: {
+        ComboboxStatusMultiple: true,
+        GripVerticalIcon: true,
+        TaskTypeCell: true
+      }
     }
   })
 }
@@ -119,5 +124,20 @@ describe('ProductionTaskType', () => {
     )
 
     expect(ld.attributes('placeholder')).toBe('3')
+  })
+
+  it('edits the statuses of the task type', async () => {
+    const taskStatuses = [{ id: 'wip' }, { id: 'done' }]
+    const wrapper = mountRow({ link: { task_status_ids: ['wip'] }, taskStatuses })
+    const combobox = wrapper.findComponent({ name: 'ComboboxStatusMultiple' })
+    expect(combobox.props('modelValue')).toEqual(['wip'])
+    expect(combobox.props('taskStatusList')).toEqual(taskStatuses)
+    // The table cells clip their overflow.
+    expect(combobox.props('teleported')).toBe(true)
+
+    await combobox.vm.$emit('update:model-value', ['wip', 'done'])
+    expect(wrapper.emitted('task-statuses-changed')).toEqual([
+      [{ taskType, taskStatusIds: ['wip', 'done'] }]
+    ])
   })
 })

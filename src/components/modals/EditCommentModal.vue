@@ -210,6 +210,7 @@ import files from '@/lib/files'
 import { isSendShortcut } from '@/lib/keyboard'
 import { remove } from '@/lib/models'
 import { wrapPastedPath } from '@/lib/paste'
+import { filterTaskStatusesForTask } from '@/lib/productions'
 import { replaceTimeWithTimecode } from '@/lib/render'
 
 import ModalFooter from '@/components/modals/ModalFooter.vue'
@@ -285,11 +286,21 @@ const taskProductionId = computed(
 
 const isConceptTask = computed(() => route.path.includes('concept'))
 
-const taskStatuses = computed(() =>
-  isConceptTask.value
-    ? getTaskStatusForCurrentUser.value(null, true)
-    : getTaskStatusForCurrentUser.value(taskProductionId.value)
-)
+const taskStatuses = computed(() => {
+  if (isConceptTask.value) return getTaskStatusForCurrentUser.value(null, true)
+  const statuses = getTaskStatusForCurrentUser.value(taskProductionId.value)
+  const allowed = filterTaskStatusesForTask(
+    statuses,
+    store.getters.productionMap.get(taskProductionId.value),
+    store.getters.taskMap.get(props.commentToEdit?.object_id)
+  )
+  // The comment can keep its own status, even if it is not allowed anymore.
+  return statuses.filter(
+    status =>
+      allowed.includes(status) ||
+      status.id === props.commentToEdit?.task_status_id
+  )
+})
 
 const isPreviewsComment = computed(
   () => props.commentToEdit?.previews?.length > 0

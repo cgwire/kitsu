@@ -143,6 +143,17 @@ export const isTaskStatusClientAllowed = (production, taskStatus) => {
   return typeof value === 'boolean' ? value : taskStatus.is_client_allowed
 }
 
+// A production can restrict the statuses of a task type. Zou lets a task keep
+// its current status even outside the restriction.
+export const filterTaskStatusesForTask = (statuses, production, task) => {
+  const allowedIds =
+    production?.task_type_links?.[task?.task_type_id]?.task_status_ids
+  if (!allowedIds?.length) return statuses
+  return statuses.filter(
+    ({ id }) => allowedIds.includes(id) || id === task.task_status_id
+  )
+}
+
 /*
  * Return a copy of taskType with a `url` field pointing to the given task,
  * without mutating the taskType object (which is often a store cache entry).

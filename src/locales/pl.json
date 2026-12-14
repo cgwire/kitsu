@@ -2029,6 +2029,7 @@
       "remove_error": "Nie udało się usunąć typu zadania. Spróbuj ponownie.",
       "remove_title": "Usuń typ zadania",
       "select_task_type": "Wybierz typ zadania...",
+      "task_statuses_help": "Statusy, które mogą przyjmować zadania tego typu. Bez wybranego statusu dostępne są wszystkie statusy produkcji. Zadanie zachowuje swój obecny status.",
       "title": "Typy zadań",
       "fields": {
         "dedicated_to": "Dla",
@@ -2038,7 +2039,8 @@
         "short_name": "Krótka nazwa",
         "description": "Opis",
         "allow_timelog": "Rejestracja czasu",
-        "priority": "Priorytet"
+        "priority": "Priorytet",
+        "task_statuses": "Statusy"
       }
     },
     "sequences": {

@@ -6,6 +6,7 @@
       :title="title"
       :options="options"
       :model-value="selectionMap"
+      :teleported="teleported"
       @change="onSelectionChanged"
     >
       <template #option="{ option }">
@@ -46,7 +47,8 @@ const { backgroundColor, color } = useTaskStatusStyle()
 const props = defineProps({
   label: { type: String, default: '' },
   modelValue: { type: Array, default: () => [] },
-  taskStatusList: { type: Array, default: () => [] }
+  taskStatusList: { type: Array, default: () => [] },
+  teleported: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['update:model-value'])

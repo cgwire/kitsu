@@ -136,6 +136,17 @@ const actions = {
     return projectTemplatesApi.addAssetTypeToTemplate(templateId, assetTypeId)
   },
 
+  setTemplateTaskTypeTaskStatuses(
+    _,
+    { templateId, taskTypeId, taskStatusIds }
+  ) {
+    return projectTemplatesApi.setTemplateTaskTypeTaskStatuses(
+      templateId,
+      taskTypeId,
+      taskStatusIds
+    )
+  },
+
   setTemplateAssetTypeWorkflow(_, { templateId, assetTypeId, taskTypeIds }) {
     return projectTemplatesApi.setTemplateAssetTypeWorkflow(
       templateId,

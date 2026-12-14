@@ -1569,7 +1569,8 @@
         "priority": "Prioriteit",
         "department": "Afdeling",
         "short_name": "Korte naam",
-        "description": "Beschrijving"
+        "description": "Beschrijving",
+        "task_statuses": "Statussen"
       },
       "no_task_types": "Er is geen taaktype voor dit entiteitstype",
       "add_task_type_placeholder": "+ Taaktype toevoegen",
@@ -1581,6 +1582,7 @@
       "remove_error": "Kon het taaktype niet verwijderen. Probeer het opnieuw.",
       "remove_title": "Taaktype verwijderen",
       "select_task_type": "Selecteer een taaktype...",
+      "task_statuses_help": "De statussen die taken van dit type kunnen krijgen. Zonder geselecteerde status zijn alle statussen van de productie beschikbaar. Een taak behoudt zijn huidige status.",
       "add_task_type_to_library": "Een taaktype toevoegen aan de bibliotheek"
     },
     "sequences": {

@@ -2118,6 +2118,8 @@ export default {
     remove_error: 'Could not remove the task type. Please try again.',
     remove_title: 'Remove the task type',
     select_task_type: 'Select a task type...',
+    task_statuses_help:
+      'The statuses that the tasks of this type can take. With no status selected, all the statuses of the production are available. A task keeps its current status.',
     title: 'Task Types',
     fields: {
       dedicated_to: 'For',
@@ -2127,7 +2129,8 @@ export default {
       short_name: 'Short Name',
       description: 'Description',
       allow_timelog: 'Timelog',
-      priority: 'Priority'
+      priority: 'Priority',
+      task_statuses: 'Statuses'
     }
   },
 

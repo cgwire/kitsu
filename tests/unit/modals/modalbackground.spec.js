@@ -68,6 +68,8 @@ const buildStore = () => {
       isCurrentUserProductionSupervisor: () => false,
       isCurrentUserVendor: () => false,
       isSupportChat: () => false,
+      productionMap: () => new Map(),
+      taskMap: () => new Map(),
       isTVShow: () => false,
       people: () => [],
       personMap: () => new Map(),

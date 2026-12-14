@@ -161,6 +161,7 @@ import { getClientX } from '@/composables/dom'
 import { formatPrioritySymbol, useFormat } from '@/composables/format'
 import { useTaskHelpers } from '@/composables/tasks'
 import { hasPreviewFilePicture } from '@/lib/preview'
+import { filterTaskStatusesForTask } from '@/lib/productions'
 
 import AddPreviewModal from '@/components/modals/AddPreviewModal.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
@@ -277,12 +278,19 @@ const checkUserIsAllowed = (taskStatus, user) => {
   )
 }
 
-const checkStatusIsAllowed = (taskStatus, task) =>
-  Boolean(
-    props.production ||
-    !task ||
-    taskStatus.productions.includes(task.project_id)
+const checkStatusIsAllowed = (taskStatus, task) => {
+  if (!task) return true
+  if (!props.production && !taskStatus.productions.includes(task.project_id)) {
+    return false
+  }
+  return (
+    filterTaskStatusesForTask(
+      [taskStatus],
+      productionMap.value.get(task.project_id),
+      task
+    ).length > 0
   )
+}
 
 const checkColumnIsDroppable = taskStatus => {
   if (!checkUserIsAllowed(taskStatus, props.user)) {

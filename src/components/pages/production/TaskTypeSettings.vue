@@ -41,6 +41,15 @@
                   <info-question-mark position="left" :text="bitrateHelp.ld" />
                 </span>
               </th>
+              <th class="th-task-statuses">
+                <span class="th-bitrate-label">
+                  {{ $t('task_types.fields.task_statuses') }}
+                  <info-question-mark
+                    position="left"
+                    :text="$t('task_types.task_statuses_help')"
+                  />
+                </span>
+              </th>
               <th></th>
             </tr>
           </thead>
@@ -74,6 +83,19 @@
                     :title="$t(`productions.fields.${key}`)"
                     :value="taskType[key] ?? ''"
                     @change="onBitrateChange(taskType, key, $event.target)"
+                  />
+                </td>
+                <td class="task-statuses">
+                  <combobox-status-multiple
+                    :model-value="taskType.task_status_ids || []"
+                    :task-status-list="taskStatuses"
+                    teleported
+                    @update:model-value="
+                      $emit('task-statuses-changed', {
+                        taskTypeId: taskType.id,
+                        taskStatusIds: $event
+                      })
+                    "
                   />
                 </td>
                 <td class="remove">
@@ -115,6 +137,7 @@ import { clampBitrates } from '@/lib/productions'
 import { sortByName } from '@/lib/sorting'
 
 import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
+import ComboboxStatusMultiple from '@/components/widgets/ComboboxStatusMultiple.vue'
 import InfoQuestionMark from '@/components/widgets/InfoQuestionMark.vue'
 import SettingImporter from '@/components/widgets/SettingImporter.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
@@ -129,6 +152,7 @@ const store = useStore()
 const props = defineProps({
   taskTypes: { type: Array, default: () => [] },
   allTaskTypes: { type: Array, default: () => [] },
+  taskStatuses: { type: Array, default: () => [] },
   // Bitrates shown as placeholders when a task type inherits them.
   defaultBitrates: { type: Object, default: () => ({}) }
 })
@@ -138,7 +162,8 @@ const emit = defineEmits([
   'bitrates-changed',
   'import-items',
   'remove',
-  'reorder'
+  'reorder',
+  'task-statuses-changed'
 ])
 
 // State
@@ -355,6 +380,10 @@ watch(taskTypesForEntity, resetDraggableList, { immediate: true })
 
 .th-bitrate {
   min-width: 120px;
+  white-space: nowrap;
+}
+
+.th-task-statuses {
   white-space: nowrap;
 }
 

@@ -19,6 +19,19 @@
         @change="onBitrateChange(key, $event.target)"
       />
     </td>
+    <td class="task-statuses">
+      <combobox-status-multiple
+        :model-value="link.task_status_ids || []"
+        :task-status-list="taskStatuses"
+        teleported
+        @update:model-value="
+          $emit('task-statuses-changed', {
+            taskType,
+            taskStatusIds: $event
+          })
+        "
+      />
+    </td>
     <td class="remove">
       <button
         class="button"
@@ -38,6 +51,7 @@ import { useStore } from 'vuex'
 import { clampBitrates } from '@/lib/productions'
 
 import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
+import ComboboxStatusMultiple from '@/components/widgets/ComboboxStatusMultiple.vue'
 
 const store = useStore()
 
@@ -45,10 +59,15 @@ const store = useStore()
 // --------------------------------------------------------------------------
 const props = defineProps({
   taskType: { required: true, type: Object },
+  taskStatuses: { type: Array, default: () => [] },
   scheduleItem: { required: true, type: Object }
 })
 
-const emit = defineEmits(['bitrates-changed', 'remove'])
+const emit = defineEmits([
+  'bitrates-changed',
+  'remove',
+  'task-statuses-changed'
+])
 
 // State
 // --------------------------------------------------------------------------

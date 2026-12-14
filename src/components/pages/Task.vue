@@ -559,6 +559,7 @@ import { getOwnValue } from '@/lib/models'
 import { getTaskEntityPath, getTaskEntitiesPath } from '@/lib/path'
 import { formatRevision } from '@/lib/preview'
 import {
+  filterTaskStatusesForTask,
   getTaskTypePriorityOfProd,
   getTaskTypeWithUrl
 } from '@/lib/productions'
@@ -722,8 +723,12 @@ const shotMap = computed(() => store.getters.shotMap)
 const taskEntityPreviews = computed(() =>
   store.getters.getTaskEntityPreviews(previewsEntityId.value)
 )
-const taskStatusForCurrentUser = computed(
-  () => store.getters.taskStatusForCurrentUser
+const taskStatusForCurrentUser = computed(() =>
+  filterTaskStatusesForTask(
+    store.getters.taskStatusForCurrentUser,
+    productionMap.value.get(task.value?.project_id),
+    task.value
+  )
 )
 const taskMap = computed(() => store.getters.taskMap)
 const taskMetadataDescriptors = computed(

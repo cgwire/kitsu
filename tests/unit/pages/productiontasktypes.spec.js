@@ -535,7 +535,8 @@ describe('ProductionTaskTypes', () => {
       wrapper.findAllComponents(InfoQuestionMark).map(item => item.props('text'))
     ).toEqual([
       help('productions.video.bitrate_max {"value":40}'),
-      help('productions.video.task_type_ld_bitrate_max')
+      help('productions.video.task_type_ld_bitrate_max'),
+      'task_types.task_statuses_help'
     ])
   })
 

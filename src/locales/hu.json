@@ -1569,7 +1569,8 @@
         "priority": "Prioritás",
         "department": "Osztály",
         "description": "Leírás",
-        "short_name": "Rövid név"
+        "short_name": "Rövid név",
+        "task_statuses": "Státuszok"
       },
       "add_task_type_placeholder": "+ Feladat típus hozzáadása",
       "add_task_type_to_library": "Feladat típus hozzáadása a könyvtárhoz",
@@ -1581,7 +1582,8 @@
       "remaining_tasks_lock_error": "A név nem egyezik.",
       "remove_error": "Nem sikerült eltávolítani a feladat típust. Kérlek próbáld újra.",
       "remove_title": "Feladat típus eltávolítása",
-      "select_task_type": "Válassz egy feladat típust..."
+      "select_task_type": "Válassz egy feladat típust...",
+      "task_statuses_help": "Az ilyen típusú feladatok által felvehető státuszok. Ha nincs kiválasztott státusz, a produkció összes státusza elérhető. A feladat megtartja jelenlegi státuszát."
     },
     "sequences": {
       "all_hidden": "Minden szekvencia el van rejtve.",

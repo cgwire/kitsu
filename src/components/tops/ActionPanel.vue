@@ -1000,6 +1000,7 @@ import { intersection } from '@/lib/array'
 import { logRequestFailure } from '@/lib/errors'
 import func from '@/lib/func'
 import { isFreeEscape, isSendShortcut } from '@/lib/keyboard'
+import { filterTaskStatusesForTask } from '@/lib/productions'
 import { replaceTimeWithTimecode } from '@/lib/render'
 import { sortByName, sortPeople } from '@/lib/sorting'
 import assetsStore from '@/store/modules/assets.js'
@@ -1959,12 +1960,26 @@ const autoChooseSelectBar = () => {
   }
 }
 
+// A status is offered when every selected task can take it: its task type
+// may restrict the statuses of its production.
+const isAllowedForSelection = status =>
+  Array.from(selectedTasks.value.values()).every(
+    task =>
+      filterTaskStatusesForTask(
+        [status],
+        productionMap.value.get(task.project_id),
+        task
+      ).length > 0
+  )
+
 const getAvailableStatuses = () => {
   if (selectedTasks.value.size === 0) return []
   const isForCurrentView = status =>
     Boolean(status.for_concept) === isCurrentViewConcept.value
   if (!isCurrentViewTodos.value) {
-    return taskStatusForCurrentUser.value.filter(isForCurrentView)
+    return taskStatusForCurrentUser.value.filter(
+      status => isForCurrentView(status) && isAllowedForSelection(status)
+    )
   }
   // Each production of the selection has its own statuses, and the role of
   // the user there decides which ones they may use.
@@ -1975,7 +1990,10 @@ const getAvailableStatuses = () => {
     intersection(statusLists.map(statuses => statuses.map(({ id }) => id)))
   )
   return statusLists[0].filter(
-    status => availableStatus.has(status.id) && isForCurrentView(status)
+    status =>
+      availableStatus.has(status.id) &&
+      isForCurrentView(status) &&
+      isAllowedForSelection(status)
   )
 }
 

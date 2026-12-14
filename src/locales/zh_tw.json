@@ -1569,7 +1569,8 @@
         "priority": "優先順序",
         "department": "部門",
         "short_name": "簡稱",
-        "description": "說明"
+        "description": "說明",
+        "task_statuses": "狀態"
       },
       "no_task_types": "此實體類型沒有任務類型",
       "add_task_type_placeholder": "+ 新增任務類型",
@@ -1581,6 +1582,7 @@
       "remove_error": "無法移除任務類型。請再試一次。",
       "remove_title": "移除任務類型",
       "select_task_type": "選擇任務類型...",
+      "task_statuses_help": "此類型任務可使用的狀態。未選擇任何狀態時，製作的所有狀態皆可用。任務會保留其目前狀態。",
       "add_task_type_to_library": "新增任務類型到任務類型庫"
     },
     "sequences": {

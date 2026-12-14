@@ -114,7 +114,8 @@ describe('TaskTypeSettings', () => {
       'productions.video.task_type_bitrates\n\n' +
         'productions.video.bitrate_max {"value":40}',
       'productions.video.task_type_bitrates\n\n' +
-        'productions.video.task_type_ld_bitrate_max'
+        'productions.video.task_type_ld_bitrate_max',
+      'task_types.task_statuses_help'
     ])
   })
 
@@ -274,5 +275,17 @@ describe('TaskTypeSettings', () => {
     release()
     await flushPromises()
     expect(names()).toEqual(['Concept', 'Rigging', 'Shading'])
+  })
+
+  it('edits the statuses of a task type of the template', async () => {
+    const wrapper = await mountSettings({ own: { task_status_ids: ['wip'] } })
+    const combobox = wrapper.findComponent({ name: 'ComboboxStatusMultiple' })
+    expect(combobox.props('modelValue')).toEqual(['wip'])
+    expect(combobox.props('teleported')).toBe(true)
+
+    await combobox.vm.$emit('update:model-value', ['wip', 'done'])
+    expect(wrapper.emitted('task-statuses-changed')).toEqual([
+      [{ taskTypeId: 'asset-1', taskStatusIds: ['wip', 'done'] }]
+    ])
   })
 })

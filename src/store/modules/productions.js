@@ -1,5 +1,6 @@
 import { hasDataValue } from '@/lib/descriptors'
 import { isNotFound } from '@/lib/errors'
+import func from '@/lib/func'
 import {
   addToIdList,
   removeFromIdList,
@@ -778,6 +779,8 @@ const getters = {
     }))
 }
 
+const taskStatusesQueues = new Map()
+
 const actions = {
   // The client home: the entities with their tasks and the latest playlists
   // of a production, left out of the page caches.
@@ -1040,6 +1043,27 @@ const actions = {
       taskTypeIds
     )
     commit(PRODUCTION_SET_ASSET_TYPE_WORKFLOW, { assetTypeId, taskTypeIds })
+  },
+
+  setTaskTypeTaskStatuses({ commit, state }, { taskTypeId, taskStatusIds }) {
+    const production = state.currentProduction
+    // Each pick builds the next list from the store: commit it first, then
+    // send the lists in order, so that the last pick wins on the server.
+    commit(PRODUCTION_SET_TASK_TYPE_LINK, {
+      production,
+      taskTypeId,
+      task_status_ids: taskStatusIds
+    })
+    const key = `${production.id}-${taskTypeId}`
+    if (!taskStatusesQueues.has(key)) {
+      taskStatusesQueues.set(
+        key,
+        func.queueLatest(ids =>
+          productionsApi.setTaskTypeTaskStatuses(production.id, taskTypeId, ids)
+        )
+      )
+    }
+    return taskStatusesQueues.get(key)(taskStatusIds)
   },
 
   addTaskTypeToProduction(
@@ -1792,6 +1816,16 @@ const mutations = {
 
   [PRODUCTION_REMOVE_TASK_STATUS](state, taskStatusId) {
     removeFromIdList(state.currentProduction, 'task_statuses', taskStatusId)
+    // Zou drops it from the statuses of the task types too.
+    Object.values(state.currentProduction.task_type_links || {}).forEach(
+      link => {
+        if (link.task_status_ids) {
+          link.task_status_ids = link.task_status_ids.filter(
+            id => id !== taskStatusId
+          )
+        }
+      }
+    )
   },
 
   [PRODUCTION_ADD_TASK_TYPE](state, taskTypeId) {
@@ -1819,6 +1853,8 @@ const mutations = {
 
   [PRODUCTION_REMOVE_TASK_TYPE](state, taskTypeId) {
     removeFromIdList(state.currentProduction, 'task_types', taskTypeId)
+    // Zou drops its link, with its statuses: a new link starts from scratch.
+    delete state.currentProduction.task_type_links?.[taskTypeId]
     // Zou drops it from the workflows too, and an emptied one no longer exists.
     state.currentProduction.asset_type_workflows = Object.fromEntries(
       Object.entries(state.currentProduction.asset_type_workflows || {})

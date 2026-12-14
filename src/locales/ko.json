@@ -1569,7 +1569,8 @@
         "priority": "우선순위",
         "department": "부서",
         "short_name": "짧은 이름",
-        "description": "설명"
+        "description": "설명",
+        "task_statuses": "상태"
       },
       "no_task_types": "이 엔티티 유형에 대한 작업 유형이 없습니다.",
       "add_task_type_placeholder": "+ 작업 유형 추가",
@@ -1581,6 +1582,7 @@
       "remove_error": "작업 유형을 제거할 수 없습니다. 다시 시도해 주세요.",
       "remove_title": "작업 유형 제거",
       "select_task_type": "작업 유형 선택...",
+      "task_statuses_help": "이 유형의 작업이 가질 수 있는 상태입니다. 선택한 상태가 없으면 프로덕션의 모든 상태를 사용할 수 있습니다. 작업은 현재 상태를 유지합니다.",
       "add_task_type_to_library": "라이브러리에 작업 유형 추가하기"
     },
     "sequences": {

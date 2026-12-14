@@ -1569,7 +1569,8 @@
         "priority": "Prioritet",
         "department": "Afdeling",
         "short_name": "Kort navn",
-        "description": "Beskrivelse"
+        "description": "Beskrivelse",
+        "task_statuses": "Statusser"
       },
       "no_task_types": "Der er ingen opgavetype for denne enhedstype",
       "add_task_type_placeholder": "+ Tilføj opgavetype",
@@ -1581,6 +1582,7 @@
       "remove_error": "Opgavetypen kunne ikke fjernes. Prøv venligst igen.",
       "remove_title": "Fjern opgavetypen",
       "select_task_type": "Vælg en opgavetype...",
+      "task_statuses_help": "De statusser, som opgaver af denne type kan få. Uden valgt status er alle produktionens statusser tilgængelige. En opgave beholder sin nuværende status.",
       "add_task_type_to_library": "Tilføj en opgavetype til biblioteket"
     },
     "sequences": {

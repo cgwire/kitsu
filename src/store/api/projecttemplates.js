@@ -152,6 +152,13 @@ export default {
     )
   },
 
+  setTemplateTaskTypeTaskStatuses(templateId, taskTypeId, taskStatusIds) {
+    return client.pput(
+      `/api/data/project-templates/${templateId}/task-types/${taskTypeId}/task-statuses`,
+      { task_status_ids: taskStatusIds }
+    )
+  },
+
   setTemplateAssetTypeWorkflow(templateId, assetTypeId, taskTypeIds) {
     return client.pput(
       `/api/data/project-templates/${templateId}/asset-types/${assetTypeId}/task-types`,
