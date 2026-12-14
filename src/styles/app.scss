@@ -1058,45 +1058,6 @@ a.box:active {
   display: flex;
 }
 
-// What opens over the page comes in with a short move, never a decorative
-// one: it must not delay the action.
-@keyframes overlay-fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes modal-pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-}
-
-@keyframes menu-drop-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .modal.is-active .modal-background {
-    animation: overlay-fade-in var(--duration-fast) ease-out;
-  }
-
-  .modal.is-active .modal-content {
-    animation: modal-pop-in var(--duration-fast) ease-out;
-  }
-
-  // div: the class also sits on native selects, which do not open this way
-  div.select-input,
-  .header-menu,
-  .more-actions-list {
-    animation: menu-drop-in var(--duration-fast) ease-out;
-  }
-}
-
 .tabs {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
