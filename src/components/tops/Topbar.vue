@@ -1345,7 +1345,8 @@ a.nav-item {
   color: var(--text);
   font-size: var(--font-size-xl);
   font-weight: 600;
-  margin-top: -2px;
+  // Lato sets its capitals above the middle of the line.
+  margin-top: 2px;
 }
 
 .version {
