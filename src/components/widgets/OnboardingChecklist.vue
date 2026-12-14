@@ -59,16 +59,16 @@
             v-if="!step.isDone || step.isCheckedByHand"
           >
             <span class="marker-idle">
-              <check-icon :size="14" :stroke-width="3" v-if="step.isDone" />
+              <check-icon :size="14" :stroke-width="2" v-if="step.isDone" />
               <template v-else>{{ index + 1 }}</template>
             </span>
             <span class="marker-hover">
               <template v-if="step.isDone">{{ index + 1 }}</template>
-              <check-icon :size="14" :stroke-width="3" v-else />
+              <check-icon :size="14" :stroke-width="2" v-else />
             </span>
           </button>
           <span class="step-marker" aria-hidden="true" v-else>
-            <check-icon :size="14" :stroke-width="3" />
+            <check-icon :size="14" :stroke-width="2" />
           </span>
           <router-link class="step-link" :to="step.route">
             <span class="step-label">

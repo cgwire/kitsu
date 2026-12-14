@@ -88,14 +88,12 @@
           <bell-off-icon
             class="desktop-banner-icon"
             :size="22"
-            :stroke-width="1.75"
             aria-hidden="true"
             v-if="isDesktopNotificationsBlocked"
           />
           <bell-ring-icon
             class="desktop-banner-icon"
             :size="22"
-            :stroke-width="1.75"
             aria-hidden="true"
             v-else
           />

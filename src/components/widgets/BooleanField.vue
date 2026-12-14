@@ -20,16 +20,9 @@
         class="true"
         aria-hidden="true"
         :size="12"
-        :stroke-width="3"
         v-if="localValue"
       />
-      <x-icon
-        class="false"
-        aria-hidden="true"
-        :size="12"
-        :stroke-width="3"
-        v-else
-      />
+      <x-icon class="false" aria-hidden="true" :size="12" v-else />
     </span>
     <span class="flexrow-item">
       {{ label }}

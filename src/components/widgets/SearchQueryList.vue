@@ -86,7 +86,7 @@
             @click.stop="editGroup(group)"
             v-if="canChange(group)"
           >
-            <edit2-icon :size="8" />
+            <edit2-icon :size="8" :stroke-width="1" />
           </button>
           <button
             class="del"
@@ -95,7 +95,7 @@
             @click.stop="confirmRemoveGroup(group)"
             v-if="!group.queries.length && canChange(group)"
           >
-            <trash-icon :size="8" />
+            <trash-icon :size="8" :stroke-width="1" />
           </button>
         </div>
         <div class="group-list" v-if="toggleGroupId === group.id">
@@ -133,7 +133,7 @@
                 @click.stop="editSearch(searchQuery)"
                 v-if="canChange(searchQuery)"
               >
-                <edit2-icon :size="8" />
+                <edit2-icon :size="8" :stroke-width="1" />
               </button>
               <button
                 class="del"
@@ -142,7 +142,7 @@
                 @click.stop="confirmRemoveSearch(searchQuery)"
                 v-if="canChange(searchQuery)"
               >
-                <trash-icon :size="8" />
+                <trash-icon :size="8" :stroke-width="1" />
               </button>
             </div>
           </template>
@@ -181,7 +181,7 @@
         @click.stop="editSearch(searchQuery)"
         v-if="canChange(searchQuery)"
       >
-        <edit2-icon :size="8" />
+        <edit2-icon :size="8" :stroke-width="1" />
       </button>
       <button
         class="del"
@@ -189,7 +189,7 @@
         @click.stop="confirmRemoveSearch(searchQuery)"
         v-if="canChange(searchQuery)"
       >
-        <trash-icon :size="8" />
+        <trash-icon :size="8" :stroke-width="1" />
       </button>
     </span>
 
