@@ -611,14 +611,7 @@ const init = async () => {
   }
   startDate.value = getUserDay()
   endDate.value = getUserDay().add(3, 'months')
-  Object.values(personDates.value).forEach(dates => {
-    if (dates.startDate?.isBefore(startDate.value)) {
-      startDate.value = dates.startDate.clone()
-    }
-    if (dates.endDate?.isAfter(endDate.value)) {
-      endDate.value = dates.endDate.clone()
-    }
-  })
+  stretchWindowToShownPeople()
   await loadDaysOff()
 
   loading.schedule = false
@@ -628,6 +621,40 @@ const init = async () => {
   selectedStartDate.value = startDate.value.toDate()
   selectedEndDate.value = endDate.value.toDate()
 }
+
+// The window grows to the task dates of these people, and never shrinks:
+// true when it grew.
+const stretchWindowTo = personIds => {
+  let isStretched = false
+  personIds.forEach(personId => {
+    const dates = personDates.value[personId]
+    if (dates?.startDate?.isBefore(startDate.value)) {
+      startDate.value = dates.startDate.clone()
+      isStretched = true
+    }
+    if (dates?.endDate?.isAfter(endDate.value)) {
+      endDate.value = dates.endDate.clone()
+      isStretched = true
+    }
+  })
+  return isStretched
+}
+
+// The window covers the task dates of the people the page can show, its
+// filters aside: Zou sends those of bots and inactive people too.
+const stretchWindowToShownPeople = () =>
+  stretchWindowTo(
+    displayedPeople.value.filter(isListable).map(person => person.id)
+  )
+
+// Inactive people shown later: the dates of the others stay as the user set
+// them.
+const stretchWindowToInactivePeople = () =>
+  stretchWindowTo(
+    displayedPeople.value
+      .filter(person => !person.active && !person.is_bot)
+      .map(person => person.id)
+  )
 
 // Days off only grey out cells and snap drags to business days: a
 // failure must not blank the schedule.
@@ -1189,11 +1216,30 @@ watch(selectedStudio, value => {
 watch(selectedPerson, refreshSchedule)
 
 // Inactive people are hidden by default. The switch shows them, to hand
-// their tasks over to someone else.
-watch(showInactivePeople, value => {
+// their tasks over to someone else: the window then grows to their bars.
+// (before init() reads the person dates, there is nothing to grow to: it
+// then covers them itself)
+watch(showInactivePeople, async value => {
   updateRoute({ inactive: value })
   clearHiddenSelectedPerson()
+  const shownDate = scheduleRef.value?.getShownDate()
+  const isStretched = value && stretchWindowToInactivePeople()
   refreshSchedule()
+  // with no row before, the timeline opens on today, as on load
+  if (!shownDate) {
+    nextTick(scrollScheduleToToday)
+  }
+  if (isStretched) {
+    // grown to the left, the timeline would keep its scroll and show
+    // earlier dates
+    if (shownDate) {
+      scheduleRef.value.scrollToDate(shownDate)
+    }
+    selectedStartDate.value = startDate.value.toDate()
+    selectedEndDate.value = endDate.value.toDate()
+    await loadDaysOff()
+    refreshDaysOff()
+  }
 })
 
 watch(selectedProduction, value => {

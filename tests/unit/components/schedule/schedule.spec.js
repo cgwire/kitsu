@@ -868,6 +868,29 @@ describe('Schedule widget - today', () => {
     wrapper.unmount()
   })
 
+  // A page that grows the window reads it first, to come back to it.
+  it('gives the date it shows', () => {
+    const wrapper = mountSchedule(range)
+    Object.defineProperty(wrapper.find('.schedule').element, 'offsetWidth', {
+      value: 1440
+    })
+    Object.defineProperty(
+      wrapper.find('.timeline-content-wrapper').element,
+      'clientWidth',
+      { value: 1145 }
+    )
+    wrapper.vm.scrollToDate(parseSimpleDate('2026-09-03'))
+    vi.advanceTimersByTime(20)
+
+    // through what the page reaches by its template ref
+    const { getShownDate } = wrapper.vm.$.exposed
+    const shown = getShownDate()
+    expect(shown.format('YYYY-MM-DD')).toBe('2026-09-03')
+    shown.add(1, 'months')
+    expect(getShownDate().format('YYYY-MM-DD')).toBe('2026-09-03')
+    wrapper.unmount()
+  })
+
   // Doing nothing there made the button look broken.
   it('goes to the range end closest to a today out of the range', () => {
     const before = showTodayOn('2026-07-01')

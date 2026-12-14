@@ -2386,9 +2386,9 @@ const scrollToDate = date => {
   }, 10)
 }
 
-// Steps from the date shown, the column where scrollToDate puts a date.
-const scrollByPeriod = (amount, unit) => {
-  if (!scheduleRef.value || !columns.value.length) return
+// The date shown, in the column where scrollToDate puts a date.
+const getShownDate = () => {
+  if (!scheduleRef.value || !columns.value.length) return null
   const shownLeft =
     timelineContentWrapperRef.value.scrollLeft +
     scheduleRef.value.offsetWidth / 2 -
@@ -2397,9 +2397,16 @@ const scrollByPeriod = (amount, unit) => {
     (shownLeft - getTimebarLeft({ startDate: props.startDate })) /
       cellWidth.value
   )
-  const shown =
-    columns.value[Math.min(Math.max(index, 0), columns.value.length - 1)]
-  scrollToDate(shown.clone().add(amount, unit))
+  return columns.value[
+    Math.min(Math.max(index, 0), columns.value.length - 1)
+  ].clone()
+}
+
+const scrollByPeriod = (amount, unit) => {
+  const shown = getShownDate()
+  if (shown) {
+    scrollToDate(shown.add(amount, unit))
+  }
 }
 
 const startBrowsing = event => {
@@ -3294,6 +3301,7 @@ provide('scheduleRowHelpers', {
 defineExpose({
   applyMoveToLoadedRows,
   exportData,
+  getShownDate,
   isEditingDates,
   refreshAllItemPositions,
   refreshItemPositions,
