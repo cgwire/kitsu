@@ -66,11 +66,6 @@ a.box:active {
   white-space: nowrap;
 }
 
-.button:focus,
-.button:active {
-  outline: none;
-}
-
 .button[disabled],
 .button.is-disabled {
   pointer-events: none;
@@ -1163,8 +1158,11 @@ a.box:active {
 }
 
 // Keyboard navigation must stay visible even though mouse focus is
-// outline-free above.
-:focus-visible {
+// outline-free above. The date picker and the multiselect reset the outline
+// of their own input.
+:focus-visible,
+#app .dp--input:focus-visible,
+.multiselect .multiselect__input:focus-visible {
   outline: 2px solid var(--text-selected);
   outline-offset: 1px;
 }
@@ -1655,10 +1653,6 @@ textarea.input:focus {
 .main-button:hover {
   background: $light-green;
   color: #fff;
-}
-
-.main-button:focus {
-  outline: 0;
 }
 
 .button .icon.is-small:first-child:last-child {
