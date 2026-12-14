@@ -9,25 +9,25 @@
       <table class="datatable datatable--cards" ref="headerWrapper">
         <thead class="datatable-head">
           <tr class="datatable-row-header">
-            <th class="type">
+            <th class="type" :title="$t('tasks.fields.task_type')">
               {{ $t('tasks.fields.task_type') }}
             </th>
-            <th class="status">
+            <th class="status" :title="$t('tasks.fields.task_status')">
               {{ $t('tasks.fields.task_status') }}
             </th>
-            <th class="estimation">
+            <th class="estimation" :title="$t('tasks.fields.estimation')">
               {{ $t('tasks.fields.estimation').substring(0, 3) }}.
             </th>
-            <th class="estimation">
+            <th class="estimation" :title="$t('tasks.fields.duration')">
               {{ $t('tasks.fields.duration').substring(0, 3) }}.
             </th>
-            <th class="startdate">
+            <th class="startdate" :title="$t('tasks.fields.start_date_short')">
               {{ $t('tasks.fields.start_date_short') }}
             </th>
-            <th class="duedate">
+            <th class="duedate" :title="$t('tasks.fields.due_date')">
               {{ $t('tasks.fields.due_date') }}
             </th>
-            <th class="assignees">
+            <th class="assignees" :title="$t('tasks.fields.assignees')">
               {{ $t('tasks.fields.assignees') }}
             </th>
             <th class="end-cell"></th>
@@ -437,6 +437,18 @@ const updateEstimation = (input, task) => {
   width: 100%;
 }
 
+// A header wider than its column, as in German or Dutch, ends with an
+// ellipsis: under the next header, it read as a whole word cut short. It
+// still runs over its right padding first, as before.
+.datatable-head th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  &:not(.estimation) {
+    padding-right: 0;
+  }
+}
+
 .flexrow-item {
   margin-right: 0.3em;
 }
@@ -461,6 +473,62 @@ const updateEstimation = (input, task) => {
 
 .task-list-body {
   overflow-y: auto;
+}
+
+// Beside the side panel, or on a tablet, the assignees were out of sight
+// after the dates: the columns keep the width of their values and fields.
+// (a landscape phone gets cards)
+@media screen and (min-width: 769px) and (max-width: 1407px) and (min-height: 501px) {
+  .type {
+    max-width: 150px;
+    min-width: 150px;
+
+    // a long name takes several lines rather than cover the status, even a
+    // single word; without its max-content width, the tag would shrink to
+    // less than the room it has
+    :deep(.tag) {
+      height: auto;
+      line-height: 1.3;
+      max-width: 100%;
+      padding-bottom: 0.35em;
+      padding-top: 0.35em;
+      white-space: normal;
+      width: max-content;
+      word-break: break-word;
+    }
+  }
+
+  .status {
+    max-width: 120px;
+    min-width: 120px;
+  }
+
+  .estimation,
+  .duration {
+    max-width: 68px;
+    min-width: 68px;
+  }
+
+  .assignees {
+    max-width: 136px;
+    min-width: 136px;
+  }
+
+  .editing {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+}
+
+// Under 1310px the dates give some room too: with their full width, the
+// table needs 845px, more than the list has at 1280px, or up to about 1300px
+// once a vertical scrollbar takes 20px of it.
+@media screen and (min-width: 769px) and (max-width: 1309px) and (min-height: 501px) {
+  .startdate,
+  .duedate {
+    max-width: 128px;
+    min-width: 128px;
+  }
 }
 
 .datatable-row-header::after {

@@ -66,6 +66,27 @@ const mountList = (errors = [], { getters = {}, props = {}, updateTask } = {}) =
     }
   })
 
+// An ellipsis ends a header too long for its column, as in German.
+describe('EntityTaskList, headers', () => {
+  it('names each column in full in the title of its header', () => {
+    const wrapper = mountList()
+
+    expect(
+      wrapper.findAll('.datatable-head th').map(th => th.attributes('title'))
+    ).toEqual([
+      'tasks.fields.task_type',
+      'tasks.fields.task_status',
+      'tasks.fields.estimation',
+      'tasks.fields.duration',
+      'tasks.fields.start_date_short',
+      'tasks.fields.due_date',
+      'tasks.fields.assignees',
+      undefined
+    ])
+    wrapper.unmount()
+  })
+})
+
 // The header sits in its own table, so it follows the body scroll by hand.
 describe('EntityTaskList, body scroll', () => {
   it('moves the header with the horizontal scroll of the body', () => {
