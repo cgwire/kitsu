@@ -169,7 +169,7 @@ const { activeIndex, onKeydown, optionId } = useComboboxKeyboard({
   border-bottom: 1px solid $light-grey-light;
   color: inherit;
   cursor: pointer;
-  gap: 0.5em;
+  gap: var(--icon-gap);
   margin: 0;
   min-width: 150px;
   padding: 0.5em;

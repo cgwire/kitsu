@@ -302,7 +302,7 @@ hr {
 
 .section-icon {
   cursor: pointer;
-  margin-right: 0.8em;
+  margin-right: var(--icon-gap);
   min-width: 20px;
   width: 20px;
 }

@@ -2285,6 +2285,10 @@ onBeforeUnmount(() => {
   padding: 0.6em 0.8em;
   white-space: nowrap;
 
+  svg {
+    margin-right: var(--icon-gap);
+  }
+
   &:hover,
   &.focused {
     background: var(--background-hover);
