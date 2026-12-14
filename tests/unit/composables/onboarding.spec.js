@@ -74,6 +74,7 @@ describe('useOnboarding', () => {
     expect(onboarding.isComplete.value).toBe(false)
     expect(loadOnboardingProgress(store.getters.user.id)).toEqual({
       doneStepIds: ['profile', 'shot'],
+      checkedStepIds: [],
       isDismissed: false
     })
   })
@@ -147,6 +148,115 @@ describe('useOnboarding', () => {
     expect(onboarding.nbDoneSteps.value).toBe(0)
     expect(onboarding.isAlertVisible.value).toBe(true)
     expect(console.error).toHaveBeenCalledWith(error)
+  })
+
+  test('counts a step checked by hand, saves it, and checks it no more', async () => {
+    const store = makeStore()
+    const onboarding = useOnboarding(store)
+    await onboarding.refresh()
+    store.dispatch.mockClear()
+
+    onboarding.toggleStep('shot')
+
+    const shotStep = onboarding.steps.value.find(({ id }) => id === 'shot')
+    expect(shotStep.isDone).toBe(true)
+    expect(shotStep.isCheckedByHand).toBe(true)
+    expect(onboarding.nbDoneSteps.value).toBe(1)
+    expect(onboarding.progress.value).toBe(20)
+    expect(loadOnboardingProgress(store.getters.user.id)).toEqual({
+      doneStepIds: [],
+      checkedStepIds: ['shot'],
+      isDismissed: false
+    })
+
+    await onboarding.refresh({ isForced: true })
+
+    expect(store.dispatch).not.toHaveBeenCalledWith('countShots')
+    expect(store.dispatch).toHaveBeenCalledWith(
+      'hasTaskAssignedBy',
+      store.getters.user.id
+    )
+  })
+
+  test('unchecks a step checked by hand, to check it again', async () => {
+    const store = makeStore()
+    const onboarding = useOnboarding(store)
+    await onboarding.refresh()
+
+    onboarding.toggleStep('shot')
+    onboarding.toggleStep('shot')
+
+    const shotStep = onboarding.steps.value.find(({ id }) => id === 'shot')
+    expect(shotStep.isDone).toBe(false)
+    expect(shotStep.isCheckedByHand).toBe(false)
+    expect(onboarding.nbDoneSteps.value).toBe(0)
+    expect(
+      loadOnboardingProgress(store.getters.user.id).checkedStepIds
+    ).toEqual([])
+
+    store.dispatch.mockClear()
+    await onboarding.refresh({ isForced: true })
+
+    expect(store.dispatch).toHaveBeenCalledWith('countShots')
+  })
+
+  // The next check would tick it again.
+  test('keeps a step done that the check confirmed', async () => {
+    const store = makeStore({ results: { countShots: 2 } })
+    const onboarding = useOnboarding(store)
+    await onboarding.refresh()
+
+    onboarding.toggleStep('shot')
+
+    const shotStep = onboarding.steps.value.find(({ id }) => id === 'shot')
+    expect(shotStep.isDone).toBe(true)
+    expect(shotStep.isCheckedByHand).toBe(false)
+    expect(loadOnboardingProgress(store.getters.user.id)).toEqual({
+      doneStepIds: ['shot'],
+      checkedStepIds: [],
+      isDismissed: false
+    })
+  })
+
+  // A user who wants no picture can be done with the checklist.
+  test('completes the checklist with a step checked by hand', async () => {
+    const store = makeStore({
+      getters: {
+        activePeople: [{ id: 'person-2' }],
+        openProductions: [{ id: 'production-1' }]
+      },
+      results: { countShots: 1, hasTaskAssignedBy: true }
+    })
+    const onboarding = useOnboarding(store)
+    await onboarding.refresh()
+    expect(onboarding.isComplete.value).toBe(false)
+
+    onboarding.toggleStep('profile')
+
+    expect(onboarding.isComplete.value).toBe(true)
+    expect(onboarding.progress.value).toBe(100)
+    expect(onboarding.isAlertVisible.value).toBe(true)
+
+    onboarding.dismiss()
+
+    expect(onboarding.isButtonVisible.value).toBe(false)
+  })
+
+  test('keeps its own progress when the browser cannot store it', async () => {
+    const onboarding = useOnboarding(makeStore())
+    await onboarding.refresh()
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError')
+    })
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    onboarding.toggleStep('shot')
+    onboarding.dismiss()
+    await onboarding.refresh({ isForced: true })
+
+    expect(doneSteps(onboarding)).toEqual(['shot'])
+    expect(onboarding.isButtonVisible.value).toBe(true)
+    expect(consoleError).toHaveBeenCalledTimes(3)
   })
 
   test('moves the closed checklist to the topbar button, and back', async () => {
@@ -230,6 +340,25 @@ describe('useOnboarding', () => {
 
     expect(onboarding.nbDoneSteps.value).toBe(2)
     expect(onboarding.isButtonVisible.value).toBe(true)
+  })
+
+  test('shows the steps checked by hand stored in the browser', () => {
+    const user = makeUser()
+    saveOnboardingProgress(user.id, {
+      doneStepIds: ['profile'],
+      checkedStepIds: ['team_member', 'shot'],
+      isDismissed: true
+    })
+    const onboarding = useOnboarding(makeStore({ user }))
+
+    onboarding.refresh()
+
+    expect(onboarding.nbDoneSteps.value).toBe(3)
+    expect(
+      onboarding.steps.value
+        .filter(step => step.isCheckedByHand)
+        .map(({ id }) => id)
+    ).toEqual(['team_member', 'shot'])
   })
 
   test('ignores a stored step the checklist no longer has', async () => {

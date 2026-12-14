@@ -829,6 +829,8 @@
     "onboarding": {
       "close": "隐藏清单",
       "complete": "一切就绪。您可以关闭此清单。",
+      "mark_done": "标记为已完成",
+      "mark_pending": "标记为待完成",
       "open": "显示入门清单（已完成步骤：{count}/{total}）",
       "progress": "已完成步骤：{count}/{total}",
       "read_guide": "阅读指南",

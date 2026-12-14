@@ -829,6 +829,8 @@
     "onboarding": {
       "close": "Ellenőrzőlista elrejtése",
       "complete": "Minden kész. Bezárhatod ezt az ellenőrzőlistát.",
+      "mark_done": "Megjelölés készként",
+      "mark_pending": "Megjelölés teendőként",
       "open": "Kezdő ellenőrzőlista megjelenítése (kész lépések: {count}/{total})",
       "progress": "Kész lépések: {count}/{total}",
       "read_guide": "Útmutató olvasása",

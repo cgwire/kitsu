@@ -829,6 +829,8 @@
     "onboarding": {
       "close": "Ocultar la lista de comprobación",
       "complete": "Todo listo. Puede cerrar esta lista de comprobación.",
+      "mark_done": "Marcar como completado",
+      "mark_pending": "Marcar como pendiente",
       "open": "Mostrar la lista para empezar (pasos completados: {count}/{total})",
       "progress": "Pasos completados: {count}/{total}",
       "read_guide": "Leer la guía",

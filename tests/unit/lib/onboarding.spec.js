@@ -168,11 +168,13 @@ describe('lib/onboarding', () => {
     test('keeps the progress of each user apart', () => {
       saveOnboardingProgress('user-1', {
         doneStepIds: ['profile'],
+        checkedStepIds: ['shot'],
         isDismissed: true
       })
 
       expect(loadOnboardingProgress('user-1')).toEqual({
         doneStepIds: ['profile'],
+        checkedStepIds: ['shot'],
         isDismissed: true
       })
       expect(loadOnboardingProgress('user-2')).toBeNull()
@@ -181,12 +183,30 @@ describe('lib/onboarding', () => {
     test('repairs a progress damaged in the storage', () => {
       localStorage.setItem(
         'onboarding:user-1',
-        JSON.stringify({ doneStepIds: 'profile', isDismissed: 'yes' })
+        JSON.stringify({
+          doneStepIds: 'profile',
+          checkedStepIds: 'shot',
+          isDismissed: 'yes'
+        })
       )
 
       expect(loadOnboardingProgress('user-1')).toEqual({
         doneStepIds: [],
+        checkedStepIds: [],
         isDismissed: false
+      })
+    })
+
+    test('reads a progress saved before a step could be checked by hand', () => {
+      localStorage.setItem(
+        'onboarding:user-1',
+        JSON.stringify({ doneStepIds: ['profile'], isDismissed: true })
+      )
+
+      expect(loadOnboardingProgress('user-1')).toEqual({
+        doneStepIds: ['profile'],
+        checkedStepIds: [],
+        isDismissed: true
       })
     })
   })

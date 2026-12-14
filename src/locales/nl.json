@@ -829,6 +829,8 @@
     "onboarding": {
       "close": "Checklist verbergen",
       "complete": "Je bent klaar. Je kunt deze checklist sluiten.",
+      "mark_done": "Markeren als voltooid",
+      "mark_pending": "Markeren als te doen",
       "open": "Startchecklist tonen (voltooide stappen: {count}/{total})",
       "progress": "Voltooide stappen: {count}/{total}",
       "read_guide": "Lees de handleiding",

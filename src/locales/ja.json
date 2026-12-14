@@ -829,6 +829,8 @@
     "onboarding": {
       "close": "チェックリストを隠す",
       "complete": "準備が整いました。このチェックリストは閉じてかまいません。",
+      "mark_done": "完了にする",
+      "mark_pending": "未完了に戻す",
       "open": "はじめるためのチェックリストを表示（完了したステップ: {count}/{total}）",
       "progress": "完了したステップ: {count}/{total}",
       "read_guide": "ガイドを読む",

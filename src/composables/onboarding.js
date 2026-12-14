@@ -2,6 +2,7 @@ import { computed, reactive } from 'vue'
 import { useStore } from 'vuex'
 
 import {
+  getOnboardingStorageKey,
   getOnboardingSteps,
   loadOnboardingProgress,
   saveOnboardingProgress
@@ -15,7 +16,9 @@ const MIN_REFRESH_INTERVAL = 10000
 // user.
 const state = reactive({
   userId: null,
+  // The steps the checks confirmed, then the ones the user checked by hand
   doneStepIds: [],
+  checkedStepIds: [],
   isDismissed: false,
   // Whether the steps of the user were ever checked, in this browser
   isLoaded: false
@@ -27,6 +30,7 @@ const loadUser = userId => {
   const progress = loadOnboardingProgress(userId)
   state.userId = userId
   state.doneStepIds = progress?.doneStepIds || []
+  state.checkedStepIds = progress?.checkedStepIds || []
   state.isDismissed = progress?.isDismissed || false
   state.isLoaded = progress !== null
   lastRefreshAt = 0
@@ -36,8 +40,29 @@ const loadUser = userId => {
 const saveProgress = () =>
   saveOnboardingProgress(state.userId, {
     doneStepIds: state.doneStepIds,
+    checkedStepIds: state.checkedStepIds,
     isDismissed: state.isDismissed
   })
+
+// Another tab of the user saved its progress: this one takes it, or its next
+// save would write back what it read before. `storage` fires in the other
+// tabs only, once the write succeeded.
+const followOtherTab = event => {
+  if (state.userId && event.key === getOnboardingStorageKey(state.userId)) {
+    const progress = loadOnboardingProgress(state.userId)
+    if (progress) {
+      state.doneStepIds = [
+        ...new Set([...state.doneStepIds, ...progress.doneStepIds])
+      ]
+      state.checkedStepIds = progress.checkedStepIds
+      state.isDismissed = progress.isDismissed
+    }
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', followOtherTab)
+}
 
 // A failed check leaves its step pending, to be checked again later.
 const runCheck = (step, context) =>
@@ -51,7 +76,9 @@ const runCheck = (step, context) =>
 /**
  * The onboarding checklist of the logged in user: its steps, which of them
  * are done, and whether it shows as an alert or as a button of the topbar.
- * A step once done stays done: only the pending ones are checked again.
+ * A step once done stays done: only the pending ones are checked again. The
+ * user can also check a pending step by hand, then uncheck it: such a step
+ * counts as done, and is checked no more.
  *
  * @param {import('vuex').Store} store - the store, by default the one of the
  *   app
@@ -67,11 +94,17 @@ export const useOnboarding = (store = useStore()) => {
   )
 
   const steps = computed(() =>
-    getOnboardingSteps(user.value?.role).map(step => ({
-      ...step,
-      isDone: state.doneStepIds.includes(step.id),
-      route: step.getRoute({ store, user: user.value })
-    }))
+    getOnboardingSteps(user.value?.role).map(step => {
+      const isCheckedByHand =
+        !state.doneStepIds.includes(step.id) &&
+        state.checkedStepIds.includes(step.id)
+      return {
+        ...step,
+        isDone: state.doneStepIds.includes(step.id) || isCheckedByHand,
+        isCheckedByHand,
+        route: step.getRoute({ store, user: user.value })
+      }
+    })
   )
 
   const nbDoneSteps = computed(
@@ -107,7 +140,9 @@ export const useOnboarding = (store = useStore()) => {
   const checkPendingSteps = async checkedUser => {
     const isFirstCheck = !state.isLoaded
     const pendingSteps = getOnboardingSteps(checkedUser.role).filter(
-      step => !state.doneStepIds.includes(step.id)
+      step =>
+        !state.doneStepIds.includes(step.id) &&
+        !state.checkedStepIds.includes(step.id)
     )
     const context = { store, user: checkedUser }
     const results = await Promise.all(
@@ -117,7 +152,8 @@ export const useOnboarding = (store = useStore()) => {
     const newDoneStepIds = pendingSteps
       .filter((step, index) => results[index])
       .map(({ id }) => id)
-    state.doneStepIds = [...state.doneStepIds, ...newDoneStepIds]
+    // (another tab may have saved some of them done while this check ran)
+    state.doneStepIds = [...new Set([...state.doneStepIds, ...newDoneStepIds])]
     // Every step done before the checklist ever showed: no newcomer.
     if (isFirstCheck && newDoneStepIds.length === pendingSteps.length) {
       state.isDismissed = true
@@ -148,6 +184,17 @@ export const useOnboarding = (store = useStore()) => {
     return refreshing
   }
 
+  // A step the checks confirmed stays done: the next check would tick it
+  // again.
+  const toggleStep = stepId => {
+    if (!state.doneStepIds.includes(stepId)) {
+      state.checkedStepIds = state.checkedStepIds.includes(stepId)
+        ? state.checkedStepIds.filter(id => id !== stepId)
+        : [...state.checkedStepIds, stepId]
+      saveProgress()
+    }
+  }
+
   const dismiss = () => {
     state.isDismissed = true
     saveProgress()
@@ -167,6 +214,7 @@ export const useOnboarding = (store = useStore()) => {
     isAlertVisible,
     isButtonVisible,
     refresh,
+    toggleStep,
     dismiss,
     reopen
   }

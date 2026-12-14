@@ -829,6 +829,8 @@
     "onboarding": {
       "close": "체크리스트 숨기기",
       "complete": "준비가 끝났습니다. 이 체크리스트를 닫아도 됩니다.",
+      "mark_done": "완료로 표시",
+      "mark_pending": "할 일로 표시",
       "open": "시작하기 체크리스트 보기 (완료한 단계: {count}/{total})",
       "progress": "완료한 단계: {count}/{total}",
       "read_guide": "가이드 읽기",

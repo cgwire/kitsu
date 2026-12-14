@@ -829,6 +829,8 @@
     "onboarding": {
       "close": "隱藏清單",
       "complete": "一切就緒。您可以關閉此清單。",
+      "mark_done": "標記為已完成",
+      "mark_pending": "標記為待完成",
       "open": "顯示入門清單（已完成步驟：{count}/{total}）",
       "progress": "已完成步驟：{count}/{total}",
       "read_guide": "閱讀指南",

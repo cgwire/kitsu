@@ -829,6 +829,8 @@
     "onboarding": {
       "close": "Masquer la liste",
       "complete": "Tout est prêt. Vous pouvez fermer cette liste.",
+      "mark_done": "Marquer comme terminé",
+      "mark_pending": "Marquer comme à faire",
       "open": "Afficher la liste pour bien démarrer (étapes terminées : {count}/{total})",
       "progress": "Étapes terminées : {count}/{total}",
       "read_guide": "Lire le guide",
