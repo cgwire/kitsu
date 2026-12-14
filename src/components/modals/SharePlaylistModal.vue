@@ -498,7 +498,7 @@ onMounted(() => {
 .share-link-item {
   background: var(--background-alt);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   margin-bottom: 0.75em;
   padding: 0.75em 0.85em;
 }
@@ -514,7 +514,7 @@ onMounted(() => {
   .input {
     background: var(--background);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     color: var(--text);
     cursor: text;
     flex: 1 1 auto;
@@ -532,7 +532,7 @@ onMounted(() => {
   .invite-button,
   .revoke-button {
     align-items: center;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     display: inline-flex;
     flex: 0 0 auto;
     justify-content: center;
@@ -560,7 +560,7 @@ onMounted(() => {
 .create-card {
   background: var(--background-alt);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   margin: 0 auto;
   max-width: 340px;
   padding: 1em;
@@ -641,7 +641,7 @@ onMounted(() => {
   color: var(--text-alt);
   background: var(--background-alt);
   padding: 0.15em 0.5em;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 
   &.disabled {
     opacity: 0.6;
@@ -651,7 +651,7 @@ onMounted(() => {
 .invite-section {
   background: var(--background-alt);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   margin-top: 0.6em;
   padding: 0.8em;
 
@@ -668,7 +668,7 @@ onMounted(() => {
   .textarea {
     background: var(--background);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     color: var(--text);
     font-family: inherit;
     font-size: var(--font-size-sm);

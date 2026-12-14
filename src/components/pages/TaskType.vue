@@ -2750,7 +2750,7 @@ useHead({ title: computed(() => `${title.value} - Kitsu`) })
 // patches.
 .task-type-page .schedule-wrapper {
   background: var(--background);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 

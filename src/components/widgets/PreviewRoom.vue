@@ -73,7 +73,7 @@ const onLeaveClicked = () => {
   color: var(--text);
   background: none;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   margin: 4px 0.5em 4px 0;
 
   &:hover {

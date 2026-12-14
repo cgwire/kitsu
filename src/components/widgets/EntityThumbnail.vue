@@ -207,7 +207,7 @@ watch(
 }
 
 .thumbnail-picture {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   margin: 0;
 }
 
@@ -242,7 +242,7 @@ table .thumbnail-picture {
 .thumbnail-wrapper {
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   display: inline-block;
 }
 

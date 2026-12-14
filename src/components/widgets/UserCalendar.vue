@@ -546,7 +546,7 @@ onBeforeUnmount(() => {
   grid-template-columns: repeat(7, 1fr);
 
   .skeleton-block {
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     height: 90px;
   }
 }
@@ -574,7 +574,7 @@ onBeforeUnmount(() => {
 // the week totals and the grid share one panel
 .calendar-body {
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   display: flex;
   flex: 1;
   gap: 8px;
@@ -597,7 +597,7 @@ onBeforeUnmount(() => {
 .week-total {
   align-items: center;
   background: var(--background);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text);
   display: flex;
   font-size: var(--font-size-2xs);
@@ -641,7 +641,7 @@ onBeforeUnmount(() => {
 
 .calendar-event {
   align-items: center;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: var(--text-strong);
   cursor: pointer;
   display: flex;
@@ -659,7 +659,7 @@ onBeforeUnmount(() => {
   // inset rounded rail: a border-left would square the left corners
   &::before {
     background: var(--event-color);
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
     bottom: 3px;
     content: '';
     left: 3px;
@@ -682,7 +682,7 @@ onBeforeUnmount(() => {
 
 .event-thumbnail {
   background: rgba(var(--border-rgb), 0.5);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   height: 18px;
   overflow: hidden;
   width: 32px;
@@ -726,7 +726,7 @@ onBeforeUnmount(() => {
 // the grid stands out from the panel that holds it
 :deep(.fc-view-harness) {
   background: var(--background);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
@@ -779,7 +779,7 @@ onBeforeUnmount(() => {
 
 :deep(.day-hours) {
   background: var(--background-selectable);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--text-strong);
   font-size: var(--font-size-3xs);
   font-weight: 600;
@@ -801,7 +801,7 @@ onBeforeUnmount(() => {
 // the today pill hugs the day number, not the hours badge next to it
 :deep(.fc-day-today .day-cell-content > span:first-child) {
   background: var(--background-selected);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--text-strong);
   font-weight: 600;
   min-width: 22px;
@@ -815,7 +815,7 @@ onBeforeUnmount(() => {
 }
 
 :deep(.fc-daygrid-event) {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   margin-left: 2px;
   margin-right: 2px;
   // vertical gap between stacked bars: fc positions harnesses from their
@@ -826,7 +826,7 @@ onBeforeUnmount(() => {
 .calendar-toolbar {
   align-items: center;
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   display: flex;
   gap: 1em;
   justify-content: space-between;
@@ -860,7 +860,7 @@ onBeforeUnmount(() => {
   align-items: center;
   background: transparent;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text);
   cursor: pointer;
   display: inline-flex;
@@ -902,12 +902,12 @@ onBeforeUnmount(() => {
   }
 
   .calendar-button:first-child {
-    border-radius: 8px 0 0 8px;
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
   }
 
   .calendar-button:last-child {
     border-left: none;
-    border-radius: 0 8px 8px 0;
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
   }
 }
 

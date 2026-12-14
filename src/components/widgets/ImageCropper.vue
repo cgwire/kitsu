@@ -368,8 +368,8 @@ defineExpose({
   position: relative;
   touch-action: none;
   transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease;
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
   user-select: none;
 
   &.shape-circle {
@@ -377,7 +377,7 @@ defineExpose({
   }
 
   &.shape-rounded {
-    border-radius: 16px;
+    border-radius: var(--radius-lg);
   }
 
   &.dragging {
@@ -455,7 +455,7 @@ defineExpose({
   -webkit-appearance: none;
   appearance: none;
   background: var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   flex: 1;
   height: 4px;
   outline: none;

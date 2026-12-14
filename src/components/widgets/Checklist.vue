@@ -290,7 +290,7 @@ const toggleEntryChecked = entry => {
   .frame {
     justify-content: center;
     border: 1px solid var(--border-alt);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     width: 70px;
     padding: 0 0.3em;
     font-size: var(--font-size-xs);
@@ -324,7 +324,7 @@ const toggleEntryChecked = entry => {
     min-height: 20px;
     margin-right: 0.5em;
     border: 1px solid transparent;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     resize: none;
 
     &:focus,

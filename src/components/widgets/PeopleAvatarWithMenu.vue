@@ -116,8 +116,8 @@ const style = computed(() => {
 
   .avatar-menu {
     background: var(--background-alt);
-    border-radius: 5px;
-    box-shadow: 0 2px 6px var(--box-shadow);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-md);
     display: none;
     left: -3px;
     padding: 0.5em;
@@ -130,7 +130,7 @@ const style = computed(() => {
   .menu-button {
     align-items: center;
     color: var(--text);
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     padding: 5px;
 
     &:first-child {

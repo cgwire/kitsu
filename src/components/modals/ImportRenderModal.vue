@@ -481,7 +481,7 @@ watch(
 .preview-info {
   background: $white-grey-light;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
   gap: 0.6em;
@@ -514,7 +514,7 @@ watch(
 .legend-term {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   display: inline-block;
   flex-shrink: 0;
   height: 1.2em;
@@ -523,7 +523,7 @@ watch(
 
 .render-container {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   max-height: 50vh;
   overflow: auto;
 
@@ -559,7 +559,7 @@ watch(
 
 .new-entities {
   border: 1px solid $orange-carrot;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   margin-top: 1em;
   padding: 1em;
 
@@ -580,7 +580,7 @@ watch(
 .import-error {
   background: rgba($red, 0.08);
   border: 1px solid $red;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: var(--text);
   margin-top: 1em;
   padding: 1em;
@@ -605,7 +605,7 @@ watch(
 .import-success {
   background: rgba($green, 0.08);
   border: 1px solid $green;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: var(--text);
   font-weight: 600;
   margin-top: 1em;
@@ -614,7 +614,7 @@ watch(
 
 .line-badge {
   background: $red;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: white;
   font-size: var(--font-size-xs);
   font-weight: 600;

@@ -383,8 +383,8 @@ aside {
   padding: 15px;
   overflow-y: auto;
   z-index: 205;
-  box-shadow: 1px 0 6px rgba(0, 0, 0, 0.2);
-  transition: all 0.3s ease;
+  box-shadow: var(--shadow-md);
+  transition: all var(--duration-slow) ease;
 
   h2 {
     border: 0;
@@ -399,7 +399,8 @@ aside.hidden-bar {
 }
 
 aside p a {
-  font-size: var(--font-size-xl);
+  align-items: center;
+  border-radius: var(--radius-sm);
   color: $grey-strong;
   display: flex;
   align-items: center;
@@ -417,7 +418,7 @@ aside section {
 .company-logo {
   width: 200px;
   img {
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
   }
 }
 
@@ -450,9 +451,9 @@ p {
 p:hover {
   cursor: pointer;
   background: var(--background-hover);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   transform: scale(1.05);
-  transition: 0.2s ease transform;
+  transition: var(--duration-fast) ease transform;
 }
 
 .nav-icon {

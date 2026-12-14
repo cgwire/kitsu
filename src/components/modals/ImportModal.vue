@@ -188,7 +188,7 @@ defineExpose({ reset })
 .columns-info {
   background: $white-grey-light;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
   gap: 1em;
@@ -211,7 +211,7 @@ defineExpose({ reset })
 
 .column-tag {
   background: var(--background-tag);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   color: var(--text);
   font-size: var(--font-size-sm);
   padding: 0.2em 0.6em;

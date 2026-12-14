@@ -468,8 +468,8 @@ const updateEstimation = (input, task) => {
 }
 
 .total-row {
-  border-bottom-left-radius: 10px;
-  border-bottom-right-radius: 10px;
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
 }
 
 @media screen and (max-width: 768px),

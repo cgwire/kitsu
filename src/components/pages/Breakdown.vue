@@ -1837,7 +1837,7 @@ useHelpPage('guides/production/breakdown-casting/')
 }
 
 .casted-asset-search {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   flex: 1 1 140px;
   height: 40px;
   min-width: 140px;
@@ -1852,7 +1852,7 @@ useHelpPage('guides/production/breakdown-casting/')
 
 .assets-column {
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   height: 100%;
   overflow-y: auto;
   padding: 14px;
@@ -1947,7 +1947,7 @@ useHelpPage('guides/production/breakdown-casting/')
 }
 
 .entity-header {
-  border-top-left-radius: 10px;
+  border-top-left-radius: var(--radius-md);
   border-left: 0;
   border-right: 1px solid $light-grey;
   margin: 0;
@@ -1960,7 +1960,7 @@ useHelpPage('guides/production/breakdown-casting/')
 
 .actions {
   border-left: 1px solid $light-grey;
-  border-top-right-radius: 10px;
+  border-top-right-radius: var(--radius-md);
   height: 45px;
   text-align: right;
 }
@@ -2048,7 +2048,7 @@ useHelpPage('guides/production/breakdown-casting/')
 .casting-list {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 // Mobile is read-only: the casting alone, as one card per entity (see

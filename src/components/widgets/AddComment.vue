@@ -1166,14 +1166,14 @@ defineExpose({
 
 article.add-comment {
   padding: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .add-comment {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: white;
   border: 1px solid $light-grey-light;
-  transition: background 0.2s ease;
+  transition: background var(--duration-fast) ease;
 
   textarea {
     margin: 0;
@@ -1216,7 +1216,7 @@ article.add-comment {
 }
 
 .input {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   &:invalid {
     color: $red;
   }
@@ -1231,7 +1231,7 @@ article.add-comment {
 }
 
 .button.is-primary {
-  border-radius: 2em;
+  border-radius: var(--radius-pill);
 }
 
 .button.active {
@@ -1327,7 +1327,7 @@ article.add-comment {
 
   img {
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     display: block;
     max-height: 80px;
     max-width: 120px;
@@ -1376,7 +1376,7 @@ article.add-comment {
 }
 
 .progress-wrapper {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--background-alt);
   height: 5px;
   margin-top: 0.3em;

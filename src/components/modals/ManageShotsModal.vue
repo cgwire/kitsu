@@ -599,8 +599,8 @@ defineExpose({ focusAddSequence, focusAddShot })
 
 .shot-column .list {
   border: 1px solid $light-grey;
-  border-top-left-radius: 10px;
-  border-top-right-radius: 10px;
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
   border-bottom: 0;
   flex: 1;
   margin-top: 4px;
@@ -618,8 +618,8 @@ defineExpose({ focusAddSequence, focusAddShot })
 .shot-column .button {
   margin-left: 0;
   border-radius: 0;
-  border-bottom-left-radius: 10px;
-  border-bottom-right-radius: 10px;
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
 }
 
 .shot-column .input {
@@ -675,11 +675,11 @@ defineExpose({ focusAddSequence, focusAddShot })
   }
 
   &:first-child {
-    border-radius: 10px 0 0 10px;
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
   }
 
   &:last-child {
-    border-radius: 0 10px 10px 0;
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
     border-left: 0;
   }
 }

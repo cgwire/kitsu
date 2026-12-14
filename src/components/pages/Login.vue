@@ -309,7 +309,7 @@ useHead({ title: computed(() => t('login.title')) })
 
 <style lang="scss" scoped>
 .box {
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
 
   h1.title {
     color: #6a6a6a;
@@ -338,7 +338,7 @@ useHead({ title: computed(() => t('login.title')) })
 .input {
   height: 3em;
   padding: 1.5em;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 
   &::placeholder {
     color: #999;

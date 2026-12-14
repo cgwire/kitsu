@@ -78,7 +78,7 @@ defineProps({
 .settings-menu {
   align-self: flex-start;
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   flex: 0 0 220px;
   padding: 1.5em 1em 1em;
   position: sticky;
@@ -107,7 +107,7 @@ defineProps({
   }
 
   a {
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     color: var(--text-panel);
     cursor: pointer;
     display: block;
@@ -159,8 +159,8 @@ defineProps({
 :deep(.tab .section) {
   background: var(--background-block);
   border: 1px solid var(--border);
-  border-radius: 1em;
-  box-shadow: 0 0 6px var(--box-shadow);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
   margin-bottom: 1em;
   padding: 1.5em;
 }
@@ -185,7 +185,7 @@ defineProps({
 :deep(.tab .column > .box),
 :deep(.tab .background-settings > .box),
 :deep(.tab .board-settings > .box) {
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 
 // Direct children only: the Clients preview header lays out its own title.
@@ -207,7 +207,7 @@ defineProps({
 }
 
 :deep(.tab .section .datatable) {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
@@ -305,7 +305,7 @@ defineProps({
 
     .menu-groups {
       background: var(--background-panel);
-      border-radius: 12px;
+      border-radius: var(--radius-lg);
       overflow-x: auto;
       padding: 0.5em;
     }
@@ -422,7 +422,7 @@ defineProps({
     margin-bottom: 0.5em;
     background-color: var(--background) !important;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     width: 100%;
     box-sizing: border-box;
     max-width: 100%;

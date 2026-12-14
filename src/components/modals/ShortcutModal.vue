@@ -225,7 +225,7 @@ const shortcutGroups = computed(() => [
 
 kbd {
   border: 1px solid var(--border);
-  border-radius: 0.35em;
+  border-radius: var(--radius-sm);
   box-shadow:
     inset 0 -2px 0 var(--border),
     0 1px 1px rgba(0, 0, 0, 0.06);

@@ -300,7 +300,7 @@ const isUnfolded = ref(false)
 // not .panel: Bulma gives that one a bottom margin and a font size
 .page-panel {
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 14px;
 }
 
@@ -334,7 +334,7 @@ const isUnfolded = ref(false)
 // outweighs the color the list gives it, whichever style loads last)
 .list-panel :deep(.search-queries .group .group-list) {
   background-color: var(--background-panel-tag);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-md);
 }
 
 // a list sits right under the saved searches, in a frame of its own
@@ -343,7 +343,7 @@ const isUnfolded = ref(false)
 }
 
 .list-panel :deep(.datatable-wrapper) {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 // A search field has no background of its own: on a panel it takes the one
@@ -362,7 +362,7 @@ const isUnfolded = ref(false)
 
 .paneled-side .side-column :deep(.side.task-info) {
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 
 // The task panel keeps the height of its column and scrolls what it holds:
@@ -497,9 +497,9 @@ const isUnfolded = ref(false)
   // shut, the drawer would cast its shadow over the edge of the page
   .panel-layout#{$drawer}.side-focused .side-column,
   .panel-layout#{$drawer}.side-open .side-column {
-    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--shadow-lg);
     transform: none;
-    transition: transform 0.25s ease;
+    transition: transform var(--duration-slow) ease;
     visibility: visible;
   }
 
@@ -515,7 +515,7 @@ const isUnfolded = ref(false)
     position: fixed;
     right: 0;
     top: 0;
-    transition: opacity 0.25s ease;
+    transition: opacity var(--duration-slow) ease;
     z-index: 249;
 
     &.is-open {
@@ -529,9 +529,9 @@ const isUnfolded = ref(false)
     align-items: center;
     background: var(--background-panel);
     border: 1px solid var(--border);
-    border-radius: 8px 0 0 8px;
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
     border-right: 0;
-    box-shadow: -2px 0 6px rgba(0, 0, 0, 0.1);
+    box-shadow: var(--shadow-md);
     color: var(--text);
     cursor: pointer;
     display: flex;
@@ -541,7 +541,7 @@ const isUnfolded = ref(false)
     position: fixed;
     right: 0;
     top: 50%;
-    transition: right 0.25s ease;
+    transition: right var(--duration-slow) ease;
     width: 28px;
     z-index: 251;
   }

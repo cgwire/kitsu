@@ -81,7 +81,7 @@ const toggleDarkTheme = () => store.dispatch('toggleDarkTheme')
 
 .setting {
   align-items: center;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   color: var(--text-strong);
   cursor: pointer;
   display: flex;
@@ -98,12 +98,12 @@ const toggleDarkTheme = () => store.dispatch('toggleDarkTheme')
 .theme-button {
   background: var(--background-hover);
   border: 1px solid var(--border-alt);
-  border-radius: 11px;
+  border-radius: var(--radius-lg);
   cursor: pointer;
   height: 22px;
   padding: 0;
   position: relative;
-  transition: border-color 0.25s;
+  transition: border-color var(--duration-slow);
   width: 40px;
 
   &:hover {
@@ -120,7 +120,7 @@ const toggleDarkTheme = () => store.dispatch('toggleDarkTheme')
   align-items: center;
   background: var(--background);
   border-radius: 50%;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow-sm);
   color: var(--text);
   display: flex;
   height: 18px;
@@ -128,7 +128,7 @@ const toggleDarkTheme = () => store.dispatch('toggleDarkTheme')
   left: 1px;
   position: absolute;
   top: 1px;
-  transition: transform 0.25s;
+  transition: transform var(--duration-slow);
   width: 18px;
 
   .dark & {

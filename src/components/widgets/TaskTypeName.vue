@@ -174,8 +174,8 @@ const targetRoute = computed(() => {
   }
 
   &.rounded {
-    border-top-right-radius: 5px;
-    border-bottom-right-radius: 5px;
+    border-top-right-radius: var(--radius-sm);
+    border-bottom-right-radius: var(--radius-sm);
   }
 
   &.thin {

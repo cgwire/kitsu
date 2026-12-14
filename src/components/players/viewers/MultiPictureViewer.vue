@@ -244,7 +244,7 @@ defineExpose({
 .multi-picture-player {
   align-content: flex-end;
   background: $dark-grey-2;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   display: flex;
   flex-direction: column;
   height: 100%;

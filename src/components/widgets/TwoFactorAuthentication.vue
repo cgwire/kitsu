@@ -367,13 +367,13 @@ onMounted(() => {
 
 .two-factor-authentication-profile {
   .button {
-    border-radius: 2em;
+    border-radius: var(--radius-pill);
     font-size: var(--font-size-lg);
   }
 
   .input {
     padding: 1.5em;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
   }
 
   .icon {

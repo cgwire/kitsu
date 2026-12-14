@@ -77,8 +77,8 @@ onMounted(() => nameField.value?.focus())
   backdrop-filter: blur(20px);
   background: rgba(29, 29, 38, 0.7);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
   max-width: 440px;
   padding: 2.8em 2.5em;
   text-align: center;
@@ -98,12 +98,12 @@ onMounted(() => nameField.value?.focus())
   .button.is-primary {
     background: #7c5cff;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     box-shadow: 0 6px 20px rgba(124, 92, 255, 0.35);
     color: white;
     font-weight: 600;
     padding: 0.7em 2em;
-    transition: all 0.2s ease;
+    transition: all var(--duration-fast) ease;
 
     &:disabled {
       box-shadow: none;
@@ -119,12 +119,12 @@ onMounted(() => nameField.value?.focus())
   :deep(input) {
     background: rgba(14, 14, 19, 0.9);
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     color: #f4f5fa;
     padding: 0.7em 0.9em;
     transition:
-      border-color 0.2s ease,
-      box-shadow 0.2s ease;
+      border-color var(--duration-fast) ease,
+      box-shadow var(--duration-fast) ease;
 
     &::placeholder {
       color: rgba(244, 245, 250, 0.4);

@@ -209,8 +209,8 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(20px);
   background: rgba(29, 29, 38, 0.7);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
   max-width: 420px;
   padding: 2.5em;
   text-align: center;

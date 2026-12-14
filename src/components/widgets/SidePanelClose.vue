@@ -27,7 +27,7 @@ import { XIcon } from '@lucide/vue'
   background: var(--background);
   border: 0;
   border-radius: 50%;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-sm);
   color: var(--text);
   cursor: pointer;
   display: none;

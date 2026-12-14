@@ -396,7 +396,7 @@ const chartLibrary = computed(() => {
 }
 
 .legend-line {
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   display: inline-block;
   width: 18px;
 
@@ -415,7 +415,7 @@ const chartLibrary = computed(() => {
 
 .chart-wrapper {
   background: var(--background-alt);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   flex: 1;
   min-height: 250px;
   padding: 2.5em;

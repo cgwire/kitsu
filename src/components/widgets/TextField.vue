@@ -231,7 +231,7 @@ defineExpose({ focus, select, checkValidity })
 
 input.input {
   font-size: var(--font-size-lg);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 input.input.thin {
   height: 2.4em;

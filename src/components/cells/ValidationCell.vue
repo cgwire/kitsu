@@ -386,7 +386,7 @@ onMounted(resolveTask)
 }
 
 .priority {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: white;
   display: inline-block;
   font-weight: 600;

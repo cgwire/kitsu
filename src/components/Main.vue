@@ -110,10 +110,10 @@ onBeforeUnmount(() => {
   left: 1em;
   z-index: 300;
   padding: 0.4em 1em;
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
   background: var(--background-selected);
   color: var(--text-strong);
-  box-shadow: 0 0 6px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-md);
   pointer-events: none;
 }
 

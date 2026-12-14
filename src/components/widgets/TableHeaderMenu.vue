@@ -108,8 +108,8 @@ defineEmits([
 .header-menu {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: 0 2px 6px var(--box-shadow);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
   color: var(--text);
   overflow: hidden;
   padding: 0.3em 0;

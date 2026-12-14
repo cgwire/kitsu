@@ -43,7 +43,7 @@
   .todos-filters,
   .todos-panel {
     background: var(--background-panel-raised);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     --text-strong: var(--text-panel);
   }
 
@@ -82,13 +82,13 @@
     // On the timesheet tab, the filters and the timesheet header form one
     // panel.
     &.is-attached {
-      border-radius: 12px 12px 0 0;
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
       margin-bottom: 0;
 
       & ~ .user-timesheet :deep(.timesheet-header),
       & ~ .calendar-panel :deep(.calendar-toolbar),
       & ~ .productivity-panel :deep(.productivity-toolbar) {
-        border-radius: 0 0 12px 12px;
+        border-radius: 0 0 var(--radius-lg) var(--radius-lg);
         border-top: 1px solid rgba(var(--skeleton-rgb), 0.25);
       }
     }
@@ -99,7 +99,7 @@
 
     // overflow: auto clips the rows and the sticky head to the corners
     :deep(.datatable-wrapper) {
-      border-radius: 10px;
+      border-radius: var(--radius-md);
       margin-bottom: 0;
     }
 
@@ -314,7 +314,7 @@
     :deep(.people-quota-info) {
       background: var(--background-panel);
       border-left: 0;
-      border-radius: 12px;
+      border-radius: var(--radius-lg);
       color: var(--text);
       height: auto;
       padding: 1.5em 1.5em 1em;
@@ -324,7 +324,7 @@
       // table ignores the radius
       .details.table {
         border-collapse: separate;
-        border-radius: 10px;
+        border-radius: var(--radius-md);
         border-spacing: 0;
         overflow: hidden;
       }

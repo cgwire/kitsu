@@ -276,8 +276,8 @@ const playlistPath = playlist =>
 
   background: var(--background-panel-raised);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: 0 1px 4px var(--box-shadow);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
 .production {
@@ -292,7 +292,7 @@ const playlistPath = playlist =>
 
   .avatar {
     align-items: center;
-    border-radius: 16px;
+    border-radius: var(--radius-lg);
     color: white;
     display: flex;
     font-size: 2.4em;
@@ -366,7 +366,7 @@ const playlistPath = playlist =>
 
 .playlist-skeleton {
   aspect-ratio: 16 / 9;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   height: auto;
 }
 
@@ -374,22 +374,22 @@ const playlistPath = playlist =>
 .playlist {
   aspect-ratio: 16 / 9;
   background: $dark-grey;
-  border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
   color: white;
   overflow: hidden;
   position: relative;
-  transition: box-shadow 0.2s ease;
+  transition: box-shadow var(--duration-fast) ease;
 
   :deep(.playlist-thumbnail) {
     display: block;
     object-fit: cover;
-    transition: transform 0.3s ease;
+    transition: transform var(--duration-slow) ease;
   }
 
   &:hover,
   &:focus-visible {
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--shadow-md);
   }
 
   &:hover :deep(.playlist-thumbnail),

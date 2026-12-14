@@ -322,13 +322,13 @@ useHead({ title })
 }
 
 .box {
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
 }
 
 .input {
   height: 3em;
   padding: 1.5em;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 
   &::placeholder {
     color: #999;

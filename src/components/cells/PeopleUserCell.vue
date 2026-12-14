@@ -92,8 +92,8 @@ async function copyEmail() {
     opacity: 0;
     cursor: pointer;
     transition:
-      opacity 0.2s,
-      transform 0.1s;
+      opacity var(--duration-fast),
+      transform var(--duration-fast);
 
     &:active {
       transform: scale(0.8);

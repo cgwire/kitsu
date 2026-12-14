@@ -498,7 +498,7 @@ defineExpose({
   background: rgba(20, 20, 26, 0.9);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   display: flex;
   gap: 0.25em;
   left: 50%;
@@ -521,7 +521,7 @@ defineExpose({
   align-items: center;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: rgba(244, 245, 250, 0.7);
   cursor: pointer;
   display: inline-flex;
@@ -529,9 +529,9 @@ defineExpose({
   justify-content: center;
   padding: 0;
   transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+    background var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
   width: 28px;
 
   &:hover:not(:disabled) {

@@ -113,7 +113,7 @@ const onError = () => {
   align-items: center;
   background: var(--background-alt, rgba(127, 127, 127, 0.08));
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   display: flex;
   gap: 0.5em;
   padding: 0.4em 0.6em;
@@ -146,7 +146,7 @@ const onError = () => {
 
 .player-progress {
   background: var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
   flex: 1;
   height: 6px;
@@ -169,7 +169,7 @@ const onError = () => {
   align-items: center;
   background: var(--background-page);
   border: 1px solid var(--border-alt);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text);
   display: flex;
   gap: 0.6em;

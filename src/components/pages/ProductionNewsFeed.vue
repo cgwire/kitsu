@@ -682,7 +682,7 @@ useHead({
   border-left: 4px solid $blue-light;
   padding-left: 25px;
   padding-bottom: 2em;
-  transition: border-left-color 0.2s ease;
+  transition: border-left-color var(--duration-fast) ease;
 
   .subtitle {
     margin-top: 2em;
@@ -699,7 +699,7 @@ useHead({
       background: $blue-light;
       width: 12px;
       height: 12px;
-      border-radius: 6px;
+      border-radius: var(--radius-sm);
     }
   }
 }
@@ -750,7 +750,7 @@ useHead({
 .empty-action {
   background: var(--background-alt);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--text);
   cursor: pointer;
   padding: 0.4em 1.2em;

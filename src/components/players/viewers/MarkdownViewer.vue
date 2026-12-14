@@ -133,14 +133,14 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
   :deep(code) {
     background: var(--background-alt);
     padding: 0.2em 0.4em;
-    border-radius: 3px;
+    border-radius: var(--radius-xs);
     font-size: var(--font-size-sm);
   }
 
   :deep(pre) {
     background: var(--background-alt);
     padding: 1em;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     overflow-x: auto;
     margin-bottom: 1em;
 
@@ -178,7 +178,7 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
 
   :deep(img) {
     max-width: 100%;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
   }
 
   :deep(a) {

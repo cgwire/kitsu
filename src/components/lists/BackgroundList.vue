@@ -93,7 +93,7 @@ defineEmits(['delete-clicked', 'edit-clicked'])
 
   .entity-thumbnail {
     display: flex;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     max-width: none;
 
     img {

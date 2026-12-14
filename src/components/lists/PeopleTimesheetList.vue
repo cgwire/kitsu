@@ -646,7 +646,7 @@ th.today {
 }
 
 .duration {
-  border-radius: 0.3em;
+  border-radius: var(--radius-sm);
   color: var(--text);
   font-weight: 600;
   outline: none;

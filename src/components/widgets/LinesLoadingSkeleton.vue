@@ -58,7 +58,7 @@ const lineWidth = (row, line) =>
 
   .is-card & {
     background: rgba(var(--border-rgb), 0.2);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     margin: 0.5em 0;
     padding: 0.75em;
   }
@@ -72,7 +72,7 @@ const lineWidth = (row, line) =>
   }
 
   &.thumbnail {
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     height: 40px;
     width: 60px;
   }

@@ -172,8 +172,8 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
   padding: 1em 1.2em;
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: 0 1px 3px var(--box-shadow);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
   color: var(--diff-code-color, var(--text));
   font-family:
     'SF Mono', 'JetBrains Mono', 'Fira Code', Menlo, Consolas,
@@ -188,10 +188,10 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
   // File card — rounded, framed, with a little depth.
   :deep(.d2h-file-wrapper) {
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     overflow: hidden;
     margin-bottom: 1em;
-    box-shadow: 0 1px 3px var(--box-shadow);
+    box-shadow: var(--shadow-sm);
   }
 
   // Sticky file header with filename + stats badges.
@@ -236,7 +236,7 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
   :deep(.d2h-file-list-wrapper) {
     background: var(--background-alt);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     padding: 0.4em 0;
     margin-bottom: 1em;
   }

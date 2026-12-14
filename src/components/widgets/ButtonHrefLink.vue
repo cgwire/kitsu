@@ -47,6 +47,6 @@ defineProps({
 
 <style lang="scss" scoped>
 .button {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 </style>

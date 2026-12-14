@@ -1244,7 +1244,7 @@ span.input-separator {
 
 .asset-type-name {
   border: 1px solid var(--text);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   padding: 10px;
 }
 

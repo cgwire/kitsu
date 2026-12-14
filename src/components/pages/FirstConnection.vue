@@ -153,7 +153,7 @@ useHead({ title: computed(() => t('login.first_connection_title')) })
 .input {
   height: 3em;
   padding: 1.5em;
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
 
   &::placeholder {
     color: #999;
@@ -169,11 +169,11 @@ useHead({ title: computed(() => t('login.first_connection_title')) })
 }
 
 .button {
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
 }
 
 .hero .container .box {
-  border-radius: 2em;
+  border-radius: var(--radius-pill);
 }
 
 img {

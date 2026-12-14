@@ -396,7 +396,7 @@ useHelpPage('guides/production-structure/manage-productions/')
 }
 
 .box {
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 
 .task-status {

@@ -1081,9 +1081,9 @@ useHelpPage('guides/production/manage-concepts/')
   // text in both themes
   background: $dark-purple;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: $white;
-  transition: background 150ms ease-out;
+  transition: background var(--duration-fast) ease-out;
 
   &:hover {
     background: $purple-strong;
@@ -1157,7 +1157,7 @@ useHelpPage('guides/production/manage-concepts/')
 .upload-status {
   align-items: center;
   background: var(--background-alt-2);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: var(--text);
   display: flex;
   gap: 12px;
@@ -1167,7 +1167,7 @@ useHelpPage('guides/production/manage-concepts/')
   // same bar as the previews of the comment form
   .upload-bar {
     background: rgba(var(--border-rgb), 0.5);
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     flex: 1;
     height: 5px;
     min-width: 60px;
@@ -1177,7 +1177,7 @@ useHelpPage('guides/production/manage-concepts/')
   .fill {
     background: $light-green;
     height: 100%;
-    transition: width 200ms linear;
+    transition: width var(--duration-fast) linear;
   }
 
   // also the file that failed, when the upload stops on an error
@@ -1227,7 +1227,7 @@ useHelpPage('guides/production/manage-concepts/')
   // keeps the layout readable underneath
   background: rgba(var(--selectable-accent-rgb), 0.6);
   border: 3px dashed var(--background-selected);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   color: var(--text-strong);
   font-size: var(--font-size-xl);
   font-weight: 600;
@@ -1246,7 +1246,7 @@ useHelpPage('guides/production/manage-concepts/')
 .empty-concepts {
   align-items: center;
   border: 2px dashed var(--border-alt);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   color: var(--text-alt);
   cursor: pointer;
   display: flex;
@@ -1258,8 +1258,8 @@ useHelpPage('guides/production/manage-concepts/')
   padding: 2em;
   text-align: center;
   transition:
-    background 150ms ease-out,
-    border-color 150ms ease-out;
+    background var(--duration-fast) ease-out,
+    border-color var(--duration-fast) ease-out;
 
   strong {
     color: var(--text);

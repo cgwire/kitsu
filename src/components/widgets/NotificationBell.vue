@@ -42,7 +42,7 @@ const isNotificationPage = computed(() => {
 .number {
   align-items: center;
   background-color: var(--background-alt);
-  border-radius: 290486px;
+  border-radius: var(--radius-pill);
   display: inline-flex;
   font-size: var(--font-size-lg);
   height: 2em;

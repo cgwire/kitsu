@@ -359,7 +359,7 @@ useHelpPage('guides/team-management/managing-teams/')
 
 .importers {
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   height: 100%;
   max-height: 100%;
   padding: 14px;
@@ -367,7 +367,7 @@ useHelpPage('guides/team-management/managing-teams/')
 
 .import-list {
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   margin-top: 0.5em;
   padding: 0.3em;
   flex: 1;

@@ -377,7 +377,7 @@ useHead({ title: computed(() => `${t('settings.title')} - Kitsu`) })
   align-items: center;
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   display: flex;
   height: 120px;
   justify-content: center;

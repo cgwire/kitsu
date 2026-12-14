@@ -165,7 +165,7 @@ const tileCount = (row, column) => (row + 2 * column) % 3
 }
 
 .thumbnail {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   height: var(--thumbnail-height);
   // the margins of the thumbnail and of the name of a line
   margin-right: calc(1rem + 0.5em);
@@ -206,7 +206,7 @@ const tileCount = (row, column) => (row + 2 * column) % 3
 }
 
 .tile {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   height: var(--tile-size);
   // a cast asset and its label, set on its right side
   margin: 0 1.6em 0.4em 0;
@@ -244,7 +244,7 @@ const tileCount = (row, column) => (row + 2 * column) % 3
 // available asset draws its picture on
 .skeleton-tile {
   background: var(--background);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   height: var(--tile-size);
   margin: 0 0.8em 0.8em 0;
   width: var(--tile-size);
@@ -271,7 +271,7 @@ const tileCount = (row, column) => (row + 2 * column) % 3
 
   .skeleton-row {
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     flex-direction: column;
     margin-bottom: 0.5em;
     overflow: hidden;

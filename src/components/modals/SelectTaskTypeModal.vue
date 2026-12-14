@@ -120,7 +120,7 @@ watch(
   flex-direction: column;
   padding: 1em;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--background-alt);
 }
 

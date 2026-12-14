@@ -156,7 +156,7 @@ const productionPath = production =>
   }
 
   .name-wrapper {
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     display: flex;
     padding: 0.5em;
     padding-right: 2em;
@@ -184,8 +184,8 @@ const productionPath = production =>
 .select-input {
   background: $white;
   border: 1px solid $light-grey-light;
-  border-bottom-left-radius: 5px;
-  border-bottom-right-radius: 5px;
+  border-bottom-left-radius: var(--radius-sm);
+  border-bottom-right-radius: var(--radius-sm);
   margin-left: -6px;
   max-height: min(80vh, 600px);
   overflow-y: auto;
@@ -207,7 +207,7 @@ const productionPath = production =>
   border: 1px solid $light-grey-light;
   padding-left: 5px;
   padding-right: 5px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 
   &.topbar-menuitem-open {
     border-bottom-left-radius: 0;

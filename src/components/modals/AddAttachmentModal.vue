@@ -376,7 +376,7 @@ h3.subtitle {
 .drop-mask {
   align-items: center;
   background: rgba(0.1, 0, 0, 0.5);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: white;
   display: flex;
   font-size: var(--font-size-2xl);

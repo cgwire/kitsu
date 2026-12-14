@@ -452,7 +452,7 @@ const createDragProxy = event => {
   // so the card styles apply outside the component tree.
   const inner = card.cloneNode(true)
   inner.style.cssText =
-    'margin: 0; list-style: none; transition: transform 120ms ease-out;'
+    'margin: 0; list-style: none; transition: transform var(--duration-fast) ease-out;'
   const proxy = document.createElement('div')
   proxy.style.cssText =
     `position: fixed; left: 0; top: 0; width: ${rect.width}px; ` +
@@ -616,7 +616,7 @@ onBeforeUnmount(() => {
   // keep the full radius
   align-self: flex-start;
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   max-height: 100%;
 
   &.disabled {
@@ -681,14 +681,14 @@ onBeforeUnmount(() => {
 
   &::-webkit-scrollbar-thumb {
     background: rgba(var(--skeleton-rgb), 0.4);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
   }
 }
 
 .board-empty-zone {
   align-items: center;
   border: 1px dashed rgba(var(--skeleton-rgb), 0.7);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: var(--text);
   display: flex;
   height: 120px;
@@ -699,7 +699,7 @@ onBeforeUnmount(() => {
   align-items: center;
   background: var(--status-tint);
   border: 1px dashed rgba(var(--skeleton-rgb), 0.7);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   // announces that dropping here will ask for a preview file
   color: var(--text);
   display: flex;
@@ -715,7 +715,7 @@ onBeforeUnmount(() => {
   position: relative;
 
   .ui-droppable {
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     // borderless in light: crisp shadows carry the edge there, while the
     // dark override below restores the border that dark mode relies on
     border: 1px solid transparent;
@@ -732,8 +732,8 @@ onBeforeUnmount(() => {
     min-height: 180px;
     position: relative;
     transition:
-      transform 150ms ease-out,
-      box-shadow 150ms ease-out;
+      transform var(--duration-fast) ease-out,
+      box-shadow var(--duration-fast) ease-out;
 
     &.has-preview {
       // dark fallback keeps the white overlay text readable if the
@@ -742,7 +742,7 @@ onBeforeUnmount(() => {
 
       .infos {
         background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
-        border-radius: 0 0 9px 9px;
+        border-radius: 0 0 var(--radius-md) var(--radius-md);
         margin-top: auto;
         padding-top: 1.5em;
 
@@ -800,7 +800,7 @@ onBeforeUnmount(() => {
 .preview-placeholder {
   align-items: center;
   background: rgba(var(--border-rgb), 0.25);
-  border-radius: 10px 10px 0 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
   color: var(--text);
   display: flex;
   flex: 1;
@@ -818,7 +818,7 @@ onBeforeUnmount(() => {
 }
 
 .priority {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   display: inline-block;
   color: $white;
   margin-left: 0.25em;

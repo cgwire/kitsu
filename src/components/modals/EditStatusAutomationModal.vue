@@ -533,8 +533,8 @@ watch(
 .automation-block {
   background: var(--background-block);
   border: 1px solid var(--border);
-  border-radius: 1em;
-  box-shadow: 0 0 6px var(--box-shadow);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
   margin: 0 -1em;
   padding: 1em;
 

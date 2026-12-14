@@ -225,7 +225,7 @@ input[type='number'] {
 .department-card {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   margin-bottom: 1em;
   padding: 1em;
 }
@@ -276,7 +276,7 @@ input[type='number'] {
 .seniority-row .input-editor {
   background: transparent;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   color: var(--text);
   flex: 0 0 60%;
   height: 2.25em;

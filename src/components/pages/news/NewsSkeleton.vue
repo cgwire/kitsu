@@ -36,7 +36,7 @@ defineProps({
   animation-delay:
     calc(var(--row-index) * 60ms), calc(var(--row-index) * 60ms + 0.3s);
   background: rgba(var(--skeleton-rgb), 0.45);
-  border-radius: 0.5em;
+  border-radius: var(--radius-md);
   height: 48px;
   opacity: 0;
   position: relative;
@@ -44,7 +44,7 @@ defineProps({
 
 .skeleton-card .dot {
   background: $blue-light;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   height: 9px;
   left: -34px;
   position: absolute;

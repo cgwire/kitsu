@@ -427,7 +427,7 @@ useHead({ title: computed(() => `${t('search.title')} - Kitsu`) })
   position: relative;
 
   .input {
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     height: 42px;
     padding-left: 40px;
   }
@@ -491,10 +491,10 @@ useHead({ title: computed(() => `${t('search.title')} - Kitsu`) })
 .result {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
-  transition: background 0.15s ease;
+  transition: background var(--duration-fast) ease;
 
   .dark & {
     background: var(--background-alt);

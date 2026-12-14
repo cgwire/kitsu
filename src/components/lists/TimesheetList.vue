@@ -673,7 +673,7 @@ onBeforeUnmount(() => clearInterval(clock))
 .timesheet-header {
   align-items: center;
   background: var(--background-panel-raised);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   display: flex;
   flex-wrap: wrap;
   gap: 0.5em 1em;
@@ -683,7 +683,7 @@ onBeforeUnmount(() => clearInterval(clock))
 
 .timesheet-panel {
   background: var(--background-panel-raised);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -697,7 +697,7 @@ onBeforeUnmount(() => clearInterval(clock))
 
   // overflow: auto clips the rows and the sticky head to the corners
   .datatable-wrapper {
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     margin-bottom: 0;
   }
 
@@ -769,7 +769,7 @@ onBeforeUnmount(() => clearInterval(clock))
 .time-spent-total,
 .week-time-spent-total {
   background: rgba(var(--skeleton-rgb), 0.25);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--text-strong);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
@@ -801,7 +801,7 @@ onBeforeUnmount(() => clearInterval(clock))
 // The hours read last fade out while the next ones are read, and keep their
 // place: the pill changes its width once. A quick read keeps them as they are.
 .hours {
-  transition: opacity 0.3s ease-out;
+  transition: opacity var(--duration-slow) ease-out;
 
   &.is-loading {
     opacity: 0;

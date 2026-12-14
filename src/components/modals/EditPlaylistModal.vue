@@ -217,7 +217,7 @@ watch(
 
 <style lang="scss" scoped>
 .button {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 }
 
 .success-footer {

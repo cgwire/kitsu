@@ -103,7 +103,7 @@ const onPicked = (enabled, frames) => {
 
 .onion-palette {
   background-color: $dark-grey-light;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   bottom: calc(100% + 0.2rem);
   display: flex;
   flex-direction: column;
@@ -136,13 +136,13 @@ const onPicked = (enabled, frames) => {
 .onion-option {
   background: transparent;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: white;
   cursor: pointer;
   font-size: var(--font-size-xs);
   min-width: 1.6rem;
   padding: 0.3rem 0.4rem;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--duration-fast) ease;
 }
 
 .onion-option:hover {

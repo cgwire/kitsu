@@ -108,8 +108,8 @@ onBeforeUnmount(() => listenToWindow(false))
 <style lang="scss" scoped>
 .question-text {
   background: var(--background-alt);
-  border-radius: 5px;
-  box-shadow: 0 2px 6px var(--box-shadow);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
   color: var(--text);
   // On a phone too: getPopupStyle keeps 8 px between it and the window edges.
   max-width: min(500px, calc(100vw - 16px));

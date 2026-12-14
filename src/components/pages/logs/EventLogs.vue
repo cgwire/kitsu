@@ -585,17 +585,17 @@ useHead({ title: computed(() => `${t('logs.audit.title')} - Kitsu`) })
 }
 
 .event-line {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   padding: 0.25em;
-  transition: background 0.2s ease;
+  transition: background var(--duration-fast) ease;
 
   &:hover {
     background: var(--background-selectable);
   }
 
   .date {
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     font-variant-numeric: tabular-nums;
     font-weight: 500;
   }
@@ -662,7 +662,7 @@ useHead({ title: computed(() => `${t('logs.audit.title')} - Kitsu`) })
 .log-list {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   flex: 1;
   min-height: 0;
   overflow-y: auto;

@@ -3264,7 +3264,7 @@ defineExpose({
   z-index: 100;
 
   .dark & {
-    box-shadow: $grey 0 0 1px 1px;
+    box-shadow: var(--shadow-sm);
   }
 }
 
@@ -3484,7 +3484,7 @@ defineExpose({
           position: absolute;
           top: 0;
           height: 14px;
-          border-radius: 0.2em;
+          border-radius: var(--radius-xs);
           display: flex;
           z-index: 101;
 
@@ -3582,9 +3582,9 @@ defineExpose({
           :deep(.timesheet) {
             position: absolute;
             height: 6px;
-            border-radius: 2px;
+            border-radius: var(--radius-xs);
             z-index: 101;
-            transition: top 0.2s;
+            transition: top var(--duration-fast);
           }
         }
       }
@@ -3649,8 +3649,8 @@ defineExpose({
   line-height: 1.1em;
 
   &.root {
-    border-top-left-radius: 10px;
-    border-bottom-left-radius: 10px;
+    border-top-left-radius: var(--radius-md);
+    border-bottom-left-radius: var(--radius-md);
   }
 
   &.root.expanded {
@@ -3708,7 +3708,7 @@ defineExpose({
     width: 480px;
 
     .skeleton-block {
-      border-radius: 6px;
+      border-radius: var(--radius-sm);
       height: 20px;
     }
   }
@@ -3740,7 +3740,7 @@ defineExpose({
     var(--background)
   );
   border: 2px dashed var(--timebar-color, #888);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   height: 30px;
   pointer-events: none;
   position: absolute;
@@ -3780,7 +3780,7 @@ defineExpose({
     align-items: center;
     background: var(--background-alt-2);
     border: 1px solid $red;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     color: $red;
     display: flex;
     font-size: var(--font-size-sm);
@@ -3869,8 +3869,8 @@ defineExpose({
 .milestone-flag {
   align-items: center;
   background: var(--background-alt-2);
-  border-radius: 0 4px 4px 0;
-  box-shadow: 0 1px 2px var(--box-shadow);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  box-shadow: var(--shadow-sm);
   color: var(--text-strong);
   display: flex;
   font-size: var(--font-size-2xs);
@@ -3907,7 +3907,7 @@ defineExpose({
   }
 
   .compact & {
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
   }
 }
 
@@ -3926,7 +3926,7 @@ defineExpose({
 
 .milestone-flag-more {
   background: var(--milestone-color);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   color: $white;
   flex-shrink: 0;
   font-size: var(--font-size-sm);
@@ -3986,7 +3986,7 @@ defineExpose({
   height: 30px;
   top: 4px;
   padding: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 
   &.thinner {
     height: 14px;
@@ -4071,8 +4071,8 @@ input[type='number'] {
   margin-bottom: 10px;
   align-items: center;
   gap: 10px;
-  border-top-left-radius: 15px;
-  border-bottom-left-radius: 15px;
+  border-top-left-radius: var(--radius-lg);
+  border-bottom-left-radius: var(--radius-lg);
   font-weight: 600;
   color: var(--text);
 }
@@ -4087,7 +4087,7 @@ input[type='number'] {
 
 .schedule-wrapper :deep(.subchild),
 .subchild-label {
-  box-shadow: 0 0 1px 0 $dark-grey-lighter;
+  box-shadow: var(--shadow-sm);
 
   .dark & {
     box-shadow: 0 0 1px 0 $white;

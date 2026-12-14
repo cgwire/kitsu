@@ -191,7 +191,7 @@ const barStyle = (row, column, { big, shape }) =>
 
     // the pill of a status
     &.is-status {
-      border-radius: 12px;
+      border-radius: var(--radius-lg);
       height: 24px;
       width: 64px;
     }
@@ -228,7 +228,7 @@ const barStyle = (row, column, { big, shape }) =>
   .skeleton-row {
     background: var(--background);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     flex-wrap: wrap;
     margin-bottom: 0.5em;
     padding: 1.25em;

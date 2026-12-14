@@ -123,7 +123,7 @@ const removeTaskStatus = (taskStatusId, index) => {
   appearance: none;
   background-color: rgba(10, 10, 10, 0.2);
   border: none;
-  border-radius: 290486px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
   display: inline-block;
   font-size: var(--font-size-md);

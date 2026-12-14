@@ -480,8 +480,8 @@ const pickerState = id => ({
 .slide-leave-active {
   clip-path: inset(-9999px 0 0 0);
   transition:
-    max-width 0.3s ease,
-    opacity 0.2s ease;
+    max-width var(--duration-slow) ease,
+    opacity var(--duration-fast) ease;
 }
 
 .slide-enter-from,

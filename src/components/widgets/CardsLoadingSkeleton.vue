@@ -74,7 +74,7 @@ defineProps({
 
 .skeleton-card {
   background: rgba(var(--border-rgb), 0.2);
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
   gap: 0.6em;
@@ -82,7 +82,7 @@ defineProps({
 }
 
 .preview {
-  border-radius: 1em 1em 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   height: var(--preview-height);
   margin-bottom: 0.2em;
 }

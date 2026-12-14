@@ -256,7 +256,7 @@ onBeforeUnmount(stopMeter)
 <style lang="scss" scoped>
 .recorder-panel {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   margin: 1em 0;
   padding: 1em;
 }
@@ -276,7 +276,7 @@ onBeforeUnmount(stopMeter)
 .mic-select {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--text);
   max-width: 16em;
   padding: 0.35em 0.5em;
@@ -292,13 +292,13 @@ onBeforeUnmount(stopMeter)
 
 .recorder-preview {
   width: 100%;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: #000;
 }
 
 .recorder-meter {
   background: var(--background-alt, rgba(127, 127, 127, 0.08));
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   color: var(--text);
   display: block;
   height: 48px;

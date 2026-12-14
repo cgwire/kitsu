@@ -274,7 +274,7 @@ defineExpose({ scrollToBottom })
     }
 
     .attachment-thumbnail {
-      border-radius: 10px;
+      border-radius: var(--radius-md);
       cursor: pointer;
       height: 100px;
       margin-right: 5px;
@@ -284,7 +284,7 @@ defineExpose({ scrollToBottom })
     }
 
     .message-text {
-      border-radius: 4px;
+      border-radius: var(--radius-sm);
       margin-right: 10px;
       padding: 0.1em 0.5em;
       position: relative;

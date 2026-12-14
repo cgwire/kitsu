@@ -49,7 +49,7 @@ const LANES = [3, 2, 3, 1]
 // the color of a lane in the board panels (task-panels.scss)
 .skeleton-column {
   background: var(--background);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   flex: 0 0 300px;
 
   .dark & {
@@ -74,7 +74,7 @@ const LANES = [3, 2, 3, 1]
 .skeleton-card {
   background: var(--background-alt-2);
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.12),
     0 2px 8px rgba(0, 0, 0, 0.06);
@@ -89,7 +89,7 @@ const LANES = [3, 2, 3, 1]
 
 .preview {
   background: rgba(var(--border-rgb), 0.25);
-  border-radius: 10px 10px 0 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
   flex: 1;
   position: relative;
 }
@@ -110,7 +110,7 @@ const LANES = [3, 2, 3, 1]
 
 .skeleton-block {
   &.status {
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     height: 24px;
     width: 52px;
   }
@@ -141,7 +141,7 @@ const LANES = [3, 2, 3, 1]
 
   // square on the left, where the real tag has its color
   &.task-type {
-    border-radius: 0 5px 5px 0;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     height: 25px;
     width: 64px;
   }

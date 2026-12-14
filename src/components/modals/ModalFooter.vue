@@ -63,7 +63,7 @@ const confirm = () => {
 }
 
 .button {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 }
 
 .error {

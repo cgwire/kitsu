@@ -934,7 +934,7 @@ useHelpPage('guides/tracking-reporting/budget/')
 // the analytics are the side panel: level with the two others, the charts
 // scrolling inside
 .budget .analytics-container {
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   height: 100%;
   margin: 0;
   overflow-y: auto;

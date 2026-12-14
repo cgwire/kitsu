@@ -3446,7 +3446,7 @@ useHelpPage('guides/scheduling/schedules/')
 // tone they came out as patches.
 .production-schedule .schedule-wrapper {
   background: var(--background);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -3459,7 +3459,7 @@ useHelpPage('guides/scheduling/schedules/')
 
 .side {
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   height: 100%;
   overflow-y: auto;
   padding: 14px;
@@ -3555,7 +3555,7 @@ useHelpPage('guides/scheduling/schedules/')
     overflow-y: auto;
     // --border is the dark panel background itself, invisible on the panel
     border: 1px solid var(--border-alt);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     list-style-type: none;
     margin: 0;
     padding: 0.4em;
@@ -3565,7 +3565,7 @@ useHelpPage('guides/scheduling/schedules/')
       align-items: center;
       justify-content: space-between;
       background: var(--background-block);
-      border-radius: 10px;
+      border-radius: var(--radius-md);
       color: var(--text-strong);
       padding: 0.3em 0.4em 0.3em 0.75em;
 

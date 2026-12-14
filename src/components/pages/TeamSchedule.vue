@@ -1303,7 +1303,7 @@ useHelpPage('guides/scheduling/schedules/')
 // tone they came out as patches.
 .team-schedule .schedule-wrapper {
   background: var(--background);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -1381,14 +1381,14 @@ useHelpPage('guides/scheduling/schedules/')
       // mode restores a faint solid border (same recipe as the board
       // cards)
       border: 1px solid transparent;
-      border-radius: 10px;
+      border-radius: var(--radius-md);
       background-color: var(--background-alt-2);
       box-shadow:
         0 1px 2px rgba(0, 0, 0, 0.12),
         0 2px 8px rgba(0, 0, 0, 0.06);
       transition:
-        transform 150ms ease-out,
-        box-shadow 150ms ease-out;
+        transform var(--duration-fast) ease-out,
+        box-shadow var(--duration-fast) ease-out;
 
       .production-name {
         margin-bottom: 0;
@@ -1421,7 +1421,7 @@ useHelpPage('guides/scheduling/schedules/')
     }
 
     .task-thumbnail {
-      border-radius: 6px;
+      border-radius: var(--radius-sm);
       margin-right: 1em;
       overflow: hidden;
     }

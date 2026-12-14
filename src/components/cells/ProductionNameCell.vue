@@ -152,10 +152,10 @@ const sectionPath = (production, section) => {
 }
 
 .avatar {
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   flex-shrink: 0;
   img {
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
   }
 }
 </style>

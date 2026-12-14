@@ -127,7 +127,7 @@ defineExpose({ getValue, setValue, focus, clearSearch })
     border: 1px solid #666;
 
     &.focused {
-      box-shadow: 0 0 4px 3px #444;
+      box-shadow: var(--shadow-md);
     }
   }
 
@@ -195,7 +195,7 @@ defineExpose({ getValue, setValue, focus, clearSearch })
   max-width: 420px;
   width: 100%;
   border: 1px solid #ddd;
-  border-radius: 2em;
+  border-radius: var(--radius-pill);
   padding: 0.2em 1em;
   margin-right: 1em;
   transition:
@@ -204,7 +204,7 @@ defineExpose({ getValue, setValue, focus, clearSearch })
 
   &.focused {
     border: 1px solid $green;
-    box-shadow: 0 0 4px 3px #eee;
+    box-shadow: var(--shadow-md);
   }
 }
 
