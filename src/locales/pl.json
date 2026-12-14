@@ -2126,6 +2126,7 @@
       "delete_version_error": "Wystąpił błąd podczas usuwania tej wersji harmonogramu. Skontaktuj się z naszym zespołem wsparcia.",
       "delete_version_message": "Czy na pewno chcesz usunąć wersję harmonogramu {name}? Potwierdź, wpisując poniżej nazwę wersji harmonogramu.",
       "drop_forbidden_department": "Nie należy do działu zadania",
+      "drop_forbidden_inactive": "Nieaktywna osoba",
       "drop_forbidden_person": "Osoba spoza Twoich działów",
       "drop_forbidden_role": "Brak prawa do przypisywania w tej produkcji",
       "drop_forbidden_task_type": "Typ zadania spoza Twoich działów",
@@ -2146,6 +2147,7 @@
       "force_unassign": "Nadpisz poprzednie przypisania",
       "force_unassign_help": "Usuwa osoby obecnie przypisane do tych zadań przed przypisaniem osób wymienionych powyżej.",
       "hours": "godz.",
+      "inactive": "Nieaktywny",
       "md": "osobodni",
       "milestone": {
         "add": "Dodaj kamień milowy",
@@ -2215,6 +2217,7 @@
       "no_assignment_role": "Nie możesz przypisywać zadań w tej produkcji.",
       "no_department_task_type": "Żaden typ zadania z Twoich działów nie pasuje do filtru produkcji.",
       "person_placeholder": "Wybierz osobę...",
+      "show_inactive": "Pokaż nieaktywne osoby",
       "title": "Harmonogram",
       "title_main": "Harmonogram zespołu"
     },

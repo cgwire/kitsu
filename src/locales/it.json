@@ -1637,6 +1637,7 @@
       "delete_version_error": "Si è verificato un errore durante l'eliminazione di questa versione della pianificazione. Contatta il nostro team di supporto.",
       "delete_version_message": "Sei sicuro di voler eliminare la versione della pianificazione {name}? Conferma digitando qui sotto il nome della versione della pianificazione.",
       "drop_forbidden_department": "Non fa parte del reparto del task",
+      "drop_forbidden_inactive": "Persona inattiva",
       "drop_forbidden_person": "Persona al di fuori dei tuoi reparti",
       "drop_forbidden_role": "Nessun diritto di assegnazione su questa produzione",
       "drop_forbidden_task_type": "Tipo di task al di fuori dei tuoi reparti",
@@ -1657,6 +1658,7 @@
       "force_unassign": "Sovrascrivi le assegnazioni precedenti",
       "force_unassign_help": "Rimuove le persone attualmente assegnate a questi task prima di assegnare le persone elencate sopra.",
       "hours": "h",
+      "inactive": "Inattivo",
       "md": "gp",
       "milestone": {
         "add": "Aggiungi una milestone",
@@ -2244,6 +2246,7 @@
       "no_assignment_role": "Non puoi assegnare task su questa produzione.",
       "no_department_task_type": "Nessun tipo di task dei tuoi reparti corrisponde al filtro produzione.",
       "person_placeholder": "Seleziona una persona...",
+      "show_inactive": "Mostra le persone inattive",
       "title": "Pianificazione",
       "title_main": "Pianificazione del team"
     },

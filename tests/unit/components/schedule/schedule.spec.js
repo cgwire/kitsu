@@ -44,7 +44,7 @@ vi.mock('vuex', () => ({
       user: { departments: [] },
       isDarkTheme: theme.isDark,
       milestonesByDate,
-      openProductions: [{ id: 'production-1', team: ['person-1'] }],
+      openProductions: [{ id: 'production-1', team: ['person-1', 'person-2'] }],
       organisation,
       taskMap,
       taskStatuses: []
@@ -2553,15 +2553,16 @@ describe('Schedule widget - selected bars and their objects', () => {
   })
 
   // The team schedule gives a task one bar object in each assignee row, and
-  // a reassignment unassigns the row of each selected object. The drops go
-  // to person-1, the only team member of the mocked production.
-  const mountTeamSchedule = () => {
+  // a reassignment unassigns the row of each selected object. person-1 and
+  // person-2 are the team of the mocked production, person-3 is not.
+  const mountTeamSchedule = ({ inactiveIds = [] } = {}) => {
     const [alice, bob, carol] = ['person-2', 'person-3', 'person-1'].map(
       id => ({
         id,
         name: id,
         departments: [],
         editable: false,
+        inactive: inactiveIds.includes(id),
         expanded: true,
         loading: false,
         startDate: moment.utc('2026-08-03'),
@@ -2636,6 +2637,131 @@ describe('Schedule widget - selected bars and their objects', () => {
     await dropOnPersonRow(wrapper, personBars(wrapper, 'person-3')[0], 'person-1')
 
     expect(unassignedRows(wrapper)).toEqual([['task-a', 'person-3']])
+    wrapper.unmount()
+  })
+
+  it('keeps a bar dragged onto the row of an inactive person', async () => {
+    const wrapper = mountTeamSchedule({ inactiveIds: ['person-1'] })
+    await selectBar(wrapper, personBars(wrapper, 'person-2')[0])
+
+    await dropOnPersonRow(wrapper, personBars(wrapper, 'person-3')[0], 'person-1')
+
+    expect(wrapper.emitted('item-assign')).toBeUndefined()
+    expect(wrapper.emitted('item-unassign')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  const dragOverRows = async (wrapper, bar, personIds) => {
+    await bar.trigger('mousedown', { clientX: 300 })
+    personIds.forEach(personId => {
+      wrapper
+        .find(`.children[data-root-element-id="${personId}"]`)
+        .element.dispatchEvent(
+          new MouseEvent('mousemove', { bubbles: true, clientX: 300 })
+        )
+    })
+    document.dispatchEvent(
+      new MouseEvent('mouseup', { bubbles: true, clientX: 300 })
+    )
+    await nextTick()
+  }
+  const assignedRows = wrapper =>
+    wrapper.emitted('item-assign').map(([item, row]) => [item.id, row.id])
+
+  const ctrlSelectBar = async bar => {
+    await bar.trigger('mousedown', { clientX: 300, ctrlKey: true })
+    document.dispatchEvent(
+      new MouseEvent('mouseup', { bubbles: true, clientX: 300, ctrlKey: true })
+    )
+    await nextTick()
+  }
+
+  // a bar slipped off the row of an inactive person: nothing else could give
+  // the task back to that person (task-b sits on the row of person-2 alone)
+  it('takes a bar back to the inactive row it left during the drag', async () => {
+    const wrapper = mountTeamSchedule({ inactiveIds: ['person-2'] })
+
+    await dragOverRows(wrapper, personBars(wrapper, 'person-2')[1], [
+      'person-1',
+      'person-2'
+    ])
+
+    expect(assignedRows(wrapper)).toEqual([
+      ['task-b', 'person-1'],
+      ['task-b', 'person-2']
+    ])
+    expect(unassignedRows(wrapper)).toEqual([
+      ['task-b', 'person-2'],
+      ['task-b', 'person-1']
+    ])
+    wrapper.unmount()
+  })
+
+  it('keeps a bar off the inactive row it left in an earlier drag', async () => {
+    const wrapper = mountTeamSchedule({ inactiveIds: ['person-2'] })
+    await dragOverRows(wrapper, personBars(wrapper, 'person-2')[1], [
+      'person-1'
+    ])
+
+    await dragOverRows(wrapper, personBars(wrapper, 'person-1')[0], [
+      'person-2'
+    ])
+
+    expect(assignedRows(wrapper)).toEqual([['task-b', 'person-1']])
+    wrapper.unmount()
+  })
+
+  it('takes each selected bar back to its own row', async () => {
+    const wrapper = mountTeamSchedule({ inactiveIds: ['person-2'] })
+    const bobBar = personBars(wrapper, 'person-3')[0]
+    await selectBar(wrapper, bobBar)
+    await ctrlSelectBar(personBars(wrapper, 'person-2')[1])
+
+    await dragOverRows(wrapper, bobBar, ['person-1', 'person-2'])
+
+    expect(assignedRows(wrapper)).toEqual([
+      ['task-a', 'person-1'],
+      ['task-b', 'person-1'],
+      ['task-b', 'person-2']
+    ])
+    expect(unassignedRows(wrapper)).toEqual([
+      ['task-a', 'person-3'],
+      ['task-b', 'person-2'],
+      ['task-b', 'person-1']
+    ])
+    wrapper.unmount()
+  })
+
+  // person-3 is not in the team: only the bar that came from its row goes back
+  it('takes back to a row only the selected bar that left it', async () => {
+    const wrapper = mountTeamSchedule()
+    const bobBar = personBars(wrapper, 'person-3')[0]
+    const taskBBar = personBars(wrapper, 'person-2')[1]
+    await selectBar(wrapper, bobBar)
+    await ctrlSelectBar(taskBBar)
+
+    await dragOverRows(wrapper, taskBBar, ['person-1', 'person-3'])
+
+    expect(assignedRows(wrapper)).toEqual([
+      ['task-a', 'person-1'],
+      ['task-b', 'person-1'],
+      ['task-a', 'person-3']
+    ])
+    wrapper.unmount()
+  })
+
+  // the pressed bar, refused on that row, stays on its own: every move over
+  // the row goes through the selection again
+  it('leaves a selected bar on the row the drag crosses', async () => {
+    const wrapper = mountTeamSchedule({ inactiveIds: ['person-2'] })
+    const bobBar = personBars(wrapper, 'person-3')[0]
+    await selectBar(wrapper, bobBar)
+    await ctrlSelectBar(personBars(wrapper, 'person-2')[1])
+
+    await dragOverRows(wrapper, bobBar, ['person-2', 'person-2'])
+
+    expect(wrapper.emitted('item-assign')).toBeUndefined()
+    expect(wrapper.emitted('item-unassign')).toBeUndefined()
     wrapper.unmount()
   })
 
@@ -3592,6 +3718,101 @@ describe('Schedule widget - loading', () => {
     const wrapper = mountSchedule({ hierarchy: [] })
 
     expect(wrapper.find('.skeleton-line').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+describe('Schedule widget - inactive person', () => {
+  it('flags the avatar of an inactive person', () => {
+    const wrapper = mountSchedule({
+      hierarchy: [{ ...person, avatar: true, inactive: true }]
+    })
+    const row = wrapper.find('.entity-name.root')
+
+    // the same place on every row: after the name, it moved with its length
+    const flag = row.find('.avatar .inactive-flag')
+
+    expect(row.classes()).toContain('inactive')
+    // an icon: a word cut the names of the narrow column
+    expect(flag.text()).toBe('')
+    expect(flag.attributes()).toMatchObject({
+      'aria-label': 'schedule.inactive',
+      role: 'img',
+      title: 'schedule.inactive'
+    })
+    wrapper.unmount()
+  })
+
+  it('leaves the row of an active person unflagged', () => {
+    const wrapper = mountSchedule({ hierarchy: [{ ...person, avatar: true }] })
+    const row = wrapper.find('.entity-name.root')
+
+    expect(row.classes()).not.toContain('inactive')
+    expect(row.find('.inactive-flag').exists()).toBe(false)
+    expect(wrapper.find('.entity-line.root-element').classes()).not.toContain(
+      'inactive'
+    )
+    wrapper.unmount()
+  })
+
+  it('grays the bar of an inactive person', () => {
+    const wrapper = mountSchedule({
+      hierarchy: [{ ...person, inactive: true }]
+    })
+
+    expect(wrapper.find('.entity-line.root-element').classes()).toContain(
+      'inactive'
+    )
+    wrapper.unmount()
+  })
+
+  // the drop from the unassigned tasks and the move of a bar to the row
+  it('refuses an inactive person before checking the team or the page rule', () => {
+    const assignRule = vi.fn(() => null)
+    const wrapper = mountSchedule({ assignRule })
+
+    expect(
+      wrapper.vm.getDropForbiddenReason(task, { ...person, inactive: true })
+    ).toBe('inactive')
+    expect(
+      wrapper.vm.getDropForbiddenReason(task, {
+        ...person,
+        id: 'person-9',
+        inactive: true
+      })
+    ).toBe('inactive')
+    expect(assignRule).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('tells why on the row of an inactive person during a drag', async () => {
+    const wrapper = mountSchedule({
+      hierarchy: [{ ...person, inactive: true }],
+      draggedItems: [task]
+    })
+
+    await wrapper.find('.children[data-root-element-id]').trigger('dragenter')
+
+    expect(wrapper.find('.drop-forbidden-message').text()).toContain(
+      'schedule.drop_forbidden_inactive'
+    )
+    wrapper.unmount()
+  })
+
+  it('takes no task dropped on the row of an inactive person', async () => {
+    const wrapper = mountSchedule({
+      hierarchy: [{ ...person, inactive: true }],
+      draggedItems: [task]
+    })
+    const row = wrapper.find('.children[data-root-element-id]')
+
+    await row.trigger('dragenter')
+    row.element.dispatchEvent(
+      new MouseEvent('drop', { bubbles: true, cancelable: true, clientX: 300 })
+    )
+    await nextTick()
+
+    expect(wrapper.emitted('item-drop')).toBeUndefined()
     wrapper.unmount()
   })
 })

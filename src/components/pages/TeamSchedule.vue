@@ -88,6 +88,11 @@
               v-model="selectedPerson"
             />
           </div>
+          <toggle-button
+            class="flexrow-item inactive-toggle"
+            :label="$t('team_schedule.show_inactive')"
+            v-model="showInactivePeople"
+          />
         </div>
       </div>
     </template>
@@ -342,6 +347,7 @@ import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
+import ToggleButton from '@/components/widgets/ToggleButton.vue'
 
 const DEFAULT_ZOOM = 2
 const childrenOrder = firstBy('startDate').thenBy('project_name').thenBy('name')
@@ -361,6 +367,7 @@ const selectedTaskIds = ref(new Set())
 const endDate = ref(moment().add(3, 'months'))
 const isTaskSidePanelOpen = ref(false)
 const showMoreFilters = ref(false)
+const showInactivePeople = ref(false)
 const personDates = ref({})
 const scheduleItems = ref([])
 const selectedDepartment = ref('ALL')
@@ -467,7 +474,8 @@ const activeFilterCount = computed(
       selectedStudio.value,
       selectedProduction.value,
       selectedDepartment.value !== defaultDepartment.value,
-      selectedPerson.value
+      selectedPerson.value,
+      showInactivePeople.value
     ].filter(Boolean).length
 )
 
@@ -492,7 +500,7 @@ const departmentFilter = computed(() => {
 })
 
 const selectablePeople = computed(() => {
-  let people = displayedPeople.value.filter(person => !person.is_bot)
+  let people = displayedPeople.value.filter(isListable)
   if (departmentFilter.value.length > 0) {
     people = people.filter(person =>
       person.departments.some(departmentId =>
@@ -540,6 +548,10 @@ const addAllValue = list => [
   },
   ...list
 ]
+
+// never bots, and inactive people only when the switch shows them
+const isListable = person =>
+  !person.is_bot && (person.active || showInactivePeople.value)
 
 // Zou lets a supervisor with departments assign and reschedule only the
 // tasks of those departments, and only to people of those departments; a
@@ -789,7 +801,8 @@ const convertScheduleItems = items =>
       editable: false,
       route: getPersonPath(item.id, 'schedule'),
       children: [],
-      daysOff: daysOffByPerson.value[item.id]
+      daysOff: daysOffByPerson.value[item.id],
+      inactive: !item.active
     }
   })
 
@@ -1085,6 +1098,7 @@ const resetFilters = () => {
   selectedStudio.value = null
   selectedProduction.value = ''
   selectedDepartment.value = defaultDepartment.value
+  showInactivePeople.value = false
 }
 
 const applyRouteQuery = () => {
@@ -1102,19 +1116,23 @@ const applyRouteQuery = () => {
   // department outside them included.
   selectedDepartment.value = route.query.department || defaultDepartment.value
   syncDepartmentFilter()
+  showInactivePeople.value = route.query.inactive === 'true'
   const zoom = Number(route.query.zoom)
   zoomLevel.value = zoomOptions.value.some(option => option.value === zoom)
     ? zoom
     : DEFAULT_ZOOM
 }
 
-const updateRoute = ({ department, production, studio, zoom }) => {
+const updateRoute = ({ department, inactive, production, studio, zoom }) => {
   if (isReadingRoute) return
   const currentQuery = pendingQuery || route.query
   const query = { ...currentQuery }
 
   if (department !== undefined) {
     query.department = department || undefined
+  }
+  if (inactive !== undefined) {
+    query.inactive = inactive ? 'true' : undefined
   }
   if (production !== undefined) {
     query.production = production || undefined
@@ -1169,6 +1187,14 @@ watch(selectedStudio, value => {
 })
 
 watch(selectedPerson, refreshSchedule)
+
+// Inactive people are hidden by default. The switch shows them, to hand
+// their tasks over to someone else.
+watch(showInactivePeople, value => {
+  updateRoute({ inactive: value })
+  clearHiddenSelectedPerson()
+  refreshSchedule()
+})
 
 watch(selectedProduction, value => {
   updateRoute({ production: value })
@@ -1251,6 +1277,10 @@ useHelpPage('guides/scheduling/schedules/')
     height: 42px;
   }
 
+  .inactive-toggle {
+    height: 42px;
+  }
+
   :deep(.studio-combo),
   :deep(.department-combo),
   :deep(.production-combo) {
@@ -1260,7 +1290,8 @@ useHelpPage('guides/scheduling/schedules/')
     height: 42px;
   }
 
-  // the four filters of the second row hold on a line of a landscape tablet
+  // the four filters of the second row hold on a line of a landscape tablet,
+  // the switch of inactive people may go to the next one
   :deep(.production-combo),
   :deep(.production-combo .select-input) {
     min-width: 0;

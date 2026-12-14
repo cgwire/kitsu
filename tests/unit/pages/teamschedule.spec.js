@@ -63,7 +63,8 @@ const mountPage = async ({
   mutations = {},
   state = {},
   query = null,
-  renderStubDefaultSlot = false
+  renderStubDefaultSlot = false,
+  stubs = {}
 } = {}) => {
   const socket = { on: vi.fn(), off: vi.fn() }
   const store = createStore({
@@ -101,9 +102,8 @@ const mountPage = async ({
       { path: '/other', component: { template: '<div />' } }
     ]
   })
-  if (query) {
-    await router.push({ path: '/', query })
-  }
+  // the hash history keeps the URL of the previous test
+  await router.push({ path: '/', query: query ?? {} })
   const wrapper = shallowMount(TeamSchedule, {
     global: {
       plugins: [
@@ -116,7 +116,7 @@ const mountPage = async ({
         }
       ],
       renderStubDefaultSlot,
-      stubs: { PanelLayout: false, Schedule: ScheduleStub }
+      stubs: { PanelLayout: false, Schedule: ScheduleStub, ...stubs }
     }
   })
   await nextTick()
@@ -149,7 +149,13 @@ const openProductionGetters = (...ids) => {
 describe('TeamSchedule page', () => {
   describe('initial load', () => {
     const people = [
-      { id: 'person-1', name: 'Ann', departments: ['dep-1'], is_bot: false }
+      {
+        id: 'person-1',
+        name: 'Ann',
+        active: true,
+        departments: ['dep-1'],
+        is_bot: false
+      }
     ]
     const personDates = [
       {
@@ -788,6 +794,124 @@ const toggleOf = wrapper =>
     )
   })
 
+  describe('inactive people', () => {
+    const people = [
+      { id: 'person-1', name: 'Ann', active: true, departments: [] },
+      { id: 'person-2', name: 'Bob', active: false, departments: [] }
+    ]
+    // the person field drops the person it holds through its clear()
+    const PeopleFieldStub = {
+      name: 'PeopleField',
+      template: '<div />',
+      props: ['modelValue', 'people', 'placeholder'],
+      emits: ['update:modelValue'],
+      methods: {
+        clear() {
+          this.$emit('update:modelValue', null)
+        }
+      }
+    }
+    // an empty query clears the URL a previous test left in the hash
+    const mountWithPeople = ({ query = {} } = {}) =>
+      mountPage({
+        query,
+        getters: { displayedPeople: () => people },
+        stubs: { PeopleField: PeopleFieldStub }
+      })
+    const rowsOf = wrapper =>
+      wrapper.vm.scheduleItems.map(({ id, inactive }) => [id, inactive])
+    const peopleFieldOf = wrapper =>
+      wrapper.findComponent({ name: 'PeopleField' })
+    const selectableIdsOf = wrapper =>
+      peopleFieldOf(wrapper)
+        .props('people')
+        .map(({ id }) => id)
+    const switchOf = wrapper => wrapper.findComponent({ name: 'ToggleButton' })
+    const filtersToggleOf = wrapper =>
+      wrapper.findComponent({ name: 'FiltersToggle' })
+
+    it('leaves them out of the schedule and of the person field', async () => {
+      const { wrapper } = await mountWithPeople()
+      await flushPromises()
+
+      expect(rowsOf(wrapper)).toEqual([['person-1', false]])
+      expect(selectableIdsOf(wrapper)).toEqual(['person-1'])
+      expect(switchOf(wrapper).props('modelValue')).toBe(false)
+      expect(filtersToggleOf(wrapper).props('count')).toBe(0)
+      wrapper.unmount()
+    })
+
+    it('shows them flagged from its switch, a filter of the URL', async () => {
+      const { wrapper } = await mountWithPeople()
+      await flushPromises()
+
+      switchOf(wrapper).vm.$emit('update:modelValue', true)
+      await flushPromises()
+
+      expect(rowsOf(wrapper)).toEqual([
+        ['person-1', false],
+        ['person-2', true]
+      ])
+      expect(selectableIdsOf(wrapper)).toEqual(['person-1', 'person-2'])
+      expect(wrapper.vm.$route.query).toEqual({ inactive: 'true' })
+      expect(filtersToggleOf(wrapper).props('count')).toBe(1)
+      wrapper.unmount()
+    })
+
+    it('shows them from a link', async () => {
+      const { wrapper } = await mountWithPeople({ query: { inactive: 'true' } })
+      await flushPromises()
+
+      expect(rowsOf(wrapper)).toEqual([
+        ['person-1', false],
+        ['person-2', true]
+      ])
+      expect(switchOf(wrapper).props('modelValue')).toBe(true)
+      expect(filtersToggleOf(wrapper).props('count')).toBe(1)
+      wrapper.unmount()
+    })
+
+    it('hides them again when the URL drops its filter', async () => {
+      const { wrapper } = await mountWithPeople({ query: { inactive: 'true' } })
+      await flushPromises()
+
+      await wrapper.vm.$router.push({ path: '/', query: {} })
+      await flushPromises()
+
+      expect(rowsOf(wrapper)).toEqual([['person-1', false]])
+      expect(switchOf(wrapper).props('modelValue')).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('hides them again with the other filters', async () => {
+      const { wrapper } = await mountWithPeople({ query: { inactive: 'true' } })
+      await flushPromises()
+
+      filtersToggleOf(wrapper).vm.$emit('reset')
+      await flushPromises()
+
+      expect(rowsOf(wrapper)).toEqual([['person-1', false]])
+      expect(wrapper.vm.$route.query).toEqual({})
+      expect(filtersToggleOf(wrapper).props('count')).toBe(0)
+      wrapper.unmount()
+    })
+
+    it('drops a person picked among them once they are hidden', async () => {
+      const { wrapper } = await mountWithPeople({ query: { inactive: 'true' } })
+      await flushPromises()
+      peopleFieldOf(wrapper).vm.$emit('update:modelValue', people[1])
+      await flushPromises()
+      expect(rowsOf(wrapper)).toEqual([['person-2', true]])
+
+      switchOf(wrapper).vm.$emit('update:modelValue', false)
+      await flushPromises()
+
+      expect(peopleFieldOf(wrapper).props('modelValue')).toBe(null)
+      expect(rowsOf(wrapper)).toEqual([['person-1', false]])
+      wrapper.unmount()
+    })
+  })
+
   describe('supervisor department scope', () => {
     const scopedGetters = {
       ...supervisorGetters,
@@ -1142,7 +1266,13 @@ const toggleOf = wrapper =>
         getters: {
           ...scopedGetters,
           displayedPeople: () => [
-            { id: 'person-1', name: 'Ann', departments: ['dep-1'], is_bot: false }
+            {
+              id: 'person-1',
+              name: 'Ann',
+              active: true,
+              departments: ['dep-1'],
+              is_bot: false
+            }
           ]
         }
       })
@@ -1230,7 +1360,13 @@ const toggleOf = wrapper =>
     // the schedule shows once it has rows: one person
     const taskGetters = {
       displayedPeople: () => [
-        { id: 'person-1', name: 'Ann', departments: [], is_bot: false }
+        {
+          id: 'person-1',
+          name: 'Ann',
+          active: true,
+          departments: [],
+          is_bot: false
+        }
       ],
       organisation: () => ({ hours_by_day: 8 }),
       taskTypeMap: () => new Map([[animationType.id, animationType]])

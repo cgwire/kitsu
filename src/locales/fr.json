@@ -1637,6 +1637,7 @@
       "delete_version_error": "Une erreur s'est produite lors de la suppression de cette version du planning. Veuillez contacter notre équipe d'assistance.",
       "delete_version_message": "Êtes-vous sûr de vouloir supprimer la version du planning {name} ? Veuillez confirmer en tapant le nom de la version du planning ci-dessous.",
       "drop_forbidden_department": "Ne fait pas partie du département de la tâche",
+      "drop_forbidden_inactive": "Personne inactive",
       "drop_forbidden_person": "Personne hors de vos départements",
       "drop_forbidden_role": "Aucun droit d'assignation sur cette production",
       "drop_forbidden_task_type": "Type de tâche hors de vos départements",
@@ -1657,6 +1658,7 @@
       "force_unassign": "Remplacer les assignations précédentes",
       "force_unassign_help": "Retire les personnes actuellement assignées à ces tâches avant d'assigner celles listées ci-dessus.",
       "hours": "h",
+      "inactive": "Inactif",
       "md": "jh",
       "milestone": {
         "add": "Ajouter un jalon",
@@ -2244,6 +2246,7 @@
       "no_assignment_role": "Vous ne pouvez pas assigner de tâches sur cette production.",
       "no_department_task_type": "Aucun type de tâche de vos départements ne correspond au filtre de production.",
       "person_placeholder": "Sélectionner une personne...",
+      "show_inactive": "Afficher les personnes inactives",
       "title": "Planning",
       "title_main": "Planning d'équipe"
     },

@@ -1637,6 +1637,7 @@
       "delete_version_error": "このスケジュールバージョンの削除中にエラーが発生しました。サポートチームまでお問い合わせください。",
       "delete_version_message": "スケジュールバージョン {name} を削除してもよろしいですか？確認のため、下にバージョン名を入力してください。",
       "drop_forbidden_department": "タスクの部門に属していません",
+      "drop_forbidden_inactive": "非アクティブなユーザー",
       "drop_forbidden_person": "自分の部門外のユーザー",
       "drop_forbidden_role": "このプロダクションでのアサイン権限がありません",
       "drop_forbidden_task_type": "自分の部門外のタスクタイプ",
@@ -1657,6 +1658,7 @@
       "force_unassign": "以前のアサインを上書きする",
       "force_unassign_help": "上に表示されたユーザーをアサインする前に、これらのタスクの現在の担当者を解除します。",
       "hours": "時間",
+      "inactive": "非アクティブ",
       "md": "人日",
       "milestone": {
         "add": "マイルストーンを追加",
@@ -2244,6 +2246,7 @@
       "no_assignment_role": "このプロダクションではタスクをアサインできません。",
       "no_department_task_type": "プロダクションフィルターに一致する自分の部門のタスクタイプがありません。",
       "person_placeholder": "ユーザーを選択…",
+      "show_inactive": "非アクティブなユーザーを表示",
       "title": "スケジュール",
       "title_main": "チームスケジュール"
     },

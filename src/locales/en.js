@@ -2223,6 +2223,7 @@ export default {
     delete_version_error: 'An error occurred while deleting this schedule version. Please contact our support team.',
     delete_version_message: 'Are you sure you want to delete the schedule version {name}? Please confirm by typing the schedule version name below.',
     drop_forbidden_department: 'Not part of the task department',
+    drop_forbidden_inactive: 'Inactive person',
     drop_forbidden_person: 'Person outside your departments',
     drop_forbidden_role: 'No assignment right on this production',
     drop_forbidden_task_type: 'Task type outside your departments',
@@ -2244,6 +2245,7 @@ export default {
     force_unassign: 'Override previous assignments',
     force_unassign_help: 'Removes the current assignees of these tasks before assigning the people above.',
     hours: 'h',
+    inactive: 'Inactive',
     md: 'md',
     milestone: {
       add: 'Add a milestone',
@@ -2318,6 +2320,7 @@ export default {
     no_department_task_type:
       'No task type of your departments matches the production filter.',
     person_placeholder: 'Select a person...',
+    show_inactive: 'Show inactive people',
     title: 'Schedule',
     title_main: 'Team Schedule'
   },
