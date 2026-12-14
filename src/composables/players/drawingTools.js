@@ -202,6 +202,9 @@ export const useDrawingTools = ({
 
   const toggleShapeMode = () => {
     if (isShapeMode.value) {
+      // A pick of the user ended the drag already: this drops a drag that
+      // something else took the tool from.
+      dropStroke()
       isShapeMode.value = false
       return
     }

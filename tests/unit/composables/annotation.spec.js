@@ -1242,6 +1242,29 @@ describe('composables/annotation', () => {
       expect(postAnnotationAddition).toHaveBeenCalledTimes(1)
       expect(canvas.getObjects()).toHaveLength(1)
     })
+
+    it('is dropped when the tool turns off during the drag', () => {
+      drag(50, 70)
+      api.toggleShapeMode()
+      send('pointermove', 120, 120)
+      send('pointerup', 120, 120)
+
+      expect(api.isShapeMode.value).toBe(false)
+      expect(canvas.getObjects()).toEqual([])
+      expect(api.additions.value).toEqual([])
+      expect(postAnnotationAddition).not.toHaveBeenCalled()
+    })
+
+    it('is kept when the user picks another tool during the drag', () => {
+      drag(50, 70)
+      api.pickTool(api.toggleShapeMode)
+      send('pointerup', 120, 120)
+
+      expect(api.isShapeMode.value).toBe(false)
+      expect(postAnnotationAddition).toHaveBeenCalledTimes(1)
+      const [shape] = api.additions.value[0].drawing.objects
+      expect(shape.width).toBeCloseTo(20)
+    })
   })
 
   describe('addObjectToCanvas — eraser selectivity', () => {
