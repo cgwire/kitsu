@@ -2195,11 +2195,6 @@ onBeforeUnmount(() => {
     max-width: none;
   }
 
-  &:hover {
-    transform: scale(1.1);
-    transition: transform ease var(--duration-slow);
-  }
-
   &.active {
     color: var(--text-selected);
 
