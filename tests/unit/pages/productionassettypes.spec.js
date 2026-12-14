@@ -58,6 +58,7 @@ const mountPage = async (getters = {}, query = {}) => {
       assetTypeStats: () => assetTypeStats,
       assetTypeStatsSearchFilterGroups: () => [],
       assetTypeStatsSearchQueries: () => savedSearches,
+      departmentMap: () => new Map(),
       assetValidationColumns: () => ['modeling', 'rigging'],
       clientAccess: () => ({ isTaskTypeVisible: () => true }),
       currentEpisode: () => null,

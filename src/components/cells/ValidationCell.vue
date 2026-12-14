@@ -96,7 +96,7 @@
 
 <script setup>
 import { EyeIcon } from '@lucide/vue'
-import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 
 import { useFormat } from '@/composables/format'
@@ -265,17 +265,6 @@ const onTaskLinkClick = event => {
 watch(() => [props.taskTest, props.hideTask], resolveTask)
 
 onMounted(resolveTask)
-
-// Read via $refs by entity_list.js / selection.js for shift-click range selection.
-// <script setup> hides everything by default.
-defineExpose({
-  task,
-  selectable: toRef(props, 'selectable'),
-  entity: toRef(props, 'entity'),
-  column: toRef(props, 'column'),
-  rowX: toRef(props, 'rowX'),
-  columnY: toRef(props, 'columnY')
-})
 </script>
 
 <style lang="scss" scoped>

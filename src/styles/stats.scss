@@ -23,7 +23,8 @@
     padding-top: 0;
   }
 
-  .options-filter :deep(.combo) {
+  .options-filter :deep(.combo),
+  :deep(.department-combo) {
     display: flex;
     flex-direction: column;
     height: 42px;

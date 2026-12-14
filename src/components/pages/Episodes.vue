@@ -1,115 +1,115 @@
 <template>
-  <div class="columns fixed-page">
-    <div class="column main-column">
-      <div class="episodes page">
-        <div class="episode-list-header page-header">
-          <div class="flexrow">
-            <search-field
-              ref="episode-search-field"
-              :can-save="!isLoading && !initialLoading && !isLoadingError"
-              @change="onSearchChange"
-              @save="saveSearchQuery"
-              placeholder="ex: e01 episode=wip"
-            />
-            <button-simple
-              class="flexrow-item"
-              :title="$t('entities.build_filter.title')"
-              icon="funnel"
-              @click="() => (modals.isBuildFilterDisplayed = true)"
-            />
-            <div class="filler"></div>
-            <div class="flexrow flexrow-item">
-              <combobox-department
-                :aria-label="$t('main.department')"
-                class="combobox-department flexrow-item"
-                :selectable-departments="selectableDepartments('Episode')"
-                :display-all-and-my-departments="true"
-                rounded
-                v-model="selectedDepartment"
-                v-if="departments.length > 0 && !isCurrentUserClient"
-              />
-              <combobox-display-options
-                class="flexrow-item"
-                :type="type"
-                v-model="displaySettings"
-              />
-            </div>
-            <div class="flexrow" v-if="isCurrentUserManager">
-              <button-simple
-                class="flexrow-item"
-                :title="$t('main.csv.import_file')"
-                icon="import"
-                @click="showImportModal"
-              />
-              <button-simple
-                class="flexrow-item"
-                icon="export"
-                :title="$t('main.csv.export_file')"
-                @click="exportEntityCsv"
-              />
-              <button-simple
-                class="flexrow-item"
-                :text="$t('episodes.new_episodes')"
-                icon="plus"
-                @click="showNewModal"
-              />
-            </div>
-          </div>
-
-          <div class="query-list mt1">
-            <search-query-list
-              ref="episode-search-query-list"
-              :queries="episodeSearchQueries"
-              type="episode"
-              :production-id="currentProduction?.id"
-              v-if="!isLoading && !initialLoading && !isLoadingError"
-            />
-          </div>
-          <error-text :text="cellSaveErrorText" v-if="cellSaveErrorText" />
-        </div>
-
-        <sorting-info
-          :sorting="episodeSorting"
-          @clear-sorting="onChangeSortClicked(null)"
-          v-if="episodeSorting?.length"
+  <panel-layout
+    class="entities episodes"
+    phone-fold
+    phone-fold-icon="more"
+    :side="isTaskSidePanelOpen"
+    side-drawer
+    :side-focused="isTaskSidePanelOpen"
+  >
+    <template #filters>
+      <div
+        class="filters flexrow entity-filters"
+        :class="{ 'beside-task': isTaskSidePanelOpen }"
+      >
+        <search-field
+          class="flexrow-item phone-lead"
+          ref="episode-search-field"
+          :can-save="!isLoading && !initialLoading && !isLoadingError"
+          @change="onSearchChange"
+          @save="saveSearchQuery"
+          placeholder="ex: e01 episode=wip"
         />
-        <episode-list
-          ref="episode-list"
-          :displayed-episodes="displayedEpisodes"
-          :display-settings="displaySettings"
-          :is-loading="isLoading || initialLoading"
-          :is-error="isLoadingError"
-          :validation-columns="validationColumns"
-          :department-filter="departmentFilter"
-          @add-episodes="showNewModal"
-          @add-metadata="onAddMetadataClicked"
-          @change-sort="onChangeSortClicked"
-          @create-tasks="showCreateTasksModal"
-          @delete-all-tasks="onDeleteAllTasksClicked"
-          @delete-clicked="onDeleteClicked"
-          @delete-metadata="onDeleteMetadataClicked"
-          @edit-clicked="onEditClicked"
-          @edit-metadata="onEditMetadataClicked"
-          @field-changed="onFieldChanged"
-          @metadata-changed="onMetadataChanged"
-          @scroll="onListScroll"
-          @keep-task-panel-open="onKeepTaskPanelOpenChanged"
+        <button-simple
+          class="flexrow-item"
+          :title="$t('entities.build_filter.title')"
+          icon="funnel"
+          @click="() => (modals.isBuildFilterDisplayed = true)"
+        />
+        <div class="filler"></div>
+        <combobox-department
+          :aria-label="$t('main.department')"
+          class="combobox-department flexrow-item"
+          :selectable-departments="selectableDepartments('Episode')"
+          :display-all-and-my-departments="true"
+          :width="200"
+          rounded
+          v-model="selectedDepartment"
+          v-if="departments.length > 0 && !isCurrentUserClient"
+        />
+        <combobox-display-options
+          class="flexrow-item"
+          :type="type"
+          v-model="displaySettings"
+        />
+        <import-export-menu class="flexrow-item" v-if="isCurrentUserManager">
+          <button-simple
+            icon="import"
+            :text="$t('main.csv.import_file')"
+            @click="showImportModal"
+          />
+          <button-simple
+            icon="export"
+            :text="$t('main.csv.export_file')"
+            @click="exportEntityCsv"
+          />
+        </import-export-menu>
+        <button-simple
+          class="flexrow-item create-button"
+          :text="$t('episodes.new_episodes')"
+          :title="$t('episodes.new_episodes')"
+          icon="plus"
+          @click="showNewModal"
+          v-if="isCurrentUserManager"
         />
       </div>
-    </div>
-
-    <div
-      id="side-column"
-      class="column side-column"
-      v-show="isTaskSidePanelOpen"
-    >
+    </template>
+    <template #list>
+      <search-query-list
+        class="query-list"
+        ref="episode-search-query-list"
+        :queries="episodeSearchQueries"
+        type="episode"
+        :production-id="currentProduction?.id"
+        v-if="!isLoading && !initialLoading && !isLoadingError"
+      />
+      <error-text :text="cellSaveErrorText" v-if="cellSaveErrorText" />
+      <sorting-info
+        :sorting="episodeSorting"
+        @clear-sorting="onChangeSortClicked(null)"
+        v-if="episodeSorting?.length"
+      />
+      <episode-list
+        ref="episode-list"
+        :displayed-episodes="displayedEpisodes"
+        :display-settings="displaySettings"
+        :is-loading="isLoading || initialLoading"
+        :is-error="isLoadingError"
+        :validation-columns="validationColumns"
+        :department-filter="departmentFilter"
+        @add-episodes="showNewModal"
+        @add-metadata="onAddMetadataClicked"
+        @change-sort="onChangeSortClicked"
+        @create-tasks="showCreateTasksModal"
+        @delete-all-tasks="onDeleteAllTasksClicked"
+        @delete-clicked="onDeleteClicked"
+        @delete-metadata="onDeleteMetadataClicked"
+        @edit-clicked="onEditClicked"
+        @edit-metadata="onEditMetadataClicked"
+        @field-changed="onFieldChanged"
+        @metadata-changed="onMetadataChanged"
+        @scroll="onListScroll"
+        @keep-task-panel-open="onKeepTaskPanelOpenChanged"
+      />
+    </template>
+    <template #side>
       <task-info
         :task="selectedTasks.values().next().value"
         entity-type="Episode"
         with-actions
         @task-removed="onTaskRemoved"
       />
-    </div>
+    </template>
 
     <delete-modal
       :active="modals.isDeleteMetadataDisplayed"
@@ -227,7 +227,7 @@
       @cancel="modals.isDeleteDisplayed = false"
       @confirm="confirmDeleteEpisode"
     />
-  </div>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -251,6 +251,7 @@ import {
 import { useHelpPage } from '@/composables/helpPage'
 import { isNotFound, logRequestFailure } from '@/lib/errors'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import EpisodeList from '@/components/lists/EpisodeList.vue'
 import AddMetadataModal from '@/components/modals/AddMetadataModal.vue'
 import AddThumbnailsModal from '@/components/modals/AddThumbnailsModal.vue'
@@ -266,6 +267,7 @@ import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxDepartment from '@/components/widgets/ComboboxDepartment.vue'
 import ComboboxDisplayOptions from '@/components/widgets/ComboboxDisplayOptions.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
+import ImportExportMenu from '@/components/widgets/ImportExportMenu.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import SortingInfo from '@/components/widgets/SortingInfo.vue'
@@ -532,29 +534,3 @@ useHead({
 })
 useHelpPage('guides/production-structure/manage-episodes/')
 </script>
-
-<style lang="scss" scoped>
-.data-list {
-  margin-top: 0;
-}
-
-.page-header {
-  margin-bottom: 1em;
-}
-
-.episodes {
-  display: flex;
-  flex-direction: column;
-}
-
-.columns {
-  display: flex;
-  flex-direction: row;
-  padding: 0;
-}
-
-.column {
-  overflow-y: auto;
-  padding: 0;
-}
-</style>

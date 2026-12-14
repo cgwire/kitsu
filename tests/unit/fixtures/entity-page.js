@@ -136,7 +136,14 @@ export const mountEntityPage = async (
       mocks: { $store: store },
       plugins: [router, i18n],
       provide: { store },
-      stubs: { SearchField: searchField.stub, [listName]: list, ...stubs }
+      stubs: {
+        // the layout and the menu render the slots the page fills
+        ImportExportMenu: false,
+        PanelLayout: false,
+        SearchField: searchField.stub,
+        [listName]: list,
+        ...stubs
+      }
     }
   })
   await flushPromises()

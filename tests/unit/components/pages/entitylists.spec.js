@@ -20,7 +20,10 @@ import Episodes from '@/components/pages/Episodes.vue'
 import Sequences from '@/components/pages/Sequences.vue'
 import Shots from '@/components/pages/Shots.vue'
 import TaskInfo from '@/components/sides/TaskInfo.vue'
+import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
+import ImportExportMenu from '@/components/widgets/ImportExportMenu.vue'
+import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 
 // A page left mounted renders again with the stubs of the next mount: once
 // its first load settles, its list lacks the methods the page calls.
@@ -362,10 +365,75 @@ describe.each(pages)(
   }
 )
 
+describe.each(pages)('$name page, panel layout', ({ listName, page }) => {
+  const icons = wrapper =>
+    wrapper.findAllComponents(ButtonSimple).map(button => button.props('icon'))
+
+  test('lays its header and its list out in panels', async () => {
+    const { wrapper } = await mountEntityPage(page, { listName })
+
+    expect(wrapper.classes()).toContain('panel-layout')
+    // (the header already has a funnel, which builds a filter, and a plus)
+    expect(
+      wrapper.findComponent({ name: 'FiltersToggle' }).props('icon')
+    ).toBe('more')
+    const header = wrapper.find('.filters-panel')
+    expect(header.findComponent({ name: 'SearchField' }).exists()).toBe(true)
+    const panel = wrapper.find('.list-panel')
+    // (a page shows its saved searches once it is loaded)
+    expect(header.findComponent(SearchQueryList).exists()).toBe(false)
+    expect(panel.findAllComponents(SearchQueryList)).toHaveLength(
+      wrapper.findAllComponents(SearchQueryList).length
+    )
+    expect(panel.findComponent({ name: listName }).exists()).toBe(true)
+  })
+
+  test('groups the imports and the export of a manager in a menu', async () => {
+    const { wrapper } = await mountEntityPage(page, {
+      listName,
+      getters: { isCurrentUserProductionManager: true }
+    })
+    const menu = wrapper.find('.filters-panel').findComponent(ImportExportMenu)
+
+    expect(icons(menu)).toEqual(expect.arrayContaining(['import', 'export']))
+    expect(icons(menu)).not.toContain('plus')
+    expect(icons(wrapper.find('.filters-panel'))).toContain('plus')
+  })
+
+  // The hooks of the rules of .entity-filters, in app.scss.
+  test('marks its header, its creation button and an open task panel', async () => {
+    const { wrapper } = await mountEntityPage(page, {
+      listName,
+      getters: { isCurrentUserProductionManager: true }
+    })
+    const header = wrapper.find('.filters-panel .entity-filters')
+    expect(header.classes()).not.toContain('beside-task')
+    const create = header
+      .findAllComponents(ButtonSimple)
+      .find(button => button.classes('create-button'))
+    expect(create.props('icon')).toBe('plus')
+    expect(create.props('title')).toBe(create.props('text'))
+
+    const { wrapper: withTask } = await mountEntityPage(page, {
+      listName,
+      getters: { nbSelectedTasks: 1 }
+    })
+    expect(withTask.find('.entity-filters').classes()).toContain('beside-task')
+  })
+
+  test('shows no menu to an artist', async () => {
+    const { wrapper } = await mountEntityPage(page, { listName })
+    expect(wrapper.findComponent(ImportExportMenu).exists()).toBe(false)
+  })
+})
+
 describe.each(pages)('$name page, task panel', ({ listName, page }) => {
   // The x of the panel removes the task from the store selection only.
   test('hands a task removed from the panel to its list', async () => {
-    const { wrapper, list } = await mountEntityPage(page, { listName })
+    const { wrapper, list } = await mountEntityPage(page, {
+      listName,
+      getters: { nbSelectedTasks: 1 }
+    })
     const task = { id: 'task-1', entity_id: 'entity-1', task_type_id: 'tt-1' }
 
     wrapper.findComponent(TaskInfo).vm.$emit('task-removed', task)

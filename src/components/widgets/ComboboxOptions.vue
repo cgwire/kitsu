@@ -24,6 +24,7 @@
         @click="toggleList()"
         @keydown="onKeydown"
       >
+        <slot name="icon" />
         <div class="selected-line mr05 ellipsis nowrap">
           {{ title }}
         </div>

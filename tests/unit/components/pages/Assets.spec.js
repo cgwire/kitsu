@@ -410,7 +410,7 @@ describe('Assets page, client access', () => {
       getters: open,
       attachTo: document.body
     })
-    expect(shown.wrapper.find('#side-column').isVisible()).toBe(true)
+    expect(shown.wrapper.find('.side-column').exists()).toBe(true)
     shown.wrapper.unmount()
 
     const hidden = await mountEntityPage(Assets, {
@@ -418,7 +418,7 @@ describe('Assets page, client access', () => {
       getters: { ...open, ...hideTaskTypeAndPanel },
       attachTo: document.body
     })
-    expect(hidden.wrapper.find('#side-column').isVisible()).toBe(false)
+    expect(hidden.wrapper.find('.side-column').exists()).toBe(false)
     hidden.wrapper.unmount()
   })
 })

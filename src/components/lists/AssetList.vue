@@ -59,6 +59,17 @@
               >
                 <template #actions>
                   <button-simple
+                    class="is-small flexrow-item collapse-all"
+                    icon="expand"
+                    :text="''"
+                    :title="
+                      areAllGroupsCollapsed
+                        ? $t('main.expand_all')
+                        : $t('main.collapse_all')
+                    "
+                    @click="toggleAllGroups"
+                  />
+                  <button-simple
                     class="is-small flexrow-item add-metadata-button"
                     :title="$t('productions.metadata.title')"
                     icon="plus"
@@ -273,28 +284,105 @@
           </tr>
         </thead>
 
+        <!-- Only the rows around the view are rendered, between spacers. -->
         <template v-if="!isLoading && isListVisible">
+          <tbody aria-hidden="true" v-if="rowsWindow.before">
+            <tr class="datatable-spacer">
+              <td :style="{ height: `${rowsWindow.before}px` }"></td>
+            </tr>
+          </tbody>
           <tbody
             class="datatable-body"
             :key="'group-' + getGroupKey(group, k, 'asset_type_id')"
             @mousedown="startBrowsing"
             @touchstart="startBrowsing"
-            v-for="(group, k) in filteredDisplayedAssets"
+            v-for="{ group, k, rows, before, after } in rowsWindow.sections"
           >
-            <tr class="datatable-type-header" v-if="group[0]">
-              <th scope="rowgroup">
-                <span
-                  class="datatable-row-header pointer"
-                  role="button"
-                  tabindex="0"
-                  @click="$emit('asset-type-clicked', group[0].asset_type_name)"
-                  @keydown.enter.prevent="
-                    $emit('asset-type-clicked', group[0].asset_type_name)
-                  "
-                >
-                  {{ group[0] ? group[0].asset_type_name : '' }}
-                </span>
+            <tr
+              class="datatable-type-header datatable-type-header--sticky"
+              v-if="group[0]"
+            >
+              <th
+                scope="rowgroup"
+                :colspan="groupSpans.head"
+                :style="{ top: `${headHeight - 1}px` }"
+              >
+                <div class="datatable-row-header">
+                  <button
+                    class="group-toggle"
+                    type="button"
+                    :aria-expanded="!isGroupCollapsed(group)"
+                    :title="
+                      isGroupCollapsed(group)
+                        ? $t('main.expand')
+                        : $t('main.collapse')
+                    "
+                    @click="toggleGroup(group)"
+                  >
+                    <chevron-right-icon
+                      :size="14"
+                      v-if="isGroupCollapsed(group)"
+                    />
+                    <chevron-down-icon :size="14" v-else />
+                  </button>
+                  <span
+                    class="pointer"
+                    role="button"
+                    tabindex="0"
+                    @click="
+                      $emit('asset-type-clicked', group[0].asset_type_name)
+                    "
+                    @keydown.enter.prevent="
+                      $emit('asset-type-clicked', group[0].asset_type_name)
+                    "
+                  >
+                    {{ group[0] ? group[0].asset_type_name : '' }}
+                  </span>
+                </div>
               </th>
+              <!-- A bar under each task type, the other columns spanned. -->
+              <td
+                :key="`sticky-stats-${columnId}`"
+                :style="{
+                  top: `${headHeight - 1}px`,
+                  left: `${offsets['validation-' + j] || 0}px`,
+                  zIndex: 3
+                }"
+                v-for="(columnId, j) in stickedDisplayedValidationColumns"
+              >
+                <stats-bar
+                  compact
+                  :data="getGroupStats(group, columnId)"
+                  v-if="
+                    displaySettings.showSectionStats &&
+                    isInWorkflow(group[0], columnId)
+                  "
+                />
+              </td>
+              <td
+                :colspan="groupSpans.infos"
+                :style="{ top: `${headHeight - 1}px` }"
+                v-if="groupSpans.infos > 0"
+              ></td>
+              <td
+                :key="`stats-${columnId}`"
+                :style="{ top: `${headHeight - 1}px` }"
+                v-for="columnId in nonStickedDisplayedValidationColumns"
+              >
+                <stats-bar
+                  compact
+                  :data="getGroupStats(group, columnId)"
+                  v-if="
+                    displaySettings.showSectionStats &&
+                    isInWorkflow(group[0], columnId)
+                  "
+                />
+              </td>
+              <td colspan="1000" :style="{ top: `${headHeight - 1}px` }"></td>
+            </tr>
+
+            <tr class="datatable-spacer" aria-hidden="true" v-if="before">
+              <td :style="{ height: `${before}px` }"></td>
             </tr>
 
             <tr
@@ -304,9 +392,10 @@
                 shared: asset.shared
               }"
               scope="row"
+              :data-id="asset.id"
               :key="`row${asset.id}`"
               :title="asset.shared ? $t('library.from_library') : undefined"
-              v-for="(asset, i) in group"
+              v-for="{ entity: asset, i } in rows"
             >
               <th
                 :class="{
@@ -587,6 +676,15 @@
 
               <td class="actions" v-else></td>
             </tr>
+
+            <tr class="datatable-spacer" aria-hidden="true" v-if="after">
+              <td :style="{ height: `${after}px` }"></td>
+            </tr>
+          </tbody>
+          <tbody aria-hidden="true" v-if="rowsWindow.after">
+            <tr class="datatable-spacer">
+              <td :style="{ height: `${rowsWindow.after}px` }"></td>
+            </tr>
           </tbody>
         </template>
       </table>
@@ -618,6 +716,7 @@
 </template>
 
 <script setup>
+import { ChevronDownIcon, ChevronRightIcon } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -649,6 +748,7 @@ import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import EmptyList from '@/components/widgets/EmptyList.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import SortableFieldHeader from '@/components/widgets/SortableFieldHeader.vue'
+import StatsBar from '@/components/widgets/StatsBar.vue'
 import TableHeaderMenu from '@/components/widgets/TableHeaderMenu.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 import TableMetadataHeaderMenu from '@/components/widgets/TableMetadataHeaderMenu.vue'
@@ -820,12 +920,17 @@ const filteredDisplayedAssets = computed(() => {
 })
 
 const {
+  areAllGroupsCollapsed,
   columnSelectorDisplayed,
   getEntityLineNumber,
   getGroupKey,
+  getGroupStats,
   getValidationStyle,
+  groupSpans,
+  headHeight,
   hiddenColumns,
   isEmptyTask,
+  isGroupCollapsed,
   isMetadataAddAllowed,
   isMetadataColumnEditAllowed,
   isValidResolution,
@@ -852,6 +957,7 @@ const {
   onSortByTaskTypeClicked,
   onTaskSelected,
   onTaskUnselected,
+  rowsWindow,
   selectTaskFromQuery,
   setScrollPosition,
   shiftKeyPressed,
@@ -863,7 +969,9 @@ const {
   stickedColumns,
   stickedDisplayedValidationColumns,
   stickedVisibleMetadataDescriptors,
+  toggleAllGroups,
   toggleColumnSelector,
+  toggleGroup,
   unselectTask
 } = useEntityList({
   type: 'asset',
@@ -993,9 +1101,11 @@ td.resolution {
   width: 110px;
 }
 
+// (the min-width: the column would follow the task types of the rows in view)
 th.ready-for,
 td.ready-for {
   max-width: 180px;
+  min-width: 180px;
   width: 180px;
   padding: 1px 5px;
 }

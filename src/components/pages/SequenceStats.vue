@@ -27,6 +27,15 @@
           :task-types="columnTaskTypes"
           v-model:hidden="hiddenTaskTypeIds"
         />
+        <combobox-department
+          class="flexrow-item"
+          :label="$t('main.department')"
+          :selectable-departments="selectableDepartments"
+          :width="200"
+          display-all-and-my-departments
+          v-model="selectedDepartment"
+          v-if="selectableDepartments.length > 0 && !isCurrentUserClient"
+        />
         <combobox
           class="mb0 flexrow-item"
           :label="$t('statistics.display_mode')"
@@ -112,6 +121,7 @@ import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import SequenceStatsList from '@/components/lists/SequenceStatsList.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
+import ComboboxDepartment from '@/components/widgets/ComboboxDepartment.vue'
 import ComboboxTaskTypeOptions from '@/components/widgets/ComboboxTaskTypeOptions.vue'
 import ComboboxVisibleOptions from '@/components/widgets/ComboboxVisibleOptions.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
@@ -179,7 +189,9 @@ const {
   hiddenRowIds: hiddenSequenceIds,
   isFiltered,
   resetFilters,
-  rowOptions: sequenceOptions
+  rowOptions: sequenceOptions,
+  selectableDepartments,
+  selectedDepartment
 } = useStatsPage({
   preferenceKey: 'stats:sequence-display-mode',
   rowsParam: 'hiddenSequences',
@@ -193,7 +205,8 @@ const foldedFilterCount = computed(
   () =>
     [
       !isCurrentUserClient.value && hiddenSequenceIds.value.length,
-      hiddenTaskTypeIds.value.length
+      hiddenTaskTypeIds.value.length,
+      selectedDepartment.value !== 'ALL'
     ].filter(Boolean).length
 )
 

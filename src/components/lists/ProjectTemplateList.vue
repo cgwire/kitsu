@@ -189,7 +189,7 @@ const getFactGroups = entry => [
   overflow-wrap: anywhere;
 
   &:hover {
-    color: $green;
+    text-decoration: underline;
   }
 }
 
@@ -341,11 +341,6 @@ const getFactGroups = entry => [
   gap: 0.4em;
   justify-content: center;
   width: 100%;
-
-  &:hover {
-    border-color: $green;
-    color: $green;
-  }
 }
 
 // A finger needs bigger targets than the icons

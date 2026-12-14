@@ -29,6 +29,7 @@ const mountList = (component, props = {}, getters = {}) => {
     getters: {
       currentEpisode: () => null,
       currentProduction: () => ({ id: 'production-1' }),
+      departmentMap: () => new Map(),
       displayedEpisodesLength: () => 1,
       displayedSequencesLength: () => 1,
       episodeSearchText: () => '',
@@ -75,6 +76,26 @@ describe.each([
     )
     const info = wrapper.findComponent({ name: 'TableInfo' })
     expect(info.props()).toMatchObject({ cells: 3, extraShape: 'stats' })
+  })
+
+  test('marks the column of a task type with the dot of its department', () => {
+    const department = { id: 'dep-1', name: 'Modeling', color: '#f00' }
+    const wrapper = mountList(
+      component,
+      { ...props, validationColumns: ['modeling', 'layout'] },
+      {
+        departmentMap: () => new Map([['dep-1', department]]),
+        taskTypeMap: () =>
+          new Map([
+            ['modeling', { id: 'modeling', color: '#00f', department_id: 'dep-1' }],
+            ['layout', { id: 'layout', color: '#0f0', department_id: null }]
+          ])
+      }
+    )
+
+    const dots = wrapper.findAllComponents({ name: 'DepartmentName' })
+    expect(dots).toHaveLength(1)
+    expect(dots[0].props()).toMatchObject({ department, onlyDot: true })
   })
 
   test('draws five columns of pies before its first stats', () => {

@@ -36,6 +36,13 @@ describe('StatsBar', () => {
     )
   })
 
+  // In the header of a group of a list, a column wide: the bar alone.
+  it('leaves the share out of a compact bar', () => {
+    const wrapper = mountBar({ compact: true })
+    expect(wrapper.findAll('.segment')).toHaveLength(2)
+    expect(wrapper.find('.done-share').exists()).toBe(false)
+  })
+
   it('writes the share of done statuses under the bar, as validated', () => {
     const share = mountBar().find('.done-share')
     expect(share.find('.done-value').text()).toBe('75%')

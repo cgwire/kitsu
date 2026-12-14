@@ -99,7 +99,8 @@ const DISPLAY_SETTINGS = {
   contactSheetMode: false,
   fullTaskTypeNames: false,
   showAssignations: true,
-  showInfos: true
+  showInfos: true,
+  showSectionStats: false
 }
 
 const MODALS = {

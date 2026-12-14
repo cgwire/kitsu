@@ -26,6 +26,17 @@ describe('ComboboxOptions', () => {
     vi.restoreAllMocks()
   })
 
+  it('shows the icon it is given before its title', () => {
+    const withIcon = shallowMount(ComboboxOptions, {
+      props: { title: 'Display options', options },
+      slots: { icon: '<svg class="combo-icon" />' }
+    })
+    expect(withIcon.find('.combo-icon + .selected-line').exists()).toBe(true)
+    expect(wrapper.find('.selected-line').element.previousElementSibling).toBe(
+      null
+    )
+  })
+
   it('teleports the list out of its container when asked', async () => {
     const target = document.createElement('div')
     target.id = 'theme-popups'

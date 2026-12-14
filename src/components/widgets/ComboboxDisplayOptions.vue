@@ -3,10 +3,20 @@
     :options="options"
     thin
     :title="$t('entities.display_options')"
-  />
+  >
+    <template #icon>
+      <sliders-horizontal-icon
+        class="display-icon mr05"
+        :size="16"
+        :stroke-width="1.5"
+        aria-hidden="true"
+      />
+    </template>
+  </combobox-options>
 </template>
 
 <script setup>
+import { SlidersHorizontalIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
@@ -60,6 +70,11 @@ const options = computed(() => {
       label: t('tasks.full_task_type_names'),
       value: 'fullTaskTypeNames',
       when: !isTaskType && !isCurrentUserClient.value
+    },
+    {
+      label: t('tasks.show_section_stats'),
+      value: 'showSectionStats',
+      when: ['asset', 'shot'].includes(props.type)
     },
     {
       label: t('shots.show_timecode'),

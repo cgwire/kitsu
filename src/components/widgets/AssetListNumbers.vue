@@ -1,5 +1,5 @@
 <template>
-  <div class="has-text-centered pa05">
+  <p class="has-text-centered">
     {{ activeAssets.length }}
     {{ $t('assets.number', { count: activeAssets.length }) }}
     <template v-if="timeSpent > 0 || estimation > 0">
@@ -16,7 +16,7 @@
         })
       }})
     </template>
-  </div>
+  </p>
 </template>
 
 <script setup>

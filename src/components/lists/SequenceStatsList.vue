@@ -25,6 +25,12 @@
                   class="flexrow validation-content"
                   :style="getValidationStyle(columnId)"
                 >
+                  <department-name
+                    :department="columnDepartment(columnId)"
+                    no-padding
+                    only-dot
+                    v-if="columnDepartment(columnId)"
+                  />
                   <router-link
                     class="flexrow-item ellipsis"
                     :title="taskTypeMap.get(columnId)?.name"
@@ -169,6 +175,7 @@ import { getEntitiesPath } from '@/lib/path'
 import { getChartColors, getChartData } from '@/lib/stats'
 
 import StatsCell from '@/components/cells/StatsCell.vue'
+import DepartmentName from '@/components/widgets/DepartmentName.vue'
 import EmptyList from '@/components/widgets/EmptyList.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 
@@ -195,6 +202,7 @@ const currentProduction = computed(() => store.getters.currentProduction)
 const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
 const isTVShow = computed(() => store.getters.isTVShow)
 const sequenceSearchText = computed(() => store.getters.sequenceSearchText)
+const departmentMap = computed(() => store.getters.departmentMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
 
 const entryStats = computed(() =>
@@ -240,6 +248,9 @@ const isEntryStats = entryId => {
   if (!stats) return !sequenceSearchText.value
   return Object.values(stats).some(Boolean)
 }
+
+const columnDepartment = columnId =>
+  departmentMap.value.get(taskTypeMap.value.get(columnId)?.department_id)
 
 const getValidationStyle = columnId => {
   const taskType = taskTypeMap.value.get(columnId)

@@ -27,6 +27,15 @@
           :task-types="columnTaskTypes"
           v-model:hidden="hiddenTaskTypeIds"
         />
+        <combobox-department
+          class="flexrow-item"
+          :label="$t('main.department')"
+          :selectable-departments="selectableDepartments"
+          :width="200"
+          display-all-and-my-departments
+          v-model="selectedDepartment"
+          v-if="selectableDepartments.length > 0 && !isCurrentUserClient"
+        />
         <combobox
           class="mb0 flexrow-item"
           locale-key-prefix="statistics."
@@ -132,6 +141,7 @@ import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import EpisodeStatsList from '@/components/lists/EpisodeStatsList.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
+import ComboboxDepartment from '@/components/widgets/ComboboxDepartment.vue'
 import ComboboxTaskTypeOptions from '@/components/widgets/ComboboxTaskTypeOptions.vue'
 import ComboboxVisibleOptions from '@/components/widgets/ComboboxVisibleOptions.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
@@ -220,7 +230,9 @@ const {
   hiddenRowIds: hiddenEpisodeIds,
   isFiltered,
   resetFilters,
-  rowOptions: episodeOptions
+  rowOptions: episodeOptions,
+  selectableDepartments,
+  selectedDepartment
 } = useStatsPage({
   preferenceKey: 'stats:episode-display-mode',
   rowsParam: 'hiddenEpisodes',
@@ -234,7 +246,8 @@ const foldedFilterCount = computed(
   () =>
     [
       !isCurrentUserClient.value && hiddenEpisodeIds.value.length,
-      hiddenTaskTypeIds.value.length
+      hiddenTaskTypeIds.value.length,
+      selectedDepartment.value !== 'ALL'
     ].filter(Boolean).length
 )
 

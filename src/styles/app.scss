@@ -1741,6 +1741,110 @@ textarea.input:focus {
   }
 }
 
+// The header of the entity lists: one line of controls of one height, beside
+// a taller search field. It wraps as a last resort, to the right.
+.entity-filters {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 0.5em;
+
+  > .phone-lead {
+    flex: 1 1 200px;
+  }
+
+  .combobox-department {
+    margin-bottom: 0;
+  }
+
+  // its buttons are drawn like the comboboxes beside them
+  > .button {
+    color: var(--text);
+    min-width: 34px;
+
+    &:hover {
+      border-color: $green;
+    }
+
+    // (the minimums: a button icon is given 18px)
+    .icon {
+      height: 16px;
+      min-height: 16px;
+      min-width: 16px;
+      stroke-width: 1.5;
+      width: 16px;
+    }
+  }
+
+  // the height of a button, without the margins that take it off the line
+  .combo.thin {
+    display: block;
+    height: 32px;
+    margin: 0;
+    padding-top: 3px;
+  }
+}
+
+// Where the line runs short, a control that has an icon keeps only it.
+@mixin entity-filters-compact {
+  > .phone-lead {
+    flex-basis: 150px;
+  }
+
+  .display-icon + .selected-line,
+  .menu-label,
+  .create-button > span {
+    @include visually-hidden;
+  }
+
+  // the margins Bulma gives an icon alone
+  .create-button .icon:first-child:not(:last-child) {
+    margin: 0 calc(-1px - 0.25rem);
+  }
+}
+
+@media screen and (max-width: 999px) {
+  .entity-filters {
+    @include entity-filters-compact;
+  }
+}
+
+// the task panel takes its width from the line up to there, a drawer under
+@media screen and (max-width: 1366px) {
+  .entity-filters.beside-task {
+    @include entity-filters-compact;
+  }
+}
+
+// beside the smallest lists, the search takes a line of its own: it leaves
+// room for the button that builds a filter only
+@media screen and (min-width: 1025px) and (max-width: 1180px) {
+  .entity-filters.beside-task > .phone-lead {
+    flex-basis: 75%;
+    max-width: none;
+  }
+}
+
+// a phone is read-only
+@media screen and (max-width: 768px),
+  screen and (max-height: 500px) and (orientation: landscape) {
+  .entity-filters .import-export-menu,
+  .entity-filters .create-button {
+    display: none;
+  }
+}
+
+// the department takes what the folded line has left
+@media screen and (max-width: 768px) {
+  .entity-filters .combobox-department {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .entity-filters .department-combo {
+    width: auto !important;
+  }
+}
+
 .pa05 {
   padding: 0.5em;
 }
@@ -2250,7 +2354,8 @@ tr:hover .actions.datatable-row-footer {
     text-transform: uppercase;
     top: 0;
     vertical-align: middle;
-    z-index: 2;
+    // over the header of a group, which sticks one pixel under the head
+    z-index: 4;
 
     a {
       color: var(--text-alt);
@@ -2301,7 +2406,7 @@ tr:hover .actions.datatable-row-footer {
   }
 
   .datatable-row-header {
-    z-index: 4;
+    z-index: 5;
   }
   .header-icon {
     visibility: hidden;
@@ -2310,6 +2415,18 @@ tr:hover .actions.datatable-row-footer {
 
 .datatable th .field-header .flexrow-item:first-child {
   flex: 1;
+}
+
+// In the name column the menu stays by the name, and the buttons go to the
+// end.
+.datatable th.name .field-header {
+  .flexrow-item:first-child {
+    flex: 0 1 auto;
+  }
+
+  .header-icon {
+    margin-right: auto;
+  }
 }
 
 .datatable th .asset-field-menu-button {
@@ -2326,6 +2443,22 @@ tr:hover .actions.datatable-row-footer {
 
 .datatable th .add-metadata-button {
   margin-left: 0.3em;
+}
+
+// Discreet beside the name of the column: no frame, and faint until hovered.
+.datatable th .collapse-all {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--text);
+  margin: 0 0.6rem 0 0.2rem;
+  opacity: 0.5;
+  padding: 0 0.2em;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
 }
 
 // width: 0 + flex: 1 forces the link to size from flex space (not content), so the column can be resized smaller than the longest name.
@@ -2573,6 +2706,78 @@ tr:hover .actions.datatable-row-footer {
 
 .datatable tbody:first-of-type .datatable-type-header th::before {
   display: none;
+}
+
+// The header of a group stays under the head of the table while its rows
+// scroll: its cells cover every column, and the list gives them their top.
+.datatable-type-header--sticky {
+  th,
+  td {
+    background: var(--background);
+    // The header is 36px tall, its line included: a multiple of 4, so it is
+    // a whole number of screen pixels at a display scale of 125, 150 or 175%.
+    // At another height each header fell on its own fraction of a pixel, and
+    // the lines and the bars of a collapsed list all looked different. A
+    // border, not a shadow: the browser draws it on whole pixels.
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    // over the frozen cells of the rows, and the shadow they cast
+    z-index: 2;
+  }
+
+  // the name stays over the bars that scroll sideways
+  th {
+    padding: 7px 0;
+    z-index: 3;
+  }
+
+  // the line of the header stands for the top border of its first row
+  & + .datatable-row > th,
+  & + .datatable-row > td {
+    border-top-color: transparent;
+  }
+
+  // The name takes the room of its columns and no more: it would widen
+  // them.
+  th .datatable-row-header {
+    display: block;
+    // a fixed line: the chevron made it a fraction of a pixel taller
+    height: 21px;
+    line-height: 21px;
+    min-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 0;
+
+    // inline: an inline block too long leaves whole, with no ellipsis
+    span {
+      display: inline;
+      font-size: inherit;
+    }
+  }
+
+  .group-toggle {
+    background: none;
+    border: 0;
+    color: var(--text);
+    cursor: pointer;
+    padding: 0 0.2rem 0 0;
+    text-indent: 0;
+    vertical-align: middle;
+  }
+
+  // the bar starts 12px under the top of the header, a whole number of
+  // screen pixels too
+  td {
+    padding: 1px 0.5rem 0;
+    vertical-align: middle;
+  }
+}
+
+// Stands for the rows a list leaves out of its view.
+.datatable-spacer td {
+  border: 0;
+  padding: 0;
 }
 
 th .input-editor,

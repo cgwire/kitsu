@@ -34,6 +34,7 @@
           <filters-toggle
             class="phone-toggle"
             :count="phoneFoldCount"
+            :icon="phoneFoldIcon"
             v-model="isUnfolded"
             v-if="phoneFold && filtersShown === undefined"
           />
@@ -95,6 +96,8 @@ defineProps({
   phoneFold: { type: Boolean, default: false },
   // the number of filters set among the folded ones, for the funnel
   phoneFoldCount: { type: Number, default: 0 },
+  // for a header that already has a funnel among its controls
+  phoneFoldIcon: { type: String, default: 'funnel' },
   // the side keeps the look it has on the other pages: a full-height column
   plainSide: { type: Boolean, default: false },
   side: { type: Boolean, default: false },
@@ -430,6 +433,16 @@ const isUnfolded = ref(false)
   .list-panel :deep(.datatable-wrapper) {
     background: var(--background);
     border: 1px solid var(--border);
+  }
+
+  // The count under a list takes half a line above it, and as much under it
+  // out of the padding of the panel.
+  .list-panel :deep(.datatable-wrapper) {
+    margin-bottom: 0.5em;
+  }
+
+  .list-panel :deep(.data-list > p.has-text-centered) {
+    margin-bottom: -0.5em;
   }
 
   // The frame is the outline of the whole list: the sections of a list

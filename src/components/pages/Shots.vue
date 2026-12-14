@@ -1,147 +1,142 @@
 <template>
-  <div class="columns fixed-page">
-    <div class="column main-column">
-      <div class="shots page">
-        <div class="shot-list-header page-header">
-          <div class="flexrow mb1">
-            <search-field
-              ref="shot-search-field"
-              :can-save="!isShotsLoading && !initialLoading"
-              @change="onSearchTyped"
-              @enter="onSearchChange"
-              @save="saveSearchQuery"
-              placeholder="ex: e01 s01 anim=wip"
-            />
-            <button-simple
-              class="flexrow-item"
-              :title="$t('entities.build_filter.title')"
-              icon="funnel"
-              @click="() => (modals.isBuildFilterDisplayed = true)"
-            />
-            <info-question-mark
-              class="flexrow-item mt05"
-              :text="currentEpisode.description"
-              v-if="currentEpisode && currentEpisode.description"
-            />
-            <div class="filler"></div>
-            <div class="flexrow flexrow-item">
-              <combobox-department
-                :aria-label="$t('main.department')"
-                class="combobox-department flexrow-item"
-                :selectable-departments="selectableDepartments('Shot')"
-                :display-all-and-my-departments="true"
-                rounded
-                v-model="selectedDepartment"
-                v-if="departments.length > 0 && !isCurrentUserClient"
-              />
-              <combobox-display-options
-                class="flexrow-item"
-                :type="type"
-                v-model="displaySettings"
-              />
-            </div>
-            <div class="flexrow" v-if="isCurrentUserManager">
-              <button-simple
-                class="flexrow-item"
-                :title="$t('entities.thumbnails.title')"
-                icon="import-files"
-                @click="showAddThumbnailsModal"
-              />
-              <button-simple
-                class="flexrow-item"
-                icon="file-digit"
-                :title="$t('shots.get_frames_from_previews')"
-                @click="() => (modals.isSetFramesDisplayed = true)"
-                v-if="isCurrentUserManager"
-              />
-              <button-simple
-                class="flexrow-item"
-                :title="$t('main.edl.import_file')"
-                icon="import-edl"
-                @click="showEDLImportModal"
-                v-if="!isAllEpisodes"
-              />
-              <button-simple
-                class="flexrow-item"
-                :title="$t('main.csv.import_file')"
-                icon="import"
-                @click="showImportModal"
-              />
-              <button-simple
-                class="flexrow-item"
-                icon="export"
-                :title="$t('main.csv.export_file')"
-                @click="onExportClick"
-              />
-              <button-simple
-                class="flexrow-item"
-                :text="$t('shots.new_shots')"
-                icon="plus"
-                @click="showManageShots"
-                v-if="!isAllEpisodes"
-              />
-            </div>
-          </div>
-
-          <div class="query-list">
-            <search-query-list
-              ref="shot-search-query-list"
-              :groups="shotSearchFilterGroups"
-              :is-group-enabled="true"
-              :queries="shotSearchQueries"
-              type="shot"
-              :production-id="currentProduction?.id"
-              v-if="!isShotsLoading && !initialLoading"
-            />
-          </div>
-          <error-text :text="cellSaveErrorText" v-if="cellSaveErrorText" />
-        </div>
-
-        <sorting-info
-          :sorting="shotSorting"
-          @clear-sorting="onChangeSortClicked(null)"
-          v-if="shotSorting?.length"
+  <panel-layout
+    class="entities shots"
+    phone-fold
+    phone-fold-icon="more"
+    :side="isTaskSidePanelOpen"
+    side-drawer
+    :side-focused="isTaskSidePanelOpen"
+  >
+    <template #filters>
+      <div
+        class="filters flexrow entity-filters"
+        :class="{ 'beside-task': isTaskSidePanelOpen }"
+      >
+        <search-field
+          class="flexrow-item phone-lead"
+          ref="shot-search-field"
+          :can-save="!isShotsLoading && !initialLoading"
+          @change="onSearchTyped"
+          @enter="onSearchChange"
+          @save="saveSearchQuery"
+          placeholder="ex: e01 s01 anim=wip"
         />
-        <shot-list
-          ref="shot-list"
-          :department-filter="departmentFilter"
-          :displayed-shots="displayedShotsBySequence"
-          :display-settings="displaySettings"
-          :is-loading="isShotsLoading || initialLoading"
-          :is-error="isShotsLoadingError"
-          :validation-columns="shotValidationColumns"
-          @add-metadata="onAddMetadataClicked"
-          @add-shots="showManageShots"
-          @change-sort="onChangeSortClicked"
-          @create-tasks="showCreateTasksModal"
-          @delete-all-tasks="onDeleteAllTasksClicked"
-          @delete-clicked="onDeleteClicked"
-          @delete-metadata="onDeleteMetadataClicked"
-          @edit-clicked="onEditClicked"
-          @edit-metadata="onEditMetadataClicked"
-          @field-changed="onFieldChanged"
-          @metadata-changed="onMetadataChanged"
-          @restore-clicked="onRestoreClicked"
-          @scroll="saveScrollPosition"
-          @shot-history="showShotHistoryModal"
-          @sequence-clicked="onSequenceClicked"
-          @keep-task-panel-open="onKeepTaskPanelOpenChanged"
+        <button-simple
+          class="flexrow-item"
+          :title="$t('entities.build_filter.title')"
+          icon="funnel"
+          @click="() => (modals.isBuildFilterDisplayed = true)"
+        />
+        <info-question-mark
+          class="flexrow-item mt05"
+          :text="currentEpisode.description"
+          v-if="currentEpisode && currentEpisode.description"
+        />
+        <div class="filler"></div>
+        <combobox-department
+          :aria-label="$t('main.department')"
+          class="combobox-department flexrow-item"
+          :selectable-departments="selectableDepartments('Shot')"
+          :display-all-and-my-departments="true"
+          :width="200"
+          rounded
+          v-model="selectedDepartment"
+          v-if="departments.length > 0 && !isCurrentUserClient"
+        />
+        <combobox-display-options
+          class="flexrow-item"
+          :type="type"
+          v-model="displaySettings"
+        />
+        <import-export-menu class="flexrow-item" v-if="isCurrentUserManager">
+          <button-simple
+            icon="import-files"
+            :text="$t('entities.thumbnails.title')"
+            @click="showAddThumbnailsModal"
+          />
+          <button-simple
+            icon="file-digit"
+            :text="$t('shots.get_frames_from_previews')"
+            @click="modals.isSetFramesDisplayed = true"
+          />
+          <button-simple
+            icon="import-edl"
+            :text="$t('main.edl.import_file')"
+            @click="showEDLImportModal"
+            v-if="!isAllEpisodes"
+          />
+          <button-simple
+            icon="import"
+            :text="$t('main.csv.import_file')"
+            @click="showImportModal"
+          />
+          <button-simple
+            icon="export"
+            :text="$t('main.csv.export_file')"
+            @click="onExportClick"
+          />
+        </import-export-menu>
+        <button-simple
+          class="flexrow-item create-button"
+          :text="$t('shots.new_shots')"
+          :title="$t('shots.new_shots')"
+          icon="plus"
+          @click="showManageShots"
+          v-if="isCurrentUserManager && !isAllEpisodes"
         />
       </div>
-    </div>
-
-    <div
-      id="side-column"
-      class="column side-column"
-      v-show="isTaskSidePanelOpen"
-    >
+    </template>
+    <template #list>
+      <search-query-list
+        class="query-list"
+        ref="shot-search-query-list"
+        :groups="shotSearchFilterGroups"
+        :is-group-enabled="true"
+        :queries="shotSearchQueries"
+        type="shot"
+        :production-id="currentProduction?.id"
+        v-if="!isShotsLoading && !initialLoading"
+      />
+      <error-text :text="cellSaveErrorText" v-if="cellSaveErrorText" />
+      <sorting-info
+        :sorting="shotSorting"
+        @clear-sorting="onChangeSortClicked(null)"
+        v-if="shotSorting?.length"
+      />
+      <shot-list
+        ref="shot-list"
+        :department-filter="departmentFilter"
+        :displayed-shots="displayedShotsBySequence"
+        :display-settings="displaySettings"
+        :is-loading="isShotsLoading || initialLoading"
+        :is-error="isShotsLoadingError"
+        :validation-columns="shotValidationColumns"
+        @add-metadata="onAddMetadataClicked"
+        @add-shots="showManageShots"
+        @change-sort="onChangeSortClicked"
+        @create-tasks="showCreateTasksModal"
+        @delete-all-tasks="onDeleteAllTasksClicked"
+        @delete-clicked="onDeleteClicked"
+        @delete-metadata="onDeleteMetadataClicked"
+        @edit-clicked="onEditClicked"
+        @edit-metadata="onEditMetadataClicked"
+        @field-changed="onFieldChanged"
+        @metadata-changed="onMetadataChanged"
+        @restore-clicked="onRestoreClicked"
+        @scroll="saveScrollPosition"
+        @shot-history="showShotHistoryModal"
+        @sequence-clicked="onSequenceClicked"
+        @keep-task-panel-open="onKeepTaskPanelOpenChanged"
+      />
+    </template>
+    <template #side>
       <task-info
         :task="selectedTasks.values().next().value"
         entity-type="Shot"
         with-actions
         @task-removed="onTaskRemoved"
       />
-    </div>
+    </template>
 
     <manage-shots-modal
       :active="modals.isManageDisplayed"
@@ -301,7 +296,7 @@
       @cancel="modals.isBuildFilterDisplayed = false"
       @confirm="confirmBuildFilter"
     />
-  </div>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -327,6 +322,7 @@ import { getExportDescriptors } from '@/lib/descriptors'
 import { isNotFound } from '@/lib/errors'
 import shotStore from '@/store/modules/shots'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import ShotList from '@/components/lists/ShotList.vue'
 import AddMetadataModal from '@/components/modals/AddMetadataModal.vue'
 import AddThumbnailsModal from '@/components/modals/AddThumbnailsModal.vue'
@@ -348,6 +344,7 @@ import ComboboxDepartment from '@/components/widgets/ComboboxDepartment.vue'
 import ComboboxDisplayOptions from '@/components/widgets/ComboboxDisplayOptions.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import InfoQuestionMark from '@/components/widgets/InfoQuestionMark.vue'
+import ImportExportMenu from '@/components/widgets/ImportExportMenu.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import SortingInfo from '@/components/widgets/SortingInfo.vue'
@@ -858,33 +855,3 @@ useHead({
 })
 useHelpPage('guides/production-structure/manage-shots/')
 </script>
-
-<style lang="scss" scoped>
-.data-list {
-  margin-top: 0;
-}
-
-.page-header {
-  margin-bottom: 1em;
-}
-
-.shots {
-  display: flex;
-  flex-direction: column;
-}
-
-.columns {
-  display: flex;
-  flex-direction: row;
-  padding: 0;
-}
-
-.column {
-  overflow-y: auto;
-  padding: 0;
-}
-
-.combobox-department {
-  margin-bottom: 0;
-}
-</style>
