@@ -596,11 +596,6 @@ useHead({ title: computed(() => `${t('productions.home.title')} - Kitsu`) })
   .production-names {
     background: rgba($dark-grey-2, 0.7);
   }
-
-  // --border-alt is a light grey on this dark panel.
-  .page-panel.last-production {
-    border-color: $dark-grey-lightmore;
-  }
 }
 
 .open-productions-list {
@@ -762,8 +757,9 @@ useHead({ title: computed(() => `${t('productions.home.title')} - Kitsu`) })
 // The production opened last takes the width of the page.
 .page-panel.last-production {
   align-items: center;
-  // --border is the color of the panel in the dark theme
-  border: 1px solid var(--border-alt);
+  // No line in the dark theme, where --border is the color of the panel: a
+  // lighter one would stand out between the panel and its shadow.
+  border: 1px solid var(--border);
   border-radius: 20px;
   box-shadow: 0 4px 12px -8px rgba(0, 0, 0, 0.2);
   display: flex;
