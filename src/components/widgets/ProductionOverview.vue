@@ -285,22 +285,24 @@ const playlistPath = playlist =>
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  justify-content: center;
-  padding: 2em 1em;
+  // The picture starts at the height of the first title of the panel next
+  // to it, as far from the sides as from the top.
+  padding: 20px;
   text-align: center;
-  width: 200px;
+  // the picture, the paddings and the border
+  width: 242px;
 
   .avatar {
     align-items: center;
     border-radius: var(--radius-lg);
     color: white;
     display: flex;
-    font-size: 2.4em;
-    height: 96px;
+    font-size: var(--font-size-3xl);
+    height: 200px;
     justify-content: center;
     margin: 0 auto;
     overflow: hidden;
-    width: 96px;
+    width: 200px;
 
     // the global .avatar img is round; the box clips the corners
     img {
@@ -314,9 +316,10 @@ const playlistPath = playlist =>
   // The global h2 is an uppercase, underlined section title.
   .overview-name {
     border-bottom: 0;
-    font-size: var(--font-size-lg);
-    font-weight: 500;
-    margin: 0.6em 0 0.3em 0;
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+    line-height: 1.2;
+    margin: 12px 0 4px 0;
     text-transform: none;
   }
 
