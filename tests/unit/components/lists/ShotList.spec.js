@@ -505,6 +505,24 @@ describe('lists/ShotList group stats', () => {
 
   // The list loads its rows page after page: the bar is the one of the
   // whole sequence from the first page.
+  // The global $t mock gives the key: the deleted group says what it counts.
+  test('tells the deleted shots of a sequence apart in their header', async () => {
+    const [kept, removed] = sequence('SQ01', ['done', 'wip'])
+    const deleted = { ...removed, canceled: true }
+    const wrapper = await mountList([[kept], [deleted]])
+
+    expect(
+      wrapper
+        .findAll('.datatable-type-header th')
+        .map(header => header.text().replace(/\s+/g, ' '))
+    ).toEqual(['SQ01 (1)', 'SQ01 (entities.deleted_count)'])
+    expect(
+      wrapper
+        .findAll('.datatable-type-header .group-name')
+        .map(name => name.classes('is-deleted'))
+    ).toEqual([false, true])
+  })
+
   test('counts the shots the list has not loaded yet', async () => {
     const shots = sequence('SQ01', ['done', 'wip', 'wip'])
     const wrapper = await mountList([shots.slice(0, 1)], { shots })

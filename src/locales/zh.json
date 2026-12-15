@@ -302,6 +302,7 @@
         "task_type": "任务类型",
         "type": "类型"
       },
+      "deleted_count": "已删除 {count} 个 | 已删除 {count} 个",
       "display_options": "显示设置",
       "title": "实体"
     },

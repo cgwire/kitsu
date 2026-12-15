@@ -275,6 +275,7 @@ import {
 import { useHelpPage } from '@/composables/helpPage'
 import { getExportDescriptors } from '@/lib/descriptors'
 import { isNotFound } from '@/lib/errors'
+import { splitDeletedEntities } from '@/lib/models'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import AssetList from '@/components/lists/AssetList.vue'
@@ -334,8 +335,8 @@ const currentProduction = computed(() => store.getters.currentProduction)
 const currentSection = computed(() => store.getters.currentSection)
 const departments = computed(() => store.getters.departments)
 const displayedAssets = computed(() => store.getters.displayedAssets)
-const displayedAssetsByType = computed(
-  () => store.getters.displayedAssetsByType
+const displayedAssetsByType = computed(() =>
+  splitDeletedEntities(store.getters.displayedAssetsByType)
 )
 const episodeMap = computed(() => store.getters.episodeMap)
 const isAssetEstimation = computed(() => store.getters.isAssetEstimation)

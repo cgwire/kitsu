@@ -614,6 +614,7 @@
         "without_task": "Bez zadania",
         "without_thumbnail": "Bez miniatury"
       },
+      "deleted_count": "Usunięte: {count} | Usunięte: {count}",
       "display_options": "Ustawienia wyświetlania",
       "logs": {
         "no_logs": "Brak wpisów czasu pracy dla tego obiektu."

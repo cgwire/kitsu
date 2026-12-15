@@ -2848,6 +2848,12 @@ tr:hover .actions.datatable-row-footer {
     font-weight: 400;
   }
 
+  // the deleted entities of a type or a sequence, under a header of their own
+  .group-name.is-deleted {
+    color: var(--text-alt);
+    text-decoration: line-through;
+  }
+
   // the bar starts 12px under the top of the header, a whole number of
   // screen pixels too
   td {

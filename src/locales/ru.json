@@ -302,6 +302,7 @@
         "task_type": "Тип задачи",
         "type": "Тип"
       },
+      "deleted_count": "Удалено: {count} | Удалено: {count}",
       "display_options": "Настройки отображения",
       "title": "Объекты"
     },

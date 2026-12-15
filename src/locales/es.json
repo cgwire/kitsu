@@ -302,6 +302,7 @@
         "task_type": "Tipo de tarea",
         "type": "Tipo"
       },
+      "deleted_count": "{count} eliminado | {count} eliminados",
       "display_options": "Opciones de visualización",
       "title": "Entidades"
     },

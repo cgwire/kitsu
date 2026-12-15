@@ -302,6 +302,7 @@
         "task_type": "작업 유형",
         "type": "유형"
       },
+      "deleted_count": "삭제됨 {count}개 | 삭제됨 {count}개",
       "display_options": "표시 설정",
       "title": "엔티티"
     },

@@ -302,6 +302,7 @@
         "task_type": "Taaktype",
         "type": "Type"
       },
+      "deleted_count": "{count} verwijderd | {count} verwijderd",
       "display_options": "Weergave-instellingen",
       "title": "Entiteiten"
     },

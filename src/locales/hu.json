@@ -273,6 +273,7 @@
         "explanation_two": "Utána ki kell jelölni a feltöltendő fájlokat. Hogy a megfelelő elemhez kerüljenek, a fájlneveknek ilyennek kell lenniük:",
         "invalid_files": "Érvénytelen fájlok (nem egyeznek a mintával)"
       },
+      "deleted_count": "{count} törölt | {count} törölt",
       "display_options": "Megjelenítési beállítások",
       "logs": {
         "no_logs": "Nincs munkaidő-napló ehhez az elemhez."

@@ -455,3 +455,22 @@ describe('Assets page, column delete', () => {
     expect(en.productions.metadata.delete_asset_text).toEqual(expect.any(String))
   })
 })
+
+describe('Assets page, deleted rows', () => {
+  // The store groups on the parent only: the deleted rows of the last parent
+  // follow its kept ones in the same group, and need a header of their own.
+  test('hands the deleted rows of a group to the list apart', async () => {
+    const kept = { id: 'kept', asset_type_id: 'p1' }
+    const deleted = { id: 'deleted', asset_type_id: 'p1', canceled: true }
+    const { wrapper } = await mountEntityPage(Assets, {
+      listName: 'AssetList',
+      getters: { displayedAssetsByType: [[kept, deleted]] }
+    })
+    await flushPromises()
+
+    // The stub of the list declares no such prop: it lands in its attrs.
+    expect(
+      wrapper.findComponent({ name: 'AssetList' }).vm.$attrs['displayed-assets']
+    ).toEqual([[kept], [deleted]])
+  })
+})

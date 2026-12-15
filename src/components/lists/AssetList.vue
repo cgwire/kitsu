@@ -326,11 +326,21 @@
                     <chevron-down-icon :size="14" v-else />
                   </button>
                   <!-- The chevron is the control of the keyboard. -->
-                  <span class="pointer" @click="toggleGroup(group)">
+                  <span
+                    class="group-name pointer"
+                    :class="{ 'is-deleted': group[0].canceled }"
+                    @click="toggleGroup(group)"
+                  >
                     {{ group[0] ? group[0].asset_type_name : '' }}
                   </span>
                   <span class="group-count" v-if="getGroupCount(group)">
-                    ({{ getGroupCount(group) }})
+                    ({{
+                      group[0].canceled
+                        ? $t('entities.deleted_count', {
+                            count: getGroupCount(group)
+                          })
+                        : getGroupCount(group)
+                    }})
                   </span>
                 </div>
               </th>

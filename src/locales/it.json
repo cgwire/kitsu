@@ -302,6 +302,7 @@
         "task_type": "Tipo di task",
         "type": "Tipo"
       },
+      "deleted_count": "{count} eliminato | {count} eliminati",
       "display_options": "Impostazioni di visualizzazione",
       "title": "Entità"
     },

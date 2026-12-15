@@ -302,6 +302,7 @@
         "task_type": "Aufgabentyp",
         "type": "Typ"
       },
+      "deleted_count": "{count} gelöscht | {count} gelöscht",
       "display_options": "Anzeigeeinstellungen",
       "title": "Entitäten"
     },

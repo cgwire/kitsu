@@ -302,6 +302,7 @@
         "task_type": "نوع وظیفه",
         "type": "نوع"
       },
+      "deleted_count": "{count} حذف‌شده | {count} حذف‌شده",
       "display_options": "تنظیمات نمایش",
       "title": "موجودیت‌ها"
     },

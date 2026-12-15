@@ -302,6 +302,7 @@
         "task_type": "Opgavetype",
         "type": "Type"
       },
+      "deleted_count": "{count} slettet | {count} slettede",
       "display_options": "Visningsindstillinger",
       "title": "Enheder"
     },

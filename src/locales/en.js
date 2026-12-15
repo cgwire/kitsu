@@ -635,6 +635,8 @@ export default {
       without_thumbnail: 'Without thumbnail'
     },
 
+    deleted_count: '{count} deleted | {count} deleted',
+
     display_options: 'Display settings',
 
     logs: {

@@ -302,6 +302,7 @@
         "task_type": "タスクタイプ",
         "type": "タイプ"
       },
+      "deleted_count": "削除済み {count} 件 | 削除済み {count} 件",
       "display_options": "表示設定",
       "title": "エンティティ"
     },

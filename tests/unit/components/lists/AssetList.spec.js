@@ -862,6 +862,47 @@ describe('lists/AssetList rows window', () => {
     expect(toggle.attributes('aria-expanded')).toBe('true')
   })
 
+  // The deleted assets of a type come last, under a header of their own.
+  test('counts and folds the deleted assets of a type apart from the others', async () => {
+    const deleted = { ...assetType('Props', 3)[2], canceled: true }
+    const props = [...assetType('Props', 2), deleted]
+    assetStore.cache.result = props
+    const wrapper = await mountEntityList(AssetList, {
+      getters: {
+        currentProduction: production,
+        displayedAssetsCount: 3,
+        getAssetTypeWorkflow: () => []
+      },
+      props: {
+        displaySettings: { showSharedAssets: true, showLinkedAssets: true },
+        displayedAssets: [props.slice(0, 2), [deleted]]
+      }
+    })
+    assetStore.cache.result = []
+    const headers = () =>
+      wrapper
+        .findAll('.datatable-type-header')
+        .map(header => header.text().replace(/\s+/g, ' '))
+    const toggles = () =>
+      wrapper.findAll('.datatable-type-header .group-toggle')
+    // The global $t mock gives the key: the deleted group says what it counts.
+    expect(headers()).toEqual(['Props (2)', 'Props (entities.deleted_count)'])
+    expect(
+      wrapper
+        .findAll('.datatable-type-header .group-name')
+        .map(name => name.classes('is-deleted'))
+    ).toEqual([false, true])
+
+    await toggles()[0].trigger('click')
+
+    expect(toggles().map(toggle => toggle.attributes('aria-expanded'))).toEqual(
+      ['false', 'true']
+    )
+    expect(
+      wrapper.findAll('tr.datatable-row').map(row => row.attributes('data-id'))
+    ).toEqual(['Props-2'])
+  })
+
   // Under each task type, how the statuses of the assets of the type split.
   test('counts the statuses of an asset type under its task type', async () => {
     const assets = ['done', 'wip', 'done'].map((statusId, x) => ({

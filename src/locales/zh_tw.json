@@ -302,6 +302,7 @@
         "task_type": "任務類型",
         "type": "類型"
       },
+      "deleted_count": "已刪除 {count} 個 | 已刪除 {count} 個",
       "display_options": "顯示設定",
       "title": "實體"
     },
