@@ -325,18 +325,12 @@
                     />
                     <chevron-down-icon :size="14" v-else />
                   </button>
-                  <span
-                    class="pointer"
-                    role="button"
-                    tabindex="0"
-                    @click="
-                      $emit('asset-type-clicked', group[0].asset_type_name)
-                    "
-                    @keydown.enter.prevent="
-                      $emit('asset-type-clicked', group[0].asset_type_name)
-                    "
-                  >
+                  <!-- The chevron is the control of the keyboard. -->
+                  <span class="pointer" @click="toggleGroup(group)">
                     {{ group[0] ? group[0].asset_type_name : '' }}
+                  </span>
+                  <span class="group-count" v-if="getGroupCount(group)">
+                    ({{ getGroupCount(group) }})
                   </span>
                 </div>
               </th>
@@ -781,7 +775,6 @@ const props = defineProps({
 const emit = defineEmits([
   'add-metadata',
   'asset-changed',
-  'asset-type-clicked',
   'change-sort',
   'create-tasks',
   'delete-all-tasks',
@@ -923,6 +916,7 @@ const {
   areAllGroupsCollapsed,
   columnSelectorDisplayed,
   getEntityLineNumber,
+  getGroupCount,
   getGroupKey,
   getGroupStats,
   getValidationStyle,

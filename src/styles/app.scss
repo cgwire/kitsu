@@ -2813,6 +2813,16 @@ tr:hover .actions.datatable-row-footer {
     vertical-align: middle;
   }
 
+  // a click on the name folds the group: two in a row would select it
+  .group-toggle + .pointer {
+    user-select: none;
+  }
+
+  .group-count {
+    color: var(--text-alt);
+    font-weight: 400;
+  }
+
   // the bar starts 12px under the top of the header, a whole number of
   // screen pixels too
   td {

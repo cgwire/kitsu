@@ -633,12 +633,33 @@ describe('lists/ShotList collapsed sequences', () => {
     ).toEqual(['SQ01', 'SQ02'])
     expect(expanded(wrapper)).toEqual(['false', 'true'])
     expect(toggles(wrapper)[0].attributes('title')).toBe('main.expand')
-    // The name still filters the list on its sequence, the chevron does not.
-    expect(wrapper.emitted('sequence-clicked')).toBeUndefined()
 
     await toggles(wrapper)[0].trigger('click')
 
     expect(rowIds(wrapper)).toHaveLength(4)
+  })
+
+  test('gives the number of shots of a sequence by its name, the ones not loaded yet included', async () => {
+    shotStore.cache.result = [...sequence('SQ01', 2), ...sequence('SQ02', 5)]
+    const wrapper = await mountList()
+
+    expect(
+      wrapper
+        .findAll('.datatable-type-header')
+        .map(header => header.text().replace(/\s+/g, ' '))
+    ).toEqual(['SQ01 (2)', 'SQ02 (5)'])
+    shotStore.cache.result = []
+  })
+
+  test('folds a sequence on a click on its name, and back', async () => {
+    const wrapper = await mountList()
+    const name = wrapper.find('.datatable-type-header .pointer')
+
+    await name.trigger('click')
+    expect(expanded(wrapper)).toEqual(['false', 'true'])
+
+    await name.trigger('click')
+    expect(expanded(wrapper)).toEqual(['true', 'true'])
   })
 
   test('folds every sequence from the head of the table, and back', async () => {

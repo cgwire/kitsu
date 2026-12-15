@@ -346,16 +346,12 @@
                     />
                     <chevron-down-icon :size="14" v-else />
                   </button>
-                  <span
-                    class="pointer"
-                    role="button"
-                    tabindex="0"
-                    @click="$emit('sequence-clicked', group[0].sequence_name)"
-                    @keydown.enter.prevent="
-                      $emit('sequence-clicked', group[0].sequence_name)
-                    "
-                  >
+                  <!-- The chevron is the control of the keyboard. -->
+                  <span class="pointer" @click="toggleGroup(group)">
                     {{ groupHeader(group) }}
+                  </span>
+                  <span class="group-count" v-if="getGroupCount(group)">
+                    ({{ getGroupCount(group) }})
                   </span>
                 </div>
               </th>
@@ -968,7 +964,6 @@ const emit = defineEmits([
   'metadata-changed',
   'restore-clicked',
   'scroll',
-  'sequence-clicked',
   'shot-history'
 ])
 
@@ -1042,6 +1037,7 @@ const {
   areAllGroupsCollapsed,
   columnSelectorDisplayed,
   getEntityLineNumber,
+  getGroupCount,
   getGroupKey,
   getGroupStats,
   getValidationStyle,
