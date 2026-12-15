@@ -311,6 +311,19 @@ describe('ImportRenderModal', () => {
       ])
     })
 
+    test('leave a column without header blank once set to Choose', async () => {
+      const wrapper = mountModal({
+        parsedCsv: [
+          ['Sequence', 'Name', ''],
+          ['0010', '00010', 'pull_054.tsv']
+        ]
+      })
+
+      await pickColumn(wrapper, 2, 'main.csv.choose')
+
+      expect(headerTexts(wrapper)).toEqual(['Sequence', 'Name', '-'])
+    })
+
     // Most pages mount the preview before their first file, then keep it
     // mounted between two files.
     test('name the columns of each new file without them', async () => {

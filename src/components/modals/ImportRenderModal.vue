@@ -416,10 +416,9 @@ const errorLine = computed(() => {
 })
 
 const getHeaderText = (cell, index) =>
-  (cell === t('main.csv.unknown') &&
-    (props.fileHeaders[index] || receivedHeaders.value[index])) ||
-  cell ||
-  '-'
+  (cell === t('main.csv.unknown')
+    ? props.fileHeaders[index] || receivedHeaders.value[index]
+    : cell) || '-'
 
 const stateColumn = data =>
   columnsAllowed.value.includes(data) ? undefined : 'ignored'
