@@ -174,10 +174,11 @@ import { useStore } from 'vuex'
 
 import { useModal } from '@/composables/modal'
 import {
+  DESCRIPTOR_TYPES,
   getDescriptorChecklistValues,
   getDescriptorFieldName,
-  isBuiltInFieldName,
-  isPlainDescriptorName
+  isBuiltInDescriptorName,
+  isTakenDescriptorName
 } from '@/lib/descriptors'
 import { logRequestFailure } from '@/lib/errors'
 import { remove } from '@/lib/models'
@@ -250,18 +251,9 @@ const selectedDepartment = ref(null)
 
 // Computed
 
-const typeOptions = computed(() => [
-  { label: t('productions.metadata.string'), value: 'string' },
-  { label: t('productions.metadata.textarea'), value: 'textarea' },
-  { label: t('productions.metadata.number'), value: 'number' },
-  { label: t('productions.metadata.boolean'), value: 'boolean' },
-  { label: t('productions.metadata.date'), value: 'date' },
-  { label: t('productions.metadata.url'), value: 'url' },
-  { label: t('productions.metadata.person'), value: 'person' },
-  { label: t('productions.metadata.choices'), value: 'list' },
-  { label: t('productions.metadata.tags'), value: 'taglist' },
-  { label: t('productions.metadata.checklist'), value: 'checklist' }
-])
+const typeOptions = computed(() =>
+  DESCRIPTOR_TYPES.map(({ value, labelKey }) => ({ label: t(labelKey), value }))
+)
 
 const currentProduction = computed(() => store.getters.currentProduction)
 const departmentMap = computed(() => store.getters.departmentMap)
@@ -307,35 +299,27 @@ const selectableDepartments = computed(() => {
 const isBuiltInName = computed(() => {
   const name = form.value.name
   if (name && name === props.builtInName) return true
-  if (!isPlainDescriptorName(name)) return false
-  const fieldName = getDescriptorFieldName(name)
   return (
-    fieldName !== props.descriptorToEdit?.field_name &&
-    isBuiltInFieldName(props.entityType, fieldName)
+    isBuiltInDescriptorName(props.entityType, name) &&
+    getDescriptorFieldName(name) !== props.descriptorToEdit?.field_name
   )
 })
 
-// Zou refuses the name of another column of the entity type, and a name whose
-// field name another column holds: one differing only in case, accents, or
-// the spaces and punctuation around or between its words ("Frame In" and
-// "frame-in!", not "FrameIn"). For a name Zou spells otherwise, € as "eur"
-// for instance, its field name is left to Zou. A task column whose task type
-// the modal picks is compared with the columns of that task type only.
+// A task column whose task type the modal picks is compared with the columns
+// of that task type only.
 const isTakenName = computed(() => {
   const name = form.value.name
   if (!name) return false
   if (name === props.takenName) return true
-  const fieldName = isPlainDescriptorName(name)
-    ? getDescriptorFieldName(name)
-    : null
-  return props.descriptors.some(
-    descriptor =>
-      descriptor.id !== props.descriptorToEdit?.id &&
-      descriptor.entity_type === props.entityType &&
-      (!props.taskTypes.length ||
-        descriptor.task_type_id === form.value.task_type_id) &&
-      (descriptor.name === name ||
-        (fieldName !== null && descriptor.field_name === fieldName))
+  return isTakenDescriptorName(
+    props.descriptors.filter(
+      descriptor =>
+        descriptor.id !== props.descriptorToEdit?.id &&
+        descriptor.entity_type === props.entityType &&
+        (!props.taskTypes.length ||
+          descriptor.task_type_id === form.value.task_type_id)
+    ),
+    name
   )
 })
 

@@ -5,6 +5,21 @@
 import { getOwnValue } from '@/lib/models'
 import { sortByName } from '@/lib/sorting'
 
+// The types of a metadata column, with the key of their label, in the order
+// the menus offer them.
+export const DESCRIPTOR_TYPES = [
+  { value: 'string', labelKey: 'productions.metadata.string' },
+  { value: 'textarea', labelKey: 'productions.metadata.textarea' },
+  { value: 'number', labelKey: 'productions.metadata.number' },
+  { value: 'boolean', labelKey: 'productions.metadata.boolean' },
+  { value: 'date', labelKey: 'productions.metadata.date' },
+  { value: 'url', labelKey: 'productions.metadata.url' },
+  { value: 'person', labelKey: 'productions.metadata.person' },
+  { value: 'list', labelKey: 'productions.metadata.choices' },
+  { value: 'taglist', labelKey: 'productions.metadata.tags' },
+  { value: 'checklist', labelKey: 'productions.metadata.checklist' }
+]
+
 export const getDescriptorChoicesOptions = (descriptor, emptyChoice = true) => {
   const values = (descriptor?.choices || []).map(c => ({ label: c, value: c }))
   if (emptyChoice) {
@@ -303,6 +318,28 @@ export const isPlainDescriptorName = name => {
 export const isBuiltInFieldName = (entityType, fieldName) =>
   !['Project', 'Task'].includes(entityType) &&
   BUILT_IN_DATA_FIELDS.includes(fieldName)
+
+// The field name of a name Zou spells otherwise, € as "eur" for instance, is
+// left to Zou.
+export const isBuiltInDescriptorName = (entityType, name) =>
+  isPlainDescriptorName(name) &&
+  isBuiltInFieldName(entityType, getDescriptorFieldName(name))
+
+// Zou refuses the name of another column of the entity type, and a name whose
+// field name another column holds: one differing only in case, accents, or
+// the spaces and punctuation around or between its words ("Frame In" and
+// "frame-in!", not "FrameIn"). For a name Zou spells otherwise, its field
+// name is left to Zou.
+export const isTakenDescriptorName = (descriptors, name) => {
+  const fieldName = isPlainDescriptorName(name)
+    ? getDescriptorFieldName(name)
+    : null
+  return descriptors.some(
+    descriptor =>
+      descriptor.name === name ||
+      (fieldName !== null && descriptor.field_name === fieldName)
+  )
+}
 
 // Zou answers "Metadata descriptor already exists." to a name another column
 // holds, as its name or as its field name.
