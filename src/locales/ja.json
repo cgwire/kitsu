@@ -1571,7 +1571,8 @@
         "priority": "優先度",
         "department": "部門",
         "short_name": "略称",
-        "description": "説明"
+        "description": "説明",
+        "task_statuses": "ステータス"
       },
       "no_task_types": "このエンティティタイプのタスクタイプはありません",
       "add_task_type_placeholder": "+ タスクタイプの追加",
@@ -1583,6 +1584,7 @@
       "remove_error": "タスクタイプを外せませんでした。もう一度お試しください。",
       "remove_title": "タスクタイプを外す",
       "select_task_type": "タスクタイプを選択…",
+      "task_statuses_help": "この種類のタスクが取れるステータスです。ステータスを選択しない場合、プロダクションのすべてのステータスが使えます。タスクは現在のステータスを保持します。",
       "add_task_type_to_library": "タスクタイプをライブラリに追加"
     },
     "sequences": {

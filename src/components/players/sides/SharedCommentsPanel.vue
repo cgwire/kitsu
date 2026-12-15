@@ -255,6 +255,7 @@ const comments = ref([])
 const pendingAttachments = ref([])
 const selectedStatusId = ref('')
 const taskStatuses = ref([])
+const taskTypes = ref([])
 const textareaRef = ref(null)
 const panelRef = ref(null)
 // The panel holds no modal of its own: its blur traps them. They go to
@@ -293,9 +294,21 @@ const fps = computed(
   () => parseFloat(currentProduction.value?.fps) || DEFAULT_FPS
 )
 
-const availableStatuses = computed(() =>
-  taskStatuses.value.filter(status => status.is_client_allowed)
-)
+const availableStatuses = computed(() => {
+  const clientStatuses = taskStatuses.value.filter(
+    status => status.is_client_allowed
+  )
+  const taskTypeId = props.entity?.preview_file_task_type?.id
+  const allowedIds = taskTypes.value.find(
+    ({ id }) => id === taskTypeId
+  )?.task_status_ids
+  if (!allowedIds?.length) return clientStatuses
+  // The newest comment gives the current status of the task, which it keeps.
+  const currentId = taskComments.value[0]?.task_status_id
+  return clientStatuses.filter(
+    ({ id }) => allowedIds.includes(id) || id === currentId
+  )
+})
 
 const canPost = computed(
   () =>
@@ -421,9 +434,7 @@ const populatePersonMap = () => {
 const loadContext = async () => {
   const data = await store.dispatch('loadSharedPlaylistContext', props.token)
   taskStatuses.value = data.task_statuses || []
-  if (availableStatuses.value.length > 0 && !selectedStatusId.value) {
-    selectedStatusId.value = availableStatuses.value[0].id
-  }
+  taskTypes.value = data.task_types || []
 }
 
 const fetchComments = async () => {
@@ -827,6 +838,14 @@ const onChecklistTimeCodeClicked = ({ frame, revision }) => {
 
 // Watchers
 // --------------------------------------------------------------------------
+
+// The statuses change with the task: keep the picked one only while it is
+// still offered.
+watch(availableStatuses, statuses => {
+  if (!statuses.some(({ id }) => id === selectedStatusId.value)) {
+    selectedStatusId.value = statuses[0]?.id || ''
+  }
+})
 
 watch(
   () => props.token,

@@ -219,6 +219,38 @@ describe('lists/KanbanBoard', () => {
       wrapper.unmount()
     })
 
+    // Zou refuses a status outside the ones of the task type of the task.
+    test('refuses a column outside the statuses of the task type', async () => {
+      const doneStatus = { ...taskStatus, id: 'task-status-3', name: 'Done' }
+      const production = {
+        task_type_links: {
+          'task-type-1': { task_status_ids: ['task-status-2'] }
+        }
+      }
+      const wrapper = mountBoard({
+        getters: {
+          productionMap: () => new Map([['production-1', production]])
+        },
+        statuses: [taskStatus, feedbackStatus, doneStatus]
+      })
+      const store = wrapper.vm.$store
+      store.dispatch = vi.fn(() => Promise.resolve())
+      const dataTransfer = buildDataTransfer()
+
+      await wrapper.find('.board-card').trigger('dragstart', { dataTransfer })
+      const column = wrapper.find('[data-status-id="task-status-3"]')
+      expect(column.classes()).toContain('disabled')
+      expect(
+        wrapper.find('[data-status-id="task-status-1"]').classes()
+      ).not.toContain('disabled')
+      await column.trigger('drop', { dataTransfer })
+
+      expect(store.dispatch).not.toHaveBeenCalled()
+      expect(wrapper.findComponent(AddPreviewModal).props('active')).toBe(false)
+
+      wrapper.unmount()
+    })
+
     // Zou refuses a second file in a revision when the production allows one.
     test.each([
       ['several files', {}, true],

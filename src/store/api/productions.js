@@ -99,6 +99,11 @@ export default {
     return client.pput(path, { task_type_ids: taskTypeIds })
   },
 
+  setTaskTypeTaskStatuses(productionId, taskTypeId, taskStatusIds) {
+    const path = `/api/data/projects/${productionId}/settings/task-types/${taskTypeId}/task-statuses`
+    return client.pput(path, { task_status_ids: taskStatusIds })
+  },
+
   addBackgroundToProduction(productionId, backgroundId) {
     const data = { preview_background_file_id: backgroundId }
     return client.ppost(

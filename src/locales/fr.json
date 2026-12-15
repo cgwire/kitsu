@@ -1571,7 +1571,8 @@
         "priority": "Priorité",
         "department": "Département",
         "short_name": "Nom court",
-        "description": "Description"
+        "description": "Description",
+        "task_statuses": "Statuts"
       },
       "no_task_types": "Il n'y a pas de type de tâche pour ce type d'entité",
       "add_task_type_placeholder": "+ Ajouter un type de tâche",
@@ -1583,6 +1584,7 @@
       "remove_error": "Impossible de retirer le type de tâche. Veuillez réessayer.",
       "remove_title": "Retirer le type de tâche",
       "select_task_type": "Sélectionner un type de tâche...",
+      "task_statuses_help": "Les statuts que peuvent prendre les tâches de ce type. Sans statut sélectionné, tous les statuts de la production sont disponibles. Une tâche garde son statut actuel.",
       "add_task_type_to_library": "Ajouter un type de tâche à la bibliothèque"
     },
     "sequences": {

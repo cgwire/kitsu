@@ -77,6 +77,15 @@
                       />
                     </span>
                   </th>
+                  <th class="th-task-statuses">
+                    <span class="th-bitrate-label">
+                      {{ $t('task_types.fields.task_statuses') }}
+                      <info-question-mark
+                        position="left"
+                        :text="$t('task_types.task_statuses_help')"
+                      />
+                    </span>
+                  </th>
                   <th></th>
                 </tr>
               </thead>
@@ -99,8 +108,10 @@
                     class="task-type"
                     :task-type="taskTypeData.taskType"
                     :schedule-item="taskTypeData.scheduleItem"
+                    :task-statuses="productionTaskStatuses"
                     @bitrates-changed="onBitratesChanged"
                     @remove="removeTaskType"
+                    @task-statuses-changed="onTaskStatusesChanged"
                   />
                 </template>
               </draggable>
@@ -219,6 +230,9 @@ const productionSequenceTaskTypes = computed(
 )
 const productionEpisodeTaskTypes = computed(
   () => store.getters.productionEpisodeTaskTypes
+)
+const productionTaskStatuses = computed(
+  () => store.getters.productionTaskStatuses
 )
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
 const taskTypes = computed(() => store.getters.taskTypes)
@@ -454,6 +468,19 @@ const onBitratesChanged = async ({ taskType, ...bitrates }) => {
   }
 }
 
+const onTaskStatusesChanged = async ({ taskType, taskStatusIds }) => {
+  errors.scheduleTimeUpdate = false
+  try {
+    await store.dispatch('setTaskTypeTaskStatuses', {
+      taskTypeId: taskType.id,
+      taskStatusIds
+    })
+  } catch (err) {
+    console.error(err)
+    errors.scheduleTimeUpdate = true
+  }
+}
+
 // The saves of a list never cross on the server, and each drop reloads the
 // context once every order of its list is saved. A list holds the task types
 // of an entity in a production.
@@ -600,6 +627,10 @@ onMounted(() => {
 
 .th-bitrate {
   min-width: 120px;
+  white-space: nowrap;
+}
+
+.th-task-statuses {
   white-space: nowrap;
 }
 

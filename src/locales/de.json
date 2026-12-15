@@ -1571,7 +1571,8 @@
         "priority": "Priorität",
         "department": "Abteilung",
         "short_name": "Kurzer Name",
-        "description": "Beschreibung"
+        "description": "Beschreibung",
+        "task_statuses": "Status"
       },
       "no_task_types": "Es gibt keinen Aufgabentyp für diesen Entitätstyp",
       "add_task_type_placeholder": "+ Aufgabentyp hinzufügen",
@@ -1583,6 +1584,7 @@
       "remove_error": "Der Aufgabentyp konnte nicht entfernt werden. Bitte versuchen Sie es erneut.",
       "remove_title": "Aufgabentyp entfernen",
       "select_task_type": "Wählen Sie einen Aufgabentyp...",
+      "task_statuses_help": "Die Status, die Aufgaben dieses Typs annehmen können. Ohne ausgewählten Status sind alle Status der Produktion verfügbar. Eine Aufgabe behält ihren aktuellen Status.",
       "add_task_type_to_library": "Hinzufügen eines Aufgabentyps zur Bibliothek"
     },
     "sequences": {

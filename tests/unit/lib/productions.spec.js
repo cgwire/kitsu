@@ -10,6 +10,7 @@ import {
   getProjectTaskTypePriority,
   getTaskTypePriorityOfProd,
   getTaskStatusPriorityOfProd,
+  filterTaskStatusesForTask,
   isTaskStatusClientAllowed,
   parseBitrate
 } from '@/lib/productions'
@@ -221,6 +222,34 @@ describe('productions', () => {
       expect(isTaskStatusClientAllowed(production, taskStatus)).toBe(true)
       expect(isTaskStatusClientAllowed({}, taskStatus)).toBe(true)
       expect(isTaskStatusClientAllowed(null, taskStatus)).toBe(true)
+    })
+  })
+
+  describe('filterTaskStatusesForTask', () => {
+    const statuses = [{ id: 'todo' }, { id: 'wip' }, { id: 'done' }]
+    const production = {
+      task_type_links: {
+        anim: { task_status_ids: ['wip'] },
+        layout: { task_status_ids: [] }
+      }
+    }
+
+    it('keeps the task statuses of the task type and the current one', () => {
+      const task = { task_type_id: 'anim', task_status_id: 'todo' }
+      expect(
+        filterTaskStatusesForTask(statuses, production, task).map(s => s.id)
+      ).toEqual(['todo', 'wip'])
+    })
+
+    it('keeps all the statuses when the task type has no restriction', () => {
+      const task = { task_type_id: 'layout', task_status_id: 'todo' }
+      expect(filterTaskStatusesForTask(statuses, production, task)).toEqual(
+        statuses
+      )
+      expect(filterTaskStatusesForTask(statuses, null, task)).toEqual(statuses)
+      expect(filterTaskStatusesForTask(statuses, production, null)).toEqual(
+        statuses
+      )
     })
   })
 })

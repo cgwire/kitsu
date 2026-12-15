@@ -1571,7 +1571,8 @@
         "priority": "Priorità",
         "department": "Reparto",
         "short_name": "Nome breve",
-        "description": "Descrizione"
+        "description": "Descrizione",
+        "task_statuses": "Stati"
       },
       "no_task_types": "Non ci sono tipi di task per questo tipo di entità",
       "add_task_type_placeholder": "+ Aggiungi tipo di task",
@@ -1583,6 +1584,7 @@
       "remove_error": "Impossibile rimuovere il tipo di task. Riprova.",
       "remove_title": "Rimuovi il tipo di task",
       "select_task_type": "Seleziona un tipo di task...",
+      "task_statuses_help": "Gli stati che possono assumere le attività di questo tipo. Se non è selezionato alcuno stato, sono disponibili tutti gli stati della produzione. Un'attività mantiene il suo stato attuale.",
       "add_task_type_to_library": "Aggiungi un tipo di task alla libreria"
     },
     "sequences": {

@@ -17,7 +17,9 @@ const store = createStore({
     departmentMap: () => new Map(),
     getProductionDepartmentIds: () => () => [],
     getTaskStatusForCurrentUser: () => () => [],
-    isCurrentUserClient: () => false
+    isCurrentUserClient: () => false,
+    productionMap: () => new Map(),
+    taskMap: () => new Map()
   }
 })
 
@@ -269,7 +271,8 @@ describe('modals/EditCommentModal', () => {
       currentProduction,
       productions,
       props = {},
-      statusesOf = () => statuses
+      statusesOf = () => statuses,
+      comment = buildComment('comment-1', [])
     ) => {
       const productionStore = createStore({
         getters: {
@@ -284,7 +287,18 @@ describe('modals/EditCommentModal', () => {
           productionMap: () =>
             new Map(productions.map(production => [production.id, production])),
           taskStatusMap: () =>
-            new Map([...statuses, done].map(status => [status.id, status]))
+            new Map([...statuses, done].map(status => [status.id, status])),
+          taskMap: () =>
+            new Map([
+              [
+                'task-1',
+                {
+                  id: 'task-1',
+                  task_type_id: 'task-type-anim',
+                  task_status_id: 'status-wip'
+                }
+              ]
+            ])
         }
       })
       wrapper.unmount()
@@ -295,7 +309,7 @@ describe('modals/EditCommentModal', () => {
         },
         props: { active: false, commentToEdit: null, ...props }
       })
-      await openOn(wrapper, buildComment('comment-1', []))
+      await openOn(wrapper, comment)
       await wrapper.find('[role="combobox"]').trigger('click')
       return wrapper
         .findAll('[role="option"] .tag')
@@ -323,6 +337,50 @@ describe('modals/EditCommentModal', () => {
           { productionId: 'production-2' }
         )
       ).toEqual(['Work In Progress', 'Retake'])
+    })
+
+    // The task keeps its current status, outside the ones of its task type.
+    it('lists the statuses of the task type of the task', async () => {
+      const production = {
+        ...buildProduction('production-1', 1, 2),
+        task_type_links: {
+          'task-type-anim': { task_status_ids: ['status-done'] }
+        }
+      }
+
+      expect(
+        await listStatuses(
+          production,
+          [production],
+          {},
+          () => [...statuses, done],
+          { ...buildComment('comment-1', []), object_id: 'task-1' }
+        )
+      ).toEqual(['Done', 'Work In Progress'])
+    })
+
+    // The comment keeps its own status too, so editing its text stays possible.
+    it('lists the status of the edited comment', async () => {
+      const production = {
+        ...buildProduction('production-1', 1, 2),
+        task_type_links: {
+          'task-type-anim': { task_status_ids: ['status-done'] }
+        }
+      }
+
+      expect(
+        await listStatuses(
+          production,
+          [production],
+          {},
+          () => [...statuses, done],
+          {
+            ...buildComment('comment-1', []),
+            object_id: 'task-1',
+            task_status_id: 'status-retake'
+          }
+        )
+      ).toEqual(['Done', 'Retake', 'Work In Progress'])
     })
 
     it('lists the statuses of the given production', async () => {
@@ -481,7 +539,9 @@ describe('modals/EditCommentModal', () => {
               ? ['department-model']
               : ['department-layout'],
           getTaskStatusForCurrentUser: () => () => [],
-          isCurrentUserClient: () => false
+          isCurrentUserClient: () => false,
+          productionMap: () => new Map(),
+          taskMap: () => new Map()
         }
       })
       wrapper.unmount()
@@ -518,7 +578,9 @@ describe('modals/EditCommentModal', () => {
             departmentMap: () => new Map(),
             getProductionDepartmentIds: () => () => [],
             getTaskStatusForCurrentUser: () => () => [],
-            isCurrentUserClient: () => isClientOnPage
+            isCurrentUserClient: () => isClientOnPage,
+            productionMap: () => new Map(),
+            taskMap: () => new Map()
           }
         })
         wrapper.unmount()

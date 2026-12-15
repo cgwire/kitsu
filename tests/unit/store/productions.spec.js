@@ -1297,6 +1297,83 @@ describe('Productions store', () => {
       expect(state.currentProduction.asset_type_workflows).toEqual({})
     })
 
+    test('removing a task status or a task type updates the task type statuses', () => {
+      const state = {
+        currentProduction: {
+          task_statuses: ['wip', 'done'],
+          task_types: ['shading'],
+          task_type_links: {
+            shading: { priority: 1, task_status_ids: ['wip', 'done'] }
+          }
+        }
+      }
+      store.mutations[PRODUCTION_REMOVE_TASK_STATUS](state, 'done')
+      expect(
+        state.currentProduction.task_type_links.shading.task_status_ids
+      ).toEqual(['wip'])
+      store.mutations[PRODUCTION_REMOVE_TASK_TYPE](state, 'shading')
+      expect(state.currentProduction.task_type_links).toEqual({})
+    })
+
+    test('setTaskTypeTaskStatuses', async () => {
+      const mockCommit = vi.fn()
+      const production = { id: 'production-1' }
+      productionApi.setTaskTypeTaskStatuses = vi.fn().mockResolvedValue({})
+      await store.actions.setTaskTypeTaskStatuses(
+        { commit: mockCommit, state: { currentProduction: production } },
+        { taskTypeId: 'shading', taskStatusIds: ['wip'] }
+      )
+      expect(productionApi.setTaskTypeTaskStatuses).toHaveBeenCalledWith(
+        'production-1',
+        'shading',
+        ['wip']
+      )
+      expect(mockCommit).toHaveBeenCalledWith(PRODUCTION_SET_TASK_TYPE_LINK, {
+        production,
+        taskTypeId: 'shading',
+        task_status_ids: ['wip']
+      })
+    })
+
+    // Fast picks: the store follows each pick, and the server gets the
+    // lists one after the other, ending with the last one.
+    test('setTaskTypeTaskStatuses keeps the last pick', async () => {
+      const mockCommit = vi.fn()
+      const production = { id: 'production-fast' }
+      let resolveFirst
+      productionApi.setTaskTypeTaskStatuses = vi
+        .fn()
+        .mockImplementationOnce(
+          () => new Promise(resolve => (resolveFirst = resolve))
+        )
+        .mockResolvedValue({})
+      const context = { commit: mockCommit, state: { currentProduction: production } }
+      const first = store.actions.setTaskTypeTaskStatuses(context, {
+        taskTypeId: 'shading',
+        taskStatusIds: ['wip']
+      })
+      store.actions.setTaskTypeTaskStatuses(context, {
+        taskTypeId: 'shading',
+        taskStatusIds: ['wip', 'done']
+      })
+      const last = store.actions.setTaskTypeTaskStatuses(context, {
+        taskTypeId: 'shading',
+        taskStatusIds: ['wip', 'done', 'retake']
+      })
+      expect(mockCommit).toHaveBeenCalledTimes(3)
+      expect(mockCommit).toHaveBeenLastCalledWith(PRODUCTION_SET_TASK_TYPE_LINK, {
+        production,
+        taskTypeId: 'shading',
+        task_status_ids: ['wip', 'done', 'retake']
+      })
+      resolveFirst({})
+      await Promise.all([first, last])
+      expect(productionApi.setTaskTypeTaskStatuses.mock.calls).toEqual([
+        ['production-fast', 'shading', ['wip']],
+        ['production-fast', 'shading', ['wip', 'done', 'retake']]
+      ])
+    })
+
     test('removeTaskTypeFromProduction', () => {
       const mockCommit = vi.fn()
       const state = {

@@ -1571,7 +1571,8 @@
         "priority": "Prioridad",
         "department": "Departamento",
         "short_name": "Nombre corto",
-        "description": "Descripción"
+        "description": "Descripción",
+        "task_statuses": "Estados"
       },
       "no_task_types": "No hay ningún tipo de tarea para este tipo de entidad",
       "add_task_type_placeholder": "+ Añadir tipo de tarea",
@@ -1583,6 +1584,7 @@
       "remove_error": "No se ha podido quitar el tipo de tarea. Inténtelo de nuevo.",
       "remove_title": "Quitar el tipo de tarea",
       "select_task_type": "Seleccione un tipo de tarea...",
+      "task_statuses_help": "Los estados que pueden tomar las tareas de este tipo. Si no se selecciona ningún estado, todos los estados de la producción están disponibles. Una tarea conserva su estado actual.",
       "add_task_type_to_library": "Añadir un tipo de tarea a la biblioteca"
     },
     "sequences": {

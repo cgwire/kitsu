@@ -452,7 +452,10 @@ import {
 } from '@/lib/path'
 import preferences from '@/lib/preferences'
 import { formatRevision } from '@/lib/preview'
-import { getTaskTypeWithUrl } from '@/lib/productions'
+import {
+  filterTaskStatusesForTask,
+  getTaskTypeWithUrl
+} from '@/lib/productions'
 import { sortPeople, sortTaskNames } from '@/lib/sorting'
 import stringHelpers from '@/lib/string'
 import { formatSimpleDate } from '@/lib/time'
@@ -944,9 +947,13 @@ const isPicturePreview = computed(() =>
 
 const taskStatuses = computed(() => {
   if (!props.task) return []
-  return store.getters.getTaskStatusForCurrentUser(
-    props.task.project_id,
-    isConceptTask.value
+  return filterTaskStatusesForTask(
+    store.getters.getTaskStatusForCurrentUser(
+      props.task.project_id,
+      isConceptTask.value
+    ),
+    productionMap.value.get(props.task.project_id),
+    props.task
   )
 })
 

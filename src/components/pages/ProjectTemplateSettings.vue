@@ -266,11 +266,13 @@
           :task-types="templateTaskTypes"
           :all-task-types="allTaskTypes"
           :default-bitrates="params"
+          :task-statuses="templateTaskStatuses"
           @add="addTaskType"
           @bitrates-changed="setTaskTypeBitrates"
           @import-items="importTaskTypes"
           @remove="removeTaskType"
           @reorder="reorderTaskTypes"
+          @task-statuses-changed="setTaskTypeTaskStatuses"
         />
       </div>
     </div>
@@ -342,6 +344,7 @@ import {
   getDescriptorFieldName,
   isPlainDescriptorName
 } from '@/lib/descriptors'
+import func from '@/lib/func'
 import {
   HOME_PAGE_OPTIONS,
   PRODUCTION_STYLE_OPTIONS,
@@ -656,6 +659,40 @@ const reorderTaskTypes = ordered =>
   updateTemplate('reorderTemplateTaskTypes', {
     taskTypeIds: ordered.map(item => item.taskTypeId)
   })
+
+// Each pick builds the next list from the task types of the page: update them
+// first, then send the lists in order, so that the last pick wins.
+const taskStatusesQueues = new Map()
+
+const setTaskTypeTaskStatuses = ({ taskTypeId, taskStatusIds }) => {
+  templateTaskTypes.value = templateTaskTypes.value.map(taskType =>
+    taskType.id === taskTypeId
+      ? { ...taskType, task_status_ids: taskStatusIds }
+      : taskType
+  )
+  const id = templateId.value
+  const key = `${id}-${taskTypeId}`
+  if (!taskStatusesQueues.has(key)) {
+    taskStatusesQueues.set(
+      key,
+      func.queueLatest(ids =>
+        store.dispatch('setTemplateTaskTypeTaskStatuses', {
+          templateId: id,
+          taskTypeId,
+          taskStatusIds: ids
+        })
+      )
+    )
+  }
+  // Reload only on failure: a reload between two saves would bring back an
+  // older list.
+  return taskStatusesQueues
+    .get(key)(taskStatusIds)
+    .catch(async err => {
+      console.error(err)
+      if (templateId.value === id) await loadTemplateData()
+    })
+}
 
 const setTaskTypeBitrates = async ({ taskTypeId, ...bitrates }) => {
   const id = templateId.value

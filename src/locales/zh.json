@@ -1571,7 +1571,8 @@
         "priority": "优先级",
         "department": "部门",
         "short_name": "简称",
-        "description": "说明"
+        "description": "说明",
+        "task_statuses": "状态"
       },
       "no_task_types": "该实体类型没有任务类型",
       "add_task_type_placeholder": "+ 添加任务类型",
@@ -1583,6 +1584,7 @@
       "remove_error": "无法移除任务类型。请重试。",
       "remove_title": "移除任务类型",
       "select_task_type": "选择任务类型...",
+      "task_statuses_help": "此类型任务可以使用的状态。未选择任何状态时，制作的所有状态均可用。任务会保留其当前状态。",
       "add_task_type_to_library": "向任务类型库中添加任务类型"
     },
     "sequences": {
