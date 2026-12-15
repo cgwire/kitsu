@@ -1192,6 +1192,7 @@
         "all_stats": "Összes statisztika",
         "create_new": "Új produkció létrehozása",
         "empty": "Nincs nyitott produkciód. Hozz létre egyet!",
+        "favorite": "Kedvenc",
         "latest_playlists": "Legújabb lejátszási listák",
         "no_playlist": "Még nincs lejátszási lista",
         "no_prod_for_client": "Nincs hozzáférésed egy produkcióhoz sem. Lépj kapcsolatba a stúdió adminisztrátorával a hozzáférés megszerzéséhez.",
