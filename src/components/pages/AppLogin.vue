@@ -122,10 +122,6 @@ useHead({ title: computed(() => `${t('app_login.title')} - Kitsu`) })
   border-radius: var(--radius-lg);
 }
 
-.container {
-  max-width: 500px;
-}
-
 .login-header img {
   border-radius: 20%;
   padding: var(--space-4);
@@ -153,9 +149,12 @@ useHead({ title: computed(() => `${t('app_login.title')} - Kitsu`) })
   }
 }
 
+// The width of the login page: the short consent alone would shrink the
+// box around it.
 @media (min-width: 500px) {
   .container {
     margin: 0 auto;
+    width: 100%;
   }
 }
 

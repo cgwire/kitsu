@@ -2143,6 +2143,29 @@ textarea.input:focus {
     rgba(0, 0, 0, 0.09804) 0 1px 2px 0;
 }
 
+// On a phone, the box of the pages around the login fills the screen, as the
+// login one does.
+@media (max-width: 500px) {
+  .auth-page.hero {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .auth-page .container {
+    display: flex;
+    flex: 1;
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .auth-page .box {
+    flex: 1;
+    margin: 0;
+    min-width: 100%;
+    width: 100%;
+  }
+}
+
 .box h1.title {
   color: #6a6a6a;
   font-weight: 500;
