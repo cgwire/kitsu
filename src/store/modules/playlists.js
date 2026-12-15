@@ -360,8 +360,8 @@ const actions = {
     commit(REMOVE_BUILD_JOB, job)
   },
 
-  runPlaylistBuild({ commit }, { playlist, full }) {
-    return playlistsApi.runPlaylistBuild(playlist, full)
+  runPlaylistBuild({ commit }, playlist) {
+    return playlistsApi.runPlaylistBuild(playlist)
   },
 
   changePlaylistType({ commit, dispatch }, { playlist, taskTypeId }) {

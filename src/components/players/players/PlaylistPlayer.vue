@@ -804,18 +804,7 @@
             }"
             @click="onBuildClicked"
           >
-            {{ $t('playlists.build_mp4') }} - concat
-          </span>
-          <span
-            :class="{
-              'dl-button': true,
-              'mp4-2-button': true,
-              disabled: isBuildDisabled,
-              hidden: isDlButtonsHidden
-            }"
-            @click="onBuildFullClicked"
-          >
-            {{ $t('playlists.build_mp4') }} - full
+            {{ $t('playlists.build_mp4') }}
           </span>
         </div>
         <div
@@ -4610,14 +4599,11 @@ const onObjectBackgroundSelected = () => {
   isEnvironmentSkybox.value = enabled
 }
 
-const onBuildClicked = () => runBuild(false)
-const onBuildFullClicked = () => runBuild(true)
-
-const runBuild = (full = false) => {
+const onBuildClicked = () => {
   if (!isBuildDisabled.value && !isBuildLaunched.value) {
     isBuildLaunched.value = true
     store
-      .dispatch('runPlaylistBuild', { playlist: props.playlist, full })
+      .dispatch('runPlaylistBuild', props.playlist)
       .then(() => {
         isBuildLaunched.value = false
       })
