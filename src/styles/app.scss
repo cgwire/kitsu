@@ -215,7 +215,7 @@ a.box:active {
 }
 
 .button.is-danger {
-  background-color: #ff3860;
+  background-color: $red;
   border-color: transparent;
   color: #fff;
 }
@@ -842,7 +842,7 @@ a.box:active {
 }
 
 .progress.is-danger::-moz-progress-bar {
-  background-color: #ff3860;
+  background-color: $red;
 }
 
 .table {
@@ -914,7 +914,7 @@ a.box:active {
 }
 
 .tag.is-danger {
-  background-color: #ff3860;
+  background-color: $red;
   color: #fff;
 }
 
@@ -2584,6 +2584,11 @@ tr:hover .actions.datatable-row-footer {
       background-color: var(--background-selected);
     }
 
+    // the secondary text is too dim on the selection, in both themes
+    &.selected {
+      --text-alt: var(--text);
+    }
+
     td:first-child,
     td:first-child.datatable-row-header {
       border-bottom-left-radius: var(--radius-md);
@@ -3155,7 +3160,7 @@ th.validation-cell {
   flex: 1;
   font-size: var(--font-size-2xl);
   font-weight: 500;
-  color: $grey;
+  color: var(--text-alt);
 }
 
 .tooltip {

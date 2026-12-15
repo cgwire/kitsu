@@ -749,7 +749,7 @@ td.last-comment {
 td.end-date {
   width: 100%;
   min-width: 150px;
-  color: $grey;
+  color: var(--text-alt);
 }
 
 // the empty state of the admin pages: a plain message, without picture

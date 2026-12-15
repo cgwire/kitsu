@@ -3507,7 +3507,7 @@ defineExpose({
       }
 
       .day-name {
-        color: $grey;
+        color: var(--text-alt);
         padding-left: 1px;
         text-align: center;
         text-transform: uppercase;

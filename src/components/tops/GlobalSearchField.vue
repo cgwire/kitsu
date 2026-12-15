@@ -389,7 +389,7 @@ onUnmounted(() => {
 .production-name {
   text-transform: uppercase;
   font-size: var(--font-size-sm);
-  color: $grey;
+  color: var(--text-alt);
 }
 
 .global-search-field {

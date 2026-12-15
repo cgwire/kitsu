@@ -424,7 +424,7 @@ watch(
 
 <style lang="scss" scoped>
 .is-danger {
-  color: #ff3860;
+  color: $red;
   font-style: italic;
 }
 

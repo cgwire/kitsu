@@ -156,7 +156,7 @@ useHead({ title: computed(() => t('login.first_connection_title')) })
   border-radius: var(--radius-lg);
 
   &::placeholder {
-    color: #999;
+    color: var(--text-placeholder);
   }
 
   &:focus {

@@ -1357,7 +1357,7 @@ a.nav-item {
 }
 
 .version {
-  color: $grey;
+  color: var(--text-alt);
 }
 
 // .nav-item outweighs the link color of the nav items. A flex box centers

@@ -2159,7 +2159,7 @@ span.thumbnail-picture {
 
 .playlist-date {
   display: block;
-  color: $grey;
+  color: var(--text-alt);
   font-size: var(--font-size-2xs);
 }
 
@@ -2193,7 +2193,7 @@ span.thumbnail-picture {
 
 h2 {
   font-weight: 600;
-  color: $grey;
+  color: var(--text-alt);
 }
 
 .toggled {

@@ -235,7 +235,7 @@ defineExpose({ clear, focus })
   }
 
   .multiselect__input::placeholder {
-    color: $grey;
+    color: var(--text-placeholder);
   }
   .multiselect__placeholder {
     color: var(--text-placeholder);

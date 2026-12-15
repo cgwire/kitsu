@@ -303,7 +303,7 @@ useHead({ title: computed(() => `${t('chats.title')} - Kitsu`) })
   }
 
   .chat-item-project-name {
-    color: $grey;
+    color: var(--text-alt);
     font-size: var(--font-size-3xs);
     font-weight: 600;
     text-transform: uppercase;
@@ -314,7 +314,7 @@ useHead({ title: computed(() => `${t('chats.title')} - Kitsu`) })
   }
 
   .chat-item-subtitle {
-    color: $grey;
+    color: var(--text-alt);
     font-size: var(--font-size-2xs);
   }
 }

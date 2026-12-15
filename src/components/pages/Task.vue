@@ -2528,7 +2528,7 @@ useHead({
   flex: 1 0 auto;
   line-height: 1.5em;
   font-weight: 500;
-  color: $grey;
+  color: var(--text-alt);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;

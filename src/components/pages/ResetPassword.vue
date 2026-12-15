@@ -138,7 +138,7 @@ useHead({ title: computed(() => t('login.reset_password_title')) })
   border-radius: var(--radius-sm);
 
   &::placeholder {
-    color: $grey;
+    color: var(--text-placeholder);
   }
 
   &:focus {
