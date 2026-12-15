@@ -415,10 +415,13 @@ const errorLine = computed(() => {
   return entry?.lineNumber ?? uploadedLineNumber
 })
 
-const getHeaderText = (cell, index) =>
-  (cell === t('main.csv.unknown')
-    ? props.fileHeaders[index] || receivedHeaders.value[index]
-    : cell) || '-'
+// Under its menu, a column picked by hand or set to Choose keeps the header
+// it has in the file.
+const getHeaderText = (cell, index) => {
+  const receivedHeader = receivedHeaders.value[index]
+  const isPicked = cell === t('main.csv.unknown') || cell !== receivedHeader
+  return (isPicked ? props.fileHeaders[index] || receivedHeader : cell) || '-'
+}
 
 const stateColumn = data =>
   columnsAllowed.value.includes(data) ? undefined : 'ignored'

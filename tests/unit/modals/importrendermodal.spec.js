@@ -259,12 +259,13 @@ describe('ImportRenderModal', () => {
       return wrapper.emitted('confirm').at(-1)[0][0]
     }
 
+    // The menu tells where the column goes, the header where it comes from.
     test('send a picked column under the name Zou reads', async () => {
       const wrapper = mountWithRealDate()
 
       await pickColumn(wrapper, 2, 'WIP date')
 
-      expect(headerTexts(wrapper)).toEqual(['Sequence', 'Name', 'WIP date'])
+      expect(headerTexts(wrapper)).toEqual(['Sequence', 'Name', 'Date de WIP'])
       expect(confirmedHeaders(wrapper)).toEqual([
         'Sequence',
         'Name',
@@ -309,6 +310,20 @@ describe('ImportRenderModal', () => {
         'main.csv.unknown',
         'main.csv.unknown'
       ])
+    })
+
+    test('name a picked column as the page sent it without them', async () => {
+      const wrapper = mountModal({
+        parsedCsv: [
+          ['Sequence', 'Name', 'Duration'],
+          ['0010', '00010', '82']
+        ]
+      })
+
+      await pickColumn(wrapper, 2, 'Frames')
+
+      expect(headerTexts(wrapper)).toEqual(['Sequence', 'Name', 'Duration'])
+      expect(confirmedHeaders(wrapper)).toEqual(['Sequence', 'Name', 'Frames'])
     })
 
     test('leave a column without header blank once set to Choose', async () => {
