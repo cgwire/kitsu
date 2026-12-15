@@ -95,6 +95,7 @@ describe('OnboardingChecklist', () => {
   })
 
   afterEach(() => {
+    vi.restoreAllMocks()
     wrappers.splice(0).forEach(wrapper => wrapper.unmount())
     i18n.global.locale.value = 'en'
     localStorage.clear()
@@ -453,7 +454,6 @@ describe('OnboardingChecklist', () => {
         'Steps done: 1/5'
       )
       expect(consoleError).toHaveBeenCalledTimes(1)
-      consoleError.mockRestore()
     })
 
     test('stores once a step both tabs see done', async () => {
