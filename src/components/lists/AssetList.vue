@@ -1109,6 +1109,10 @@ td.ready-for {
   width: 80px;
 }
 
+th.episode {
+  border-left: 1px solid var(--border);
+}
+
 .bold {
   font-weight: 600;
 }
