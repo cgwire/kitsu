@@ -117,7 +117,7 @@ const emit = defineEmits([...])
 </script>
 ```
 
-Skip sections that are not relevant. Order within each section is by usage proximity (related items together) rather than alphabetical.
+Skip sections that are not relevant. Order within each section is alphabetical.
 
 Underline every section title with a dashed line padded to the 80-column limit:
 
@@ -425,11 +425,6 @@ This keeps auth/error handling, retries and store updates centralized. If you fi
 ## Migration status
 
 The Composition API migration is done: every component uses `<script setup>`, and no mixin is left.
-
-When writing a modal:
-
-1. Use `BaseModal` component if possible (handles markup + Escape key)
-2. Otherwise use `useModal(toRef(props, 'active'), emit)` directly
 
 Vue/Vuex/vue-router stay **deliberately pinned** to their current majors until the Vuex → Pinia migration, the next step. Do not propose major upgrades (Pinia, router majors) as fixes, and don't frame the pins as tech debt.
 
