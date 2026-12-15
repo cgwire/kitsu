@@ -5,6 +5,8 @@ import { createI18n } from 'vue-i18n'
 import { createStore } from 'vuex'
 
 import { mountWithI18n } from '../fixtures/i18n'
+import { markRequestFailure } from '@/lib/errors'
+import sequenceStore from '@/store/modules/sequences'
 import shotStore from '@/store/modules/shots'
 
 import ManageShotsModal from '@/components/modals/ManageShotsModal.vue'
@@ -24,7 +26,7 @@ const buildStore = ({ episodes = [], sequences = [], isTVShow = true }) =>
   createStore({
     getters: {
       currentProduction: () => ({ id: 'production-1' }),
-      displayedEpisodes: () => episodes,
+      episodes: () => episodes,
       displayedSequences: () => sequences,
       isTVShow: () => isTVShow
     }
@@ -80,6 +82,7 @@ describe('ManageShotsModal bulk creation', () => {
     { id: 'sequence-2', name: 'SQ02' }
   ]
   const bulkCreateShots = vi.fn()
+  const newShot = vi.fn()
   let createdShots
   let wrapper
 
@@ -94,12 +97,13 @@ describe('ManageShotsModal bulk creation', () => {
     const store = createStore({
       getters: {
         currentProduction: () => ({ id: 'production-1' }),
-        displayedEpisodes: () => [],
+        episodes: () => [],
         displayedSequences: () => sequences,
         isTVShow: () => false
       },
       actions: {
         bulkCreateShots: (_, payload) => bulkCreateShots(payload),
+        newShot: (_, shot) => newShot(shot),
         loadShots: () => {
           shotStore.cache.shots = [...shotStore.cache.shots, ...createdShots]
         }
@@ -125,6 +129,12 @@ describe('ManageShotsModal bulk creation', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     bulkCreateShots.mockReset()
+    newShot.mockReset()
+    newShot.mockImplementation(shot => {
+      const created = buildShot(shot.name)
+      shotStore.cache.shots = [...shotStore.cache.shots, created]
+      return created
+    })
     createdShots = []
   })
 
@@ -278,29 +288,22 @@ describe('ManageShotsModal bulk creation', () => {
     expect(document.activeElement).toBe(shotField.element)
     await shotField.trigger('keydown', { key: 'Enter', repeat: true })
     await shotField.trigger('keyup', { key: 'Enter' })
-    expect(wrapper.emitted('add-shot')).toBeUndefined()
+    expect(newShot).not.toHaveBeenCalled()
 
     await shotField.trigger('keydown', { key: 'Enter' })
     await shotField.trigger('keyup', { key: 'Enter' })
-    expect(wrapper.emitted('add-shot')).toHaveLength(1)
+    expect(newShot).toHaveBeenCalledTimes(1)
   })
 
   test('the Enter that picks the Single tab does not add a shot after an earlier one', async () => {
     await openBulk([])
-    await wrapper.setProps({
-      onAddShot: (shot, done) => {
-        const created = buildShot(shot.name)
-        shotStore.cache.shots = [...shotStore.cache.shots, created]
-        done(created)
-      }
-    })
     const [singleTab, bulkTab] = wrapper.findAll('.tab-button')
     await singleTab.trigger('click')
     const shotField = wrapper.find('input[placeholder="SH01"]')
     await shotField.setValue('SH05')
     await shotField.trigger('keydown', { key: 'Enter' })
     await shotField.trigger('keyup', { key: 'Enter' })
-    expect(wrapper.emitted('add-shot')).toHaveLength(1)
+    expect(newShot).toHaveBeenCalledTimes(1)
 
     await bulkTab.trigger('click')
     await singleTab.trigger('keydown', { key: 'Enter' })
@@ -308,7 +311,7 @@ describe('ManageShotsModal bulk creation', () => {
     await wrapper
       .find('input[placeholder="SH01"]')
       .trigger('keyup', { key: 'Enter' })
-    expect(wrapper.emitted('add-shot')).toHaveLength(1)
+    expect(newShot).toHaveBeenCalledTimes(1)
   })
 
   test('the Enter that picks the Bulk tab does not generate shots', async () => {
@@ -342,7 +345,7 @@ describe('ManageShotsModal bulk creation', () => {
       await shotField.setValue('SH05')
       await shotField.trigger('keydown', { key: 'Enter', ...composition })
       await shotField.trigger('keyup', { key: 'Enter' })
-      expect(wrapper.emitted('add-shot')).toBeUndefined()
+      expect(newShot).not.toHaveBeenCalled()
     }
   )
 
@@ -472,20 +475,13 @@ describe('ManageShotsModal bulk creation', () => {
     await flushPromises()
     expect(start.element.value).toBe('SH03')
 
-    await wrapper.setProps({
-      onAddShot: (shot, done) => {
-        const created = buildShot(shot.name)
-        shotStore.cache.shots = [...shotStore.cache.shots, created]
-        done(created)
-      }
-    })
     const [singleTab, bulkTab] = wrapper.findAll('.tab-button')
     await singleTab.trigger('click')
     const shotField = wrapper.find('input[placeholder="SH01"]')
     await shotField.setValue('SH03')
     await shotField.trigger('keydown', { key: 'Enter' })
     await shotField.trigger('keyup', { key: 'Enter' })
-    expect(wrapper.emitted('add-shot')).toHaveLength(1)
+    expect(newShot).toHaveBeenCalledTimes(1)
     await bulkTab.trigger('click')
     expect(bulkInputs()[0].element.value).toBe('SH04')
   })
@@ -548,6 +544,9 @@ describe('ManageShotsModal on a TV show', () => {
     'episode-2': [{ id: 'sequence-3', name: 'SQ10', episode_id: 'episode-2' }]
   }
   const bulkCreateShots = vi.fn()
+  const newEpisode = vi.fn()
+  const newSequence = vi.fn()
+  const newShot = vi.fn()
   let store
   let wrapper
 
@@ -564,6 +563,7 @@ describe('ManageShotsModal on a TV show', () => {
       state: {
         currentEpisodeId,
         episodes: episodeList,
+        displayedEpisodes: episodeList,
         sequences: sequencesOf[currentEpisodeId],
         isShotsLoading: false,
         isTVShow: true
@@ -572,7 +572,9 @@ describe('ManageShotsModal on a TV show', () => {
         currentProduction: () => ({ id: 'production-1' }),
         currentEpisode: state =>
           state.episodes.find(episode => episode.id === state.currentEpisodeId),
-        displayedEpisodes: state => state.episodes,
+        // The list of the Episodes page, which its search narrows
+        displayedEpisodes: state => state.displayedEpisodes,
+        episodes: state => state.episodes,
         displayedSequences: state => state.sequences,
         isShotsLoading: state => state.isShotsLoading,
         isTVShow: state => state.isTVShow
@@ -580,6 +582,17 @@ describe('ManageShotsModal on a TV show', () => {
       mutations: {
         setEpisodes: (state, episodeList) => {
           state.episodes = episodeList
+          state.displayedEpisodes = episodeList
+        },
+        searchEpisodes: (state, name) => {
+          state.displayedEpisodes = state.episodes.filter(
+            episode => episode.name === name
+          )
+        },
+        // A switch to another production empties the episodes, and leaves the
+        // search result of the Episodes page as it was
+        clearEpisodes: state => {
+          state.episodes = []
         },
         // The page stays mounted when the production changes
         switchToFilm: state => {
@@ -609,7 +622,10 @@ describe('ManageShotsModal on a TV show', () => {
       },
       actions: {
         bulkCreateShots: (_, payload) => bulkCreateShots(payload),
-        loadShots: () => {}
+        loadShots: () => {},
+        newEpisode: (_, episode) => newEpisode(episode),
+        newSequence: (_, sequence) => newSequence(sequence),
+        newShot: (_, shot) => newShot(shot)
       }
     })
 
@@ -651,12 +667,17 @@ describe('ManageShotsModal on a TV show', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     bulkCreateShots.mockReset()
+    newEpisode.mockReset()
+    newSequence.mockReset()
+    newShot.mockReset()
     push.mockClear()
   })
 
   afterEach(() => {
     wrapper.unmount()
     vi.useRealTimers()
+    vi.restoreAllMocks()
+    sequenceStore.cache.sequences = []
     shotStore.cache.shots = []
   })
 
@@ -689,7 +710,7 @@ describe('ManageShotsModal on a TV show', () => {
     const sequenceColumn = wrapper.findAll('.shot-column')[0]
     await sequenceColumn.find('input').setValue('SQ91')
     await sequenceColumn.find('.button').trigger('click')
-    expect(wrapper.emitted('add-sequence')[0][0]).toEqual(
+    expect(newSequence).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'SQ91', episode_id: null })
     )
   })
@@ -743,7 +764,7 @@ describe('ManageShotsModal on a TV show', () => {
     await shotField.setValue('SH60')
     await shotField.trigger('keydown', { key: 'Enter' })
     await shotField.trigger('keyup', { key: 'Enter' })
-    expect(wrapper.emitted('add-shot')).toBeUndefined()
+    expect(newShot).not.toHaveBeenCalled()
   })
 
   test('keeps the sequence picked when the sequences reload', async () => {
@@ -762,17 +783,15 @@ describe('ManageShotsModal on a TV show', () => {
 
   test('selects a sequence added from the modal', async () => {
     await open('episode-1', [])
-    await wrapper.setProps({
-      onAddSequence: (sequence, done) => {
-        const created = {
-          id: 'sequence-4',
-          name: sequence.name,
-          parent_id: sequence.episode_id,
-          episode_id: sequence.episode_id
-        }
-        store.commit('addSequence', created)
-        done(created)
+    newSequence.mockImplementation(sequence => {
+      const created = {
+        id: 'sequence-4',
+        name: sequence.name,
+        parent_id: sequence.episode_id,
+        episode_id: sequence.episode_id
       }
+      store.commit('addSequence', created)
+      return created
     })
     const sequenceColumn = wrapper.findAll('.shot-column')[1]
     await sequenceColumn.find('input').setValue('SQ20')
@@ -849,6 +868,81 @@ describe('ManageShotsModal on a TV show', () => {
     ).toBeUndefined()
   })
 
+  test('checks a new sequence name against the sequences a search hides', async () => {
+    await open('episode-1', [])
+    // The search of the Sequences page leaves SQ03 out of the list
+    sequenceStore.cache.sequences = [
+      ...sequencesOf['episode-1'],
+      { id: 'sequence-5', name: 'SQ03', episode_id: 'episode-1' },
+      ...sequencesOf['episode-2']
+    ]
+    const sequenceColumn = wrapper.findAll('.shot-column')[1]
+    await sequenceColumn.find('input').setValue('SQ03')
+    expect(sequenceColumn.find('.button').attributes('disabled')).toBeDefined()
+
+    await sequenceColumn.find('input').setValue('SQ10')
+    expect(
+      sequenceColumn.find('.button').attributes('disabled')
+    ).toBeUndefined()
+  })
+
+  test('checks a new sequence name against a sequence just created', async () => {
+    await open('episode-1', [])
+    // A creation reply carries a parent_id and no episode_id
+    store.commit('addSequence', {
+      id: 'sequence-4',
+      name: 'SQ20',
+      parent_id: 'episode-1'
+    })
+    const sequenceColumn = wrapper.findAll('.shot-column')[1]
+    await sequenceColumn.find('input').setValue('SQ20')
+    expect(sequenceColumn.find('.button').attributes('disabled')).toBeDefined()
+  })
+
+  test('checks a new sequence name of a film against the sequences a search hides', async () => {
+    await open('episode-1', [])
+    store.commit('switchToFilm')
+    await flushPromises()
+    // Zou gives the sequences of a film the episode_id "None"
+    sequenceStore.cache.sequences = [
+      { id: 'sequence-9', name: 'SQ90', episode_id: 'None' },
+      { id: 'sequence-8', name: 'SQ91', episode_id: 'None' }
+    ]
+    // A film has no episode column
+    const sequenceColumn = wrapper.findAll('.shot-column')[0]
+    await sequenceColumn.find('input').setValue('SQ91')
+    expect(sequenceColumn.find('.button').attributes('disabled')).toBeDefined()
+
+    await sequenceColumn.find('input').setValue('SQ92')
+    expect(
+      sequenceColumn.find('.button').attributes('disabled')
+    ).toBeUndefined()
+  })
+
+  test('picks an episode added from the modal', async () => {
+    await open('episode-1', [])
+    newEpisode.mockImplementation(episode => {
+      const created = { id: 'episode-3', name: episode.name }
+      store.commit('setEpisodes', [...episodes, created])
+      return Promise.resolve(created)
+    })
+    const episodeColumn = wrapper.findAll('.shot-column')[0]
+    await episodeColumn.find('input').setValue('E03')
+    await episodeColumn.find('.button').trigger('click')
+    await flushPromises()
+    expect(newEpisode).toHaveBeenCalledWith({
+      name: 'E03',
+      project_id: 'production-1'
+    })
+    expect(lines(0)).toEqual(['E01', 'E02', '*E03'])
+    expect(push).toHaveBeenCalledWith(
+      expect.objectContaining({
+        params: { production_id: 'production-1', episode_id: 'episode-3' }
+      })
+    )
+    expect(episodeColumn.find('input').element.value).toBe('E04')
+  })
+
   test('creates the shots in the episode picked once loaded', async () => {
     await open('episode-1', [buildShot('SH01', 'sequence-1')])
     await wrapper.findAll('.tab-button')[1].trigger('click')
@@ -874,9 +968,148 @@ describe('ManageShotsModal on a TV show', () => {
     await shotField.setValue('SH60')
     await shotField.trigger('keydown', { key: 'Enter' })
     await shotField.trigger('keyup', { key: 'Enter' })
-    expect(wrapper.emitted('add-shot')[0][0]).toMatchObject({
-      name: 'SH60',
-      sequence_id: 'sequence-3'
+    expect(newShot).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'SH60', sequence_id: 'sequence-3' })
+    )
+  })
+
+  test('lists every episode whatever the search of the Episodes page', async () => {
+    await open('episode-1', [])
+    store.commit('searchEpisodes', 'E02')
+    await flushPromises()
+    expect(lines(0)).toEqual(['*E01', 'E02'])
+  })
+
+  test('lists no episode of the previous production after a switch', async () => {
+    await open('episode-2', [])
+    await wrapper.setProps({ active: false })
+    store.commit('clearEpisodes')
+    await wrapper.setProps({ active: true })
+    vi.runOnlyPendingTimers()
+    expect(lines(0)).toEqual([])
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  test('adds no sequence to an episode of the previous production', async () => {
+    await open('episode-2', [])
+    store.commit('clearEpisodes')
+    await flushPromises()
+    const sequenceColumn = wrapper.findAll('.shot-column')[1]
+    await sequenceColumn.find('input').setValue('SQ20')
+    expect(sequenceColumn.find('.button').attributes('disabled')).toBeDefined()
+  })
+
+  test('keeps the episode picked while a sequence added before is created', async () => {
+    await open('episode-1', [])
+    let reply
+    newSequence.mockImplementation(
+      sequence =>
+        new Promise(resolve => {
+          reply = () => {
+            const created = {
+              id: 'sequence-4',
+              name: sequence.name,
+              parent_id: sequence.episode_id,
+              episode_id: sequence.episode_id
+            }
+            store.commit('addSequence', created)
+            resolve(created)
+          }
+        })
+    )
+    const sequenceColumn = wrapper.findAll('.shot-column')[1]
+    await sequenceColumn.find('input').setValue('SQ20')
+    await sequenceColumn.find('.button').trigger('click')
+    await pickEpisode('E02')
+    await loadEpisode('episode-2', [buildShot('SH50', 'sequence-3')])
+    reply()
+    await flushPromises()
+    expect(push).toHaveBeenCalledTimes(1)
+    expect(lines(1)).toEqual(['*SQ10'])
+    expect(lines(2)).toEqual(['SH50'])
+  })
+
+  // The client has reported the failed request already
+  const failedRequest = () => {
+    const err = new Error('Server error')
+    markRequestFailure(err)
+    return err
+  }
+
+  test.each([
+    ['episode', 0, 'E03', newEpisode],
+    ['sequence', 1, 'SQ20', newSequence],
+    ['shot', 2, 'SH60', newShot]
+  ])(
+    'stops and tells when the %s creation fails',
+    async (_, columnIndex, name, action) => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      await open('episode-1', [buildShot('SH01', 'sequence-1')])
+      let fail
+      action.mockImplementation(
+        () =>
+          new Promise((resolve, reject) => {
+            fail = () => reject(failedRequest())
+          })
+      )
+      const column = wrapper.findAll('.shot-column')[columnIndex]
+      const button = column.find('button.is-success')
+      const placeholder = `${name.slice(0, -2)}01`
+      await column.find(`input[placeholder="${placeholder}"]`).setValue(name)
+      await button.trigger('click')
+      expect(button.classes()).toContain('is-loading')
+      fail()
+      await flushPromises()
+      expect(button.classes()).not.toContain('is-loading')
+      expect(column.find('.error').text()).toBe(
+        'The creation failed. Please try again.'
+      )
+      expect(consoleError).toHaveBeenCalledWith(new Error('Server error'))
+      await button.trigger('click')
+      expect(column.find('.error').exists()).toBe(false)
+    }
+  )
+
+  test('stops and reports a failure that is not a request one', async () => {
+    const errorHandler = vi.fn()
+    shotStore.cache.shots = []
+    store = buildStore('episode-1', episodes)
+    wrapper = mountWithI18n(ManageShotsModal, {
+      attachTo: document.body,
+      props: { active: false },
+      global: { plugins: [store], config: { errorHandler } }
     })
+    await wrapper.setProps({ active: true })
+    vi.runOnlyPendingTimers()
+    const bug = new Error('Sequence already exists')
+    newSequence.mockRejectedValue(bug)
+    const sequenceColumn = wrapper.findAll('.shot-column')[1]
+    await sequenceColumn.find('input').setValue('SQ20')
+    await sequenceColumn.find('.button').trigger('click')
+    await flushPromises()
+    expect(sequenceColumn.find('.button').classes()).not.toContain(
+      'is-loading'
+    )
+    expect(errorHandler).toHaveBeenCalledWith(
+      bug,
+      expect.anything(),
+      expect.anything()
+    )
+  })
+
+  test('opens again without the failure of the last opening', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await open('episode-1', [])
+    newSequence.mockRejectedValue(failedRequest())
+    const sequenceColumn = wrapper.findAll('.shot-column')[1]
+    await sequenceColumn.find('input').setValue('SQ20')
+    await sequenceColumn.find('.button').trigger('click')
+    await flushPromises()
+    expect(sequenceColumn.find('.error').exists()).toBe(true)
+    await wrapper.setProps({ active: false })
+    await wrapper.setProps({ active: true })
+    expect(sequenceColumn.find('.error').exists()).toBe(false)
   })
 })

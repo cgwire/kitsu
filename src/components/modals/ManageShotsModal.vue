@@ -27,7 +27,7 @@
                 @click="selectEpisode(episode.id)"
                 @keydown.enter.prevent="selectEpisode(episode.id)"
                 @keydown.space.prevent="selectEpisode(episode.id)"
-                v-for="episode in displayedEpisodes"
+                v-for="episode in episodes"
               >
                 {{ episode.name }}
               </div>
@@ -55,6 +55,9 @@
                 {{ $t('main.add') }}
               </button>
             </div>
+            <p class="error" v-if="errors.addEpisode">
+              {{ $t('shots.add_error') }}
+            </p>
           </div>
 
           <div class="shot-column">
@@ -98,6 +101,9 @@
                 {{ $t('main.add') }}
               </button>
             </div>
+            <p class="error" v-if="errors.addSequence">
+              {{ $t('shots.add_error') }}
+            </p>
           </div>
 
           <div class="shot-column">
@@ -161,6 +167,9 @@
                   {{ $t('main.add') }}
                 </button>
               </div>
+              <p class="error" v-if="errors.addShot">
+                {{ $t('shots.add_error') }}
+              </p>
             </template>
 
             <template v-else>
@@ -250,9 +259,11 @@ import { useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useModal } from '@/composables/modal'
+import { logRequestFailure } from '@/lib/errors'
 import { isSendingEnter } from '@/lib/keyboard'
 import { sortByName } from '@/lib/sorting'
 import stringHelpers from '@/lib/string'
+import sequenceStore from '@/store/modules/sequences'
 import shotStore from '@/store/modules/shots'
 
 import Combobox from '@/components/widgets/Combobox.vue'
@@ -267,7 +278,7 @@ const props = defineProps({
   active: { type: Boolean, default: true }
 })
 
-const emit = defineEmits(['add-episode', 'add-sequence', 'add-shot', 'cancel'])
+const emit = defineEmits(['cancel'])
 
 useModal(toRef(props, 'active'), emit)
 
@@ -289,6 +300,11 @@ const loading = reactive({
   addShot: false,
   bulkGenerate: false
 })
+const errors = reactive({
+  addEpisode: false,
+  addSequence: false,
+  addShot: false
+})
 const displayedShots = ref([])
 const selectedEpisodeId = ref(null)
 const selectedSequenceId = ref(null)
@@ -302,7 +318,9 @@ let isShotEnterPressed = false
 
 const currentEpisode = computed(() => store.getters.currentEpisode)
 const currentProduction = computed(() => store.getters.currentProduction)
-const displayedEpisodes = computed(() => store.getters.displayedEpisodes)
+// Every episode of the production: the list of the Episodes page follows its
+// search, and stays on the previous production until its episodes load.
+const episodes = computed(() => store.getters.episodes)
 const displayedSequences = computed(() => store.getters.displayedSequences)
 const isShotsLoading = computed(() => store.getters.isShotsLoading)
 const isTVShow = computed(() => store.getters.isTVShow)
@@ -324,16 +342,20 @@ const shots = computed(() => shotStore.cache.shots)
 
 const isAddEpisodeAllowed = computed(() => {
   if (!names.episode) return false
-  return !displayedEpisodes.value.find(
-    episode => names.episode === episode.name
-  )
+  return !episodes.value.find(episode => names.episode === episode.name)
 })
 
 const isAddSequenceAllowed = computed(() => {
   if (!names.sequence) return false
-  const exists = episodeSequences.value.find(
-    sequence => names.sequence === sequence.name
-  )
+  // The search of the Sequences page narrows the list: check the cache too,
+  // which is not reactive, while the list keeps the check in step with loads.
+  const exists =
+    episodeSequences.value.some(({ name }) => name === names.sequence) ||
+    sequenceStore.cache.sequences.some(
+      sequence =>
+        sequence.name === names.sequence &&
+        (!isTVShow.value || sequence.episode_id === selectedEpisodeId.value)
+    )
   return (
     !exists &&
     (selectedEpisodeId.value || !isTVShow.value) &&
@@ -449,9 +471,7 @@ const isSelectedSequenceListed = () =>
   )
 
 const findPageEpisode = () =>
-  displayedEpisodes.value.find(
-    episode => episode.id === currentEpisode.value?.id
-  )
+  episodes.value.find(episode => episode.id === currentEpisode.value?.id)
 
 const selectEpisode = episodeId => {
   selectedEpisodeId.value = episodeId
@@ -483,7 +503,7 @@ const generateShots = async () => {
     s => s.id === selectedSequenceId.value
   )
   const episode = isTVShow.value
-    ? displayedEpisodes.value.find(e => e.id === selectedEpisodeId.value)
+    ? episodes.value.find(e => e.id === selectedEpisodeId.value)
     : null
   try {
     await store.dispatch('bulkCreateShots', {
@@ -509,52 +529,63 @@ const generateShots = async () => {
   }
 }
 
-const addEpisode = () => {
-  if (!isAddEpisodeAllowed.value) return
-  loading.addEpisode = true
-  const episode = {
-    name: names.episode,
-    project_id: currentProduction.value.id
+// Resolves to the entity created, or to nothing when the creation of the
+// entity or of its tasks failed
+const createEntity = async (key, action, entity) => {
+  loading[key] = true
+  errors[key] = false
+  try {
+    return await store.dispatch(action, entity)
+  } catch (err) {
+    errors[key] = true
+    logRequestFailure(err)
+  } finally {
+    loading[key] = false
   }
-  emit('add-episode', episode, created => {
-    loading.addEpisode = false
-    selectEpisode(created.id)
-    names.episode = stringHelpers.generateNextName(created.name)
-  })
 }
 
-const addSequence = () => {
+const addEpisode = async () => {
+  if (!isAddEpisodeAllowed.value) return
+  const created = await createEntity('addEpisode', 'newEpisode', {
+    name: names.episode,
+    project_id: currentProduction.value.id
+  })
+  if (created) {
+    selectEpisode(created.id)
+    names.episode = stringHelpers.generateNextName(created.name)
+  }
+}
+
+const addSequence = async () => {
   if (!isAddSequenceAllowed.value) return
-  loading.addSequence = true
-  const sequence = {
+  const created = await createEntity('addSequence', 'newSequence', {
     name: names.sequence,
     episode_id: isTVShow.value ? selectedEpisodeId.value : null,
     project_id: currentProduction.value.id
-  }
-  emit('add-sequence', sequence, created => {
-    loading.addSequence = false
-    selectEpisode(selectedEpisodeId.value)
-    selectSequence(created.id)
-    names.sequence = stringHelpers.generateNextName(created.name)
   })
+  if (created) {
+    // An episode picked meanwhile keeps its own sequence
+    if (episodeSequences.value.some(({ id }) => id === created.id)) {
+      selectSequence(created.id)
+    }
+    names.sequence = stringHelpers.generateNextName(created.name)
+  }
 }
 
-const addShot = () => {
+const addShot = async () => {
   if (!isAddShotAllowed.value || loading.addShot) return
-  loading.addShot = true
-  const shot = {
+  const created = await createEntity('addShot', 'newShot', {
     name: names.shot,
     sequence_id: selectedSequenceId.value,
     project_id: currentProduction.value.id
-  }
-  emit('add-shot', shot, created => {
-    loading.addShot = false
+  })
+  if (created) {
     selectSequence(selectedSequenceId.value)
     names.shot = stringHelpers.generateNextName(
       created.name,
       parseInt(shotStep.value)
     )
-  })
+  }
 }
 
 // Only an Enter pressed in the field adds the shot: a button acts on the
@@ -574,8 +605,13 @@ watch(
     if (!active) return
     shotStep.value = '1'
     bulkCreatedNames.value = []
+    Object.assign(errors, {
+      addEpisode: false,
+      addSequence: false,
+      addShot: false
+    })
     if (isTVShow.value) {
-      const episode = findPageEpisode() ?? displayedEpisodes.value[0]
+      const episode = findPageEpisode() ?? episodes.value[0]
       if (episode) {
         if (episode.id === currentEpisode.value?.id) {
           selectedEpisodeId.value = episode.id
@@ -607,6 +643,13 @@ watch(
 watch(findPageEpisode, episode => {
   if (episode) {
     selectedEpisodeId.value = episode.id
+  }
+})
+
+// A switch to another production empties the episodes before it loads its own
+watch(episodes, () => {
+  if (!episodes.value.some(({ id }) => id === selectedEpisodeId.value)) {
+    selectedEpisodeId.value = null
   }
 })
 

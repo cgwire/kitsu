@@ -1761,6 +1761,7 @@
     },
     "shots": {
       "bulk_error": "Masseoprettelsen mislykkedes. Prøv igen.",
+      "add_error": "Oprettelsen mislykkedes. Prøv igen.",
       "bulk_created": "{count} shot oprettet: {first}. | {count} shots oprettet: fra {first} til {last}.",
       "bulk_generate": "Generér",
       "bulk_invalid_start": "Startnavnet skal ende med et tal.",

@@ -1761,6 +1761,7 @@
     },
     "shots": {
       "bulk_error": "La création en masse a échoué. Veuillez réessayer.",
+      "add_error": "La création a échoué. Veuillez réessayer.",
       "bulk_created": "{count} plan créé : {first}. | {count} plans créés : de {first} à {last}.",
       "bulk_generate": "Générer",
       "bulk_invalid_start": "Le nom de départ doit se terminer par un nombre.",

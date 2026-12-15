@@ -1761,6 +1761,7 @@
     },
     "shots": {
       "bulk_error": "De bulkcreatie is mislukt. Probeer het opnieuw.",
+      "add_error": "Het aanmaken is mislukt. Probeer het opnieuw.",
       "bulk_created": "{count} opname aangemaakt: {first}. | {count} opnamen aangemaakt: van {first} tot en met {last}.",
       "bulk_generate": "Genereren",
       "bulk_invalid_start": "De startnaam moet eindigen op een cijfer.",
