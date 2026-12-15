@@ -474,6 +474,20 @@ describe('OpenProductions', () => {
       )
     })
 
+    it('gives the shadow of the initial the color of the production, not the one of a picture', async () => {
+      const panelStyle = async production => {
+        const { wrapper } = await mountPage({
+          openProductions: ref([production])
+        })
+        return wrapper.find('.last-production').attributes('style') || ''
+      }
+
+      expect(await panelStyle(productions[0])).toContain('--production-color')
+      expect(
+        await panelStyle({ ...productions[0], has_avatar: true })
+      ).not.toContain('--production-color')
+    })
+
     it('opens it on its home page when the page left last is of another one', async () => {
       const { wrapper } = await mountPage({
         lastProductionRoute: {

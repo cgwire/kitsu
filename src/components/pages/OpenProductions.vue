@@ -131,7 +131,11 @@
       </template>
       <div
         class="page-panel last-production"
-        :style="{ '--production-color': getAvatarColor(lastProduction) }"
+        :style="{
+          '--production-color': lastProduction.has_avatar
+            ? null
+            : getAvatarColor(lastProduction)
+        }"
         v-if="lastProduction"
       >
         <router-link
@@ -769,7 +773,8 @@ useHead({ title: computed(() => `${t('productions.home.title')} - Kitsu`) })
 
   .cover {
     border-radius: 20px;
-    box-shadow: 0 6px 12px -8px var(--production-color);
+    // the color of the production under its initial, not under a picture
+    box-shadow: 0 6px 12px -8px var(--production-color, rgba(0, 0, 0, 0.4));
     font-size: 64px;
     height: 176px;
     margin-right: 28px;
