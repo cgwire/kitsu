@@ -376,7 +376,10 @@ export const routes = [
         path: 'new-production',
         component: NewProduction,
         name: 'new-production',
-        meta: { forbiddenForClient: true }
+        meta: {
+          title: 'productions.creation.new_project',
+          forbiddenForClient: true
+        }
       },
 
       {
