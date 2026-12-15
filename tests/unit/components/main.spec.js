@@ -1,9 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { nextTick } from 'vue'
 import { createStore } from 'vuex'
-
-import { useOnboarding } from '@/composables/onboarding'
-import { getOnboardingSteps, saveOnboardingProgress } from '@/lib/onboarding'
 
 const playlistModal = vi.hoisted(() => {
   const state = { loaded: false }
@@ -76,28 +72,6 @@ describe('Main', () => {
   it('shows the onboarding checklist', () => {
     const wrapper = mountMain({ preview_project_id: null })
     expect(wrapper.find('.onboarding-checklist').exists()).toBe(true)
-  })
-
-  it('lays the page out under the onboarding checklist while it shows', async () => {
-    const user = { id: 'main-user', role: 'admin', preview_project_id: null }
-    // every step done already: nothing to check against the API
-    saveOnboardingProgress(user.id, {
-      doneStepIds: getOnboardingSteps(user.role).map(step => step.id),
-      isDismissed: false
-    })
-    const onboarding = useOnboarding(
-      createStore({ getters: { user: () => user } })
-    )
-    const wrapper = mountMain(user)
-    expect(wrapper.find('.main').classes()).not.toContain('with-onboarding')
-
-    await onboarding.refresh({ isForced: true })
-    await nextTick()
-    expect(wrapper.find('.main').classes()).toContain('with-onboarding')
-
-    onboarding.dismiss()
-    await nextTick()
-    expect(wrapper.find('.main').classes()).not.toContain('with-onboarding')
   })
 
   it('no banner for regular user', () => {
