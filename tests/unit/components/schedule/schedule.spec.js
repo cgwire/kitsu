@@ -2788,6 +2788,21 @@ describe('Schedule widget - selected bars and their objects', () => {
     wrapper.unmount()
   })
 
+  // task-a has a bar in the rows of person-2 and person-3, its two assignees
+  it('keeps the co-assignee whose row the dragged bar crosses', async () => {
+    const wrapper = mountTeamSchedule()
+
+    await dragOverRows(wrapper, personBars(wrapper, 'person-3')[0], [
+      'person-2',
+      'person-1'
+    ])
+
+    expect(assignedRows(wrapper)).toEqual([['task-a', 'person-1']])
+    expect(unassignedRows(wrapper)).toEqual([['task-a', 'person-3']])
+    expect(personBars(wrapper, 'person-2')).toHaveLength(2)
+    wrapper.unmount()
+  })
+
   it('moves every selected root bar along with the one pressed', async () => {
     const buildRoot = (id, [startDate, endDate]) => ({
       id,

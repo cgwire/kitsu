@@ -1805,9 +1805,11 @@ const changeDates = event => {
         if (!dragOriginRowByItem.has(item)) {
           dragOriginRowByItem.set(item, item.parentElement?.id)
         }
-        // skip a bar already on this row: while the pressed bar is refused
-        // here, every move over the row would reassign that bar to it again
-        if (item.parentElement?.id === newRootElement.id) {
+        // skip a row that already holds a bar of this task: this bar, which
+        // every move over the row would reassign to it again while the
+        // pressed bar is refused there, or the bar of a co-assignee, whom
+        // the next hop would unassign
+        if (newRootElement.children.some(({ id }) => id === item.id)) {
           return
         }
         const isOriginRow = dragOriginRowByItem.get(item) === newRootElement.id
@@ -1819,9 +1821,6 @@ const changeDates = event => {
         const previousRootElement = item.parentElement
         item.parentElement = newRootElement
         previousRootElement.children = previousRootElement.children.filter(
-          ({ id }) => id !== item.id
-        )
-        newRootElement.children = newRootElement.children.filter(
           ({ id }) => id !== item.id
         )
         newRootElement.children.push(item)
