@@ -217,6 +217,13 @@ describe('router/routes', () => {
     expect(route.meta?.title).toBe('productions.home.title')
   })
 
+  test('the creation of a production has a title for the topbar', () => {
+    const route = mainRoute.children.find(
+      child => child.name === 'new-production'
+    )
+    expect(route.meta?.title).toBe('productions.creation.new_project')
+  })
+
   describe('client-forbidden route table', () => {
     test.each(CLIENT_FORBIDDEN_ROUTES)('%s is forbidden for clients', name => {
       const route = mainRoute.children.find(child => child.name === name)

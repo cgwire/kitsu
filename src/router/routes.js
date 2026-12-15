@@ -396,7 +396,10 @@ export const routes = [
         path: 'new-production',
         component: NewProduction,
         name: 'new-production',
-        meta: { requiresAdmin: true }
+        meta: {
+          title: 'productions.creation.new_project',
+          requiresAdmin: true
+        }
       },
 
       {

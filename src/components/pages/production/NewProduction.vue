@@ -4,9 +4,6 @@
       <div class="column is-offset-one-quarter is-half">
         <section class="hero">
           <div class="hero-body">
-            <h2 class="subtitle">
-              {{ $t('productions.creation.new_project') }}
-            </h2>
             <h1 class="title">
               {{ $t('productions.creation.create_production') }}
             </h1>
@@ -1156,16 +1153,6 @@ onMounted(() => {
   background-color: inherit;
 }
 
-h2 {
-  color: var(--text);
-  font-size: var(--font-size-xl);
-  letter-spacing: 5px;
-  line-height: 24px;
-  font-weight: 600;
-  padding-bottom: 0.7em;
-  text-transform: uppercase;
-}
-
 h1.title {
   color: var(--text);
   font-weight: 600;
@@ -1175,10 +1162,6 @@ h1.title {
   &::first-letter {
     text-transform: uppercase;
   }
-}
-
-h2.subtitle {
-  border-bottom: 0;
 }
 
 .new-production > .columns {
@@ -1302,13 +1285,6 @@ span.input-separator {
 
   .hero .hero-body {
     padding: 1em 0;
-  }
-
-  h2 {
-    font-size: var(--font-size-lg);
-    letter-spacing: 3px;
-    line-height: 20px;
-    padding-bottom: 0.4em;
   }
 
   h1.title {
