@@ -22,6 +22,9 @@
         {{ $t('main.loading_error') }}
       </span>
     </div>
+    <p class="has-text-centered table-info" v-else-if="isEmpty && !isLoading">
+      {{ $t('main.no_results') }}
+    </p>
   </div>
 </template>
 
@@ -33,6 +36,7 @@ import ListLoadingSkeleton from '@/components/widgets/ListLoadingSkeleton.vue'
 
 defineProps({
   isLoading: { type: Boolean, default: false },
+  isEmpty: { type: Boolean, default: false },
   isError: { type: Boolean, default: false },
   variant: {
     type: String,

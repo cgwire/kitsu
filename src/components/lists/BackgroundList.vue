@@ -47,7 +47,12 @@
       </table>
     </div>
 
-    <table-info :is-loading="isLoading" :is-error="isError" :cells="1" />
+    <table-info
+      :is-empty="!entries.length"
+      :is-loading="isLoading"
+      :is-error="isError"
+      :cells="1"
+    />
 
     <p class="has-text-centered" v-if="!isLoading">
       {{ entries.length }}
