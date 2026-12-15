@@ -711,8 +711,13 @@ const socketEvents = {
     }
   },
 
+  // Zou shows a client the team of their open productions only, and reads a
+  // person with the global role: a new person is in no team yet.
   'person:new': eventData => {
-    if (!personMap.value.get(eventData.person_id)) {
+    if (
+      user.value?.role !== 'client' &&
+      !personMap.value.get(eventData.person_id)
+    ) {
       store
         .dispatch('loadPerson', eventData.person_id)
         .catch(errors.logRequestFailure)

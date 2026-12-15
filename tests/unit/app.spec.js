@@ -1247,6 +1247,38 @@ describe('App', () => {
       ])
     })
 
+    // Zou shows a client the team of their open productions only, and a new
+    // person is in no team yet.
+    it('loads no new person for a client', async () => {
+      const loadPerson = vi.fn(() => Promise.resolve())
+      const { socket } = await mountApp({
+        actions: { loadPerson },
+        getters: {
+          personMap: () => new Map(),
+          user: () => ({ id: 'user-1', role: 'client' })
+        }
+      })
+
+      emitSocketEvent(socket, 'person:new', { person_id: 'person-2' })
+
+      expect(loadPerson).not.toHaveBeenCalled()
+    })
+
+    it('loads a new person for a manager', async () => {
+      const loadPerson = vi.fn(() => Promise.resolve())
+      const { socket } = await mountApp({
+        actions: { loadPerson },
+        getters: {
+          personMap: () => new Map(),
+          user: () => ({ id: 'user-1', role: 'manager' })
+        }
+      })
+
+      emitSocketEvent(socket, 'person:new', { person_id: 'person-2' })
+
+      expect(loadPerson).toHaveBeenCalledWith(expect.anything(), 'person-2')
+    })
+
     // The record may be deleted, or the network down, by the time it
     // reloads: the API client reports the failed request, the handler only
     // logs it. Anything else is a bug, left to Sentry.
