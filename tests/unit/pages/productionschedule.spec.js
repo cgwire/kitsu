@@ -3929,6 +3929,19 @@ describe('ProductionSchedule page', () => {
       }
     )
 
+    const assigneesOf = wrapper =>
+      wrapper
+        .findAll('.side-column .assignees li')
+        .filter(item => item.findComponent(PeopleName).exists())
+        .map(
+          item =>
+            `${item.findComponent(PeopleName).props('person').full_name}${
+              item.find('.inactive-flag').exists()
+                ? ` [${item.find('.inactive-flag').attributes('aria-label')}]`
+                : ''
+            }`
+        )
+
     describe('with a person who left the studio', () => {
       const mountWithBobGone = () =>
         mountAssignments({
@@ -3942,18 +3955,6 @@ describe('ProductionSchedule page', () => {
               )
           }
         })
-      const assigneesOf = wrapper =>
-        wrapper
-          .findAll('.side-column .assignees li')
-          .filter(item => item.findComponent(PeopleName).exists())
-          .map(
-            item =>
-              `${item.findComponent(PeopleName).props('person').full_name}${
-                item.find('.inactive-flag').exists()
-                  ? ` [${item.find('.inactive-flag').attributes('aria-label')}]`
-                  : ''
-              }`
-          )
 
       // The whole team shared the tasks, people gone included.
       it('leaves them out of the tasks to share', async () => {
@@ -4043,6 +4044,61 @@ describe('ProductionSchedule page', () => {
           }
         })
         await selectProps(wrapper)
+
+        expect(assigneesOf(wrapper)).toEqual(['Alice Smith', 'Bob Jones'])
+      })
+    })
+
+    describe('with an assignee out of the production team', () => {
+      const mountWithAliceOut = () =>
+        mountAssignments({
+          getters: {
+            currentProduction: () => ({ ...production, team: ['person-2'] })
+          }
+        })
+
+      // A task edit saves the whole assignee list: leaving them out of the
+      // panel unassigned them without a word.
+      it('keeps them on the task they hold, in name order', async () => {
+        const { storeActions, wrapper } = await mountWithAliceOut()
+        await editTask(wrapper, {
+          ...buildChairTask(),
+          assignees: ['person-1', 'person-2']
+        })
+        expect(assigneesOf(wrapper)).toEqual(['Alice Smith', 'Bob Jones'])
+
+        await apply(wrapper)
+
+        expect(payloadsOf(storeActions.updateTask)).toContainEqual({
+          taskId: 'task-asset-1',
+          data: { assignees: ['person-1', 'person-2'] }
+        })
+      })
+
+      it('leaves them out of the tasks to share', async () => {
+        const { wrapper } = await mountWithAliceOut()
+        await selectProps(wrapper)
+
+        expect(assigneesOf(wrapper)).toEqual(['Bob Jones'])
+      })
+
+      // the team leaves bots out
+      it('keeps a bot on the task it holds', async () => {
+        const { wrapper } = await mountAssignments({
+          getters: {
+            personMap: () =>
+              new Map(
+                people.map(person => [
+                  person.id,
+                  { ...person, is_bot: person.id === 'person-2' }
+                ])
+              )
+          }
+        })
+        await editTask(wrapper, {
+          ...buildChairTask(),
+          assignees: ['person-1', 'person-2']
+        })
 
         expect(assigneesOf(wrapper)).toEqual(['Alice Smith', 'Bob Jones'])
       })

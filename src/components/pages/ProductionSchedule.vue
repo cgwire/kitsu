@@ -952,10 +952,18 @@ const availablePersons = computed(() => {
   const taskType = taskTypeMap.value.get(selectedTaskType.value.task_type_id)
   // a task type without a department is open to every department
   const departmentId = taskType?.department_id
-  return team.value.filter(person => {
-    // an assignee of the edited task stays listed, even out of the
-    // department or gone from the studio: saveTask replaces the full
-    // assignee list, so hiding them here would silently unassign them
+  // an assignee of the edited task stays listed, even out of the team or
+  // the department or gone from the studio: saveTask replaces the full
+  // assignee list, so hiding them here would silently unassign them
+  const teamIds = new Set(team.value.map(person => person.id))
+  const taskAssigneesOutOfTeam = (assignments.value.task?.assignees ?? [])
+    .filter(personId => !teamIds.has(personId))
+    .map(personId => personMap.value.get(personId))
+    .filter(Boolean)
+  const candidates = taskAssigneesOutOfTeam.length
+    ? sortPeople([...team.value, ...taskAssigneesOutOfTeam])
+    : team.value
+  return candidates.filter(person => {
     const isTaskAssignee = assignments.value.task?.assignees?.includes(
       person.id
     )
