@@ -1196,6 +1196,7 @@
         "all_stats": "Todas las estadísticas",
         "create_new": "Crear una nueva producción",
         "empty": "No tiene ninguna producción abierta. ¿Qué tal si creamos una nueva?",
+        "favorite": "Favorito",
         "latest_playlists": "Últimas listas de reproducción",
         "no_playlist": "Todavía no hay listas de reproducción",
         "no_prod_for_client": "No tiene acceso a ninguna producción. Póngase en contacto con el administrador del sitio para obtener acceso.",

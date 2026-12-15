@@ -210,6 +210,13 @@ describe('router/routes', () => {
     )
   })
 
+  test('the home of the productions has a title for the topbar', () => {
+    const route = mainRoute.children.find(
+      child => child.name === 'open-productions'
+    )
+    expect(route.meta?.title).toBe('productions.home.title')
+  })
+
   describe('client-forbidden route table', () => {
     test.each(CLIENT_FORBIDDEN_ROUTES)('%s is forbidden for clients', name => {
       const route = mainRoute.children.find(child => child.name === name)

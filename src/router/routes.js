@@ -388,7 +388,8 @@ export const routes = [
       {
         path: 'open-productions',
         component: OpenProductions,
-        name: 'open-productions'
+        name: 'open-productions',
+        meta: { title: 'productions.home.title' }
       },
 
       {

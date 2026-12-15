@@ -1768,6 +1768,7 @@ export default {
       all_stats: 'All statistics',
       create_new: 'Create a new production',
       empty: 'You don\'t have any open productions. How about creating a new one?',
+      favorite: 'Favorite',
       latest_playlists: 'Latest playlists',
       no_playlist: 'No playlist yet',
       no_prod_for_client: 'You don\'t have access to any productions. Contact your site admin to obtain access.',

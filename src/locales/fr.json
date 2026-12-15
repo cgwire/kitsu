@@ -1196,6 +1196,7 @@
         "all_stats": "Toutes les statistiques",
         "create_new": "Créer une nouvelle production",
         "empty": "Vous n'avez pas de productions ouvertes. Pourquoi ne pas en créer une nouvelle ?",
+        "favorite": "Favori",
         "latest_playlists": "Dernières playlists",
         "no_playlist": "Aucune playlist pour le moment",
         "no_prod_for_client": "Vous n'avez accès à aucune production. Contactez l'administrateur de votre site pour obtenir un accès.",
