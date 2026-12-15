@@ -24,7 +24,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import BaseModal from '@/components/modals/BaseModal.vue'
 import ModalFooter from '@/components/modals/ModalFooter.vue'
@@ -54,6 +54,12 @@ const onFileSelected = formData => {
   emit('fileselected', formData)
 }
 
+// A picture copied elsewhere is pasted anywhere in the open modal.
+const onPaste = event => {
+  const file = event.clipboardData?.files?.[0]
+  if (props.active && file) cropperRef.value?.acceptFile(file)
+}
+
 const onConfirmClicked = async () => {
   try {
     const cropped = await cropperRef.value?.cropToFormData()
@@ -72,6 +78,10 @@ watch(
     lastFormData.value = null
   }
 )
+
+onMounted(() => window.addEventListener('paste', onPaste))
+
+onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 </script>
 
 <style lang="scss" scoped>

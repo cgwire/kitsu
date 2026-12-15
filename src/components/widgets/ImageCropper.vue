@@ -341,6 +341,7 @@ const cropToFormData = () =>
   })
 
 defineExpose({
+  acceptFile,
   reset,
   cropToFormData,
   hasFile: computed(() => Boolean(formData.value))
