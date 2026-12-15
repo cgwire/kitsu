@@ -555,6 +555,18 @@ describe('lib/csv', () => {
       expect(lines[4]).toContain('"plain text"')
       expect(lines[4]).not.toContain("'plain")
     })
+
+    test('escapes a formula cell whatever follows its first character', () => {
+      const result = csv.buildCsvFile('shots', [
+        ['Description'],
+        ['=HYPERLINK("http://evil.test";"click")\nsee the link']
+      ])
+
+      expect(result).toBe(
+        '"Description"\n' +
+          '"\'=HYPERLINK(""http://evil.test"";""click"")\nsee the link"'
+      )
+    })
   })
 
   describe('period exports', () => {

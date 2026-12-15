@@ -58,6 +58,10 @@ const getFileEncoding = async file => {
   }
 }
 
+// A cell a spreadsheet may run as a formula: its first character tells,
+// whatever follows.
+const FORMULA_START = /^[=+\-@\t\r]/
+
 const ESTIMATIONS_PARENTS = {
   Asset: { field: 'asset_type_name', labelKey: 'tasks.fields.asset_type' },
   Edit: { field: 'episode_name', labelKey: 'shots.fields.episode' },
@@ -489,11 +493,10 @@ const csv = {
   },
 
   buildCsvFile(name, entries) {
-    // Neutralize spreadsheet formula injection: cells starting with
-    // = + - @, a tab, or a carriage return are prefixed with ' so
-    // Excel/Sheets treat them as text.
+    // Neutralize spreadsheet formula injection: the cells FORMULA_START
+    // matches are prefixed with ' so Excel/Sheets treat them as text.
     const csvContent = csv.turnEntriesToCsvString(entries, {
-      escapeFormulae: true
+      escapeFormulae: FORMULA_START
     })
     downloadBlob(
       new Blob([csvContent], { type: 'text/csv;charset=utf-8' }),
