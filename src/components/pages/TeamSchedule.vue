@@ -11,7 +11,7 @@
     <template #filters>
       <div class="schedule-toolbar">
         <div class="toolbar-row phone-row">
-          <div class="flexrow-item phone-lead">
+          <div class="flexrow-item phone-lead start-date">
             <date-field
               :label="$t('main.start_date')"
               utc
@@ -88,6 +88,11 @@
               v-model="selectedPerson"
             />
           </div>
+          <toggle-button
+            class="flexrow-item inactive-toggle"
+            :label="$t('team_schedule.show_inactive')"
+            v-model="showInactivePeople"
+          />
         </div>
       </div>
     </template>
@@ -342,6 +347,7 @@ import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
+import ToggleButton from '@/components/widgets/ToggleButton.vue'
 
 const DEFAULT_ZOOM = 2
 const childrenOrder = firstBy('startDate').thenBy('project_name').thenBy('name')
@@ -361,6 +367,7 @@ const selectedTaskIds = ref(new Set())
 const endDate = ref(moment().add(3, 'months'))
 const isTaskSidePanelOpen = ref(false)
 const showMoreFilters = ref(false)
+const showInactivePeople = ref(false)
 const personDates = ref({})
 const scheduleItems = ref([])
 const selectedDepartment = ref('ALL')
@@ -467,7 +474,8 @@ const activeFilterCount = computed(
       selectedStudio.value,
       selectedProduction.value,
       selectedDepartment.value !== defaultDepartment.value,
-      selectedPerson.value
+      selectedPerson.value,
+      showInactivePeople.value
     ].filter(Boolean).length
 )
 
@@ -492,7 +500,7 @@ const departmentFilter = computed(() => {
 })
 
 const selectablePeople = computed(() => {
-  let people = displayedPeople.value.filter(person => !person.is_bot)
+  let people = displayedPeople.value.filter(isListable)
   if (departmentFilter.value.length > 0) {
     people = people.filter(person =>
       person.departments.some(departmentId =>
@@ -540,6 +548,10 @@ const addAllValue = list => [
   },
   ...list
 ]
+
+// never bots, and inactive people only when the switch shows them
+const isListable = person =>
+  !person.is_bot && (person.active || showInactivePeople.value)
 
 // Zou lets a supervisor with departments assign and reschedule only the
 // tasks of those departments, and only to people of those departments; a
@@ -599,14 +611,7 @@ const init = async () => {
   }
   startDate.value = getUserDay()
   endDate.value = getUserDay().add(3, 'months')
-  Object.values(personDates.value).forEach(dates => {
-    if (dates.startDate?.isBefore(startDate.value)) {
-      startDate.value = dates.startDate.clone()
-    }
-    if (dates.endDate?.isAfter(endDate.value)) {
-      endDate.value = dates.endDate.clone()
-    }
-  })
+  stretchWindowToShownPeople()
   await loadDaysOff()
 
   loading.schedule = false
@@ -616,6 +621,40 @@ const init = async () => {
   selectedStartDate.value = startDate.value.toDate()
   selectedEndDate.value = endDate.value.toDate()
 }
+
+// The window grows to the task dates of these people, and never shrinks:
+// true when it grew.
+const stretchWindowTo = personIds => {
+  let isStretched = false
+  personIds.forEach(personId => {
+    const dates = personDates.value[personId]
+    if (dates?.startDate?.isBefore(startDate.value)) {
+      startDate.value = dates.startDate.clone()
+      isStretched = true
+    }
+    if (dates?.endDate?.isAfter(endDate.value)) {
+      endDate.value = dates.endDate.clone()
+      isStretched = true
+    }
+  })
+  return isStretched
+}
+
+// The window covers the task dates of the people the page can show, its
+// filters aside: Zou sends those of bots and inactive people too.
+const stretchWindowToShownPeople = () =>
+  stretchWindowTo(
+    displayedPeople.value.filter(isListable).map(person => person.id)
+  )
+
+// Inactive people shown later: the dates of the others stay as the user set
+// them.
+const stretchWindowToInactivePeople = () =>
+  stretchWindowTo(
+    displayedPeople.value
+      .filter(person => !person.active && !person.is_bot)
+      .map(person => person.id)
+  )
 
 // Days off only grey out cells and snap drags to business days: a
 // failure must not blank the schedule.
@@ -789,7 +828,8 @@ const convertScheduleItems = items =>
       editable: false,
       route: getPersonPath(item.id, 'schedule'),
       children: [],
-      daysOff: daysOffByPerson.value[item.id]
+      daysOff: daysOffByPerson.value[item.id],
+      inactive: !item.active
     }
   })
 
@@ -1085,6 +1125,7 @@ const resetFilters = () => {
   selectedStudio.value = null
   selectedProduction.value = ''
   selectedDepartment.value = defaultDepartment.value
+  showInactivePeople.value = false
 }
 
 const applyRouteQuery = () => {
@@ -1102,19 +1143,23 @@ const applyRouteQuery = () => {
   // department outside them included.
   selectedDepartment.value = route.query.department || defaultDepartment.value
   syncDepartmentFilter()
+  showInactivePeople.value = route.query.inactive === 'true'
   const zoom = Number(route.query.zoom)
   zoomLevel.value = zoomOptions.value.some(option => option.value === zoom)
     ? zoom
     : DEFAULT_ZOOM
 }
 
-const updateRoute = ({ department, production, studio, zoom }) => {
+const updateRoute = ({ department, inactive, production, studio, zoom }) => {
   if (isReadingRoute) return
   const currentQuery = pendingQuery || route.query
   const query = { ...currentQuery }
 
   if (department !== undefined) {
     query.department = department || undefined
+  }
+  if (inactive !== undefined) {
+    query.inactive = inactive ? 'true' : undefined
   }
   if (production !== undefined) {
     query.production = production || undefined
@@ -1169,6 +1214,33 @@ watch(selectedStudio, value => {
 })
 
 watch(selectedPerson, refreshSchedule)
+
+// Inactive people are hidden by default. The switch shows them, to hand
+// their tasks over to someone else: the window then grows to their bars.
+// (before init() reads the person dates, there is nothing to grow to: it
+// then covers them itself)
+watch(showInactivePeople, async value => {
+  updateRoute({ inactive: value })
+  clearHiddenSelectedPerson()
+  const shownDate = scheduleRef.value?.getShownDate()
+  const isStretched = value && stretchWindowToInactivePeople()
+  refreshSchedule()
+  // with no row before, the timeline opens on today, as on load
+  if (!shownDate) {
+    nextTick(scrollScheduleToToday)
+  }
+  if (isStretched) {
+    // grown to the left, the timeline would keep its scroll and show
+    // earlier dates
+    if (shownDate) {
+      scheduleRef.value.scrollToDate(shownDate)
+    }
+    selectedStartDate.value = startDate.value.toDate()
+    selectedEndDate.value = endDate.value.toDate()
+    await loadDaysOff()
+    refreshDaysOff()
+  }
+})
 
 watch(selectedProduction, value => {
   updateRoute({ production: value })
@@ -1251,6 +1323,10 @@ useHelpPage('guides/scheduling/schedules/')
     height: 42px;
   }
 
+  .inactive-toggle {
+    height: 42px;
+  }
+
   :deep(.studio-combo),
   :deep(.department-combo),
   :deep(.production-combo) {
@@ -1260,7 +1336,8 @@ useHelpPage('guides/scheduling/schedules/')
     height: 42px;
   }
 
-  // the four filters of the second row hold on a line of a landscape tablet
+  // the four filters of the second row hold on a line of a landscape tablet,
+  // the switch of inactive people may go to the next one
   :deep(.production-combo),
   :deep(.production-combo .select-input) {
     min-width: 0;
@@ -1295,6 +1372,18 @@ useHelpPage('guides/scheduling/schedules/')
 
   > :last-child {
     margin-right: 0;
+  }
+}
+
+// Folded on a phone or a tablet, the two dates share the first line up to the
+// funnel, half each. A date field keeps its own width there: the box of the
+// start date grows no wider than its field, so the end date follows it.
+// (one class more than the selectors of the layout)
+@media screen and (max-width: 1024px) {
+  .team-schedule.panel-layout
+    :deep(.panels .filters-panel.phone-fold.tablet-fold)
+    .start-date {
+    max-width: max-content;
   }
 }
 

@@ -63,7 +63,8 @@
             <div
               class="entity-line entity-name flexrow root"
               :class="{
-                expanded: rootElement.expanded
+                expanded: rootElement.expanded,
+                inactive: rootElement.inactive
               }"
               :style="entityLineStyle(rootElement, true, true)"
               v-show="!hideRoot"
@@ -100,6 +101,15 @@
                   :size="28"
                   v-else
                 />
+                <span
+                  class="inactive-flag"
+                  :aria-label="$t('schedule.inactive')"
+                  role="img"
+                  :title="$t('schedule.inactive')"
+                  v-if="rootElement.inactive"
+                >
+                  <user-x-icon :size="11" />
+                </span>
               </span>
               <span
                 class="filler flexrow-item root-element-name ellipsis"
@@ -549,6 +559,7 @@
               </div>
               <div
                 class="entity-line root-element"
+                :class="{ inactive: rootElement.inactive }"
                 :style="entityLineStyle(rootElement, true)"
                 @dragenter="onRootDragEnter($event, rootElement)"
                 @dragleave="onRootDragLeave($event, rootElement)"
@@ -725,7 +736,8 @@ import {
   ChevronRightIcon,
   LinkIcon,
   ListChevronsUpDownIcon,
-  PlusIcon
+  PlusIcon,
+  UserXIcon
 } from '@lucide/vue'
 import moment from 'moment-timezone'
 import {
@@ -779,7 +791,8 @@ const { isPhone, isTabletWidth } = usePhoneLayout()
 // --------------------------------------------------------------------------
 const props = defineProps({
   // page rule (item, person) => reason of the refusal or null, asked after
-  // the team check and shown through schedule.drop_forbidden_<reason>
+  // the inactive and team checks and shown through
+  // schedule.drop_forbidden_<reason>
   assignRule: {
     type: Function,
     default: null
@@ -970,6 +983,10 @@ let isShiftDrag = false
 // left its source row, the source id is gone from assignees and only this
 // map knows which row the next hop must unassign
 const dragPersonByItem = new Map()
+
+// row each dragged root bar started the drag on: the bar may always come
+// back to it, even when the drop checks refuse that row (an inactive person)
+const dragOriginRowByItem = new Map()
 
 // a native click still fires on mouseup after a genuine drag (mousedown and
 // mouseup landed on the same bar, or on the same row name, which the grab of
@@ -1785,7 +1802,18 @@ const changeDates = event => {
         rootElement => rootElement.id === target.dataset.rootElementId
       )
       selection.value.forEach(item => {
-        if (!checkUserIsAllowed(item, newRootElement)) {
+        if (!dragOriginRowByItem.has(item)) {
+          dragOriginRowByItem.set(item, item.parentElement?.id)
+        }
+        // skip a row that already holds a bar of this task: this bar, which
+        // every move over the row would reassign to it again while the
+        // pressed bar is refused there, or the bar of a co-assignee, whom
+        // the next hop would unassign
+        if (newRootElement.children.some(({ id }) => id === item.id)) {
+          return
+        }
+        const isOriginRow = dragOriginRowByItem.get(item) === newRootElement.id
+        if (!isOriginRow && !checkUserIsAllowed(item, newRootElement)) {
           return
         }
         target.classList.add('droppable')
@@ -1793,9 +1821,6 @@ const changeDates = event => {
         const previousRootElement = item.parentElement
         item.parentElement = newRootElement
         previousRootElement.children = previousRootElement.children.filter(
-          ({ id }) => id !== item.id
-        )
-        newRootElement.children = newRootElement.children.filter(
           ({ id }) => id !== item.id
         )
         newRootElement.children.push(item)
@@ -2177,6 +2202,7 @@ const moveTimebar = (timeElement, event) => {
     dragSourcePersonId =
       event.target.closest?.('[data-person-id]')?.dataset.personId ?? null
     dragPersonByItem.clear()
+    dragOriginRowByItem.clear()
     document.body.style.cursor = props.reassignable ? 'all-scroll' : 'ew-resize'
 
     startMoveTracking()
@@ -2359,9 +2385,9 @@ const scrollToDate = date => {
   }, 10)
 }
 
-// Steps from the date shown, the column where scrollToDate puts a date.
-const scrollByPeriod = (amount, unit) => {
-  if (!scheduleRef.value || !columns.value.length) return
+// The date shown, in the column where scrollToDate puts a date.
+const getShownDate = () => {
+  if (!scheduleRef.value || !columns.value.length) return null
   const shownLeft =
     timelineContentWrapperRef.value.scrollLeft +
     scheduleRef.value.offsetWidth / 2 -
@@ -2370,9 +2396,16 @@ const scrollByPeriod = (amount, unit) => {
     (shownLeft - getTimebarLeft({ startDate: props.startDate })) /
       cellWidth.value
   )
-  const shown =
-    columns.value[Math.min(Math.max(index, 0), columns.value.length - 1)]
-  scrollToDate(shown.clone().add(amount, unit))
+  return columns.value[
+    Math.min(Math.max(index, 0), columns.value.length - 1)
+  ].clone()
+}
+
+const scrollByPeriod = (amount, unit) => {
+  const shown = getShownDate()
+  if (shown) {
+    scrollToDate(shown.add(amount, unit))
+  }
 }
 
 const startBrowsing = event => {
@@ -2471,6 +2504,7 @@ const stopBrowsing = event => {
   browseOriginY = null
   dragSourcePersonId = null
   dragPersonByItem.clear()
+  dragOriginRowByItem.clear()
   currentElement.value = null
 }
 const cachedDayOffRange = daysOff => {
@@ -2892,6 +2926,9 @@ const getDropForbiddenReason = (item, person) => {
   if (!item || !person?.departments) {
     return 'team'
   }
+  if (person.inactive) {
+    return 'inactive'
+  }
   const production = openProductions.value.find(
     ({ id }) => id === item.project_id
   )
@@ -3080,15 +3117,21 @@ const onTaskDrop = (event, rootElement) => {
 
   const ranges = getDropRanges(event, rootElement, items)
   ranges.forEach(({ item, startDate, endDate }) => {
-    // convert to schedule item
-    item.full_entity_name = `${item.entity_type_name} / ${item.entity_name}`
-    item.start_date = startDate.format('YYYY-MM-DD')
-    item.due_date = endDate.format('YYYY-MM-DD')
-    item.parentElement = rootElement
+    // a copy: the task of a refused drop stays in the unassigned tasks as
+    // it was, under the name the page gave it (with its sequence)
+    const scheduleItem = {
+      ...item,
+      full_entity_name:
+        item.full_entity_name ||
+        `${item.entity_type_name} / ${item.entity_name}`,
+      start_date: startDate.format('YYYY-MM-DD'),
+      due_date: endDate.format('YYYY-MM-DD'),
+      parentElement: rootElement
+    }
 
     emit(
       'item-drop',
-      item,
+      scheduleItem,
       rootElement,
       props.multiline ? refreshItemPositions : undefined
     )
@@ -3263,6 +3306,7 @@ provide('scheduleRowHelpers', {
 defineExpose({
   applyMoveToLoadedRows,
   exportData,
+  getShownDate,
   isEditingDates,
   refreshAllItemPositions,
   refreshItemPositions,
@@ -3779,6 +3823,12 @@ defineExpose({
     margin: 0;
     padding: 0;
   }
+
+  // the flag of an inactive person sits on the corner of the avatar
+  &.root.inactive > .avatar {
+    overflow: visible;
+    position: relative;
+  }
 }
 
 .child-name .entity-name span.man-days-unit-wrapper {
@@ -4040,6 +4090,27 @@ defineExpose({
   padding-left: 10px;
   white-space: nowrap;
   color: var(--text-strong);
+}
+
+// The avatar and the bar of an inactive person go gray, not the flag on the
+// avatar. The name keeps its color: the gray text tokens fail the contrast on
+// white.
+.entity-name.root.inactive > .avatar > :not(.inactive-flag),
+.root-element.inactive .timebar-wrapper {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.inactive-flag {
+  background: var(--background-alt);
+  border-radius: 50%;
+  bottom: -3px;
+  box-shadow: 0 0 0 2px var(--background);
+  color: var(--text);
+  display: inline-flex;
+  padding: 2px;
+  position: absolute;
+  right: -4px;
 }
 
 .child-element-name {
@@ -4371,8 +4442,16 @@ input[type='number'] {
       }
     }
 
-    .avatar {
+    // the flag of an inactive person stays, before the name
+    > .avatar > :not(.inactive-flag) {
       display: none;
+    }
+
+    .inactive-flag {
+      background: none;
+      box-shadow: none;
+      padding: 0;
+      position: static;
     }
 
     .root-element-name {

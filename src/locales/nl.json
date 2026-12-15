@@ -1637,6 +1637,7 @@
       "delete_version_error": "Er is een fout opgetreden tijdens het verwijderen van deze planningsversie. Neem contact op met ons ondersteuningsteam.",
       "delete_version_message": "Weet je zeker dat je de planningsversie {name} wilt verwijderen? Bevestig dit door de naam van de planningsversie hieronder in te voeren.",
       "drop_forbidden_department": "Maakt geen deel uit van de afdeling van de taak",
+      "drop_forbidden_inactive": "Inactieve persoon",
       "drop_forbidden_person": "Persoon buiten je afdelingen",
       "drop_forbidden_role": "Geen toewijzingsrecht in deze productie",
       "drop_forbidden_task_type": "Taaktype buiten je afdelingen",
@@ -1657,6 +1658,7 @@
       "force_unassign": "Vorige toewijzingen overschrijven",
       "force_unassign_help": "Verwijdert de huidige toegewezen personen van deze taken voordat de hierboven vermelde personen worden toegewezen.",
       "hours": "u",
+      "inactive": "Inactief",
       "md": "md",
       "milestone": {
         "add": "Mijlpaal toevoegen",
@@ -2244,6 +2246,7 @@
       "no_assignment_role": "Je kunt in deze productie geen taken toewijzen.",
       "no_department_task_type": "Geen taaktype van je afdelingen komt overeen met het productiefilter.",
       "person_placeholder": "Een persoon selecteren...",
+      "show_inactive": "Inactieve personen tonen",
       "title": "Planning",
       "title_main": "Teamplanning"
     },

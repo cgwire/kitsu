@@ -1637,6 +1637,7 @@
       "delete_version_error": "删除此日程计划版本时发生错误。请联系我们的支持团队。",
       "delete_version_message": "您确定要删除日程计划版本 {name} 吗？请在下面输入日程计划版本名称确认。",
       "drop_forbidden_department": "不属于该任务的部门",
+      "drop_forbidden_inactive": "非活跃人员",
       "drop_forbidden_person": "不属于您部门的人员",
       "drop_forbidden_role": "在该制作中无分配权限",
       "drop_forbidden_task_type": "不属于您部门的任务类型",
@@ -1657,6 +1658,7 @@
       "force_unassign": "覆盖以前的分配",
       "force_unassign_help": "在分配上方列出的人员之前，先移除这些任务当前的负责人。",
       "hours": "小时",
+      "inactive": "非活跃",
       "md": "人天",
       "milestone": {
         "add": "添加里程碑",
@@ -2244,6 +2246,7 @@
       "no_assignment_role": "您无法在该制作中分配任务。",
       "no_department_task_type": "没有属于您部门的任务类型符合制作筛选条件。",
       "person_placeholder": "选择一个人...",
+      "show_inactive": "显示非活跃人员",
       "title": "日程计划",
       "title_main": "团队日程"
     },

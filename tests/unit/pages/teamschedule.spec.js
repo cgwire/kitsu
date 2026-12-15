@@ -28,7 +28,9 @@ const ScheduleStub = {
   // true from the press on a bar to its drop
   data: () => ({ isEditingDates: false }),
   methods: {
+    getShownDate: () => null,
     refreshItemPositions: () => {},
+    scrollToDate: () => {},
     scrollToToday: () => {}
   }
 }
@@ -63,7 +65,8 @@ const mountPage = async ({
   mutations = {},
   state = {},
   query = null,
-  renderStubDefaultSlot = false
+  renderStubDefaultSlot = false,
+  stubs = {}
 } = {}) => {
   const socket = { on: vi.fn(), off: vi.fn() }
   const store = createStore({
@@ -101,9 +104,8 @@ const mountPage = async ({
       { path: '/other', component: { template: '<div />' } }
     ]
   })
-  if (query) {
-    await router.push({ path: '/', query })
-  }
+  // the hash history keeps the URL of the previous test
+  await router.push({ path: '/', query: query ?? {} })
   const wrapper = shallowMount(TeamSchedule, {
     global: {
       plugins: [
@@ -116,7 +118,7 @@ const mountPage = async ({
         }
       ],
       renderStubDefaultSlot,
-      stubs: { PanelLayout: false, Schedule: ScheduleStub }
+      stubs: { PanelLayout: false, Schedule: ScheduleStub, ...stubs }
     }
   })
   await nextTick()
@@ -149,7 +151,13 @@ const openProductionGetters = (...ids) => {
 describe('TeamSchedule page', () => {
   describe('initial load', () => {
     const people = [
-      { id: 'person-1', name: 'Ann', departments: ['dep-1'], is_bot: false }
+      {
+        id: 'person-1',
+        name: 'Ann',
+        active: true,
+        departments: ['dep-1'],
+        is_bot: false
+      }
     ]
     const personDates = [
       {
@@ -252,6 +260,482 @@ describe('TeamSchedule page', () => {
       expect(startDate.format('YYYY-MM-DD')).toBe('2026-09-01')
       expect(endDate.format('YYYY-MM-DD')).toBe('2026-12-09')
       wrapper.unmount()
+    })
+
+    // Zou sends the dates of inactive people and bots too: the window
+    // follows the people the page shows.
+    describe('with an inactive person', () => {
+      const inactivePerson = {
+        id: 'person-2',
+        name: 'Bob',
+        active: false,
+        departments: ['dep-1'],
+        is_bot: false
+      }
+      const bot = {
+        id: 'bot-1',
+        name: 'Bot',
+        active: true,
+        departments: ['dep-1'],
+        is_bot: true
+      }
+      const inactiveBot = {
+        id: 'bot-2',
+        name: 'Old bot',
+        active: false,
+        departments: ['dep-1'],
+        is_bot: true
+      }
+      const otherDates = [
+        {
+          person_id: 'person-2',
+          min_date: '2026-01-05',
+          max_date: '2027-06-30',
+          busy_periods: []
+        },
+        {
+          person_id: 'bot-1',
+          min_date: '2025-03-02',
+          max_date: '2028-01-31',
+          busy_periods: []
+        },
+        {
+          person_id: 'bot-2',
+          min_date: '2024-01-01',
+          max_date: '2029-12-31',
+          busy_periods: []
+        }
+      ]
+      const mountWithWindow = async (
+        query,
+        { dates = otherDates, loadDaysOff = vi.fn() } = {}
+      ) => {
+        const scrollToDate = vi.fn()
+        const scrollToToday = vi.fn()
+        const { wrapper } = await mountPage({
+          query,
+          getters: {
+            displayedPeople: () => [...people, inactivePerson, bot, inactiveBot]
+          },
+          actions: {
+            getPersonsTasksDates: vi.fn(() => [...personDates, ...dates]),
+            loadDaysOff
+          },
+          stubs: {
+            Schedule: {
+              ...ScheduleStub,
+              props: [...ScheduleStub.props, 'startDate'],
+              methods: {
+                ...ScheduleStub.methods,
+                // a month after the start of the window the schedule has
+                getShownDate() {
+                  return this.startDate.clone().add(30, 'days')
+                },
+                scrollToDate,
+                scrollToToday
+              }
+            }
+          }
+        })
+        await flushPromises()
+        return { loadDaysOff, scrollToDate, scrollToToday, wrapper }
+      }
+      const scrollsOf = scrollToDate =>
+        scrollToDate.mock.calls.map(([date]) => date.format('YYYY-MM-DD'))
+      const windowsOf = loadDaysOff =>
+        loadDaysOff.mock.calls.map(([, { startDate, endDate }]) =>
+          [startDate, endDate].map(date => date.format('YYYY-MM-DD'))
+        )
+      const switchOf = wrapper =>
+        wrapper.findComponent({ name: 'ToggleButton' })
+
+      // the spy of the load silences failure paths that none of these runs
+      afterEach(() => {
+        expect(console.error).not.toHaveBeenCalled()
+      })
+
+      it('leaves the window alone while inactive people are hidden', async () => {
+        const { loadDaysOff, wrapper } = await mountWithWindow({})
+
+        expect(windowsOf(loadDaysOff)).toEqual([['2026-09-01', '2026-12-09']])
+        wrapper.unmount()
+      })
+
+      // Zou sends the dates of everyone it may, of people missing from the
+      // people list too
+      it('leaves the window alone for people it does not list', async () => {
+        const { loadDaysOff, wrapper } = await mountWithWindow(
+          { inactive: 'true' },
+          {
+            dates: [
+              {
+                person_id: 'person-9',
+                min_date: '2024-01-01',
+                max_date: '2029-12-31',
+                busy_periods: []
+              }
+            ]
+          }
+        )
+
+        expect(windowsOf(loadDaysOff)).toEqual([['2026-09-01', '2026-12-09']])
+        wrapper.unmount()
+      })
+
+      // the filters only pick the rows: the window does not move with them
+      it('stretches the window to the people its filters leave out', async () => {
+        const { loadDaysOff, wrapper } = await mountWithWindow({
+          studio: 'studio-2'
+        })
+
+        switchOf(wrapper).vm.$emit('update:modelValue', true)
+        await flushPromises()
+
+        expect(wrapper.vm.scheduleItems).toEqual([])
+        expect(windowsOf(loadDaysOff)).toEqual([
+          ['2026-09-01', '2026-12-09'],
+          ['2026-01-05', '2027-06-30']
+        ])
+        wrapper.unmount()
+      })
+
+      it('stretches the window to the inactive people a link shows', async () => {
+        const { loadDaysOff, wrapper } = await mountWithWindow({
+          inactive: 'true'
+        })
+
+        expect(windowsOf(loadDaysOff)).toEqual([['2026-01-05', '2027-06-30']])
+        wrapper.unmount()
+      })
+
+      it('stretches the window to the inactive people its switch shows', async () => {
+        const { loadDaysOff, scrollToDate, wrapper } = await mountWithWindow(
+          {}
+        )
+
+        switchOf(wrapper).vm.$emit('update:modelValue', true)
+        await flushPromises()
+
+        expect(windowsOf(loadDaysOff)).toEqual([
+          ['2026-09-01', '2026-12-09'],
+          ['2026-01-05', '2027-06-30']
+        ])
+        expect(
+          moment(wrapper.vm.selectedStartDate).format('YYYY-MM-DD')
+        ).toBe('2026-01-05')
+        expect(moment(wrapper.vm.selectedEndDate).format('YYYY-MM-DD')).toBe(
+          '2027-06-30'
+        )
+        // the window grew to the left, the view stays on its date
+        expect(scrollsOf(scrollToDate)).toEqual(['2026-10-01'])
+        wrapper.unmount()
+      })
+
+      // the tasks of someone who left often all lie in the past
+      it('stretches the window to the past of the inactive people its switch shows', async () => {
+        const { loadDaysOff, scrollToDate, wrapper } = await mountWithWindow(
+          {},
+          {
+            dates: [
+              {
+                person_id: 'person-2',
+                min_date: '2026-03-02',
+                max_date: '2026-06-30',
+                busy_periods: []
+              }
+            ]
+          }
+        )
+
+        switchOf(wrapper).vm.$emit('update:modelValue', true)
+        await flushPromises()
+
+        expect(windowsOf(loadDaysOff)).toEqual([
+          ['2026-09-01', '2026-12-09'],
+          ['2026-03-02', '2026-12-09']
+        ])
+        expect(
+          moment(wrapper.vm.selectedStartDate).format('YYYY-MM-DD')
+        ).toBe('2026-03-02')
+        expect(scrollsOf(scrollToDate)).toEqual(['2026-10-01'])
+        wrapper.unmount()
+      })
+
+      it('grows a window set by hand only to the inactive people its switch shows', async () => {
+        const { loadDaysOff, wrapper } = await mountWithWindow(
+          {},
+          {
+            dates: [
+              {
+                person_id: 'person-2',
+                min_date: '2026-11-01',
+                max_date: '2027-01-10',
+                busy_periods: []
+              }
+            ]
+          }
+        )
+        await wrapper.vm.onUpdateSelectedStartDate('2026-10-15')
+        await wrapper.vm.onUpdateSelectedEndDate('2026-11-15')
+
+        switchOf(wrapper).vm.$emit('update:modelValue', true)
+        await flushPromises()
+
+        expect(windowsOf(loadDaysOff).at(-1)).toEqual([
+          '2026-10-15',
+          '2027-01-10'
+        ])
+        wrapper.unmount()
+      })
+
+      it('keeps a window set by hand around the inactive people its switch shows', async () => {
+        const { loadDaysOff, wrapper } = await mountWithWindow(
+          {},
+          {
+            dates: [
+              {
+                person_id: 'person-2',
+                min_date: '2026-11-01',
+                max_date: '2026-11-10',
+                busy_periods: []
+              }
+            ]
+          }
+        )
+        await wrapper.vm.onUpdateSelectedStartDate('2026-10-15')
+        await wrapper.vm.onUpdateSelectedEndDate('2026-11-15')
+
+        switchOf(wrapper).vm.$emit('update:modelValue', true)
+        await flushPromises()
+
+        expect(windowsOf(loadDaysOff)).toEqual([
+          ['2026-09-01', '2026-12-09'],
+          ['2026-10-15', '2026-12-09'],
+          ['2026-10-15', '2026-11-15']
+        ])
+        wrapper.unmount()
+      })
+
+      // Zou sends no dates for a person without tasks
+      it('shows the inactive people without task dates its switch shows', async () => {
+        const { loadDaysOff, scrollToDate, wrapper } = await mountWithWindow(
+          {},
+          { dates: [] }
+        )
+
+        switchOf(wrapper).vm.$emit('update:modelValue', true)
+        await flushPromises()
+
+        expect(wrapper.vm.scheduleItems.map(({ id }) => id)).toContain(
+          'person-2'
+        )
+        expect(windowsOf(loadDaysOff)).toEqual([['2026-09-01', '2026-12-09']])
+        expect(scrollToDate).not.toHaveBeenCalled()
+        wrapper.unmount()
+      })
+
+      it('stretches the window to the inactive people its switch shows before their dates come', async () => {
+        let releaseDates
+        const loadDaysOff = vi.fn()
+        const { wrapper } = await mountPage({
+          query: {},
+          getters: {
+            displayedPeople: () => [...people, inactivePerson, bot, inactiveBot]
+          },
+          actions: {
+            getPersonsTasksDates: vi.fn(
+              () =>
+                new Promise(resolve => {
+                  releaseDates = () => resolve([...personDates, ...otherDates])
+                })
+            ),
+            loadDaysOff
+          }
+        })
+        await flushPromises()
+
+        switchOf(wrapper).vm.$emit('update:modelValue', true)
+        await flushPromises()
+        releaseDates()
+        await flushPromises()
+
+        expect(windowsOf(loadDaysOff)).toEqual([['2026-01-05', '2027-06-30']])
+        wrapper.unmount()
+      })
+
+      it('stretches the window to the inactive people its switch shows during the load', async () => {
+        let resolveDaysOff
+        const loadDaysOff = vi.fn(
+          () =>
+            new Promise(resolve => {
+              resolveDaysOff = resolveDaysOff || resolve
+            })
+        )
+        const { scrollToDate, scrollToToday, wrapper } = await mountWithWindow(
+          {},
+          { loadDaysOff }
+        )
+
+        switchOf(wrapper).vm.$emit('update:modelValue', true)
+        await flushPromises()
+        resolveDaysOff()
+        await flushPromises()
+
+        // the load ends on today, after the view came back to its date
+        expect(scrollsOf(scrollToDate)).toEqual(['2026-10-01'])
+        expect(scrollToToday).toHaveBeenCalledTimes(1)
+        expect(scrollToToday.mock.invocationCallOrder[0]).toBeGreaterThan(
+          scrollToDate.mock.invocationCallOrder[0]
+        )
+
+        expect(windowsOf(loadDaysOff).at(-1)).toEqual([
+          '2026-01-05',
+          '2027-06-30'
+        ])
+        expect(
+          moment(wrapper.vm.selectedStartDate).format('YYYY-MM-DD')
+        ).toBe('2026-01-05')
+        wrapper.unmount()
+      })
+
+      it('gives the rows the days off of the window its switch grows', async () => {
+        const dayOff = {
+          id: 'off-1',
+          person_id: 'person-1',
+          date: '2027-01-04',
+          end_date: '2027-01-05'
+        }
+        // the days off of the grown window come after the rows are rebuilt
+        let releaseDaysOff
+        const loadDaysOff = vi.fn(({ commit }, { endDate }) => {
+          if (endDate.isBefore('2026-12-31')) {
+            commit('PEOPLE_SET_DAYS_OFF', [])
+            return undefined
+          }
+          return new Promise(resolve => {
+            releaseDaysOff = () => {
+              commit('PEOPLE_SET_DAYS_OFF', [dayOff])
+              resolve()
+            }
+          })
+        })
+        const { wrapper } = await mountPage({
+          query: {},
+          state: { daysOff: [] },
+          mutations: {
+            PEOPLE_SET_DAYS_OFF: (state, daysOff) => {
+              state.daysOff = daysOff
+            }
+          },
+          getters: {
+            daysOff: state => state.daysOff,
+            displayedPeople: () => [...people, inactivePerson, bot, inactiveBot]
+          },
+          actions: {
+            getPersonsTasksDates: vi.fn(() => [...personDates, ...otherDates]),
+            loadDaysOff
+          }
+        })
+        await flushPromises()
+
+        switchOf(wrapper).vm.$emit('update:modelValue', true)
+        await flushPromises()
+        releaseDaysOff()
+        await flushPromises()
+
+        const row = wrapper.vm.scheduleItems.find(
+          ({ id }) => id === 'person-1'
+        )
+        expect(row.daysOff).toEqual([dayOff])
+        wrapper.unmount()
+      })
+
+      // the filters had left no row, so no timeline to keep the date of
+      const mountWithNoRow = async dates => {
+        const loadDaysOff = vi.fn()
+        const scrollToToday = vi.fn()
+        const { wrapper } = await mountPage({
+          query: {},
+          getters: { displayedPeople: () => [inactivePerson, bot] },
+          actions: {
+            getPersonsTasksDates: vi.fn(() => [...personDates, ...dates]),
+            loadDaysOff
+          },
+          stubs: {
+            Schedule: {
+              ...ScheduleStub,
+              methods: { ...ScheduleStub.methods, scrollToToday }
+            }
+          }
+        })
+        await flushPromises()
+        return { loadDaysOff, scrollToToday, wrapper }
+      }
+
+      it('opens on today the timeline its switch fills', async () => {
+        const { loadDaysOff, scrollToToday, wrapper } = await mountWithNoRow([
+          {
+            person_id: 'person-2',
+            min_date: '2026-10-01',
+            max_date: '2026-11-30',
+            busy_periods: []
+          }
+        ])
+        const loadScrolls = scrollToToday.mock.calls.length
+
+        switchOf(wrapper).vm.$emit('update:modelValue', true)
+        await flushPromises()
+
+        expect(scrollToToday).toHaveBeenCalledTimes(loadScrolls + 1)
+        // inside the window: it does not grow
+        expect(windowsOf(loadDaysOff)).toEqual([['2026-09-09', '2026-12-09']])
+        wrapper.unmount()
+      })
+
+      it('opens on today the timeline its switch fills and grows', async () => {
+        const { loadDaysOff, scrollToToday, wrapper } =
+          await mountWithNoRow(otherDates)
+        const loadScrolls = scrollToToday.mock.calls.length
+
+        switchOf(wrapper).vm.$emit('update:modelValue', true)
+        await flushPromises()
+
+        expect(scrollToToday).toHaveBeenCalledTimes(loadScrolls + 1)
+        expect(windowsOf(loadDaysOff).at(-1)).toEqual([
+          '2026-01-05',
+          '2027-06-30'
+        ])
+        wrapper.unmount()
+      })
+
+      it('keeps the window when its switch hides them again', async () => {
+        const { loadDaysOff, scrollToDate, wrapper } = await mountWithWindow({
+          inactive: 'true'
+        })
+        const [startField, endField] = wrapper.findAllComponents({
+          name: 'DateField'
+        })
+        startField.vm.$emit('update:modelValue', '2026-10-15')
+        await flushPromises()
+        endField.vm.$emit('update:modelValue', '2026-11-15')
+        await flushPromises()
+
+        switchOf(wrapper).vm.$emit('update:modelValue', false)
+        await flushPromises()
+
+        expect(windowsOf(loadDaysOff)).toEqual([
+          ['2026-01-05', '2027-06-30'],
+          ['2026-10-15', '2027-06-30'],
+          ['2026-10-15', '2026-11-15']
+        ])
+        expect(
+          [wrapper.vm.selectedStartDate, wrapper.vm.selectedEndDate].map(date =>
+            moment(date).format('YYYY-MM-DD')
+          )
+        ).toEqual(['2026-10-15', '2026-11-15'])
+        expect(scrollToDate).not.toHaveBeenCalled()
+        wrapper.unmount()
+      })
     })
 
     // The root items carry the days off of their person and are patched in
@@ -788,6 +1272,124 @@ const toggleOf = wrapper =>
     )
   })
 
+  describe('inactive people', () => {
+    const people = [
+      { id: 'person-1', name: 'Ann', active: true, departments: [] },
+      { id: 'person-2', name: 'Bob', active: false, departments: [] }
+    ]
+    // the person field drops the person it holds through its clear()
+    const PeopleFieldStub = {
+      name: 'PeopleField',
+      template: '<div />',
+      props: ['modelValue', 'people', 'placeholder'],
+      emits: ['update:modelValue'],
+      methods: {
+        clear() {
+          this.$emit('update:modelValue', null)
+        }
+      }
+    }
+    // an empty query clears the URL a previous test left in the hash
+    const mountWithPeople = ({ query = {} } = {}) =>
+      mountPage({
+        query,
+        getters: { displayedPeople: () => people },
+        stubs: { PeopleField: PeopleFieldStub }
+      })
+    const rowsOf = wrapper =>
+      wrapper.vm.scheduleItems.map(({ id, inactive }) => [id, inactive])
+    const peopleFieldOf = wrapper =>
+      wrapper.findComponent({ name: 'PeopleField' })
+    const selectableIdsOf = wrapper =>
+      peopleFieldOf(wrapper)
+        .props('people')
+        .map(({ id }) => id)
+    const switchOf = wrapper => wrapper.findComponent({ name: 'ToggleButton' })
+    const filtersToggleOf = wrapper =>
+      wrapper.findComponent({ name: 'FiltersToggle' })
+
+    it('leaves them out of the schedule and of the person field', async () => {
+      const { wrapper } = await mountWithPeople()
+      await flushPromises()
+
+      expect(rowsOf(wrapper)).toEqual([['person-1', false]])
+      expect(selectableIdsOf(wrapper)).toEqual(['person-1'])
+      expect(switchOf(wrapper).props('modelValue')).toBe(false)
+      expect(filtersToggleOf(wrapper).props('count')).toBe(0)
+      wrapper.unmount()
+    })
+
+    it('shows them flagged from its switch, a filter of the URL', async () => {
+      const { wrapper } = await mountWithPeople()
+      await flushPromises()
+
+      switchOf(wrapper).vm.$emit('update:modelValue', true)
+      await flushPromises()
+
+      expect(rowsOf(wrapper)).toEqual([
+        ['person-1', false],
+        ['person-2', true]
+      ])
+      expect(selectableIdsOf(wrapper)).toEqual(['person-1', 'person-2'])
+      expect(wrapper.vm.$route.query).toEqual({ inactive: 'true' })
+      expect(filtersToggleOf(wrapper).props('count')).toBe(1)
+      wrapper.unmount()
+    })
+
+    it('shows them from a link', async () => {
+      const { wrapper } = await mountWithPeople({ query: { inactive: 'true' } })
+      await flushPromises()
+
+      expect(rowsOf(wrapper)).toEqual([
+        ['person-1', false],
+        ['person-2', true]
+      ])
+      expect(switchOf(wrapper).props('modelValue')).toBe(true)
+      expect(filtersToggleOf(wrapper).props('count')).toBe(1)
+      wrapper.unmount()
+    })
+
+    it('hides them again when the URL drops its filter', async () => {
+      const { wrapper } = await mountWithPeople({ query: { inactive: 'true' } })
+      await flushPromises()
+
+      await wrapper.vm.$router.push({ path: '/', query: {} })
+      await flushPromises()
+
+      expect(rowsOf(wrapper)).toEqual([['person-1', false]])
+      expect(switchOf(wrapper).props('modelValue')).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('hides them again with the other filters', async () => {
+      const { wrapper } = await mountWithPeople({ query: { inactive: 'true' } })
+      await flushPromises()
+
+      filtersToggleOf(wrapper).vm.$emit('reset')
+      await flushPromises()
+
+      expect(rowsOf(wrapper)).toEqual([['person-1', false]])
+      expect(wrapper.vm.$route.query).toEqual({})
+      expect(filtersToggleOf(wrapper).props('count')).toBe(0)
+      wrapper.unmount()
+    })
+
+    it('drops a person picked among them once they are hidden', async () => {
+      const { wrapper } = await mountWithPeople({ query: { inactive: 'true' } })
+      await flushPromises()
+      peopleFieldOf(wrapper).vm.$emit('update:modelValue', people[1])
+      await flushPromises()
+      expect(rowsOf(wrapper)).toEqual([['person-2', true]])
+
+      switchOf(wrapper).vm.$emit('update:modelValue', false)
+      await flushPromises()
+
+      expect(peopleFieldOf(wrapper).props('modelValue')).toBe(null)
+      expect(rowsOf(wrapper)).toEqual([['person-1', false]])
+      wrapper.unmount()
+    })
+  })
+
   describe('supervisor department scope', () => {
     const scopedGetters = {
       ...supervisorGetters,
@@ -1142,7 +1744,13 @@ const toggleOf = wrapper =>
         getters: {
           ...scopedGetters,
           displayedPeople: () => [
-            { id: 'person-1', name: 'Ann', departments: ['dep-1'], is_bot: false }
+            {
+              id: 'person-1',
+              name: 'Ann',
+              active: true,
+              departments: ['dep-1'],
+              is_bot: false
+            }
           ]
         }
       })
@@ -1230,7 +1838,13 @@ const toggleOf = wrapper =>
     // the schedule shows once it has rows: one person
     const taskGetters = {
       displayedPeople: () => [
-        { id: 'person-1', name: 'Ann', departments: [], is_bot: false }
+        {
+          id: 'person-1',
+          name: 'Ann',
+          active: true,
+          departments: [],
+          is_bot: false
+        }
       ],
       organisation: () => ({ hours_by_day: 8 }),
       taskTypeMap: () => new Map([[animationType.id, animationType]])

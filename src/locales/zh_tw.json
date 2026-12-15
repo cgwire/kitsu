@@ -1637,6 +1637,7 @@
       "delete_version_error": "刪除此排程版本時發生錯誤。請聯絡我們的支援團隊。",
       "delete_version_message": "您確定要刪除排程版本 {name} 嗎？請在下方輸入排程版本名稱以確認。",
       "drop_forbidden_department": "不屬於該任務的部門",
+      "drop_forbidden_inactive": "未啟用的人員",
       "drop_forbidden_person": "不屬於您部門的人員",
       "drop_forbidden_role": "在該製作中無指派權限",
       "drop_forbidden_task_type": "不屬於您部門的任務類型",
@@ -1657,6 +1658,7 @@
       "force_unassign": "覆寫先前的指派",
       "force_unassign_help": "在指派上方列出的人員之前，先移除這些任務目前的負責人。",
       "hours": "小時",
+      "inactive": "未啟用",
       "md": "人日",
       "milestone": {
         "add": "新增里程碑",
@@ -2244,6 +2246,7 @@
       "no_assignment_role": "您無法在該製作中指派任務。",
       "no_department_task_type": "沒有屬於您部門的任務類型符合製作篩選條件。",
       "person_placeholder": "選擇一個人...",
+      "show_inactive": "顯示未啟用的人員",
       "title": "時間表",
       "title_main": "團隊時間表"
     },

@@ -1637,6 +1637,7 @@
       "delete_version_error": "Beim Löschen dieser Zeitplanversion ist ein Fehler aufgetreten. Bitte kontaktieren Sie unser Support-Team.",
       "delete_version_message": "Sind Sie sicher, dass Sie die Zeitplanversion {name} löschen möchten? Bitte bestätigen Sie, indem Sie den Namen der Zeitplanversion unten eingeben.",
       "drop_forbidden_department": "Nicht Teil der Abteilung der Aufgabe",
+      "drop_forbidden_inactive": "Inaktive Person",
       "drop_forbidden_person": "Person außerhalb Ihrer Abteilungen",
       "drop_forbidden_role": "Kein Zuweisungsrecht in dieser Produktion",
       "drop_forbidden_task_type": "Aufgabentyp außerhalb Ihrer Abteilungen",
@@ -1657,6 +1658,7 @@
       "force_unassign": "Frühere Zuweisungen außer Kraft setzen",
       "force_unassign_help": "Entfernt die aktuell zugewiesenen Personen dieser Aufgaben, bevor die oben aufgeführten Personen zugewiesen werden.",
       "hours": "Std.",
+      "inactive": "Inaktiv",
       "md": "PT",
       "milestone": {
         "add": "Meilenstein hinzufügen",
@@ -2244,6 +2246,7 @@
       "no_assignment_role": "Sie können in dieser Produktion keine Aufgaben zuweisen.",
       "no_department_task_type": "Kein Aufgabentyp Ihrer Abteilungen entspricht dem Produktionsfilter.",
       "person_placeholder": "Wählen Sie eine Person aus...",
+      "show_inactive": "Inaktive Personen anzeigen",
       "title": "Zeitplan",
       "title_main": "Zeitplan des Teams"
     },

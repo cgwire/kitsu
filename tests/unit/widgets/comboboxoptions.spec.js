@@ -99,6 +99,16 @@ describe('ComboboxOptions', () => {
     const line = wrapper.find('.option-line')
     expect(line.find('.custom').text()).toBe('showInfos')
     expect(line.text()).not.toContain('Show infos')
+    // named by its content
+    expect(line.attributes('aria-label')).toBeUndefined()
+  })
+
+  // the label of its switch is hidden, to be read once
+  it('names each option by its label', async () => {
+    await wrapper.find('.flexrow').trigger('click')
+    expect(
+      wrapper.findAll('.option-line').map(line => line.attributes('aria-label'))
+    ).toEqual(['Show infos', 'Big thumbnails', 'Show assignations'])
   })
 
   it('marks the checked option as aria-selected', async () => {
@@ -186,6 +196,23 @@ describe('ComboboxOptions', () => {
     expect(wrapper.findAll('.option-line')).toHaveLength(3)
     expect(wrapper.find('.option-group-title').exists()).toBe(false)
     expect(wrapper.find('[role="group"]').exists()).toBe(false)
+  })
+
+  // the row toggles its option: the label of the switch must not hand it a
+  // second click
+  it('toggles an option once from the label of its switch', async () => {
+    const mounted = mount(ComboboxOptions, {
+      props: { options, modelValue: { showInfos: true } },
+      global: { stubs: { teleport: false } }
+    })
+    await mounted.find('.flexrow').trigger('click')
+
+    await mounted.findAll('.toggle-label')[1].trigger('click')
+
+    expect(mounted.emitted('update:model-value')).toEqual([
+      [{ showInfos: true, bigThumbnails: true }]
+    ])
+    mounted.unmount()
   })
 
   describe('with grouped options', () => {

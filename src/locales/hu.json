@@ -1637,6 +1637,7 @@
       "delete_version_error": "Hiba történt az időbeosztás-verzió törlésekor. Kérlek keresd fel a támogató csapatot.",
       "delete_version_message": "Biztosan törölni akarod a(z) {name} időbeosztás-verziót? Kérlek erősítsd meg az időbeosztás-verzió nevének begépelésével.",
       "drop_forbidden_department": "Nem tagja a feladat osztályának",
+      "drop_forbidden_inactive": "Inaktív személy",
       "drop_forbidden_person": "Az osztályaidon kívüli személy",
       "drop_forbidden_role": "Nincs kiosztási jogod ezen a produkción",
       "drop_forbidden_task_type": "Az osztályaidon kívüli feladat típus",
@@ -1657,6 +1658,7 @@
       "force_unassign": "Korábbi kiosztások felülírása",
       "force_unassign_help": "Eltávolítja a feladatok jelenlegi hozzárendeltjeit, mielőtt a fent felsorolt személyeket hozzárendelné.",
       "hours": "ó",
+      "inactive": "Inaktív",
       "md": "enap",
       "milestone": {
         "add": "Mérföldkő hozzáadása",
@@ -2639,6 +2641,7 @@
       "no_assignment_role": "Ezen a produkción nem oszthatsz ki feladatokat.",
       "no_department_task_type": "Az osztályaid egyetlen feladat típusa sem felel meg a produkciószűrőnek.",
       "person_placeholder": "Válassz egy személyt...",
+      "show_inactive": "Inaktív személyek megjelenítése",
       "title": "Időbeosztás",
       "title_main": "Stáb időbeosztása"
     }

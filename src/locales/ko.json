@@ -1637,6 +1637,7 @@
       "delete_version_error": "이 일정 버전을 삭제하는 동안 오류가 발생했습니다. 지원팀에 문의하세요.",
       "delete_version_message": "{name} 일정 버전을 삭제하시겠습니까? 아래에 일정 버전 이름을 입력하여 확인해 주세요.",
       "drop_forbidden_department": "작업의 부서에 속해 있지 않습니다",
+      "drop_forbidden_inactive": "비활성 상태인 사람",
       "drop_forbidden_person": "내 부서 외의 사람",
       "drop_forbidden_role": "이 프로덕션에 할당 권한이 없습니다",
       "drop_forbidden_task_type": "내 부서 외의 작업 유형",
@@ -1657,6 +1658,7 @@
       "force_unassign": "이전 할당 재정의",
       "force_unassign_help": "위에 표시된 사람을 배정하기 전에 이 작업들의 현재 담당자를 해제합니다.",
       "hours": "시간",
+      "inactive": "비활성",
       "md": "인일",
       "milestone": {
         "add": "마일스톤 추가",
@@ -2244,6 +2246,7 @@
       "no_assignment_role": "이 프로덕션에서는 작업을 할당할 수 없습니다.",
       "no_department_task_type": "프로덕션 필터와 일치하는 내 부서의 작업 유형이 없습니다.",
       "person_placeholder": "사람 선택...",
+      "show_inactive": "비활성 상태인 사람 표시",
       "title": "일정",
       "title_main": "팀 일정"
     },
