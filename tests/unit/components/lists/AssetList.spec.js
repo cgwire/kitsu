@@ -810,9 +810,13 @@ describe('lists/AssetList rows window', () => {
       wrapper.findAll('.datatable-type-header').map(header => header.text())
     ).toEqual(['Props', 'Sets'])
 
-    await wrapper.find('thead .collapse-all').trigger('click')
+    const collapseAll = () => wrapper.find('thead .collapse-all')
+    expect(collapseAll().attributes('icon')).toBe('collapse')
+
+    await collapseAll().trigger('click')
 
     expect(rowIds()).toEqual([])
+    expect(collapseAll().attributes('icon')).toBe('expand')
   })
 
   test('folds a type on a click on its name, and counts its assets', async () => {

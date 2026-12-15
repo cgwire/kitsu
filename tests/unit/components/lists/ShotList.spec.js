@@ -666,15 +666,18 @@ describe('lists/ShotList collapsed sequences', () => {
     const wrapper = await mountList()
     const button = () => wrapper.find('thead .collapse-all')
     expect(button().attributes('title')).toBe('main.collapse_all')
+    expect(button().attributes('icon')).toBe('collapse')
 
     await button().trigger('click')
 
     expect(rowIds(wrapper)).toEqual([])
     expect(expanded(wrapper)).toEqual(['false', 'false'])
     expect(button().attributes('title')).toBe('main.expand_all')
+    expect(button().attributes('icon')).toBe('expand')
 
     await button().trigger('click')
 
     expect(rowIds(wrapper)).toHaveLength(4)
+    expect(button().attributes('icon')).toBe('collapse')
   })
 })

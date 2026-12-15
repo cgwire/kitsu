@@ -39,6 +39,7 @@ describe('ButtonSimple', () => {
     ['assets', 'boxes'],
     ['box', 'box'],
     ['check', 'square-check-big'],
+    ['collapse', 'list-chevrons-down-up'],
     ['compare', 'copy'],
     ['delete', 'delete'],
     ['play', 'play'],

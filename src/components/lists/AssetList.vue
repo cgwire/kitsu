@@ -60,7 +60,7 @@
                 <template #actions>
                   <button-simple
                     class="is-small flexrow-item collapse-all"
-                    icon="expand"
+                    :icon="areAllGroupsCollapsed ? 'expand' : 'collapse'"
                     :text="''"
                     :title="
                       areAllGroupsCollapsed
