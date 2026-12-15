@@ -25,19 +25,17 @@ defineProps({
 
 <style lang="scss" scoped>
 .bold {
-  font-weight: bold;
+  font-weight: 600;
 }
 .title {
   color: var(--text-alt);
   font-weight: 500;
-  letter-spacing: 1px;
-  text-transform: uppercase;
   margin-bottom: 0;
 }
 
 @media screen and (max-width: 768px) {
   .title {
-    font-size: 1.5em;
+    font-size: var(--font-size-xl);
     letter-spacing: 0;
   }
 }

@@ -18,9 +18,9 @@ defineProps({
   color: var(--text);
   display: flex;
   flex-direction: column;
-  gap: 0.75em;
+  gap: var(--space-3);
   opacity: 0.55;
-  padding: 2em 1em 0;
+  padding: var(--space-7) var(--space-4) 0;
   text-align: center;
 
   p {

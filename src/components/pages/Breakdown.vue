@@ -1814,7 +1814,7 @@ useHelpPage('guides/production/breakdown-casting/')
   flex-wrap: wrap;
   // The filler fills the first row: only the wrapped buttons move right.
   justify-content: flex-end;
-  row-gap: 0.5em;
+  row-gap: var(--space-2);
 }
 
 // The buttons are as tall as the comboboxes and the field next to them.
@@ -1837,7 +1837,7 @@ useHelpPage('guides/production/breakdown-casting/')
 }
 
 .casted-asset-search {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   flex: 1 1 140px;
   height: 40px;
   min-width: 140px;
@@ -1852,7 +1852,7 @@ useHelpPage('guides/production/breakdown-casting/')
 
 .assets-column {
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   height: 100%;
   overflow-y: auto;
   padding: 14px;
@@ -1861,15 +1861,15 @@ useHelpPage('guides/production/breakdown-casting/')
 .asset-type,
 .sequence {
   text-transform: uppercase;
-  color: $grey;
+  color: var(--text-alt);
   border-bottom: 1px solid $light-grey;
-  font-size: 1.2em;
-  margin-bottom: 1em;
+  font-size: var(--font-size-lg);
+  margin-bottom: var(--space-4);
 }
 
 .asset-type {
-  margin-top: 1em;
-  margin-bottom: 0.5em;
+  margin-top: var(--space-4);
+  margin-bottom: var(--space-2);
 }
 
 .asset-list {
@@ -1885,10 +1885,10 @@ useHelpPage('guides/production/breakdown-casting/')
 }
 
 .filters-area {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 
   .search-field-wrapper {
-    margin-right: 0.5em;
+    margin-right: var(--space-2);
   }
 }
 
@@ -1926,14 +1926,14 @@ useHelpPage('guides/production/breakdown-casting/')
   min-width: 81px;
   max-width: 81px;
   justify-content: right;
-  padding-right: 0.6em;
+  padding-right: var(--space-2);
 }
 
 .asset-type-header {
   align-items: flex-start;
   flex-direction: column;
   justify-content: center;
-  padding-left: 1em;
+  padding-left: var(--space-4);
   min-width: 150px;
   max-width: 150px;
 }
@@ -1947,20 +1947,20 @@ useHelpPage('guides/production/breakdown-casting/')
 }
 
 .entity-header {
-  border-top-left-radius: 10px;
+  border-top-left-radius: var(--radius-md);
   border-left: 0;
   border-right: 1px solid $light-grey;
   margin: 0;
   max-width: 301px;
   min-width: 301px;
-  padding-left: 0.5em;
+  padding-left: var(--space-2);
   left: 0;
   position: sticky;
 }
 
 .actions {
   border-left: 1px solid $light-grey;
-  border-top-right-radius: 10px;
+  border-top-right-radius: var(--radius-md);
   height: 45px;
   text-align: right;
 }
@@ -1968,9 +1968,9 @@ useHelpPage('guides/production/breakdown-casting/')
 .casting-header {
   background: white;
   border-bottom: 2px solid $light-grey;
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
   color: var(--text-alt);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   letter-spacing: 1px;
   min-height: 40px;
@@ -1982,8 +1982,8 @@ useHelpPage('guides/production/breakdown-casting/')
 
   div {
     background: var(--background);
-    padding-top: 0.5em;
-    padding-bottom: 0.5em;
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
   }
 
   // Closes the last column like the right border of the lines does: as tall
@@ -2040,7 +2040,7 @@ useHelpPage('guides/production/breakdown-casting/')
 }
 
 .query-list {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 // the casting is a sheet of the page color, framed like the lists of the
@@ -2048,7 +2048,7 @@ useHelpPage('guides/production/breakdown-casting/')
 .casting-list {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 // Mobile is read-only: the casting alone, as one card per entity (see

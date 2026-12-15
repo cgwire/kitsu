@@ -279,17 +279,17 @@ watch(
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5em 1em;
+  gap: var(--space-2) var(--space-4);
 }
 
 .actions {
   flex-wrap: wrap;
   justify-content: flex-end;
-  row-gap: 0.5em;
+  row-gap: var(--space-2);
 }
 
 .info-message {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .widden {
@@ -301,7 +301,7 @@ watch(
 }
 
 .disclaimer {
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   font-style: italic;
 }
 </style>

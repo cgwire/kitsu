@@ -2,12 +2,7 @@
   <div class="profile page">
     <div class="profile-content">
       <header class="profile-header">
-        <people-avatar
-          :is-lazy="false"
-          :person="user"
-          :size="120"
-          :font-size="48"
-        />
+        <people-avatar :is-lazy="false" :person="user" :size="120" />
         <h1 class="profile-name">{{ user.full_name }}</h1>
         <p class="profile-role" v-if="user.role">
           {{ $t(`people.role.${user.role}`) }}
@@ -585,30 +580,30 @@ useHelpPage('guides/team-management/profile-settings/')
 .profile-content {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  margin: 3rem auto;
+  gap: var(--space-5);
+  margin: var(--space-10) auto;
   max-width: 720px;
-  padding: 0 1.5rem;
+  padding: 0 var(--space-5);
 }
 
 .profile-header {
   align-items: center;
   display: flex;
   flex-direction: column;
-  padding: 1.5rem 0 0.5rem;
+  padding: var(--space-5) 0 var(--space-2);
   text-align: center;
 }
 
 .profile-name {
   color: var(--text);
-  font-size: 1.6rem;
+  font-size: var(--font-size-xl);
   font-weight: 600;
-  margin: 1rem 0 0.25rem;
+  margin: var(--space-4) 0 var(--space-1);
 }
 
 .profile-role {
   color: var(--text-alt);
-  font-size: 0.95rem;
+  font-size: var(--font-size-sm);
   letter-spacing: 0.02em;
   margin: 0;
   text-transform: uppercase;
@@ -617,8 +612,8 @@ useHelpPage('guides/team-management/profile-settings/')
 .profile-avatar-actions {
   align-items: center;
   display: flex;
-  gap: 0.4rem;
-  margin-top: 0.75rem;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
 }
 
 .dot {
@@ -630,7 +625,7 @@ useHelpPage('guides/team-management/profile-settings/')
   border: none;
   color: $green;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
   padding: 0;
 
   &:hover {
@@ -646,12 +641,12 @@ useHelpPage('guides/team-management/profile-settings/')
 .two-fa-actions {
   display: flex;
   justify-content: flex-end;
-  margin-bottom: 1.5em;
+  margin-bottom: var(--space-5);
 
   .cancel-button {
     background: transparent;
     border-color: var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     color: var(--text);
 
     &:hover:not([disabled]) {
@@ -674,18 +669,18 @@ useHelpPage('guides/team-management/profile-settings/')
 
 .grid-two {
   display: grid;
-  gap: 0 1rem;
+  gap: 0 var(--space-4);
   grid-template-columns: 1fr 1fr;
 }
 
 .toggle-row {
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
 }
 
 .channel {
   border-top: 1px solid var(--border);
-  padding-top: 1rem;
-  margin-top: 0.5rem;
+  padding-top: var(--space-4);
+  margin-top: var(--space-2);
 }
 
 @media screen and (max-width: 768px) {

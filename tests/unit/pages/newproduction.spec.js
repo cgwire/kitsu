@@ -89,6 +89,15 @@ describe('New production page, creation', () => {
     push.mockClear()
   })
 
+  test('leaves the name of the page to the topbar', async () => {
+    const wrapper = await mountPage()
+
+    expect(wrapper.text()).not.toContain('productions.creation.new_project')
+    expect(wrapper.find('h1').text()).toBe(
+      'productions.creation.create_production'
+    )
+  })
+
   test('shows example dates in the date format of the user', async () => {
     const wrapper = await mountPage({ dateFormat: 'DD/MM/YYYY' })
 

@@ -154,7 +154,7 @@ const currentStatusAutomation = computed(() => {
 .status-automation-combo {
   background: $white;
   border: 1px solid $light-grey-light;
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
   user-select: none;
   cursor: pointer;
   margin: 0;
@@ -191,7 +191,7 @@ const currentStatusAutomation = computed(() => {
 .down-icon {
   width: 15px;
   min-width: 15px;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   color: $green;
   cursor: pointer;
 }
@@ -200,10 +200,10 @@ const currentStatusAutomation = computed(() => {
   background: $white;
   position: absolute;
   border: 1px solid $light-grey-light;
-  border-bottom-left-radius: 1em;
-  border-bottom-right-radius: 1em;
+  border-bottom-left-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-lg);
   // The part extending past the combo needs its own rounding.
-  border-top-right-radius: 1em;
+  border-top-right-radius: var(--radius-lg);
   z-index: $z-dropdown;
   margin-left: -1px;
   max-height: 180px;

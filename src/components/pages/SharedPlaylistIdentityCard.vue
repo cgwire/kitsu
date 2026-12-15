@@ -69,7 +69,7 @@ onMounted(() => nameField.value?.focus())
 <style lang="scss" scoped>
 .description {
   color: rgba(244, 245, 250, 0.6);
-  font-size: 0.95em;
+  font-size: var(--font-size-sm);
   line-height: 1.55;
 }
 
@@ -77,19 +77,19 @@ onMounted(() => nameField.value?.focus())
   backdrop-filter: blur(20px);
   background: rgba(29, 29, 38, 0.7);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
   max-width: 440px;
-  padding: 2.8em 2.5em;
+  padding: var(--space-10) var(--space-8);
   text-align: center;
   width: 100%;
 }
 
 .identity-error {
   color: #f56565;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   line-height: 1.4;
-  margin: 0.75em 0 0;
+  margin: var(--space-2) 0 0;
 }
 
 .identity-form {
@@ -98,12 +98,13 @@ onMounted(() => nameField.value?.focus())
   .button.is-primary {
     background: #7c5cff;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     box-shadow: 0 6px 20px rgba(124, 92, 255, 0.35);
     color: white;
     font-weight: 600;
-    padding: 0.7em 2em;
-    transition: all 0.2s ease;
+    padding: var(--space-2) var(--space-7);
+    transition: var(--duration-fast) ease;
+    transition-property: background-color, box-shadow, opacity, transform;
 
     &:disabled {
       box-shadow: none;
@@ -119,12 +120,12 @@ onMounted(() => nameField.value?.focus())
   :deep(input) {
     background: rgba(14, 14, 19, 0.9);
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     color: #f4f5fa;
-    padding: 0.7em 0.9em;
+    padding: var(--space-2) var(--space-3);
     transition:
-      border-color 0.2s ease,
-      box-shadow 0.2s ease;
+      border-color var(--duration-fast) ease,
+      box-shadow var(--duration-fast) ease;
 
     &::placeholder {
       color: rgba(244, 245, 250, 0.4);
@@ -143,25 +144,25 @@ onMounted(() => nameField.value?.focus())
 }
 
 .identity-header {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 .kitsu-logo {
-  margin-bottom: 1.2em;
+  margin-bottom: var(--space-4);
   width: 56px;
 }
 
 .title {
   color: #f4f5fa;
-  font-size: 1.5em;
-  font-weight: 700;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
   letter-spacing: -0.01em;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-3);
 }
 
 @media screen and (max-width: 768px) {
   .identity-card {
-    padding: 2em 1.5em;
+    padding: var(--space-7) var(--space-5);
   }
 }
 
@@ -169,7 +170,7 @@ onMounted(() => nameField.value?.focus())
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
   .identity-form :deep(input) {
-    font-size: 16px;
+    font-size: var(--font-size-lg);
   }
 }
 </style>

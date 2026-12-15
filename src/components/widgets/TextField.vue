@@ -225,13 +225,13 @@ defineExpose({ focus, select, checkValidity })
 
 .input.is-small {
   height: 2rem;
-  font-size: 1rem;
-  padding: 0 0.5rem;
+  font-size: var(--font-size-md);
+  padding: 0 var(--space-2);
 }
 
 input.input {
-  font-size: 1.2em;
-  border-radius: 10px;
+  font-size: var(--font-size-lg);
+  border-radius: var(--radius-md);
 }
 input.input.thin {
   height: 2.4em;
@@ -242,18 +242,18 @@ input.input.thin {
 }
 
 .button {
-  font-size: 1.2em;
-  margin-left: 0.5rem;
+  font-size: var(--font-size-lg);
+  margin-left: var(--space-2);
 }
 
 .unit {
-  margin-left: 0.5rem;
+  margin-left: var(--space-2);
 }
 
 .help {
   color: var(--text-alt);
-  font-size: 0.9em;
-  margin-top: 0.4em;
+  font-size: var(--font-size-sm);
+  margin-top: var(--space-1);
 }
 
 .input:invalid,

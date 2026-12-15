@@ -161,8 +161,8 @@ describe('widgets/PublicPageSettings', () => {
 
       expect(button.attributes('role')).toBe('switch')
       expect(button.attributes('aria-checked')).toBe('false')
-      expect(button.attributes('aria-label')).toBe('Dark Theme')
-      expect(button.attributes('title')).toBe('Dark Theme')
+      expect(button.attributes('aria-label')).toBe('Dark theme')
+      expect(button.attributes('title')).toBe('Dark theme')
       expect(button.attributes('type')).toBe('button')
       expect(button.find('.lucide-sun').exists()).toBe(true)
     })
@@ -175,7 +175,7 @@ describe('widgets/PublicPageSettings', () => {
 
       const button = wrapper.find('.theme-button')
       expect(button.attributes('aria-checked')).toBe('true')
-      expect(button.attributes('aria-label')).toBe('Dark Theme')
+      expect(button.attributes('aria-label')).toBe('Dark theme')
       expect(button.find('.lucide-moon').exists()).toBe(true)
     })
 

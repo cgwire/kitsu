@@ -143,7 +143,7 @@ const getFactGroups = entry => [
 
 .template-cards {
   display: grid;
-  gap: 1.2em;
+  gap: var(--space-4);
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   list-style: none;
   margin: 0;
@@ -153,14 +153,14 @@ const getFactGroups = entry => [
 .template-card {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
-  gap: 0.9em;
-  padding: 1.2em 1.2em 1em;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-4);
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 
   .dark & {
     background: var(--background-alt);
@@ -169,20 +169,20 @@ const getFactGroups = entry => [
   &:hover,
   &:focus-within {
     border-color: var(--border-alt);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+    box-shadow: var(--shadow-md);
   }
 }
 
 .card-header {
   align-items: flex-start;
   display: flex;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .template-name {
   color: var(--text-panel);
   flex: 1;
-  font-size: 1.15em;
+  font-size: var(--font-size-lg);
   font-weight: 600;
   line-height: 1.3;
   min-width: 0;
@@ -219,7 +219,7 @@ const getFactGroups = entry => [
 @media (hover: hover) and (pointer: fine) {
   .action {
     opacity: 0;
-    transition: opacity 0.15s ease;
+    transition: opacity var(--duration-fast) ease;
   }
 
   .template-card:hover .action,
@@ -231,17 +231,17 @@ const getFactGroups = entry => [
 .template-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4em;
-  margin-top: -0.3em;
+  gap: var(--space-1);
+  margin-top: calc(var(--space-1) * -1);
 }
 
 .tag {
   background: var(--background-alt);
-  border-radius: 1em;
+  border-radius: var(--radius-pill);
   color: var(--text);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   font-weight: 500;
-  padding: 0.15em 0.75em;
+  padding: 0.15em var(--space-2);
 
   .dark & {
     background: var(--background);
@@ -259,7 +259,7 @@ const getFactGroups = entry => [
   -webkit-line-clamp: 2;
   color: var(--text-alt);
   display: -webkit-box;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   line-height: 1.45;
   margin: 0;
   overflow: hidden;
@@ -275,7 +275,7 @@ const getFactGroups = entry => [
 
   dt {
     color: var(--text-alt);
-    font-size: 0.72em;
+    font-size: var(--font-size-3xs);
     letter-spacing: 0.04em;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -295,10 +295,10 @@ const getFactGroups = entry => [
 // The format of the productions, in an inset strip
 .facts-format {
   background: var(--background-alt);
-  border-radius: 10px;
-  gap: 0.5em;
+  border-radius: var(--radius-md);
+  gap: var(--space-2);
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding: 0.6em 0.8em;
+  padding: var(--space-2) var(--space-3);
 
   .dark & {
     background: var(--background);
@@ -307,38 +307,38 @@ const getFactGroups = entry => [
 
 // What the template holds: the figures first
 .facts-content {
-  gap: 0.7em 1em;
+  gap: var(--space-2) var(--space-4);
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding: 0 0.8em;
+  padding: 0 var(--space-3);
 
   .fact {
     align-items: baseline;
     display: flex;
     flex-direction: row-reverse;
-    gap: 0.5em;
+    gap: var(--space-2);
     justify-content: flex-end;
   }
 
   dt {
-    font-size: 0.8em;
+    font-size: var(--font-size-2xs);
     letter-spacing: 0;
     text-transform: none;
   }
 
   dd {
-    font-size: 1.25em;
-    font-weight: 700;
+    font-size: var(--font-size-lg);
+    font-weight: 600;
   }
 }
 
 // at the bottom of the card, whatever the height of the others
 .card-footer {
   margin-top: auto;
-  padding-top: 0.2em;
+  padding-top: var(--space-1);
 }
 
 .edit-template {
-  gap: 0.4em;
+  gap: var(--space-1);
   justify-content: center;
   width: 100%;
 }

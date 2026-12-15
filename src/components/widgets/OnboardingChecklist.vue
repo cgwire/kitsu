@@ -59,16 +59,16 @@
             v-if="!step.isDone || step.isCheckedByHand"
           >
             <span class="marker-idle">
-              <check-icon :size="14" :stroke-width="3" v-if="step.isDone" />
+              <check-icon :size="14" :stroke-width="2" v-if="step.isDone" />
               <template v-else>{{ index + 1 }}</template>
             </span>
             <span class="marker-hover">
               <template v-if="step.isDone">{{ index + 1 }}</template>
-              <check-icon :size="14" :stroke-width="3" v-else />
+              <check-icon :size="14" :stroke-width="2" v-else />
             </span>
           </button>
           <span class="step-marker" aria-hidden="true" v-else>
-            <check-icon :size="14" :stroke-width="3" />
+            <check-icon :size="14" :stroke-width="2" />
           </span>
           <router-link class="step-link" :to="step.route">
             <span class="step-label">
@@ -188,7 +188,7 @@ onMounted(() => refresh({ isForced: true }))
   border-bottom: 1px solid var(--border);
   color: var(--text);
   flex: none;
-  padding: 1em 2em 1.2em;
+  padding: var(--space-4) var(--space-7) var(--space-4);
 }
 
 // Centered: the cards of the steps, each as wide as one of the five of an
@@ -208,16 +208,16 @@ onMounted(() => refresh({ isForced: true }))
 .onboarding-header {
   align-items: center;
   display: flex;
-  gap: 1em;
+  gap: var(--space-4);
   grid-column: 1 / -1;
-  margin-bottom: 0.9em;
+  margin-bottom: var(--space-3);
 }
 
 // (the global h2 rule underlines it and pushes it down)
 .onboarding-title {
   border: 0;
   color: var(--text-strong);
-  font-size: 1.15em;
+  font-size: var(--font-size-lg);
   font-weight: 600;
   margin: 0;
   padding: 0;
@@ -225,7 +225,7 @@ onMounted(() => refresh({ isForced: true }))
 
 .onboarding-progress {
   color: var(--text-alt);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   white-space: nowrap;
 }
 
@@ -244,7 +244,7 @@ onMounted(() => refresh({ isForced: true }))
   cursor: pointer;
   display: flex;
   margin-left: auto;
-  padding: 0.3em;
+  padding: var(--space-1);
 
   &:hover {
     background: var(--background-hover);
@@ -268,12 +268,12 @@ onMounted(() => refresh({ isForced: true }))
   align-items: flex-start;
   background: var(--background-alt);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   display: flex;
-  gap: 0.7em;
-  padding: 0.7em 0.6em 0.7em 0.9em;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
   position: relative;
-  transition: background 0.15s ease;
+  transition: background var(--duration-fast) ease;
 
   &:hover {
     background: var(--background-hover);
@@ -287,7 +287,7 @@ onMounted(() => refresh({ isForced: true }))
   color: var(--text);
   display: flex;
   flex-shrink: 0;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   height: 24px;
   justify-content: center;
@@ -354,7 +354,7 @@ button.step-marker {
 
   // the whole card opens the page
   &::after {
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     bottom: 0;
     content: '';
     left: 0;
@@ -375,7 +375,7 @@ button.step-marker {
 
 .step-label {
   color: var(--text-panel);
-  font-size: 0.95em;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   line-height: 1.3;
 }
@@ -441,7 +441,7 @@ button.step-marker {
 // Tablets and small laptops: narrower margins, for longer lines in the cards
 @media screen and (min-width: 769px) and (max-width: 1366px) {
   .onboarding-checklist {
-    padding: 0.8em 1em 1em;
+    padding: var(--space-3) var(--space-4) var(--space-4);
   }
 
   .onboarding-content {
@@ -449,7 +449,7 @@ button.step-marker {
   }
 
   .onboarding-step {
-    padding: 0.6em 0.4em 0.6em 0.7em;
+    padding: var(--space-2) var(--space-1) var(--space-2) var(--space-2);
   }
 }
 

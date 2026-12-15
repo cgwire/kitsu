@@ -228,7 +228,7 @@ onMounted(() => {
   cursor: pointer;
   flex: 1;
   min-width: 100px;
-  padding: 0.4em;
+  padding: var(--space-1);
   text-align: left;
 }
 
@@ -240,12 +240,12 @@ onMounted(() => {
   background: $white;
   cursor: pointer;
   margin: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 
   a {
     color: $black;
-    padding: 0.2em 0.4em;
-    padding-right: 0.8em;
+    padding: var(--space-1) var(--space-1);
+    padding-right: var(--space-3);
     width: 100%;
   }
 
@@ -257,7 +257,7 @@ onMounted(() => {
 .down-icon {
   width: 15px;
   min-width: 15px;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   color: $green;
   cursor: pointer;
 }
@@ -265,9 +265,9 @@ onMounted(() => {
 .select-input {
   background: $white;
   border: 1px solid $light-grey-light;
-  border-top-right-radius: 5px;
-  border-bottom-left-radius: 5px;
-  border-bottom-right-radius: 5px;
+  border-top-right-radius: var(--radius-sm);
+  border-bottom-left-radius: var(--radius-sm);
+  border-bottom-right-radius: var(--radius-sm);
   margin-left: -6px;
   max-height: min(80vh, 600px);
   min-width: 200px;
@@ -277,7 +277,7 @@ onMounted(() => {
   position: absolute;
   text-align: left;
   top: 49px;
-  z-index: 300;
+  z-index: $z-dropdown;
 }
 
 hr {
@@ -287,12 +287,13 @@ hr {
 }
 
 .topbar-menuitem {
+  align-items: center;
+  display: flex;
   height: 40px;
-  padding-top: 2px;
   border: 1px solid $light-grey-light;
   padding-left: 5px;
   padding-right: 5px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 
   &.topbar-menuitem-open {
     border-bottom-left-radius: 0;
@@ -301,17 +302,15 @@ hr {
 }
 
 .section-icon {
+  color: #515151;
   cursor: pointer;
-  margin-right: 0.8em;
+  height: 20px;
+  margin-right: var(--icon-gap);
   min-width: 20px;
   width: 20px;
 }
 
-svg.section-icon {
-  color: #515151;
-}
-
-.dark svg.section-icon {
+.dark .section-icon {
   color: #ffffff;
 }
 

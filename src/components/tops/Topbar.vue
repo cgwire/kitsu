@@ -1179,9 +1179,9 @@ onBeforeUnmount(() => {
   display: flex;
   flex-grow: 0;
   flex-shrink: 0;
-  font-size: 1rem;
+  font-size: var(--font-size-md);
   justify-content: center;
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
 
   @media screen and (max-width: 768px) {
     justify-content: flex-start;
@@ -1214,12 +1214,16 @@ a.nav-item {
     color: $white-grey;
   }
 
+  .topbar .nav {
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  }
+
   .topbar .nav,
   .user-menu {
     background-color: $black;
     color: $white-grey;
-    border-left: 1px solid #2f3136;
-    border-bottom: 1px solid #2f3136;
+    border-left: 1px solid #22232a;
+    border-bottom: 1px solid #22232a;
   }
 
   .nav-item .changelog-button,
@@ -1241,23 +1245,25 @@ a.nav-item {
   background-color: var(--background);
   display: flex;
   text-align: center;
-  box-shadow: 0 0 6px rgba(0, 0, 0, 0.2);
+  // Between two steps of the scale: the shadow of a menu weighs too much
+  // under a bar as wide as the page.
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
   left: 0;
   max-height: 60px;
   min-height: 60px;
   position: fixed;
   right: 0;
-  z-index: 204;
+  z-index: $z-topbar;
   border-bottom: 1px solid transparent;
 }
 
 .user-menu {
   animation: slide-down 0.5s ease;
   background-color: $white;
-  box-shadow: 2px 3px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-sm);
   border-left: 1px solid $white-grey;
   border-bottom: 1px solid $white-grey;
-  border-bottom-left-radius: 10px;
+  border-bottom-left-radius: var(--radius-md);
   // Not 100vh: on mobile it counts the height under the browser toolbars,
   // while % of a fixed box is the visible window.
   max-height: calc(100% - 60px);
@@ -1311,15 +1317,19 @@ a.nav-item {
 
 .user-menu li {
   cursor: default;
-  padding: 0.2em;
-  padding-left: 0.4em;
-  font-size: 1.1em;
+  padding: var(--space-1);
+  padding-left: var(--space-2);
+  font-size: var(--font-size-lg);
   list-style-type: none;
+
+  svg {
+    margin-right: var(--icon-gap);
+  }
 
   &:not(.version):hover {
     cursor: pointer;
     background: var(--background-hover);
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
   }
 }
 
@@ -1340,13 +1350,14 @@ a.nav-item {
 
 .page-title {
   color: var(--text);
-  font-size: 1.4em;
-  font-weight: 800;
-  margin-top: -2px;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  // Lato sets its capitals above the middle of the line.
+  margin-top: 2px;
 }
 
 .version {
-  color: $grey;
+  color: var(--text-alt);
 }
 
 // .nav-item outweighs the link color of the nav items. A flex box centers
@@ -1385,8 +1396,8 @@ a.nav-item {
   }
 
   .nav-right .nav-item {
-    padding-left: 0.25rem;
-    padding-right: 0.25rem;
+    padding-left: var(--space-1);
+    padding-right: var(--space-1);
   }
 
   // The logo and the avatar stand 14px from the edges, like the items of the
@@ -1402,7 +1413,7 @@ a.nav-item {
 
   // the badge of the bell hangs over its right side, 3px from the avatar
   .nav-right .notification-bell {
-    margin-right: 0.75rem;
+    margin-right: var(--space-3);
   }
 
   // A chevron is a thin stroke in the middle of its icon: the blank around
@@ -1427,7 +1438,7 @@ a.nav-item {
     align-self: center;
     display: block;
     flex-shrink: 1;
-    font-size: 1.1em;
+    font-size: var(--font-size-lg);
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1464,12 +1475,12 @@ a.nav-item {
 
 .studio-logo-wrapper {
   margin: 8px 8px;
-  margin-right: 1em;
+  margin-right: var(--space-4);
   overflow: hidden;
   padding: 0;
 
   .studio-logo {
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     min-height: 36px;
     width: 36px;
   }

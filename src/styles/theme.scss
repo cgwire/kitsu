@@ -1,31 +1,75 @@
 :root {
+  // Type scale: every font-size of the app is one of these steps.
+  --font-size-3xs: 10px;
+  --font-size-2xs: 11px;
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-md: 14px;
+  --font-size-lg: 16px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 28px;
+  --font-size-3xl: 42px;
+
+  // Corner scale: every border-radius is one of these steps, 0 or 50%.
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  // Elevation scale: a control, a menu or a card, a modal.
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.2);
+
+  // Transition durations: a hover or a press, a panel that moves.
+  --duration-fast: 0.15s;
+  --duration-slow: 0.3s;
+
+  // Distance between an icon and its label, in menus and dropdowns.
+  --icon-gap: 8px;
+
+  // Margins, paddings and gaps: steps of 4px, which fall on whole screen
+  // pixels at every display scale down to 125%. --space-N is N times 4px.
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-14: 56px;
+
   --background: #ffffff;
-  --background-alt: #f6f6f6;
+  --background-alt: #f5f5f9;
   --background-alt-2: #fff;
   --background-block: #ffffff;
-  --background-page: #f6f6f6;
-  --background-hover: #efefef;
+  --background-page: #f5f5f9;
+  --background-hover: #eeeef4;
   --background-input: #ffffff;
-  --background-tag: #eee;
+  --background-tag: #ececf2;
   --background-tag-action: #{$light-grey};
-  --background-tag-button: #f9f9f9;
+  --background-tag-button: #f9f9fb;
   --background-selectable: #e3e6ff;
   --background-selected: #cecefe;
-  --background-disabled: #ddd;
-  --background-panel: #f4f4f4;
-  --background-panel-raised: #f4f4f4;
+  --background-disabled: #dcdce4;
+  --background-panel: #f2f2f7;
+  --background-panel-raised: #f2f2f7;
   --background-panel-tag: #ffffff;
-  --border: #dbdbdb;
-  --border-rgb: 219, 219, 219;
-  --border-alt: #dbdbdb;
+  --border: #d9d9e2;
+  --border-rgb: 217, 217, 226;
+  --border-alt: #d9d9e2;
   --skeleton-rgb: 200, 200, 200;
   --box-shadow: #ddd;
   --box-shadow-alt: #eee;
-  --text: #7a7a7a;
-  --text-alt: #888;
-  --text-strong: #{$black};
-  --text-panel: #{$dark-grey-lightmore};
-  --text-placeholder: #bbb;
+  --text: #46494f;
+  --text-alt: #666b75;
+  --text-strong: #202225;
+  --text-panel: #46494f;
+  --text-placeholder: #8a8d95;
   --text-selected: #8f91eb;
   // Focus rings, hover borders, active icons, toggled icon buttons, and
   // translucent drop overlays. In the dark theme they need more light than
@@ -57,38 +101,42 @@
 // charte variables to their light values.
 .dark,
 .dp--theme-dark {
-  --background: #36393f;
-  --background-alt: #46494f;
-  --background-alt-2: #46494f;
-  --background-block: #46494f;
-  --background-hover: #4f525a;
-  --background-page: #36393f;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+
+  --background: #{$dark-grey-2};
+  --background-alt: #{$dark-grey-lightmore};
+  --background-alt-2: #{$dark-grey-lightmore};
+  --background-block: #{$dark-grey-lightmore};
+  --background-hover: #444553;
+  --background-page: #{$dark-grey-2};
   --background-input: #{$dark-grey-light};
-  --background-tag: #36393f;
+  --background-tag: #{$dark-grey-2};
   --background-tag-action: #{$dark-grey-light};
-  --background-tag-button: #4e5159;
+  --background-tag-button: #{$dark-grey-lighter};
   --background-selectable: #585a84;
   --background-selected: #5e60ba;
-  --background-disabled: #25282e;
-  --background-panel: #25282e;
-  --background-panel-raised: #2a2d33;
-  --background-panel-tag: #5e6169;
-  --border: #25282e;
-  --border-rgb: 37, 40, 46;
+  --background-disabled: #{$dark-grey};
+  --background-panel: #{$dark-grey};
+  --background-panel-raised: #1e1e24;
+  --background-panel-tag: #{$dark-grey-lightest};
+  --border: #{$dark-grey};
+  --border-rgb: 25, 26, 31;
   --border-alt: #666666;
   --skeleton-rgb: 170, 170, 170;
   --box-shadow: #2226;
   --box-shadow-alt: #2226;
   --text: #eeeeee;
-  --text-alt: #eeeeee;
+  --text-alt: #b4b6c2;
   --text-strong: #fefefe;
   --text-panel: #fefefe;
-  --text-placeholder: #777;
+  --text-placeholder: #858796;
   --text-selected: #9ea0fa;
   --selectable-accent: #7375bc;
   --selectable-accent-rgb: 115, 117, 188;
   --purple: #5e60ba;
-  --scrollbar-thumb-alt: #5e6169;
+  --scrollbar-thumb-alt: #{$dark-grey-lightest};
   --day-off-background: rgba(255, 200, 80, 0.14);
   --day-off-border: rgba(255, 200, 80, 0.55);
   --day-off-icon: #ffc53d;
@@ -117,5 +165,5 @@ body .dp--theme-light {
 
 body .dp--theme-dark {
   --dp-primary-text-color: #fefefe;
-  --dp-background-color: #26292f;
+  --dp-background-color: #1b1b21;
 }

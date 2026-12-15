@@ -9,7 +9,6 @@
       <people-avatar
         class="flexrow-item avatar-wrapper"
         :size="25"
-        :font-size="14"
         :person="task.last_comment.person"
         :is-link="false"
         v-if="task.last_comment.person"
@@ -61,7 +60,7 @@ const commentHtml = computed(() =>
 }
 
 .last-comment {
-  margin-left: 0.6em;
+  margin-left: var(--space-2);
 }
 
 // TodosList also puts last-comment on the cell, around the avatar image.

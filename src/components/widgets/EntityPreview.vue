@@ -215,7 +215,7 @@ const onVideoClicked = () => {
   padding-left: 13px;
   line-height: initial;
   opacity: 0.75;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-md);
 }
 
 .preview-picture {
@@ -234,16 +234,17 @@ const onVideoClicked = () => {
 
   .view-icon {
     background: rgba(0, 0, 0, 0.5);
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     color: $light-grey-light;
     display: none;
-    padding: 0.4rem;
+    padding: var(--space-1);
     height: 30px;
     position: absolute;
     right: 10px;
     top: 10px;
     width: 30px;
-    transition: all 0.2s ease-in-out;
+    transition: var(--duration-fast) ease-in-out;
+    transition-property: background-color, color;
 
     &:hover {
       background: rgba(0, 0, 0, 0.75);
@@ -267,9 +268,9 @@ const onVideoClicked = () => {
     align-items: center;
     color: var(--text-strong);
     display: flex;
-    font-size: 0.85em;
+    font-size: var(--font-size-xs);
     justify-content: center;
-    padding: 0 1em;
+    padding: 0 var(--space-3);
     text-align: center;
   }
 }

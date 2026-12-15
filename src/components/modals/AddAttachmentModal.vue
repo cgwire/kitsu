@@ -286,15 +286,15 @@ defineExpose({
 }
 
 .modal-content .box p.text {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .error {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .description {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .is-fullwidth {
@@ -313,22 +313,21 @@ defineExpose({
 }
 
 .subtitle {
-  color: $grey;
-  font-size: 1.2em;
+  color: var(--text-alt);
+  font-size: var(--font-size-lg);
   margin: 0;
   padding: 0;
-  text-transform: uppercase;
 }
 
 .content h2.title {
-  margin-bottom: 0.5em;
-  margin-top: 0.5em;
+  margin-bottom: var(--space-3);
+  margin-top: var(--space-3);
 }
 
 h3 {
-  font-weight: 350;
-  font-size: 1.4em;
-  margin-top: 0.5em;
+  font-weight: 400;
+  font-size: var(--font-size-xl);
+  margin-top: var(--space-3);
   padding: 0;
 }
 
@@ -338,8 +337,8 @@ h3 {
 }
 
 h3.subtitle {
-  margin-top: 2em;
-  margin-bottom: 1em;
+  margin-top: var(--space-8);
+  margin-bottom: var(--space-4);
   font-weight: 400;
 }
 
@@ -350,8 +349,8 @@ h3.subtitle {
 .snapshot-actions {
   display: flex;
   flex-direction: column;
-  gap: 0.5em;
-  margin-bottom: 1em;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
 }
 
 .snapshot-button {
@@ -361,15 +360,15 @@ h3.subtitle {
 
 .record-actions {
   display: flex;
-  gap: 0.5em;
-  margin-bottom: 1em;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
 }
 
 .record-actions .button {
   align-items: center;
   display: inline-flex;
   flex: 1;
-  gap: 0.4em;
+  gap: var(--space-1);
   justify-content: center;
   margin-left: 0;
 }
@@ -377,10 +376,10 @@ h3.subtitle {
 .drop-mask {
   align-items: center;
   background: rgba(0.1, 0, 0, 0.5);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: white;
   display: flex;
-  font-size: 2em;
+  font-size: var(--font-size-2xl);
   justify-content: center;
   position: absolute;
   top: 0;

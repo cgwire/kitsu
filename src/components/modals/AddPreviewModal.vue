@@ -287,7 +287,7 @@ defineExpose({
 }
 
 .error {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .is-fullwidth {
@@ -296,43 +296,42 @@ defineExpose({
 
 .upload-previews {
   text-align: center;
-  padding: 1.5em;
+  padding: var(--space-5);
   max-height: 40vh;
   overflow-y: auto;
 }
 
 .subtitle {
-  color: $grey;
-  font-size: 1.2em;
+  color: var(--text-alt);
+  font-size: var(--font-size-lg);
   margin: 0;
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
   padding: 0;
-  text-transform: uppercase;
 }
 
 .modal-content .box h2.title {
-  font-weight: 350;
-  font-size: 2.2em;
+  font-weight: 400;
+  font-size: var(--font-size-2xl);
   line-height: 1.2em;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-4);
 }
 
 // the size of the title of the other modals on a phone
 @media screen and (max-width: 768px) {
   .modal-content .box h2.title {
-    font-size: 1.5em;
+    font-size: var(--font-size-xl);
   }
 }
 
 h3 {
-  font-weight: 350;
-  font-size: 1.4em;
-  margin-top: 0.5em;
+  font-weight: 400;
+  font-size: var(--font-size-xl);
+  margin-top: var(--space-3);
   padding: 0;
 }
 
 h3.subtitle {
-  margin-top: 1em;
+  margin-top: var(--space-4);
   font-weight: 400;
 }
 
@@ -342,10 +341,10 @@ h3.subtitle {
 }
 
 .progress-wrapper {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--background-alt);
   height: 5px;
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .progress {
@@ -364,10 +363,10 @@ h3.subtitle {
 .drop-mask {
   align-items: center;
   background: rgba(0, 0, 0, 0.5);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: white;
   display: flex;
-  font-size: 2em;
+  font-size: var(--font-size-2xl);
   justify-content: center;
   position: absolute;
   top: 0;

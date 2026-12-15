@@ -142,13 +142,13 @@ const { activeIndex, onKeydown, optionId } = useComboboxKeyboard({
 .combo {
   background: $white;
   border: 1px solid $light-grey-light;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   display: inline-block;
   margin: 0;
   margin-top: 1px;
   max-width: 400px;
-  padding: 0.5em;
+  padding: var(--space-2);
   position: relative;
   user-select: none;
   vertical-align: middle;
@@ -169,10 +169,10 @@ const { activeIndex, onKeydown, optionId } = useComboboxKeyboard({
   border-bottom: 1px solid $light-grey-light;
   color: inherit;
   cursor: pointer;
-  gap: 0.5em;
+  gap: var(--icon-gap);
   margin: 0;
   min-width: 150px;
-  padding: 0.5em;
+  padding: var(--space-2);
   text-decoration: none;
 
   &:hover {
@@ -186,7 +186,7 @@ const { activeIndex, onKeydown, optionId } = useComboboxKeyboard({
 
 .down-icon {
   color: $green;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   min-width: 15px;
   width: 15px;
 }
@@ -194,9 +194,9 @@ const { activeIndex, onKeydown, optionId } = useComboboxKeyboard({
 .select-input {
   background: var(--background);
   border: 1px solid $light-grey-light;
-  border-bottom-left-radius: 1em;
-  border-bottom-right-radius: 1em;
-  border-top-right-radius: 1em;
+  border-bottom-left-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
   left: 0;
   margin-left: -1px;
   max-height: 270px;
@@ -205,10 +205,10 @@ const { activeIndex, onKeydown, optionId } = useComboboxKeyboard({
   position: absolute;
   top: 38px;
   width: inherit;
-  z-index: 2000;
+  z-index: $z-over-modal;
 
   .option-line {
-    padding-right: 0.4em;
+    padding-right: var(--space-1);
     white-space: nowrap;
   }
 }
@@ -221,7 +221,7 @@ const { activeIndex, onKeydown, optionId } = useComboboxKeyboard({
 .combo.align-right {
   .select-input {
     border-top-right-radius: 0;
-    border-top-left-radius: 1em;
+    border-top-left-radius: var(--radius-lg);
     left: auto;
     margin-left: 0;
     margin-right: -1px;
@@ -231,7 +231,7 @@ const { activeIndex, onKeydown, optionId } = useComboboxKeyboard({
 }
 
 .c-mask {
-  z-index: 199;
+  z-index: $z-mask;
 }
 
 .thin {
@@ -246,8 +246,8 @@ const { activeIndex, onKeydown, optionId } = useComboboxKeyboard({
 
 .reversed {
   &.open {
-    border-bottom-left-radius: 1em;
-    border-bottom-right-radius: 1em;
+    border-bottom-left-radius: var(--radius-lg);
+    border-bottom-right-radius: var(--radius-lg);
     border-top-left-radius: 0;
     border-top-right-radius: 0;
   }
@@ -255,8 +255,8 @@ const { activeIndex, onKeydown, optionId } = useComboboxKeyboard({
   .select-input {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
-    border-top-left-radius: 1em;
-    border-top-right-radius: 1em;
+    border-top-left-radius: var(--radius-lg);
+    border-top-right-radius: var(--radius-lg);
     height: 180px;
     top: -180px;
   }

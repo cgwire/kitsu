@@ -7,6 +7,7 @@ import {
   removeModelFromList,
   updateModelFromList
 } from '@/lib/models'
+import preferences from '@/lib/preferences'
 import { sortByName, sortProductions } from '@/lib/sorting'
 import assetsApi from '@/store/api/assets'
 import playlistsApi from '@/store/api/playlists'
@@ -937,6 +938,10 @@ const actions = {
   setProduction({ commit }, productionId) {
     // The lists of the production load again.
     outdatedListProductionIds.clear()
+    // The home of the productions puts it first, after a reload too.
+    if (productionId) {
+      preferences.setPreference('open-productions:last-viewed', productionId)
+    }
     commit(SET_CURRENT_PRODUCTION, productionId)
     commit(CLEAR_ASSETS)
     commit(CLEAR_SHOTS)

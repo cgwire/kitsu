@@ -203,7 +203,7 @@ const onEditorEnter = event => {
 <style lang="scss" scoped>
 .dark.tooltip {
   background: $dark-grey-light;
-  box-shadow: 0 0 3px 0 $dark-grey-strong;
+  box-shadow: var(--shadow-sm);
 
   &::after {
     border-top-color: $dark-grey-light;
@@ -235,16 +235,16 @@ span.description-shorten-text {
 
 .tooltip {
   background-color: $white;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
   display: block;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   min-height: 100px;
   max-height: 200px;
-  padding: 0.6rem;
+  padding: var(--space-2);
   position: absolute;
   width: 320px;
-  box-shadow: 0 0 3px 0 $grey;
-  z-index: 1000;
+  box-shadow: var(--shadow-sm);
+  z-index: $z-popover;
 
   // A click focuses the tooltip, for its Escape, or its text, as Enter
   // does, for the keys to scroll it: a frame around them would only be
@@ -255,11 +255,11 @@ span.description-shorten-text {
   }
 
   p {
-    margin: 1em;
+    margin: var(--space-3);
   }
 
   .tooltip-text {
-    padding: 0.5em;
+    padding: var(--space-2);
     overflow-y: auto;
     height: 80px;
   }
@@ -267,9 +267,9 @@ span.description-shorten-text {
   .tooltip-editor {
     background: var(--background);
     box-shadow: inset 0 0 3px 0 $grey;
-    padding: 0.5em;
+    padding: var(--space-2);
     color: inherit;
-    font-size: 0.95em;
+    font-size: var(--font-size-xs);
     height: 100%;
     line-height: 1.7em;
     min-height: 80px;

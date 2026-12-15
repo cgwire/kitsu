@@ -1196,6 +1196,7 @@
         "all_stats": "所有统计",
         "create_new": "创建新制作",
         "empty": "您没有任何开启的制作。要创建一个新的吗？",
+        "favorite": "收藏",
         "latest_playlists": "最新播放列表",
         "no_playlist": "暂无播放列表",
         "no_prod_for_client": "您无权访问任何制作。请联系您的站点管理员获取访问权限。",

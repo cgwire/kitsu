@@ -612,7 +612,7 @@ const onProjectMetadataInCell = ({ entry, descriptor, value }) => {
 
 .actions {
   min-width: 120px;
-  padding: 0.4em;
+  padding: var(--space-1);
 }
 
 .fps,
@@ -628,14 +628,14 @@ const onProjectMetadataInCell = ({ entry, descriptor, value }) => {
   align-items: center;
   cursor: pointer;
   display: inline-flex;
-  gap: 0.3em;
+  gap: var(--space-1);
 }
 
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
   .datatable-type-header th {
     display: block;
-    padding: 0.5em 0;
+    padding: var(--space-2) 0;
   }
 
   .datatable.datatable--cards {
@@ -650,10 +650,10 @@ const onProjectMetadataInCell = ({ entry, descriptor, value }) => {
       background: transparent !important;
       border: 0;
       display: block;
-      font-size: 1.05em;
+      font-size: var(--font-size-md);
       font-weight: 600;
       min-width: 0;
-      padding: 0.25em 0 0.5em;
+      padding: var(--space-1) 0 var(--space-2);
       position: static;
       width: 100%;
 
@@ -665,7 +665,7 @@ const onProjectMetadataInCell = ({ entry, descriptor, value }) => {
     .datatable-body td[data-label] {
       align-items: flex-start;
       flex-direction: column;
-      gap: 0.2em;
+      gap: var(--space-1);
       justify-content: flex-start;
       text-align: left;
       width: 50%;
@@ -676,13 +676,13 @@ const onProjectMetadataInCell = ({ entry, descriptor, value }) => {
   .datatable.datatable--cards {
     .datatable-row.with-stats {
       border-bottom: 0;
-      border-radius: 10px 10px 0 0;
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
       margin-bottom: 0;
       padding-bottom: 0;
     }
 
     .datatable-row.stats-row {
-      border-radius: 0 0 10px 10px;
+      border-radius: 0 0 var(--radius-md) var(--radius-md);
       border-top: 0;
       padding-top: 0;
     }

@@ -83,7 +83,6 @@
                 class="flexrow-item"
                 :person="item"
                 :size="20"
-                :font-size="11"
                 :is-lazy="false"
                 :is-link="false"
               />
@@ -1167,13 +1166,13 @@ defineExpose({
   text-align: left;
 
   :deep(.content:not(:last-child)) {
-    margin-bottom: 0.75rem;
+    margin-bottom: var(--space-3);
   }
 
   & + .media {
     border-top: 1px solid rgba(var(--border-rgb), 0.5);
-    margin-top: 1rem;
-    padding-top: 1rem;
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
   }
 }
 
@@ -1190,14 +1189,14 @@ defineExpose({
 
 article.add-comment {
   padding: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .add-comment {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: white;
   border: 1px solid $light-grey-light;
-  transition: background 0.2s ease;
+  transition: background var(--duration-fast) ease;
 
   textarea {
     margin: 0;
@@ -1240,14 +1239,14 @@ article.add-comment {
 }
 
 .input {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   &:invalid {
     color: $red;
   }
 }
 
 .mt1 {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .is-dragging {
@@ -1255,7 +1254,7 @@ article.add-comment {
 }
 
 .button.is-primary {
-  border-radius: 2em;
+  border-radius: var(--radius-pill);
 }
 
 .button.active {
@@ -1275,7 +1274,7 @@ article.add-comment {
 }
 
 .button-row {
-  padding-bottom: 0.5em;
+  padding-bottom: var(--space-2);
 
   .button {
     border: 0;
@@ -1292,7 +1291,7 @@ article.add-comment {
       border: 1px solid var(--border);
       border-top-left-radius: 0;
       border-bottom-left-radius: 0;
-      padding-right: 1em;
+      padding-right: var(--space-4);
       &:hover {
         border: 1px solid var(--border-alt);
       }
@@ -1302,7 +1301,7 @@ article.add-comment {
 
 .tab-row {
   color: color.adjust($dark-grey-light, $lightness: 40%);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   text-transform: uppercase;
   margin-top: 5px;
   margin-bottom: 0;
@@ -1311,7 +1310,7 @@ article.add-comment {
     border-bottom: 1px solid var(--border);
     cursor: pointer;
     margin-right: 0;
-    padding-bottom: 0.5em;
+    padding-bottom: var(--space-2);
   }
 
   span.active {
@@ -1324,8 +1323,8 @@ article.add-comment {
 .attachment-title {
   margin-left: 3px;
   margin-top: 6px;
-  color: $grey;
-  font-size: 0.8em;
+  color: var(--text-alt);
+  font-size: var(--font-size-2xs);
   text-transform: uppercase;
 }
 
@@ -1351,7 +1350,7 @@ article.add-comment {
 
   img {
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     display: block;
     max-height: 80px;
     max-width: 120px;
@@ -1363,7 +1362,7 @@ article.add-comment {
     border-radius: 50%;
     color: white;
     cursor: pointer;
-    font-size: 0.8em;
+    font-size: var(--font-size-2xs);
     height: 18px;
     line-height: 18px;
     position: absolute;
@@ -1375,7 +1374,7 @@ article.add-comment {
 }
 
 .preview-file {
-  margin-top: 1em;
+  margin-top: var(--space-4);
   margin-bottom: 3px;
   margin-left: 3px;
   margin-right: 3px;
@@ -1387,24 +1386,24 @@ article.add-comment {
 }
 
 .link-field {
-  margin: 1em;
+  margin: var(--space-4);
 }
 
 .post-area {
   position: relative;
-  padding: 0 0.5em 0.2em 0.5em;
+  padding: 0 var(--space-2) var(--space-1) var(--space-2);
 }
 
 .checklist {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .progress-wrapper {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--background-alt);
   height: 5px;
-  margin-top: 0.3em;
-  margin-bottom: 1em;
+  margin-top: var(--space-1);
+  margin-bottom: var(--space-4);
 }
 
 .progress {

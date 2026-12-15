@@ -3,8 +3,12 @@
     <div class="bar" role="img" :aria-label="summary">
       <span
         class="segment"
+        :class="{ empty: segment.isEmpty }"
         :key="index"
-        :style="{ flexGrow: segment.value, backgroundColor: segment.color }"
+        :style="{
+          flexGrow: segment.value,
+          backgroundColor: segment.isEmpty ? null : segment.color
+        }"
         :title="segment.title"
         v-for="(segment, index) in segments"
       ></span>
@@ -26,7 +30,7 @@
 // --------------------------------------------------------------------------
 import { computed } from 'vue'
 
-import { getDoneRatio, roundPercent } from '@/lib/stats'
+import { DEFAULT_STATUS_COLOR, getDoneRatio, roundPercent } from '@/lib/stats'
 
 // Props / Emits
 // --------------------------------------------------------------------------
@@ -42,12 +46,21 @@ const total = computed(() =>
   props.data.reduce((sum, row) => sum + (row[1] || 0), 0)
 )
 
+// The grey of the default status: what has not started is drawn as the
+// empty track.
+const isEmpty = color =>
+  `${color}`.toLowerCase() === DEFAULT_STATUS_COLOR.toLowerCase()
+
+const getRank = row => (row[3] ? 0 : isEmpty(row[2]) ? 2 : 1)
+
 const segments = computed(() =>
   props.data
     .filter(row => row[1] > 0)
+    .sort((a, b) => getRank(a) - getRank(b))
     .map(([name, value, color]) => ({
       value,
       color,
+      isEmpty: isEmpty(color),
       title: `${name}: ${value} (${roundPercent(value / total.value)}%)`
     }))
 )
@@ -69,26 +82,31 @@ const donePercent = computed(() => roundPercent(getDoneRatio(props.data)))
 
 .bar {
   display: flex;
-  gap: 2px;
-  height: 12px;
-  border-radius: 4px;
+  height: 6px;
+  border-radius: var(--radius-xs);
   overflow: hidden;
 }
 
 .segment {
   flex-basis: 0;
   min-width: 2px;
+
+  // The track is this segment and not a background of the bar: on a scaled
+  // display, the two layers would not round to the same pixels.
+  &.empty {
+    background: rgba(128, 128, 128, 0.25);
+  }
 }
 
 .done-share {
   color: var(--text);
-  font-size: 0.8rem;
+  font-size: var(--font-size-2xs);
   text-align: right;
 }
 
 // Right-aligned shares line up from row to row.
 .done-value {
   font-variant-numeric: tabular-nums;
-  font-weight: bold;
+  font-weight: 600;
 }
 </style>

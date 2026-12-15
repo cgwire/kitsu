@@ -477,7 +477,7 @@ watch(
 }
 
 .footer-info {
-  margin-top: 2em;
+  margin-top: var(--space-7);
 }
 
 .datatable {
@@ -576,15 +576,15 @@ th.actions {
 .total-row th,
 .total-row td {
   font-weight: 600;
-  padding-bottom: 1em;
-  padding-top: 1em;
+  padding-bottom: var(--space-4);
+  padding-top: var(--space-4);
 }
 
 // the admin lists' empty row, kept out of the table and held on the left so
 // the text stays centered in the viewport when the grid is wider than it
 .empty {
   color: var(--text);
-  font-size: 1.2rem;
+  font-size: var(--font-size-lg);
   font-style: italic;
   left: 0;
   padding-top: 30px;
@@ -642,11 +642,11 @@ th.today {
 }
 
 .duration {
-  border-radius: 0.3em;
+  border-radius: var(--radius-sm);
   color: var(--text);
   font-weight: 600;
   outline: none;
-  padding: 0.5em;
+  padding: var(--space-2);
 
   &:focus-visible {
     box-shadow: 0 0 0 2px var(--selectable-accent);
@@ -679,7 +679,7 @@ th.today {
   screen and (max-height: 500px) and (orientation: landscape) {
   // the message has the size of the text
   .empty {
-    font-size: 1rem;
+    font-size: var(--font-size-md);
   }
 
   .datatable.datatable--cards {
@@ -691,7 +691,7 @@ th.today {
 
     // same box as the duration link so every chip line has one height
     .blank {
-      padding: 0.5em;
+      padding: var(--space-2);
     }
   }
 }

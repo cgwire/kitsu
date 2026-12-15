@@ -24,7 +24,7 @@
       >
         <div class="selected-status-line flexrow-item">
           <span
-            class="tag"
+            class="tag status-tag"
             :style="{
               background: backgroundColor(currentStatus),
               color: color(currentStatus)
@@ -64,7 +64,7 @@
           v-for="(status, index) in sortedTaskStatusList"
         >
           <span
-            class="tag"
+            class="tag status-tag"
             :style="{
               background: backgroundColor(status),
               color: color(status)
@@ -259,7 +259,7 @@ const comboStyles = computed(() => ({
 
 .status-placeholder {
   color: var(--text);
-  padding-left: 0.25em;
+  padding-left: var(--space-1);
   text-transform: none;
   white-space: nowrap;
 }
@@ -278,7 +278,7 @@ const comboStyles = computed(() => ({
 .down-icon {
   width: 15px;
   min-width: 15px;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   color: $green;
   cursor: pointer;
 }
@@ -288,8 +288,8 @@ const comboStyles = computed(() => ({
   min-width: calc(100% + 2px);
   position: absolute;
   border: 1px solid var(--border);
-  border-bottom-left-radius: 10px;
-  border-bottom-right-radius: 10px;
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
   z-index: $z-dropdown;
   margin-left: -1px;
   max-height: 180px;
@@ -315,6 +315,6 @@ const comboStyles = computed(() => ({
 
 .down-icon.white {
   color: $white;
-  margin-right: 0.8em;
+  margin-right: var(--space-3);
 }
 </style>

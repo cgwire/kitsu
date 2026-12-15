@@ -27,7 +27,11 @@
           v-if="!minimized"
         >
           <template v-if="task">
-            <span class="tag" :title="taskStatus.name" :style="tagStyle">
+            <span
+              class="tag status-tag"
+              :title="taskStatus.name"
+              :style="tagStyle"
+            >
               {{ taskStatus.short_name }}
             </span>
             <span class="filler" v-if="contactSheet"></span>
@@ -65,11 +69,7 @@
             <span
               class="avatar has-text-centered"
               :title="person.full_name"
-              :style="{
-                backgroundColor: person.color,
-                color: isDarkTheme ? '#333' : '#FFF',
-                'font-weight': isDarkTheme ? 'bold' : 'normal'
-              }"
+              :style="{ backgroundColor: person.color }"
               :key="`avatar-${person.id}`"
               v-for="person in assignees"
             >
@@ -79,7 +79,7 @@
                 :src="person.avatarPath"
                 v-if="person.has_avatar"
               />
-              <template v-else>{{ person.initials }}</template>
+              <span class="initials" v-else>{{ person.initials }}</span>
             </span>
           </template>
           <span class="subscribed" v-if="task?.is_subscribed">
@@ -88,7 +88,7 @@
         </div>
       </div>
       <div class="wrapper" v-else>
-        <span class="tag" :style="tagStyle"> &nbsp; </span>
+        <span class="tag status-tag" :style="tagStyle"> &nbsp; </span>
       </div>
     </component>
   </td>
@@ -178,15 +178,18 @@ const priority = computed(() => formatPrioritySymbol(task.value.priority))
 const cellStyle = computed(() => {
   // the column is null when its task type is no longer in the task type map
   const columnColor = props.column?.color
-  let backgroundColor
-  if (props.isBorder && !props.sticked && columnColor) {
-    const opacity = isDarkTheme.value ? 0.15 : 0.08
-    backgroundColor = colors.hexToRGBa(columnColor, opacity)
-  }
+  const tint =
+    props.isBorder && columnColor
+      ? colors.hexToRGBa(columnColor, isDarkTheme.value ? 0.15 : 0.08)
+      : undefined
   return {
     borderLeft:
       props.isBorder && columnColor ? `1px solid ${columnColor}` : 'none',
-    backgroundColor,
+    // A stuck cell keeps the opaque background of its row, which covers the
+    // columns scrolled under it: its tint goes over it, as an image.
+    backgroundColor: props.sticked ? undefined : tint,
+    backgroundImage:
+      props.sticked && tint ? `linear-gradient(${tint}, ${tint})` : undefined,
     left: props.left
   }
 })
@@ -295,10 +298,10 @@ onMounted(resolveTask)
   display: block;
   // Not the margin-block/padding-block shorthands: Safari 14.1+, the
   // supported floor is Safari 14.
-  margin-top: -0.275rem;
-  margin-bottom: -0.275rem;
-  padding-top: 0.275rem;
-  padding-bottom: 0.275rem;
+  margin-top: calc(var(--space-1) * -1);
+  margin-bottom: calc(var(--space-1) * -1);
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
   text-decoration: none;
 }
 
@@ -318,22 +321,23 @@ onMounted(resolveTask)
   align-items: center;
   justify-content: center;
   margin-right: 2px;
-  width: 21px;
-  height: 21px;
-  font-size: 10px;
+  margin-top: 1px;
+  width: 20px;
+  height: 20px;
+  font-size: var(--font-size-3xs);
 
   img {
-    width: 21px;
-    height: 21px;
+    width: 20px;
+    height: 20px;
   }
 }
 
+// The margins keep the line 23px high, with the tag and the avatars on the
+// middle of the cell.
 .tag {
-  font-weight: 500;
-  letter-spacing: 1px;
   margin-right: 0.1em;
-  margin-bottom: 0.3em;
-  text-transform: uppercase;
+  margin-top: 1px;
+  margin-bottom: 2px;
 }
 
 .disabled {
@@ -378,10 +382,10 @@ onMounted(resolveTask)
 }
 
 .priority {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: white;
   display: inline-block;
-  font-weight: bold;
+  font-weight: 600;
   height: 21px;
   margin-left: 5px;
   margin-right: 3px;

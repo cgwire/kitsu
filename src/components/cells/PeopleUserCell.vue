@@ -76,24 +76,24 @@ async function copyEmail() {
 
 <style lang="scss" scoped>
 .flexrow {
-  column-gap: 0.75rem;
+  column-gap: var(--space-3);
 }
 
 .name {
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .email {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 
   .copy-icon {
     opacity: 0;
     cursor: pointer;
     transition:
-      opacity 0.2s,
-      transform 0.1s;
+      opacity var(--duration-fast),
+      transform var(--duration-fast);
 
     &:active {
       transform: scale(0.8);
@@ -112,6 +112,6 @@ async function copyEmail() {
 .tag {
   background: $light-green;
   color: $white;
-  font-weight: bold;
+  font-weight: 600;
 }
 </style>

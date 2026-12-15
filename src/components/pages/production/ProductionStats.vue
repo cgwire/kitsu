@@ -326,8 +326,8 @@ const sortStatuses = statuses =>
 <style lang="scss" scoped>
 .project-stats {
   background: var(--background);
-  padding: 1em;
-  border-radius: 5px;
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
 
   &.expandable {
     cursor: pointer;
@@ -336,7 +336,7 @@ const sortStatuses = statuses =>
 
 .color-wrapper {
   border: 1px solid var(--border-alt);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   display: flex;
   flex-direction: row;
   width: 100%;
@@ -349,20 +349,20 @@ const sortStatuses = statuses =>
 
 .stat {
   &:first-child {
-    border-top-left-radius: 5px;
-    border-bottom-left-radius: 5px;
+    border-top-left-radius: var(--radius-sm);
+    border-bottom-left-radius: var(--radius-sm);
   }
 
   &:last-child {
-    border-top-right-radius: 5px;
-    border-bottom-right-radius: 5px;
+    border-top-right-radius: var(--radius-sm);
+    border-bottom-right-radius: var(--radius-sm);
   }
 }
 
 .nb-tasks .tag {
   background: var(--background-selected);
   color: $black;
-  margin: 0 0.5em 0.5em 0;
+  margin: 0 var(--space-1) var(--space-1) 0;
 
   .dark & {
     color: $white;
@@ -374,24 +374,24 @@ const sortStatuses = statuses =>
 }
 
 .task-type-stats {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .task-type-group + .task-type-group {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 // The captions of the menu groups of the production settings
 .task-type-group-title {
   color: var(--text-alt);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .task-type-wrapper {
-  margin-right: 1em;
-  margin-top: 0.5em;
+  margin-right: var(--space-4);
+  margin-top: var(--space-2);
   min-width: 120px;
 }
 
@@ -407,7 +407,7 @@ const sortStatuses = statuses =>
 
   .task-type-stat .color-wrapper {
     flex: 0 0 100%;
-    margin: 0.3em 0 0.5em;
+    margin: var(--space-1) 0 var(--space-2);
   }
 }
 </style>

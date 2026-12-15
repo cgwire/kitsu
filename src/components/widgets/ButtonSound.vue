@@ -74,8 +74,8 @@ const onVolumeChange = event => {
 .volume-bar {
   background: $dark-grey-2;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
   display: none;
   height: 36px;
   left: 50%;
@@ -85,15 +85,14 @@ const onVolumeChange = event => {
   top: -34px;
   transform: translateX(-45%);
   white-space: nowrap;
-  z-index: 1000;
+  z-index: $z-popover;
 }
 
 .volume-slider {
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: var(--background-alt);
   cursor: pointer;
   height: 6px;
-  outline: none;
   width: 80px;
 
   &::-webkit-slider-thumb {
@@ -101,7 +100,7 @@ const onVolumeChange = event => {
     background: $dark-purple;
     border-radius: 50%;
     border: 2px solid var(--background);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--shadow-sm);
     cursor: pointer;
     height: 16px;
     width: 16px;
@@ -112,7 +111,7 @@ const onVolumeChange = event => {
     background: $dark-purple;
     border-radius: 50%;
     border: 2px solid var(--background);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--shadow-sm);
     cursor: pointer;
     height: 16px;
     width: 16px;
@@ -121,19 +120,19 @@ const onVolumeChange = event => {
 
   &::-webkit-slider-track {
     background: var(--background-alt);
-    border-radius: 3px;
+    border-radius: var(--radius-xs);
   }
 
   &::-moz-range-track {
     background: var(--background-alt);
-    border-radius: 3px;
+    border-radius: var(--radius-xs);
     height: 6px;
   }
 
   &::-moz-range-progress {
     background-color: $blue;
     height: 5px;
-    border-radius: 3px;
+    border-radius: var(--radius-xs);
   }
 }
 </style>

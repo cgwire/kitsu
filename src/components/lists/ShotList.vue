@@ -346,16 +346,12 @@
                     />
                     <chevron-down-icon :size="14" v-else />
                   </button>
-                  <span
-                    class="pointer"
-                    role="button"
-                    tabindex="0"
-                    @click="$emit('sequence-clicked', group[0].sequence_name)"
-                    @keydown.enter.prevent="
-                      $emit('sequence-clicked', group[0].sequence_name)
-                    "
-                  >
+                  <!-- The chevron is the control of the keyboard. -->
+                  <span class="pointer" @click="toggleGroup(group)">
                     {{ groupHeader(group) }}
+                  </span>
+                  <span class="group-count" v-if="getGroupCount(group)">
+                    ({{ getGroupCount(group) }})
                   </span>
                 </div>
               </th>
@@ -968,7 +964,6 @@ const emit = defineEmits([
   'metadata-changed',
   'restore-clicked',
   'scroll',
-  'sequence-clicked',
   'shot-history'
 ])
 
@@ -1042,6 +1037,7 @@ const {
   areAllGroupsCollapsed,
   columnSelectorDisplayed,
   getEntityLineNumber,
+  getGroupCount,
   getGroupKey,
   getGroupStats,
   getValidationStyle,
@@ -1229,7 +1225,7 @@ defineExpose({ selectTaskFromQuery, setScrollPosition, unselectTask })
 }
 
 th.actions {
-  padding: 0.4em;
+  padding: var(--space-1);
 }
 
 .name {
@@ -1238,7 +1234,7 @@ th.actions {
 }
 
 .bold {
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .name a {
@@ -1258,7 +1254,7 @@ thead .name.shot-name {
 .sequence {
   min-width: 100px;
   width: 100px;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .framein {
@@ -1333,11 +1329,11 @@ thead .name.shot-name {
 }
 
 td.name {
-  font-size: 1.2em;
+  font-size: var(--font-size-lg);
 }
 
 td.sequence {
-  font-size: 1.2em;
+  font-size: var(--font-size-lg);
 }
 
 span.thumbnail-empty {
@@ -1348,7 +1344,7 @@ span.thumbnail-empty {
 }
 
 .datatable-row th.name {
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
   padding: 6px;
 }
 
@@ -1370,6 +1366,6 @@ td.metadata-descriptor {
 }
 
 .metadata-value {
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
 }
 </style>

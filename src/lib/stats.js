@@ -6,7 +6,7 @@ const RETAKE_CHART_COLORS = {
   other: '#6f727a'
 }
 
-const DEFAULT_STATUS_COLOR = '#6F727A'
+export const DEFAULT_STATUS_COLOR = '#6F727A'
 
 // Out of the box the default status is near white, unreadable on a light
 // background: it is drawn grey, as any near white status (a todo status

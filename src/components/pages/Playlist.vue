@@ -2058,9 +2058,9 @@ useHelpPage('guides/review-publishing/playlist/')
   max-width: 300px;
   background: $dark-grey-light;
   overflow-y: auto;
-  padding: 1em;
+  padding: var(--space-4);
   border-right: 1px solid $dark-grey;
-  box-shadow: 0 0 6px #333;
+  box-shadow: var(--shadow-md);
   z-index: 201;
 }
 
@@ -2068,12 +2068,13 @@ useHelpPage('guides/review-publishing/playlist/')
   display: block;
   background: $dark-grey-lightmore;
   border: 2px solid $dark-grey;
-  border-radius: 3px;
-  box-shadow: 0 0 6px #333;
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-md);
   color: $white-grey;
-  margin: 0.2em;
-  padding: 0.4em;
-  transition: all 0.2s ease;
+  margin: var(--space-1);
+  padding: var(--space-1);
+  transition: var(--duration-fast) ease;
+  transition-property: border-color, transform;
 
   &.for-client {
     background: $purple-grey;
@@ -2100,7 +2101,7 @@ useHelpPage('guides/review-publishing/playlist/')
   align-items: flex-start;
   flex-direction: row;
   max-width: 100%;
-  padding-left: 1em;
+  padding-left: var(--space-4);
 }
 
 .addition-shot {
@@ -2124,18 +2125,18 @@ useHelpPage('guides/review-publishing/playlist/')
     img,
     span.thumbnail-picture {
       border: 2px solid $purple;
-      border-radius: 5px;
+      border-radius: var(--radius-sm);
     }
   }
 }
 
 span.thumbnail-picture {
-  box-shadow: 0 0 6px #333;
+  box-shadow: var(--shadow-md);
   margin-bottom: 2px;
 }
 
 .add-sequence {
-  margin-bottom: 0.4em;
+  margin-bottom: var(--space-1);
 }
 
 .playlist-column {
@@ -2159,19 +2160,18 @@ span.thumbnail-picture {
 
 .playlist-date {
   display: block;
-  color: $grey;
-  font-size: 0.8em;
+  color: var(--text-alt);
+  font-size: var(--font-size-2xs);
 }
 
 .entity-group-title {
   border-bottom: 1px solid $light-grey-light;
-  margin: 1em;
-  padding-bottom: 0.2em;
-  text-transform: uppercase;
+  margin: var(--space-4);
+  padding-bottom: var(--space-1);
 
   button {
-    padding: 0.3em 0.8em;
-    font-size: 0.7em;
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--font-size-3xs);
   }
 }
 
@@ -2179,10 +2179,10 @@ span.thumbnail-picture {
   background: var(--background);
   border-top: 3px solid $dark-grey;
   height: 110px;
-  padding: 0 1em;
+  padding: 0 var(--space-4);
 
   .subtitle {
-    margin-top: 1em;
+    margin-top: var(--space-4);
   }
 }
 
@@ -2193,19 +2193,18 @@ span.thumbnail-picture {
 }
 
 h2 {
-  font-weight: bold;
-  text-transform: uppercase;
-  color: $grey;
+  font-weight: 600;
+  color: var(--text-alt);
 }
 
 .toggled {
-  padding: 1em 0.1em;
+  padding: var(--space-4) 0.1em;
   max-width: 50px;
 
   .flexrow {
     align-items: center;
     justify-content: center;
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
   }
 
   .playlist-item {
@@ -2219,7 +2218,7 @@ h2 {
 }
 
 .playlist-column.no-selection {
-  padding: 2em;
+  padding: var(--space-7);
   overflow: auto;
   background: $dark-grey-light;
 
@@ -2228,19 +2227,19 @@ h2 {
     height: 320px;
     max-width: 800px;
     margin: auto;
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
     overflow: hidden;
     background: $dark-grey-lightmore;
     border: 2px solid $dark-grey;
-    box-shadow: 0 0 6px #333;
-    border-radius: 1em;
+    box-shadow: var(--shadow-md);
+    border-radius: var(--radius-lg);
     padding: 0;
     width: 100%;
-    transition: all 0.6s ease;
+    transition: transform 0.6s ease;
 
     img {
-      border-top-left-radius: 10px;
-      border-top-right-radius: 10px;
+      border-top-left-radius: var(--radius-md);
+      border-top-right-radius: var(--radius-md);
     }
 
     &:hover {
@@ -2253,14 +2252,14 @@ h2 {
       bottom: 0;
       right: 0;
       left: 0;
-      padding: 0.3em 1.2em;
+      padding: var(--space-1) var(--space-4);
       height: 65px;
     }
 
     h3 {
       color: white;
-      font-size: 1.4em;
-      font-weight: bold;
+      font-size: var(--font-size-xl);
+      font-weight: 600;
     }
     span {
       display: block;
@@ -2299,13 +2298,13 @@ h2 {
   .empty-explanation {
     color: $white;
     margin-top: 4em;
-    font-size: 1.5em;
+    font-size: var(--font-size-xl);
   }
 
   .big {
-    font-size: 1.2em;
-    margin-top: 1em;
-    padding: 0.5em 1em;
+    font-size: var(--font-size-lg);
+    margin-top: var(--space-4);
+    padding: var(--space-2) var(--space-4);
     height: auto;
   }
 }
@@ -2316,11 +2315,11 @@ h2 {
 
 .thumbnail-picture,
 .playlist-thumbnail {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .playlist-item-content {
-  padding-left: 0.5em;
+  padding-left: var(--space-2);
   overflow-wrap: anywhere;
 
   .flexrow {
@@ -2349,7 +2348,7 @@ h2 {
     border-right: 0;
     flex: 1 1 auto;
     max-width: none;
-    padding: 0.5em;
+    padding: var(--space-2);
 
     &.playlist-open {
       display: none;
@@ -2367,10 +2366,10 @@ h2 {
   }
 
   .playlist-column.no-selection {
-    padding: 1em 0.5em;
+    padding: var(--space-4) var(--space-2);
 
     .empty-explanation {
-      font-size: 1rem;
+      font-size: var(--font-size-md);
       margin-top: 0;
     }
 
@@ -2384,14 +2383,14 @@ h2 {
     align-self: stretch;
     color: $white-grey;
     display: flex;
-    padding: 0 0.5em;
+    padding: 0 var(--space-2);
   }
 }
 
 .entity-loading-spinner {
   align-items: center;
   background: rgba(0, 0, 0, 0.5);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   bottom: 22px;
   display: flex;
   justify-content: center;

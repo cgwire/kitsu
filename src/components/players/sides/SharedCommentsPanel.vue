@@ -906,7 +906,7 @@ onBeforeUnmount(() => {
   align-items: center;
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   color: var(--text-muted);
   cursor: pointer;
   display: inline-flex;
@@ -914,8 +914,8 @@ onBeforeUnmount(() => {
   justify-content: center;
   padding: 0;
   transition:
-    background 0.2s ease,
-    color 0.2s ease;
+    background var(--duration-fast) ease,
+    color var(--duration-fast) ease;
   width: 22px;
 
   &:hover {
@@ -927,18 +927,18 @@ onBeforeUnmount(() => {
 .comment-input {
   background: var(--surface-inset);
   border: 1px solid var(--border-soft);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   color: var(--text);
   font-family: inherit;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   line-height: 1.5;
   max-height: 14em;
   min-height: 7em;
-  padding: 0.7em 0.8em;
+  padding: var(--space-2) var(--space-3);
   resize: none;
   transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
   width: 100%;
 
   &::placeholder {
@@ -963,20 +963,20 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 0;
   overflow-y: auto;
-  padding: 0.5em 0.8em 1em;
+  padding: var(--space-2) var(--space-3) var(--space-4);
   scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
   scrollbar-width: thin;
 
   :deep(article.comment) {
     background: var(--surface-raised);
     border: 1px solid var(--border-soft);
-    border-radius: 14px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
-    margin: 0.6em 0;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    margin: var(--space-2) 0;
     overflow: hidden;
     transition:
-      border-color 0.2s ease,
-      box-shadow 0.2s ease;
+      border-color var(--duration-fast) ease,
+      box-shadow var(--duration-fast) ease;
 
     &.pinned {
       border: 1px solid rgba(124, 92, 255, 0.5);
@@ -995,11 +995,11 @@ onBeforeUnmount(() => {
   :deep(.attachment-file) {
     background: var(--surface-inset);
     border: 1px solid var(--border-soft);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     color: var(--text-muted);
-    margin-top: 0.4em;
-    padding: 0.4em 0.6em;
-    transition: border-color 0.2s ease;
+    margin-top: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    transition: border-color var(--duration-fast) ease;
 
     &:hover {
       border-color: var(--border-strong);
@@ -1012,20 +1012,20 @@ onBeforeUnmount(() => {
   }
 
   :deep(.checklist) {
-    margin-top: 0.5em;
+    margin-top: var(--space-2);
   }
 
   :deep(.comment-menu) {
     background: var(--surface-raised);
     border: 1px solid var(--border-strong);
-    border-radius: 10px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
     color: var(--text);
     overflow: hidden;
 
     div {
       color: var(--text);
-      transition: background 0.15s ease;
+      transition: background var(--duration-fast) ease;
 
       &.error {
         color: #ff578c;
@@ -1048,12 +1048,12 @@ onBeforeUnmount(() => {
 
   :deep(.comment-text) {
     color: var(--text);
-    font-size: 0.92em;
+    font-size: var(--font-size-sm);
     line-height: 1.5;
   }
 
   :deep(.content-wrapper) {
-    padding: 0.6em 0.8em;
+    padding: var(--space-2) var(--space-3);
   }
 
   :deep(.content-wrapper.full) {
@@ -1073,13 +1073,13 @@ onBeforeUnmount(() => {
   :deep(.client-comment) {
     background: var(--accent-soft);
     border: 1px solid rgba(124, 92, 255, 0.25);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     color: var(--accent);
-    font-size: 0.72em;
+    font-size: var(--font-size-3xs);
     font-weight: 600;
     letter-spacing: 0.04em;
-    margin: 0.3em auto 0.1em;
-    padding: 0.2em 0.7em;
+    margin: var(--space-1) auto 0.1em;
+    padding: 0.2em var(--space-2);
     text-transform: uppercase;
     width: fit-content;
   }
@@ -1097,20 +1097,20 @@ onBeforeUnmount(() => {
   :deep(.preview-info) {
     background: var(--surface-inset);
     border-top: 1px solid var(--border-soft);
-    padding: 0.5em 0.8em;
+    padding: var(--space-2) var(--space-3);
   }
 
   :deep(.preview-status) {
     color: var(--text);
-    font-size: 0.78em;
+    font-size: var(--font-size-2xs);
   }
 
   :deep(.reply-comment) {
     background: var(--surface-inset);
     border: 1px solid var(--border-soft);
-    border-radius: 10px;
-    margin: 0.4em 0;
-    padding: 0.5em 0.7em;
+    border-radius: var(--radius-md);
+    margin: var(--space-1) 0;
+    padding: var(--space-2) var(--space-2);
   }
 
   :deep(.round-name.revision) {
@@ -1122,19 +1122,19 @@ onBeforeUnmount(() => {
 
 .draft-attachments {
   list-style: none;
-  margin: 0.6em 0 0;
+  margin: var(--space-2) 0 0;
   padding: 0;
 
   .draft-attachment {
     align-items: center;
     background: var(--surface-inset);
     border: 1px solid var(--border-soft);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     color: var(--text-muted);
-    font-size: 0.8em;
-    gap: 0.45em;
-    margin-bottom: 0.3em;
-    padding: 0.3em 0.55em;
+    font-size: var(--font-size-2xs);
+    gap: var(--space-1);
+    margin-bottom: var(--space-1);
+    padding: var(--space-1) var(--space-2);
   }
 
   .draft-attachment-icon {
@@ -1150,7 +1150,7 @@ onBeforeUnmount(() => {
 }
 
 .draft-checklist {
-  margin-top: 0.6em;
+  margin-top: var(--space-2);
 
   :deep(.checklist-entry) {
     color: var(--text);
@@ -1175,11 +1175,11 @@ onBeforeUnmount(() => {
     .checklist-text {
       background: var(--surface-inset);
       border: 1px solid var(--border-soft);
-      border-radius: 8px;
+      border-radius: var(--radius-md);
       color: var(--text);
-      font-size: 0.85em;
+      font-size: var(--font-size-xs);
       margin-top: 0;
-      padding: 0.35em 0.55em;
+      padding: var(--space-1) var(--space-2);
 
       &:active,
       &:focus,
@@ -1208,15 +1208,15 @@ onBeforeUnmount(() => {
 
 .empty-state {
   color: var(--text-muted);
-  font-size: 0.9em;
-  padding: 1em;
+  font-size: var(--font-size-sm);
+  padding: var(--space-3);
   text-align: center;
 }
 
 .form-tools {
   align-items: center;
-  gap: 0.3em;
-  margin-top: 0.6em;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 .post-compound {
@@ -1228,21 +1228,21 @@ onBeforeUnmount(() => {
     background: var(--surface-inset);
     border: 1px solid var(--border-strong);
     border-bottom-left-radius: 0;
-    border-bottom-right-radius: 2em;
+    border-bottom-right-radius: var(--radius-pill);
     border-top-left-radius: 0;
-    border-top-right-radius: 2em;
+    border-top-right-radius: var(--radius-pill);
     box-shadow: 0 0 0 0 rgba(124, 92, 255, 0);
     color: var(--text);
     display: inline-flex;
     font-weight: 500;
-    gap: 0.4em;
+    gap: var(--space-1);
     height: 32px;
-    padding: 0 1em 0 0.9em;
+    padding: 0 var(--space-4) 0 var(--space-3);
     transition:
-      background 0.2s ease,
-      border-color 0.2s ease,
-      box-shadow 0.25s ease,
-      color 0.2s ease;
+      background var(--duration-fast) ease,
+      border-color var(--duration-fast) ease,
+      box-shadow var(--duration-slow) ease,
+      color var(--duration-fast) ease;
 
     &:disabled {
       cursor: not-allowed;
@@ -1265,28 +1265,28 @@ onBeforeUnmount(() => {
   :deep(.select-input) {
     background: var(--surface-raised);
     border: 1px solid var(--border-strong);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     bottom: auto;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--shadow-lg);
     left: -1px;
     margin-left: 0;
     min-width: 140px;
-    padding: 0.25em 0;
+    padding: var(--space-1) 0;
     top: calc(100% + 4px);
   }
 
   :deep(.status-combo) {
     background: var(--surface-inset);
     border: 1px solid var(--border-strong);
-    border-bottom-left-radius: 2em;
+    border-bottom-left-radius: var(--radius-pill);
     border-bottom-right-radius: 0;
     border-right: 0;
-    border-top-left-radius: 2em;
+    border-top-left-radius: var(--radius-pill);
     border-top-right-radius: 0;
     height: 32px;
     margin: 0;
     min-width: 64px;
-    padding: 0 0.2em 0 0.55em;
+    padding: 0 var(--space-1) 0 var(--space-2);
 
     &:hover {
       border: 1px solid rgba(255, 255, 255, 0.24);
@@ -1295,7 +1295,7 @@ onBeforeUnmount(() => {
 
     .down-icon {
       color: var(--text-muted);
-      margin-right: 0.25em;
+      margin-right: var(--space-1);
     }
 
     .flexrow {
@@ -1304,29 +1304,29 @@ onBeforeUnmount(() => {
     }
 
     .tag {
-      border-radius: 999px;
-      font-size: 0.75em;
+      border-radius: var(--radius-pill);
+      font-size: var(--font-size-2xs);
       font-weight: 600;
       letter-spacing: 0.02em;
-      padding: 0.2em 0.55em;
+      padding: 0.2em var(--space-2);
     }
   }
 
   :deep(.status-line) {
     background: transparent;
     color: var(--text);
-    padding: 0.3em 0.5em;
+    padding: var(--space-1) var(--space-2);
 
     &:hover {
       background: var(--accent-soft);
     }
 
     .tag {
-      border-radius: 999px;
-      font-size: 0.75em;
+      border-radius: var(--radius-pill);
+      font-size: var(--font-size-2xs);
       font-weight: 600;
       letter-spacing: 0.02em;
-      padding: 0.2em 0.55em;
+      padding: 0.2em var(--space-2);
     }
   }
 }
@@ -1334,9 +1334,9 @@ onBeforeUnmount(() => {
 .post-disabled {
   border-bottom: 1px solid var(--border-soft);
   color: var(--text-muted);
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   margin: 0;
-  padding: 0.9em;
+  padding: var(--space-3);
   text-align: center;
 }
 
@@ -1344,16 +1344,16 @@ onBeforeUnmount(() => {
   background: rgba(255, 87, 140, 0.12);
   border-bottom: 1px solid rgba(255, 87, 140, 0.3);
   color: #ff578c;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   margin: 0;
-  padding: 0.7em 0.9em;
+  padding: var(--space-2) var(--space-3);
   text-align: center;
 }
 
 .post-form {
   border-bottom: 1px solid var(--border-soft);
   flex-shrink: 0;
-  padding: 0.9em;
+  padding: var(--space-3);
 }
 
 .post-form :deep(.v3-emoji-picker) {
@@ -1367,8 +1367,8 @@ onBeforeUnmount(() => {
   --v3-picker-input-focus-border: rgba(124, 92, 255, 0.55);
 
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
 }
 
 .tool-button,
@@ -1376,7 +1376,7 @@ onBeforeUnmount(() => {
   align-items: center;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text-muted);
   cursor: pointer;
   display: inline-flex;
@@ -1384,9 +1384,9 @@ onBeforeUnmount(() => {
   justify-content: center;
   padding: 0;
   transition:
-    background 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease;
+    background var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
   width: 32px;
 
   &.active {
@@ -1439,27 +1439,27 @@ onBeforeUnmount(() => {
   :deep(.modal-content .upload-attachments .attachment-name) {
     background: var(--surface-inset);
     border: 1px solid var(--border-soft);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     color: var(--text-muted);
-    padding: 0.4em 0.6em;
+    padding: var(--space-1) var(--space-2);
   }
 
   :deep(.modal-content .box) {
     background: var(--surface-raised);
     border: 1px solid var(--border-soft);
-    border-radius: 18px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
     color: var(--text);
   }
 
   :deep(.modal-content .button) {
     background: var(--surface-inset);
     border: 1px solid var(--border-soft);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     color: var(--text);
     transition:
-      background 0.2s ease,
-      border-color 0.2s ease;
+      background var(--duration-fast) ease,
+      border-color var(--duration-fast) ease;
 
     &:hover {
       background: rgba(255, 255, 255, 0.04);
@@ -1491,10 +1491,10 @@ onBeforeUnmount(() => {
   :deep(.modal-content .button.is-primary) {
     background: var(--accent);
     border: 0;
-    border-radius: 2em;
+    border-radius: var(--radius-pill);
     color: white;
     font-weight: 600;
-    padding: 0.5em 1.3em;
+    padding: var(--space-2) var(--space-5);
 
     &:disabled {
       opacity: 0.5;
@@ -1518,7 +1518,7 @@ onBeforeUnmount(() => {
   :deep(.modal-content select) {
     background: var(--surface-inset);
     border: 1px solid var(--border-soft);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     color: var(--text);
 
     &::placeholder {
@@ -1535,19 +1535,19 @@ onBeforeUnmount(() => {
   :deep(.modal-content .select-input) {
     background: var(--surface-raised);
     border: 1px solid var(--border-strong);
-    border-radius: 10px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
     margin-left: 0;
-    padding: 0.25em 0;
+    padding: var(--space-1) 0;
   }
 
   :deep(.modal-content .status-combo) {
     background: var(--surface-inset);
     border: 1px solid var(--border-strong);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     color: var(--text);
     margin: 0;
-    padding: 0 0.4em 0 0.6em;
+    padding: 0 var(--space-1) 0 var(--space-2);
 
     &:hover {
       border: 1px solid rgba(124, 92, 255, 0.55);
@@ -1559,33 +1559,33 @@ onBeforeUnmount(() => {
 
     .selected-status-line {
       color: var(--text);
-      padding: 0.4em 0;
+      padding: var(--space-1) 0;
     }
 
     .tag {
-      border-radius: 999px;
-      font-size: 0.78em;
+      border-radius: var(--radius-pill);
+      font-size: var(--font-size-2xs);
       font-weight: 600;
       letter-spacing: 0.02em;
-      padding: 0.25em 0.6em;
+      padding: var(--space-1) var(--space-2);
     }
   }
 
   :deep(.modal-content .status-line) {
     background: transparent;
     color: var(--text);
-    padding: 0.35em 0.5em;
+    padding: var(--space-1) var(--space-2);
 
     &:hover {
       background: var(--accent-soft);
     }
 
     .tag {
-      border-radius: 999px;
-      font-size: 0.78em;
+      border-radius: var(--radius-pill);
+      font-size: var(--font-size-2xs);
       font-weight: 600;
       letter-spacing: 0.02em;
-      padding: 0.25em 0.6em;
+      padding: var(--space-1) var(--space-2);
     }
   }
 
@@ -1656,31 +1656,31 @@ onBeforeUnmount(() => {
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
   .comment-input {
-    font-size: 16px;
+    font-size: var(--font-size-lg);
   }
 }
 
 @media screen and (max-width: 768px) {
   .comments-list {
-    padding: 0.4em 0.6em 1em;
+    padding: var(--space-1) var(--space-2) var(--space-4);
 
     :deep(.attachment-file),
     :deep(.attachment) {
-      padding: 0.3em 0.5em;
+      padding: var(--space-1) var(--space-2);
     }
 
     :deep(.checklist) {
-      margin-top: 0.4em;
+      margin-top: var(--space-1);
     }
 
     :deep(.comment-text) {
-      font-size: 0.88em;
+      font-size: var(--font-size-xs);
       overflow-wrap: break-word;
       word-break: break-word;
     }
 
     :deep(.content-wrapper) {
-      padding: 0.45em 0.6em;
+      padding: var(--space-2) var(--space-2);
     }
 
     :deep(.content-wrapper > .flexrow) {
@@ -1688,7 +1688,7 @@ onBeforeUnmount(() => {
       display: flex;
       flex-direction: row;
       flex-wrap: nowrap;
-      gap: 0.4em;
+      gap: var(--space-1);
       min-width: 0;
     }
 
@@ -1697,11 +1697,11 @@ onBeforeUnmount(() => {
     }
 
     :deep(.preview-info) {
-      padding: 0.4em 0.6em;
+      padding: var(--space-1) var(--space-2);
     }
 
     :deep(article.comment) {
-      margin: 0.4em 0;
+      margin: var(--space-1) 0;
     }
 
     :deep(strong) {
@@ -1714,7 +1714,7 @@ onBeforeUnmount(() => {
   }
 
   .post-form {
-    padding: 0.6em;
+    padding: var(--space-2);
   }
 }
 </style>

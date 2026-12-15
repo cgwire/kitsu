@@ -94,16 +94,16 @@ defineEmits([
 <style lang="scss" scoped>
 .dark .comment-menu {
   background-color: $dark-grey-light;
-  box-shadow: 0 2px 6px $dark-grey-light;
+  box-shadow: var(--shadow-md);
   color: $light-grey-light;
 }
 
 .comment-menu {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   position: absolute;
   background: white;
   width: 118px;
-  box-shadow: 0 2px 6px $light-grey;
+  box-shadow: var(--shadow-md);
   top: 20px;
   left: -90px;
   z-index: 100;
@@ -111,7 +111,7 @@ defineEmits([
 
   div {
     cursor: pointer;
-    padding: 0.5em;
+    padding: var(--space-2);
 
     &:hover {
       background-color: var(--background-alt);

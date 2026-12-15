@@ -12,7 +12,6 @@
           class="flexrow-item"
           :person="personMap.get(personEntry.person_id)"
           :is-link="false"
-          :font-size="12"
           :size="20"
           v-if="personEntry.person_id"
         />

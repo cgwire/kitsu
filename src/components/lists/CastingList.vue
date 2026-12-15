@@ -128,9 +128,9 @@ const taskTypeMap = computed(() => store.getters.taskTypeMap)
 
 .asset-label {
   background: $dark-green;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: $white;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   font-weight: 500;
   padding: 2px 6px;
 

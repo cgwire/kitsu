@@ -376,11 +376,15 @@ const toggleSidebar = () => store.dispatch('toggleSidebar')
 
 <style lang="scss" scoped>
 .dark aside {
-  background-color: #2f3136;
+  background-color: #22232a;
   color: $white-grey;
 
   a {
     color: $white-grey;
+  }
+
+  p a.router-link-active {
+    color: $white;
   }
 }
 
@@ -393,15 +397,15 @@ aside {
   background-color: white;
   padding: 15px;
   overflow-y: auto;
-  z-index: 205;
-  box-shadow: 1px 0 6px rgba(0, 0, 0, 0.2);
-  transition: all 0.3s ease;
+  z-index: $z-sidebar;
+  box-shadow: var(--shadow-md);
+  transition: left var(--duration-slow) ease;
 
   h2 {
     border: 0;
     text-transform: uppercase;
     font-size: 1em;
-    color: $grey;
+    color: var(--text-alt);
   }
 }
 
@@ -410,31 +414,41 @@ aside.hidden-bar {
 }
 
 aside p a {
-  font-size: 1.4em;
+  align-items: center;
+  border-radius: var(--radius-sm);
   color: $grey-strong;
   display: flex;
-  align-items: center;
-  font-weight: 300;
+  font-size: var(--font-size-xl);
+  font-weight: 400;
+  // Fills its paragraph, for the background of the current page to cover
+  // the one the paragraph takes on hover.
+  margin-left: calc(var(--space-1) * -1);
+  padding-left: var(--space-1);
+
+  &.router-link-active {
+    background: var(--background-selectable);
+    color: $dark-purple;
+  }
 
   svg {
-    margin-right: 0.5em;
+    margin-right: var(--space-3);
   }
 }
 
 aside section {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 .company-logo {
   width: 200px;
   img {
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
   }
 }
 
 #c-mask {
   position: fixed;
-  z-index: 204;
+  z-index: $z-topbar;
   top: 0;
   left: 0;
   overflow: hidden;
@@ -450,30 +464,31 @@ aside section {
 }
 
 h2 {
-  margin-top: 2em;
-  margin-bottom: 0.3em;
+  margin-top: var(--space-10);
+  margin-bottom: var(--space-2);
 }
 
 p {
-  padding-left: 0.3em;
+  padding-left: var(--space-1);
 }
 
 p:hover {
   cursor: pointer;
   background: var(--background-hover);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   transform: scale(1.05);
-  transition: 0.2s ease transform;
+  transition: var(--duration-fast) ease transform;
 }
 
 .nav-icon {
+  height: 20px;
   margin-left: 0;
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
   width: 20px;
 }
 
 .smallfont p {
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
 }
 
 @media screen and (max-width: 768px) {

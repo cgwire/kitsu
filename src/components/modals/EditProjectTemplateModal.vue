@@ -136,12 +136,12 @@ watch(
 
 <style lang="scss" scoped>
 .flexrow {
-  gap: 1em;
+  gap: var(--space-4);
 }
 
 .error {
   color: $red;
-  font-size: 0.85em;
-  margin-top: -1.4rem;
+  font-size: var(--font-size-xs);
+  margin-top: calc(var(--space-5) * -1);
 }
 </style>

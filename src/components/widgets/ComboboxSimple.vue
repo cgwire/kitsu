@@ -136,15 +136,15 @@ watch(
 .choice {
   align-items: center;
   border: 2px solid var(--border);
-  border-radius: 25px;
-  color: $grey;
+  border-radius: var(--radius-pill);
+  color: var(--text-alt);
   cursor: pointer;
   display: inline-block;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   font-weight: 500;
-  padding: 0.5em 1.2em;
+  padding: var(--space-2) var(--space-4);
   text-transform: uppercase;
-  transition: 0.3s ease all;
+  transition: var(--duration-slow) ease all;
 
   &.selected {
     color: $light-green;
@@ -159,7 +159,7 @@ watch(
   }
 
   .choice {
-    margin-bottom: 0.5em;
+    margin-bottom: var(--space-2);
   }
 }
 </style>

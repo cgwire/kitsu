@@ -106,7 +106,7 @@ const onColorPicked = shade => {
 .color-palette label::before {
   display: block;
   content: '';
-  margin: 0.25rem;
+  margin: var(--space-1);
   width: 1rem;
   height: 1rem;
   border-radius: 50%;
@@ -114,7 +114,7 @@ const onColorPicked = shade => {
 }
 .color-palette {
   background-color: $dark-grey-light;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   // Sit just above the picker button with a small gap so the
   // dropdown doesn't overlap the bar. Centered horizontally on the
   // button via left: 50% + translateX(-50%).
@@ -123,7 +123,7 @@ const onColorPicked = shade => {
   gap: 0.15rem;
   grid-template-columns: repeat(4, auto);
   left: 50%;
-  padding: 0.5rem;
+  padding: var(--space-2);
   position: absolute;
   transform: translateX(-50%);
   z-index: 900;
@@ -132,12 +132,12 @@ const onColorPicked = shade => {
   background-color: $dark-grey;
 }
 .color-palette label {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   display: block;
   margin: 0;
-  padding: 0.25rem;
-  transition: background-color 0.15s ease;
+  padding: var(--space-1);
+  transition: background-color var(--duration-fast) ease;
 }
 .color-palette label:hover {
   background-color: rgba(255, 255, 255, 0.12);

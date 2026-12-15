@@ -286,14 +286,14 @@ watch(
 .combo {
   background: $white;
   border: 1px solid $light-grey-light;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   user-select: none;
   cursor: pointer;
   display: inline-block;
   margin: 0;
   margin-top: 1px;
   max-width: 400px;
-  padding: 0.5em;
+  padding: var(--space-2);
   position: relative;
   vertical-align: middle;
 
@@ -319,7 +319,7 @@ watch(
   border-bottom: 1px solid $light-grey-light;
   cursor: pointer;
   margin: 0;
-  padding: 0.5em;
+  padding: var(--space-2);
   min-width: 150px;
 
   &:hover {
@@ -337,15 +337,15 @@ watch(
 .down-icon {
   width: 15px;
   min-width: 15px;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   color: $green;
 }
 
 .select-input {
   background: var(--background);
   border: 1px solid $light-grey-light;
-  border-bottom-left-radius: 1em;
-  border-bottom-right-radius: 1em;
+  border-bottom-left-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-lg);
   left: 0;
   margin-left: -1px;
   max-height: 180px;
@@ -356,13 +356,13 @@ watch(
   // under the combo whatever its height: a fixed offset covered the bottom
   // of a taller one
   top: 100%;
-  z-index: 2000;
+  z-index: $z-over-modal;
 
   // Anchor the list to the right edge so it grows leftward instead of
   // overflowing the viewport when the combo sits near the right border.
   // The part extending past the combo needs its own top-left rounding.
   &.open-left {
-    border-top-left-radius: 1em;
+    border-top-left-radius: var(--radius-lg);
     left: auto;
     margin-left: 0;
     margin-right: -1px;
@@ -372,13 +372,13 @@ watch(
   }
 
   .option-line {
-    padding-right: 0.4em;
+    padding-right: var(--space-1);
     white-space: nowrap;
   }
 }
 
 .c-mask {
-  z-index: 199;
+  z-index: $z-mask;
 }
 
 .field .label {
@@ -386,7 +386,7 @@ watch(
 }
 
 .revision-thumbnail {
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
 }
 
 .thin {
@@ -405,20 +405,20 @@ watch(
   height: 8px;
   min-width: 8px;
   width: 8px;
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
 }
 
 .reversed {
   &.open {
     border-top-left-radius: 0;
     border-top-right-radius: 0;
-    border-bottom-left-radius: 1em;
-    border-bottom-right-radius: 1em;
+    border-bottom-left-radius: var(--radius-lg);
+    border-bottom-right-radius: var(--radius-lg);
   }
 
   .select-input {
-    border-top-left-radius: 1em;
-    border-top-right-radius: 1em;
+    border-top-left-radius: var(--radius-lg);
+    border-top-right-radius: var(--radius-lg);
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
     height: 180px;

@@ -10,6 +10,10 @@ const darkenColorIndex = new Map()
 const lightenColorIndex = new Map()
 const fadeColorIndex = new Map()
 
+const WHITE = Color('white')
+// The least contrast white text keeps on a color (WCAG, large text).
+const MIN_WHITE_CONTRAST = 3
+
 let colorHashConstructor = ColorHash
 if (ColorHash.default) colorHashConstructor = ColorHash.default
 
@@ -35,10 +39,17 @@ export default {
     const isDark =
       darken || (localStorage && localStorage.getItem('dark-theme') === 'true')
     const colorHash = new colorHashConstructor({
-      lightness: isDark ? 0.6 : 0.7,
-      saturation: 0.8
+      // Deep enough for white initials, where a pastel washes them out.
+      lightness: isDark ? 0.45 : 0.5,
+      saturation: 0.65
     })
-    return colorHash.hex(str)
+    // Yellow, green and cyan are still too light at this lightness.
+    let color = Color(colorHash.hex(str))
+    while (color.contrast(WHITE) < MIN_WHITE_CONTRAST) {
+      // through hex: the contrast is the one of the color given back
+      color = Color(color.darken(0.05).hex())
+    }
+    return color.hex().toLowerCase()
   },
 
   /*

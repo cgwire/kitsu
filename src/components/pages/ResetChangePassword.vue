@@ -322,25 +322,21 @@ useHead({ title })
 }
 
 .box {
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
 }
 
 .input {
   height: 3em;
-  padding: 1.5em;
-  border-radius: 4px;
+  padding: var(--space-6);
+  border-radius: var(--radius-sm);
 
   &::placeholder {
-    color: #999;
+    color: var(--text-placeholder);
   }
 
   &:focus {
     border: 1px solid $green;
   }
-}
-
-.icon {
-  padding: 0.25em;
 }
 
 // Inline, the length of the address would move the line breaks of the

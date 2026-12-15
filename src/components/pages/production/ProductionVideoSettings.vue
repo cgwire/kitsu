@@ -101,6 +101,6 @@ onMounted(resetForm)
 
 <style lang="scss" scoped>
 .production-video {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 </style>

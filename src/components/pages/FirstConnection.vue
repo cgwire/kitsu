@@ -152,11 +152,11 @@ useHead({ title: computed(() => t('login.first_connection_title')) })
 <style lang="scss" scoped>
 .input {
   height: 3em;
-  padding: 1.5em;
-  border-radius: 1em;
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
 
   &::placeholder {
-    color: #999;
+    color: var(--text-placeholder);
   }
 
   &:focus {
@@ -164,16 +164,12 @@ useHead({ title: computed(() => t('login.first_connection_title')) })
   }
 }
 
-.icon {
-  padding: 0.25em;
-}
-
 .button {
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
 }
 
 .hero .container .box {
-  border-radius: 2em;
+  border-radius: var(--radius-pill);
 }
 
 img {

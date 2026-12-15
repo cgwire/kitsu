@@ -125,7 +125,6 @@
         @restore-clicked="onRestoreClicked"
         @scroll="saveScrollPosition"
         @shot-history="showShotHistoryModal"
-        @sequence-clicked="onSequenceClicked"
         @keep-task-panel-open="onKeepTaskPanelOpenChanged"
       />
     </template>
@@ -402,7 +401,6 @@ const shotSearchFilterGroups = computed(
   () => store.getters.shotSearchFilterGroups
 )
 const shotSearchQueries = computed(() => store.getters.shotSearchQueries)
-const shotSearchText = computed(() => store.getters.shotSearchText)
 const shotsLoadingKey = computed(() => store.getters.shotsLoadingKey)
 const shotSorting = computed(() => store.getters.shotSorting)
 const shotValidationColumns = computed(() =>
@@ -639,14 +637,6 @@ const confirmEditShot = async form => {
   } finally {
     loading.edit = false
   }
-}
-
-const onSequenceClicked = sequenceName => {
-  const quotedName = sequenceName.includes(' ')
-    ? `"${sequenceName}"`
-    : sequenceName
-  searchFieldRef.value.setValue(`${shotSearchText.value} ${quotedName}`)
-  onSearchChange()
 }
 
 const showManageShots = () => {

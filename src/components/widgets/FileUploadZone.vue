@@ -50,14 +50,14 @@ defineExpose({
 <style lang="scss" scoped>
 .upload-zone {
   border: 2px dashed var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   cursor: pointer;
-  margin: 1em 0;
-  padding: 1.5em;
+  margin: var(--space-4) 0;
+  padding: var(--space-5);
   text-align: center;
   transition:
-    border-color 0.2s ease,
-    background 0.2s ease;
+    border-color var(--duration-fast) ease,
+    background var(--duration-fast) ease;
 
   &:hover {
     background: var(--background-hover, rgba(255, 255, 255, 0.03));

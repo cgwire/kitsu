@@ -100,7 +100,7 @@ const onClose = () => {
 
 .preview {
   overflow: hidden;
-  padding: 0.35rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   text-overflow: ellipsis;
   white-space: nowrap;
   width: 100%;
@@ -115,11 +115,11 @@ const onClose = () => {
 .metadata-textarea-popup {
   background: var(--background);
   border: 1px solid $green;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px var(--box-shadow);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
-  padding: 0.4rem;
+  padding: var(--space-1);
   position: fixed;
   z-index: 1201;
 }
@@ -129,7 +129,7 @@ const onClose = () => {
   border: none;
   box-sizing: border-box;
   color: var(--text);
-  font-size: 0.95em;
+  font-size: var(--font-size-sm);
   height: 8em;
   line-height: 1.5em;
   // Shrinks to the popup max height, the text then scrolls inside.

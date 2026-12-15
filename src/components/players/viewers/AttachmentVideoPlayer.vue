@@ -150,14 +150,14 @@ const onError = () => {
 <style lang="scss" scoped>
 .attachment-video-player {
   display: inline-block;
-  margin: 0.5em 0;
+  margin: var(--space-2) 0;
   max-width: 32em;
 }
 
 .attachment-video {
   background: #000;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   display: block;
   max-width: 32em;
   overflow: hidden;
@@ -167,8 +167,8 @@ const onError = () => {
 .attachment-name {
   color: var(--text);
   display: block;
-  font-size: 0.8em;
-  margin-top: 0.25em;
+  font-size: var(--font-size-2xs);
+  margin-top: var(--space-1);
   opacity: 0.7;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -221,14 +221,14 @@ const onError = () => {
   background: linear-gradient(to top, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0));
   bottom: 0;
   display: flex;
-  gap: 0.5em;
+  gap: var(--space-2);
   left: 0;
   opacity: 0;
-  padding: 1.2em 0.6em 0.4em;
+  padding: var(--space-4) var(--space-2) var(--space-1);
   pointer-events: none;
   position: absolute;
   right: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--duration-fast) ease;
 }
 
 .attachment-video:hover .player-controls,
@@ -244,7 +244,7 @@ const onError = () => {
   color: #fff;
   cursor: pointer;
   display: inline-flex;
-  padding: 0.2em;
+  padding: var(--space-1);
 
   &:hover {
     color: rgba(255, 255, 255, 0.7);
@@ -253,7 +253,7 @@ const onError = () => {
 
 .player-progress {
   background: rgba(255, 255, 255, 0.3);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
   flex: 1;
   height: 6px;
@@ -267,7 +267,7 @@ const onError = () => {
 
 .player-time {
   color: #fff;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -276,12 +276,12 @@ const onError = () => {
   align-items: center;
   background: var(--background-page);
   border: 1px solid var(--border-alt);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text);
   display: flex;
-  gap: 0.6em;
+  gap: var(--space-2);
   max-width: 32em;
-  padding: 0.6em 0.8em;
+  padding: var(--space-2) var(--space-3);
 }
 
 .attachment-error-icon {
@@ -303,18 +303,18 @@ const onError = () => {
   flex: 1;
   flex-direction: column;
   gap: 0.1em;
-  margin-left: 0.3em;
+  margin-left: var(--space-1);
   min-width: 0;
 }
 
 .attachment-error-label {
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   font-weight: 600;
 }
 
 .attachment-error-name {
   color: var(--text-alt);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

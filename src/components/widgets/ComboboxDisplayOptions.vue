@@ -6,7 +6,7 @@
   >
     <template #icon>
       <sliders-horizontal-icon
-        class="display-icon mr05"
+        class="display-icon"
         :size="16"
         :stroke-width="1.5"
         aria-hidden="true"
@@ -99,3 +99,9 @@ const options = computed(() => {
     .map(({ label, value }) => ({ label, value }))
 })
 </script>
+
+<style lang="scss" scoped>
+.display-icon {
+  margin-right: var(--icon-gap);
+}
+</style>

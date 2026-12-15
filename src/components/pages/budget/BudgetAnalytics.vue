@@ -87,27 +87,27 @@ defineProps({
 <style lang="scss" scoped>
 .analytics-container {
   background-color: var(--background-panel);
-  border-radius: 10px;
-  margin-top: 1em;
-  margin-right: 1em;
-  padding: 1em 1em 2em 1em;
+  border-radius: var(--radius-md);
+  margin-top: var(--space-4);
+  margin-right: var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-7) var(--space-4);
 
   h3 {
-    font-size: 1.2rem;
-    font-weight: bold;
+    font-size: var(--font-size-lg);
+    font-weight: 600;
   }
 
   h4 {
-    font-weight: bold;
-    font-size: 0.9rem;
-    margin-top: 2em;
-    margin-bottom: 1em;
+    font-weight: 600;
+    font-size: var(--font-size-sm);
+    margin-top: var(--space-7);
+    margin-bottom: var(--space-3);
     text-align: center;
     text-transform: uppercase;
   }
 
   .total {
-    font-size: 1.5rem;
+    font-size: var(--font-size-xl);
   }
 }
 </style>

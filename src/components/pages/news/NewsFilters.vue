@@ -195,7 +195,7 @@ const resetFilters = () => {
 <style lang="scss" scoped>
 .selector {
   margin-bottom: 0;
-  margin-right: 1em;
+  margin-right: var(--space-4);
 }
 
 .person-label {

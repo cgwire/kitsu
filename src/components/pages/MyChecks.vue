@@ -500,7 +500,7 @@ useHead({ title: computed(() => `${t('tasks.my_checks')} - Kitsu`) })
 .filters {
   align-items: flex-start;
   flex-wrap: wrap;
-  row-gap: 1em;
+  row-gap: var(--space-4);
 
   > .flexrow-item {
     margin-bottom: 0;
@@ -555,7 +555,7 @@ useHead({ title: computed(() => `${t('tasks.my_checks')} - Kitsu`) })
 
     .title {
       flex: 0 0 100%;
-      margin-bottom: 0.5em;
+      margin-bottom: var(--space-2);
     }
 
     // its label and its count are wider than a 320px phone
@@ -585,7 +585,7 @@ useHead({ title: computed(() => `${t('tasks.my_checks')} - Kitsu`) })
 
     .title {
       flex: 1 1 auto;
-      font-size: 1.4em;
+      font-size: var(--font-size-xl);
       margin-bottom: 0;
     }
   }

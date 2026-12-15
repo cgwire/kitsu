@@ -21,7 +21,6 @@
           <people-avatar
             class="flexrow-item"
             :size="25"
-            :font-size="12"
             :person="comment.person"
             :is-link="isAvatarLink"
             v-if="comment.person?.id && !isAuthorHidden"
@@ -198,7 +197,6 @@
                     <people-avatar
                       class="flexrow-item"
                       :size="18"
-                      :font-size="10"
                       :person="replyComment.person"
                       :is-link="isAvatarLink"
                     />
@@ -336,7 +334,6 @@
                             class="flexrow-item"
                             :person="item"
                             :size="20"
-                            :font-size="11"
                             :is-lazy="false"
                             :is-link="false"
                           />
@@ -508,7 +505,6 @@
           class="flexrow-item"
           :person="comment.person"
           :size="25"
-          :font-size="12"
           :is-link="isAvatarLink"
           v-if="!isAuthorHidden"
         />
@@ -1256,9 +1252,9 @@ watch(menuVisible, visible => {
 
 article.comment {
   background: white;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 0;
-  margin: 1em 0;
+  margin: var(--space-4) 0;
   word-wrap: anywhere;
   hyphens: auto;
 }
@@ -1269,27 +1265,27 @@ article.comment {
 }
 
 .comment-date {
-  color: $grey;
-  margin-left: 0.5em;
+  color: var(--text-alt);
+  margin-left: var(--space-2);
   flex: 1;
 }
 
 .content {
   .comment-text {
-    margin-top: 0.5rem;
+    margin-top: var(--space-2);
     margin-bottom: 0;
-    padding: 0.2em 0.1em;
+    padding: var(--space-1) 0.1em;
     word-break: break-word;
     hyphens: auto;
     hyphenate-limit-chars: 8 6 2;
   }
   .comment-footer {
-    color: $grey;
+    color: var(--text-alt);
   }
 }
 
 .checklist {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .menu-icon-button {
@@ -1315,40 +1311,40 @@ article.comment {
 
 .edited-text,
 .pinned-text {
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   text-align: right;
   color: $light-grey;
 }
 
 .add-checklist {
   background: $white-grey-light;
-  color: $grey;
+  color: var(--text-alt);
   text-transform: uppercase;
   cursor: pointer;
-  font-size: 0.8em;
-  padding: 0.5em;
+  font-size: var(--font-size-2xs);
+  padding: var(--space-1);
 }
 
 .content .client-comment {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: color.adjust($red, $lightness: 80%);
   color: color.adjust($red, $lightness: -30%, $saturation: -20%);
-  font-size: 0.8em;
-  margin-top: 0.4em;
+  font-size: var(--font-size-2xs);
+  margin-top: var(--space-1);
   margin-bottom: 0;
-  padding: 0.5em 0.2em;
+  padding: var(--space-1) 0.2em;
   text-align: center;
   text-transform: uppercase;
 }
 
 .content .for-client-tag {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: color.adjust($green, $lightness: 65%);
   color: color.adjust($green, $lightness: -15%, $saturation: -10%);
-  font-size: 0.8em;
-  margin-top: 0.4em;
+  font-size: var(--font-size-2xs);
+  margin-top: var(--space-1);
   margin-bottom: 0;
-  padding: 0.5em 0.2em;
+  padding: var(--space-1) 0.2em;
   text-align: center;
   text-transform: uppercase;
 }
@@ -1359,18 +1355,18 @@ article.comment {
 }
 
 .round-name {
-  border-radius: 1em;
-  font-size: 0.8em;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-2xs);
   margin: 0;
-  margin-right: 0.5em;
+  margin-right: var(--space-1);
   min-width: 55px;
-  padding: 0.4em;
+  padding: var(--space-1);
   text-transform: uppercase;
   text-align: center;
 
   &.revision {
     width: 100%;
-    font-weight: bold;
+    font-weight: 600;
     border: 1px solid $purple-strong;
     color: $purple-strong;
   }
@@ -1383,7 +1379,7 @@ article.comment {
 .comment-left {
   display: flex;
   flex-direction: column;
-  padding: 0.5em 0 0.5em 0.5em;
+  padding: var(--space-2) 0 var(--space-2) var(--space-2);
 }
 
 .like-button {
@@ -1393,10 +1389,10 @@ article.comment {
   cursor: pointer;
   display: inline-flex;
   margin: 0;
-  padding: 0.3rem 0;
+  padding: var(--space-1) 0;
 
   span {
-    margin-left: 0.3em;
+    margin-left: var(--space-1);
   }
 }
 
@@ -1419,7 +1415,7 @@ article.comment {
 }
 
 .content-wrapper {
-  padding: 0.5em;
+  padding: var(--space-2);
 
   &.full {
     border-left: 1px solid transparent;
@@ -1427,8 +1423,8 @@ article.comment {
 }
 
 .date {
-  font-size: 0.8em;
-  margin-right: 0.5em;
+  font-size: var(--font-size-2xs);
+  margin-right: var(--space-1);
   white-space: nowrap;
 }
 
@@ -1449,16 +1445,16 @@ p {
   align-items: center;
   background: var(--background-page);
   border: 1px solid var(--border-alt);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text);
   display: flex;
-  gap: 0.5em;
-  margin: 0.4em 0;
-  padding: 0.5em 0.7em;
+  gap: var(--space-2);
+  margin: var(--space-1) 0;
+  padding: var(--space-2) var(--space-2);
   text-decoration: none;
   transition:
-    background 0.15s ease,
-    border-color 0.15s ease;
+    background var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
 
   &:hover,
   &:focus-visible {
@@ -1482,7 +1478,7 @@ p {
     color: var(--text-alt);
     flex-shrink: 0;
     opacity: 0.5;
-    transition: opacity 0.15s ease;
+    transition: opacity var(--duration-fast) ease;
   }
 
   &:hover .attachment-download-icon,
@@ -1509,7 +1505,7 @@ p {
 
 .copy-icon {
   cursor: pointer;
-  margin-left: 0.5em;
+  margin-left: var(--space-2);
 }
 
 .congrats-picture {
@@ -1518,39 +1514,39 @@ p {
 }
 
 .reply-button {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: var(--text);
   cursor: pointer;
-  font-size: 0.8em;
-  padding: 0 0.5em;
+  font-size: var(--font-size-2xs);
+  padding: 0 var(--space-1);
   text-align: right;
 }
 
 textarea.reply {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: var(--text-strong);
-  font-size: 0.9em;
-  margin-top: 0.5em;
-  margin-left: 0.5em;
-  padding: 0.5em;
-  width: calc(100% - 0.5em);
+  font-size: var(--font-size-sm);
+  margin-top: var(--space-2);
+  margin-left: var(--space-2);
+  padding: var(--space-2);
+  width: calc(100% - var(--space-2));
 }
 
 .replies {
-  padding-bottom: 0.5em;
-  margin-right: 0.2em;
+  padding-bottom: var(--space-2);
+  margin-right: var(--space-1);
 }
 
 .reply-comment {
   border-left: 3px solid var(--border);
   border-bottom: 1px dashed var(--border);
-  font-size: 0.9em;
-  margin-left: 0.5em;
-  padding-left: 0.8em;
-  padding-top: 0.8em;
-  padding-bottom: 0.4em;
+  font-size: var(--font-size-sm);
+  margin-left: var(--space-2);
+  padding-left: var(--space-3);
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-1);
 
   &:last-child {
     border-bottom: 1px solid var(--border);
@@ -1564,13 +1560,13 @@ textarea.reply {
 
   .reply-date {
     padding-top: 1px;
-    font-size: 0.8em;
+    font-size: var(--font-size-3xs);
     color: var(--text);
   }
 }
 
 .reply-delete {
-  color: $grey;
+  color: var(--text-alt);
   cursor: pointer;
   margin-top: -2px;
   margin-right: 0;
@@ -1580,7 +1576,7 @@ textarea.reply {
 .preview-link {
   border: 0;
   margin: 0;
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
   color: var(--text-alt);
   padding: 0 10px;
 
@@ -1595,7 +1591,7 @@ textarea.reply {
   border-radius: 50%;
   height: 20px;
   min-width: 20px;
-  transition: background 0.3s ease;
+  transition: background var(--duration-slow) ease;
   width: 20px;
 
   &[data-status='validated'] {

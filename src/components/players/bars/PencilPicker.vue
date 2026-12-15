@@ -83,7 +83,7 @@ const onPencilPicked = width => {
 .pencil-palette label::before {
   display: block;
   content: '';
-  margin: 0.4rem auto;
+  margin: var(--space-1) auto;
   width: 1rem;
   height: 1rem;
   border-radius: 50%;
@@ -92,38 +92,38 @@ const onPencilPicked = width => {
 
 .pencil-picker.huge::before,
 .pencil-palette label.huge::before {
-  margin: 0.25rem auto;
+  margin: var(--space-1) auto;
   width: 1.3rem;
   height: 1.3rem;
 }
 
 .pencil-picker.medium::before,
 .pencil-palette label.medium::before {
-  margin: 0.5rem auto;
+  margin: var(--space-2) auto;
   width: 0.7rem;
   height: 0.7rem;
 }
 
 .pencil-picker.small::before,
 .pencil-palette label.small::before {
-  margin: 0.55rem auto;
+  margin: var(--space-2) auto;
   width: 0.5rem;
   height: 0.5rem;
 }
 
 .pencil-picker.tiny::before,
 .pencil-palette label.tiny::before {
-  margin: 0.6rem auto;
+  margin: var(--space-2) auto;
   width: 0.3rem;
   height: 0.3rem;
 }
 
 .pencil-palette {
   background-color: $dark-grey-light;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   bottom: calc(100% + 0.1rem);
   left: 50%;
-  padding: 0.5rem;
+  padding: var(--space-2);
   position: absolute;
   transform: translateX(-50%);
   z-index: 900;
@@ -132,12 +132,12 @@ const onPencilPicked = width => {
   background-color: $dark-grey;
 }
 .pencil-palette label {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   display: block;
-  margin: 0.25rem 0;
-  padding: 0.15rem 0.4rem;
-  transition: background-color 0.15s ease;
+  margin: var(--space-1) 0;
+  padding: 0.15rem var(--space-1);
+  transition: background-color var(--duration-fast) ease;
 }
 .pencil-palette label:hover {
   background-color: rgba(255, 255, 255, 0.12);

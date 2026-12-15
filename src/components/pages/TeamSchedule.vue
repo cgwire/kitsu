@@ -1355,7 +1355,7 @@ useHelpPage('guides/scheduling/schedules/')
   height: 42px;
 }
 
-// the picker's dark input (#26292f) vanishes on the #25282e panel
+// the picker's dark input vanishes on the panel
 .dark .schedule-toolbar :deep(.dp--input) {
   background: var(--background);
 }
@@ -1364,10 +1364,10 @@ useHelpPage('guides/scheduling/schedules/')
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
-  row-gap: 0.5em;
+  row-gap: var(--space-2);
 
   & + & {
-    margin-top: 0.75em;
+    margin-top: var(--space-3);
   }
 
   > :last-child {
@@ -1392,7 +1392,7 @@ useHelpPage('guides/scheduling/schedules/')
 // tone they came out as patches.
 .team-schedule .schedule-wrapper {
   background: var(--background);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -1414,10 +1414,10 @@ useHelpPage('guides/scheduling/schedules/')
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.75em;
+  gap: var(--space-3);
   justify-content: flex-start;
   opacity: 0.55;
-  padding: 2em 1em 0;
+  padding: var(--space-7) var(--space-4) 0;
   text-align: center;
 
   p {
@@ -1458,31 +1458,31 @@ useHelpPage('guides/scheduling/schedules/')
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75em;
+  gap: var(--space-3);
 
   .task-item {
     position: relative;
     cursor: grab;
 
     .ui-droppable {
-      padding: 0.5em;
+      padding: var(--space-2);
       // borderless in light: the crisp shadows carry the edge, dark
       // mode restores a faint solid border (same recipe as the board
       // cards)
       border: 1px solid transparent;
-      border-radius: 10px;
+      border-radius: var(--radius-md);
       background-color: var(--background-alt-2);
       box-shadow:
         0 1px 2px rgba(0, 0, 0, 0.12),
         0 2px 8px rgba(0, 0, 0, 0.06);
       transition:
-        transform 150ms ease-out,
-        box-shadow 150ms ease-out;
+        transform var(--duration-fast) ease-out,
+        box-shadow var(--duration-fast) ease-out;
 
       .production-name {
         margin-bottom: 0;
-        margin-top: 0.3em;
-        font-size: 0.8em;
+        margin-top: var(--space-1);
+        font-size: var(--font-size-2xs);
         text-transform: uppercase;
       }
 
@@ -1510,8 +1510,8 @@ useHelpPage('guides/scheduling/schedules/')
     }
 
     .task-thumbnail {
-      border-radius: 6px;
-      margin-right: 1em;
+      border-radius: var(--radius-sm);
+      margin-right: var(--space-4);
       overflow: hidden;
     }
 

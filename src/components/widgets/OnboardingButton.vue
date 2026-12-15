@@ -59,12 +59,12 @@ button {
 .number {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
   bottom: -6px;
   color: var(--text-alt);
-  font-size: 0.7em;
+  font-size: var(--font-size-3xs);
   line-height: 1.4;
-  padding: 0 0.35em;
+  padding: 0 var(--space-1);
   position: absolute;
   right: -10px;
 }

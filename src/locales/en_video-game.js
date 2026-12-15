@@ -76,7 +76,7 @@ export default {
     restore_error: 'An error occurred while restoring this chapter.',
     tasks: 'Chapter tasks',
     title: 'Chapters',
-    stats_title: 'Chapter Stats',
+    stats_title: 'Chapter stats',
     fields: {
       placeholder: 'CH01'
     }
@@ -128,7 +128,7 @@ export default {
       add_shots: 'Add maps (optional)',
       add_shots_description: 'Add or import the maps for your production.',
       errorImportingShots: 'An error occurred while importing your maps. The production has been created though!',
-      explanation_type: 'Selecting TV Show will split the production into chapters.',
+      explanation_type: 'Selecting TV show will split the production into chapters.',
       import_shots_button: 'Import maps',
       select_shot_task_type: 'Select map task types',
       select_shot_task_type_description: 'These task types define the building steps of your maps.',
@@ -178,7 +178,7 @@ export default {
     new_sequences: 'Create levels',
     no_casting: 'The level casting is empty.',
     number: 'level | levels',
-    stats_title: 'Level Stats',
+    stats_title: 'Level stats',
     title: 'Levels',
     fields: {
       placeholder: 'LV01'
@@ -208,7 +208,7 @@ export default {
     bulk_created:
       '{count} map created: {first}. | {count} maps created: {first} to {last}.',
     bulk_preview_empty:
-      'Fill in the Start, Count, and Step fields to see the maps to create.',
+      'Fill in the start, count, and step fields to see the maps to create.',
     casting: 'Map casting',
     create: 'Create a map',
     creation_explanation: 'To add maps, you first need to create a chapter and a level. Type a chapter name at the bottom of the left column, then click "Add" to create a new chapter. Select this chapter and repeat the same operation for the level. Finally, select a level and type a map name in the field at the bottom of the right column. Click the "Add" button below. Your first map is now created. You can add many more! If it\'s not a TV show, you can directly create a level.',

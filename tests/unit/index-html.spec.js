@@ -63,7 +63,7 @@ describe('index.html', () => {
 
   it('paints the page in the dark background of the app', () => {
     expect(html).toMatch(
-      /\.dark-boot,\s*\.dark-boot body\s*\{\s*background: #36393f;/
+      /\.dark-boot,\s*\.dark-boot body\s*\{\s*background: #292a32;/
     )
   })
 })

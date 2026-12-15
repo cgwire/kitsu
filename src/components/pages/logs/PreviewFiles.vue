@@ -121,9 +121,9 @@ onMounted(reload)
 
 .empty {
   color: var(--text);
-  font-size: 1.2em;
+  font-size: var(--font-size-lg);
   font-weight: 500;
-  margin-top: 1em;
+  margin-top: var(--space-4);
   text-align: center;
 }
 
@@ -134,7 +134,7 @@ em {
 // on a phone the message has the size of the text
 @media screen and (max-width: 768px) {
   .empty {
-    font-size: 1rem;
+    font-size: var(--font-size-md);
   }
 }
 </style>

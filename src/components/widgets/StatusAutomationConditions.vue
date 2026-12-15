@@ -22,7 +22,7 @@
           v-if="getTaskType(condition.task_type_id)"
         />
         <span
-          class="tag task-status"
+          class="tag status-tag task-status"
           :key="taskStatus.id"
           :style="{
             background: backgroundColor(taskStatus),
@@ -102,13 +102,13 @@ const getGuardOnlyTitle = condition => {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.2em;
+  gap: var(--space-1);
 
   &.inline {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.4em;
+    gap: var(--space-1);
   }
 }
 
@@ -116,7 +116,7 @@ const getGuardOnlyTitle = condition => {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.3em;
+  gap: var(--space-1);
 }
 
 .inline .condition {
@@ -134,13 +134,13 @@ const getGuardOnlyTitle = condition => {
 
 .connector {
   color: var(--text-alt);
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
 }
 
 // The look of the applied status next to it (TaskStatusCell).
 .task-status {
   margin: 0;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   font-weight: 600;
   letter-spacing: 1px;
   text-transform: uppercase;

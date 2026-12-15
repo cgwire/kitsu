@@ -593,7 +593,7 @@ onBeforeUnmount(() => {
   grid-template-columns: repeat(7, 1fr);
 
   .skeleton-block {
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     height: 90px;
   }
 }
@@ -615,18 +615,18 @@ onBeforeUnmount(() => {
 }
 
 .calendar-error {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 // the week totals and the grid share one panel
 .calendar-body {
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   display: flex;
   flex: 1;
   gap: 8px;
   min-height: 0;
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .app-calendar {
@@ -644,10 +644,10 @@ onBeforeUnmount(() => {
 .week-total {
   align-items: center;
   background: var(--background);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text);
   display: flex;
-  font-size: 0.75rem;
+  font-size: var(--font-size-2xs);
   font-weight: 600;
   justify-content: center;
   left: 0;
@@ -682,7 +682,7 @@ onBeforeUnmount(() => {
     align-items: center;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 0.5em;
+    gap: var(--space-2);
   }
 
   .closure-icon {
@@ -696,7 +696,7 @@ onBeforeUnmount(() => {
 
 .calendar-event {
   align-items: center;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: var(--text-strong);
   cursor: pointer;
   display: flex;
@@ -714,7 +714,7 @@ onBeforeUnmount(() => {
   // inset rounded rail: a border-left would square the left corners
   &::before {
     background: var(--event-color);
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
     bottom: 3px;
     content: '';
     left: 3px;
@@ -737,7 +737,7 @@ onBeforeUnmount(() => {
 
 .event-thumbnail {
   background: rgba(var(--border-rgb), 0.5);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   height: 18px;
   overflow: hidden;
   width: 32px;
@@ -754,7 +754,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-shrink: 1;
   flex-wrap: nowrap;
-  gap: 0 0.25em;
+  gap: 0 var(--space-1);
   min-width: 0;
   overflow: hidden;
   font-weight: 500;
@@ -781,7 +781,7 @@ onBeforeUnmount(() => {
 // the grid stands out from the panel that holds it
 :deep(.fc-view-harness) {
   background: var(--background);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
@@ -794,8 +794,8 @@ onBeforeUnmount(() => {
 
   .fc-col-header-cell-cushion {
     color: var(--text);
-    font-size: 0.7rem;
-    font-weight: 700;
+    font-size: var(--font-size-3xs);
+    font-weight: 600;
     letter-spacing: 0.08em;
     opacity: 0.6;
     text-decoration: none;
@@ -805,8 +805,8 @@ onBeforeUnmount(() => {
 
 :deep(.fc-daygrid-day-number) {
   color: var(--text);
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: var(--font-size-2xs);
+  font-weight: 600;
   opacity: 0.7;
   padding: 6px 8px;
   text-decoration: none;
@@ -834,9 +834,9 @@ onBeforeUnmount(() => {
 
 :deep(.day-hours) {
   background: var(--background-selectable);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--text-strong);
-  font-size: 0.7rem;
+  font-size: var(--font-size-3xs);
   font-weight: 600;
   padding: 0 4px;
 
@@ -856,9 +856,9 @@ onBeforeUnmount(() => {
 // the today pill hugs the day number, not the hours badge next to it
 :deep(.fc-day-today .day-cell-content > span:first-child) {
   background: var(--background-selected);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--text-strong);
-  font-weight: 700;
+  font-weight: 600;
   min-width: 22px;
   padding: 2px 7px;
   text-align: center;
@@ -870,7 +870,7 @@ onBeforeUnmount(() => {
 }
 
 :deep(.fc-daygrid-event) {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   margin-left: 2px;
   margin-right: 2px;
   // vertical gap between stacked bars: fc positions harnesses from their
@@ -881,50 +881,48 @@ onBeforeUnmount(() => {
 .calendar-toolbar {
   align-items: center;
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   display: flex;
-  gap: 1em;
+  gap: var(--space-4);
   justify-content: space-between;
-  margin-bottom: 1em;
-  padding: 1em;
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
 }
 
 .calendar-toolbar-group {
   align-items: center;
   display: flex;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .calendar-title {
   border: none;
   color: var(--text-strong);
-  font-size: 1.25rem;
+  font-size: var(--font-size-lg);
   font-weight: 600;
   letter-spacing: 0.04em;
   margin: 0;
-  text-transform: capitalize;
 }
 
 .calendar-total {
   color: var(--text-strong);
-  font-size: 0.85rem;
-  font-weight: 700;
-  margin-right: 0.5em;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  margin-right: var(--space-2);
 }
 
 .calendar-button {
   align-items: center;
   background: transparent;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text);
   cursor: pointer;
   display: inline-flex;
-  font-size: 0.85rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
-  gap: 0.4em;
-  padding: 0.35em 0.9em;
-  text-transform: capitalize;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
 
   &:hover:not(:disabled) {
     background: var(--background-selectable);
@@ -948,7 +946,7 @@ onBeforeUnmount(() => {
 // ghost chevrons: plain icon buttons, the border only weighs them down
 .calendar-nav-button {
   border: none;
-  padding: 0.35em 0.5em;
+  padding: var(--space-1) var(--space-2);
 }
 
 // segmented group: round the outer corners only
@@ -960,25 +958,25 @@ onBeforeUnmount(() => {
   }
 
   .calendar-button:first-child {
-    border-radius: 8px 0 0 8px;
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
   }
 
   .calendar-button:last-child {
     border-left: none;
-    border-radius: 0 8px 8px 0;
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
   }
 }
 
 @media screen and (max-width: 768px) {
   .calendar-toolbar {
-    column-gap: 0.5em;
+    column-gap: var(--space-2);
     flex-wrap: wrap;
-    padding: 0.5em;
-    row-gap: 0.5em;
+    padding: var(--space-2);
+    row-gap: var(--space-2);
   }
 
   .calendar-title {
-    font-size: 1.1rem;
+    font-size: var(--font-size-lg);
     order: -1;
     text-align: center;
     width: 100%;
@@ -995,7 +993,7 @@ onBeforeUnmount(() => {
   }
 
   .calendar-body {
-    padding: 0.5em;
+    padding: var(--space-2);
   }
 
   // the bars are a few dozen pixels wide: the text gets their whole width

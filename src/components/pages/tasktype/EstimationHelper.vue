@@ -56,7 +56,6 @@
                       class="flexrow-item"
                       :person="personMap.get(personId)"
                       :size="30"
-                      :font-size="17"
                     />
                     <people-name
                       class="flexrow-item"
@@ -163,7 +162,6 @@
                     class="flexrow-item"
                     :person="person"
                     :size="30"
-                    :font-size="17"
                   />
                   <people-name class="flexrow-item" :person="person" />
                 </td>
@@ -507,19 +505,19 @@ const formatStats = stats => {
 
 <style lang="scss" scoped>
 th {
-  padding: 0.4em 0;
+  padding: var(--space-1) 0;
 }
 
 td {
-  padding: 0 0.4em;
+  padding: 0 var(--space-1);
 
   &.thumbnail {
-    padding-top: 0.2em;
+    padding-top: var(--space-1);
   }
 
   &.assignees {
-    padding-left: 0.4em;
-    padding-top: 0.2em;
+    padding-left: var(--space-1);
+    padding-top: var(--space-1);
   }
 }
 
@@ -529,8 +527,8 @@ td {
   width: 200px;
 
   span {
-    margin-top: 0.2em;
-    margin-bottom: 0.2em;
+    margin-top: var(--space-1);
+    margin-bottom: var(--space-1);
   }
 }
 
@@ -554,7 +552,7 @@ td {
 .name {
   min-width: 120px;
   width: 100%;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .frames,
@@ -574,16 +572,16 @@ td {
 }
 
 .columns {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .column {
-  padding: 0 1em 1em 1em;
+  padding: 0 var(--space-4) var(--space-4) var(--space-4);
 }
 
 .task-list .numeric-cell,
 .person-list .numeric-cell {
-  padding-right: 0.4em;
+  padding-right: var(--space-1);
   text-align: right;
 
   input {
@@ -591,14 +589,14 @@ td {
   }
 }
 .task-list .numeric-cell input.input {
-  padding-right: 0.5em;
+  padding-right: var(--space-2);
 }
 
 .person-list {
   flex: 1;
 
   td {
-    padding: 0.2em;
+    padding: var(--space-1);
   }
 }
 
@@ -667,7 +665,7 @@ td {
     }
 
     .person-list {
-      margin-bottom: 0.5em;
+      margin-bottom: var(--space-2);
       order: -1;
     }
   }
@@ -685,20 +683,20 @@ td {
     // what remains closes the card of its person
     .datatable-row.with-remaining {
       border-bottom: 0;
-      border-radius: 10px 10px 0 0;
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
       margin-bottom: 0;
       padding-bottom: 0;
     }
 
     .datatable-row.remaining-row {
-      border-radius: 0 0 10px 10px;
+      border-radius: 0 0 var(--radius-md) var(--radius-md);
       border-top: 0;
       padding-top: 0;
 
       td.person.card-head {
         border-top: 1px solid var(--border);
-        margin-top: 0.5em;
-        padding-bottom: 0.25em;
+        margin-top: var(--space-2);
+        padding-bottom: var(--space-1);
       }
     }
 

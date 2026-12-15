@@ -106,13 +106,13 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   color: rgba(244, 245, 250, 0.6);
   flex-shrink: 0;
-  gap: 0.8em;
+  gap: var(--space-3);
   height: 52px;
-  padding: 0 1.4em;
+  padding: 0 var(--space-5);
 
   .current-entity-name {
     color: #f4f5fa;
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     font-weight: 500;
     max-width: 320px;
     min-width: 0;
@@ -123,19 +123,19 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
 
   .entity-counter {
     color: rgba(244, 245, 250, 0.6);
-    font-size: 0.82em;
+    font-size: var(--font-size-2xs);
     font-variant-numeric: tabular-nums;
-    margin: 0 0.4em;
+    margin: 0 var(--space-1);
   }
 
   .entity-nav {
     align-items: center;
     background: #0e0e13;
     border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     flex-shrink: 0;
-    gap: 0.25em;
-    padding: 0.15em 0.5em;
+    gap: var(--space-1);
+    padding: 0.15em var(--space-2);
   }
 
   .filler {
@@ -144,8 +144,8 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
 
   .guest-name {
     color: rgba(244, 245, 250, 0.6);
-    font-size: 0.85em;
-    margin-left: 0.8em;
+    font-size: var(--font-size-xs);
+    margin-left: var(--space-2);
     max-width: 180px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -161,7 +161,7 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
     align-items: center;
     display: inline-flex;
     line-height: 0;
-    transition: opacity 0.2s ease;
+    transition: opacity var(--duration-fast) ease;
 
     &:hover {
       opacity: 0.75;
@@ -172,13 +172,14 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
     align-items: center;
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     color: rgba(244, 245, 250, 0.6);
     cursor: pointer;
     display: flex;
-    margin-right: -0.6em;
-    padding: 0.45em 0.55em;
-    transition: all 0.2s ease;
+    margin-right: calc(var(--space-2) * -1);
+    padding: var(--space-2) var(--space-2);
+    transition: var(--duration-fast) ease;
+    transition-property: background-color, border-color, color;
 
     &:hover {
       background: rgba(255, 255, 255, 0.04);
@@ -190,11 +191,12 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
   .playlist-button {
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     color: rgba(244, 245, 250, 0.6);
     margin: 0 0.1em;
-    padding: 0.35em 0.6em;
-    transition: all 0.18s ease;
+    padding: var(--space-1) var(--space-2);
+    transition: var(--duration-fast) ease;
+    transition-property: background-color, border-color, color;
 
     &:hover {
       background: rgba(255, 255, 255, 0.04);
@@ -205,7 +207,7 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
 
   .playlist-name {
     color: #f4f5fa;
-    font-size: 0.95em;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     margin: 0;
     min-width: 0;
@@ -216,7 +218,7 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
 
   .project-name {
     color: rgba(244, 245, 250, 0.6);
-    font-size: 0.78em;
+    font-size: var(--font-size-2xs);
     letter-spacing: 0.08em;
     min-width: 0;
     overflow: hidden;
@@ -228,14 +230,15 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
   .zip-download {
     align-items: center;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     color: rgba(244, 245, 250, 0.6);
     display: flex;
     flex-shrink: 0;
-    font-size: 0.85em;
-    gap: 0.6em;
-    padding: 0.45em 0.55em;
-    transition: all 0.2s ease;
+    font-size: var(--font-size-xs);
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    transition: var(--duration-fast) ease;
+    transition-property: background-color, border-color, color;
 
     &:hover {
       background: rgba(255, 255, 255, 0.04);

@@ -480,7 +480,7 @@ defineExpose({ quotaMap })
 
 .datatable-wrapper {
   overflow: auto;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
 }
 
 .datatable {
@@ -490,7 +490,7 @@ defineExpose({ quotaMap })
     text-align: left;
     justify-content: flex-start;
     .avatar {
-      margin-right: 0.5rem;
+      margin-right: var(--space-2);
     }
   }
   .average {
@@ -507,7 +507,7 @@ defineExpose({ quotaMap })
 }
 
 .datatable-body th {
-  padding: 1rem;
+  padding: var(--space-4);
 }
 
 .datatable-body {
@@ -526,8 +526,8 @@ defineExpose({ quotaMap })
 }
 
 .quota-button {
-  border-radius: 0.5rem;
-  padding: 0.5rem;
+  border-radius: var(--radius-md);
+  padding: var(--space-2);
   background: transparent;
   border: 0;
   cursor: pointer;
@@ -559,7 +559,7 @@ defineExpose({ quotaMap })
   screen and (max-height: 500px) and (orientation: landscape) {
   // the message has the size of the text
   .empty-quota .info {
-    font-size: 1rem;
+    font-size: var(--font-size-md);
   }
 
   .datatable-wrapper {
@@ -573,7 +573,7 @@ defineExpose({ quotaMap })
     // that wrapped made its line taller.
     > span,
     .quota-button {
-      padding: 0.5rem 0;
+      padding: var(--space-2) 0;
       white-space: nowrap;
     }
 

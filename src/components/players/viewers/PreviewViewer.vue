@@ -555,8 +555,8 @@ defineExpose({
   width: 100%;
   text-align: center;
   background: $dark-grey-stronger;
-  border-top-left-radius: 5px;
-  border-top-right-radius: 5px;
+  border-top-left-radius: var(--radius-sm);
+  border-top-right-radius: var(--radius-sm);
 }
 
 .center {
@@ -579,7 +579,7 @@ defineExpose({
   background: $dark-grey-light;
   display: flex;
   flex-direction: column;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   min-height: 200px;
 }
 </style>

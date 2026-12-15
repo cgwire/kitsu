@@ -46,10 +46,10 @@ const intensity = computed(() => 0.1 + 0.7 * ratio.value)
 
 <style lang="scss" scoped>
 .stats-heat {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--text-strong);
-  font-weight: bold;
-  padding: 0.35em 0;
+  font-weight: 600;
+  padding: var(--space-1) 0;
   position: relative;
   text-align: center;
 
@@ -74,8 +74,8 @@ const intensity = computed(() => 0.1 + 0.7 * ratio.value)
 }
 
 .share-label {
-  font-size: 0.8rem;
-  font-weight: normal;
+  font-size: var(--font-size-2xs);
+  font-weight: 400;
   line-height: 1.2;
 }
 

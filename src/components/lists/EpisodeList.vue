@@ -749,7 +749,7 @@ defineExpose({ selectTaskFromQuery, setScrollPosition, unselectTask })
 }
 
 th.actions {
-  padding: 0.4em;
+  padding: var(--space-1);
 }
 
 .name {
@@ -804,7 +804,7 @@ thead .name.episode-name {
 }
 
 td.name {
-  font-size: 1.2em;
+  font-size: var(--font-size-lg);
 }
 
 span.thumbnail-empty {
@@ -815,7 +815,7 @@ span.thumbnail-empty {
 }
 
 .datatable-row th.name {
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
   padding: 6px;
 }
 
@@ -823,7 +823,7 @@ th .input-editor,
 td .input-editor {
   color: var(--text);
   height: 100%;
-  padding: 0.5rem;
+  padding: var(--space-2);
   width: 100%;
   background: transparent;
   border: 1px solid transparent;
@@ -906,7 +906,7 @@ td .select {
 }
 
 .metadata-value {
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
 }
 
 .resolution {

@@ -86,7 +86,7 @@
             @click.stop="editGroup(group)"
             v-if="canChange(group)"
           >
-            <edit2-icon :size="8" />
+            <edit2-icon :size="8" :stroke-width="1" />
           </button>
           <button
             class="del"
@@ -95,7 +95,7 @@
             @click.stop="confirmRemoveGroup(group)"
             v-if="!group.queries.length && canChange(group)"
           >
-            <trash-icon :size="8" />
+            <trash-icon :size="8" :stroke-width="1" />
           </button>
         </div>
         <div class="group-list" v-if="toggleGroupId === group.id">
@@ -133,7 +133,7 @@
                 @click.stop="editSearch(searchQuery)"
                 v-if="canChange(searchQuery)"
               >
-                <edit2-icon :size="8" />
+                <edit2-icon :size="8" :stroke-width="1" />
               </button>
               <button
                 class="del"
@@ -142,7 +142,7 @@
                 @click.stop="confirmRemoveSearch(searchQuery)"
                 v-if="canChange(searchQuery)"
               >
-                <trash-icon :size="8" />
+                <trash-icon :size="8" :stroke-width="1" />
               </button>
             </div>
           </template>
@@ -181,7 +181,7 @@
         @click.stop="editSearch(searchQuery)"
         v-if="canChange(searchQuery)"
       >
-        <edit2-icon :size="8" />
+        <edit2-icon :size="8" :stroke-width="1" />
       </button>
       <button
         class="del"
@@ -189,7 +189,7 @@
         @click.stop="confirmRemoveSearch(searchQuery)"
         v-if="canChange(searchQuery)"
       >
-        <trash-icon :size="8" />
+        <trash-icon :size="8" :stroke-width="1" />
       </button>
     </span>
 
@@ -954,7 +954,7 @@ defineExpose({ addSearch })
 
 <style lang="scss" scoped>
 .tag {
-  border-radius: 1em;
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
@@ -975,26 +975,26 @@ defineExpose({ addSearch })
     align-items: flex-start;
     background-color: var(--background-alt);
     border: inherit;
-    border-top-right-radius: 1em;
-    border-bottom-left-radius: 1em;
-    border-bottom-right-radius: 1em;
+    border-top-right-radius: var(--radius-lg);
+    border-bottom-left-radius: var(--radius-lg);
+    border-bottom-right-radius: var(--radius-lg);
     display: flex;
     flex-direction: column;
     left: 0;
     max-height: 200px;
-    min-width: calc(100% + 1em);
+    min-width: calc(100% + var(--space-4));
     overflow-x: hidden;
     overflow-y: auto;
-    padding: 0.5rem 0;
+    padding: var(--space-2) 0;
     position: absolute;
     top: 100%;
-    z-index: 2000;
+    z-index: $z-over-modal;
 
     .tag {
-      margin: 0 0.5em;
+      margin: 0 var(--space-2);
     }
     .tag + .tag {
-      margin-top: 0.5em;
+      margin-top: var(--space-2);
     }
   }
 }
@@ -1002,11 +1002,11 @@ defineExpose({ addSearch })
 // the list of a shared group starts under its 1px border
 .search-queries .group.is-shared .group-list {
   left: -1px;
-  min-width: calc(100% + 2px + 1em);
+  min-width: calc(100% + 2px + var(--space-4));
 }
 
 .search-queries .tag {
-  margin: 0 1em 0.2em 0;
+  margin: 0 var(--space-3) 0.2em 0;
 
   &.empty {
     background-color: transparent;
@@ -1055,12 +1055,12 @@ defineExpose({ addSearch })
 }
 
 .search-queries .edit {
-  margin-left: 1em;
+  margin-left: var(--space-4);
   margin-right: 0;
 }
 
 .search-queries .del {
-  margin-left: 0.5em;
+  margin-left: var(--space-2);
 }
 
 .tag.is-shared {
@@ -1075,7 +1075,7 @@ defineExpose({ addSearch })
   display: inline-block;
   border: 4px solid;
   border-radius: 50%;
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
 }
 
 .filter-name {
@@ -1108,13 +1108,13 @@ defineExpose({ addSearch })
 .search-queries .tag.dragged:not(.folder) {
   // the padding gives up the width of the border, so that the tags after it
   // stay in place
-  padding-left: calc(0.75em - 2px);
-  padding-right: calc(0.75em - 2px);
+  padding-left: calc(var(--space-2) - 2px);
+  padding-right: calc(var(--space-2) - 2px);
 
   // a shared tag already has a 1px border
   &.is-shared {
-    padding-left: calc(0.75em - 1px);
-    padding-right: calc(0.75em - 1px);
+    padding-left: calc(var(--space-2) - 1px);
+    padding-right: calc(var(--space-2) - 1px);
   }
 }
 

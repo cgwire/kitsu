@@ -23,11 +23,11 @@ defineProps({
 
 <style lang="scss" scoped>
 .tag {
-  margin: 0.7em;
-  padding: 1em;
+  margin: var(--space-2);
+  padding: var(--space-4);
   font-size: 1em;
   color: var(--text);
   border-radius: 0;
-  font-weight: bold;
+  font-weight: 600;
 }
 </style>

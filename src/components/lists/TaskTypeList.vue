@@ -227,13 +227,13 @@ watch(() => props.entries, resetItems, { deep: true, immediate: true })
 
 .empty {
   th {
-    font-size: 1.2rem;
+    font-size: var(--font-size-lg);
     padding-top: 30px;
     text-align: center;
   }
   span {
     color: var(--text);
-    font-weight: normal;
+    font-weight: 400;
     font-style: italic;
   }
 }
@@ -252,7 +252,7 @@ watch(() => props.entries, resetItems, { deep: true, immediate: true })
   }
 
   .empty th {
-    font-size: 1rem;
+    font-size: var(--font-size-md);
     white-space: normal;
   }
 

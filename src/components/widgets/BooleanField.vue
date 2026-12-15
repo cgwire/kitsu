@@ -20,16 +20,9 @@
         class="true"
         aria-hidden="true"
         :size="12"
-        :stroke-width="3"
         v-if="localValue"
       />
-      <x-icon
-        class="false"
-        aria-hidden="true"
-        :size="12"
-        :stroke-width="3"
-        v-else
-      />
+      <x-icon class="false" aria-hidden="true" :size="12" v-else />
     </span>
     <span class="flexrow-item">
       {{ label }}
@@ -102,21 +95,21 @@ watch(localValue, () => {
 }
 
 .field {
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
 }
 
 .bool-field {
   align-items: center;
   border: 2px solid var(--border);
-  border-radius: 25px;
-  color: $grey;
+  border-radius: var(--radius-pill);
+  color: var(--text-alt);
   cursor: pointer;
   display: inline-block;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   font-weight: 500;
-  padding: 0.5em 1.2em;
+  padding: var(--space-2) var(--space-4);
   text-transform: uppercase;
-  transition: 0.3s ease all;
+  transition: var(--duration-slow) ease all;
 
   &[disabled] {
     opacity: 0.5;
@@ -134,8 +127,8 @@ watch(localValue, () => {
 }
 
 .small {
-  font-size: 0.8em;
-  padding: 0.2em 0.8em 0.2em 1.8em;
+  font-size: var(--font-size-2xs);
+  padding: 0.2em var(--space-2) 0.2em var(--space-5);
   position: relative;
 
   .icon-wrapper {

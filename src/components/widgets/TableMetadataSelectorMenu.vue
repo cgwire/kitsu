@@ -449,7 +449,7 @@ onBeforeUnmount(() => {
 
   input {
     cursor: pointer;
-    margin-right: 0.5em;
+    margin-right: var(--space-2);
   }
 
   &:hover {
@@ -459,9 +459,9 @@ onBeforeUnmount(() => {
 
 .column-menu {
   background: var(--background);
-  border-bottom-left-radius: 10px;
-  border-bottom-right-radius: 10px;
-  box-shadow: 0 2px 6px var(--box-shadow);
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
   color: var(--text);
   display: flex;
   flex-direction: column;
@@ -493,8 +493,8 @@ onBeforeUnmount(() => {
   }
 
   li {
-    padding: 0.8em;
-    transition: background-color 0.2s ease;
+    padding: var(--space-3);
+    transition: background-color var(--duration-fast) ease;
 
     &:hover {
       background-color: var(--background-hover);
@@ -510,9 +510,9 @@ onBeforeUnmount(() => {
       cursor: grab;
       display: inline-flex;
       flex-shrink: 0;
-      margin-right: 0.5em;
+      margin-right: var(--space-2);
       opacity: 0.5;
-      transition: opacity 0.2s ease;
+      transition: opacity var(--duration-fast) ease;
       user-select: none;
 
       &:active {
@@ -551,8 +551,8 @@ onBeforeUnmount(() => {
   display: flex;
   flex-shrink: 0;
   font: inherit;
-  gap: 0.6em;
-  padding: 0.8em;
+  gap: var(--space-2);
+  padding: var(--space-3);
   text-align: left;
   width: 100%;
 
@@ -587,12 +587,11 @@ onBeforeUnmount(() => {
 .column-menu__title {
   border-bottom: 1px solid transparent;
   color: var(--text);
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   margin: 0;
-  padding: 0.6em 0.6em 0 1.2em;
+  padding: var(--space-2) var(--space-2) 0 var(--space-4);
   text-align: left;
-  text-transform: capitalize;
 }
 
 .table-metadata-selector-host {

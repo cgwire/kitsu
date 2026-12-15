@@ -408,14 +408,14 @@ onBeforeUnmount(() => {
 <style lang="scss" scoped>
 .frame-number {
   background: $black;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: $white;
   // The thumbnail can overlap the bar (top: 16px when not fullscreen);
   // without this the cursor "enters" it, fires the bar's mouseleave and
   // the thumbnail flickers in a show/hide loop.
   pointer-events: none;
   position: absolute;
-  padding: 0.3em;
+  padding: var(--space-1);
   text-align: center;
   top: -300px;
   width: 110px;
@@ -440,7 +440,7 @@ onBeforeUnmount(() => {
   width: 100%;
   position: relative;
   overflow: visible;
-  transition: height 0.2s ease-in-out;
+  transition: height var(--duration-fast) ease-in-out;
   // A horizontal pen / touch drag along the timeline would otherwise
   // trigger Chrome's two-finger swipe gesture and navigate back / forward,
   // dropping any unsaved comment text — issue #1700.
@@ -462,7 +462,7 @@ onBeforeUnmount(() => {
 
 .playlist-progress-position {
   background: $white;
-  box-shadow: 0 0 3px rgba(0, 0, 0, 0.7);
+  box-shadow: var(--shadow-sm);
   // Flush with the bar bottom: overflowing below made the hover
   // thumbnail flicker on the bar's last pixel row.
   height: 22px;
@@ -475,7 +475,7 @@ onBeforeUnmount(() => {
   // Small grab handle on top of the playhead line.
   &::before {
     background: $white;
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
     content: '';
     height: 5px;
     left: -2px;
@@ -505,22 +505,22 @@ onBeforeUnmount(() => {
   position: absolute;
   bottom: 0;
   transition:
-    height 0.3s ease-in-out,
-    opacity 0.2s ease-in-out;
+    height var(--duration-slow) ease-in-out,
+    opacity var(--duration-fast) ease-in-out;
   height: 14px;
   z-index: 2;
   opacity: 0.55;
 
   span {
     background: $dark-grey;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     // The segment constrains the tooltip's width: without nowrap a long
     // name wraps inside a narrow segment and spills over the timeline.
     white-space: nowrap;
     bottom: calc(100% + 6px);
     color: $white;
     display: none;
-    padding: 0.2em 0.5em;
+    padding: var(--space-1) var(--space-2);
     position: absolute;
     z-index: 5;
   }

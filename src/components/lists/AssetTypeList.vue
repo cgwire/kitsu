@@ -64,6 +64,7 @@
     </div>
 
     <table-info
+      :is-empty="!entries.length"
       :is-loading="isLoading"
       :is-error="isError"
       :cells="2"
@@ -121,7 +122,7 @@ const sortedTaskTypes = taskTypeIds => {
 
 .name {
   width: 300px;
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 @media screen and (max-width: 768px),
@@ -129,7 +130,7 @@ const sortedTaskTypes = taskTypeIds => {
   // right-aligned on a card: the gap moves to the left of each task type
   .task-type-name {
     display: inline-block;
-    margin: 0 0 0.25em 0.5em;
+    margin: 0 0 var(--space-1) var(--space-2);
   }
 }
 </style>

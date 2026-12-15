@@ -18,7 +18,7 @@
       :src="person.avatarPath"
       v-if="person.has_avatar"
     />
-    <template v-else>{{ person.initials }}</template>
+    <span class="initials" v-else>{{ person.initials }}</span>
   </router-link>
 
   <span
@@ -34,15 +34,12 @@
       :src="person.avatarPath"
       v-if="person.has_avatar"
     />
-    <template v-else>{{ person.initials }}</template>
+    <span class="initials" v-else>{{ person.initials }}</span>
   </span>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import { useStore } from 'vuex'
-
-const store = useStore()
 
 const props = defineProps({
   person: {
@@ -52,10 +49,6 @@ const props = defineProps({
   size: {
     type: Number,
     default: 40
-  },
-  fontSize: {
-    type: Number,
-    default: 18
   },
   isLink: {
     type: Boolean,
@@ -67,25 +60,22 @@ const props = defineProps({
   }
 })
 
-const isDarkTheme = computed(() => store.getters.isDarkTheme)
+// Two capitals fill about half of the circle, and stay readable in the
+// smallest ones.
+const fontSize = computed(() => Math.max(10, Math.round(props.size * 0.45)))
 
-const style = computed(() => {
-  return {
-    color: isDarkTheme.value ? '#333' : '#FFF',
-    width: `${props.size}px`,
-    height: `${props.size}px`,
-    fontSize: props.person.has_avatar ? 0 : `${props.fontSize}px`,
-    backgroundColor: props.person.color
-  }
-})
+const style = computed(() => ({
+  width: `${props.size}px`,
+  height: `${props.size}px`,
+  fontSize: props.person.has_avatar ? 0 : `${fontSize.value}px`,
+  backgroundColor: props.person.color
+}))
 </script>
 
 <style lang="scss" scoped>
 .avatar {
-  color: #333;
   display: flex;
   align-items: center;
-  font-weight: bold;
   justify-content: center;
   position: relative;
   flex-shrink: 0;

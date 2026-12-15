@@ -1196,6 +1196,7 @@
         "all_stats": "所有統計",
         "create_new": "建立新製作項目",
         "empty": "您目前沒有進行中的製作項目。要建立一個新的嗎？",
+        "favorite": "收藏",
         "latest_playlists": "最新播放清單",
         "no_playlist": "尚無播放清單",
         "no_prod_for_client": "您無權存取任何製作項目。請聯絡您的網站管理員以取得存取權限。",

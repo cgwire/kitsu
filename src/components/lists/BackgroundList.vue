@@ -47,7 +47,12 @@
       </table>
     </div>
 
-    <table-info :is-loading="isLoading" :is-error="isError" :cells="1" />
+    <table-info
+      :is-empty="!entries.length"
+      :is-loading="isLoading"
+      :is-error="isError"
+      :cells="1"
+    />
 
     <p class="has-text-centered" v-if="!isLoading">
       {{ entries.length }}
@@ -88,12 +93,12 @@ defineEmits(['delete-clicked', 'edit-clicked'])
 .name {
   width: 300px;
   min-width: 300px;
-  font-weight: bold;
+  font-weight: 600;
   word-break: break-word;
 
   .entity-thumbnail {
     display: flex;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     max-width: none;
 
     img {

@@ -2,14 +2,14 @@
   <check-icon
     class="true"
     :size="22"
-    :stroke-width="3"
+    :stroke-width="2"
     :title="$t('main.yes')"
     v-if="value"
   />
   <x-icon
     class="false"
     :size="16"
-    :stroke-width="3"
+    :stroke-width="2"
     :title="$t('main.no')"
     v-else
   />

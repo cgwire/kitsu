@@ -129,24 +129,20 @@ useHead({ title: computed(() => t('login.reset_password_title')) })
 
 <style lang="scss" scoped>
 .box {
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
 }
 
 .input {
   height: 3em;
-  padding: 1.5em;
-  border-radius: 4px;
+  padding: var(--space-6);
+  border-radius: var(--radius-sm);
 
   &::placeholder {
-    color: $grey;
+    color: var(--text-placeholder);
   }
 
   &:focus {
     border: 1px solid $green;
   }
-}
-
-.icon {
-  padding: 0.25em;
 }
 </style>

@@ -251,7 +251,7 @@ const isUnfolded = ref(false)
   overflow: hidden;
   // the 60px topbar and 10px above and below, 7px on the sides: the width
   // is what a list runs short of
-  padding: 70px 0.5em 10px;
+  padding: 70px var(--space-2) 10px;
 }
 
 .panels {
@@ -273,7 +273,7 @@ const isUnfolded = ref(false)
 }
 
 .page-tabs {
-  padding: 70px 0.5em 0;
+  padding: 70px var(--space-2) 0;
 
   // Bulma sets the tabs apart from what follows: the columns already do
   :deep(.tabs) {
@@ -300,21 +300,21 @@ const isUnfolded = ref(false)
 // not .panel: Bulma gives that one a bottom margin and a font size
 .page-panel {
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 14px;
 }
 
 .filters-panel {
   display: flex;
   flex-direction: column;
-  gap: 1em;
+  gap: var(--space-4);
 }
 
 .list-panel {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.75em;
+  gap: var(--space-3);
   min-height: 0;
 }
 
@@ -334,7 +334,7 @@ const isUnfolded = ref(false)
 // outweighs the color the list gives it, whichever style loads last)
 .list-panel :deep(.search-queries .group .group-list) {
   background-color: var(--background-panel-tag);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-md);
 }
 
 // a list sits right under the saved searches, in a frame of its own
@@ -343,7 +343,7 @@ const isUnfolded = ref(false)
 }
 
 .list-panel :deep(.datatable-wrapper) {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 // A search field has no background of its own: on a panel it takes the one
@@ -357,12 +357,12 @@ const isUnfolded = ref(false)
 // the filters panel
 .panel-layout.paneled-side .side-column {
   background: transparent;
-  padding: 10px 0.5em;
+  padding: 10px var(--space-2);
 }
 
 .paneled-side .side-column :deep(.side.task-info) {
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 
 // The task panel keeps the height of its column and scrolls what it holds:
@@ -438,11 +438,11 @@ const isUnfolded = ref(false)
   // The count under a list takes half a line above it, and as much under it
   // out of the padding of the panel.
   .list-panel :deep(.datatable-wrapper) {
-    margin-bottom: 0.5em;
+    margin-bottom: var(--space-2);
   }
 
   .list-panel :deep(.data-list > p.has-text-centered) {
-    margin-bottom: -0.5em;
+    margin-bottom: calc(var(--space-2) * -1);
   }
 
   // The frame is the outline of the whole list: the sections of a list
@@ -497,9 +497,9 @@ const isUnfolded = ref(false)
   // shut, the drawer would cast its shadow over the edge of the page
   .panel-layout#{$drawer}.side-focused .side-column,
   .panel-layout#{$drawer}.side-open .side-column {
-    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--shadow-lg);
     transform: none;
-    transition: transform 0.25s ease;
+    transition: transform var(--duration-slow) ease;
     visibility: visible;
   }
 
@@ -515,7 +515,7 @@ const isUnfolded = ref(false)
     position: fixed;
     right: 0;
     top: 0;
-    transition: opacity 0.25s ease;
+    transition: opacity var(--duration-slow) ease;
     z-index: 249;
 
     &.is-open {
@@ -529,9 +529,9 @@ const isUnfolded = ref(false)
     align-items: center;
     background: var(--background-panel);
     border: 1px solid var(--border);
-    border-radius: 8px 0 0 8px;
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
     border-right: 0;
-    box-shadow: -2px 0 6px rgba(0, 0, 0, 0.1);
+    box-shadow: var(--shadow-md);
     color: var(--text);
     cursor: pointer;
     display: flex;
@@ -541,7 +541,7 @@ const isUnfolded = ref(false)
     position: fixed;
     right: 0;
     top: 50%;
-    transition: right 0.25s ease;
+    transition: right var(--duration-slow) ease;
     width: 28px;
     z-index: 251;
   }
@@ -553,7 +553,7 @@ const isUnfolded = ref(false)
   // out of the flow, the drawer leaves the page its right margin
   .panel-layout#{$drawer}.with-side .main-column,
   .panel-layout#{$drawer}.with-side .page-tabs {
-    padding-right: 0.5em;
+    padding-right: var(--space-2);
   }
 
   #{$drawer} .side-column {
@@ -609,24 +609,24 @@ const isUnfolded = ref(false)
 @media screen and (max-width: 768px) {
   // room is short on a phone: half the margins above and below the panels too
   .main-column {
-    padding: calc(60px + 0.5em) 0.5em 0.5em;
+    padding: calc(60px + var(--space-2)) var(--space-2) var(--space-2);
   }
 
   .panels {
-    gap: 0.5em;
+    gap: var(--space-2);
   }
 
   .page-tabs {
-    padding: calc(60px + 0.5em) 0.5em 0;
+    padding: calc(60px + var(--space-2)) var(--space-2) 0;
   }
 
   .with-tabs .main-column {
-    padding-top: 0.5em;
+    padding-top: var(--space-2);
   }
 
   // the cards of a list carry their own padding
   .list-panel {
-    padding: 0.5em;
+    padding: var(--space-2);
   }
 
   @include filters-fold('.phone-fold');

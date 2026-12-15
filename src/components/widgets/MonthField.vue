@@ -126,6 +126,6 @@ watch(selectedYear, newYear => {
 <style lang="scss" scoped>
 .date-selector {
   display: flex;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 </style>

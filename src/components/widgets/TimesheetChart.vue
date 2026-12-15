@@ -181,20 +181,20 @@ const isCurrentColumn = index => index === timesheetColumns.value.currentColumn
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 1em;
+  gap: var(--space-4);
   min-height: 0;
 }
 
 .chart-header {
-  padding: 0 1em;
+  padding: 0 var(--space-4);
 }
 
 .legend-item {
   align-items: center;
   color: var(--text);
   display: inline-flex;
-  font-size: 0.9em;
-  gap: 0.5em;
+  font-size: var(--font-size-sm);
+  gap: var(--space-2);
 
   &::first-letter {
     text-transform: uppercase;
@@ -203,7 +203,7 @@ const isCurrentColumn = index => index === timesheetColumns.value.currentColumn
 
 .legend-bar {
   background: $green;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   display: inline-block;
   height: 12px;
   width: 18px;
@@ -216,21 +216,21 @@ const isCurrentColumn = index => index === timesheetColumns.value.currentColumn
 
 .chart-wrapper {
   background: var(--background-alt);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   flex: 1;
   min-height: 250px;
-  padding: 2.5em;
+  padding: var(--space-8);
 }
 
 .loading-error {
   color: $red;
-  margin-top: 2em;
+  margin-top: var(--space-7);
   text-align: center;
 }
 
 .empty {
   color: var(--text);
-  font-size: 1.2rem;
+  font-size: var(--font-size-lg);
   font-style: italic;
   padding-top: 30px;
   text-align: center;
@@ -239,7 +239,7 @@ const isCurrentColumn = index => index === timesheetColumns.value.currentColumn
 // on a phone the message has the size of the text
 @media screen and (max-width: 768px) {
   .empty {
-    font-size: 1rem;
+    font-size: var(--font-size-md);
   }
 }
 </style>

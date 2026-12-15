@@ -35,7 +35,7 @@
     <span class="flexrow-item guard" v-if="guardStatuses.length > 0">
       {{ $t('status_automations.only_from') }}
       <span
-        class="tag"
+        class="tag status-tag"
         :key="taskStatus.id"
         :style="{
           background: backgroundColor(taskStatus),
@@ -92,7 +92,7 @@ const entityType = computed(() =>
 .status-automation {
   text-transform: none;
   color: var(--text);
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .flexrow-item {
@@ -119,10 +119,6 @@ const entityType = computed(() =>
 }
 
 .guard .tag {
-  margin-left: 0.3em;
-  font-size: 0.8em;
-  font-weight: 600;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+  margin-left: var(--space-1);
 }
 </style>

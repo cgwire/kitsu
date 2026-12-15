@@ -244,9 +244,9 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
 .header {
   align-items: center;
   background: var(--background-panel);
-  border-radius: 12px;
-  margin: 0.5em 0 1em;
-  padding: 1em;
+  border-radius: var(--radius-lg);
+  margin: var(--space-2) 0 var(--space-4);
+  padding: var(--space-4);
 }
 
 .day-off-total {
@@ -256,30 +256,30 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
 
 .day-off-group {
   background: var(--background-panel);
-  border-radius: 12px;
-  margin-bottom: 1em;
-  padding: 1em;
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
 }
 
 .day-off-group-title {
   align-items: center;
   color: var(--text-strong);
   display: flex;
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
   font-weight: 600;
-  gap: 0.5em;
-  padding: 0 0 0.75em;
+  gap: var(--space-2);
+  padding: 0 0 var(--space-2);
 }
 
 .day-off-group-count {
   color: var(--text);
-  font-size: 0.75rem;
+  font-size: var(--font-size-2xs);
   opacity: 0.6;
 }
 
 .day-off-cards {
   display: grid;
-  gap: 0.75em;
+  gap: var(--space-3);
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   // the global list margin pushed the cards right of their title
   margin: 0;
@@ -291,14 +291,14 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
   // from the panel, which sits close to background-alt there
   background: var(--background-alt-2);
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.12),
     0 2px 8px rgba(0, 0, 0, 0.06);
   display: flex;
-  gap: 1em;
+  gap: var(--space-4);
   min-width: 0;
-  padding: 0.75em 1em;
+  padding: var(--space-3) var(--space-4);
 
   .day-off-group--past & {
     opacity: 0.6;
@@ -306,7 +306,7 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
 
   .actions {
     opacity: 0;
-    transition: opacity 150ms ease-out;
+    transition: opacity var(--duration-fast) ease-out;
   }
 
   &:hover .actions,
@@ -324,7 +324,7 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
 .day-off-tile {
   align-items: center;
   background: rgba($purple-strong, 0.15);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text-strong);
   display: flex;
   flex-direction: column;
@@ -336,15 +336,15 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
 }
 
 .day-off-tile-month {
-  font-size: 0.7rem;
+  font-size: var(--font-size-3xs);
   font-weight: 600;
   opacity: 0.7;
   text-transform: uppercase;
 }
 
 .day-off-tile-day {
-  font-size: 1.3rem;
-  font-weight: 700;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
 }
 
 .day-off-main {
@@ -369,20 +369,20 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
 
 .day-off-count {
   background: rgba(var(--skeleton-rgb), 0.25);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--text-strong);
-  font-size: 0.8rem;
+  font-size: var(--font-size-2xs);
   font-weight: 600;
   // On the side of the days, whichever way the period reads
-  margin-inline-start: 0.5em;
-  padding: 0.15em 0.75em;
+  margin-inline-start: var(--space-1);
+  padding: 0.15em var(--space-2);
   white-space: nowrap;
 }
 
 .actions {
   display: flex;
   flex-shrink: 0;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 @media (hover: none) {
@@ -405,7 +405,7 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
 
   .header,
   .day-off-group {
-    padding: 0.5em;
+    padding: var(--space-2);
   }
 
   .day-off-cards {
@@ -413,8 +413,8 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
   }
 
   .day-off-card {
-    gap: 0.75em;
-    padding: 0.6em 0.75em;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
   }
 }
 </style>

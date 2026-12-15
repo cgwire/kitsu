@@ -17,7 +17,6 @@
       :key="person.id"
       :person="person"
       :size="30"
-      :font-size="15"
       :is-link="false"
       v-for="person in peopleInRoom"
     />
@@ -66,15 +65,15 @@ const onLeaveClicked = () => {
 .preview-room {
   align-items: center;
   display: flex;
-  font-size: 1.5em;
+  font-size: var(--font-size-xl);
 }
 
 .preview-room-button.button {
   color: var(--text);
   background: none;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  margin: 4px 0.5em 4px 0;
+  border-radius: var(--radius-md);
+  margin: 4px var(--space-2) 4px 0;
 
   &:hover {
     background-color: var(--background-tag-button);
@@ -86,7 +85,7 @@ const onLeaveClicked = () => {
   margin: 4px 4px 4px 0;
 
   &:last-child {
-    margin-right: 0.5em;
+    margin-right: var(--space-2);
   }
 }
 </style>

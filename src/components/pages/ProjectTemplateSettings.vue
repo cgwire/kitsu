@@ -970,8 +970,8 @@ useHead({
 .back-link {
   color: var(--text-alt);
   display: block;
-  font-size: 0.9em;
-  margin-bottom: 1em;
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-3);
   text-decoration: none;
 
   &:hover {
@@ -981,11 +981,11 @@ useHead({
 
 .template-name {
   color: var(--text);
-  font-size: 1.6em;
-  font-weight: bold;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
   border-bottom: none;
-  margin-top: 0.5em;
-  margin-bottom: 0.8em;
+  margin-top: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 
 .datatable th {
@@ -995,7 +995,7 @@ useHead({
 }
 
 .section-tabs {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .section-tabs ul {
@@ -1010,12 +1010,12 @@ useHead({
 .department-tag {
   display: inline-flex;
   align-items: center;
-  gap: 0.4em;
-  padding: 0.15em 0.6em;
-  border-radius: 3px;
+  gap: var(--space-1);
+  padding: 0.15em var(--space-2);
+  border-radius: var(--radius-xs);
   background: var(--background-alt);
   color: var(--text);
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
 }
 
 .department-dot {
@@ -1071,13 +1071,13 @@ useHead({
   }
 
   .back-link {
-    margin-bottom: 0.5em;
+    margin-bottom: var(--space-2);
   }
 
   .template-name {
-    font-size: 1.3em;
-    margin-top: 0.3em;
-    margin-bottom: 0.5em;
+    font-size: var(--font-size-xl);
+    margin-top: var(--space-2);
+    margin-bottom: var(--space-3);
   }
 
   .add-descriptor,
@@ -1101,12 +1101,12 @@ useHead({
   .descriptors-table .datatable-row .descriptor-name {
     flex: 1 1 100%;
     font-weight: 600;
-    font-size: 1.05em;
+    font-size: var(--font-size-md);
   }
 
   .descriptors-table .datatable-row .descriptor-type {
     flex: 0 0 auto;
-    font-size: 0.85em;
+    font-size: var(--font-size-xs);
     color: var(--text-alt);
   }
 
@@ -1119,7 +1119,7 @@ useHead({
   .descriptors-table .datatable-row .descriptor-departments,
   .descriptors-table .datatable-row .descriptor-values {
     flex: 1 1 100%;
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     color: var(--text-alt);
   }
 }

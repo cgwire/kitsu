@@ -281,11 +281,11 @@ onMounted(async () => {
 <style lang="scss" scoped>
 .dark {
   .extend-bar {
-    background: #46494f;
+    background: $dark-grey-lightmore;
   }
 
   .side {
-    background: #36393f;
+    background: $dark-grey-2;
     color: $white;
   }
 }
@@ -310,7 +310,7 @@ onMounted(async () => {
 }
 
 .manage-library {
-  padding: 1em;
+  padding: var(--space-4);
 
   // every control takes the width of the panel
   .flexrow-item {
@@ -335,7 +335,7 @@ onMounted(async () => {
   overflow: hidden auto;
 
   .entity-name {
-    font-weight: bold;
+    font-weight: 600;
   }
 }
 </style>

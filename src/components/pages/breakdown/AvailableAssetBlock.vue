@@ -121,12 +121,12 @@ const addTenAssets = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
-  font-size: 1.2em;
+  font-weight: 600;
+  font-size: var(--font-size-sm);
   opacity: 0;
   z-index: 3;
-  border-top-left-radius: 8px;
-  border-top-right-radius: 8px;
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
 }
 
 .asset-add-10 {
@@ -140,12 +140,12 @@ const addTenAssets = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
-  font-size: 1.2em;
+  font-weight: 600;
+  font-size: var(--font-size-sm);
   opacity: 0;
   z-index: 3;
-  border-bottom-left-radius: 8px;
-  border-bottom-right-radius: 8px;
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
 }
 
 .asset.active:hover .asset-add,
@@ -156,13 +156,13 @@ const addTenAssets = () => {
 .asset {
   width: 60px;
   height: 60px;
-  margin-right: 1em;
-  margin-bottom: 1em;
-  font-size: 0.8em;
+  margin-right: var(--space-3);
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-2xs);
   cursor: default;
   // a tile of the page color, set on the grey panel of the picker
   background: var(--background);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 
   &.big-asset {
     width: 100px;
@@ -200,10 +200,10 @@ const addTenAssets = () => {
   width: 60px;
   height: 60px;
   word-break: break-all;
-  font-size: 0.8em;
+  font-size: var(--font-size-3xs);
 
   img {
-    border-radius: 8px;
+    border-radius: var(--radius-md);
   }
 }
 
@@ -212,8 +212,8 @@ const addTenAssets = () => {
 }
 
 .asset-text {
-  font-size: 0.9em;
-  margin-bottom: 0.5em;
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-2);
 
   &.shared {
     box-shadow: 0 0 0 2px var(--shared-color);

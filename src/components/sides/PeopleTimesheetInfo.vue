@@ -219,62 +219,65 @@ onBeforeUnmount(() => {
 
 .people-timesheet-info {
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   color: var(--text);
   min-height: 100%;
-  padding: 1.5em 1.5em 1em;
+  padding: var(--space-5) var(--space-5) var(--space-4);
   position: relative;
 
   // keep the name clear of the floating close button: it overhangs the
   // padding by about 1em
   > .flexrow {
-    margin-right: 1em;
+    margin-right: var(--space-4);
   }
 
   // the page title is sized for a full-width header: at 2rem uppercase
   // a two-word name already wraps in the 400px column
   :deep(.title) {
-    font-size: 1.5rem;
+    font-size: var(--font-size-xl);
   }
 }
 
 .info-date {
-  font-size: 1.5em;
-  margin-top: 1em;
-  text-transform: capitalize;
+  font-size: var(--font-size-xl);
+  margin-top: var(--space-5);
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
 }
 
 .info-range {
   color: var(--text-alt);
-  margin-top: 0.25em;
+  margin-top: var(--space-1);
   text-align: left;
 }
 
 .info-stats {
   display: flex;
-  gap: 0.75em;
-  margin: 1em 0 2.5em;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-8);
 }
 
 // figure above its label, on the page surface so the tiles stand out
 // of the panel in both themes
 .info-stat {
   background: var(--background);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   flex: 1;
-  padding: 0.75em 1em;
+  padding: var(--space-3) var(--space-4);
 }
 
 .info-stat-value {
   display: block;
-  font-size: 1.5em;
+  font-size: var(--font-size-xl);
   font-weight: 600;
   line-height: 1.2;
 
   // holds the line while the figures load, so the tile does not jump
   &.skeleton {
     background: rgba(var(--skeleton-rgb), 0.3);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     height: 1.2em;
     width: 3em;
   }
@@ -286,17 +289,17 @@ onBeforeUnmount(() => {
 
 .info-stat-expected {
   color: var(--text-alt);
-  font-size: 0.7em;
+  font-size: var(--font-size-3xs);
   font-weight: 400;
   // the template whitespace between the two spans is condensed away
-  margin-left: 0.3em;
+  margin-left: var(--space-1);
 }
 
 .info-stat-label {
   display: block;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   letter-spacing: 0.5px;
-  margin-top: 0.25em;
+  margin-top: var(--space-1);
   text-transform: uppercase;
 }
 

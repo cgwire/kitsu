@@ -1,19 +1,11 @@
 <template>
   <div class="avatar-wrapper">
-    <span
-      class="avatar has-text-centered"
-      :class="{ bot: person.is_bot }"
-      :title="person.full_name"
-      :style="style"
-    >
-      <img
-        :loading="isLazy ? 'lazy' : undefined"
-        :alt="person.full_name"
-        :src="person.avatarPath"
-        v-if="person.has_avatar"
-      />
-      <template v-else>{{ person.initials }}</template>
-    </span>
+    <people-avatar
+      :is-lazy="isLazy"
+      :is-link="false"
+      :person="person"
+      :size="size"
+    />
 
     <div class="avatar-menu">
       <router-link
@@ -45,12 +37,10 @@
 
 <script setup>
 import { UserIcon, UserMinusIcon } from '@lucide/vue'
-import { computed } from 'vue'
-import { useStore } from 'vuex'
 
-const store = useStore()
+import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 
-const props = defineProps({
+defineProps({
   person: {
     type: Object,
     default: () => ({
@@ -62,10 +52,6 @@ const props = defineProps({
     type: Number,
     default: 40
   },
-  fontSize: {
-    type: Number,
-    default: 18
-  },
   isLazy: {
     type: Boolean,
     default: true
@@ -73,40 +59,9 @@ const props = defineProps({
 })
 
 defineEmits(['unassign'])
-
-const isDarkTheme = computed(() => store.getters.isDarkTheme)
-
-const style = computed(() => {
-  return {
-    color: isDarkTheme.value ? '#333' : '#FFF',
-    'font-weight': isDarkTheme.value ? 'bold' : 'normal',
-    width: `${props.size}px`,
-    height: `${props.size}px`,
-    fontSize: `${props.fontSize}px`,
-    backgroundColor: props.person.color
-  }
-})
 </script>
 
 <style lang="scss" scoped>
-.avatar {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  a {
-    padding: 0;
-    margin: 0;
-  }
-
-  img {
-    max-height: 100%;
-    height: 100%;
-    width: 100%;
-  }
-}
-
 .flexrow-item {
   margin-right: 10px;
 }
@@ -116,11 +71,11 @@ const style = computed(() => {
 
   .avatar-menu {
     background: var(--background-alt);
-    border-radius: 5px;
-    box-shadow: 0 2px 6px var(--box-shadow);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-md);
     display: none;
     left: -3px;
-    padding: 0.5em;
+    padding: var(--space-2);
     position: absolute;
     visibility: hidden;
     width: 250px;
@@ -130,16 +85,16 @@ const style = computed(() => {
   .menu-button {
     align-items: center;
     color: var(--text);
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     padding: 5px;
 
     &:first-child {
       color: var(--text);
-      margin-bottom: 0.5em;
+      margin-bottom: var(--space-2);
     }
 
     &:last-child {
-      margin-top: 0.5em;
+      margin-top: var(--space-2);
     }
 
     &:hover {

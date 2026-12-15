@@ -163,7 +163,7 @@ td.month {
 }
 
 .total-cost {
-  font-weight: bold;
+  font-weight: 600;
   text-align: right;
   max-width: 100px;
   width: 100px;

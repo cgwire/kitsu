@@ -1,8 +1,8 @@
 @use '@/variables.scss';
 
 $green: #00b242;
-$dark-grey-light: #3d4048;
-$dark-grey-2: #36393f;
+$dark-grey-light: #31323c;
+$dark-grey-2: #292a32;
 $light-grey: #ccc;
 $light-grey-light: #ddd;
 $red: #ff3860;
@@ -63,7 +63,7 @@ td.datatable-row-header.name {
 }
 
 .total-cost {
-  font-weight: bold;
+  font-weight: 600;
   text-align: right;
   max-width: 100px;
   width: 100px;
@@ -84,9 +84,9 @@ td.datatable-row-header.name {
 .new-hiring {
   background: $light-grey-light;
   color: $dark-grey-2;
-  padding: 0.5em 1em;
-  border-radius: 5px;
-  font-size: 0.8rem;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-2xs);
 
   .dark & {
     background: $dark-grey-light;
@@ -111,7 +111,7 @@ td.datatable-row-header.name {
   z-index: auto;
 
   &.has-exception {
-    font-weight: bold;
+    font-weight: 600;
   }
 }
 
@@ -136,7 +136,7 @@ td.datatable-row-header.name {
 }
 
 .expenses {
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .negative {
@@ -154,12 +154,12 @@ input[type='number'] {
 }
 
 .datatable-wrapper {
-  border-bottom-right-radius: 10px;
-  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: var(--radius-md);
+  border-bottom-left-radius: var(--radius-md);
 }
 
 .data-list {
-  margin-top: 2em;
+  margin-top: var(--space-7);
 }
 
 .difference {

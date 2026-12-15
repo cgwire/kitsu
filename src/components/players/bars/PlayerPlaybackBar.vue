@@ -244,7 +244,7 @@ const frameIndicator = computed(() => {
 <style lang="scss" scoped>
 .time-indicator {
   color: $light-grey;
-  padding-left: 0.2em;
+  padding-left: var(--space-1);
   margin-right: 0;
 }
 

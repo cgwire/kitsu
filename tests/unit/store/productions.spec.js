@@ -818,6 +818,17 @@ describe('Productions store', () => {
       expect(mockCommit).toHaveBeenNthCalledWith(4, CLEAR_EDITS)
     })
 
+    // The home of the productions puts this one first, a reload included.
+    test('setProduction keeps the production in the storage of the browser', () => {
+      store.actions.setProduction({ commit: vi.fn() }, 'production-id')
+      store.actions.setProduction({ commit: vi.fn() }, null)
+
+      expect(localStorage.getItem('open-productions:last-viewed')).toBe(
+        'production-id'
+      )
+      localStorage.removeItem('open-productions:last-viewed')
+    })
+
     // Productions.vue stores the picture on selection and uploads it only
     // once the production is saved: a lost form data skips the upload.
     test('storeProductionPicture keeps the picture for uploadProductionAvatar', async () => {

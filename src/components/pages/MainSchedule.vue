@@ -590,7 +590,7 @@ useHelpPage('guides/scheduling/schedules/')
   height: 42px;
 }
 
-// the picker's dark input (#26292f) vanishes on the #25282e panel
+// the picker's dark input vanishes on the panel
 .dark .schedule-toolbar :deep(.dp--input) {
   background: var(--background);
 }
@@ -599,10 +599,10 @@ useHelpPage('guides/scheduling/schedules/')
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
-  row-gap: 0.5em;
+  row-gap: var(--space-2);
 
   & + & {
-    margin-top: 0.75em;
+    margin-top: var(--space-3);
   }
 
   > :last-child {
@@ -627,7 +627,7 @@ useHelpPage('guides/scheduling/schedules/')
 // tone they came out as patches.
 .main-schedule .schedule-wrapper {
   background: var(--background);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   flex: 1;
   min-height: 0;
   overflow: hidden;

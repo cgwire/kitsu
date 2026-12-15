@@ -64,7 +64,7 @@ defineProps({
   height: 36px;
   width: 36px;
   padding: 9px;
-  stroke-width: 4;
+  stroke-width: 2;
 }
 
 .step {
@@ -72,9 +72,9 @@ defineProps({
   border: 3px solid $green;
   color: $green;
   height: 36px;
-  font-size: 16px;
-  font-weight: bold;
-  padding-top: 0.2rem;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  padding-top: var(--space-1);
   text-align: center;
   width: 36px;
 
@@ -85,7 +85,7 @@ defineProps({
 }
 
 .timeline {
-  margin-right: 2rem;
+  margin-right: var(--space-7);
   display: flex;
   flex-direction: column;
 }
@@ -104,11 +104,10 @@ defineProps({
 
   h3.title {
     color: $green;
-    font-size: 22px;
-    font-family: Lato;
+    font-size: var(--font-size-xl);
     font-weight: 600;
     line-height: 1.125;
-    padding-top: 0.2em;
+    padding-top: var(--space-1);
   }
 
   h3.title.optional {
@@ -117,7 +116,7 @@ defineProps({
 
   p.subtitle {
     color: $dark-grey;
-    font-size: 14px;
+    font-size: var(--font-size-md);
     font-weight: 400;
     font-variant: normal;
     letter-spacing: 0;

@@ -4,7 +4,6 @@
       :is-link="false"
       :person="item"
       :size="30"
-      :font-size="14"
       class="flexrow-item"
     />
     <span class="flexrow-item">

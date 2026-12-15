@@ -67,21 +67,21 @@ const statMax = computed(() =>
 
 .stat-value {
   color: var(--text-strong);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
 
 .stat-track {
   background: var(--background);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   grid-column: 1 / -1;
   height: 6px;
   overflow: hidden;
 }
 
 .stat-bar {
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   display: block;
   height: 100%;
 }

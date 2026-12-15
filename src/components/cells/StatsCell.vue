@@ -12,7 +12,7 @@
         :library="pieLibrary"
       />
       <span
-        class="tag flexrow-item"
+        class="tag status-tag flexrow-item"
         :style="{ 'background-color': labelColor }"
         v-if="label"
       >
@@ -23,7 +23,7 @@
     <div class="heat-cell flexrow" v-else-if="displayMode === 'heatmap'">
       <stats-heat class="heat-tile" :data="selectedData" />
       <span
-        class="tag heat-tag"
+        class="tag status-tag heat-tag"
         :style="{ 'background-color': labelColor }"
         v-if="label"
       >
@@ -44,7 +44,7 @@
       </div>
     </div>
     <span
-      class="tag flexrow-item"
+      class="tag status-tag flexrow-item"
       :style="{ 'background-color': labelColor }"
       v-if="label && !['pie', 'heatmap'].includes(displayMode)"
     >
@@ -124,15 +124,13 @@ const percent = value => {
 }
 
 .heat-tag {
-  margin-left: 0.5em;
+  margin-left: var(--space-2);
 }
 
 .tag {
   background: $orange-carrot;
   color: white;
   cursor: default;
-  font-weight: bold;
-  text-transform: uppercase;
 }
 
 @media screen and (max-width: 768px),
@@ -163,7 +161,7 @@ const percent = value => {
   // layout.
   .datatable.datatable--cards td.validation > .tag,
   .datatable.datatable--cards .heat-cell > .tag {
-    margin: 0 auto 0 0.5em;
+    margin: 0 auto 0 var(--space-2);
     order: 1;
   }
 }

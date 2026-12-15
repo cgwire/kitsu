@@ -664,8 +664,8 @@ defineExpose({ focusAddSequence, focusAddShot })
 
 .shot-column .list {
   border: 1px solid $light-grey;
-  border-top-left-radius: 10px;
-  border-top-right-radius: 10px;
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
   border-bottom: 0;
   flex: 1;
   margin-top: 4px;
@@ -683,8 +683,8 @@ defineExpose({ focusAddSequence, focusAddShot })
 .shot-column .button {
   margin-left: 0;
   border-radius: 0;
-  border-bottom-left-radius: 10px;
-  border-bottom-right-radius: 10px;
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
 }
 
 .shot-column .input {
@@ -693,7 +693,7 @@ defineExpose({ focusAddSequence, focusAddShot })
 
 .entity-line {
   cursor: pointer;
-  padding: 0.3em;
+  padding: var(--space-1);
 }
 
 .entity-line:hover {
@@ -706,7 +706,7 @@ defineExpose({ focusAddSequence, focusAddShot })
 }
 
 .modal-footer {
-  padding: 1em 1em 0 1em;
+  padding: var(--space-4) var(--space-4) 0 var(--space-4);
 }
 
 :deep(input::placeholder) {
@@ -718,7 +718,7 @@ defineExpose({ focusAddSequence, focusAddShot })
 }
 
 .shot-step {
-  margin-right: 1em;
+  margin-right: var(--space-4);
 }
 
 .shot-tabs {
@@ -740,11 +740,11 @@ defineExpose({ focusAddSequence, focusAddShot })
   }
 
   &:first-child {
-    border-radius: 10px 0 0 10px;
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
   }
 
   &:last-child {
-    border-radius: 0 10px 10px 0;
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
     border-left: 0;
   }
 }
@@ -756,18 +756,18 @@ defineExpose({ focusAddSequence, focusAddShot })
 }
 
 .bulk-list.list {
-  margin-top: 1em;
+  margin-top: var(--space-4);
   max-height: 200px;
 }
 
 .bulk-hint {
   color: var(--text-alt);
   font-style: italic;
-  padding: 0.3em;
+  padding: var(--space-1);
 }
 
 .bulk-created:not(:empty) {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .entity-line.collision {

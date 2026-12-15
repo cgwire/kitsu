@@ -26,7 +26,6 @@
 
         <people-avatar
           class="flexrow-item"
-          :font-size="14"
           :is-link="false"
           :person="news.person"
           :size="30"
@@ -208,11 +207,11 @@ onBeforeUnmount(() => {
 .timeline {
   border-left: 4px solid $blue-light;
   margin-left: 8px;
-  padding-bottom: 1em;
-  margin-bottom: 1em;
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-4);
 
   .timeline-entry {
-    padding: 0.5em;
+    padding: var(--space-2);
     position: relative;
 
     .dot {
@@ -222,7 +221,7 @@ onBeforeUnmount(() => {
       background: $blue-light;
       width: 14px;
       height: 14px;
-      border-radius: 16px;
+      border-radius: var(--radius-lg);
       z-index: 10;
 
       &.red {
@@ -237,10 +236,10 @@ onBeforeUnmount(() => {
 
   .date {
     min-width: 30px;
-    margin-left: 0.5em;
-    margin-right: 3em;
-    font-size: 0.8em;
-    color: $grey;
+    margin-left: var(--space-1);
+    margin-right: var(--space-8);
+    font-size: var(--font-size-2xs);
+    color: var(--text-alt);
     white-space: nowrap;
   }
 

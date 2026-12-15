@@ -181,12 +181,12 @@ const toggleEpisodeList = async () => {
   background: $white;
   cursor: pointer;
   margin: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 
   a {
     color: $black;
-    padding: 0.5em;
-    padding-right: 0.8em;
+    padding: var(--space-2);
+    padding-right: var(--space-3);
     display: inline-block;
     width: 100%;
   }
@@ -197,21 +197,21 @@ const toggleEpisodeList = async () => {
 }
 
 .group-name {
-  color: $grey;
-  font-size: 0.9em;
-  margin-top: 1em;
-  padding-left: 0.5em;
+  color: var(--text-alt);
+  font-size: var(--font-size-sm);
+  margin-top: var(--space-3);
+  padding-left: var(--space-2);
   text-transform: uppercase;
 
   &:first-child {
-    margin-top: 0.5em;
+    margin-top: var(--space-2);
   }
 }
 
 .down-icon {
   width: 15px;
   min-width: 15px;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   color: $green;
   cursor: pointer;
 }
@@ -220,8 +220,8 @@ const toggleEpisodeList = async () => {
   background: $white;
   position: absolute;
   border: 1px solid $light-grey-light;
-  border-bottom-left-radius: 5px;
-  border-bottom-right-radius: 5px;
+  border-bottom-left-radius: var(--radius-sm);
+  border-bottom-right-radius: var(--radius-sm);
   text-align: left;
   margin-left: -11px;
   max-height: min(80vh, 600px);
@@ -230,7 +230,7 @@ const toggleEpisodeList = async () => {
   padding: 5px;
   padding-bottom: 10px;
   top: 49px;
-  z-index: 300;
+  z-index: $z-dropdown;
 }
 
 .topbar-menuitem {
@@ -239,7 +239,7 @@ const toggleEpisodeList = async () => {
   padding-top: 7px;
   padding-left: 10px;
   padding-right: 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 
   &.topbar-menuitem-open {
     border-bottom-left-radius: 0;

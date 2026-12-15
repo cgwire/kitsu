@@ -139,7 +139,7 @@ const productionPath = production => {
   cursor: pointer;
   flex: 1;
   min-width: 150px;
-  padding: 0.4em;
+  padding: var(--space-1);
 }
 
 .production-line {
@@ -153,7 +153,7 @@ const productionPath = production => {
   // without navigating.
   a {
     display: block;
-    padding: 0 0.2em;
+    padding: 0 var(--space-1);
   }
 
   &:first-child {
@@ -161,10 +161,10 @@ const productionPath = production => {
   }
 
   .name-wrapper {
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     display: flex;
-    padding: 0.5em;
-    padding-right: 2em;
+    padding: var(--space-2);
+    padding-right: var(--space-7);
   }
 
   .link {
@@ -182,22 +182,22 @@ const productionPath = production => {
   cursor: pointer;
   color: $green;
   min-width: 15px;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   width: 15px;
 }
 
 .select-input {
   background: $white;
   border: 1px solid $light-grey-light;
-  border-bottom-left-radius: 5px;
-  border-bottom-right-radius: 5px;
+  border-bottom-left-radius: var(--radius-sm);
+  border-bottom-right-radius: var(--radius-sm);
   margin-left: -6px;
   max-height: min(80vh, 600px);
   overflow-y: auto;
   position: absolute;
   top: 48px;
   min-width: 100px;
-  z-index: 300;
+  z-index: $z-dropdown;
 }
 
 .production-line:last-child {
@@ -212,7 +212,7 @@ const productionPath = production => {
   border: 1px solid $light-grey-light;
   padding-left: 5px;
   padding-right: 5px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 
   &.topbar-menuitem-open {
     border-bottom-left-radius: 0;

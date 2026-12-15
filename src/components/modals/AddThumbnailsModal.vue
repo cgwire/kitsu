@@ -277,11 +277,11 @@ defineExpose({
 
 <style lang="scss" scoped>
 .invalid-files {
-  margin-left: 1.5em;
+  margin-left: var(--space-5);
 }
 
 .thumbnail-line {
-  margin-top: 1em;
+  margin-top: var(--space-4);
   img {
     max-height: 33px;
     max-width: 50px;

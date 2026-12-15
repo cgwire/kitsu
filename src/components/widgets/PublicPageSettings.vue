@@ -72,7 +72,7 @@ const toggleDarkTheme = () => store.dispatch('toggleDarkTheme')
 .public-page-settings {
   align-items: center;
   display: flex;
-  gap: 0.5em;
+  gap: var(--space-2);
   position: fixed;
   right: 0.75em;
   top: 0.75em;
@@ -81,14 +81,14 @@ const toggleDarkTheme = () => store.dispatch('toggleDarkTheme')
 
 .setting {
   align-items: center;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   color: var(--text-strong);
   cursor: pointer;
   display: flex;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   gap: 4px;
   height: 2.2em;
-  padding: 0 0.6em;
+  padding: 0 var(--space-2);
 }
 
 .language:hover .setting {
@@ -98,12 +98,12 @@ const toggleDarkTheme = () => store.dispatch('toggleDarkTheme')
 .theme-button {
   background: var(--background-hover);
   border: 1px solid var(--border-alt);
-  border-radius: 11px;
+  border-radius: var(--radius-lg);
   cursor: pointer;
   height: 22px;
   padding: 0;
   position: relative;
-  transition: border-color 0.25s;
+  transition: border-color var(--duration-slow);
   width: 40px;
 
   &:hover {
@@ -120,7 +120,7 @@ const toggleDarkTheme = () => store.dispatch('toggleDarkTheme')
   align-items: center;
   background: var(--background);
   border-radius: 50%;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow-sm);
   color: var(--text);
   display: flex;
   height: 18px;
@@ -128,7 +128,7 @@ const toggleDarkTheme = () => store.dispatch('toggleDarkTheme')
   left: 1px;
   position: absolute;
   top: 1px;
-  transition: transform 0.25s;
+  transition: transform var(--duration-slow);
   width: 18px;
 
   .dark & {
@@ -147,7 +147,7 @@ const toggleDarkTheme = () => store.dispatch('toggleDarkTheme')
 .language-select {
   background: var(--background);
   cursor: pointer;
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   height: 100%;
   inset: 0;
   opacity: 0;

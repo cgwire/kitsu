@@ -69,13 +69,13 @@ watch(isShowInfosBreakdown, () => {
 
   @media screen and (max-width: 768px) {
     &:not(:last-child) {
-      margin-bottom: 0.75rem;
+      margin-bottom: var(--space-3);
     }
   }
 }
 
 .button {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 0 10px;
 }
 

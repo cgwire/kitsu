@@ -14,7 +14,7 @@ defineProps({
 <style lang="scss" scoped>
 h2.subtitle {
   border: 0;
-  margin-top: 2em;
-  margin-bottom: 1em;
+  margin-top: var(--space-10);
+  margin-bottom: var(--space-5);
 }
 </style>

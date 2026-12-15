@@ -141,12 +141,12 @@ onMounted(reset)
 
   .table tr:nth-child(odd) {
     color: $white-grey;
-    background: #36393f;
+    background: $dark-grey-2;
   }
 
   .table tr:nth-child(even) {
     color: $white-grey;
-    background: #46494f;
+    background: $dark-grey-lightmore;
   }
 }
 
@@ -155,7 +155,7 @@ onMounted(reset)
 }
 
 .modal-footer {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .table tr .date {
@@ -176,8 +176,8 @@ onMounted(reset)
 }
 
 td.person {
-  font-size: 0.8em;
-  padding-top: 0.9em;
+  font-size: var(--font-size-2xs);
+  padding-top: var(--space-2);
 }
 
 .table-filler {

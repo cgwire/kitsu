@@ -1,5 +1,13 @@
 <template>
-  <img :class="{ active }" :src="imgUrl" :title="title" />
+  <span
+    class="kitsu-icon"
+    :class="{ active }"
+    :aria-hidden="title ? undefined : 'true'"
+    :aria-label="title"
+    :role="title ? 'img' : undefined"
+    :style="style"
+    :title="title"
+  ></span>
 </template>
 
 <script setup>
@@ -75,25 +83,20 @@ const props = defineProps({
   }
 })
 
-const imgUrl = computed(() => {
-  return icons[props.name]
-})
+const style = computed(() => ({ '--icon': `url("${icons[props.name]}")` }))
 </script>
 
 <style lang="scss" scoped>
-.dark {
-  img {
-    filter: brightness(90);
-  }
+// The drawing is a mask over the color of the text: the icon follows its
+// label in both themes, as a Lucide icon does. Its size is in app.scss.
+.kitsu-icon {
+  background-color: currentColor;
+  display: inline-block;
+  flex-shrink: 0;
+  mask: var(--icon) center / contain no-repeat;
 }
 
-img {
-  filter: brightness(1.5);
-}
-
-img.active {
-  filter: invert(59%) sepia(38%) saturate(660%) hue-rotate(201deg)
-    brightness(95%) contrast(93%);
-  box-shadow: none;
+.active {
+  color: var(--text-selected);
 }
 </style>

@@ -227,13 +227,13 @@ const removePerson = person => emit('remove-person', person)
 }
 
 .data-list {
-  margin-top: 2em;
+  margin-top: var(--space-7);
 }
 
 .project-role-tag {
   background: $blue;
   color: white;
-  font-size: 0.7em;
+  font-size: var(--font-size-3xs);
   letter-spacing: 1px;
   text-transform: uppercase;
 }

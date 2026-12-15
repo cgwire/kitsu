@@ -28,7 +28,7 @@ defineProps({
 .studio-name {
   display: inline-block;
   color: var(--text);
-  padding: 0.2em 0.6em;
+  padding: var(--space-1) var(--space-2);
   white-space: nowrap;
 
   &.no-padding {
@@ -44,6 +44,6 @@ defineProps({
 }
 
 .name {
-  margin-left: 0.3em;
+  margin-left: var(--space-1);
 }
 </style>

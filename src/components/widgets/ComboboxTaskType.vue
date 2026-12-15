@@ -227,7 +227,7 @@ watch(isDarkTheme, () => {
   border: 1px solid var(--border);
   user-select: none;
   cursor: pointer;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   margin: 0;
   padding: 0.15em;
   position: relative;
@@ -247,7 +247,7 @@ watch(isDarkTheme, () => {
   background: var(--background);
   flex: 1;
   margin: 0;
-  padding: 0.4em;
+  padding: var(--space-1);
   max-width: calc(100% - 27px);
 
   .task-type-name {
@@ -259,7 +259,7 @@ watch(isDarkTheme, () => {
 .task-type-line {
   background: var(--background);
   cursor: pointer;
-  padding: 0.4em;
+  padding: var(--space-1);
   margin: 0;
 
   &:hover {
@@ -270,7 +270,7 @@ watch(isDarkTheme, () => {
 .down-icon {
   width: 15px;
   min-width: 15px;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   color: $green;
   cursor: pointer;
 
@@ -287,7 +287,7 @@ watch(isDarkTheme, () => {
   overflow-y: auto;
   position: absolute;
   width: 195px;
-  z-index: $z-modal;
+  z-index: $z-popover;
 
   &.open-top {
     bottom: 41px;
@@ -295,7 +295,7 @@ watch(isDarkTheme, () => {
 
   // Over the modals (Bulma: 1986) the element in full screen holds with it.
   &.in-full-screen {
-    z-index: 2000;
+    z-index: $z-over-modal;
   }
 }
 
@@ -304,7 +304,7 @@ watch(isDarkTheme, () => {
   min-width: 100%;
   width: 100%;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 
   .down-icon {
     opacity: 0;

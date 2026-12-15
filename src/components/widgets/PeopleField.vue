@@ -235,10 +235,10 @@ defineExpose({ clear, focus })
   }
 
   .multiselect__input::placeholder {
-    color: $grey;
+    color: var(--text-placeholder);
   }
   .multiselect__placeholder {
-    color: $grey;
+    color: var(--text-placeholder);
     padding-top: 0;
   }
 
@@ -247,10 +247,10 @@ defineExpose({ clear, focus })
   }
 
   .multiselect__tags {
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     border: 1px solid var(--border);
-    padding-left: 0.85em;
-    padding-right: 0.85em;
+    padding-left: var(--space-3);
+    padding-right: var(--space-3);
     min-height: 42px;
 
     &:active,
@@ -262,8 +262,8 @@ defineExpose({ clear, focus })
 
   .multiselect__content-wrapper {
     border: 1px solid var(--border);
-    border-bottom-left-radius: 10px;
-    border-bottom-right-radius: 10px;
+    border-bottom-left-radius: var(--radius-md);
+    border-bottom-right-radius: var(--radius-md);
   }
 
   .multiselect__element {

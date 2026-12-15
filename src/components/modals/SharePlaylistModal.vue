@@ -479,7 +479,7 @@ onMounted(() => {
 
 <style lang="scss" scoped>
 :deep(h2.title) {
-  margin-bottom: 0em !important;
+  margin-bottom: 0 !important;
 }
 
 .share-content {
@@ -489,28 +489,28 @@ onMounted(() => {
 .description {
   color: var(--text-alt);
   font-size: 1em;
-  margin-bottom: 1.5em;
+  margin-bottom: var(--space-5);
   line-height: 1.5;
 }
 
 .subtitle {
   color: var(--text);
   font-size: 1em;
-  font-weight: bold;
-  margin-bottom: 0.5em;
+  font-weight: 600;
+  margin-bottom: var(--space-2);
   border-bottom: none;
 }
 
 .existing-links {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 .share-link-item {
   background: var(--background-alt);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  margin-bottom: 0.75em;
-  padding: 0.75em 0.85em;
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-3);
 }
 
 .dark .share-link-item {
@@ -519,18 +519,18 @@ onMounted(() => {
 
 .share-link-row {
   align-items: center;
-  gap: 0.2em;
+  gap: var(--space-1);
 
   .input {
     background: var(--background);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     color: var(--text);
     cursor: text;
     flex: 1 1 auto;
-    font-size: 0.85em;
-    margin-right: 0.5em;
-    padding-left: 1em;
+    font-size: var(--font-size-xs);
+    margin-right: var(--space-2);
+    padding-left: var(--space-3);
   }
 
   .dark & .input {
@@ -542,7 +542,7 @@ onMounted(() => {
   .invite-button,
   .revoke-button {
     align-items: center;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     display: inline-flex;
     flex: 0 0 auto;
     justify-content: center;
@@ -555,7 +555,7 @@ onMounted(() => {
 }
 
 .create-section {
-  margin-top: 1.5em;
+  margin-top: var(--space-5);
 
   .field {
     margin-bottom: 0;
@@ -570,14 +570,14 @@ onMounted(() => {
 .create-card {
   background: var(--background-alt);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   margin: 0 auto;
   max-width: 340px;
-  padding: 1em;
+  padding: var(--space-4);
   text-align: center;
 
   .subtitle {
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
   }
 }
 
@@ -588,13 +588,13 @@ onMounted(() => {
 .create-form {
   display: flex;
   flex-direction: column;
-  gap: 1em;
+  gap: var(--space-4);
 
   :deep(.label) {
     color: var(--text);
     font-weight: 600;
-    margin-bottom: 0.4em;
-    margin-top: 0.75em;
+    margin-bottom: var(--space-1);
+    margin-top: var(--space-3);
   }
 
   :deep(.dp--input) {
@@ -606,52 +606,52 @@ onMounted(() => {
   align-items: center;
   display: flex;
   flex-direction: column;
-  gap: 0.6em;
-  margin-top: 0.75em;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .revoke-confirm {
   align-items: center;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .revoke-confirm-text {
   color: $red;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   margin: 0;
 }
 
 .empty-links {
   color: var(--text-alt);
-  font-size: 0.9em;
-  margin: 0 0 1.25em;
+  font-size: var(--font-size-sm);
+  margin: 0 0 var(--space-4);
   text-align: center;
 }
 
 .create-error {
   color: $red;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   margin: 0;
 }
 
 .close-row {
   display: flex;
   justify-content: flex-end;
-  margin-top: 1.5em;
+  margin-top: var(--space-5);
 }
 
 .share-link-info {
   display: flex;
-  gap: 0.5em;
-  margin-top: 0.3em;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 
 .info-tag {
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   color: var(--text-alt);
   background: var(--background-alt);
-  padding: 0.15em 0.5em;
-  border-radius: 4px;
+  padding: 0.15em var(--space-1);
+  border-radius: var(--radius-sm);
 
   &.disabled {
     opacity: 0.6;
@@ -661,35 +661,35 @@ onMounted(() => {
 .invite-section {
   background: var(--background-alt);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  margin-top: 0.6em;
-  padding: 0.8em;
+  border-radius: var(--radius-md);
+  margin-top: var(--space-2);
+  padding: var(--space-3);
 
   .label {
     color: var(--text);
     font-weight: 600;
-    margin-bottom: 0.4em;
+    margin-bottom: var(--space-1);
   }
 
   .label.mt1 {
-    margin-top: 0.8em;
+    margin-top: var(--space-3);
   }
 
   .textarea {
     background: var(--background);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     color: var(--text);
     font-family: inherit;
-    font-size: 0.9em;
-    padding: 0.5em 0.7em;
+    font-size: var(--font-size-sm);
+    padding: var(--space-2) var(--space-2);
     resize: vertical;
     width: 100%;
   }
 }
 
 .invite-multiselect {
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
 
   // Theme the chips, the "Add this email" hint and the option hover with
   // the background of Kitsu's selectable items, so the picker matches the
@@ -729,13 +729,13 @@ onMounted(() => {
 
 .invite-actions {
   align-items: center;
-  gap: 0.6em;
-  margin-top: 0.7em;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .invite-feedback {
   color: var(--text-alt);
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   margin: 0;
 
   &.success {
@@ -757,7 +757,7 @@ onMounted(() => {
 
     .input {
       flex: 1 0 100%;
-      margin: 0 0 0.4em;
+      margin: 0 0 var(--space-1);
     }
 
     .copy-button,
@@ -780,7 +780,7 @@ onMounted(() => {
   .invite-multiselect :deep(.multiselect__input),
   .invite-section .textarea,
   .share-link-row .input {
-    font-size: 16px;
+    font-size: var(--font-size-lg);
   }
 }
 </style>

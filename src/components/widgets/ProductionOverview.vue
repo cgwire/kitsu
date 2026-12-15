@@ -261,8 +261,8 @@ const playlistPath = playlist =>
 // A production is two side-by-side panels: who it is, and where it stands.
 .production-overview {
   display: flex;
-  gap: 1.5em;
-  margin-bottom: 1.5em;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
 
   &:last-child {
     margin-bottom: 0;
@@ -276,8 +276,8 @@ const playlistPath = playlist =>
 
   background: var(--background-panel-raised);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: 0 1px 4px var(--box-shadow);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
 .production {
@@ -285,22 +285,24 @@ const playlistPath = playlist =>
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  justify-content: center;
-  padding: 2em 1em;
+  // The picture starts at the height of the first title of the panel next
+  // to it, as far from the sides as from the top.
+  padding: var(--space-5);
   text-align: center;
-  width: 200px;
+  // the picture, the paddings and the border
+  width: 242px;
 
   .avatar {
     align-items: center;
-    border-radius: 16px;
+    border-radius: var(--radius-lg);
     color: white;
     display: flex;
-    font-size: 2.4em;
-    height: 96px;
+    font-size: var(--font-size-3xl);
+    height: 200px;
     justify-content: center;
     margin: 0 auto;
     overflow: hidden;
-    width: 96px;
+    width: 200px;
 
     // the global .avatar img is round; the box clips the corners
     img {
@@ -314,15 +316,16 @@ const playlistPath = playlist =>
   // The global h2 is an uppercase, underlined section title.
   .overview-name {
     border-bottom: 0;
-    font-size: 1.2em;
-    font-weight: 500;
-    margin: 0.6em 0 0.3em 0;
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+    line-height: 1.2;
+    margin: var(--space-3) 0 var(--space-1) 0;
     text-transform: none;
   }
 
   .counts {
     color: var(--text-alt);
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     line-height: 1.5;
   }
 
@@ -334,19 +337,19 @@ const playlistPath = playlist =>
 .details {
   flex: 1;
   min-width: 0;
-  padding: 1.5em 2em;
+  padding: var(--space-5) var(--space-7);
 }
 
 .section-head {
-  margin-bottom: 0.8em;
+  margin-bottom: var(--space-3);
 }
 
 .section-title {
   color: var(--text-alt);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   letter-spacing: 0.05em;
-  margin: 0 0 0.8em 0;
+  margin: 0 0 var(--space-3) 0;
   text-transform: uppercase;
 
   .section-head & {
@@ -355,18 +358,18 @@ const playlistPath = playlist =>
 }
 
 .playlists {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 .playlist-cards {
   display: grid;
-  gap: 1em;
+  gap: var(--space-4);
   grid-template-columns: repeat(3, 1fr);
 }
 
 .playlist-skeleton {
   aspect-ratio: 16 / 9;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   height: auto;
 }
 
@@ -374,22 +377,22 @@ const playlistPath = playlist =>
 .playlist {
   aspect-ratio: 16 / 9;
   background: $dark-grey;
-  border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
   color: white;
   overflow: hidden;
   position: relative;
-  transition: box-shadow 0.2s ease;
+  transition: box-shadow var(--duration-fast) ease;
 
   :deep(.playlist-thumbnail) {
     display: block;
     object-fit: cover;
-    transition: transform 0.3s ease;
+    transition: transform var(--duration-slow) ease;
   }
 
   &:hover,
   &:focus-visible {
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--shadow-md);
   }
 
   &:hover :deep(.playlist-thumbnail),
@@ -401,7 +404,7 @@ const playlistPath = playlist =>
     background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
     bottom: 0;
     left: 0;
-    padding: 2em 0.8em 0.6em 0.8em;
+    padding: var(--space-7) var(--space-3) var(--space-2) var(--space-3);
     position: absolute;
     right: 0;
   }
@@ -415,26 +418,26 @@ const playlistPath = playlist =>
   }
 
   .playlist-date {
-    font-size: 0.8em;
+    font-size: var(--font-size-2xs);
     opacity: 0.8;
   }
 }
 
 .all-playlists,
 .all-stats {
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
 }
 
 .departments {
   display: grid;
-  gap: 1em 2.5em;
+  gap: var(--space-4) var(--space-8);
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
 }
 
 .department-label {
   display: block;
   font-weight: 500;
-  margin-bottom: 0.3em;
+  margin-bottom: var(--space-1);
 }
 
 .empty {
@@ -444,7 +447,7 @@ const playlistPath = playlist =>
 @media screen and (max-width: 768px) {
   .production-overview {
     flex-direction: column;
-    gap: 1em;
+    gap: var(--space-4);
   }
 
   // The production becomes a strip: logo on the left, name and counts next
@@ -452,9 +455,9 @@ const playlistPath = playlist =>
   .production {
     align-items: center;
     flex-direction: row;
-    gap: 1em;
+    gap: var(--space-4);
     justify-content: flex-start;
-    padding: 1em 1.5em;
+    padding: var(--space-4) var(--space-5);
     text-align: left;
     width: 100%;
 
@@ -471,7 +474,7 @@ const playlistPath = playlist =>
   }
 
   .details {
-    padding: 1.2em 1.5em;
+    padding: var(--space-4) var(--space-5);
   }
 
   .playlist-cards {

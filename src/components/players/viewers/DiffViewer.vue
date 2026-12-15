@@ -162,23 +162,23 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
   position: absolute;
   inset: 0;
   overflow: auto;
-  padding: 1em;
+  padding: var(--space-4);
   background: var(--background-page);
 }
 
 // Fallback when diff2html can't parse the content as a unified diff.
 .diff-raw {
   margin: 0;
-  padding: 1em 1.2em;
+  padding: var(--space-3) var(--space-3);
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: 0 1px 3px var(--box-shadow);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
   color: var(--diff-code-color, var(--text));
   font-family:
     'SF Mono', 'JetBrains Mono', 'Fira Code', Menlo, Consolas,
     'Liberation Mono', monospace;
-  font-size: 0.8rem;
+  font-size: var(--font-size-2xs);
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
@@ -188,10 +188,10 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
   // File card — rounded, framed, with a little depth.
   :deep(.d2h-file-wrapper) {
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     overflow: hidden;
-    margin-bottom: 1em;
-    box-shadow: 0 1px 3px var(--box-shadow);
+    margin-bottom: var(--space-4);
+    box-shadow: var(--shadow-sm);
   }
 
   // Sticky file header with filename + stats badges.
@@ -200,13 +200,13 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
     top: 0;
     z-index: 2;
     height: auto;
-    padding: 0.55em 0.9em;
+    padding: var(--space-2) var(--space-3);
     align-items: center;
   }
 
   :deep(.d2h-file-name) {
     font-family: inherit;
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     color: var(--text-strong);
   }
@@ -216,7 +216,7 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
     font-family:
       'SF Mono', 'JetBrains Mono', 'Fira Code', Menlo, Consolas,
       'Liberation Mono', monospace;
-    font-size: 0.8rem;
+    font-size: var(--font-size-2xs);
     line-height: 1.55;
   }
 
@@ -236,13 +236,13 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
   :deep(.d2h-file-list-wrapper) {
     background: var(--background-alt);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 0.4em 0;
-    margin-bottom: 1em;
+    border-radius: var(--radius-md);
+    padding: var(--space-1) 0;
+    margin-bottom: var(--space-4);
   }
 
   :deep(.d2h-file-list-title) {
-    padding: 0 0.9em;
+    padding: 0 var(--space-3);
     color: var(--text-strong);
   }
 

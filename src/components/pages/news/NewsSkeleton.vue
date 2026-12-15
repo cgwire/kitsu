@@ -21,9 +21,9 @@ defineProps({
 .loading-skeleton {
   display: flex;
   flex-direction: column;
-  gap: 0.75em;
-  margin-top: 2em;
-  padding-top: 1em;
+  gap: var(--space-3);
+  margin-top: var(--space-7);
+  padding-top: var(--space-4);
 }
 
 .skeleton-card {
@@ -36,7 +36,7 @@ defineProps({
   animation-delay:
     calc(var(--row-index) * 60ms), calc(var(--row-index) * 60ms + 0.3s);
   background: rgba(var(--skeleton-rgb), 0.45);
-  border-radius: 0.5em;
+  border-radius: var(--radius-md);
   height: 48px;
   opacity: 0;
   position: relative;
@@ -44,7 +44,7 @@ defineProps({
 
 .skeleton-card .dot {
   background: $blue-light;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   height: 9px;
   left: -34px;
   position: absolute;

@@ -429,7 +429,7 @@ useHelpPage('guides/production-structure/manage-productions/')
 }
 
 .box {
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 
 .task-status {
@@ -442,7 +442,7 @@ useHelpPage('guides/production-structure/manage-productions/')
 
 .grab {
   cursor: grab;
-  padding-top: 1em;
+  padding-top: var(--space-4);
   width: 40px;
   color: $grey;
 }

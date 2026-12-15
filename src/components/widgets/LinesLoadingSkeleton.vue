@@ -53,14 +53,14 @@ const lineWidth = (row, line) =>
 .skeleton-row {
   align-items: flex-start;
   display: flex;
-  gap: 0.75em;
-  padding: 0.75em 0.5em;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2);
 
   .is-card & {
     background: rgba(var(--border-rgb), 0.2);
-    border-radius: 10px;
-    margin: 0.5em 0;
-    padding: 0.75em;
+    border-radius: var(--radius-md);
+    margin: var(--space-2) 0;
+    padding: var(--space-3);
   }
 }
 
@@ -72,7 +72,7 @@ const lineWidth = (row, line) =>
   }
 
   &.thumbnail {
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     height: 40px;
     width: 60px;
   }
@@ -82,9 +82,9 @@ const lineWidth = (row, line) =>
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.6em;
+  gap: var(--space-2);
   min-width: 0;
-  padding-top: 0.25em;
+  padding-top: var(--space-1);
 
   .skeleton-block {
     height: 10px;

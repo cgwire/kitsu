@@ -21,11 +21,11 @@ const BARS = [35, 55, 45, 70, 60, 85, 50, 65, 40, 75, 55, 30]
   gap: 2%;
   height: 100%;
   min-height: 160px;
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .skeleton-block {
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   flex: 1;
   // a bar takes its height from the chart, whatever the height of a block
   min-height: 0;

@@ -341,6 +341,7 @@ const cropToFormData = () =>
   })
 
 defineExpose({
+  acceptFile,
   reset,
   cropToFormData,
   hasFile: computed(() => Boolean(formData.value))
@@ -352,7 +353,7 @@ defineExpose({
   align-items: center;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .hidden-input {
@@ -363,13 +364,12 @@ defineExpose({
   background: var(--background-page);
   border: 1px solid var(--border);
   cursor: grab;
-  outline: none;
   overflow: hidden;
   position: relative;
   touch-action: none;
   transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease;
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
   user-select: none;
 
   &.shape-circle {
@@ -377,7 +377,7 @@ defineExpose({
   }
 
   &.shape-rounded {
-    border-radius: 16px;
+    border-radius: var(--radius-lg);
   }
 
   &.dragging {
@@ -413,10 +413,10 @@ defineExpose({
   color: var(--text-alt);
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
   height: 100%;
   justify-content: center;
-  padding: 0 1rem;
+  padding: 0 var(--space-4);
   text-align: center;
 }
 
@@ -426,14 +426,14 @@ defineExpose({
 }
 
 .placeholder-text {
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
 }
 
 .cropper-controls {
   align-items: center;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: var(--space-2);
   max-width: 260px;
   width: 100%;
 }
@@ -441,13 +441,13 @@ defineExpose({
 .zoom-row {
   align-items: center;
   display: flex;
-  gap: 0.6rem;
+  gap: var(--space-2);
   width: 100%;
 }
 
 .zoom-icon {
   color: var(--text-alt);
-  font-size: 1.1rem;
+  font-size: var(--font-size-lg);
   line-height: 1;
 }
 
@@ -455,10 +455,9 @@ defineExpose({
   -webkit-appearance: none;
   appearance: none;
   background: var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   flex: 1;
   height: 4px;
-  outline: none;
 
   &::-webkit-slider-thumb {
     -webkit-appearance: none;
@@ -486,7 +485,7 @@ defineExpose({
   border: none;
   color: $green;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
   padding: 0;
 
   &:hover {
@@ -496,7 +495,7 @@ defineExpose({
 
 .cropper-hint {
   color: var(--text-alt);
-  font-size: 0.8rem;
+  font-size: var(--font-size-2xs);
   margin: 0;
   text-align: center;
 }

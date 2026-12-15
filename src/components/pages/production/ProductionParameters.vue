@@ -301,27 +301,27 @@ onMounted(resetForm)
 
 <style lang="scss" scoped>
 .columns {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 .production-parameters {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 .picture-header {
   align-items: center;
   display: flex;
   flex-direction: column;
-  padding: 1rem 0 2rem;
+  padding: var(--space-4) 0 var(--space-7);
 }
 
 .picture-actions {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: var(--space-1);
   justify-content: center;
-  margin-top: 1rem;
+  margin-top: var(--space-4);
 }
 
 .dot {
@@ -333,7 +333,7 @@ onMounted(resetForm)
   border: none;
   color: $green;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
   padding: 0;
 
   &:hover {

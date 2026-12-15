@@ -1344,7 +1344,7 @@ onBeforeUnmount(() => {
   display: flex;
   height: 100%;
   justify-content: center;
-  padding: 2em;
+  padding: var(--space-7);
   width: 100%;
 }
 
@@ -1352,17 +1352,17 @@ onBeforeUnmount(() => {
   align-items: center;
   background: var(--surface-raised);
   border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   color: var(--text);
   display: inline-flex;
-  font-size: 0.95em;
+  font-size: var(--font-size-sm);
   font-weight: 500;
-  gap: 0.6em;
-  padding: 0.8em 1.4em;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
   transition:
-    background 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+    background var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 
   &:hover {
     background: var(--accent-soft);
@@ -1374,7 +1374,7 @@ onBeforeUnmount(() => {
 
 .other-file-extension {
   color: var(--text-muted);
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   text-transform: uppercase;
 }
 
@@ -1406,7 +1406,7 @@ onBeforeUnmount(() => {
   height: 200px;
   min-height: 200px;
   overflow-x: auto;
-  padding: 0.6em 0.4em 0.3em 0.6em;
+  padding: var(--space-2) var(--space-1) var(--space-1) var(--space-2);
   scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
   scrollbar-width: thin;
 
@@ -1416,7 +1416,7 @@ onBeforeUnmount(() => {
 
   :deep(.entity-title) {
     color: var(--text);
-    font-size: 0.85em;
+    font-size: var(--font-size-xs);
     font-weight: 500;
     letter-spacing: 0.01em;
   }
@@ -1424,16 +1424,16 @@ onBeforeUnmount(() => {
   :deep(.playlisted-entity) {
     background: var(--surface-raised);
     border: 1px solid var(--border-soft);
-    border-radius: 12px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
     cursor: pointer;
-    padding: 0.4em;
+    padding: var(--space-1);
     position: relative;
     transition:
-      background 0.25s ease,
-      border-color 0.25s ease,
-      box-shadow 0.25s ease,
-      transform 0.25s ease;
+      background var(--duration-slow) ease,
+      border-color var(--duration-slow) ease,
+      box-shadow var(--duration-slow) ease,
+      transform var(--duration-slow) ease;
 
     > * {
       position: relative;
@@ -1446,13 +1446,13 @@ onBeforeUnmount(() => {
         rgba(124, 92, 255, 0.35) 0%,
         rgba(255, 120, 180, 0.2) 100%
       );
-      border-radius: 12px;
+      border-radius: var(--radius-lg);
       content: '';
       inset: 0;
       opacity: 0;
       pointer-events: none;
       position: absolute;
-      transition: opacity 0.25s ease;
+      transition: opacity var(--duration-slow) ease;
       z-index: 0;
     }
 
@@ -1484,7 +1484,7 @@ onBeforeUnmount(() => {
 
   :deep(.preview-meta) {
     color: var(--text-muted);
-    font-size: 0.78em;
+    font-size: var(--font-size-2xs);
 
     .revision {
       color: var(--text);
@@ -1499,12 +1499,12 @@ onBeforeUnmount(() => {
 
   :deep(.thumbnail-wrapper) {
     background: #000;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     overflow: hidden;
 
     img {
-      border-radius: 8px;
-      transition: transform 0.35s ease;
+      border-radius: var(--radius-md);
+      transition: transform var(--duration-slow) ease;
     }
   }
 
@@ -1574,15 +1574,15 @@ onBeforeUnmount(() => {
 
 .shared-player :deep(.annotation-mark) {
   background: #ff578c;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   box-shadow: 0 0 0 2px rgba(255, 87, 140, 0.25);
 }
 
 .shared-player :deep(.frame-number) {
   background: var(--surface-raised);
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
   color: var(--text);
 }
 
@@ -1613,11 +1613,11 @@ onBeforeUnmount(() => {
   flex: none;
   height: auto;
   min-height: 0;
-  padding-bottom: 0.4em;
+  padding-bottom: var(--space-1);
 
   .playlisted-wrapper {
     flex: none;
-    margin-right: 0.5em;
+    margin-right: var(--space-2);
   }
 
   // one size for every card, whatever the title or the picture ratio

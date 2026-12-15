@@ -16,16 +16,16 @@
 }
 .box {
   background-color: var(--background);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   box-shadow:
     0 2px 3px rgba(10, 10, 10, 0.1),
     0 0 0 1px rgba(10, 10, 10, 0.1);
   display: block;
-  padding: 1.25rem;
+  padding: var(--space-4);
 }
 
 .box:not(:last-child) {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-5);
 }
 
 a.box:hover,
@@ -47,7 +47,7 @@ a.box:active {
   align-items: center;
   box-shadow: none;
   display: inline-flex;
-  font-size: 1rem;
+  font-size: var(--font-size-md);
   height: 2.285em;
   line-height: 1.5;
   position: relative;
@@ -66,11 +66,6 @@ a.box:active {
   white-space: nowrap;
 }
 
-.button:focus,
-.button:active {
-  outline: none;
-}
-
 .button[disabled],
 .button.is-disabled {
   pointer-events: none;
@@ -81,18 +76,18 @@ a.box:active {
 }
 
 .button .icon:first-child:not(:last-child) {
-  margin-left: -0.25rem;
-  margin-right: 0.5rem;
+  margin-left: calc(var(--space-1) * -1);
+  margin-right: var(--icon-gap);
 }
 
 .button .icon:last-child:not(:first-child) {
-  margin-left: 0.5rem;
-  margin-right: -0.25rem;
+  margin-left: var(--icon-gap);
+  margin-right: calc(var(--space-1) * -1);
 }
 
 .button .icon:first-child:last-child {
-  margin-left: calc(-1px + -0.25rem);
-  margin-right: calc(-1px + -0.25rem);
+  margin-left: calc(-1px - var(--space-1));
+  margin-right: calc(-1px - var(--space-1));
 }
 
 .button .icon.is-small:first-child:not(:last-child) {
@@ -220,7 +215,7 @@ a.box:active {
 }
 
 .button.is-danger {
-  background-color: #ff3860;
+  background-color: $red;
   border-color: transparent;
   color: #fff;
 }
@@ -249,22 +244,22 @@ a.box:active {
 }
 
 .button.is-small {
-  font-size: 0.75rem;
+  font-size: var(--font-size-2xs);
 }
 
 .button.is-small .icon:first-child:not(:last-child) {
-  margin-left: -0.375rem;
-  margin-right: 0.375rem;
+  margin-left: calc(var(--space-1) * -1);
+  margin-right: var(--space-1);
 }
 
 .button.is-small .icon:last-child:not(:first-child) {
-  margin-left: 0.375rem;
-  margin-right: -0.375rem;
+  margin-left: var(--space-1);
+  margin-right: calc(var(--space-1) * -1);
 }
 
 .button.is-small .icon:first-child:last-child {
-  margin-left: calc(-1px + -0.375rem);
-  margin-right: calc(-1px + -0.375rem);
+  margin-left: calc(-1px - var(--space-1));
+  margin-right: calc(-1px - var(--space-1));
 }
 
 .button.is-small .icon.is-small:first-child:not(:last-child) {
@@ -281,16 +276,16 @@ a.box:active {
 }
 
 .button.is-medium {
-  font-size: 1.25rem;
+  font-size: var(--font-size-lg);
 }
 
 .button.is-medium .icon:first-child:not(:last-child) {
   margin-left: -0.125rem;
-  margin-right: 0.625rem;
+  margin-right: var(--space-2);
 }
 
 .button.is-medium .icon:last-child:not(:first-child) {
-  margin-left: 0.625rem;
+  margin-left: var(--space-2);
   margin-right: -0.125rem;
 }
 
@@ -330,7 +325,7 @@ a.box:active {
 .button.is-loading:after {
   animation: spinAround 500ms infinite linear;
   border: 2px solid var(--border);
-  border-radius: 290486px;
+  border-radius: var(--radius-pill);
   border-right-color: transparent;
   border-top-color: transparent;
   content: '';
@@ -349,11 +344,11 @@ a.box:active {
 }
 
 .content:not(:last-child) {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-5);
 }
 
 .content li + li {
-  margin-top: 0.25em;
+  margin-top: var(--space-1);
 }
 
 .content p:not(:last-child),
@@ -361,7 +356,7 @@ a.box:active {
 .content ul:not(:last-child),
 .content blockquote:not(:last-child),
 .content table:not(:last-child) {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .content h1,
@@ -376,56 +371,56 @@ a.box:active {
 }
 
 .content h1 {
-  font-size: 2em;
-  margin-bottom: 0.5em;
+  font-size: var(--font-size-2xl);
+  margin-bottom: var(--space-4);
 }
 
 .content h1:not(:first-child) {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .content h2 {
-  font-size: 1.75em;
-  margin-bottom: 0.5714em;
+  font-size: var(--font-size-2xl);
+  margin-bottom: var(--space-4);
 }
 
 .content h2:not(:first-child) {
-  margin-top: 1.1428em;
+  margin-top: var(--space-6);
 }
 
 .content h3 {
-  font-size: 1.5em;
-  margin-bottom: 0.6666em;
+  font-size: var(--font-size-xl);
+  margin-bottom: var(--space-3);
 }
 
 .content h3:not(:first-child) {
-  margin-top: 1.3333em;
+  margin-top: var(--space-5);
 }
 
 .content h4 {
-  font-size: 1.25em;
-  margin-bottom: 0.8em;
+  font-size: var(--font-size-lg);
+  margin-bottom: var(--space-3);
 }
 
 .content h5 {
-  font-size: 1.125em;
-  margin-bottom: 0.8888em;
+  font-size: var(--font-size-lg);
+  margin-bottom: var(--space-4);
 }
 
 .content h6 {
   font-size: 1em;
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .content blockquote {
-  padding: 1.25em 1.5em;
+  padding: var(--space-4) var(--space-5);
 }
 
 .content ol {
   list-style: decimal outside;
-  margin-left: 2em;
-  margin-right: 2em;
-  margin-top: 1em;
+  margin-left: var(--space-7);
+  margin-right: var(--space-7);
+  margin-top: var(--space-4);
 }
 
 .content ul {
@@ -434,7 +429,7 @@ a.box:active {
 
 .content ul ul {
   list-style-type: circle;
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .content ul ul ul {
@@ -449,7 +444,7 @@ a.box:active {
 .content table th {
   border: 1px solid var(--border);
   border-width: 0 0 1px;
-  padding: 0.5em 0.75em;
+  padding: var(--space-2) var(--space-3);
   vertical-align: top;
 }
 
@@ -480,14 +475,14 @@ a.box:active {
   -moz-appearance: none;
   -webkit-appearance: none;
   align-items: center;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   display: inline-flex;
-  font-size: 1rem;
+  font-size: var(--font-size-md);
   height: 2.285em;
   justify-content: flex-start;
   line-height: 1.5;
-  padding-left: 0.75em;
-  padding-right: 0.75em;
+  padding-left: var(--space-3);
+  padding-right: var(--space-3);
   position: relative;
   vertical-align: top;
   background-color: var(--background);
@@ -560,7 +555,7 @@ a.box:active {
 
 .input[type='search'],
 .textarea[type='search'] {
-  border-radius: 290486px;
+  border-radius: var(--radius-pill);
 }
 
 .textarea.is-primary {
@@ -568,13 +563,13 @@ a.box:active {
 }
 
 .input.is-small {
-  border-radius: 2px;
-  font-size: 0.75rem;
+  border-radius: var(--radius-xs);
+  font-size: var(--font-size-2xs);
 }
 
 .input.is-medium,
 .textarea.is-medium {
-  font-size: 1.25rem;
+  font-size: var(--font-size-lg);
 }
 
 .input.is-inline {
@@ -611,7 +606,7 @@ a.box:active {
   position: absolute;
   transform: rotate(-45deg);
   width: 0.5em;
-  margin-top: -0.375em;
+  margin-top: calc(var(--space-1) * -1);
   right: 1.125em;
   top: 50%;
   z-index: 4;
@@ -625,7 +620,7 @@ a.box:active {
   height: 2.285em;
   justify-content: flex-start;
   line-height: 1.5;
-  padding-left: 0.75em;
+  padding-left: var(--space-3);
   position: relative;
   vertical-align: top;
   background-color: var(--background);
@@ -635,7 +630,7 @@ a.box:active {
   display: block;
   font-size: 1em;
   outline: none;
-  padding-right: 2.5em;
+  padding-right: var(--space-8);
 }
 
 .select select.is-active {
@@ -690,16 +685,16 @@ a.box:active {
 .label {
   color: var(--text-strong);
   display: block;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .label:not(:last-child) {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .help {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--font-size-2xs);
   margin-top: 5px;
 }
 
@@ -709,14 +704,18 @@ a.box:active {
 }
 
 .control:not(:last-child) {
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--space-3);
 }
 
 .control.has-icon .icon {
+  // centered on the input, whatever its height and its text size
+  align-items: center;
   color: var(--border);
+  display: flex;
+  justify-content: center;
   pointer-events: none;
   position: absolute;
-  top: 1.25rem;
+  top: 50%;
   z-index: 4;
 }
 
@@ -724,21 +723,21 @@ a.box:active {
   color: var(--text);
 }
 
-.control.has-icon .input.is-medium + .icon {
-  top: 1.5625rem;
-}
-
 .control.has-icon:not(.has-icon-right) .icon {
-  left: 1.25rem;
-  transform: translateX(-50%) translateY(-50%);
+  left: var(--space-4);
+  transform: translateY(-50%);
 }
 
 .control.has-icon:not(.has-icon-right) .input {
-  padding-left: 2.5em;
+  padding-left: calc(var(--space-10) + var(--space-1));
 }
 
-.control.has-icon:not(.has-icon-right) .input.is-medium + .icon {
-  left: 1.5625rem;
+// The default box of a KitsuIcon. Here and before .icon, for any class its
+// parent gives it to resize it: the scoped rule of the component would
+// outweigh them.
+.kitsu-icon {
+  height: 24px;
+  width: 24px;
 }
 
 .icon {
@@ -753,7 +752,7 @@ a.box:active {
 
 .icon.is-small {
   display: inline-block;
-  font-size: 14px;
+  font-size: var(--font-size-md);
   height: 1rem;
   line-height: 1rem;
   text-align: center;
@@ -774,13 +773,13 @@ a.box:active {
 
 .notification {
   background-color: var(--background-alt);
-  border-radius: 3px;
-  padding: 1.25rem 2.5rem 1.25rem 1.5rem;
+  border-radius: var(--radius-xs);
+  padding: var(--space-4) var(--space-8) var(--space-4) var(--space-5);
   position: relative;
 }
 
 .notification:not(:last-child) {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-5);
 }
 
 .notification code,
@@ -802,7 +801,7 @@ a.box:active {
   -moz-appearance: none;
   -webkit-appearance: none;
   border: none;
-  border-radius: 290486px;
+  border-radius: var(--radius-pill);
   display: block;
   height: 1rem;
   overflow: hidden;
@@ -811,7 +810,7 @@ a.box:active {
 }
 
 .progress:not(:last-child) {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-5);
 }
 
 .progress::-webkit-progress-bar {
@@ -839,7 +838,7 @@ a.box:active {
 }
 
 .progress.is-danger::-moz-progress-bar {
-  background-color: #ff3860;
+  background-color: $red;
 }
 
 .table {
@@ -852,7 +851,7 @@ a.box:active {
 .table th {
   border: 1px solid var(--border);
   border-width: 0 0 1px;
-  padding: 0.5em 0.75em;
+  padding: var(--space-2) var(--space-3);
 }
 
 .table th {
@@ -884,21 +883,34 @@ a.box:active {
 .tag {
   align-items: center;
   background-color: var(--background-alt);
-  border-radius: 290486px;
+  border-radius: var(--radius-pill);
   color: var(--text-panel);
   display: inline-flex;
-  font-size: 0.75rem;
+  font-size: var(--font-size-3xs);
   height: 2em;
   justify-content: center;
   line-height: 1.5;
-  padding-left: 0.875em;
-  padding-right: 0.875em;
+  padding-left: var(--space-2);
+  padding-right: var(--space-2);
   vertical-align: top;
   white-space: nowrap;
 }
 
+// A task status reads the same on every page, and so do the take and standby
+// labels shown next to it.
+.tag.status-tag,
+.tag.take-tag,
+.tag.tag-standby {
+  font-size: var(--font-size-3xs);
+  font-weight: 600;
+  letter-spacing: 1px;
+  // Lato sets its capitals above the middle of the line.
+  padding-top: 0.2em;
+  text-transform: uppercase;
+}
+
 .tag.is-danger {
-  background-color: #ff3860;
+  background-color: $red;
   color: #fff;
 }
 
@@ -909,14 +921,14 @@ a.box:active {
 
 .title:not(:last-child),
 .subtitle:not(:last-child) {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-5);
 }
 
 .title em,
 .title span,
 .subtitle em,
 .subtitle span {
-  font-weight: 300;
+  font-weight: 400;
 }
 
 .title strong,
@@ -931,8 +943,8 @@ a.box:active {
 
 .title {
   color: var(--text-strong);
-  font-size: 2rem;
-  font-weight: 300;
+  font-size: var(--font-size-2xl);
+  font-weight: 400;
   line-height: 1.125;
 }
 
@@ -941,11 +953,11 @@ a.box:active {
 }
 
 .title + .subtitle {
-  margin-top: -1.25rem;
+  margin-top: calc(var(--space-4) * -1);
 }
 
 .subtitle {
-  font-size: 1.25rem;
+  font-size: var(--font-size-lg);
   line-height: 1.25;
 }
 
@@ -954,7 +966,7 @@ a.box:active {
 }
 
 .subtitle + .title {
-  margin-top: -1.5rem;
+  margin-top: calc(var(--space-5) * -1);
 }
 
 .container {
@@ -976,19 +988,19 @@ a.box:active {
 
 .message {
   background-color: var(--background-alt);
-  border-radius: 3px;
-  font-size: 1rem;
+  border-radius: var(--radius-xs);
+  font-size: var(--font-size-md);
 }
 
 .message:not(:last-child) {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-5);
 }
 
 .message-body {
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   color: var(--text-panel);
-  padding: 1em 1.25em;
+  padding: var(--space-4) var(--space-4);
 }
 
 .message-body a,
@@ -1043,7 +1055,7 @@ a.box:active {
   justify-content: center;
   overflow: hidden;
   position: fixed;
-  z-index: 1986;
+  z-index: $z-modal;
 }
 
 .modal.is-active {
@@ -1058,7 +1070,7 @@ a.box:active {
   user-select: none;
   align-items: stretch;
   display: flex;
-  font-size: 1rem;
+  font-size: var(--font-size-md);
   justify-content: space-between;
   overflow: hidden;
   overflow-x: auto;
@@ -1066,7 +1078,7 @@ a.box:active {
 }
 
 .tabs:not(:last-child) {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-5);
 }
 
 .tabs a {
@@ -1076,7 +1088,7 @@ a.box:active {
   display: flex;
   justify-content: center;
   margin-bottom: -1px;
-  padding: 0.5em 1em;
+  padding: var(--space-2) var(--space-4);
   vertical-align: top;
 }
 
@@ -1098,11 +1110,11 @@ a.box:active {
 }
 
 .tabs .icon:first-child {
-  margin-right: 0.5em;
+  margin-right: var(--space-3);
 }
 
 .tabs .icon:last-child {
-  margin-left: 0.5em;
+  margin-left: var(--space-3);
 }
 
 .column {
@@ -1113,7 +1125,7 @@ a.box:active {
 }
 
 .columns:not(:last-child) {
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--space-3);
 }
 
 @media screen and (min-width: 769px) {
@@ -1139,7 +1151,7 @@ a.box:active {
 
 .section {
   background-color: var(--background);
-  padding: 3rem 1.5rem;
+  padding: var(--space-10) var(--space-5);
 }
 
 // Base
@@ -1150,8 +1162,11 @@ a.box:active {
 }
 
 // Keyboard navigation must stay visible even though mouse focus is
-// outline-free above.
-:focus-visible {
+// outline-free above. The date picker and the multiselect reset the outline
+// of their own input.
+:focus-visible,
+#app .dp--input:focus-visible,
+.multiselect .multiselect__input:focus-visible {
   outline: 2px solid var(--text-selected);
   outline-offset: 1px;
 }
@@ -1171,7 +1186,32 @@ a.box:active {
   font-family: Lato;
   font-style: normal;
   font-weight: 400;
+  font-display: swap;
   src: url('/fonts/Lato.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Lato;
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/Lato-Medium.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Lato;
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/Lato-Semibold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Lato;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/Lato-Bold.woff2') format('woff2');
 }
 
 html {
@@ -1196,17 +1236,21 @@ body {
 
 ul {
   list-style-type: disc;
-  margin-left: 1em;
+  margin-left: var(--space-4);
 }
 
 h2 {
   border-bottom: 1px solid var(--border);
   color: var(--text);
-  font-size: 1.3em;
+  font-size: var(--font-size-xl);
   font-weight: 500;
-  margin-top: 2em;
-  margin-bottom: 1em;
-  text-transform: uppercase;
+  margin-top: var(--space-10);
+  margin-bottom: var(--space-5);
+
+  // a title made of a date or of a value starts in lower case
+  &::first-letter {
+    text-transform: uppercase;
+  }
 }
 
 a,
@@ -1371,7 +1415,7 @@ code {
 // --------------------------------------------------------------------------
 
 .page {
-  padding: 0.5em 2em;
+  padding: var(--space-2) var(--space-7);
   padding-top: 70px;
   background: white;
   height: 100vh;
@@ -1380,8 +1424,8 @@ code {
 // On a tablet every page takes the side margins of the panel layout.
 @media screen and (min-width: 769px) and (max-width: 1024px) {
   .page {
-    padding-left: 1em;
-    padding-right: 1em;
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
   }
 }
 
@@ -1391,7 +1435,7 @@ code {
 // first brings the 0.5em)
 @media screen and (max-width: 768px) {
   .page {
-    padding: calc(60px + 0.5em) 0.5em 0.5em;
+    padding: calc(60px + var(--space-2)) var(--space-2) var(--space-2);
   }
 
   // the header of the list above it carries the gap
@@ -1424,7 +1468,7 @@ code {
 }
 
 .page-header {
-  margin-top: 2em;
+  margin-top: var(--space-7);
   margin-bottom: 0;
 }
 
@@ -1445,7 +1489,7 @@ code {
 }
 
 .page .columns:last-child {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .side-column {
@@ -1471,27 +1515,27 @@ code {
 // --------------------------------------------------------------------------
 
 .field {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 label.label {
-  color: $grey;
+  color: var(--text-alt);
   text-transform: uppercase;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   letter-spacing: 1px;
   margin-left: 2px;
 }
 
 input.input {
-  padding: 1em;
+  padding: var(--space-4);
   height: 3em;
 }
 
 .select select {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 
   .datatable & {
-    border-radius: 3px;
+    border-radius: var(--radius-xs);
   }
 }
 
@@ -1508,7 +1552,7 @@ input[type='checkbox']:not([disabled]) {
 }
 
 textarea.input {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 textarea.input:focus {
@@ -1522,16 +1566,16 @@ textarea.input:focus {
 }
 
 .combobox {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .status-combo {
-  padding: 0.3em;
-  border-radius: 10px;
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
 
   .selected-status-line,
   .status-line {
-    padding: 0.4em;
+    padding: var(--space-1);
   }
 }
 
@@ -1539,7 +1583,7 @@ textarea.input:focus {
 // --------------------------------------------------------------------------
 
 .button.is-small {
-  border-radius: 2em;
+  border-radius: var(--radius-pill);
 }
 
 .button:focus {
@@ -1547,7 +1591,7 @@ textarea.input:focus {
 }
 
 .button.is-primary {
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: $green;
 }
 
@@ -1556,14 +1600,14 @@ textarea.input:focus {
 }
 
 .big-button {
-  border-radius: 2em;
-  font-weight: bold;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
   background: $green;
   border-color: $green;
   color: white;
-  font-size: 1.3em;
+  font-size: var(--font-size-xl);
   max-width: 280px;
-  margin: 1em auto;
+  margin: var(--space-5) auto;
 }
 
 .big-button:hover {
@@ -1572,7 +1616,7 @@ textarea.input:focus {
 }
 
 .button {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 0 10px;
 
   &:hover {
@@ -1594,17 +1638,18 @@ textarea.input:focus {
 }
 
 .main-button {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   min-height: 2.6em;
   padding: 12px;
-  margin: 0.3em 0 0;
-  font-size: 1.4em;
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-xl);
   font-weight: 500;
   letter-spacing: 1px;
   background: $green;
   color: #fff;
   border: 0;
-  transition: all 0.15s ease;
+  transition: var(--duration-fast) ease;
+  transition-property: background-color, color;
   width: 100%;
   display: block;
   text-align: center;
@@ -1613,10 +1658,6 @@ textarea.input:focus {
 .main-button:hover {
   background: $light-green;
   color: #fff;
-}
-
-.main-button:focus {
-  outline: 0;
 }
 
 .button .icon.is-small:first-child:last-child {
@@ -1649,12 +1690,12 @@ textarea.input:focus {
 }
 
 .button.is-toggle {
-  transition: box-shadow ease 0.3s;
+  transition: box-shadow ease var(--duration-slow);
 }
 
 .button.is-toggle:active,
 .button.is-toggle:focus {
-  border-color: #dbdbdb;
+  border-color: var(--border);
 }
 
 .dark .button.is-toggle:active,
@@ -1746,7 +1787,7 @@ textarea.input:focus {
 .entity-filters {
   flex-wrap: wrap;
   justify-content: flex-end;
-  row-gap: 0.5em;
+  row-gap: var(--space-2);
 
   > .phone-lead {
     flex: 1 1 200px;
@@ -1798,7 +1839,7 @@ textarea.input:focus {
 
   // the margins Bulma gives an icon alone
   .create-button .icon:first-child:not(:last-child) {
-    margin: 0 calc(-1px - 0.25rem);
+    margin: 0 calc(-1px - var(--space-1));
   }
 }
 
@@ -1846,11 +1887,11 @@ textarea.input:focus {
 }
 
 .pa05 {
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 .pa1 {
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .pb0 {
@@ -1858,7 +1899,7 @@ textarea.input:focus {
 }
 
 .pb1 {
-  padding-bottom: 1em;
+  padding-bottom: var(--space-4);
 }
 
 .pt0 {
@@ -1870,11 +1911,11 @@ textarea.input:focus {
 }
 
 .ml05 {
-  margin-left: 0.5em;
+  margin-left: var(--space-2);
 }
 
 .ml1 {
-  margin-left: 1em;
+  margin-left: var(--space-4);
 }
 
 .mr0 {
@@ -1882,27 +1923,27 @@ textarea.input:focus {
 }
 
 .mr05 {
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
 }
 
 .mr1 {
-  margin-right: 1em;
+  margin-right: var(--space-4);
 }
 
 .mt05 {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .mt1 {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .mt15 {
-  margin-top: 1.5em;
+  margin-top: var(--space-5);
 }
 
 .mt2 {
-  margin-top: 2em;
+  margin-top: var(--space-7);
 }
 
 .mb0 {
@@ -1910,15 +1951,15 @@ textarea.input:focus {
 }
 
 .mb05 {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .mb1 {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .mb2 {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 .filler {
@@ -1938,7 +1979,7 @@ textarea.input:focus {
 }
 
 .strong {
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .ellipsis {
@@ -1964,14 +2005,14 @@ textarea.input:focus {
 }
 
 .flexrow-item {
-  margin-right: 1rem;
+  margin-right: var(--space-4);
 
   &.no-margin {
     margin-right: 0;
   }
 
   &.mr02 {
-    margin-right: 0.2em;
+    margin-right: var(--space-1);
   }
 }
 
@@ -2022,22 +2063,20 @@ textarea.input:focus {
 .modal-content {
   max-height: calc(100vh - 140px);
   .box {
-    border-radius: 0.5em;
-    padding: 2.8em 3em 3em;
+    border-radius: var(--radius-md);
+    padding: var(--space-10) var(--space-10) var(--space-10);
 
     h2.title {
-      font-family: Lato;
       font-weight: 400;
-      font-size: 3em;
+      font-size: var(--font-size-3xl);
       margin-top: 0;
       padding-top: 0;
-      margin-bottom: 1em;
-      text-transform: capitalize;
+      margin-bottom: var(--space-10);
       border: 0;
     }
 
     .button {
-      border-radius: 10px;
+      border-radius: var(--radius-md);
     }
   }
 }
@@ -2047,14 +2086,14 @@ textarea.input:focus {
   // dialog clear of the 60px topbar, since centring then leaves 70px above
   // it.
   .modal-content {
-    margin: 0 0.5em;
+    margin: 0 var(--space-2);
 
     .box {
-      padding: 1em;
+      padding: var(--space-4);
 
       h2.title {
-        font-size: 1.5em;
-        margin-bottom: 0.5em;
+        font-size: var(--font-size-xl);
+        margin-bottom: var(--space-3);
       }
     }
   }
@@ -2062,7 +2101,7 @@ textarea.input:focus {
 
 .modal-content {
   .button {
-    margin-left: 0.5em;
+    margin-left: var(--space-2);
   }
 
   h2 {
@@ -2076,13 +2115,13 @@ textarea.input:focus {
 }
 
 .modal-content .box p.text {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .modal-content p.is-danger {
   color: $red;
   font-style: italic;
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 // Hero pages: login, password reset, new production
@@ -2099,8 +2138,8 @@ textarea.input:focus {
 
 .hero .box {
   margin-top: 30%;
-  padding: 3em 2em 2em;
-  border-radius: 2px;
+  padding: var(--space-10) var(--space-7) var(--space-7);
+  border-radius: var(--radius-xs);
   box-shadow:
     rgba(0, 0, 0, 0.14902) 0 1px 1px 0,
     rgba(0, 0, 0, 0.09804) 0 1px 2px 0;
@@ -2109,12 +2148,12 @@ textarea.input:focus {
 .box h1.title {
   color: #6a6a6a;
   font-weight: 500;
-  font-size: 1.4em;
+  font-size: var(--font-size-xl);
   line-height: 1.6em;
 }
 
 .hero .box .field {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .hero .box .input {
@@ -2161,7 +2200,7 @@ td.actions {
 }
 
 td strong {
-  font-size: 1.2em;
+  font-size: var(--font-size-lg);
 }
 
 tr .actions p {
@@ -2193,7 +2232,7 @@ tr:hover .actions.datatable-row-footer {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  margin-top: 2em;
+  margin-top: var(--space-7);
 }
 
 .table td {
@@ -2216,7 +2255,7 @@ tr:hover .actions.datatable-row-footer {
   flex: 1;
   overflow: auto;
   min-height: 1px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   position: relative;
   z-index: 1;
 }
@@ -2226,7 +2265,7 @@ tr:hover .actions.datatable-row-footer {
 }
 
 .table-info {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .table-body .table tr:hover {
@@ -2242,7 +2281,7 @@ tr:hover .actions.datatable-row-footer {
 
 .datatable-wrapper {
   overflow: auto;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
 }
 
 .datatable {
@@ -2270,11 +2309,11 @@ tr:hover .actions.datatable-row-footer {
     .thumbnail-wrapper,
     .thumbnail-picture,
     .thumbnail-picture.thumbnail-empty {
-      margin: 0 0.35rem 0 0;
+      margin: 0 var(--space-1) 0 0;
     }
     &:first-child {
-      border-bottom-left-radius: 10px;
-      border-bottom-right-radius: 10px;
+      border-bottom-left-radius: var(--radius-md);
+      border-bottom-right-radius: var(--radius-md);
     }
 
     .thumbnail-wrapper {
@@ -2294,13 +2333,13 @@ tr:hover .actions.datatable-row-footer {
     }
 
     &:last-child {
-      border-bottom-left-radius: 10px;
-      border-bottom-right-radius: 10px;
+      border-bottom-left-radius: var(--radius-md);
+      border-bottom-right-radius: var(--radius-md);
       td:first-child {
-        border-bottom-left-radius: 10px;
+        border-bottom-left-radius: var(--radius-md);
       }
       td:last-child {
-        border-bottom-right-radius: 10px;
+        border-bottom-right-radius: var(--radius-md);
       }
     }
   }
@@ -2309,10 +2348,10 @@ tr:hover .actions.datatable-row-footer {
     .datatable-row {
       &:first-child {
         td:first-child {
-          border-top-left-radius: 10px;
+          border-top-left-radius: var(--radius-md);
         }
         td:last-child {
-          border-top-right-radius: 10px;
+          border-top-right-radius: var(--radius-md);
         }
       }
     }
@@ -2322,21 +2361,21 @@ tr:hover .actions.datatable-row-footer {
     .datatable-row {
       &:nth-child(2) {
         th:first-child {
-          border-top-left-radius: 10px;
+          border-top-left-radius: var(--radius-md);
         }
         td:first-child {
-          border-top-left-radius: 10px;
+          border-top-left-radius: var(--radius-md);
         }
         td:last-child {
-          border-top-right-radius: 10px;
+          border-top-right-radius: var(--radius-md);
         }
       }
       &:last-child {
         th:first-child {
-          border-bottom-left-radius: 10px;
+          border-bottom-left-radius: var(--radius-md);
         }
         td:last-child {
-          border-bottom-right-radius: 10px;
+          border-bottom-right-radius: var(--radius-md);
         }
       }
     }
@@ -2347,9 +2386,9 @@ tr:hover .actions.datatable-row-footer {
   th {
     background-color: var(--background);
     border-bottom: 1px solid var(--border);
-    padding: 0.5rem 0.75rem;
+    padding: var(--space-2) var(--space-3);
     color: var(--text-alt);
-    font-size: 0.8rem;
+    font-size: var(--font-size-2xs);
     letter-spacing: 1px;
     text-transform: uppercase;
     top: 0;
@@ -2381,12 +2420,12 @@ tr:hover .actions.datatable-row-footer {
   }
 
   .validation-content {
-    padding: 0.5rem 0.75rem;
+    padding: var(--space-2) var(--space-3);
     height: 38px;
   }
   .hidden-validation-cell {
     .validation-content {
-      padding: 0.5rem 0.3rem;
+      padding: var(--space-2) var(--space-1);
     }
     .datatable-dropdown {
       display: none;
@@ -2442,7 +2481,7 @@ tr:hover .actions.datatable-row-footer {
 }
 
 .datatable th .add-metadata-button {
-  margin-left: 0.3em;
+  margin-left: var(--space-1);
 }
 
 // Discreet beside the name of the column: no frame, and faint until hovered.
@@ -2451,14 +2490,19 @@ tr:hover .actions.datatable-row-footer {
   border-color: transparent;
   box-shadow: none;
   color: var(--text);
-  margin: 0 0.6rem 0 0.2rem;
+  margin: 0 var(--space-2) 0 var(--space-1);
   opacity: 0.5;
-  padding: 0 0.2em;
+  padding: 0 var(--space-1);
 
   &:hover,
   &:focus-visible {
     opacity: 1;
   }
+}
+
+// The name that identifies a row: Lato Semibold reads too light for it.
+.datatable-row th.name {
+  font-weight: 700;
 }
 
 // width: 0 + flex: 1 forces the link to size from flex space (not content), so the column can be resized smaller than the longest name.
@@ -2537,14 +2581,19 @@ tr:hover .actions.datatable-row-footer {
       background-color: var(--background-selected);
     }
 
+    // the secondary text is too dim on the selection, in both themes
+    &.selected {
+      --text-alt: var(--text);
+    }
+
     td:first-child,
     td:first-child.datatable-row-header {
-      border-bottom-left-radius: 10px;
+      border-bottom-left-radius: var(--radius-md);
     }
 
     td:last-child,
     td:last-child.datatable-row-footer {
-      border-bottom-right-radius: 10px;
+      border-bottom-right-radius: var(--radius-md);
     }
   }
 
@@ -2572,7 +2621,7 @@ tr:hover .actions.datatable-row-footer {
   td {
     box-sizing: border-box;
     border-top: 1px solid var(--border);
-    padding: 0.5rem 0.75rem;
+    padding: var(--space-2) var(--space-3);
     vertical-align: middle;
     color: var(--text);
 
@@ -2591,7 +2640,7 @@ tr:hover .actions.datatable-row-footer {
     min-width: 30px;
     max-width: 30px;
     width: 30px;
-    padding: 0.3rem;
+    padding: var(--space-1);
   }
 
   .numeric-cell {
@@ -2691,14 +2740,14 @@ tr:hover .actions.datatable-row-footer {
   border-bottom: 1px solid var(--background);
 
   th {
-    padding: 1.5rem 0 0.5rem;
+    padding: var(--space-5) 0 var(--space-2);
     left: 0;
 
     span,
     div {
       display: inline-block;
       text-indent: 0.3rem;
-      font-size: 1.1em;
+      font-size: var(--font-size-lg);
       color: var(--text);
     }
   }
@@ -2761,15 +2810,25 @@ tr:hover .actions.datatable-row-footer {
     border: 0;
     color: var(--text);
     cursor: pointer;
-    padding: 0 0.2rem 0 0;
+    padding: 0 var(--space-2) 0 0;
     text-indent: 0;
     vertical-align: middle;
+  }
+
+  // a click on the name folds the group: two in a row would select it
+  .group-toggle + .pointer {
+    user-select: none;
+  }
+
+  .group-count {
+    color: var(--text-alt);
+    font-weight: 400;
   }
 
   // the bar starts 12px under the top of the header, a whole number of
   // screen pixels too
   td {
-    padding: 1px 0.5rem 0;
+    padding: 1px var(--space-2) 0;
     vertical-align: middle;
   }
 }
@@ -2786,7 +2845,7 @@ td .input-editor {
   border: 1px solid transparent;
   color: $grey-strong;
   height: 100%;
-  padding: 0.5rem;
+  padding: var(--space-2);
   width: 100%;
   z-index: 100;
 
@@ -2891,7 +2950,14 @@ th.validation-cell {
 .avatar {
   border-radius: 50%;
   color: $white;
+  font-weight: 600;
   overflow: hidden;
+
+  // Lato sets its capitals above the middle of the line.
+  .initials {
+    position: relative;
+    top: 0.055em;
+  }
 
   a,
   a:hover {
@@ -2910,12 +2976,12 @@ th.validation-cell {
     color: $white;
     position: absolute;
     bottom: -4px;
-    font-size: 10px;
+    font-size: var(--font-size-3xs);
     line-height: 10px;
     padding: 1px 4px;
     background-color: $grey-strong;
     border: 1px solid $white;
-    border-radius: 3px;
+    border-radius: var(--radius-xs);
     white-space: nowrap;
   }
 }
@@ -2952,10 +3018,10 @@ th.validation-cell {
 
 .timecode {
   border: 1px solid $blue;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: $blue;
   cursor: pointer;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   padding: 3px 4px;
 
   &:hover {
@@ -2965,8 +3031,8 @@ th.validation-cell {
 }
 
 .info {
-  margin-top: 1em;
-  font-size: 1.4em;
+  margin-top: var(--space-5);
+  font-size: var(--font-size-xl);
 }
 
 .canceled td:not(.actions),
@@ -2981,10 +3047,8 @@ th.validation-cell {
 }
 
 .subtitle {
-  color: $grey;
+  color: var(--text-alt);
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .footer-info {
@@ -2992,8 +3056,8 @@ th.validation-cell {
 }
 
 .query-list {
-  margin-bottom: 2em;
-  margin-left: 1em;
+  margin-bottom: var(--space-7);
+  margin-left: var(--space-4);
   max-width: 95%;
 }
 
@@ -3011,7 +3075,7 @@ th.validation-cell {
   }
 
   .comment-text ul {
-    margin-left: 1em;
+    margin-left: var(--space-4);
   }
 
   blockquote {
@@ -3041,8 +3105,8 @@ th.validation-cell {
     border-bottom: 2px solid transparent;
     color: var(--text);
     margin-bottom: -1px;
-    padding: 0.5em 0.9em;
-    transition: color 0.15s ease;
+    padding: var(--space-2) var(--space-3);
+    transition: color var(--duration-fast) ease;
 
     &:hover {
       border-bottom-color: transparent;
@@ -3062,25 +3126,25 @@ th.validation-cell {
 }
 
 .empty-list {
-  margin-top: 2em;
-  font-size: 1.5em;
+  margin-top: var(--space-10);
+  font-size: var(--font-size-xl);
 }
 
 .list-error {
   background-color: $red;
-  border-radius: 0.5em;
+  border-radius: var(--radius-md);
   color: white;
-  font-size: 1.1em;
-  font-weight: bold;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
   margin: auto;
-  padding: 1em 2em;
+  padding: var(--space-4) var(--space-8);
 }
 
 .entity-thumbnail {
-  border-radius: 0.5em;
-  box-shadow: 0 0 6px var(--box-shadow);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
   cursor: pointer;
-  transition: transform ease 0.3s;
+  transition: transform ease var(--duration-slow);
   max-width: 90px;
 
   &:hover {
@@ -3091,31 +3155,31 @@ th.validation-cell {
 .entity-title {
   margin: 0;
   flex: 1;
-  font-size: 2em;
+  font-size: var(--font-size-2xl);
   font-weight: 500;
-  color: $grey;
+  color: var(--text-alt);
 }
 
 .tooltip {
   background: var(--background);
-  border-radius: 1em;
-  box-shadow: 0 0 2px 2px var(--box-shadow);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
   color: var(--text);
-  padding: 1em;
+  padding: var(--space-4);
   z-index: 2;
 }
 
 .block {
   background: var(--background-block);
-  border-radius: 1em;
-  box-shadow: 0 0 6px var(--box-shadow);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
   color: var(--text);
-  padding: 1.5em;
+  padding: var(--space-5);
 
   &.ready-for {
     color: var(--text);
-    border-radius: 1em;
-    padding: 1em;
+    border-radius: var(--radius-lg);
+    padding: var(--space-4);
   }
 }
 
@@ -3123,23 +3187,22 @@ th.validation-cell {
 .shot .description-cell,
 .description-cell .tooltip {
   h1 {
-    font-weight: bold;
-    font-size: 1.2em;
-    margin-bottom: 1em;
-    text-transform: uppercase;
+    font-weight: 600;
+    font-size: var(--font-size-lg);
+    margin-bottom: var(--space-4);
   }
   strong {
     font-size: inherit;
   }
   p,
   ul {
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
   }
 }
 
 .c-mask {
   position: fixed;
-  z-index: 204;
+  z-index: $z-topbar;
   top: 0;
   left: 0;
   overflow: hidden;
@@ -3176,12 +3239,12 @@ th.validation-cell {
 .asset-text {
   background: var(--background-tag);
   color: var(--text);
-  border-radius: 0.9em;
+  border-radius: var(--radius-lg);
   cursor: default;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   margin-top: 0.1em;
   margin-bottom: 0.1em;
-  padding: 0.2em 0.6em;
+  padding: 0.2em var(--space-2);
 
   .asset-text-name {
     margin-right: 0;
@@ -3189,16 +3252,16 @@ th.validation-cell {
 
   .modify-asset {
     background: var(--background-tag-button);
-    border-radius: 0.9em;
+    border-radius: var(--radius-lg);
     cursor: pointer;
-    font-size: 0.7em;
-    padding: 0.3em 0.5em;
-    margin-left: 0.5em;
+    font-size: var(--font-size-3xs);
+    padding: var(--space-1) var(--space-1);
+    margin-left: var(--space-1);
   }
 }
 
 .separator {
-  margin: 0.5rem;
+  margin: var(--space-2);
   &:before {
     content: '';
     border-left: 1px solid $dark-grey-lightest;
@@ -3214,7 +3277,7 @@ th.validation-cell {
 
 .notification .comment-text {
   p {
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
     max-width: 500px;
   }
 }
@@ -3222,9 +3285,9 @@ th.validation-cell {
 .warning-text {
   background-color: rgba($orange, 0.2);
   border-left: 4px solid $orange;
-  border-bottom-right-radius: 0.5em;
-  border-top-right-radius: 0.5em;
-  padding: 0.5em;
+  border-bottom-right-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
+  padding: var(--space-2);
 }
 
 // Scrollbars
@@ -3242,7 +3305,7 @@ th.validation-cell {
 
 ::-webkit-scrollbar-thumb {
   background-color: #eee;
-  border-radius: 20px;
+  border-radius: var(--radius-pill);
   border: 6px solid transparent;
   background-clip: content-box;
 }
@@ -3300,7 +3363,7 @@ th.validation-cell {
 // dp theme classes: the menu teleports to <body>, #app rules never
 // reach it. Only the input below renders in place.
 #app .dp--input {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   height: 40px;
   width: 118px;
 }
@@ -3310,7 +3373,7 @@ th.validation-cell {
 }
 
 #app .datatable .dp--input {
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   height: 43px;
 }
 
@@ -3324,7 +3387,7 @@ th.validation-cell {
 
 #app .v3-emoji-picker.v3-color-theme-dark .v3-sticky {
   text-transform: uppercase;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   color: var(--text);
 }
 
@@ -3416,11 +3479,11 @@ th.validation-cell {
     .datatable-row:hover {
       background: var(--background) !important;
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: var(--radius-md);
       display: flex;
       flex-direction: column;
-      margin-bottom: 0.5em;
-      padding: 0.5em 1.25em 0.75em;
+      margin-bottom: var(--space-2);
+      padding: var(--space-2) var(--space-4) var(--space-3);
     }
 
     .datatable-row.selected {
@@ -3434,7 +3497,7 @@ th.validation-cell {
       height: auto;
       max-width: none;
       min-width: 0;
-      padding: 0.25em 0;
+      padding: var(--space-1) 0;
       text-align: left;
       white-space: normal;
       width: auto;
@@ -3444,7 +3507,7 @@ th.validation-cell {
     .datatable-body td.card-head {
       display: block;
       order: -1;
-      padding: 0.75em 0 1em;
+      padding: var(--space-3) 0 var(--space-4);
     }
 
     // Sticky first column shadow makes no sense once rows are cards.
@@ -3497,7 +3560,7 @@ th.validation-cell {
     // PeopleNameCell sizes its avatar inline for the desktop rows.
     .datatable-body td.person .avatar,
     .datatable-body td.person .avatar img {
-      font-size: 11px !important;
+      font-size: var(--font-size-2xs) !important;
       height: 24px !important;
       line-height: 24px;
       width: 24px !important;
@@ -3506,7 +3569,7 @@ th.validation-cell {
     .datatable-body td[data-label] {
       align-items: center;
       display: flex;
-      gap: 1em;
+      gap: var(--space-4);
       justify-content: space-between;
       text-align: right;
       // a long email wraps instead of running past the edge of the values
@@ -3518,8 +3581,8 @@ th.validation-cell {
         color: var(--text-alt);
         content: attr(data-label);
         flex-shrink: 0;
-        font-size: 0.8em;
-        font-weight: normal;
+        font-size: var(--font-size-2xs);
+        font-weight: 400;
         letter-spacing: 0.06em;
         text-transform: uppercase;
       }
@@ -3538,8 +3601,8 @@ th.validation-cell {
     .datatable-row {
       flex-direction: row;
       flex-wrap: wrap;
-      gap: 0.25em;
-      padding: 0.75em;
+      gap: var(--space-1);
+      padding: var(--space-3);
     }
 
     // the head is a th, out of the shared td rules
@@ -3547,7 +3610,7 @@ th.validation-cell {
       background: transparent !important;
       border: 0;
       min-width: 0;
-      padding: 0 0 0.5em;
+      padding: 0 0 var(--space-2);
       position: static;
       width: 100%;
 
@@ -3558,15 +3621,15 @@ th.validation-cell {
     }
 
     .datatable-body td[data-label] {
-      border-radius: 8px;
+      border-radius: var(--radius-md);
       flex-direction: column;
       gap: 0;
       justify-content: flex-start;
-      padding: 0.4em 0;
-      width: calc((100% - 6 * 0.25em) / 7);
+      padding: var(--space-1) 0;
+      width: calc((100% - 6 * var(--space-1)) / 7);
 
       &::before {
-        font-size: 0.7em;
+        font-size: var(--font-size-3xs);
         letter-spacing: 0;
         line-height: 1;
         margin-bottom: 0.2em;
@@ -3586,14 +3649,14 @@ th.validation-cell {
     .datatable-body td.card-foot {
       flex-direction: row;
       justify-content: space-between;
-      margin-top: 0.5em;
+      margin-top: var(--space-2);
       order: 1;
-      padding: 0.75em 0.25em 0.25em;
+      padding: var(--space-3) var(--space-1) var(--space-1);
       position: static;
       width: 100%;
 
       &::before {
-        font-size: 0.8em;
+        font-size: var(--font-size-2xs);
         letter-spacing: 0.06em;
         margin-bottom: 0;
         text-transform: uppercase;

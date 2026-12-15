@@ -42,14 +42,14 @@ const isNotificationPage = computed(() => {
 .number {
   align-items: center;
   background-color: var(--background-alt);
-  border-radius: 290486px;
+  border-radius: var(--radius-pill);
   display: inline-flex;
-  font-size: 1.25rem;
+  font-size: var(--font-size-lg);
   height: 2em;
   justify-content: center;
-  margin-right: 1.5rem;
+  margin-right: var(--space-5);
   min-width: 2.5em;
-  padding: 0.25rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   text-align: center;
   vertical-align: top;
 }
@@ -71,7 +71,7 @@ const isNotificationPage = computed(() => {
     background: $pink-light;
     border: 2px solid $pink-strong;
     color: $pink-strong;
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
   }
 }
 
@@ -109,7 +109,7 @@ const isNotificationPage = computed(() => {
   background: $orange-light;
   border: 2px solid $orange;
   color: $orange;
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   margin: 0;
   width: auto;
   min-width: 20px;

@@ -49,7 +49,7 @@ const LANES = [3, 2, 3, 1]
 // the color of a lane in the board panels (task-panels.scss)
 .skeleton-column {
   background: var(--background);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   flex: 0 0 300px;
 
   .dark & {
@@ -60,21 +60,21 @@ const LANES = [3, 2, 3, 1]
 .column-title {
   align-items: center;
   display: flex;
-  gap: 0.5em;
-  padding: 0.5em 12px 0.25em;
+  gap: var(--space-2);
+  padding: var(--space-2) 12px var(--space-1);
 }
 
 .skeleton-cards {
   display: flex;
   flex-direction: column;
-  gap: 1em;
-  padding: 0.75em 12px 1em;
+  gap: var(--space-4);
+  padding: var(--space-3) 12px var(--space-4);
 }
 
 .skeleton-card {
   background: var(--background-alt-2);
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.12),
     0 2px 8px rgba(0, 0, 0, 0.06);
@@ -89,7 +89,7 @@ const LANES = [3, 2, 3, 1]
 
 .preview {
   background: rgba(var(--border-rgb), 0.25);
-  border-radius: 10px 10px 0 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
   flex: 1;
   position: relative;
 }
@@ -98,7 +98,7 @@ const LANES = [3, 2, 3, 1]
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 0.6em 0.7em 0.7em;
+  padding: var(--space-2) var(--space-2) var(--space-2);
 }
 
 .entity-line {
@@ -110,7 +110,7 @@ const LANES = [3, 2, 3, 1]
 
 .skeleton-block {
   &.status {
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     height: 24px;
     width: 52px;
   }
@@ -141,7 +141,7 @@ const LANES = [3, 2, 3, 1]
 
   // square on the left, where the real tag has its color
   &.task-type {
-    border-radius: 0 5px 5px 0;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     height: 25px;
     width: 64px;
   }

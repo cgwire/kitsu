@@ -12,12 +12,7 @@
         accept=".png,.jpg,.jpeg"
         @change="updateAvatar"
       />
-      <people-avatar
-        :is-lazy="false"
-        :person="person"
-        :size="150"
-        :font-size="60"
-      />
+      <people-avatar :is-lazy="false" :person="person" :size="150" />
       <div class="flexrow right mt2">
         <button
           class="button flexrow-item is-primary"
@@ -115,6 +110,6 @@ watch(
 .right {
   flex-wrap: wrap;
   justify-content: flex-end;
-  row-gap: 0.5em;
+  row-gap: var(--space-2);
 }
 </style>

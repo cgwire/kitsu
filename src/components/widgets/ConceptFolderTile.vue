@@ -20,18 +20,18 @@ defineProps({
 .folder {
   display: inline-flex;
   align-items: center;
-  gap: 0.5em;
+  gap: var(--space-2);
   // alt-2 is white in light: the tile must stand out from the panel
   background: var(--background-alt-2);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
   color: var(--text);
   cursor: pointer;
-  padding: 0.6em 1em;
+  padding: var(--space-2) var(--space-4);
   transition:
-    background 150ms ease-out,
-    border-color 150ms ease-out;
+    background var(--duration-fast) ease-out,
+    border-color var(--duration-fast) ease-out;
 
   &:hover {
     background: var(--background-hover);
@@ -52,13 +52,13 @@ defineProps({
 
 .folder-count {
   background: var(--background-tag);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--text-alt);
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 1;
   min-width: 1.6em;
-  padding: 0.3em 0.5em;
+  padding: var(--space-1) var(--space-2);
   text-align: center;
 }
 </style>

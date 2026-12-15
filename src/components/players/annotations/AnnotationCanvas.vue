@@ -324,12 +324,12 @@ defineExpose({
   z-index: 600;
   transform: translate(-50%, calc(-100% - 8px));
   padding: 2px 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   // Constant dark chip: it floats over media content, same look in both
   // themes.
   background: rgba(0, 0, 0, 0.75);
   color: white;
-  font-size: 0.75rem;
+  font-size: var(--font-size-2xs);
   white-space: nowrap;
   pointer-events: none;
 }

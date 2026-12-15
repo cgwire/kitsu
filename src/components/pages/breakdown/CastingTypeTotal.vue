@@ -38,8 +38,8 @@ const occurrences = computed(() =>
 <style lang="scss" scoped>
 .casting-type-total {
   color: var(--text-alt);
-  font-size: 0.9em;
-  font-weight: normal;
+  font-size: var(--font-size-2xs);
+  font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
 }

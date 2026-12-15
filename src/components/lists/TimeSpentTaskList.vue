@@ -166,7 +166,7 @@ const getTaskPath = task => {
 }
 
 .by-task-type-id {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 // the global 10px radius, minus the corner under the task type tag so
@@ -176,7 +176,7 @@ const getTaskPath = task => {
 }
 
 .by-project {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 a {

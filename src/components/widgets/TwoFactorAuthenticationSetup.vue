@@ -1039,12 +1039,12 @@ onUnmounted(() => {
 
 <style lang="scss" scoped>
 .otp-input {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   height: 3em !important;
 }
 
 .field {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 .save-button {
@@ -1061,29 +1061,29 @@ onUnmounted(() => {
 
 .qrcode-block {
   text-align: center;
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .qrcode-frame {
   display: inline-block;
-  margin: 0.5em 0;
-  padding: 1em;
+  margin: var(--space-2) 0;
+  padding: var(--space-4);
   background: $white;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   line-height: 0;
 }
 
 .qrcode-instruction {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .recovery-codes {
   resize: none;
   height: 13em !important;
-  font-size: 1.5em;
-  padding-left: 2.5em;
-  padding-top: 0.5em;
+  font-size: var(--font-size-xl);
+  padding-left: var(--space-12);
+  padding-top: var(--space-3);
   font-family:
     ui-monospace,
     SFMono-Regular,
@@ -1116,28 +1116,28 @@ onUnmounted(() => {
 
 .recovery-codes-panel,
 .new-recovery-codes-actions {
-  margin-bottom: 1.5em;
+  margin-bottom: var(--space-5);
 }
 
 .two-fa-flow {
   border-top: 1px dashed var(--border);
-  margin-top: 0.5em;
-  padding-top: 1em;
+  margin-top: var(--space-2);
+  padding-top: var(--space-4);
 
   .field {
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
   }
 }
 
 .new-code-sent {
   color: var(--text);
-  font-size: 0.9em;
-  margin-bottom: 0.75em;
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-2);
 }
 
 .two-fa-flow-actions {
   display: flex;
-  gap: 0.6em;
+  gap: var(--space-2);
   justify-content: flex-end;
 
   .button {
@@ -1151,7 +1151,7 @@ onUnmounted(() => {
 }
 
 .cancel-flow-button {
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: transparent;
   border-color: var(--border);
   color: var(--text);
@@ -1162,28 +1162,28 @@ onUnmounted(() => {
 }
 
 .recovery-codes-warning {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .two-fa-methods {
   display: flex;
   flex-direction: column;
-  gap: 0.75em;
-  margin-bottom: 1.5em;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
 }
 
 .two-fa-card {
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 1em 1.2em;
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-4);
   background: var(--background);
 }
 
 .two-fa-card-head {
   display: flex;
   align-items: center;
-  gap: 0.7em;
-  margin-bottom: 0.4em;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
 }
 
 .two-fa-card-icon {
@@ -1200,8 +1200,8 @@ onUnmounted(() => {
 
 .two-fa-card-description {
   color: var(--text);
-  font-size: 0.9em;
-  margin: 0 0 1em;
+  font-size: var(--font-size-sm);
+  margin: 0 0 var(--space-3);
 }
 
 .two-fa-card-actions {
@@ -1212,8 +1212,8 @@ onUnmounted(() => {
 .status-badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.4em;
-  font-size: 0.8em;
+  gap: var(--space-1);
+  font-size: var(--font-size-2xs);
   color: var(--text);
 
   .status-dot {
@@ -1229,7 +1229,7 @@ onUnmounted(() => {
 }
 
 .two-fa-action {
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-weight: 500;
   min-width: 140px;
 
@@ -1257,24 +1257,20 @@ onUnmounted(() => {
 }
 
 .card-error {
-  margin-top: 0.6em;
+  margin-top: var(--space-2);
   margin-bottom: 0;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
 }
 
 .show-message {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .show-message-2fa {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .two-fa-button {
-  margin-bottom: 1em;
-}
-
-.icon {
-  padding: 0.25em;
+  margin-bottom: var(--space-4);
 }
 </style>

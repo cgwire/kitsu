@@ -139,7 +139,7 @@ defineEmits([
 <style lang="scss" scoped>
 .no-budget {
   p {
-    font-size: 1.6rem;
+    font-size: var(--font-size-xl);
 
     .dark & {
       color: $white;
@@ -148,11 +148,11 @@ defineEmits([
 }
 
 .create-budget-button {
-  font-size: 2rem;
+  font-size: var(--font-size-2xl);
 }
 
 .selected-budget {
-  font-size: 1.3rem;
+  font-size: var(--font-size-xl);
 }
 
 // Wraps rather than pushing its last buttons out of the main column, which
@@ -176,7 +176,7 @@ defineEmits([
 // the controls of the row, at their size
 .budget-actions .skeleton-block {
   height: 42px;
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
 
   &.version {
     width: 220px;
@@ -198,12 +198,12 @@ defineEmits([
 // on a phone the message has the size of the text
 @media screen and (max-width: 768px) {
   .no-budget p {
-    font-size: 1rem;
+    font-size: var(--font-size-md);
   }
 
   // as tall as the funnel beside it, at the size of the text
   .selected-budget {
-    font-size: 1rem;
+    font-size: var(--font-size-md);
 
     :deep(.combo) {
       display: flex;

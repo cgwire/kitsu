@@ -259,14 +259,14 @@ onBeforeUnmount(() => listenToWindow(false))
 .combo {
   background: $white;
   border: 1px solid $light-grey-light;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   user-select: none;
   cursor: pointer;
   display: inline-block;
   margin: 0;
   margin-top: 1px;
   width: 100%;
-  padding: 0.5em;
+  padding: var(--space-2);
   position: relative;
   vertical-align: middle;
 
@@ -280,7 +280,7 @@ onBeforeUnmount(() => listenToWindow(false))
     min-width: 100%;
     width: 100%;
     border: 1px solid transparent;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
 
     .down-icon {
       opacity: 0;
@@ -308,7 +308,7 @@ onBeforeUnmount(() => listenToWindow(false))
   background: $white;
   border-bottom: 1px solid $light-grey-light;
   margin: 0;
-  padding: 0.5em;
+  padding: var(--space-2);
   min-width: 150px;
   width: inherit;
 
@@ -327,8 +327,8 @@ onBeforeUnmount(() => listenToWindow(false))
 .select-input {
   background: var(--background);
   border: 1px solid $light-grey-light;
-  border-bottom-left-radius: 1em;
-  border-bottom-right-radius: 1em;
+  border-bottom-left-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-lg);
   cursor: pointer;
   max-height: 180px;
   overflow-x: hidden;
@@ -336,7 +336,7 @@ onBeforeUnmount(() => listenToWindow(false))
   position: fixed;
   min-width: 150px;
   user-select: none;
-  z-index: 2000;
+  z-index: $z-over-modal;
 
   // The text color of the list cells, where shy combos are drawn.
   &.shy {
@@ -368,13 +368,13 @@ onBeforeUnmount(() => listenToWindow(false))
   &.open {
     border-top-left-radius: 0;
     border-top-right-radius: 0;
-    border-bottom-left-radius: 1em;
-    border-bottom-right-radius: 1em;
+    border-bottom-left-radius: var(--radius-lg);
+    border-bottom-right-radius: var(--radius-lg);
   }
 
   &.select-input {
-    border-top-left-radius: 1em;
-    border-top-right-radius: 1em;
+    border-top-left-radius: var(--radius-lg);
+    border-top-right-radius: var(--radius-lg);
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
   }

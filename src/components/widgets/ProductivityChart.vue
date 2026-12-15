@@ -469,7 +469,7 @@ onMounted(scrollToLatestWeeks)
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 1em;
+  gap: var(--space-4);
   min-height: 0;
 }
 
@@ -478,8 +478,8 @@ onMounted(scrollToLatestWeeks)
   --text-strong: var(--text-panel);
 
   background: var(--background-panel-raised);
-  border-radius: 12px;
-  padding: 1em;
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
 }
 
 .productivity-toolbar {
@@ -487,28 +487,28 @@ onMounted(scrollToLatestWeeks)
   align-items: flex-end;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75em 1em;
+  gap: var(--space-3) var(--space-4);
 }
 
 .quota-mode-info,
 .productivity-total,
 .productivity-average {
   // centred on the combo fields rather than on field plus label
-  margin-bottom: 0.6em;
+  margin-bottom: var(--space-2);
 }
 
 .productivity-average {
   border-left: 1px solid var(--border);
   color: var(--text-alt);
-  font-size: 0.85rem;
-  padding-left: 1em;
+  font-size: var(--font-size-xs);
+  padding-left: var(--space-3);
   white-space: nowrap;
 }
 
 .productivity-total {
   color: var(--text-strong);
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
   margin-left: auto;
   white-space: nowrap;
 }
@@ -531,20 +531,20 @@ onMounted(scrollToLatestWeeks)
 
 .loading-error {
   color: $red;
-  margin-top: 2em;
+  margin-top: var(--space-7);
   text-align: center;
 }
 
 @media screen and (max-width: 768px) {
   .productivity-toolbar {
-    gap: 0.5em;
-    padding: 0.5em;
+    gap: var(--space-2);
+    padding: var(--space-2);
   }
 
   // the page scrolls on a phone: the chart keeps a fixed height
   .productivity-body {
     flex: none;
-    padding: 0.5em;
+    padding: var(--space-2);
   }
 
   .chart-wrapper {

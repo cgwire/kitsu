@@ -129,10 +129,10 @@ const onEditLabelClicked = () => {
   position: relative;
   display: flex;
   flex-direction: row;
-  margin: 0 1em 0.5em 0;
-  font-size: 0.8em;
+  margin: 0 var(--space-3) var(--space-2) 0;
+  font-size: var(--font-size-xs);
   word-wrap: break-word;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   height: 40px;
 
   .asset-wrapper {
@@ -155,7 +155,7 @@ const onEditLabelClicked = () => {
     }
 
     .nb-occurences {
-      font-size: 1.2em;
+      font-size: var(--font-size-lg);
       padding: 2px;
       right: 15px;
       bottom: 15px;
@@ -168,7 +168,7 @@ const onEditLabelClicked = () => {
 }
 
 .labelled {
-  margin-right: 2em;
+  margin-right: var(--space-7);
 }
 
 .casted {
@@ -180,7 +180,7 @@ const onEditLabelClicked = () => {
   flex-direction: column;
   position: relative;
   width: 60px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
@@ -195,8 +195,8 @@ const onEditLabelClicked = () => {
   align-items: center;
   justify-content: center;
   background: $light-purple;
-  font-weight: bold;
-  font-size: 0.9em;
+  font-weight: 600;
+  font-size: var(--font-size-sm);
   opacity: 0;
   z-index: 3;
 }
@@ -224,19 +224,19 @@ const onEditLabelClicked = () => {
   height: 100%;
   background: $white-grey;
   word-break: break-all;
-  font-size: 0.8em;
+  font-size: var(--font-size-3xs);
 
   img {
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
   }
 }
 
 .asset-label {
   background: $dark-green;
-  border-bottom-left-radius: 5px;
-  border-bottom-right-radius: 5px;
+  border-bottom-left-radius: var(--radius-sm);
+  border-bottom-right-radius: var(--radius-sm);
   color: $white;
-  font-size: 0.7em;
+  font-size: var(--font-size-3xs);
   height: 20px;
   left: 100%;
   padding-top: 5px;
@@ -253,8 +253,8 @@ const onEditLabelClicked = () => {
 
 .nb-occurences {
   background: rgba(160, 160, 180, 0.8);
-  font-size: 0.8em;
-  border-radius: 2px;
+  font-size: var(--font-size-3xs);
+  border-radius: var(--radius-xs);
   color: white;
   position: absolute;
   padding: 2px;

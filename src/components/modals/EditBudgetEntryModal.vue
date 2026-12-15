@@ -300,7 +300,7 @@ onMounted(resetForm)
 <style lang="scss" scoped>
 .salary-label {
   display: inline-block;
-  font-weight: bold;
+  font-weight: 600;
   width: 120px;
 }
 
@@ -311,7 +311,7 @@ onMounted(resetForm)
 }
 
 .month-duration {
-  margin-left: 1em;
+  margin-left: var(--space-4);
   width: 160px;
 }
 
@@ -330,7 +330,7 @@ onMounted(resetForm)
     margin-left: 0;
 
     & + & {
-      margin-left: 1em;
+      margin-left: var(--space-4);
     }
   }
 }

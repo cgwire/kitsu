@@ -36,7 +36,7 @@ export default {
     number: 'asset | assets',
     restore_text: 'Are you sure you want to restore {name} from your archive?',
     restore_error: 'An error occurred while restoring this asset.',
-    show_linked: 'Display Breakdown Assets',
+    show_linked: 'Display breakdown assets',
     tasks: 'Asset tasks',
     title: 'Assets',
     fields: {
@@ -48,12 +48,12 @@ export default {
       time_spent: 'Time',
       type: 'Type',
       hidden_from_client: 'Displayed to client',
-      shared: 'Shared in Asset Library',
+      shared: 'Shared in asset library',
     }
   },
 
   asset_types: {
-    add_asset_type_placeholder: '+ Add Asset Type',
+    add_asset_type_placeholder: '+ Add asset type',
     add_asset_type_to_library: 'Add an asset type to the library',
     all_asset_types: 'All asset types',
     all_hidden: 'All asset types are hidden.',
@@ -66,13 +66,13 @@ export default {
     new_asset_type: 'Add an asset type',
     number: 'asset type | asset types',
     restore_studio_workflow: 'Use the studio workflow',
-    title: 'Asset Types',
+    title: 'Asset types',
     workflow_production: 'Production workflow',
     workflow_studio: 'Studio workflow',
-    production_title: 'Asset Type Stats',
+    production_title: 'Asset type stats',
     fields: {
       name: 'Name',
-      short_name: 'Short Name',
+      short_name: 'Short name',
       description: 'Description',
       task_types: 'Workflow'
     }
@@ -89,12 +89,12 @@ export default {
     new_background: 'Add a new background',
     production_description: '3D backgrounds offered in the player for the 3D previews of this production.',
     save_error: 'An error occurred while saving this background.',
-    title: '3D Backgrounds',
+    title: '3D backgrounds',
     wrong_file_format: '"{name}" is not an HDRi file (.hdr).',
     fields: {
       is_default: 'Is default',
       name: 'Name',
-      file: 'HDRi File'
+      file: 'HDRi file'
     }
   },
 
@@ -103,7 +103,7 @@ export default {
     empty: 'Nothing to show on the board: you have no ongoing tasks, your search returned no results, or no task statuses are enabled for your role in the production settings.',
     settings: {
       description: 'Roles that see this status as a column on their board.',
-      title: 'Board Status',
+      title: 'Board status',
       visible: 'Displayed on kanban board of...',
       select_all: 'Select all',
       unselect_all: 'Unselect all'
@@ -146,7 +146,7 @@ export default {
     picture_mode: 'Switch to picture mode',
     remove_from_casting: 'Remove from casting',
     save_error: 'Error while saving casting',
-    show_library: 'Display Library',
+    show_library: 'Display library',
     text_mode: 'Switch to text mode',
     title: 'Breakdown',
     undo: 'Undo the last casting change (ctrl + Z)',
@@ -175,12 +175,12 @@ export default {
 
   budget: {
     add_entry: 'Add an entry',
-    analytics: 'Budget Analytics',
+    analytics: 'Budget analytics',
     cash_evolution: 'Expense evolution',
     cash_repartition: 'Expense breakdown',
     clear_exception: "Clear this month's salary override",
     cost: 'Cost',
-    costs: 'Real Costs',
+    costs: 'Real costs',
     departments: 'Departments',
     expenses_error: 'An error occurred while loading the real costs. Please contact our support team.',
     budgets_error: 'An error occurred while loading the budgets. Please contact our support team.',
@@ -206,25 +206,25 @@ export default {
     remaining: 'Remaining',
     previsional_costs: 'Estimated',
     remaining_and_costs: 'Rem. + Costs',
-    salary_scale_title: 'Salary Scale',
+    salary_scale_title: 'Salary scale',
     show_expenses: 'Show real costs',
     show_items: 'Count hardware and software',
     title: 'Budget',
     fields: {
       base_salary: 'Salary',
       currency: 'Currency',
-      daily_salary: 'Daily Salary',
+      daily_salary: 'Daily salary',
       duration: 'Duration',
       department: 'Department',
-      months_duration: 'Months Duration',
+      months_duration: 'Months duration',
       name: 'Name',
       person: 'Person',
       position: 'Position',
       revision: 'Revision',
-      start_date: 'Start Date',
-      end_date: 'End Date',
-      monthly_salary: 'Monthly Salary',
-      total_salary: 'Total Salary',
+      start_date: 'Start date',
+      end_date: 'End date',
+      monthly_salary: 'Monthly salary',
+      total_salary: 'Total salary',
       seniority: 'Seniority'
     },
     positions: {
@@ -245,7 +245,7 @@ export default {
     projection: 'Projection',
     remaining_days: 'Remaining person days',
     remaining_tasks: 'Remaining tasks',
-    title: 'Burndown Chart'
+    title: 'Burndown chart'
   },
 
   chats: {
@@ -261,7 +261,7 @@ export default {
     search_entity: 'Search for entity',
     send: 'Send',
     send_error: 'An error occurred while sending the message.',
-    title: 'Entity Chats',
+    title: 'Entity chats',
   },
 
   comments: {
@@ -328,7 +328,7 @@ export default {
     move_to_task: 'Move to',
     move_modal: {
       confirm: 'Move the comment',
-      title: 'Move Comment to Another Task',
+      title: 'Move comment to another task',
       intro: 'Pick a task of the same entity to move this comment to. Notifications will be sent on the destination task as for a new comment.',
       target_label: 'Destination task',
       no_target: 'No other task is available on this entity.',
@@ -350,7 +350,7 @@ export default {
     actions: {
       empty: 'No links',
       remove_link: 'Remove link',
-      title: 'Links to Concepts'
+      title: 'Links to concepts'
     },
     add_concept: 'Add files for new concepts',
     add_concept_error: 'An error occurred while adding concepts.',
@@ -399,11 +399,11 @@ export default {
     new_custom_action: 'Add a custom action',
     number: 'custom action | custom actions',
     run_for_selection: 'Run custom action for the selected task | Run custom action for the {nbSelectedTasks} selected tasks',
-    title: 'Custom Actions',
+    title: 'Custom actions',
     fields: {
       name: 'Name',
       url: 'URL',
-      entity_type: 'Entity Type',
+      entity_type: 'Entity type',
       is_ajax: 'Use AJAX'
     },
     entity_types: {
@@ -418,7 +418,7 @@ export default {
 
   status_automations: {
     add_condition: '+ Add condition',
-    add_status_automation_placeholder: '+ Add Status Automation',
+    add_status_automation_placeholder: '+ Add status automation',
     change_ready_for: 'changes "ready for" to',
     change_status: 'changes the status of',
     create: 'Create an automation',
@@ -454,13 +454,13 @@ export default {
     },
     fields: {
       conditions: 'Conditions',
-      entity_type: 'Entity Type',
-      in_task_type: 'Task Type',
-      in_task_status: 'Task Status',
-      out_field_type: 'Applied Change',
-      out_task_type: 'Applied Task Type',
-      out_task_status: 'Applied Task Status',
-      import_last_revision: 'Import Last Revision',
+      entity_type: 'Entity type',
+      in_task_type: 'Task type',
+      in_task_status: 'Task status',
+      out_field_type: 'Applied change',
+      out_task_type: 'Applied task type',
+      out_task_status: 'Applied task status',
+      import_last_revision: 'Import last revision',
       operator: 'Operator',
       out_only_if_task_status_ids: 'Only when the applied task is in'
     },
@@ -473,7 +473,7 @@ export default {
     },
     field_types: {
       status: 'Status',
-      ready_for: 'Ready For'
+      ready_for: 'Ready for'
     },
     help: {
       and: 'Runs when a status change makes all the conditions true. A task type the entity does not have is ignored.',
@@ -491,7 +491,7 @@ export default {
 
   departments: {
     all_departments: 'All departments',
-    available_items: 'Available Items',
+    available_items: 'Available items',
     create: 'Create a department',
     create_error: 'An error occurred while saving this department. Are you sure there is no department with a similar name?',
     delete_text: 'Are you sure you want to remove {name} from your database?',
@@ -499,7 +499,7 @@ export default {
     edit_title: 'Edit department',
     hardware_used_by_artists: 'Hardware used by artists',
     linked_hardware: 'Linked hardware',
-    linked_items: 'Linked Items',
+    linked_items: 'Linked items',
     linked_software: 'Linked software',
     no_items_linked: 'No items linked to this department.',
     no_department: 'No department',
@@ -591,10 +591,10 @@ export default {
       template: 'Template'
     },
     tabs: {
-      task_types: 'Task Types',
-      task_statuses: 'Task Statuses',
-      asset_types: 'Asset Types',
-      status_automations: 'Status Automations',
+      task_types: 'Task types',
+      task_statuses: 'Task statuses',
+      asset_types: 'Asset types',
+      status_automations: 'Status automations',
       metadata_descriptors: 'Metadata'
     }
   },
@@ -634,7 +634,7 @@ export default {
       without_thumbnail: 'Without thumbnail'
     },
 
-    display_options: 'Display Settings',
+    display_options: 'Display settings',
 
     logs: {
       no_logs: 'There are no time logs for this entity.'
@@ -656,7 +656,7 @@ export default {
     preview_files: {
       extension: 'Extension',
       no_preview_files: 'There are no preview files for this entity.',
-      original_file_name: 'Original File Name',
+      original_file_name: 'Original file name',
       position: 'Position',
       revision: 'Revision',
       size: 'Size',
@@ -677,16 +677,16 @@ export default {
       explanation: 'Adding a thumbnail requires setting a new preview. To set several thumbnails at the same time, you must first choose a task type to create the new previews. The thumbnails will be set from these new previews.',
       explanation_two: 'Then, you need to select the files you want to upload. To find the right entities, the file names must match the following pattern:',
       invalid_files: 'Invalid files (not matching pattern)',
-      select_files: 'Select Files',
-      selected_files: 'Selected Files',
-      select_task_type: 'Select Task Type',
+      select_files: 'Select files',
+      selected_files: 'Selected files',
+      select_task_type: 'Select task type',
       shots_pattern: '"SequenceName ShotName" e.g. SQ01_SH01.',
       shots_tvshow_pattern:
         '"EpisodeName SequenceName ShotName" e.g. E01_SQ01_SH01.',
-      title: 'Add Thumbnails',
+      title: 'Add thumbnails',
       undefined: 'Undefined',
       undefined_pattern: 'Undefined',
-      upload: 'Add Thumbnails'
+      upload: 'Add thumbnails'
     },
 
     working_files: {
@@ -715,7 +715,7 @@ export default {
     restore_error: 'An error occurred while restoring this episode.',
     tasks: 'Episode tasks',
     title: 'Episodes',
-    stats_title: 'Episode Stats',
+    stats_title: 'Episode stats',
     fields: {
       name: 'Name',
       description: 'Description',
@@ -741,16 +741,16 @@ export default {
     delete_error: 'An error occurred while deleting the hardware item.',
     delete_text: 'Are you sure you want to delete this hardware item?',
     edit_title: 'Edit hardware item',
-    new_hardware_item: 'New Hardware Item',
+    new_hardware_item: 'New hardware item',
     number: 'hardware item | hardware items',
-    title: 'Hardware Items',
+    title: 'Hardware items',
 
     fields: {
-      inventory_amount: 'Inventory Amount',
-      monthly_cost: 'Monthly Cost',
+      inventory_amount: 'Inventory amount',
+      monthly_cost: 'Monthly cost',
       name: 'Name',
-      remaining_amount: 'Remaining Amount',
-      short_name: 'Short Name'
+      remaining_amount: 'Remaining amount',
+      short_name: 'Short name'
     }
   },
 
@@ -761,9 +761,9 @@ export default {
     altleft: 'Move task selection left',
     altright: 'Move task selection right',
     altup: 'Move task selection up',
-    object_viewer: 'Object Viewer',
-    rotate_hdr: 'Rotate Environment Map',
-    change_fov: 'Change Focal Length',
+    object_viewer: 'Object viewer',
+    rotate_hdr: 'Rotate environment map',
+    change_fov: 'Change focal length',
     annotations: 'Annotations',
     ctrldown: 'Move metadata cell selection down',
     ctrlleft: 'Move metadata cell selection left',
@@ -809,10 +809,10 @@ export default {
 
   intro: {
     join_discord: 'Join the community Discord',
-    join_partner: 'Join our Partner Program',
+    join_partner: 'Join our partner program',
     main: 'To make our project thrive, we need your support. Here are some simple ways you can help:',
     star_github: 'Star our repository on GitHub',
-    title: 'How to Support Kitsu'
+    title: 'How to support Kitsu'
   },
 
   login: {
@@ -846,7 +846,7 @@ export default {
     reset_change_password_token_failed: 'This link has expired or has already been used.',
     reset_change_password_succeed: 'Your password was changed successfully. Please return to the login page to use it.',
     reset_change_password_title: 'Enter a new password',
-    reset_password: 'Reset Password',
+    reset_password: 'Reset password',
     reset_password_failed: 'Resetting your password failed. Please verify your email.',
     reset_password_succeed: 'Resetting your password succeeded. Please check your inbox.',
     reset_password_title: 'Enter your email to reset your password',
@@ -856,7 +856,7 @@ export default {
     send_new_link_failed: 'Could not send a new link. Please try again.',
     set_password_title: 'Welcome to Kitsu!',
     set_password: 'Set your password',
-    title: 'Log In to Kitsu',
+    title: 'Log in to Kitsu',
     too_many_failed_login_attemps: 'Too many failed login attempts, please wait one minute.',
     unable_to_verify_email_otp: 'Unable to verify with email?',
     unable_to_verify_recovery_code: 'Don\'t have a recovery code?',
@@ -895,12 +895,12 @@ export default {
     people_placeholder: 'All users',
     title: 'Logs',
     audit: {
-      title: 'Activity Logs'
+      title: 'Activity logs'
     },
     logins: {
       ip_address: 'IP address',
       origin: 'Origin',
-      title: 'Login Logs',
+      title: 'Login logs',
       user: 'User'
     },
     preview_files: {
@@ -920,7 +920,7 @@ export default {
         processing: 'Server processing in progress'
       },
       task_type_id: 'Task type',
-      title: 'Preview Files'
+      title: 'Preview files'
     }
   },
 
@@ -969,7 +969,7 @@ export default {
     created_by: 'Created by',
     date: 'Date',
     date_range: '{start} → {end}',
-    dark_theme: 'Dark Theme',
+    dark_theme: 'Dark theme',
     day: 'Day',
     days: 'day | days',
     days_spent: 'day spent | days spent',
@@ -1002,9 +1002,9 @@ export default {
     expand: 'Expand',
     expand_all: 'Expand all',
     export: 'Export',
-    feedback: 'Roadmap / Feedback',
+    feedback: 'Roadmap / feedback',
     files_selected: '{count} file selected | {count} files selected',
-    filter_group: 'Filter Group',
+    filter_group: 'Filter group',
     filter_group_add: 'Add a filter group',
     filter_group_edit: 'Edit a filter group',
     filter_group_empty: 'No filter',
@@ -1013,8 +1013,8 @@ export default {
     for: 'For',
     fps: 'FPS',
     frames: 'Frames',
-    frame_in: 'Frame In',
-    frame_out: 'Frame Out',
+    frame_in: 'Frame in',
+    frame_out: 'Frame out',
     from: 'From',
     go_productions: 'Return to production',
     grouped_by: 'Grouped by',
@@ -1031,12 +1031,12 @@ export default {
       chat: 'Chat',
       concepts: 'Concepts',
       metadata: 'Metadata',
-      output_files: 'Output Files',
+      output_files: 'Output files',
       preview: 'Preview',
-      preview_files: 'Preview Files',
+      preview_files: 'Preview files',
       schedule: 'Schedule',
       timelog: 'Timelog',
-      working_files: 'Working Files'
+      working_files: 'Working files'
     },
     less_filters: 'Fewer filters',
     link: 'Link',
@@ -1048,7 +1048,7 @@ export default {
     logout: 'Log out',
     modify: 'Modify',
     minimize: 'Minimize',
-    main_pack: 'Main Pack',
+    main_pack: 'Main pack',
     maximize: 'Maximize',
     man_days: 'person day | person days',
     month: 'Month',
@@ -1130,7 +1130,7 @@ export default {
     technical_details: 'Technical details:',
     total: 'Total',
     to: 'To',
-    timeSpent: 'Time Spent',
+    timeSpent: 'Time spent',
     tutorials: 'Tutorials',
     type: 'Type',
     unassigned: 'Unassigned',
@@ -1139,7 +1139,7 @@ export default {
     user: 'User',
     view_preview: 'View preview',
     week: 'Week',
-    white_theme: 'Light Theme',
+    white_theme: 'Light theme',
     workspace: 'Workspace',
     year: 'Year',
     yes: 'Yes',
@@ -1236,7 +1236,7 @@ export default {
   my_checks : {
     build_playlist_loaded_only:
       'Only the tasks loaded in the list are included in the playlist',
-    title: 'Task to Check | Tasks to Check'
+    title: 'Task to check | Tasks to check'
   },
 
   news: {
@@ -1252,17 +1252,17 @@ export default {
     show_stats: 'Show stats',
     task_status: 'Task status',
     task_type: 'Task type',
-    title: 'News Feed'
+    title: 'News feed'
   },
 
   not_found: {
     text: 'The link you clicked on is broken or the target was not found. Please return to the home page.',
-    title: 'Page Not Found...'
+    title: 'Page not found...'
   },
 
   notifications: {
     and_change_status: ' and changed the task status',
-    all_statuses: 'Read and Unread',
+    all_statuses: 'Read and unread',
     all_types: 'All types',
     all_notifications: 'All notifications',
     assignation: 'Assignment',
@@ -1429,9 +1429,9 @@ export default {
     },
     role: {
       all: 'All roles',
-      admin: 'Studio Manager',
+      admin: 'Studio manager',
       client: 'Client',
-      manager: 'Production Manager',
+      manager: 'Production manager',
       supervisor: 'Supervisor',
       user: 'Artist',
       undefined: '',
@@ -1448,8 +1448,8 @@ export default {
   },
 
   preview_room: {
-    join_room: 'Join Review Room',
-    leave_room: 'Leave Room'
+    join_room: 'Join review room',
+    leave_room: 'Leave room'
   },
 
   playlists: {
@@ -1473,7 +1473,7 @@ export default {
     build_weekly: 'All pending',
     build_mp4: 'Build .mp4',
     building: 'Building...',
-    client_playlist: 'Client Playlist',
+    client_playlist: 'Client playlist',
     clients_to_notify: 'Clients to notify',
     comparing_missing_plan: 'Entity missing for current type',
     create_for_selection: 'Generate a playlist from selected tasks',
@@ -1489,15 +1489,15 @@ export default {
     edit_title: 'Edit playlist',
     failed: 'Failed',
     filter_task_type: 'Filtered by task type',
-    for_client: 'The Client',
-    for_studio: 'The Studio',
+    for_client: 'The client',
+    for_studio: 'The studio',
     loading_error: 'A server error occurred. Playlists cannot be loaded.',
     mute: 'Mute',
     new_playlist: 'Add a playlist',
     notify_clients: 'Notify clients',
     share: 'Share',
     share_modal: {
-      title: 'Share Playlist',
+      title: 'Share playlist',
       description: 'Generate a link to share this playlist with external reviewers. Anyone with the link can view the playlist and post comments without needing a Kitsu account. You can set an expiration date and revoke access at any time.',
       active_links: 'Active links',
       create_new: 'Create a new link',
@@ -1573,13 +1573,13 @@ export default {
       onion_skin_off: 'Off',
       change_task_type: 'Change task type',
       current_time: 'Position in the video',
-      comments: 'Show/Hide comments',
+      comments: 'Show/hide comments',
       delete: 'Delete playlist',
       default: 'default',
       download: 'Download playlist',
       download_file: 'Download file',
       edit: 'Edit playlist',
-      entity_list: 'Show/Hide entity list',
+      entity_list: 'Show/hide entity list',
       entity_index: 'Index of the current entity in the playlist',
       entities_number: 'Number of entities in the playlist',
       exit_play_full: 'Exit full movie playing',
@@ -1599,7 +1599,7 @@ export default {
       overlay: 'Overlay',
       pause: 'Pause',
       play: 'Play',
-      playlist_list: 'Show/Hide playlist list',
+      playlist_list: 'Show/hide playlist list',
       previous_frame: 'Previous frame',
       previous_shot: 'Previous entity',
       save_playlist: 'Save playlist',
@@ -1611,12 +1611,12 @@ export default {
       split_screen: 'Compare with other task types',
       switch_ld: 'Switch to low definition',
       switch_hd: 'Switch to high definition',
-      toggle_annotations: 'Show/Hide annotations when the movie is paused',
-      toggle_laser: 'Enable/Disable drawing laser mode',
-      toggle_environment_skybox: 'Show/Hide skybox background',
-      toggle_playing_annotations: 'Show/Hide annotations while playing movies',
-      toggle_waveform: 'Show/Hide movie waveform',
-      toggle_wireframe: 'Enable/Disable wireframe rendering',
+      toggle_annotations: 'Show/hide annotations when the movie is paused',
+      toggle_laser: 'Enable/disable drawing laser mode',
+      toggle_environment_skybox: 'Show/hide skybox background',
+      toggle_playing_annotations: 'Show/hide annotations while playing movies',
+      toggle_waveform: 'Show/hide movie waveform',
+      toggle_wireframe: 'Enable/disable wireframe rendering',
       unmute: 'Unmute'
     }
   },
@@ -1631,7 +1631,7 @@ export default {
     hide_stats: 'Hide stats',
     new_production: 'Add a production',
     number: 'production | productions',
-    open_productions: 'My Productions',
+    open_productions: 'My productions',
     picture: 'Change picture',
     remove_picture: 'Remove picture',
     show_stats: 'Show stats',
@@ -1679,7 +1679,7 @@ export default {
       statuses_studio_default: 'Studio default',
       statuses_title: 'Statuses available to clients',
       statuses_use_studio_default: 'Reset all to studio defaults',
-      team_description: "People with the Client role in this production's team.",
+      team_description: "People with the client role in this production's team.",
       team_empty: 'No client in the team.',
       team_title: 'Clients of the team',
       title: 'Clients',
@@ -1703,7 +1703,7 @@ export default {
       errorImportingShots: 'An error occurred while importing your shots. The production has been created though!',
       error_setup: 'An error occurred while setting up the production. The production has been created though!',
       explanation_date: 'These dates are needed to set up your schedule.',
-      explanation_type: 'Selecting TV Show will split the production into episodes.',
+      explanation_type: 'Selecting TV show will split the production into episodes.',
       explanation_video: 'These settings are used to normalize the uploaded videos.',
       give_a_name: 'Give your production a name',
       give_a_name_description: 'Start by giving your production a meaningful name.',
@@ -1712,9 +1712,9 @@ export default {
       no_template: 'No template',
       import_assets_button: 'Import assets',
       import_shots_button: 'Import shots',
-      new_project: 'New Production',
+      new_project: 'New production',
       open_production: 'Open the production',
-      placeholder_name: 'My Awesome Production',
+      placeholder_name: 'My awesome production',
       placeholder_fps: '25',
       placeholder_ratio1: '16',
       placeholder_ratio2: '9',
@@ -1733,7 +1733,7 @@ export default {
     },
 
     fields: {
-      code: 'Short Name',
+      code: 'Short name',
       end_date: 'End date',
       episode_span: 'Episode spacing',
       fps: 'FPS',
@@ -1768,6 +1768,7 @@ export default {
       all_stats: 'All statistics',
       create_new: 'Create a new production',
       empty: 'You don\'t have any open productions. How about creating a new one?',
+      favorite: 'Favorite',
       latest_playlists: 'Latest playlists',
       no_playlist: 'No playlist yet',
       no_prod_for_client: 'You don\'t have access to any productions. Contact your site admin to obtain access.',
@@ -1775,7 +1776,7 @@ export default {
       no_task: 'You have no task assigned. Consult with your supervisor to see what you can do!',
       progress: 'Progress',
       studio_productions: '{studio} productions',
-      title: 'My Productions',
+      title: 'My productions',
       welcome: 'Welcome to Kitsu',
       welcome_text: 'This is where {studio} shares its work with you. Follow the progress of each production, watch the latest playlists and leave your feedback.',
       welcome_title: 'Welcome to {studio}',
@@ -1848,7 +1849,7 @@ export default {
       previews_title: 'Previews',
       restore_default: 'Restore default',
       revision_padding_description: 'Adds leading zeros to revision numbers, for example 3 shows v001.',
-      task_type_bitrates: 'Leave empty to use the bitrates of the Video tab.',
+      task_type_bitrates: 'Leave empty to use the bitrates of the video tab.',
       task_type_ld_bitrate_max: 'Maximum: the HD bitrate of the task type',
       title: 'Video'
     },
@@ -1875,27 +1876,27 @@ export default {
     },
 
     style: {
-      '2d': '2D Animation',
-      '2dpaper': '2D Animation (Paper)',
-      '3d': '3D Animation',
-      '2d3d': '2D/3D Animation',
-      ar: 'Augmented Reality',
+      '2d': '2D animation',
+      '2dpaper': '2D animation (paper)',
+      '3d': '3D animation',
+      '2d3d': '2D/3D animation',
+      ar: 'Augmented reality',
       archviz: 'Archviz',
       commercial: 'Commercial',
       catalog: 'Catalog',
-      immersive: 'Immersive Experience',
-      motion_design: 'Motion Design',
-      nft: 'NFT Collection',
-      stop_motion: 'Stop Motion',
+      immersive: 'Immersive experience',
+      motion_design: 'Motion design',
+      nft: 'NFT collection',
+      stop_motion: 'Stop motion',
       vfx: 'VFX',
-      video_game: 'Video Game',
-      vr: 'Virtual Reality'
+      video_game: 'Video game',
+      vr: 'Virtual reality'
     },
 
     type: {
       short: 'Short',
-      featurefilm: 'Feature Film',
-      tvshow: 'TV Show',
+      featurefilm: 'Feature film',
+      tvshow: 'TV show',
       assets: 'Only assets',
       shots: 'Only shots'
     }
@@ -1919,11 +1920,11 @@ export default {
     notifications_discord_user: 'Discord username',
     password_title: 'Change password',
     timezone: 'Timezone',
-    title: 'Your Profile',
+    title: 'Your profile',
     use_12_hour_clock: '12-hour clock (AM/PM)',
     webhook_error: 'the webhook mattermost does not correspond to a hook',
     avatar: {
-      title: 'Change Avatar',
+      title: 'Change avatar',
       error_upload: 'There was an error while uploading the picture.',
       intro: 'Pick a photo, then drag and zoom to frame it.',
       drop_or_click: 'Click or drop a photo here',
@@ -1940,7 +1941,7 @@ export default {
       unvalid: 'Your new password confirmation doesn\'t match or your password is too short (at least 8 characters are expected).'
     },
     two_factor_authentication: {
-      title: 'Two-Factor Authentication',
+      title: 'Two-factor authentication',
       description: 'Two-factor authentication (<abbr title="Two-Factor Authentication">2FA</abbr>) adds an extra layer of security to your account. When enabled, you will need to provide a second form of verification in addition to your password each time you log in. You can use an authenticator app (<abbr title="Time-based One-Time Password">TOTP</abbr>), email verification (<abbr title="One-Time Password">OTP</abbr>), or a hardware security key (<abbr title="Fast IDentity Online">FIDO</abbr>) as your second factor.',
       mandatory: 'Your organization requires two-factor authentication. Please enable at least one method to continue.',
       enabled: 'Two-factor authentication enabled',
@@ -1981,7 +1982,7 @@ export default {
         button_unregister: 'Validate and unregister FIDO device'
       },
       recovery_codes: {
-        title: 'Recovery Codes',
+        title: 'Recovery codes',
         button_new: 'Get new recovery codes',
         button_validate: 'Validate and get new recovery codes',
         warning: 'Keep your recovery codes in a safe place. These codes are your last resort for accessing your account if you lose your password and second factors. If you cannot find these codes, you will lose access to your account.',
@@ -2059,7 +2060,7 @@ export default {
   },
 
   task_status: {
-    add_task_status_placeholder: '+ Add Task Status',
+    add_task_status_placeholder: '+ Add task status',
     add_task_status_to_library: 'Add a task status to the library',
     create: 'Create a task status',
     create_error: 'An error occurred while saving this task status. Are you sure there is no task status with a similar name?',
@@ -2072,7 +2073,7 @@ export default {
     new_task_status: 'Add a task status',
     remove_status: 'Remove status {name}',
     production_description: "Only these statuses can be set on this production's tasks.",
-    title: 'Task Status',
+    title: 'Task status',
     help: {
       entities: 'Assets, shots, sequences, ...'
     },
@@ -2093,7 +2094,7 @@ export default {
   },
 
   task_types: {
-    add_task_type_placeholder: '+ Add Task Type',
+    add_task_type_placeholder: '+ Add task type',
     add_task_type_to_library: 'Add a task type to the library',
     create: 'Create a task type',
     delete_text: 'Are you sure you want to remove {name} from your database?',
@@ -2122,13 +2123,13 @@ export default {
     select_task_type: 'Select a task type...',
     task_statuses_help:
       'The statuses that the tasks of this type can take. With no status selected, all the statuses of the production are available. A task keeps its current status.',
-    title: 'Task Types',
+    title: 'Task types',
     fields: {
       dedicated_to: 'For',
       department: 'Department',
       color: 'Color',
       name: 'Name',
-      short_name: 'Short Name',
+      short_name: 'Short name',
       description: 'Description',
       allow_timelog: 'Timelog',
       priority: 'Priority',
@@ -2150,7 +2151,7 @@ export default {
     new_sequences: 'Create sequences',
     no_casting: 'The sequence casting is empty.',
     number: 'sequence | sequences',
-    stats_title: 'Sequence Stats',
+    stats_title: 'Sequence stats',
     title: 'Sequences',
     tasks: 'Tasks',
     fields: {
@@ -2264,7 +2265,7 @@ export default {
         other: 'Other'
       }
     },
-    mode: 'View Mode',
+    mode: 'View mode',
     mode_prev: 'Forecast',
     mode_real: 'Real',
     move_children_button: 'Move with the sub-items',
@@ -2286,7 +2287,7 @@ export default {
     previous_month: 'Previous month',
     previous_week: 'Previous week',
     production_dates_locked:
-      'Only Studio Managers and Production Managers can change the production dates.',
+      'Only studio managers and production managers can change the production dates.',
     reset_list: 'Reset list',
     save_task_error: 'Could not save the task. Please try again.',
     select_entity_group: 'Select a group of entities',
@@ -2296,7 +2297,7 @@ export default {
     step_month: '1 month',
     step_week: '1 week',
     title: 'Schedule',
-    title_main: 'Main Schedule',
+    title_main: 'Main schedule',
     today: 'Today',
     version: 'Version',
     versions: {
@@ -2322,7 +2323,7 @@ export default {
     person_placeholder: 'Select a person...',
     show_inactive: 'Show inactive people',
     title: 'Schedule',
-    title_main: 'Team Schedule'
+    title_main: 'Team schedule'
   },
 
   quota: {
@@ -2357,8 +2358,8 @@ export default {
     title: 'Quotas',
     type_label: 'Type',
     weight: 'Weight',
-    weighted: 'Weighted (Feedback)',
-    weighted_done: 'Weighted (Approval)',
+    weighted: 'Weighted (feedback)',
+    weighted_done: 'Weighted (approval)',
     week: 'Week'
   },
 
@@ -2388,7 +2389,7 @@ export default {
     no_casting: 'The shot casting is empty.',
     number: 'shot | shots',
     new_success: 'Shot {name} successfully created.',
-    numbering_step: 'Numbering Step',
+    numbering_step: 'Numbering step',
     set_frames: 'Set the frame numbers',
     single_tab: 'Single',
     bulk_tab: 'Bulk',
@@ -2398,7 +2399,7 @@ export default {
     bulk_generate: 'Generate',
     bulk_invalid_start: 'Start name must end with a number.',
     bulk_preview_empty:
-      'Fill in the Start, Count, and Step fields to see the shots to create.',
+      'Fill in the start, count, and step fields to see the shots to create.',
     restore_text: 'Are you sure you want to restore {name} from your archive?',
     restore_error: 'An error occurred while restoring this shot.',
     sequences: 'Sequences',
@@ -2411,10 +2412,10 @@ export default {
       nb_drawings: 'Drawings',
       nb_frames: 'Frames',
       episode: 'Episode',
-      frame_in: 'Frame In',
-      frame_out: 'Frame Out',
+      frame_in: 'Frame in',
+      frame_out: 'Frame out',
       fps: 'FPS',
-      max_retakes: 'Max Rtks',
+      max_retakes: 'Max rtks',
       name: 'Name',
       person: 'Modifier',
       placeholder: 'SH01',
@@ -2490,7 +2491,7 @@ export default {
     create_tasks_all_missing: 'Add all missing ({count})',
     create_tasks_all_missing_empty: 'Add all missing',
     create_tasks_confirm: 'Create the tasks',
-    create_tasks_disclaimer: 'If your task type is missing, verify it is listed in the Task Types section of the production settings.',
+    create_tasks_disclaimer: 'If your task type is missing, verify it is listed in the task types section of the production settings.',
     create_tasks_shot: 'Add tasks for current shots',
     create_tasks_shot_explanation: 'You are about to create a new task for each shot of the current production for the given task type. Do you want to continue?',
     create_tasks_shot_failed: 'A server error occurred while creating the tasks.',
@@ -2508,7 +2509,7 @@ export default {
     create_tasks_sequence_failed: 'A server error occurred while creating the tasks.',
     current: 'Tasks',
     current_status: 'Current status:',
-    data_display: 'Data Display',
+    data_display: 'Data display',
     delete_all_text: 'Are you sure you want to delete all tasks for {name}? Please confirm by typing the task type name of the tasks you want to delete in the text field.',
     delete_all_error: 'Deleting all tasks for the given task type failed.',
     delete_error: 'An error occurred while deleting this task.',
@@ -2542,8 +2543,8 @@ export default {
     hide_infos: 'Hide additional information',
     hookup_playlist: 'Generate a hook-up playlist',
     late: 'Late status',
-    my_checks: 'My Checks',
-    my_tasks: 'My Tasks',
+    my_checks: 'My checks',
+    my_tasks: 'My tasks',
     nb_by_status: '{name} - {count} task | {name} - {count} tasks',
     new_revision_number: 'New revision number',
     next: 'Next task',
@@ -2595,7 +2596,7 @@ export default {
     fields: {
       asset_type: 'Asset type',
       assignees: 'Assignees',
-      before_after_tasks: 'Before/After Tasks',
+      before_after_tasks: 'Before/after tasks',
       count: 'Count',
       difficulty: 'Difficulty',
       done_date: 'Approval date',
@@ -2656,7 +2657,7 @@ export default {
     limit: 'Max number of results:',
     match_details: 'match found in {target}',
     placeholder: 'Search for an entity in the database...',
-    title: 'Entity Search'
+    title: 'Entity search'
   },
 
   software_licenses: {
@@ -2665,16 +2666,16 @@ export default {
     delete_error: 'An error occurred while deleting the software license.',
     delete_text: 'Are you sure you want to delete this software license?',
     edit_title: 'Edit software license',
-    new_software_license: 'New Software License',
+    new_software_license: 'New software license',
     number: 'software license | software licenses',
-    title: 'Software Licenses',
+    title: 'Software licenses',
 
     fields: {
       extension: 'Extension',
       name: 'Name',
-      monthly_cost: 'Monthly Cost',
-      inventory_amount: 'Inventory Amount',
-      short_name: 'Short Name',
+      monthly_cost: 'Monthly cost',
+      inventory_amount: 'Inventory amount',
+      short_name: 'Short name',
       status: 'Status',
       version: 'Version'
     }
@@ -2684,7 +2685,7 @@ export default {
     chart: 'Time chart',
     confirm_day_offs: 'Setting these days as days off will erase all time logged for the affected days. Are you sure you want to continue?',
     confirm_unset_day_offs: 'Days off are currently applied from {start} to {end}. Are you sure you want to remove this period?',
-    day_off: 'Day Off',
+    day_off: 'Day off',
     day_off_no_logging: 'No time logging on a day off',
     day_total: '{day}: {hours} hour | {day}: {hours} hours',
     day_total_off: '{day}: day off',
@@ -2692,13 +2693,13 @@ export default {
     done_tasks: 'Done tasks',
     empty: 'No time logged for this period with the current filters.',
     expected: 'expected',
-    export_timesheet: 'Export Timesheet',
+    export_timesheet: 'Export timesheet',
     export_timespents: 'Export time spent entries for open productions as a list',
     month: 'Month',
     in_salary: 'in salary',
     off: 'Off',
     salary: 'Salary',
-    time_spents: 'Time Spent (hours)',
+    time_spents: 'Time spent (hours)',
     timelog_title: 'Timelog',
     title: 'Timesheets',
     unit: 'Unit',
@@ -2708,11 +2709,11 @@ export default {
   },
 
   days_off: {
-    title: 'Days Off',
+    title: 'Days off',
     period: 'Period',
     description: 'Description',
     updated_at: 'Update date',
-    nb_days_off: 'Day Off | Days Off',
+    nb_days_off: 'Day off | Days off',
     no_day_off: 'No day off for the selected period.',
     no_days_off: 'You have registered no day off yet.',
     add: 'Add day off',
@@ -2729,7 +2730,7 @@ export default {
   },
 
   library: {
-    asset_library: 'Asset Library',
+    asset_library: 'Asset library',
     from_library: 'From the asset library',
     import_from_asset_type: 'Import all assets from selected type and production',
     import_from_list: 'Import selected assets from the list',
@@ -2750,7 +2751,7 @@ export default {
   },
 
   wrong_browser: {
-    title: 'Your Browser Is Not Supported by Kitsu',
+    title: 'Your browser is not supported by Kitsu',
     outdated:
       'Your browser ({browser}) is too old: please update it to its latest version, or install a modern, up-to-date browser (Chrome, Firefox, Safari, Edge or Opera).'
   },

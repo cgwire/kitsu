@@ -388,14 +388,18 @@ export const routes = [
       {
         path: 'open-productions',
         component: OpenProductions,
-        name: 'open-productions'
+        name: 'open-productions',
+        meta: { title: 'productions.home.title' }
       },
 
       {
         path: 'new-production',
         component: NewProduction,
         name: 'new-production',
-        meta: { requiresAdmin: true }
+        meta: {
+          title: 'productions.creation.new_project',
+          requiresAdmin: true
+        }
       },
 
       {

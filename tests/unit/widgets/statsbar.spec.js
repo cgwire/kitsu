@@ -22,6 +22,30 @@ describe('StatsBar', () => {
     ).toEqual(['green', 'blue'])
   })
 
+  it('draws the done statuses first and the default status last, left as empty track', () => {
+    const segments = mountBar({
+      data: [
+        ['ready', 1, 'orange', false],
+        ['todo', 4, '#6F727A', false],
+        ['wip', 2, 'blue', false],
+        ['zdone', 3, 'green', true]
+      ]
+    }).findAll('.segment')
+    expect(segments.map(segment => segment.attributes('title'))).toEqual([
+      'zdone: 3 (30%)',
+      'ready: 1 (10%)',
+      'wip: 2 (20%)',
+      'todo: 4 (40%)'
+    ])
+    expect(segments.map(segment => segment.classes('empty'))).toEqual([
+      false,
+      false,
+      false,
+      true
+    ])
+    expect(segments[3].element.style.backgroundColor).toBe('')
+  })
+
   it('details each segment on hover', () => {
     const segments = mountBar().findAll('.segment')
     expect(segments.map(segment => segment.attributes('title'))).toEqual([

@@ -217,18 +217,18 @@ watch(
 
 <style lang="scss" scoped>
 .button {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 }
 
 .success-footer {
   align-items: center;
-  margin-top: 3em;
+  margin-top: var(--space-10);
 }
 
 .success {
   display: flex;
   align-items: center;
-  gap: 0.4em;
+  gap: var(--space-1);
   color: $green;
 }
 </style>

@@ -139,7 +139,7 @@ const removeItem = item => {
 <style lang="scss" scoped>
 .columns {
   display: flex;
-  gap: 2rem;
+  gap: var(--space-7);
   flex: 1;
 }
 
@@ -154,13 +154,13 @@ const removeItem = item => {
 
 .column-departments,
 .column-hardware {
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 
 .element-list {
   padding: 0;
   border: 1px solid var(--border-alt);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   flex: 1;
   margin: 0;
   overflow-y: auto;
@@ -171,7 +171,7 @@ const removeItem = item => {
   .transfer-list-item {
     border-bottom: 1px solid var(--border-alt);
     margin: 0;
-    padding: 0.5rem;
+    padding: var(--space-2);
   }
 
   li {
@@ -199,7 +199,7 @@ const removeItem = item => {
 @media screen and (max-width: 768px) {
   .columns {
     flex-direction: column;
-    gap: 1rem;
+    gap: var(--space-4);
   }
 
   .column-hardware {

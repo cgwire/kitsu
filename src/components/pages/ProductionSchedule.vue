@@ -347,12 +347,7 @@
             <ul class="side-list assignees">
               <li :key="person.id" v-for="person in availablePersons">
                 <div class="person">
-                  <people-avatar
-                    :is-link="false"
-                    :font-size="14"
-                    :person="person"
-                    :size="28"
-                  />
+                  <people-avatar :is-link="false" :person="person" :size="28" />
                   <people-name :person="person" />
                 </div>
                 <button-simple
@@ -3421,7 +3416,7 @@ useHelpPage('guides/scheduling/schedules/')
   height: 42px;
 }
 
-// the picker's dark input (#26292f) vanishes on the #25282e panel
+// the picker's dark input vanishes on the panel
 .dark .schedule-toolbar :deep(.dp--input) {
   background: var(--background);
 }
@@ -3430,10 +3425,10 @@ useHelpPage('guides/scheduling/schedules/')
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
-  row-gap: 0.5em;
+  row-gap: var(--space-2);
 
   & + & {
-    margin-top: 0.75em;
+    margin-top: var(--space-3);
   }
 
   > :last-child {
@@ -3446,7 +3441,7 @@ useHelpPage('guides/scheduling/schedules/')
 // tone they came out as patches.
 .production-schedule .schedule-wrapper {
   background: var(--background);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -3459,7 +3454,7 @@ useHelpPage('guides/scheduling/schedules/')
 
 .side {
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   height: 100%;
   overflow-y: auto;
   padding: 14px;
@@ -3471,16 +3466,15 @@ useHelpPage('guides/scheduling/schedules/')
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
 
     h2 {
       border: none;
       color: var(--text-strong);
-      font-size: 1.25rem;
+      font-size: var(--font-size-lg);
       font-weight: 600;
       letter-spacing: 0.04em;
       margin: 0;
-      text-transform: capitalize;
     }
   }
 
@@ -3496,7 +3490,7 @@ useHelpPage('guides/scheduling/schedules/')
   .details {
     display: flex;
     align-items: flex-end;
-    gap: 0.5em;
+    gap: var(--space-2);
 
     > :first-child {
       flex: 1;
@@ -3510,12 +3504,12 @@ useHelpPage('guides/scheduling/schedules/')
 
   .side-help {
     color: var(--text);
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     line-height: 1.4;
-    margin: 0.75em 0 1em;
+    margin: var(--space-2) 0 var(--space-3);
 
     &.override-help {
-      margin: 0.25em 0 1em 0.5em;
+      margin: var(--space-1) 0 var(--space-3) var(--space-2);
     }
   }
 }
@@ -3535,10 +3529,10 @@ useHelpPage('guides/scheduling/schedules/')
     align-items: center;
     justify-content: space-between;
     color: var(--text);
-    font-size: 0.8em;
+    font-size: var(--font-size-2xs);
     font-weight: 600;
     letter-spacing: 0.05em;
-    margin: 1em 0 0.4em;
+    margin: var(--space-3) 0 var(--space-1);
     text-transform: uppercase;
 
     .reset-list {
@@ -3556,29 +3550,29 @@ useHelpPage('guides/scheduling/schedules/')
     overflow-y: auto;
     // --border is the dark panel background itself, invisible on the panel
     border: 1px solid var(--border-alt);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     list-style-type: none;
     margin: 0;
-    padding: 0.4em;
+    padding: var(--space-1);
 
     li {
       display: flex;
       align-items: center;
       justify-content: space-between;
       background: var(--background-block);
-      border-radius: 10px;
+      border-radius: var(--radius-md);
       color: var(--text-strong);
-      padding: 0.3em 0.4em 0.3em 0.75em;
+      padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
 
       & + li {
-        margin-top: 0.3em;
+        margin-top: var(--space-1);
       }
 
       &.empty {
         background: none;
         color: var(--text);
         justify-content: center;
-        padding: 1em;
+        padding: var(--space-4);
       }
 
       .name {
@@ -3595,7 +3589,7 @@ useHelpPage('guides/scheduling/schedules/')
       .assigned-icon {
         color: $green;
         flex: none;
-        margin-right: 0.6em;
+        margin-right: var(--space-2);
       }
     }
 
@@ -3607,7 +3601,7 @@ useHelpPage('guides/scheduling/schedules/')
   }
 
   .quota {
-    margin-top: 1.5em;
+    margin-top: var(--space-5);
   }
 
   .daily-quotas {
@@ -3629,8 +3623,8 @@ useHelpPage('guides/scheduling/schedules/')
 
   .estimation {
     :deep(.input) {
-      font-size: 1rem;
-      padding: 0 1rem;
+      font-size: var(--font-size-md);
+      padding: 0 var(--space-4);
       width: 90px;
     }
   }

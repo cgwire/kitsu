@@ -309,48 +309,44 @@ useHead({ title: computed(() => t('login.title')) })
 
 <style lang="scss" scoped>
 .box {
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
 
   h1.title {
     color: #6a6a6a;
-    font-weight: 300;
-    font-size: 1.8em;
-    margin-bottom: 1em;
+    font-weight: 400;
+    font-size: var(--font-size-2xl);
+    margin-bottom: var(--space-7);
   }
 
   h2.subtitle {
     color: #4a4a4a;
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
   }
 }
 
 .login-header img {
   border-radius: 20%;
-  padding: 1em;
-  margin: 2.5em 0;
+  padding: var(--space-4);
+  margin: var(--space-8) 0;
   width: 200px;
 }
 
 .field {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .input {
   height: 3em;
-  padding: 1.5em;
-  border-radius: 4px;
+  padding: var(--space-6);
+  border-radius: var(--radius-sm);
 
   &::placeholder {
-    color: #999;
+    color: var(--text-placeholder);
   }
 
   &:focus {
     border: 1px solid $green;
   }
-}
-
-.icon {
-  padding: 0.25em;
 }
 
 .error {
@@ -359,7 +355,7 @@ useHead({ title: computed(() => t('login.title')) })
 
 @media (max-width: 1600px) {
   .box {
-    margin-top: 4em;
+    margin-top: var(--space-14);
   }
 }
 

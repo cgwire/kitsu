@@ -113,7 +113,6 @@
           <people-avatar
             :key="`assignee-${assigneeId}`"
             class="flexrow-item"
-            :font-size="14"
             :person="personMap.get(assigneeId)"
             :size="24"
             v-for="assigneeId in task.assignees"
@@ -2061,7 +2060,7 @@ defineExpose({
   .status-closed {
     background: var(--background-alt);
     border-color: $dark-grey;
-    box-shadow: 0 0 6px #333;
+    box-shadow: var(--shadow-md);
   }
 
   .extend-bar {
@@ -2069,7 +2068,7 @@ defineExpose({
   }
 
   .no-preview {
-    padding: 0.5em;
+    padding: var(--space-2);
   }
 
   .task-info {
@@ -2085,19 +2084,19 @@ defineExpose({
 }
 
 .add-comment {
-  padding: 0.5em;
-  margin-bottom: 0.5em;
-  box-shadow: 0 0 6px #e0e0e0;
+  padding: var(--space-2);
+  margin-bottom: var(--space-2);
+  box-shadow: var(--shadow-md);
 }
 
 .header-title .flexrow-item {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .title {
-  color: $grey;
+  color: var(--text-alt);
   flex: 1;
-  font-size: 1.3em;
+  font-size: var(--font-size-xl);
   font-weight: 500;
   line-height: 1.5em;
   margin: 0;
@@ -2116,9 +2115,9 @@ defineExpose({
 .no-comment,
 .status-closed {
   background: var(--background-block);
-  padding: 1em;
-  border-radius: 5px;
-  box-shadow: 0 0 6px #e0e0e0;
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
 }
 
 .status-closed {
@@ -2131,7 +2130,7 @@ defineExpose({
 }
 
 .comments {
-  padding-bottom: 1em;
+  padding-bottom: var(--space-4);
 }
 
 .preview {
@@ -2139,14 +2138,14 @@ defineExpose({
 }
 
 .preview-column-content {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 }
 
 .selected-task-line,
 .entity-line {
-  color: $grey;
-  font-weight: bold;
-  margin-bottom: 0.5em;
+  color: var(--text-alt);
+  font-weight: 600;
+  margin-bottom: var(--space-2);
 }
 
 .side-wrapper {
@@ -2169,22 +2168,22 @@ defineExpose({
 }
 
 .empty {
-  padding-top: 1em;
+  padding-top: var(--space-4);
 }
 
 .empty-section {
   display: flex;
   flex-direction: column;
-  padding: 0 1em 1em 1em;
+  padding: 0 var(--space-4) var(--space-4) var(--space-4);
   position: relative;
 }
 
 .no-selection-separator {
   background-color: var(--border-alt);
-  margin: 1em;
+  margin: var(--space-4);
 }
 
 .task-type {
-  margin-right: 1em;
+  margin-right: var(--space-4);
 }
 </style>

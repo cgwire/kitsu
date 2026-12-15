@@ -128,6 +128,6 @@ const onBitrateChange = (key, input) => {
   margin: 0;
   width: 30px;
   color: $grey;
-  margin-top: 0.3em;
+  margin-top: var(--space-1);
 }
 </style>

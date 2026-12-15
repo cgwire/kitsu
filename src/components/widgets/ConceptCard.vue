@@ -41,7 +41,6 @@
           {{ taskStatus.short_name }}
         </span>
         <people-avatar
-          :font-size="12"
           :is-link="false"
           :person="personMap.get(concept.created_by)"
           :size="24"
@@ -140,7 +139,7 @@ const entityPath = (entity, section) => {
   // the page; the dark override below adds the edge dark mode relies on
   background: var(--background-alt-2);
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.12),
     0 2px 8px rgba(0, 0, 0, 0.06);
@@ -150,8 +149,8 @@ const entityPath = (entity, section) => {
   // the box-shadow rings below replace the square native focus outline
   outline: none;
   transition:
-    transform 150ms ease-out,
-    box-shadow 150ms ease-out;
+    transform var(--duration-fast) ease-out,
+    box-shadow var(--duration-fast) ease-out;
 
   &:hover {
     box-shadow:
@@ -185,7 +184,7 @@ const entityPath = (entity, section) => {
 // the same height. The wrapper is the EntityPreview root, so the rule
 // anchors on the card: a class on the root would only reach descendants.
 .concept-item :deep(.preview-wrapper) {
-  border-radius: 11px 11px 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   height: 200px;
   min-height: 0;
   overflow: hidden;
@@ -218,8 +217,8 @@ const entityPath = (entity, section) => {
 
   .tag,
   .more-links {
-    border-radius: 6px;
-    font-size: 0.85em;
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-xs);
     height: 24px;
     line-height: 24px;
     margin: 0;
@@ -259,9 +258,9 @@ const entityPath = (entity, section) => {
 }
 
 .status-chip {
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   color: var(--text-strong);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   font-weight: 600;
   letter-spacing: 0.5px;
   padding: 3px 8px 3px 12px;
@@ -271,7 +270,7 @@ const entityPath = (entity, section) => {
   // inset rounded rail: a border-left would square the left corners
   &::before {
     background: var(--status-color);
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
     bottom: 4px;
     content: '';
     left: 4px;

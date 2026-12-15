@@ -11,7 +11,7 @@
     >
       <template #option="{ option }">
         <span
-          class="tag"
+          class="tag status-tag"
           :style="{
             background: backgroundColor(option.status),
             color: color(option.status)
@@ -90,9 +90,3 @@ const onSelectionChanged = ({ key, value }) => {
   )
 }
 </script>
-
-<style lang="scss" scoped>
-.tag {
-  text-transform: uppercase;
-}
-</style>

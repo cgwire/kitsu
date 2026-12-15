@@ -264,8 +264,8 @@ const toggleEntryChecked = entry => {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
-  gap: 0.2em;
-  margin-bottom: 0.3em;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
 
   // Single-line clickable columns share one 20px line box so the checkbox,
   // frame badge and clock stay centered on the label's first line. They are
@@ -290,10 +290,10 @@ const toggleEntryChecked = entry => {
   .frame {
     justify-content: center;
     border: 1px solid var(--border-alt);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     width: 70px;
-    padding: 0 0.3em;
-    font-size: 0.85em;
+    padding: 0 var(--space-1);
+    font-size: var(--font-size-xs);
     white-space: nowrap;
 
     // The a11y pass made this a focusable button; its own border already
@@ -309,9 +309,9 @@ const toggleEntryChecked = entry => {
   // first line still aligned to the checkbox (align-items: flex-start).
   .checklist-label,
   .checklist-text {
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     line-height: 20px;
-    padding: 0 0.3em;
+    padding: 0 var(--space-1);
   }
 
   .checklist-label {
@@ -322,9 +322,9 @@ const toggleEntryChecked = entry => {
   .checklist-text {
     width: 100%;
     min-height: 20px;
-    margin-right: 0.5em;
+    margin-right: var(--space-2);
     border: 1px solid transparent;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     resize: none;
 
     &:focus,

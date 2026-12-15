@@ -325,18 +325,12 @@
                     />
                     <chevron-down-icon :size="14" v-else />
                   </button>
-                  <span
-                    class="pointer"
-                    role="button"
-                    tabindex="0"
-                    @click="
-                      $emit('asset-type-clicked', group[0].asset_type_name)
-                    "
-                    @keydown.enter.prevent="
-                      $emit('asset-type-clicked', group[0].asset_type_name)
-                    "
-                  >
+                  <!-- The chevron is the control of the keyboard. -->
+                  <span class="pointer" @click="toggleGroup(group)">
                     {{ group[0] ? group[0].asset_type_name : '' }}
+                  </span>
+                  <span class="group-count" v-if="getGroupCount(group)">
+                    ({{ getGroupCount(group) }})
                   </span>
                 </div>
               </th>
@@ -781,7 +775,6 @@ const props = defineProps({
 const emit = defineEmits([
   'add-metadata',
   'asset-changed',
-  'asset-type-clicked',
   'change-sort',
   'create-tasks',
   'delete-all-tasks',
@@ -923,6 +916,7 @@ const {
   areAllGroupsCollapsed,
   columnSelectorDisplayed,
   getEntityLineNumber,
+  getGroupCount,
   getGroupKey,
   getGroupStats,
   getValidationStyle,
@@ -1078,7 +1072,7 @@ defineExpose({ selectTaskFromQuery, setScrollPosition, unselectTask })
 <style lang="scss" scoped>
 .actions {
   min-width: 160px;
-  padding: 0.4em;
+  padding: var(--space-1);
   position: sticky;
 }
 
@@ -1116,7 +1110,7 @@ td.ready-for {
 }
 
 .bold {
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .description {
@@ -1128,7 +1122,7 @@ td.ready-for {
   min-width: 150px;
   max-width: 150px;
   width: 150px;
-  margin-right: 1em;
+  margin-right: var(--space-4);
 }
 
 .expand-task-types :deep(.validation-cell) {
@@ -1179,7 +1173,7 @@ td.ready-for {
 }
 
 .datatable-row th.name {
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
   padding: 6px;
 }
 
@@ -1196,6 +1190,6 @@ td.metadata-descriptor {
 }
 
 .metadata-value {
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
 }
 </style>

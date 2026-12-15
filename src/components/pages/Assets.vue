@@ -109,7 +109,6 @@
         @asset-changed="onAssetChanged"
         @field-changed="onFieldChanged"
         @scroll="saveScrollPosition"
-        @asset-type-clicked="onAssetTypeClicked"
         @keep-task-panel-open="onKeepTaskPanelOpenChanged"
       />
     </template>
@@ -558,11 +557,6 @@ const saveAsset = async (form, { stay = false } = {}) => {
 const confirmEditAsset = form => saveAsset(form)
 
 const confirmNewAssetStay = form => saveAsset(form, { stay: true })
-
-const onAssetTypeClicked = assetType => {
-  searchFieldRef.value.setValue(`${assetSearchText.value} type=[${assetType}]`)
-  onSearchChange()
-}
 
 const onFieldChanged = async ({ entry, fieldName, value }) => {
   const isSaved = await saveCell(entry, () =>

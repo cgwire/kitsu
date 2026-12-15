@@ -169,7 +169,6 @@
                     :key="task.id + '-' + personId"
                     :person="personMap.get(personId)"
                     :size="30"
-                    :font-size="15"
                   />
                 </div>
               </div>
@@ -450,18 +449,18 @@ const updateEstimation = (input, task) => {
 }
 
 .flexrow-item {
-  margin-right: 0.3em;
+  margin-right: var(--space-1);
 }
 
 .avatar-wrapper {
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
 }
 
 .estimation .editor {
   // no arrows: Firefox draws them by this property, the others by the
   // pseudo-elements below
   -moz-appearance: textfield;
-  padding: 0 0.3em;
+  padding: 0 var(--space-1);
   text-align: right;
 
   &::-webkit-outer-spin-button,
@@ -536,8 +535,8 @@ const updateEstimation = (input, task) => {
 }
 
 .total-row {
-  border-bottom-left-radius: 10px;
-  border-bottom-right-radius: 10px;
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
 }
 
 @media screen and (max-width: 768px),
@@ -556,7 +555,7 @@ const updateEstimation = (input, task) => {
   }
 
   .total-row td.type {
-    font-size: 1.1em;
+    font-size: var(--font-size-lg);
     font-weight: 600;
   }
 }

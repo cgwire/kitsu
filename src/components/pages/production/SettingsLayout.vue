@@ -49,16 +49,16 @@ defineProps({
 <style lang="scss" scoped>
 .menu-label {
   color: var(--text);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 
   &:not(:first-child) {
-    margin-top: 1em;
+    margin-top: var(--space-3);
   }
 
   &:not(:last-child) {
-    margin-bottom: 1em;
+    margin-bottom: var(--space-3);
   }
 }
 
@@ -69,30 +69,30 @@ defineProps({
   background: var(--background-page);
   margin-top: 0;
   overflow-y: scroll;
-  padding: 1.5em 1em 1em;
+  padding: var(--space-5) var(--space-4) var(--space-4);
   flex: 1;
   display: flex;
-  gap: 1.5em;
+  gap: var(--space-5);
 }
 
 .settings-menu {
   align-self: flex-start;
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   flex: 0 0 220px;
-  padding: 1.5em 1em 1em;
+  padding: var(--space-5) var(--space-4) var(--space-4);
   position: sticky;
   top: 0;
 
   .menu-group + .menu-group {
-    margin-top: 1.5em;
+    margin-top: var(--space-5);
   }
 
   .menu-label {
     color: var(--text-alt);
-    font-size: 0.8em;
+    font-size: var(--font-size-2xs);
     letter-spacing: 0.1em;
-    margin-bottom: 0.5em;
+    margin-bottom: var(--space-1);
     text-transform: uppercase;
   }
 
@@ -103,15 +103,15 @@ defineProps({
   }
 
   li {
-    margin-bottom: 0.2em;
+    margin-bottom: var(--space-1);
   }
 
   a {
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     color: var(--text-panel);
     cursor: pointer;
     display: block;
-    padding: 0.4em 0.8em;
+    padding: var(--space-1) var(--space-3);
 
     &:hover {
       background: var(--background-hover);
@@ -140,7 +140,7 @@ defineProps({
   max-width: 800px;
   overflow-y: auto;
   padding-left: 2px;
-  padding-right: 1em;
+  padding-right: var(--space-4);
 }
 
 // Workflow tabs hold lists and tables, they need more room than forms.
@@ -159,10 +159,10 @@ defineProps({
 :deep(.tab .section) {
   background: var(--background-block);
   border: 1px solid var(--border);
-  border-radius: 1em;
-  box-shadow: 0 0 6px var(--box-shadow);
-  margin-bottom: 1em;
-  padding: 1.5em;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  margin-bottom: var(--space-4);
+  padding: var(--space-5);
 }
 
 // Wide content scrolls inside its block instead of stretching it: tables
@@ -185,7 +185,7 @@ defineProps({
 :deep(.tab .column > .box),
 :deep(.tab .background-settings > .box),
 :deep(.tab .board-settings > .box) {
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 
 // Direct children only: the Clients preview header lays out its own title.
@@ -207,7 +207,7 @@ defineProps({
 }
 
 :deep(.tab .section .datatable) {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
@@ -223,7 +223,7 @@ defineProps({
 
 :deep(.tab .section > .subtitle) {
   border-bottom: 0;
-  margin-bottom: 1.5em;
+  margin-bottom: var(--space-6);
   margin-top: 0;
 }
 
@@ -235,8 +235,8 @@ defineProps({
 // description prop.
 :deep(.tab .field-help) {
   color: var(--text-alt);
-  font-size: 0.9em;
-  margin-top: 0.4em;
+  font-size: var(--font-size-sm);
+  margin-top: var(--space-1);
 }
 
 // Short numeric settings: the input sits on the left of its label, the
@@ -245,7 +245,7 @@ defineProps({
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6em;
+  gap: var(--space-2);
 
   .label {
     margin-bottom: 0;
@@ -262,7 +262,7 @@ defineProps({
   }
 
   .input {
-    padding: 0.3em 0.3em;
+    padding: var(--space-1) var(--space-1);
     width: 45px;
     height: 35px;
   }
@@ -276,7 +276,7 @@ defineProps({
 
 // Dark theme keeps the background app.scss gives to .dark .box
 :global(.dark .settings-page .tab .section) {
-  background: #3d4048;
+  background: $dark-grey-light;
 }
 
 // a tablet gives the menu less of its width
@@ -290,8 +290,8 @@ defineProps({
   // room is short on a phone: the margins of the panel layout there
   .wrapper {
     flex-direction: column;
-    gap: 0.5em;
-    padding: 0.5em;
+    gap: var(--space-2);
+    padding: var(--space-2);
   }
 
   // The tabs scroll sideways in a panel of their own: what a page puts
@@ -305,15 +305,15 @@ defineProps({
 
     .menu-groups {
       background: var(--background-panel);
-      border-radius: 12px;
+      border-radius: var(--radius-lg);
       overflow-x: auto;
-      padding: 0.5em;
+      padding: var(--space-2);
     }
 
     .menu-groups,
     ul {
       display: flex;
-      gap: 0.5em;
+      gap: var(--space-2);
       white-space: nowrap;
     }
 
@@ -338,7 +338,7 @@ defineProps({
   }
 
   :deep(.tab .section) {
-    padding: 1.5em;
+    padding: var(--space-5);
   }
 
   :deep(.tab .columns .column + .column) {
@@ -378,7 +378,7 @@ defineProps({
   :deep(.board-settings .datatable-row .roles .bool-field) {
     flex: 0 0 100% !important;
     width: 100% !important;
-    margin-bottom: 0.35em;
+    margin-bottom: var(--space-1);
   }
 
   :deep(.tab .datatable),
@@ -417,12 +417,12 @@ defineProps({
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5em;
-    padding: 0.6em 0.75em;
-    margin-bottom: 0.5em;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-2);
     background-color: var(--background) !important;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     width: 100%;
     box-sizing: border-box;
     max-width: 100%;

@@ -520,7 +520,7 @@ defineExpose({
   display: flex;
   flex-direction: column;
   align-content: flex-end;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   height: 100%;
   width: 100%;
   text-align: center;
@@ -528,13 +528,13 @@ defineExpose({
 }
 
 .spinner {
-  margin-top: 1em;
-  margin-bottom: 1em;
+  margin-top: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
 .picture-wrapper {
   flex: 1;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;

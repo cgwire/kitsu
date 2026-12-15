@@ -2,15 +2,15 @@
 // holds Sass variables only: a CSS rule here would ship once per component.
 // The theme custom properties live in styles/theme.scss.
 
-$black: #202225;
-$dark-grey-lightest: #5e6169;
-$dark-grey-lighter: #4e5159;
-$dark-grey-lightmore: #46494f;
-$dark-grey-light: #3d4048;
-$dark-grey: #25282e;
-$dark-grey-2: #36393f;
-$dark-grey-strong: #222427;
-$dark-grey-stronger: #121417;
+$black: #141418;
+$dark-grey-lightest: #535465;
+$dark-grey-lighter: #434451;
+$dark-grey-lightmore: #393a46;
+$dark-grey-light: #31323c;
+$dark-grey: #191a1f;
+$dark-grey-2: #292a32;
+$dark-grey-strong: #16161b;
+$dark-grey-stronger: #0b0c0e;
 $purple-grey: #4a4a6f;
 $white-grey: #eee;
 $white-grey-light: #f9f9f9;
@@ -18,7 +18,7 @@ $white: #fefefe;
 $light-grey-light: #ddd;
 $light-grey: #ccc;
 $light-grey-2: #bbb;
-$mid-grey: #56595f;
+$mid-grey: #494b5a;
 $orange: #f57f77;
 $orange-carrot: #e67e22;
 $orange-light: #ffeaea;
@@ -45,11 +45,17 @@ $yellow: #ffc107;
 
 // Z-index scale. Values match what's already used across the app for each
 // tier (grepped src/ before picking them) so adopting a variable never
-// changes the stacking order. Only wired up in app.scss and the Combobox*
-// menus for now; the rest of the app's z-index values are still magic
-// numbers and are left alone here (follow-up).
+// changes the stacking order. These are the layers pages share; the values
+// local to a player, the schedule or a list cell are still numbers.
 $z-sticky: 100;
-$z-dropdown: 300;
+// the click catcher under an open combobox
+$z-mask: 199;
 $z-topbar: 204;
-$z-modal: 1000;
+$z-sidebar: 205;
+$z-dropdown: 300;
+// a tooltip, a picker, a popover over the page
+$z-popover: 1000;
+$z-modal: 1986;
+// the menu of a combobox inside a modal or a full screen player
+$z-over-modal: 2000;
 $z-tooltip: 300000;

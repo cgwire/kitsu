@@ -75,6 +75,6 @@ onMounted(reset)
 
 <style lang="scss" scoped>
 p.description {
-  font-size: 1.2rem;
+  font-size: var(--font-size-lg);
 }
 </style>

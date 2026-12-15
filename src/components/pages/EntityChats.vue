@@ -247,7 +247,7 @@ useHead({ title: computed(() => `${t('chats.title')} - Kitsu`) })
   flex-direction: column;
   height: 100%;
   max-height: 100%;
-  padding: 1em;
+  padding: var(--space-4);
   padding-top: 60px;
 }
 
@@ -283,7 +283,7 @@ useHead({ title: computed(() => `${t('chats.title')} - Kitsu`) })
   .back-button {
     align-self: flex-start;
     display: flex;
-    margin-top: 1em;
+    margin-top: var(--space-4);
   }
 }
 
@@ -292,7 +292,7 @@ useHead({ title: computed(() => `${t('chats.title')} - Kitsu`) })
   border-bottom: 2px solid var(--border-alt);
   color: var(--text);
   cursor: pointer;
-  padding: 1em;
+  padding: var(--space-4);
 
   &:hover {
     border-color: var(--selectable-accent);
@@ -303,19 +303,19 @@ useHead({ title: computed(() => `${t('chats.title')} - Kitsu`) })
   }
 
   .chat-item-project-name {
-    color: $grey;
-    font-size: 0.7em;
-    font-weight: bold;
+    color: var(--text-alt);
+    font-size: var(--font-size-3xs);
+    font-weight: 600;
     text-transform: uppercase;
   }
 
   .chat-item-title {
-    font-weight: bold;
+    font-weight: 600;
   }
 
   .chat-item-subtitle {
-    color: $grey;
-    font-size: 0.8em;
+    color: var(--text-alt);
+    font-size: var(--font-size-2xs);
   }
 }
 </style>

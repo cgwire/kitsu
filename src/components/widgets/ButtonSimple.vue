@@ -158,13 +158,9 @@ const LUCIDE_ICONS = new Map([
   ['waveform', AudioLinesIcon]
 ])
 
-const STROKE_WIDTHS = new Map([
-  ['calendar', 1.5],
-  ['calendar-plus', 1.5],
-  ['export', 1.5],
-  ['file-digit', 1.2],
-  ['funnel', 1.5]
-])
+// A glyph made of many strokes reads heavier than its neighbours at the same
+// width: it gets a thinner line.
+const STROKE_WIDTHS = new Map([['assets', 1.25]])
 
 const props = defineProps({
   active: {
@@ -231,24 +227,24 @@ const lucideIcon = computed(() => LUCIDE_ICONS.get(props.icon))
 // Production builds load this CSS before Bulma and app.scss, so the rules
 // that compete with their .button rules take the .button prefix to win.
 .button.is-primary {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .is-big {
-  font-size: 1.5rem;
-  font-weight: bold;
-  padding: 0.5em 1em;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  padding: var(--space-3) var(--space-5);
 }
 
 .button.is-medium {
-  font-size: 1rem;
+  font-size: var(--font-size-md);
   height: 40px;
 }
 
 .is-thin {
-  border-radius: 6px;
-  font-size: 0.8rem;
-  padding: 0.25em 0.5em;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-2xs);
+  padding: var(--space-1) var(--space-1);
 }
 
 .button.active {
@@ -259,8 +255,8 @@ const lucideIcon = computed(() => LUCIDE_ICONS.get(props.icon))
 // .visuallyhidden-touch): its icon takes the margins Bulma gives an icon alone.
 @media screen and (max-width: 999px) {
   .button.is-responsive .icon:first-child:not(:last-child) {
-    margin-left: calc(-1px - 0.25rem);
-    margin-right: calc(-1px - 0.25rem);
+    margin-left: calc(-1px - var(--space-1));
+    margin-right: calc(-1px - var(--space-1));
   }
 }
 

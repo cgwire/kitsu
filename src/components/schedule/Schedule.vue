@@ -97,7 +97,6 @@
                 <people-avatar
                   :person="rootElement"
                   :is-link="false"
-                  :font-size="14"
                   :size="28"
                   v-else
                 />
@@ -207,7 +206,6 @@
                     <people-avatar
                       :person="rootElement.people[personId]"
                       :is-link="false"
-                      :font-size="14"
                       :size="28"
                     />
                     {{ rootElement.people[personId].full_name }}
@@ -422,7 +420,7 @@
                 v-if="withMilestones && canEditMilestones"
               >
                 <span class="button">
-                  <plus-icon :size="12" :stroke-width="3" />
+                  <plus-icon :size="12" />
                 </span>
               </div>
             </div>
@@ -3396,7 +3394,7 @@ defineExpose({
   z-index: 100;
 
   .dark & {
-    box-shadow: $grey 0 0 1px 1px;
+    box-shadow: var(--shadow-sm);
   }
 }
 
@@ -3428,27 +3426,27 @@ defineExpose({
 }
 
 .entity-line {
-  font-size: 1.2em;
+  font-size: var(--font-size-lg);
   height: 40px;
   margin-bottom: 10px;
-  padding: 0.5em;
+  padding: var(--space-2);
 
   .flexrow-item {
     margin: 0;
 
     &.mr1 {
-      margin-right: 0.5em;
+      margin-right: var(--space-2);
     }
   }
 
   .expand {
     cursor: pointer;
-    margin-right: 0.5em;
+    margin-right: var(--space-2);
   }
 
   .root-element-link,
   .root-element-link + * {
-    margin-left: 0.5em;
+    margin-left: var(--space-2);
   }
 
   &.child-line {
@@ -3487,7 +3485,7 @@ defineExpose({
 
     .day {
       display: inline-block;
-      font-size: 0.8em;
+      font-size: var(--font-size-2xs);
 
       &.without-milestones {
         margin-top: 17px;
@@ -3502,14 +3500,14 @@ defineExpose({
       }
 
       .week-number {
-        color: $grey;
+        color: var(--text-alt);
         display: inline-block;
-        font-size: 0.8em;
+        font-size: var(--font-size-3xs);
         padding-left: 3px;
       }
 
       .day-name {
-        color: $grey;
+        color: var(--text-alt);
         padding-left: 1px;
         text-align: center;
         text-transform: uppercase;
@@ -3532,7 +3530,7 @@ defineExpose({
 
       .day-number {
         color: var(--text-strong);
-        padding-top: 0.5em;
+        padding-top: var(--space-1);
       }
 
       .closure-icon,
@@ -3554,9 +3552,9 @@ defineExpose({
         border-left: 2px solid var(--text-strong);
         bottom: 0;
         color: var(--text-strong);
-        font-size: 0.9em;
+        font-size: var(--font-size-3xs);
         padding-bottom: 24px;
-        padding-left: 0.5em;
+        padding-left: var(--space-1);
         top: 10px;
         text-transform: uppercase;
         position: absolute;
@@ -3630,7 +3628,7 @@ defineExpose({
           position: absolute;
           top: 0;
           height: 14px;
-          border-radius: 0.2em;
+          border-radius: var(--radius-xs);
           display: flex;
           z-index: 101;
 
@@ -3658,7 +3656,7 @@ defineExpose({
           color: var(--text-strong);
           height: 34px;
           line-height: 34px;
-          font-size: 12px;
+          font-size: var(--font-size-xs);
           padding: 0 5px;
           white-space: nowrap;
         }
@@ -3674,7 +3672,7 @@ defineExpose({
 
           &.multiline :deep(.timebar) {
             top: 0;
-            font-size: 0.8em;
+            font-size: var(--font-size-2xs);
           }
 
           :deep(.timebar) {
@@ -3682,7 +3680,7 @@ defineExpose({
             overflow: initial;
             background: rgba(0, 0, 50, 0.2);
             top: 13px;
-            font-size: 0.6em;
+            font-size: var(--font-size-3xs);
 
             &.invalid {
               box-shadow: 0 0 4px 2px $red;
@@ -3706,7 +3704,7 @@ defineExpose({
             &.timebar-subchildren {
               top: 0;
               height: 20px;
-              font-size: 12px;
+              font-size: var(--font-size-xs);
               font-weight: 600;
             }
           }
@@ -3728,9 +3726,9 @@ defineExpose({
           :deep(.timesheet) {
             position: absolute;
             height: 6px;
-            border-radius: 2px;
+            border-radius: var(--radius-xs);
             z-index: 101;
-            transition: top 0.2s;
+            transition: top var(--duration-fast);
           }
         }
       }
@@ -3795,8 +3793,8 @@ defineExpose({
   line-height: 1.1em;
 
   &.root {
-    border-top-left-radius: 10px;
-    border-bottom-left-radius: 10px;
+    border-top-left-radius: var(--radius-md);
+    border-bottom-left-radius: var(--radius-md);
   }
 
   &.root.expanded {
@@ -3808,14 +3806,14 @@ defineExpose({
     text-align: right;
     background: transparent;
     color: var(--text-strong);
-    margin-right: 0.2em;
-    font-size: 1.1em;
+    margin-right: var(--space-1);
+    font-size: var(--font-size-lg);
   }
 
   .man-days-unit {
     color: var(--text-strong);
-    font-size: 0.8em;
-    margin-right: 0.3em;
+    font-size: var(--font-size-2xs);
+    margin-right: var(--space-1);
     display: inline;
   }
 
@@ -3860,7 +3858,7 @@ defineExpose({
     width: 480px;
 
     .skeleton-block {
-      border-radius: 6px;
+      border-radius: var(--radius-sm);
       height: 20px;
     }
   }
@@ -3880,7 +3878,7 @@ defineExpose({
 
 .children {
   position: relative;
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
   min-height: 40px;
 }
 
@@ -3892,7 +3890,7 @@ defineExpose({
     var(--background)
   );
   border: 2px dashed var(--timebar-color, #888);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   height: 30px;
   pointer-events: none;
   position: absolute;
@@ -3932,12 +3930,12 @@ defineExpose({
     align-items: center;
     background: var(--background-alt-2);
     border: 1px solid $red;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     color: $red;
     display: flex;
-    font-size: 0.9em;
-    gap: 0.4em;
-    padding: 0.25em 0.75em;
+    font-size: var(--font-size-sm);
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
     // follows the drag cursor: dragover sets the variable on the row
     left: var(--drop-message-left, 16px);
     position: absolute;
@@ -3957,7 +3955,7 @@ defineExpose({
 
 .child-name .entity-name span {
   color: var(--text-strong);
-  padding-left: 2.5em;
+  padding-left: var(--space-8);
 
   .filler {
     margin: 0;
@@ -3987,7 +3985,7 @@ defineExpose({
   }
 
   .total-value {
-    font-size: 20px;
+    font-size: var(--font-size-xl);
   }
 
   &.without-milestones {
@@ -4005,7 +4003,7 @@ defineExpose({
   }
 
   .bull {
-    font-size: 20px;
+    font-size: var(--font-size-xl);
     line-height: 10px;
   }
 }
@@ -4021,12 +4019,12 @@ defineExpose({
 .milestone-flag {
   align-items: center;
   background: var(--background-alt-2);
-  border-radius: 0 4px 4px 0;
-  box-shadow: 0 1px 2px var(--box-shadow);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  box-shadow: var(--shadow-sm);
   color: var(--text-strong);
   display: flex;
-  font-size: 0.75em;
-  font-weight: bold;
+  font-size: var(--font-size-2xs);
+  font-weight: 600;
   height: 18px;
   overflow: hidden;
   position: absolute;
@@ -4059,7 +4057,7 @@ defineExpose({
   }
 
   .compact & {
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
   }
 }
 
@@ -4078,10 +4076,10 @@ defineExpose({
 
 .milestone-flag-more {
   background: var(--milestone-color);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   color: $white;
   flex-shrink: 0;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   padding: 0 4px;
 }
 
@@ -4159,7 +4157,7 @@ defineExpose({
   height: 30px;
   top: 4px;
   padding: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 
   &.thinner {
     height: 14px;
@@ -4252,8 +4250,8 @@ input[type='number'] {
   margin-bottom: 10px;
   align-items: center;
   gap: 10px;
-  border-top-left-radius: 15px;
-  border-bottom-left-radius: 15px;
+  border-top-left-radius: var(--radius-lg);
+  border-bottom-left-radius: var(--radius-lg);
   font-weight: 600;
   color: var(--text);
 }
@@ -4268,7 +4266,7 @@ input[type='number'] {
 
 .schedule-wrapper :deep(.subchild),
 .subchild-label {
-  box-shadow: 0 0 1px 0 $dark-grey-lighter;
+  box-shadow: var(--shadow-sm);
 
   .dark & {
     box-shadow: 0 0 1px 0 $white;
@@ -4421,7 +4419,7 @@ input[type='number'] {
     border-color: transparent !important;
     font-size: 1em;
     height: calc(40px + var(--name-floor));
-    padding: 0 0.25em 40px;
+    padding: 0 var(--space-1) 40px;
   }
 
   // the floor parts the rows: no gap between them
@@ -4434,7 +4432,7 @@ input[type='number'] {
 
     .expand {
       height: var(--name-floor);
-      margin: 0 0.25em 0 0 !important;
+      margin: 0 var(--space-1) 0 0 !important;
 
       svg {
         height: var(--name-floor);
@@ -4456,19 +4454,19 @@ input[type='number'] {
 
     .root-element-name {
       max-width: calc(100% - 4em);
-      padding-left: 0.4em;
+      padding-left: var(--space-1);
     }
   }
 
   .child-name .entity-name {
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
 
     span,
     a {
       display: block;
       max-width: 100%;
       overflow: hidden;
-      padding-left: 1.6em;
+      padding-left: var(--space-5);
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -4485,11 +4483,11 @@ input[type='number'] {
     align-items: flex-start;
     background: none;
     box-shadow: none;
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
     line-height: var(--name-floor);
     margin-bottom: calc(10px + var(--name-floor));
     margin-left: 0;
-    padding: 0 0 0 1.6em;
+    padding: 0 0 0 var(--space-5);
     white-space: nowrap;
 
     :deep(.avatar) {

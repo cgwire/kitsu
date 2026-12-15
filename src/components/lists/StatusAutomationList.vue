@@ -92,7 +92,7 @@
             >
               <div>
                 <span
-                  class="tag"
+                  class="tag status-tag"
                   :key="taskStatus.id"
                   :style="{
                     background: backgroundColor(taskStatus),
@@ -129,6 +129,7 @@
     </div>
 
     <table-info
+      :is-empty="!entries.length"
       :is-loading="isLoading"
       :is-error="isError"
       :with-thumbnail="false"
@@ -214,8 +215,8 @@ const getGuardStatuses = statusAutomation =>
   min-width: 120px;
 }
 
-td.name {
-  text-transform: capitalize;
+td.name::first-letter {
+  text-transform: uppercase;
 }
 
 .conditions {
@@ -228,10 +229,6 @@ td.name {
 
 .guard .tag {
   margin: 0.2em;
-  font-size: 0.8em;
-  font-weight: 600;
-  letter-spacing: 1px;
-  text-transform: uppercase;
 }
 
 .out-task-type {
@@ -254,7 +251,7 @@ td.name {
   .guard div {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4em;
+    gap: var(--space-1);
     justify-content: flex-end;
   }
 }

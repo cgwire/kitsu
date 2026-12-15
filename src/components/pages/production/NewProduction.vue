@@ -4,9 +4,6 @@
       <div class="column is-offset-one-quarter is-half">
         <section class="hero">
           <div class="hero-body">
-            <h2 class="subtitle">
-              {{ $t('productions.creation.new_project') }}
-            </h2>
             <h1 class="title">
               {{ $t('productions.creation.create_production') }}
             </h1>
@@ -1144,7 +1141,7 @@ onMounted(() => {
 .hero-body {
   flex-grow: 1;
   flex-shrink: 0;
-  padding: 3rem 1.5rem;
+  padding: var(--space-10) var(--space-5);
 
   @media screen and (min-width: 1192px) {
     padding-left: 0;
@@ -1152,38 +1149,23 @@ onMounted(() => {
   }
 }
 
-.new-production {
-  font-family: Lato;
-}
-
 .hero {
   background-color: inherit;
 }
 
-h2 {
-  color: var(--text);
-  font-size: 20px;
-  letter-spacing: 5px;
-  line-height: 24px;
-  font-weight: 700;
-  padding-bottom: 0.7em;
-  text-transform: uppercase;
-}
-
 h1.title {
   color: var(--text);
-  font-weight: 700;
-  font-size: 48px;
+  font-weight: 600;
+  font-size: var(--font-size-3xl);
   line-height: 56px;
-  text-transform: capitalize;
-}
 
-h2.subtitle {
-  border-bottom: 0;
+  &::first-letter {
+    text-transform: uppercase;
+  }
 }
 
 .new-production > .columns {
-  padding-bottom: 3rem;
+  padding-bottom: var(--space-10);
 }
 
 span.input-separator {
@@ -1196,7 +1178,7 @@ span.input-separator {
 }
 
 .date-picker-wrapper {
-  margin-top: 0.5rem;
+  margin-top: var(--space-2);
   display: flex;
   align-items: center;
 }
@@ -1232,7 +1214,7 @@ span.input-separator {
 }
 
 .flexrow-item {
-  margin-right: 1em;
+  margin-right: var(--space-4);
 }
 
 .flexrow-item.mr0 {
@@ -1240,12 +1222,12 @@ span.input-separator {
 }
 
 .flexrow-item.mr05 {
-  margin-right: 0.25em;
+  margin-right: var(--space-1);
 }
 
 .asset-type-name {
   border: 1px solid var(--text);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   padding: 10px;
 }
 
@@ -1255,13 +1237,13 @@ span.input-separator {
 
 .explanation {
   font-style: italic;
-  margin-top: 0.2em;
+  margin-top: var(--space-1);
 }
 
 .big-button {
   max-width: 100%;
-  padding-left: 1.5em;
-  padding-right: 1.5em;
+  padding-left: var(--space-8);
+  padding-right: var(--space-8);
 
   &:active,
   &:focus {
@@ -1273,12 +1255,12 @@ span.input-separator {
 // column, half of the page, is too narrow for both
 .flexrow.mb1 {
   flex-wrap: wrap;
-  row-gap: 0.5em;
+  row-gap: var(--space-2);
 }
 
 @media screen and (max-width: 1000px) {
   .new-production.page {
-    padding: 0.5em 1.5em;
+    padding: var(--space-2) var(--space-5);
     padding-top: 60px;
   }
 
@@ -1290,30 +1272,23 @@ span.input-separator {
   }
 
   h1.title {
-    font-size: 36px;
+    font-size: var(--font-size-2xl);
     line-height: 40px;
   }
 }
 
 @media screen and (max-width: 768px) {
   .new-production.page {
-    padding: 0.5em;
+    padding: var(--space-2);
     padding-top: 50px;
   }
 
   .hero .hero-body {
-    padding: 1em 0;
-  }
-
-  h2 {
-    font-size: 16px;
-    letter-spacing: 3px;
-    line-height: 20px;
-    padding-bottom: 0.4em;
+    padding: var(--space-4) 0;
   }
 
   h1.title {
-    font-size: 28px;
+    font-size: var(--font-size-2xl);
     line-height: 32px;
   }
 
@@ -1322,13 +1297,13 @@ span.input-separator {
   }
 
   .flexrow-item {
-    margin-right: 0.5em;
+    margin-right: var(--space-2);
   }
 
   .date-picker-wrapper {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.5em;
+    gap: var(--space-2);
 
     .input-separator {
       display: none;
@@ -1337,25 +1312,25 @@ span.input-separator {
 
   .import-content {
     flex-wrap: wrap;
-    gap: 0.5em;
+    gap: var(--space-2);
   }
 
   /* Deep: shrink the timeline bubble gap on mobile */
   :deep(.wrapper .timeline) {
-    margin-right: 1rem;
+    margin-right: var(--space-4);
   }
 
   :deep(.wrapper .step),
   :deep(.wrapper .check) {
     height: 28px;
     width: 28px;
-    font-size: 14px;
+    font-size: var(--font-size-md);
     padding: 7px;
     padding-top: 0.1rem;
   }
 
   :deep(.wrapper h3.title) {
-    font-size: 18px;
+    font-size: var(--font-size-lg);
   }
 }
 </style>

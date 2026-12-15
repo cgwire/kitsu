@@ -36,7 +36,6 @@
           class="flexrow-item"
           :person="personMap.get(news.author_id)"
           :size="30"
-          :font-size="14"
           :is-link="false"
           v-if="personMap.get(news.author_id)"
         />
@@ -281,7 +280,7 @@ onBeforeUnmount(() => {
   background: $blue-light;
   width: 9px;
   height: 9px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 
   &.red {
     background: $red;
@@ -302,8 +301,8 @@ onBeforeUnmount(() => {
 
 .date {
   min-width: 30px;
-  font-size: 0.8em;
-  color: $grey;
+  font-size: var(--font-size-2xs);
+  color: var(--text-alt);
 }
 
 .news-info {
@@ -318,15 +317,15 @@ onBeforeUnmount(() => {
 }
 
 .news-line {
-  padding-left: 1em;
+  padding-left: var(--space-4);
   align-items: middle;
   border: 3px solid transparent;
   cursor: pointer;
   margin-bottom: 1px;
-  padding-top: 0.3em;
-  padding-bottom: 0.3em;
-  border-radius: 0.5em;
-  transition: border 0.1s linear;
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+  border-radius: var(--radius-md);
+  transition: border var(--duration-fast) linear;
 
   &:hover,
   &:active {
@@ -372,7 +371,7 @@ onBeforeUnmount(() => {
 }
 
 .preview {
-  margin: 0 auto 2em auto;
+  margin: 0 auto var(--space-7) auto;
   max-width: 800px;
 }
 
@@ -404,8 +403,8 @@ onBeforeUnmount(() => {
 
   .news-line {
     flex-wrap: wrap;
-    padding-left: 0.5em;
-    row-gap: 0.4em;
+    padding-left: var(--space-2);
+    row-gap: var(--space-1);
   }
 
   .task-type-wrapper,
@@ -420,7 +419,7 @@ onBeforeUnmount(() => {
     // Align the entity thumbnail with the avatar on the first line
     // (production-avatar in studio mode, people-avatar in project mode).
     // Approx = `.date` width (~30px) + `.flexrow-item` margin-right (1rem).
-    padding-left: calc(30px + 1rem);
+    padding-left: calc(30px + var(--space-4));
   }
 }
 </style>

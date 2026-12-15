@@ -292,7 +292,7 @@ const backgroundSize = computed(() => {
 // several frames per stripe so it never gets thinner than this.
 const MIN_STRIPE_WIDTH = 4
 
-const DENSE_FRAME_FALLBACK = 'linear-gradient(rgb(54, 57, 63), rgb(54, 57, 63))'
+const DENSE_FRAME_FALLBACK = 'linear-gradient(rgb(41, 42, 50), rgb(41, 42, 50))'
 
 const frameTicksGradient = computed(() => {
   const size = effectiveFrameSize.value
@@ -304,7 +304,7 @@ const frameTicksGradient = computed(() => {
   const phase = -(viewStartFrame.value % (2 * framesPerStripe)) * size
   return (
     `repeating-linear-gradient(to right, ` +
-    `rgb(54, 57, 63) ${phase}px, rgb(54, 57, 63) ${phase + stripe}px, ` +
+    `rgb(41, 42, 50) ${phase}px, rgb(41, 42, 50) ${phase + stripe}px, ` +
     `rgb(84, 89, 98) ${phase + stripe}px, ` +
     `rgb(84, 89, 98) ${phase + 2 * stripe}px)`
   )
@@ -844,7 +844,7 @@ defineExpose({ updateProgressBar })
 <style lang="scss" scoped>
 .annotation-mark {
   background: #ee2750;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
   display: inline-block;
   height: 20px;
@@ -876,12 +876,12 @@ defineExpose({ updateProgressBar })
 // Above the frame thumbnail, whose box has a fixed height.
 .annotation-authors {
   background: $black;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   bottom: calc(100% + 4px);
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   left: 0;
   overflow-wrap: anywhere;
-  padding: 0.3em;
+  padding: var(--space-1);
   position: absolute;
   right: 0;
 }
@@ -895,7 +895,7 @@ defineExpose({ updateProgressBar })
 
   .minimap-window {
     background: rgba(255, 255, 255, 0.35);
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
     height: 100%;
     position: absolute;
     top: 0;
@@ -948,10 +948,10 @@ progress {
 
 .frame-number {
   background: $black;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: $white;
   position: absolute;
-  padding: 0.3em;
+  padding: var(--space-1);
   text-align: center;
   top: -300px;
   width: 110px;
@@ -1011,7 +1011,7 @@ progress {
     bottom: 0;
     position: absolute;
     top: 0;
-    transition: width 0.1s ease-in-out;
+    transition: width var(--duration-fast) ease-in-out;
     width: 4px;
     z-index: 120;
   }

@@ -59,27 +59,27 @@ const confirm = () => {
 
 <style lang="scss" scoped>
 .modal-footer {
-  margin-top: 3em;
+  margin-top: var(--space-10);
 }
 
 .button {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 }
 
 .error {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 // As in the delete modal.
 .error-details {
   color: var(--text-alt);
   font-family: monospace;
-  font-size: 0.85em;
-  margin-top: 0.5em;
+  font-size: var(--font-size-xs);
+  margin-top: var(--space-2);
 }
 
 .success {
-  margin-top: 1em;
+  margin-top: var(--space-4);
   color: $green;
 }
 </style>

@@ -344,13 +344,13 @@ onMounted(() => {
 .drop-area {
   width: 15px;
   height: 220px;
-  transition: width 0.3s ease;
+  transition: width var(--duration-slow) ease;
 }
 
 .playlisted-entity {
   border: 3px solid transparent;
-  border-radius: 5px;
-  box-shadow: 2px 2px 2px $dark-grey-strong;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
   background: $dark-grey-lighter;
   display: flex;
   flex-direction: column;
@@ -369,8 +369,8 @@ onMounted(() => {
 .entity-title {
   color: $white;
   cursor: pointer;
-  font-size: 0.9em;
-  margin-bottom: 0.6em;
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-2);
   max-width: 150px;
   word-wrap: anywhere;
 }
@@ -398,8 +398,8 @@ onMounted(() => {
   align-items: center;
   color: $white-grey;
   display: flex;
-  font-size: 0.85em;
-  gap: 0.4em;
+  font-size: var(--font-size-xs);
+  gap: var(--space-1);
   justify-content: space-between;
   max-width: 150px;
 
@@ -414,8 +414,8 @@ onMounted(() => {
   width: 20px;
   height: 20px;
   right: 0;
-  margin: 0.4em;
-  border-radius: 2em;
+  margin: var(--space-1);
+  border-radius: var(--radius-pill);
   text-align: center;
   background: rgba(0, 0, 0, 0.3);
   cursor: pointer;

@@ -105,7 +105,7 @@ const onError = () => {
 
 <style lang="scss" scoped>
 .attachment-audio-player {
-  margin: 0.5em 0;
+  margin: var(--space-2) 0;
   max-width: 32em;
 }
 
@@ -113,17 +113,17 @@ const onError = () => {
   align-items: center;
   background: var(--background-alt, rgba(127, 127, 127, 0.08));
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   display: flex;
-  gap: 0.5em;
-  padding: 0.4em 0.6em;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
 }
 
 .attachment-name {
   color: var(--text);
   display: block;
-  font-size: 0.8em;
-  margin-top: 0.25em;
+  font-size: var(--font-size-2xs);
+  margin-top: var(--space-1);
   opacity: 0.7;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -137,7 +137,7 @@ const onError = () => {
   color: var(--text);
   cursor: pointer;
   display: inline-flex;
-  padding: 0.2em;
+  padding: var(--space-1);
 
   &:hover {
     color: var(--selectable-accent, $purple-strong);
@@ -146,7 +146,7 @@ const onError = () => {
 
 .player-progress {
   background: var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
   flex: 1;
   height: 6px;
@@ -161,7 +161,7 @@ const onError = () => {
 .player-time {
   color: var(--text);
   font-variant-numeric: tabular-nums;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   white-space: nowrap;
 }
 
@@ -169,12 +169,12 @@ const onError = () => {
   align-items: center;
   background: var(--background-page);
   border: 1px solid var(--border-alt);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text);
   display: flex;
-  gap: 0.6em;
+  gap: var(--space-2);
   max-width: 32em;
-  padding: 0.6em 0.8em;
+  padding: var(--space-2) var(--space-3);
 }
 
 .attachment-error-icon {
@@ -196,18 +196,18 @@ const onError = () => {
   flex: 1;
   flex-direction: column;
   gap: 0.1em;
-  margin-left: 0.3em;
+  margin-left: var(--space-1);
   min-width: 0;
 }
 
 .attachment-error-label {
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   font-weight: 600;
 }
 
 .attachment-error-name {
   color: var(--text-alt);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

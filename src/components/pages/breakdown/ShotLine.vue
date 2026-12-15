@@ -575,7 +575,7 @@ label {
   margin-right: 0;
   min-width: 150px;
   max-width: 150px;
-  padding-left: 1em;
+  padding-left: var(--space-4);
 
   &:last-child {
     border-right: 1px solid $light-grey;
@@ -587,29 +587,29 @@ label {
 }
 
 .asset-type-line {
-  padding-bottom: 0.5em;
-  padding-top: 0.5em;
+  padding-bottom: var(--space-2);
+  padding-top: var(--space-2);
 }
 .asset-type-line:not(:first-child) {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .ready-assets {
   color: var(--text-alt);
-  font-size: 0.8em;
-  font-weight: normal;
-  margin-top: 0.3em;
+  font-size: var(--font-size-2xs);
+  font-weight: 400;
+  margin-top: var(--space-1);
 
   &.is-ready {
     color: $green;
-    font-weight: bold;
+    font-weight: 600;
   }
 }
 
 .copy-casting {
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   color: var(--text-alt);
   bottom: 4px;
   cursor: pointer;
@@ -634,7 +634,7 @@ label {
 
 .shot-name {
   color: var(--text);
-  font-weight: bold;
+  font-weight: 600;
   flex: 0 0 100px;
   min-width: 160px;
   max-width: 160px;
@@ -652,7 +652,7 @@ label {
 }
 
 .shot {
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
   border-bottom: 1px solid $light-grey;
   color: $grey-strong;
   cursor: pointer;
@@ -661,7 +661,7 @@ label {
   padding: 0;
 
   .empty {
-    color: $light-grey;
+    color: var(--text-placeholder);
   }
 
   &.selected {
@@ -704,7 +704,7 @@ label {
   border-right: 1px solid $light-grey;
   flex: 1;
   left: 0;
-  padding: 0.5em;
+  padding: var(--space-2);
   position: sticky;
   margin-right: 0;
   width: 300px;
@@ -714,7 +714,7 @@ label {
 
 .empty {
   font-style: italic;
-  color: $grey;
+  color: var(--text-placeholder);
 }
 
 .description-column,
@@ -736,8 +736,8 @@ label {
 .frames-column {
   justify-content: right;
   .metadata-value {
-    padding-right: 0.5em;
-    padding-top: 0.5em;
+    padding-right: var(--space-2);
+    padding-top: var(--space-2);
   }
   input {
     text-align: right;
@@ -745,7 +745,7 @@ label {
 }
 
 .standby-column {
-  padding-top: 1em;
+  padding-top: var(--space-4);
   min-width: 60px;
   max-width: 60px;
   justify-content: center;
@@ -761,7 +761,7 @@ label {
   max-width: 250px;
 
   .tooltip-editor {
-    font-size: 0.85em;
+    font-size: var(--font-size-xs);
   }
 }
 
@@ -775,7 +775,7 @@ label {
 }
 
 div .tooltip-text {
-  padding: 0.5rem;
+  padding: var(--space-2);
   word-break: break-all;
 }
 
@@ -786,7 +786,7 @@ div .tooltip-text {
 div .input-editor,
 div .tooltip-editor {
   color: $grey-strong;
-  padding: 0.5rem;
+  padding: var(--space-2);
   width: 100%;
   background: transparent;
   border: 1px solid transparent;
@@ -862,7 +862,7 @@ div .tooltip-editor {
 
 .description-column .selectable,
 .metadata-descriptor .selectable {
-  padding: 0.5rem;
+  padding: var(--space-2);
 }
 
 .stdby {
@@ -899,9 +899,9 @@ input[type='number'] {
 
   .shot {
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     flex-direction: column;
-    margin-bottom: 0.5em;
+    margin-bottom: var(--space-2);
     overflow: hidden;
   }
 
@@ -927,7 +927,7 @@ input[type='number'] {
     border-top: 1px solid var(--border);
     max-width: none;
     min-width: 0;
-    padding: 0 0.5em;
+    padding: 0 var(--space-2);
 
     &:last-child {
       border-right: 0;
@@ -937,10 +937,10 @@ input[type='number'] {
       color: var(--text-alt);
       content: attr(data-label);
       display: block;
-      font-size: 0.8em;
+      font-size: var(--font-size-xs);
       font-weight: 600;
       letter-spacing: 1px;
-      padding-top: 0.5em;
+      padding-top: var(--space-2);
       text-transform: uppercase;
     }
   }

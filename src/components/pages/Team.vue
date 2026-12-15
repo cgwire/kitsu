@@ -120,7 +120,6 @@
           >
             <people-avatar
               class="flexrow-item"
-              :font-size="14"
               :key="unlistedPerson.id"
               :person="unlistedPerson"
               :size="30"
@@ -322,7 +321,7 @@ useHelpPage('guides/team-management/managing-teams/')
 .filters {
   align-items: flex-end;
   flex-wrap: wrap;
-  row-gap: 1em;
+  row-gap: var(--space-4);
 
   > :last-child {
     margin-right: 0;
@@ -353,7 +352,7 @@ useHelpPage('guides/team-management/managing-teams/')
 
 .label {
   color: var(--text-alt);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   letter-spacing: 1px;
   text-transform: uppercase;
   margin-bottom: 0;
@@ -361,7 +360,7 @@ useHelpPage('guides/team-management/managing-teams/')
 
 .importers {
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   height: 100%;
   max-height: 100%;
   padding: 14px;
@@ -369,9 +368,9 @@ useHelpPage('guides/team-management/managing-teams/')
 
 .import-list {
   border: 1px solid var(--border);
-  border-radius: 5px;
-  margin-top: 0.5em;
-  padding: 0.3em;
+  border-radius: var(--radius-sm);
+  margin-top: var(--space-2);
+  padding: var(--space-1);
   flex: 1;
   overflow-y: auto;
 }

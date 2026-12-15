@@ -18,7 +18,6 @@
           :key="participant.id"
           :person="participant"
           :size="20"
-          :font-size="10"
           v-for="participant in participantList"
         />
         <span class="filler"></span>
@@ -95,7 +94,7 @@
               @keydown.enter.prevent="removeAttachment(attachment)"
               @keydown.space.prevent="removeAttachment(attachment)"
             >
-              <x-icon :size="8" />
+              <x-icon :size="8" :stroke-width="1" />
             </span>
           </div>
         </div>
@@ -447,7 +446,7 @@ onBeforeUnmount(() => {
 }
 
 .entity-chat {
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-alt);
   display: flex;
   flex-direction: column;
@@ -457,15 +456,15 @@ onBeforeUnmount(() => {
 
   p {
     color: var(--text);
-    padding: 2em;
+    padding: var(--space-7);
     text-align: center;
   }
 
   .participants {
     background: var(--background-alt);
     border-bottom: 2px solid var(--border-alt);
-    border-top-left-radius: 17px;
-    border-top-right-radius: 17px;
+    border-top-left-radius: var(--radius-lg);
+    border-top-right-radius: var(--radius-lg);
     display: flex;
     justify-content: space-between;
     min-height: 30px;
@@ -491,7 +490,7 @@ onBeforeUnmount(() => {
     textarea {
       background: var(--background);
       box-shadow: inset 0 0 5px 0 rgba(0, 0, 0, 0.1);
-      font-size: 14px;
+      font-size: var(--font-size-md);
       margin-bottom: -5px;
       height: 60px;
       padding: 10px;
@@ -517,10 +516,10 @@ onBeforeUnmount(() => {
 
   .attachment-name {
     background: var(--background-alt);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     color: var(--text);
     cursor: pointer;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     margin-right: 5px;
     padding: 5px;
   }

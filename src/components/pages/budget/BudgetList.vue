@@ -250,7 +250,7 @@ onMounted(() => {
   &.avatar {
     border-radius: 50%;
     height: 20px;
-    margin-right: 0.5em;
+    margin-right: var(--space-2);
     width: 20px;
   }
 
@@ -260,7 +260,7 @@ onMounted(() => {
 
   &.title {
     height: 14px;
-    margin: 0.5em;
+    margin: var(--space-2);
     width: 130px;
   }
 
@@ -292,24 +292,24 @@ onMounted(() => {
       border-top-width: 0;
       flex-flow: row wrap;
       margin-bottom: 0;
-      padding: 0.6em 0.75em;
+      padding: var(--space-2) var(--space-3);
     }
 
     .datatable-row:first-child,
     .datatable-row.department-row {
-      border-radius: 10px 10px 0 0;
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
       border-top-width: 1px;
     }
 
     .datatable-row.group-end {
-      border-radius: 0 0 10px 10px;
-      margin-bottom: 0.5em;
+      border-radius: 0 0 var(--radius-md) var(--radius-md);
+      margin-bottom: var(--space-2);
     }
 
     .datatable-row:first-child,
     .datatable-row.department-row.group-end {
-      border-radius: 10px;
-      margin-bottom: 0.5em;
+      border-radius: var(--radius-md);
+      margin-bottom: var(--space-2);
     }
 
     .datatable-row.department-row {
@@ -347,7 +347,7 @@ onMounted(() => {
     }
 
     .datatable-row:first-child :deep(td.card-head) {
-      font-weight: bold;
+      font-weight: 600;
 
       .pa05 {
         padding: 0;
@@ -359,21 +359,21 @@ onMounted(() => {
       color: var(--text-alt);
       display: block;
       flex: none;
-      font-size: 0.9em;
+      font-size: var(--font-size-sm);
       order: -1;
-      padding: 0.2em 0 0;
+      padding: var(--space-1) 0 0;
       text-align: left;
     }
 
     :deep(td.seniority::before),
     :deep(td.base-salary-header::before) {
       content: '·';
-      margin: 0 0.4em;
+      margin: 0 var(--space-1);
     }
 
     :deep(td.duration-header::before) {
       content: '×';
-      margin: 0 0.3em;
+      margin: 0 var(--space-1);
     }
 
     // ends the second floor, so that the expenses start a new one: a flex
@@ -390,11 +390,11 @@ onMounted(() => {
       flex: 1 0 30%;
       flex-direction: column;
       gap: 0;
-      padding: 0.5em 0 0;
+      padding: var(--space-2) 0 0;
       text-align: left;
 
       &::before {
-        font-size: 0.7em;
+        font-size: var(--font-size-3xs);
       }
     }
   }

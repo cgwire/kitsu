@@ -50,12 +50,12 @@ defineEmits(['save'])
 .card {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.04),
     0 6px 16px rgba(0, 0, 0, 0.06);
   color: var(--text);
-  padding: 1.75rem 2rem;
+  padding: var(--space-6) var(--space-7);
 
   :deep(label.label) {
     color: var(--text);
@@ -69,19 +69,19 @@ defineEmits(['save'])
 .card-title {
   border-bottom: none;
   color: var(--text);
-  font-size: 1.2rem;
+  font-size: var(--font-size-lg);
   font-weight: 600;
   letter-spacing: 0.06em;
-  margin: 0 0 2.5rem;
+  margin: 0 0 var(--space-8);
   text-transform: uppercase;
 }
 
 .card-actions {
   align-items: center;
   display: flex;
-  gap: 1rem;
+  gap: var(--space-4);
   justify-content: flex-end;
-  margin-top: 1.5rem;
+  margin-top: var(--space-5);
 
   .error,
   .success {
@@ -108,7 +108,7 @@ defineEmits(['save'])
 
 @media screen and (max-width: 768px) {
   .card {
-    padding: 1.25rem;
+    padding: var(--space-4);
   }
 }
 </style>

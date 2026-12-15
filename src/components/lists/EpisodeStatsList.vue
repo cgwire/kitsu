@@ -422,7 +422,7 @@ td.take-name {
   background-repeat: no-repeat;
   background-size: 1px 100%;
   font-size: 1em;
-  padding-left: 2em;
+  padding-left: var(--space-7);
 }
 
 // The rail stops short at both ends of the group of takes.
@@ -443,7 +443,7 @@ td.take-name {
 .take-tag {
   color: white;
   cursor: default;
-  font-weight: bold;
+  font-weight: 600;
   text-transform: uppercase;
 }
 
@@ -483,7 +483,7 @@ td.take-name {
 
   // The cards of the takes nest under the card of their episode.
   .datatable-body .take-row.datatable-row {
-    margin-left: 1.5em;
+    margin-left: var(--space-5);
   }
 }
 </style>

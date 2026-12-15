@@ -132,14 +132,14 @@ onBeforeUnmount(() => {
   max-width: 1000px;
   margin: auto;
   img {
-    border-radius: 3rem;
-    margin-bottom: 2rem;
+    border-radius: var(--radius-pill);
+    margin-bottom: var(--space-7);
   }
 }
 
 p {
-  font-size: 1.3em;
-  padding-bottom: 1em;
+  font-size: var(--font-size-xl);
+  padding-bottom: var(--space-5);
 
   a {
     text-decoration: underline;
@@ -147,12 +147,12 @@ p {
 }
 
 .retrying {
-  font-size: 1.1em;
+  font-size: var(--font-size-lg);
 }
 
 .title {
   color: var(--text);
-  font-weight: bold;
-  font-size: 2.4em;
+  font-weight: 600;
+  font-size: var(--font-size-2xl);
 }
 </style>

@@ -212,7 +212,6 @@
                   :key="`${task.id}-${personId}`"
                   :person="personMap.get(personId)"
                   :size="30"
-                  :font-size="16"
                   @unassign="person => onUnassign(task, person)"
                   v-for="personId in task.assignees"
                 />
@@ -497,7 +496,6 @@
                 :key="`${task.id}-${personId}`"
                 :person="personMap.get(personId)"
                 :size="20"
-                :font-size="10"
                 @unassign="person => onUnassign(task, person)"
                 v-for="personId in task.assignees"
               />
@@ -1231,7 +1229,7 @@ defineExpose({
 .name {
   min-width: 120px;
   max-width: 300px;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .status {
@@ -1297,8 +1295,8 @@ td.metadata-descriptor {
 td.retake-count {
   line-height: 0.5em;
   color: $red;
-  font-weight: bold;
-  font-size: 1.6em;
+  font-weight: 600;
+  font-size: var(--font-size-xl);
   padding-left: 2px;
   white-space: nowrap;
 }
@@ -1309,7 +1307,7 @@ td.retake-count {
 }
 
 .nb-tasks {
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 .datatable-head {
@@ -1317,31 +1315,31 @@ td.retake-count {
     padding-left: 5px;
 
     &.retake-count {
-      padding-right: 1em;
+      padding-right: var(--space-4);
     }
 
     &.status {
-      padding-left: 1em;
-      padding-right: 1em;
+      padding-left: var(--space-4);
+      padding-right: var(--space-4);
     }
   }
 }
 
 .input {
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 .data-list {
   display: flex;
   flex-direction: row;
-  margin-top: 0.6em;
+  margin-top: var(--space-2);
   min-height: 150px;
   max-height: fit-content;
 }
 
 .datatable-wrapper {
   min-height: calc(100% - 50px);
-  transition: margin-top 0.3s ease;
+  transition: margin-top var(--duration-slow) ease;
 
   // Without the schedule beside it, the wrapper is the only child of
   // the flex row and must claim the remaining page width itself.
@@ -1384,22 +1382,22 @@ td.retake-count {
 
   .task-card {
     border: 2px solid transparent;
-    border-radius: 10px;
-    box-shadow: 0 1px 3px var(--box-shadow);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
     background: var(--background-alt);
     cursor: pointer;
     display: flex;
-    font-weight: bold;
+    font-weight: 600;
     flex-direction: column;
     padding: 0;
-    padding-bottom: 0.4em;
+    padding-bottom: var(--space-1);
     transition:
-      border 0.3s ease,
-      box-shadow 0.2s ease,
-      transform 0.2s ease;
+      border var(--duration-slow) ease,
+      box-shadow var(--duration-fast) ease,
+      transform var(--duration-fast) ease;
 
     &:hover {
-      box-shadow: 0 3px 8px var(--box-shadow);
+      box-shadow: var(--shadow-md);
       transform: translateY(-2px);
     }
 
@@ -1408,14 +1406,14 @@ td.retake-count {
     }
 
     .task-name {
-      font-size: 0.9em;
-      margin-bottom: 0.5em;
-      margin-top: 0.4em;
-      padding: 0 0.6em;
+      font-size: var(--font-size-sm);
+      margin-bottom: var(--space-2);
+      margin-top: var(--space-1);
+      padding: 0 var(--space-2);
       word-break: break-word;
     }
     .task-data {
-      padding: 0 0.3em 0 0.5em;
+      padding: 0 var(--space-1) 0 var(--space-2);
 
       .avatar-wrapper:last-child {
         margin-right: 0;
@@ -1444,7 +1442,7 @@ td.retake-count {
   }
 
   td.retake-count {
-    padding-right: 0.5em;
+    padding-right: var(--space-2);
   }
 
   td.name {
@@ -1495,15 +1493,15 @@ input[type='number'] {
     .datatable-body td.asset-type,
     .datatable-body td.sequence {
       color: var(--text-alt);
-      font-size: 0.85em;
+      font-size: var(--font-size-xs);
       padding-bottom: 0;
     }
 
     .datatable-body td.name {
       border-right: 0;
-      font-size: 1.05em;
+      font-size: var(--font-size-md);
       font-weight: 600;
-      padding-bottom: 0.5em;
+      padding-bottom: var(--space-2);
       padding-top: 0;
     }
 
@@ -1523,7 +1521,7 @@ input[type='number'] {
       line-height: 1;
 
       &::before {
-        font-size: 0.5em;
+        font-size: var(--font-size-2xs);
       }
     }
   }

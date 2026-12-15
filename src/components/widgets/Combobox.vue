@@ -162,7 +162,7 @@ defineExpose({ isValid, focus })
 }
 
 .is-top select {
-  font-size: 1.2em;
+  font-size: var(--font-size-lg);
   border: 0;
   border-bottom: 1px solid $light-grey;
   border-radius: 0;

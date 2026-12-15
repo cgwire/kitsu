@@ -58,10 +58,10 @@ const isOpen = ref(false)
 .button.menu-toggle {
   background: $white;
   border: 1px solid $light-grey-light;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: var(--text);
-  gap: 0.5em;
-  padding: 0 0.4em 0 10px;
+  gap: var(--icon-gap);
+  padding: 0 var(--space-1) 0 10px;
 
   &:hover {
     border-color: $green;
@@ -82,7 +82,7 @@ const isOpen = ref(false)
 .menu-list {
   background: var(--background);
   border: 1px solid $light-grey-light;
-  border-radius: 1em 0 1em 1em;
+  border-radius: var(--radius-lg) 0 var(--radius-lg) var(--radius-lg);
   display: flex;
   flex-direction: column;
   min-width: 100%;
@@ -90,7 +90,7 @@ const isOpen = ref(false)
   position: absolute;
   right: 0;
   top: calc(100% - 1px);
-  z-index: 205;
+  z-index: $z-sidebar;
 
   :deep(.button) {
     background: transparent;
@@ -98,11 +98,11 @@ const isOpen = ref(false)
     border-bottom: 1px solid $light-grey-light;
     border-radius: 0;
     color: var(--text);
-    gap: 0.6em;
+    gap: var(--icon-gap);
     height: auto;
     justify-content: flex-start;
     margin: 0;
-    padding: 0.8em;
+    padding: var(--space-3);
     white-space: nowrap;
 
     &:last-child {

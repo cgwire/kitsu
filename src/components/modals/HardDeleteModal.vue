@@ -126,7 +126,7 @@ watch(
 }
 
 .input {
-  margin-bottom: 1em;
-  border-radius: 10px;
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-md);
 }
 </style>

@@ -204,7 +204,7 @@ input[type='number'] {
 // the box of the salary field: the rows keep their height
 .skeleton-salary {
   height: 36px;
-  padding: 0 0.5rem;
+  padding: 0 var(--space-2);
 
   .skeleton-block {
     width: 48px;
@@ -225,9 +225,9 @@ input[type='number'] {
 .department-card {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  margin-bottom: 1em;
-  padding: 1em;
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
 }
 
 .dark .department-card {
@@ -235,31 +235,31 @@ input[type='number'] {
 }
 
 .department-header {
-  font-size: 1.05em;
+  font-size: var(--font-size-md);
   font-weight: 600;
-  margin: 0 0 1em;
+  margin: 0 0 var(--space-4);
 }
 
 .position-block + .position-block {
-  margin-top: 0.75em;
-  padding-top: 0.75em;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--border);
 }
 
 .position-header {
   color: var(--text-alt);
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   letter-spacing: 0.04em;
-  margin: 0 0 0.4em;
+  margin: 0 0 var(--space-1);
   text-transform: uppercase;
 }
 
 .seniority-row {
   align-items: center;
   display: flex;
-  gap: 0.75em;
-  margin-bottom: 0.4em;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
 }
 
 // the field has the fixed share: a label longer than the others took its
@@ -267,7 +267,7 @@ input[type='number'] {
 .seniority-label {
   color: var(--text);
   flex: 1;
-  font-size: 0.95em;
+  font-size: var(--font-size-sm);
   min-width: 0;
 }
 
@@ -276,12 +276,12 @@ input[type='number'] {
 .seniority-row .input-editor {
   background: transparent;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   color: var(--text);
   flex: 0 0 60%;
   height: 2.25em;
   min-width: 0;
-  padding: 0.4em 0.6em;
+  padding: var(--space-1) var(--space-2);
   text-align: right;
 
   &:hover {

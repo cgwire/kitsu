@@ -91,7 +91,7 @@ const colorChanged = (color, index) => {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  transition: 0.3s ease-out all;
+  transition: var(--duration-slow) ease-out all;
 
   &:hover {
     transform: scale(1.2);

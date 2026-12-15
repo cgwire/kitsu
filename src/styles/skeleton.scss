@@ -7,7 +7,7 @@
   animation: skeleton-pulse 1.6s ease-in-out infinite;
   animation-delay: calc(var(--row-index, 0) * 120ms);
   background: rgba(var(--skeleton-rgb), 0.45);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   display: block;
   flex-shrink: 0;
   height: 12px;

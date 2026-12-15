@@ -91,6 +91,7 @@
     </div>
 
     <table-info
+      :is-empty="!entries.length"
       :is-loading="isLoading"
       :is-error="isError"
       :with-thumbnail="false"
@@ -125,17 +126,17 @@ defineEmits(['delete-clicked', 'edit-clicked'])
 
 .name {
   min-width: 200px;
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .extension,
 .version {
   width: 100px;
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .remaining-amount.negative {
   color: $red;
-  font-weight: bold;
+  font-weight: 600;
 }
 </style>

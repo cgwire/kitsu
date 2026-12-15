@@ -171,8 +171,8 @@ const shortcutGroups = computed(() => [
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
-  gap: 1.25em;
-  margin-top: 0.5em;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
 }
 
 .shortcut-group--wide {
@@ -190,8 +190,8 @@ const shortcutGroups = computed(() => [
 .card-head {
   align-items: center;
   display: flex;
-  gap: 0.5em;
-  margin-bottom: 1.1rem;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
 }
 
 .card-head-icon {
@@ -201,7 +201,7 @@ const shortcutGroups = computed(() => [
 
 .card-head-title {
   color: var(--text);
-  font-size: 1rem;
+  font-size: var(--font-size-md);
   font-weight: 600;
   letter-spacing: 0.06em;
   margin: 0;
@@ -212,27 +212,27 @@ const shortcutGroups = computed(() => [
   display: grid;
   grid-template-columns: minmax(0, max-content) 1fr;
   align-items: center;
-  gap: 0.45em 1em;
+  gap: var(--space-2) var(--space-4);
 }
 
 .shortcut-keys {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.3em;
+  gap: var(--space-1);
   min-width: 0;
 }
 
 kbd {
   border: 1px solid var(--border);
-  border-radius: 0.35em;
+  border-radius: var(--radius-sm);
   box-shadow:
     inset 0 -2px 0 var(--border),
     0 1px 1px rgba(0, 0, 0, 0.06);
-  padding: 0.16em 0.5em 0.24em;
+  padding: 0.16em var(--space-1) var(--space-1);
   min-width: 1.9em;
   font-family: inherit;
-  font-size: 0.82em;
+  font-size: var(--font-size-2xs);
   line-height: 1.5;
   text-align: center;
   color: var(--text);
@@ -241,7 +241,7 @@ kbd {
 
 .shortcut-plus {
   color: var(--text-secondary, $grey);
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
 }
 
 .shortcut-text {

@@ -158,12 +158,12 @@ watch(
 .name {
   width: 300px;
   min-width: 300px;
-  font-weight: bold;
+  font-weight: 600;
   word-break: break-word;
 
   .entity-thumbnail {
     display: flex;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     max-width: none;
 
     img {
@@ -181,7 +181,7 @@ watch(
 }
 
 .nb-backgrounds {
-  margin-top: 1em;
+  margin-top: var(--space-4);
   color: var(--text);
 }
 </style>

@@ -32,6 +32,7 @@
       </table>
     </div>
     <table-info
+      :is-empty="!entries.length"
       :is-loading="isLoading"
       :is-error="isError"
       :cells="1"
@@ -65,7 +66,7 @@ defineEmits(['delete-clicked', 'edit-clicked'])
 
 .name {
   min-width: 200px;
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .color {
@@ -78,7 +79,7 @@ defineEmits(['delete-clicked', 'edit-clicked'])
     display: inline-block;
     width: 20px;
     height: 20px;
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
   }
 }
 </style>

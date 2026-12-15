@@ -38,7 +38,6 @@
         <people-avatar
           class="person"
           :person="personMap.get(previewFile.person_id)"
-          :font-size="10"
           :size="20"
         />
         <span class="filler"></span>
@@ -97,36 +96,35 @@ const downloadPath = computed(() => {
 <style lang="scss" scoped>
 .preview-card {
   background: var(--background);
-  border-radius: 10px;
-  box-shadow: 4px 4px 5px 0 rgba(0, 0, 0, 0.1);
-  margin-right: 1rem;
-  margin-bottom: 1rem;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  margin-right: var(--space-4);
+  margin-bottom: var(--space-4);
   max-width: 300px;
   overflow: hidden;
 
   .card-revision {
-    margin-right: 0.5rem;
+    margin-right: var(--space-2);
   }
 
   .preview-card-data {
-    padding: 0.5rem;
+    padding: var(--space-2);
   }
 
   .card-file-name {
     display: inline-block;
-    font-size: 0.9rem;
+    font-size: var(--font-size-sm);
     overflow: hidden;
     max-width: 240px;
     text-overflow: ellipsis;
-    text-transform: uppercase;
     white-space: nowrap;
   }
 
   .card-extension {
     background: var(--background-alt);
-    border-radius: 4px;
-    font-size: 0.8rem;
-    padding: 0.2rem 0.5rem;
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-2xs);
+    padding: var(--space-1) var(--space-2);
     text-transform: uppercase;
   }
 
@@ -149,11 +147,11 @@ const downloadPath = computed(() => {
   .card-file-size {
     color: var(--text-light);
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: var(--font-size-sm);
   }
 
   .download-button {
-    padding-top: 0.5rem;
+    padding-top: var(--space-2);
     padding-right: 0.1rem;
   }
 }

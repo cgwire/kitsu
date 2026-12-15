@@ -223,7 +223,7 @@ watch(remainingTaskStatuses, resetSelection, { immediate: true })
 
 .grab {
   cursor: grab;
-  padding-top: 1em;
+  padding-top: var(--space-4);
   width: 40px;
   color: $grey;
 }
@@ -240,7 +240,7 @@ watch(remainingTaskStatuses, resetSelection, { immediate: true })
   .bool-cell {
     display: flex !important;
     align-items: center;
-    gap: 0.5em;
+    gap: var(--space-2);
     flex: 1 1 100% !important;
     width: 100% !important;
     text-align: left !important;
@@ -249,7 +249,7 @@ watch(remainingTaskStatuses, resetSelection, { immediate: true })
   .bool-label {
     display: inline;
     color: var(--text-alt);
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
   }
 }
 </style>

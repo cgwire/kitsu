@@ -235,19 +235,19 @@ const setStatusClientAllowed = (status, value) =>
 <style lang="scss" scoped>
 .description {
   color: var(--text-alt);
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 // One grid for every row: a long status name widens its column for all the
 // rows, so the origin text starts at the same place on each line
 .status-list {
   align-items: center;
-  column-gap: 1em;
+  column-gap: var(--space-4);
   display: grid;
   grid-template-columns: auto max-content 1fr;
   grid-auto-rows: minmax(2.5em, auto);
-  margin-top: 1em;
-  row-gap: 0.4em;
+  margin-top: var(--space-4);
+  row-gap: var(--space-1);
 }
 
 .status-item {
@@ -270,7 +270,7 @@ const setStatusClientAllowed = (status, value) =>
 
 .status-origin {
   color: var(--text-alt);
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
 
   .is-overridden & {
     color: var(--text);
@@ -279,16 +279,16 @@ const setStatusClientAllowed = (status, value) =>
 }
 
 .statuses-reset {
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   height: auto;
-  margin-top: 0.5em;
-  padding: 0.4em 0.8em;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-3);
 }
 
 // The explanation sits right under its toggle, the option keeps the
 // common spacing below it
 .access-option {
-  margin-bottom: 0.4em;
+  margin-bottom: var(--space-1);
 
   > .field {
     margin-bottom: 0;
@@ -301,18 +301,18 @@ const setStatusClientAllowed = (status, value) =>
 
 .hint {
   color: var(--text-alt);
-  font-size: 0.9em;
-  margin: 0.3em 0 0;
+  font-size: var(--font-size-sm);
+  margin: var(--space-1) 0 0;
 }
 
 .task-type-group + .task-type-group {
-  margin-top: 1.5em;
+  margin-top: var(--space-5);
 }
 
 .task-type-group-title {
   color: var(--text-strong);
-  font-weight: bold;
-  margin-bottom: 0.5em;
+  font-weight: 600;
+  margin-bottom: var(--space-2);
 }
 
 // Every toggle line of the clients settings shares one height and spacing
@@ -320,7 +320,7 @@ const setStatusClientAllowed = (status, value) =>
 .access-task-type-row {
   align-items: center;
   display: flex;
-  margin: 0 0 0.4em;
+  margin: 0 0 var(--space-1);
   min-height: 2.5em;
 
   // The field and tag margins break the vertical centring

@@ -475,46 +475,46 @@ watch(
 }
 
 :deep(.modal-content .box h2.title) {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-3);
 }
 
 .preview-info {
   background: $white-grey-light;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
-  gap: 0.6em;
-  margin: 1.2em 0;
-  padding: 0.9em 1.4em;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+  padding: var(--space-3) var(--space-5);
 }
 
 .group-label {
   color: var(--text-alt);
   display: block;
-  font-size: 0.9em;
-  margin-bottom: 0.5em;
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-2);
 }
 
 .legend-items {
-  column-gap: 1.5em;
+  column-gap: var(--space-5);
   display: flex;
   flex-wrap: wrap;
-  row-gap: 0.5em;
+  row-gap: var(--space-2);
 }
 
 .legend-item {
   align-items: center;
   color: var(--text);
   display: flex;
-  font-size: 0.9em;
-  gap: 0.5em;
+  font-size: var(--font-size-sm);
+  gap: var(--space-2);
 }
 
 .legend-term {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   display: inline-block;
   flex-shrink: 0;
   height: 1.2em;
@@ -523,7 +523,7 @@ watch(
 
 .render-container {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   max-height: 50vh;
   overflow: auto;
 
@@ -538,7 +538,7 @@ watch(
     td {
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 0.75rem;
+      padding: var(--space-3);
     }
 
     tr:hover {
@@ -553,25 +553,25 @@ watch(
 
 .render-select {
   border-bottom: 1px solid var(--border);
-  margin-bottom: 0.75rem;
-  padding-bottom: 0.75rem;
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-3);
 }
 
 .new-entities {
   border: 1px solid $orange-carrot;
-  border-radius: 10px;
-  margin-top: 1em;
-  padding: 1em;
+  border-radius: var(--radius-md);
+  margin-top: var(--space-4);
+  padding: var(--space-4);
 
   .new-entities-text {
     color: var(--text);
-    font-weight: bold;
-    margin-bottom: 0.5em;
+    font-weight: 600;
+    margin-bottom: var(--space-2);
   }
 
   .new-entities-names {
     color: var(--text);
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
     max-height: 100px;
     overflow: auto;
   }
@@ -580,14 +580,14 @@ watch(
 .import-error {
   background: rgba($red, 0.08);
   border: 1px solid $red;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: var(--text);
-  margin-top: 1em;
-  padding: 1em;
+  margin-top: var(--space-4);
+  padding: var(--space-4);
 
   .import-error-title {
-    font-weight: bold;
-    margin-bottom: 0.5em;
+    font-weight: 600;
+    margin-bottom: var(--space-2);
   }
 
   &.is-timeout {
@@ -597,29 +597,29 @@ watch(
 
   .imported-rows {
     color: var(--text-alt);
-    font-size: 0.9em;
-    margin-top: 0.5em;
+    font-size: var(--font-size-sm);
+    margin-top: var(--space-2);
   }
 }
 
 .import-success {
   background: rgba($green, 0.08);
   border: 1px solid $green;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: var(--text);
-  font-weight: bold;
-  margin-top: 1em;
-  padding: 1em;
+  font-weight: 600;
+  margin-top: var(--space-4);
+  padding: var(--space-4);
 }
 
 .line-badge {
   background: $red;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: white;
-  font-size: 0.85em;
+  font-size: var(--font-size-xs);
   font-weight: 600;
-  margin-right: 0.5em;
-  padding: 0.1em 0.5em;
+  margin-right: var(--space-2);
+  padding: 0.1em var(--space-2);
 }
 
 .error-row td {
@@ -634,7 +634,7 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 1rem;
+  margin-top: var(--space-4);
 
   // The row provides the spacing, neutralize ModalFooter's own top margin
   .modal-footer {

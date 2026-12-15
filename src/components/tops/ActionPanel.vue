@@ -354,7 +354,6 @@
                         class="flexrow-item"
                         :person="item"
                         :size="20"
-                        :font-size="11"
                         :is-lazy="false"
                         :is-link="false"
                       />
@@ -2151,7 +2150,7 @@ onBeforeUnmount(() => {
 
 <style lang="scss" scoped>
 .menu {
-  font-size: 1rem;
+  font-size: var(--font-size-md);
 }
 
 .dark {
@@ -2171,7 +2170,7 @@ onBeforeUnmount(() => {
   .concept-links {
     background: $dark-grey-light;
     border: 1px solid #222;
-    box-shadow: 0 0 6px #222;
+    box-shadow: var(--shadow-md);
   }
 }
 
@@ -2193,31 +2192,22 @@ onBeforeUnmount(() => {
 
 .menu {
   color: var(--text);
-  padding-top: 0.7em;
+  padding-top: var(--space-2);
   border-bottom: 1px solid $light-grey-light;
   background: #fcfcff;
   overflow-x: auto;
   overflow-y: hidden;
 }
 .is-danger {
-  color: #ff3860;
+  color: $red;
   font-style: italic;
 }
 
 .menu-item {
   cursor: pointer;
-  font-size: 0.9em;
+  font-size: var(--font-size-sm);
   transform: scale(0.9);
-  padding: 0.2em 0.6em 0.4em 0.6em;
-
-  > img {
-    max-width: none;
-  }
-
-  &:hover {
-    transform: scale(1.1);
-    transition: transform ease 0.3s;
-  }
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-2);
 
   &.active {
     color: var(--text-selected);
@@ -2229,16 +2219,16 @@ onBeforeUnmount(() => {
 }
 
 .action-bar {
-  padding: 0.5em 0.5em;
+  padding: var(--space-2) var(--space-2);
   border-bottom: 1px solid $light-grey-light;
 }
 
 .button {
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .comment-text {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   height: 43px;
   min-height: 43px;
   padding: 8px;
@@ -2265,14 +2255,14 @@ onBeforeUnmount(() => {
 
 .priority-combobox {
   color: var(--text);
-  margin-left: 0.3em;
+  margin-left: var(--space-1);
 }
 
 .more-actions-list {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
   color: var(--text);
   min-width: 200px;
   overflow: hidden;
@@ -2282,8 +2272,12 @@ onBeforeUnmount(() => {
 
 .more-action {
   cursor: pointer;
-  padding: 0.6em 0.8em;
+  padding: var(--space-2) var(--space-3);
   white-space: nowrap;
+
+  svg {
+    margin-right: var(--icon-gap);
+  }
 
   &:hover,
   &.focused {
@@ -2306,22 +2300,22 @@ onBeforeUnmount(() => {
 }
 
 .change-status-item {
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
 }
 
 .status-item {
   align-items: center;
   border: 2px solid var(--text);
-  border-radius: 15px;
+  border-radius: var(--radius-lg);
   color: var(--text);
-  font-weight: bold;
+  font-weight: 600;
   display: flex;
-  font-size: 0.7em;
+  font-size: var(--font-size-3xs);
   justify-content: center;
   height: 100%;
-  margin-left: 1em;
-  margin-top: -1em;
-  padding-top: 0.3em;
+  margin-left: var(--space-3);
+  margin-top: calc(var(--space-3) * -1);
+  padding-top: var(--space-1);
   text-transform: uppercase;
 
   &.active {
@@ -2332,11 +2326,11 @@ onBeforeUnmount(() => {
 
 .spinner {
   margin: auto;
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .disclaimer {
-  font-size: 0.8em;
+  font-size: var(--font-size-2xs);
   font-style: italic;
   text-align: center;
 }
@@ -2353,9 +2347,9 @@ onBeforeUnmount(() => {
   .tag {
     cursor: pointer;
     display: inline-flex;
-    gap: 1em;
+    gap: var(--space-4);
     border: 1px solid $light-green;
-    transition: transform 0.1s linear;
+    transition: transform var(--duration-fast) linear;
 
     &:hover {
       transform: scale(1.1);
@@ -2365,11 +2359,11 @@ onBeforeUnmount(() => {
 
 .concept-links {
   overflow-y: auto;
-  padding: 1em;
+  padding: var(--space-4);
   background: $white;
   border: 1px solid $white-grey;
-  box-shadow: 0 0 6px #e0e0e0;
-  border-radius: 1em;
+  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-lg);
 
   .subtitle {
     margin-top: 0;
@@ -2388,12 +2382,11 @@ onBeforeUnmount(() => {
 
   .link-type {
     .subtitle {
-      text-transform: uppercase;
-      color: $grey;
+      color: var(--text-alt);
       border-bottom: 1px solid $light-grey;
-      font-size: 1.2em;
-      margin-top: 1em;
-      margin-bottom: 1em;
+      font-size: var(--font-size-lg);
+      margin-top: var(--space-4);
+      margin-bottom: var(--space-4);
     }
 
     .tag {

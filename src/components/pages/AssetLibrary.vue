@@ -336,7 +336,7 @@ useHead({
 .filters {
   align-items: flex-end;
   flex-wrap: wrap;
-  gap: 1em 0.5em;
+  gap: var(--space-4) var(--space-2);
 
   > .flexrow-item {
     margin-right: 0;
@@ -362,7 +362,7 @@ useHead({
 // the side panel is its own surface, like the two panels beside it
 .asset-library :deep(.side.manage-library) {
   background: var(--background-panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 
 .entities {
@@ -388,9 +388,9 @@ useHead({
   .item {
     background-color: var(--background);
     border: 5px solid transparent;
-    border-radius: 1em;
+    border-radius: var(--radius-lg);
     height: fit-content;
-    transition: border-color 0.2s ease-in-out;
+    transition: border-color var(--duration-fast) ease-in-out;
 
     &.selectable-item {
       cursor: pointer;
@@ -406,7 +406,7 @@ useHead({
 
     .card {
       border-radius: inherit;
-      box-shadow: 4px 4px 4px rgba(0, 0, 0, 0.1);
+      box-shadow: var(--shadow-sm);
 
       .dark & {
         background-color: var(--background-alt);
@@ -415,14 +415,14 @@ useHead({
 
     .item-description {
       color: var(--text-strong);
-      font-size: 0.9em;
-      font-weight: bold;
+      font-size: var(--font-size-sm);
+      font-weight: 600;
       max-width: 150px;
       min-width: 150px;
-      padding: 0.5em;
+      padding: var(--space-2);
 
       .entity-name {
-        margin-left: 0.5em;
+        margin-left: var(--space-2);
         word-break: break-word;
       }
     }
