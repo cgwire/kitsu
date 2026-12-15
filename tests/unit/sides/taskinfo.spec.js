@@ -244,6 +244,13 @@ describe('TaskInfo.vue', () => {
       expect(dispatchedTypes(store)).toContain('loadTaskComments')
     })
 
+    it('loads nothing for another task while the panel is silent', async () => {
+      const { wrapper, store } = await mountPanel({ props: { silent: true } })
+      await wrapper.setProps({ task: buildTask({ id: 'task-2' }) })
+      await flushPromises()
+      expect(dispatchedTypes(store)).not.toContain('loadTaskComments')
+    })
+
     it('reloads when it is handed another task', async () => {
       const { wrapper, store } = await mountPanel()
       await wrapper.setProps({ task: buildTask({ id: 'task-2' }) })

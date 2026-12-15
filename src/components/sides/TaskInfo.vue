@@ -820,9 +820,7 @@ const isDepartmentSupervisor = computed(() =>
 )
 
 const previewsTaskRole = computed(() =>
-  store.getters.currentUserRoleForProduction(
-    previewsTask.value?.project_id || currentProduction.value?.id
-  )
+  store.getters.currentUserRoleForProduction(previewsTask.value?.project_id)
 )
 
 const isPreviewPlayerReadOnly = computed(() => {
