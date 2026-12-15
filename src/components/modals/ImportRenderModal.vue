@@ -686,8 +686,10 @@ th.required-header {
     background: var(--background-alt);
   }
 
+  // Lighter than the box, so the light text stands out less, as the dark
+  // text does in the light theme.
   .ignored {
-    background-color: $dark-grey;
+    background-color: rgba($dark-grey-lightest, 0.6);
   }
 
   .disabled {
