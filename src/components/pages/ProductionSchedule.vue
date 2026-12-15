@@ -346,9 +346,21 @@
             </div>
             <ul class="side-list assignees">
               <li :key="person.id" v-for="person in availablePersons">
-                <div class="person">
+                <div
+                  class="person"
+                  :class="{ inactive: person.active === false }"
+                >
                   <people-avatar :is-link="false" :person="person" :size="28" />
                   <people-name :person="person" />
+                  <span
+                    class="inactive-flag"
+                    :aria-label="$t('schedule.inactive')"
+                    role="img"
+                    :title="$t('schedule.inactive')"
+                    v-if="person.active === false"
+                  >
+                    <user-x-icon :size="14" />
+                  </span>
                 </div>
                 <button-simple
                   class="is-small"
@@ -588,7 +600,13 @@
  * to set milestones too.
  */
 
-import { ListRestartIcon, TrashIcon, UserCheckIcon, XIcon } from '@lucide/vue'
+import {
+  ListRestartIcon,
+  TrashIcon,
+  UserCheckIcon,
+  UserXIcon,
+  XIcon
+} from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import moment from 'moment-timezone'
 import { firstBy } from 'thenby'
@@ -934,19 +952,24 @@ const availablePersons = computed(() => {
   const taskType = taskTypeMap.value.get(selectedTaskType.value.task_type_id)
   // a task type without a department is open to every department
   const departmentId = taskType?.department_id
-  return team.value.filter(
-    person =>
+  return team.value.filter(person => {
+    // an assignee of the edited task stays listed, even out of the
+    // department or gone from the studio: saveTask replaces the full
+    // assignee list, so hiding them here would silently unassign them
+    const isTaskAssignee = assignments.value.task?.assignees?.includes(
+      person.id
+    )
+    return (
       !assignments.value.excludes.includes(person.id) &&
       person.role !== 'client' &&
+      (person.active !== false || isTaskAssignee) &&
       (['admin', 'manager'].includes(person.role) ||
         !departmentId ||
         !person.departments.length ||
         person.departments.includes(departmentId) ||
-        // an out-of-department person already assigned to the edited
-        // task stays listed: saveTask replaces the full assignee list,
-        // so hiding them here would silently unassign them
-        assignments.value.task?.assignees?.includes(person.id))
-  )
+        isTaskAssignee)
+    )
+  })
 })
 
 const currentVersion = computed(() => {
@@ -2737,7 +2760,9 @@ const saveTask = async () => {
         data: { assignees: task.assignees }
       })
     }
-    // refresh task in side panel
+    // refresh task in side panel, assignees included: the list keeps the
+    // assignees of the task, so a person just removed came back on a reset
+    panel.task.assignees = task.assignees
     panel.task.startDate = task.startDate.format('YYYY-MM-DD')
     panel.task.endDate = task.endDate.format('YYYY-MM-DD')
     panel.task.estimationMinutes = task.estimation
@@ -3597,6 +3622,17 @@ useHelpPage('guides/scheduling/schedules/')
       display: flex;
       align-items: center;
       gap: 10px;
+
+      // gray as in the team schedule
+      &.inactive > .avatar {
+        filter: grayscale(1);
+        opacity: 0.5;
+      }
+    }
+
+    .inactive-flag {
+      color: var(--text);
+      display: inline-flex;
     }
   }
 
