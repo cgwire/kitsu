@@ -988,7 +988,7 @@ defineExpose({ addSearch })
     padding: 0.5rem 0;
     position: absolute;
     top: 100%;
-    z-index: 2000;
+    z-index: $z-over-modal;
 
     .tag {
       margin: 0 0.5em;

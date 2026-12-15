@@ -1059,7 +1059,7 @@ a.box:active {
   justify-content: center;
   overflow: hidden;
   position: fixed;
-  z-index: 1986;
+  z-index: $z-modal;
 }
 
 .modal.is-active {
@@ -3206,7 +3206,7 @@ th.validation-cell {
 
 .c-mask {
   position: fixed;
-  z-index: 204;
+  z-index: $z-topbar;
   top: 0;
   left: 0;
   overflow: hidden;

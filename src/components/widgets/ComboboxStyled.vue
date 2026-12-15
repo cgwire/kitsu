@@ -356,7 +356,7 @@ watch(
   // under the combo whatever its height: a fixed offset covered the bottom
   // of a taller one
   top: 100%;
-  z-index: 2000;
+  z-index: $z-over-modal;
 
   // Anchor the list to the right edge so it grows leftward instead of
   // overflowing the viewport when the combo sits near the right border.
@@ -378,7 +378,7 @@ watch(
 }
 
 .c-mask {
-  z-index: 199;
+  z-index: $z-mask;
 }
 
 .field .label {

@@ -287,7 +287,7 @@ watch(isDarkTheme, () => {
   overflow-y: auto;
   position: absolute;
   width: 195px;
-  z-index: $z-modal;
+  z-index: $z-popover;
 
   &.open-top {
     bottom: 41px;
@@ -295,7 +295,7 @@ watch(isDarkTheme, () => {
 
   // Over the modals (Bulma: 1986) the element in full screen holds with it.
   &.in-full-screen {
-    z-index: 2000;
+    z-index: $z-over-modal;
   }
 }
 

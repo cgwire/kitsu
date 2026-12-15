@@ -336,7 +336,7 @@ onBeforeUnmount(() => listenToWindow(false))
   position: fixed;
   min-width: 150px;
   user-select: none;
-  z-index: 2000;
+  z-index: $z-over-modal;
 
   // The text color of the list cells, where shy combos are drawn.
   &.shy {

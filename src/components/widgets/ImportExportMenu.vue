@@ -90,7 +90,7 @@ const isOpen = ref(false)
   position: absolute;
   right: 0;
   top: calc(100% - 1px);
-  z-index: 205;
+  z-index: $z-sidebar;
 
   :deep(.button) {
     background: transparent;

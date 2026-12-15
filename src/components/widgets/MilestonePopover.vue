@@ -166,7 +166,7 @@ onBeforeUnmount(() => {
   min-width: 200px;
   padding: 6px 0;
   position: fixed;
-  z-index: 1000;
+  z-index: $z-popover;
 }
 
 .milestone-popover-header {

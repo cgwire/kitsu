@@ -230,7 +230,7 @@ const toggleEpisodeList = async () => {
   padding: 5px;
   padding-bottom: 10px;
   top: 49px;
-  z-index: 300;
+  z-index: $z-dropdown;
 }
 
 .topbar-menuitem {
