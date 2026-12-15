@@ -233,7 +233,7 @@ const lucideIcon = computed(() => LUCIDE_ICONS.get(props.icon))
 .is-big {
   font-size: var(--font-size-xl);
   font-weight: 600;
-  padding: 0.5em 1em;
+  padding: var(--space-3) var(--space-5);
 }
 
 .button.is-medium {
@@ -244,7 +244,7 @@ const lucideIcon = computed(() => LUCIDE_ICONS.get(props.icon))
 .is-thin {
   border-radius: var(--radius-sm);
   font-size: var(--font-size-2xs);
-  padding: 0.25em 0.5em;
+  padding: var(--space-1) var(--space-1);
 }
 
 .button.active {
@@ -255,8 +255,8 @@ const lucideIcon = computed(() => LUCIDE_ICONS.get(props.icon))
 // .visuallyhidden-touch): its icon takes the margins Bulma gives an icon alone.
 @media screen and (max-width: 999px) {
   .button.is-responsive .icon:first-child:not(:last-child) {
-    margin-left: calc(-1px - 0.25rem);
-    margin-right: calc(-1px - 0.25rem);
+    margin-left: calc(-1px - var(--space-1));
+    margin-right: calc(-1px - var(--space-1));
   }
 }
 

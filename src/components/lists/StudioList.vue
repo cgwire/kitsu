@@ -66,7 +66,7 @@ defineEmits(['delete-clicked', 'edit-clicked'])
 
 .name {
   min-width: 200px;
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .color {

@@ -397,7 +397,7 @@ useHead({ title: computed(() => `${t('search.title')} - Kitsu`) })
 .filters {
   align-items: flex-end;
   flex-wrap: wrap;
-  gap: 1em 0.5em;
+  gap: var(--space-4) var(--space-2);
 
   > .flexrow-item {
     margin-right: 0;
@@ -447,12 +447,12 @@ useHead({ title: computed(() => `${t('search.title')} - Kitsu`) })
 .search-limit-field {
   align-items: center;
   display: flex;
-  gap: 0.5em;
+  gap: var(--space-2);
   min-height: 42px;
 }
 
 .search-toggle {
-  padding: 0 0.5em;
+  padding: 0 var(--space-2);
 }
 
 // the results scroll in the panel of the list
@@ -464,12 +464,12 @@ useHead({ title: computed(() => `${t('search.title')} - Kitsu`) })
 
 .search-message {
   color: var(--text-alt);
-  padding: 2em 0;
+  padding: var(--space-7) 0;
   text-align: center;
 }
 
 .result-section + .result-section {
-  margin-top: 2em;
+  margin-top: var(--space-7);
 }
 
 // (the global h2 rule underlines it and pushes it down)
@@ -478,7 +478,7 @@ useHead({ title: computed(() => `${t('search.title')} - Kitsu`) })
   color: var(--text-strong);
   font-size: var(--font-size-lg);
   font-weight: 600;
-  margin: 0 0 0.8em;
+  margin: 0 0 var(--space-3);
   padding: 0;
 }
 
@@ -510,7 +510,7 @@ useHead({ title: computed(() => `${t('search.title')} - Kitsu`) })
   color: var(--text-strong);
   flex: 1;
   font-weight: 600;
-  padding: 0.6em 1em 0.8em;
+  padding: var(--space-2) var(--space-4) var(--space-3);
 }
 
 .production-name {
@@ -522,7 +522,7 @@ useHead({ title: computed(() => `${t('search.title')} - Kitsu`) })
 }
 
 .entity-name {
-  margin: 0.1em 0 0.4em;
+  margin: 0.1em 0 var(--space-1);
   overflow-wrap: anywhere;
 }
 
@@ -532,7 +532,7 @@ useHead({ title: computed(() => `${t('search.title')} - Kitsu`) })
   display: flex;
   font-size: var(--font-size-sm);
   font-weight: 400;
-  gap: 0.4em;
+  gap: var(--space-1);
 }
 
 .match-icon {
@@ -540,7 +540,7 @@ useHead({ title: computed(() => `${t('search.title')} - Kitsu`) })
 }
 
 .load-more {
-  margin-top: 1.5em;
+  margin-top: var(--space-5);
   text-align: center;
 }
 

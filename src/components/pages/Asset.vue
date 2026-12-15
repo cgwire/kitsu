@@ -906,8 +906,8 @@ useHelpPage('guides/production/manage-assets/')
 @include entity.casting;
 
 .ready-for {
-  margin-top: 0em;
-  margin-bottom: 0em;
+  margin-top: 0;
+  margin-bottom: 0;
 }
 
 .field-label {
@@ -925,7 +925,7 @@ useHelpPage('guides/production/manage-assets/')
   gap: 16px;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   // room for the selection ring and the hover lift of the cards
-  padding: 4px 4px 1em;
+  padding: 4px 4px var(--space-4);
 }
 
 @media screen and (max-width: 768px) {

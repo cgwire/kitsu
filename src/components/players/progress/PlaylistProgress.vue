@@ -415,7 +415,7 @@ onBeforeUnmount(() => {
   // the thumbnail flickers in a show/hide loop.
   pointer-events: none;
   position: absolute;
-  padding: 0.3em;
+  padding: var(--space-1);
   text-align: center;
   top: -300px;
   width: 110px;
@@ -520,7 +520,7 @@ onBeforeUnmount(() => {
     bottom: calc(100% + 6px);
     color: $white;
     display: none;
-    padding: 0.2em 0.5em;
+    padding: var(--space-1) var(--space-2);
     position: absolute;
     z-index: 5;
   }

@@ -481,7 +481,7 @@ watch(
 }
 
 .footer-info {
-  margin-top: 2em;
+  margin-top: var(--space-7);
 }
 
 .datatable {
@@ -580,8 +580,8 @@ th.actions {
 .total-row th,
 .total-row td {
   font-weight: 600;
-  padding-bottom: 1em;
-  padding-top: 1em;
+  padding-bottom: var(--space-4);
+  padding-top: var(--space-4);
 }
 
 // the admin lists' empty row, kept out of the table and held on the left so
@@ -650,7 +650,7 @@ th.today {
   color: var(--text);
   font-weight: 600;
   outline: none;
-  padding: 0.5em;
+  padding: var(--space-2);
 
   &:focus-visible {
     box-shadow: 0 0 0 2px var(--selectable-accent);
@@ -695,7 +695,7 @@ th.today {
 
     // same box as the duration link so every chip line has one height
     .blank {
-      padding: 0.5em;
+      padding: var(--space-2);
     }
   }
 }

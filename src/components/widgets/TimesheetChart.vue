@@ -184,12 +184,12 @@ const isCurrentColumn = index =>
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 1em;
+  gap: var(--space-4);
   min-height: 0;
 }
 
 .chart-header {
-  padding: 0 1em;
+  padding: 0 var(--space-4);
 }
 
 .legend-item {
@@ -197,7 +197,7 @@ const isCurrentColumn = index =>
   color: var(--text);
   display: inline-flex;
   font-size: var(--font-size-sm);
-  gap: 0.5em;
+  gap: var(--space-2);
 
   &::first-letter {
     text-transform: uppercase;
@@ -222,12 +222,12 @@ const isCurrentColumn = index =>
   border-radius: var(--radius-md);
   flex: 1;
   min-height: 250px;
-  padding: 2.5em;
+  padding: var(--space-8);
 }
 
 .loading-error {
   color: $red;
-  margin-top: 2em;
+  margin-top: var(--space-7);
   text-align: center;
 }
 

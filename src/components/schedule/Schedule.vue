@@ -3297,24 +3297,24 @@ defineExpose({
   font-size: var(--font-size-lg);
   height: 40px;
   margin-bottom: 10px;
-  padding: 0.5em;
+  padding: var(--space-2);
 
   .flexrow-item {
     margin: 0;
 
     &.mr1 {
-      margin-right: 0.5em;
+      margin-right: var(--space-2);
     }
   }
 
   .expand {
     cursor: pointer;
-    margin-right: 0.5em;
+    margin-right: var(--space-2);
   }
 
   .root-element-link,
   .root-element-link + * {
-    margin-left: 0.5em;
+    margin-left: var(--space-2);
   }
 
   &.child-line {
@@ -3391,7 +3391,7 @@ defineExpose({
 
       .day-number {
         color: var(--text-strong);
-        padding-top: 0.5em;
+        padding-top: var(--space-1);
       }
 
       .day-off-icon {
@@ -3408,7 +3408,7 @@ defineExpose({
         color: var(--text-strong);
         font-size: var(--font-size-3xs);
         padding-bottom: 24px;
-        padding-left: 0.5em;
+        padding-left: var(--space-1);
         top: 10px;
         text-transform: uppercase;
         position: absolute;
@@ -3660,14 +3660,14 @@ defineExpose({
     text-align: right;
     background: transparent;
     color: var(--text-strong);
-    margin-right: 0.2em;
+    margin-right: var(--space-1);
     font-size: var(--font-size-lg);
   }
 
   .man-days-unit {
     color: var(--text-strong);
     font-size: var(--font-size-2xs);
-    margin-right: 0.3em;
+    margin-right: var(--space-1);
     display: inline;
   }
 
@@ -3726,7 +3726,7 @@ defineExpose({
 
 .children {
   position: relative;
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
   min-height: 40px;
 }
 
@@ -3782,8 +3782,8 @@ defineExpose({
     color: $red;
     display: flex;
     font-size: var(--font-size-sm);
-    gap: 0.4em;
-    padding: 0.25em 0.75em;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
     // follows the drag cursor: dragover sets the variable on the row
     left: var(--drop-message-left, 16px);
     position: absolute;
@@ -3803,7 +3803,7 @@ defineExpose({
 
 .child-name .entity-name span {
   color: var(--text-strong);
-  padding-left: 2.5em;
+  padding-left: var(--space-8);
 
   .filler {
     margin: 0;
@@ -4238,7 +4238,7 @@ input[type='number'] {
     border-color: transparent !important;
     font-size: 1em;
     height: calc(40px + var(--name-floor));
-    padding: 0 0.25em 40px;
+    padding: 0 var(--space-1) 40px;
   }
 
   // the floor parts the rows: no gap between them
@@ -4251,7 +4251,7 @@ input[type='number'] {
 
     .expand {
       height: var(--name-floor);
-      margin: 0 0.25em 0 0 !important;
+      margin: 0 var(--space-1) 0 0 !important;
 
       svg {
         height: var(--name-floor);
@@ -4265,7 +4265,7 @@ input[type='number'] {
 
     .root-element-name {
       max-width: calc(100% - 4em);
-      padding-left: 0.4em;
+      padding-left: var(--space-1);
     }
   }
 
@@ -4277,7 +4277,7 @@ input[type='number'] {
       display: block;
       max-width: 100%;
       overflow: hidden;
-      padding-left: 1.6em;
+      padding-left: var(--space-5);
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -4298,7 +4298,7 @@ input[type='number'] {
     line-height: var(--name-floor);
     margin-bottom: calc(10px + var(--name-floor));
     margin-left: 0;
-    padding: 0 0 0 1.6em;
+    padding: 0 0 0 var(--space-5);
     white-space: nowrap;
 
     :deep(.avatar) {

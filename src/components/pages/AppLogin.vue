@@ -128,19 +128,19 @@ useHead({ title: computed(() => `${t('app_login.title')} - Kitsu`) })
 
 .login-header img {
   border-radius: 20%;
-  padding: 1em;
-  margin: 2.5em 0;
+  padding: var(--space-4);
+  margin: var(--space-8) 0;
   width: 200px;
 }
 
 .consent {
   font-weight: 600;
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
   overflow-wrap: anywhere;
 }
 
 .warning {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 .error {
@@ -149,7 +149,7 @@ useHead({ title: computed(() => `${t('app_login.title')} - Kitsu`) })
 
 @media (max-width: 1600px) {
   .box {
-    margin-top: 4em;
+    margin-top: var(--space-14);
   }
 }
 

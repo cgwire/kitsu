@@ -192,14 +192,14 @@ const currentStudio = computed(() => {
 
 .selected-studio-line {
   background: transparent;
-  padding: 0.2em;
+  padding: var(--space-1);
   flex: 1;
 }
 
 .studio-line {
   background: var(--background);
   cursor: pointer;
-  padding: 0.2em;
+  padding: var(--space-1);
   margin: 0;
 
   &:hover {
@@ -212,7 +212,7 @@ const currentStudio = computed(() => {
   cursor: pointer;
   width: 15px;
   min-width: 15px;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
 }
 
 .select-input {

@@ -125,7 +125,7 @@ onBeforeUnmount(() => {
   display: flex;
   height: 100%;
   overflow: hidden;
-  padding: 0 0.5rem;
+  padding: 0 var(--space-2);
   width: 100%;
 
   &.clickable {

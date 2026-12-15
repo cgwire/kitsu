@@ -266,7 +266,7 @@ onBeforeUnmount(() => listenToWindow(false))
   margin: 0;
   margin-top: 1px;
   width: 100%;
-  padding: 0.5em;
+  padding: var(--space-2);
   position: relative;
   vertical-align: middle;
 
@@ -308,7 +308,7 @@ onBeforeUnmount(() => listenToWindow(false))
   background: $white;
   border-bottom: 1px solid $light-grey-light;
   margin: 0;
-  padding: 0.5em;
+  padding: var(--space-2);
   min-width: 150px;
   width: inherit;
 

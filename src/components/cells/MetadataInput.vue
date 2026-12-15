@@ -440,7 +440,7 @@ const onNumberFieldKeyDown = event => {
   box-sizing: border-box;
   display: block;
   overflow: hidden;
-  padding: 0.35rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -469,7 +469,7 @@ const onNumberFieldKeyDown = event => {
   color: var(--text);
   display: flex;
   flex: none;
-  padding: 0 0.5rem 0 0.25rem;
+  padding: 0 var(--space-2) 0 var(--space-1);
 
   &:hover {
     color: var(--text-strong);
@@ -543,7 +543,7 @@ const onNumberFieldKeyDown = event => {
   color: $grey-strong;
   margin: 0;
   overflow: hidden;
-  padding: 0.35rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   text-overflow: ellipsis;
   width: 100%;
   z-index: auto;
@@ -621,7 +621,7 @@ const onNumberFieldKeyDown = event => {
     flex: 1 1 auto;
     margin: 0;
     min-height: 0;
-    padding: 0.35rem 0.5rem;
+    padding: var(--space-1) var(--space-2);
     width: 100%;
 
     &:focus {
@@ -644,7 +644,7 @@ const onNumberFieldKeyDown = event => {
   max-width: 100%;
   min-height: 0;
   overflow: auto;
-  padding: 0.35rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   white-space: normal;
 }
 </style>

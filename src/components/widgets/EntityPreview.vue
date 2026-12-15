@@ -237,7 +237,7 @@ const onVideoClicked = () => {
     border-radius: var(--radius-sm);
     color: $light-grey-light;
     display: none;
-    padding: 0.4rem;
+    padding: var(--space-1);
     height: 30px;
     position: absolute;
     right: 10px;
@@ -270,7 +270,7 @@ const onVideoClicked = () => {
     display: flex;
     font-size: var(--font-size-xs);
     justify-content: center;
-    padding: 0 1em;
+    padding: 0 var(--space-3);
     text-align: center;
   }
 }

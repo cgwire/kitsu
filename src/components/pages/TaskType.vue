@@ -2587,7 +2587,7 @@ useHead({ title: computed(() => `${title.value} - Kitsu`) })
 .filters {
   align-items: flex-end;
   flex-wrap: wrap;
-  row-gap: 1em;
+  row-gap: var(--space-4);
 
   > .flexrow-item,
   .actions > .flexrow-item {
@@ -2637,7 +2637,7 @@ useHead({ title: computed(() => `${title.value} - Kitsu`) })
 
 .task-type-name {
   font-size: var(--font-size-lg);
-  margin-right: 1em;
+  margin-right: var(--space-4);
 }
 
 // The search field gives its width up before the row wraps.
@@ -2649,7 +2649,7 @@ useHead({ title: computed(() => `${title.value} - Kitsu`) })
 // Beside the search, the reset shows after the funnel: before it, it pushed
 // the funnel away.
 .filters :deep(.reset-filters) {
-  margin-left: 1rem;
+  margin-left: var(--space-4);
   order: 1;
 }
 
@@ -2663,7 +2663,7 @@ useHead({ title: computed(() => `${title.value} - Kitsu`) })
   align-items: flex-end;
   flex-wrap: wrap;
   margin-left: auto;
-  row-gap: 1em;
+  row-gap: var(--space-4);
 
   > :last-child {
     margin-right: 0;
@@ -2673,10 +2673,10 @@ useHead({ title: computed(() => `${title.value} - Kitsu`) })
 // the folded filters stand a little apart, from each other and from the row
 // above
 .filters.collapsible {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 
   > .flexrow-item:not(:last-child) {
-    margin-right: 1.5em;
+    margin-right: var(--space-5);
   }
 }
 
@@ -2774,7 +2774,7 @@ useHead({ title: computed(() => `${title.value} - Kitsu`) })
 
     > .search-field,
     > .filters-buttons {
-      margin-top: 0.75em;
+      margin-top: var(--space-3);
     }
   }
 

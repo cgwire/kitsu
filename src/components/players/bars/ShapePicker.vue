@@ -111,7 +111,7 @@ const onShapePicked = newShape => {
   background-color: transparent;
   border: 0;
   cursor: pointer;
-  padding: 0.25rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   display: inline-flex;
   align-items: center;
 }
@@ -129,9 +129,9 @@ const onShapePicked = newShape => {
   bottom: calc(100% + 0.1rem);
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--space-1);
   left: 50%;
-  padding: 0.5rem;
+  padding: var(--space-2);
   position: absolute;
   transform: translateX(-50%);
   z-index: 900;
@@ -146,7 +146,7 @@ const onShapePicked = newShape => {
   border: 0;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  padding: 0.4rem;
+  padding: var(--space-1);
   transition: background-color var(--duration-fast) ease;
 
   .icon {

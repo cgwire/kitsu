@@ -1042,7 +1042,7 @@ useHelpPage('guides/production/manage-concepts/')
   align-items: flex-end;
   // beside the task panel the row is too long for a laptop screen
   flex-wrap: wrap;
-  gap: 1em 20px;
+  gap: var(--space-4) 20px;
 
   // the gap and the panel padding space the fields
   .field {
@@ -1131,7 +1131,7 @@ useHelpPage('guides/production/manage-concepts/')
   color: var(--text-alt);
   display: flex;
   font-size: var(--font-size-lg);
-  gap: 0.5em;
+  gap: var(--space-2);
 
   a {
     color: var(--text-alt);
@@ -1218,7 +1218,7 @@ useHelpPage('guides/production/manage-concepts/')
   gap: 10px;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   list-style: none;
-  margin: 1em 0 0;
+  margin: var(--space-4) 0 0;
   padding: 4px;
 }
 
@@ -1252,9 +1252,9 @@ useHelpPage('guides/production/manage-concepts/')
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.5em;
+  gap: var(--space-2);
   justify-content: center;
-  padding: 2em;
+  padding: var(--space-7);
   text-align: center;
   transition:
     background var(--duration-fast) ease-out,

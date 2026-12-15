@@ -353,16 +353,12 @@ onMounted(() => {
 
 <style lang="scss" scoped>
 .button {
-  margin-bottom: 1em;
-  margin-top: 1em;
+  margin-bottom: var(--space-4);
+  margin-top: var(--space-4);
 }
 
 .input {
-  padding: 1.5em;
-}
-
-.icon {
-  padding: 0.25em;
+  padding: var(--space-6);
 }
 
 .two-factor-authentication-profile {
@@ -372,12 +368,8 @@ onMounted(() => {
   }
 
   .input {
-    padding: 1.5em;
+    padding: var(--space-6);
     border-radius: var(--radius-md);
-  }
-
-  .icon {
-    padding: 0.25em;
   }
 }
 

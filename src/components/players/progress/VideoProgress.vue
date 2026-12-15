@@ -881,7 +881,7 @@ defineExpose({ updateProgressBar })
   font-size: var(--font-size-xs);
   left: 0;
   overflow-wrap: anywhere;
-  padding: 0.3em;
+  padding: var(--space-1);
   position: absolute;
   right: 0;
 }
@@ -951,7 +951,7 @@ progress {
   border-radius: var(--radius-sm);
   color: $white;
   position: absolute;
-  padding: 0.3em;
+  padding: var(--space-1);
   text-align: center;
   top: -300px;
   width: 110px;

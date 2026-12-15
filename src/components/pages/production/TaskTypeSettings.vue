@@ -283,7 +283,7 @@ watch(taskTypesForEntity, resetDraggableList, { immediate: true })
 
 <style lang="scss" scoped>
 .section-tabs {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .section-tabs ul {
@@ -296,9 +296,9 @@ watch(taskTypesForEntity, resetDraggableList, { immediate: true })
 }
 
 .columns {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
   justify-content: flex-start;
-  gap: 1em;
+  gap: var(--space-4);
 }
 
 .column {
@@ -346,7 +346,7 @@ watch(taskTypesForEntity, resetDraggableList, { immediate: true })
 .datatable th {
   color: var(--text);
   padding-left: 10px;
-  padding-top: 1em;
+  padding-top: var(--space-4);
 }
 
 .th-grab {
@@ -361,7 +361,7 @@ watch(taskTypesForEntity, resetDraggableList, { immediate: true })
 .th-bitrate-label {
   align-items: center;
   display: flex;
-  gap: 0.3em;
+  gap: var(--space-1);
 }
 
 .task-type {
@@ -374,7 +374,7 @@ watch(taskTypesForEntity, resetDraggableList, { immediate: true })
 
 .grab {
   cursor: grab;
-  padding-top: 1em;
+  padding-top: var(--space-4);
   width: 30px;
   color: $grey;
 }

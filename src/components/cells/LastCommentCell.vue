@@ -60,7 +60,7 @@ const commentHtml = computed(() =>
 }
 
 .last-comment {
-  margin-left: 0.6em;
+  margin-left: var(--space-2);
 }
 
 // TodosList also puts last-comment on the cell, around the avatar image.

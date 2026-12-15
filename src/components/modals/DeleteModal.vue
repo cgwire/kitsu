@@ -63,22 +63,22 @@ useModal(toRef(props, 'active'), emit)
 
 <style lang="scss" scoped>
 .modal-content .box {
-  padding: 2em;
+  padding: var(--space-7);
 }
 
 @media screen and (max-width: 768px) {
   .modal-content .box {
-    padding: 1em;
+    padding: var(--space-4);
   }
 }
 
 .modal-content .box p.text {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 .error-details {
   color: var(--text-alt);
   font-family: monospace;
   font-size: var(--font-size-xs);
-  margin-bottom: 1em;
+  margin-bottom: var(--space-3);
 }
 </style>

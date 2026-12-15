@@ -418,24 +418,24 @@ watch(
 
 textarea {
   min-height: 8em;
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 .comment-checklist {
   overflow-y: auto;
   max-height: 200px;
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 .label.mt2 {
-  margin-top: 2em;
+  margin-top: var(--space-7);
 }
 
 .new-attachments {
   max-height: 200px;
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
   overflow-y: auto;
-  padding-right: 1em;
+  padding-right: var(--space-4);
 }
 
 .attachment-file {

@@ -519,7 +519,7 @@ watch(
 <style lang="scss" scoped>
 .department-element {
   display: inline-block;
-  margin-right: 0.2em;
+  margin-right: var(--space-1);
   cursor: pointer;
 }
 
@@ -532,7 +532,7 @@ watch(
   // the list of the departments, then its button
   .flexrow {
     flex-wrap: wrap;
-    row-gap: 0.5em;
+    row-gap: var(--space-2);
   }
 
   // a select is as wide as its longest option

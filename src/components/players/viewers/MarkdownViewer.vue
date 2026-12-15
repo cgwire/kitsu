@@ -91,7 +91,7 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
 .markdown-wrapper {
   flex: 1;
   overflow-y: auto;
-  padding: 1em;
+  padding: var(--space-4);
   background: var(--background);
   color: var(--text);
   width: 100%;
@@ -106,10 +106,10 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
   :deep(h1),
   :deep(h2),
   :deep(h3) {
-    margin-top: 1.5em;
-    margin-bottom: 0.5em;
+    margin-top: var(--space-5);
+    margin-bottom: var(--space-2);
     border-bottom: 1px solid var(--text-alt);
-    padding-bottom: 0.3em;
+    padding-bottom: var(--space-1);
     color: var(--text);
   }
 
@@ -127,22 +127,22 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
   }
 
   :deep(p) {
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
   }
 
   :deep(code) {
     background: var(--background-alt);
-    padding: 0.2em 0.4em;
+    padding: var(--space-1) var(--space-1);
     border-radius: var(--radius-xs);
     font-size: var(--font-size-sm);
   }
 
   :deep(pre) {
     background: var(--background-alt);
-    padding: 1em;
+    padding: var(--space-4);
     border-radius: var(--radius-sm);
     overflow-x: auto;
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
 
     code {
       background: none;
@@ -152,7 +152,7 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
 
   :deep(blockquote) {
     border-left: 4px solid var(--text-alt);
-    padding-left: 1em;
+    padding-left: var(--space-4);
     margin-left: 0;
     color: var(--text-alt);
   }
@@ -160,12 +160,12 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
   :deep(table) {
     border-collapse: collapse;
     width: 100%;
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
 
     th,
     td {
       border: 1px solid var(--text-alt);
-      padding: 0.5em;
+      padding: var(--space-2);
       color: var(--text);
     }
 
@@ -187,23 +187,23 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
 
   :deep(ul),
   :deep(ol) {
-    padding-left: 2em;
-    margin-bottom: 1em;
+    padding-left: var(--space-7);
+    margin-bottom: var(--space-4);
   }
 
   :deep(li):has(> input[type='checkbox']) {
     list-style: none;
-    margin-left: -1.4em;
+    margin-left: calc(var(--space-5) * -1);
   }
 
   :deep(input[type='checkbox']) {
-    margin-right: 0.4em;
+    margin-right: var(--space-1);
   }
 
   :deep(hr) {
     border: 0;
     border-top: 1px solid var(--text-alt);
-    margin: 2em 0;
+    margin: var(--space-7) 0;
   }
 }
 

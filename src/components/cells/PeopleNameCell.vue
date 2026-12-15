@@ -18,6 +18,6 @@ defineProps({
 
 <style lang="scss" scoped>
 .flexrow {
-  gap: 0.6em;
+  gap: var(--space-2);
 }
 </style>

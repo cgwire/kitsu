@@ -109,7 +109,7 @@ onBeforeUnmount(() => {
   bottom: 1em;
   left: 1em;
   z-index: 300;
-  padding: 0.4em 1em;
+  padding: var(--space-1) var(--space-4);
   border-radius: var(--radius-lg);
   background: var(--background-selected);
   color: var(--text-strong);
@@ -122,7 +122,7 @@ onBeforeUnmount(() => {
   top: -40px;
   left: 0;
   z-index: 100;
-  padding: 0.5em 1em;
+  padding: var(--space-2) var(--space-4);
   background: var(--background);
   color: var(--text);
 }

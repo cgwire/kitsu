@@ -318,14 +318,14 @@ defineExpose({ focus })
 
 .selected-department-line {
   background: $white;
-  padding: 0.2em;
+  padding: var(--space-1);
   flex: 1;
 }
 
 .department-line {
   background: $white;
   cursor: pointer;
-  padding: 0.2em;
+  padding: var(--space-1);
   margin: 0;
 
   &:hover {
@@ -336,7 +336,7 @@ defineExpose({ focus })
 .down-icon {
   width: 15px;
   min-width: 15px;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   color: $green;
   cursor: pointer;
 }

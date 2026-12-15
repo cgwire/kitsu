@@ -433,15 +433,15 @@ onBeforeUnmount(() => clearInterval(clock))
 .description,
 .unavailable {
   color: var(--text-alt);
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .preview-header {
   align-items: center;
   display: flex;
-  gap: 1em;
+  gap: var(--space-4);
   justify-content: space-between;
-  margin-bottom: 1.5em;
+  margin-bottom: var(--space-5);
 
   .subtitle {
     border-bottom: 0;
@@ -454,7 +454,7 @@ onBeforeUnmount(() => clearInterval(clock))
   border-radius: var(--radius-pill);
   color: var(--text-alt);
   font-size: var(--font-size-xs);
-  padding: 0.2em 0.8em;
+  padding: 0.2em var(--space-2);
   white-space: nowrap;
 
   &.is-open {
@@ -464,13 +464,13 @@ onBeforeUnmount(() => clearInterval(clock))
 }
 
 .credentials {
-  margin-bottom: 1.5em;
+  margin-bottom: var(--space-5);
 
   .credential-row {
     align-items: flex-end;
     display: flex;
-    gap: 0.5em;
-    margin-bottom: 1em;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
 
     .field {
       flex: 1 1 auto;
@@ -492,20 +492,20 @@ onBeforeUnmount(() => clearInterval(clock))
   .hint {
     color: var(--text-alt);
     font-size: var(--font-size-sm);
-    margin-top: -0.5em;
+    margin-top: calc(var(--space-2) * -1);
   }
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
+  gap: var(--space-2);
   justify-content: space-between;
 }
 
 .action-group {
   display: flex;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .client-list {
@@ -517,21 +517,21 @@ onBeforeUnmount(() => clearInterval(clock))
 .team-client {
   align-items: center;
   display: flex;
-  gap: 0.5em;
-  margin-bottom: 0.8em;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 .hint {
   color: var(--text-alt);
   font-size: var(--font-size-sm);
-  margin: 0.3em 0 0;
+  margin: var(--space-1) 0 0;
 }
 
 // Every toggle line of the tab shares one height and one spacing
 .descriptor {
   align-items: center;
   display: flex;
-  margin: 0 0 0.4em;
+  margin: 0 0 var(--space-1);
   min-height: 2.5em;
 
   // The field and tag margins break the vertical centring
@@ -546,10 +546,10 @@ onBeforeUnmount(() => clearInterval(clock))
 }
 
 .error {
-  margin: 0 0 1em;
+  margin: 0 0 var(--space-4);
 }
 
 .preview .error {
-  margin: 1em 0 0;
+  margin: var(--space-4) 0 0;
 }
 </style>

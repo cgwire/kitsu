@@ -293,7 +293,7 @@ watch(
   margin: 0;
   margin-top: 1px;
   max-width: 400px;
-  padding: 0.5em;
+  padding: var(--space-2);
   position: relative;
   vertical-align: middle;
 
@@ -319,7 +319,7 @@ watch(
   border-bottom: 1px solid $light-grey-light;
   cursor: pointer;
   margin: 0;
-  padding: 0.5em;
+  padding: var(--space-2);
   min-width: 150px;
 
   &:hover {
@@ -337,7 +337,7 @@ watch(
 .down-icon {
   width: 15px;
   min-width: 15px;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   color: $green;
 }
 
@@ -372,7 +372,7 @@ watch(
   }
 
   .option-line {
-    padding-right: 0.4em;
+    padding-right: var(--space-1);
     white-space: nowrap;
   }
 }
@@ -386,7 +386,7 @@ watch(
 }
 
 .revision-thumbnail {
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
 }
 
 .thin {
@@ -405,7 +405,7 @@ watch(
   height: 8px;
   min-width: 8px;
   width: 8px;
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
 }
 
 .reversed {

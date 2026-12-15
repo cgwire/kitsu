@@ -411,8 +411,8 @@ aside p a {
   font-weight: 400;
   // Fills its paragraph, for the background of the current page to cover
   // the one the paragraph takes on hover.
-  margin-left: -0.3rem;
-  padding-left: 0.3rem;
+  margin-left: calc(var(--space-1) * -1);
+  padding-left: var(--space-1);
 
   &.router-link-active {
     background: var(--background-selectable);
@@ -420,12 +420,12 @@ aside p a {
   }
 
   svg {
-    margin-right: 0.5em;
+    margin-right: var(--space-3);
   }
 }
 
 aside section {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 .company-logo {
@@ -453,12 +453,12 @@ aside section {
 }
 
 h2 {
-  margin-top: 2em;
-  margin-bottom: 0.3em;
+  margin-top: var(--space-10);
+  margin-bottom: var(--space-2);
 }
 
 p {
-  padding-left: 0.3em;
+  padding-left: var(--space-1);
 }
 
 p:hover {
@@ -472,7 +472,7 @@ p:hover {
 .nav-icon {
   height: 20px;
   margin-left: 0;
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
   width: 20px;
 }
 

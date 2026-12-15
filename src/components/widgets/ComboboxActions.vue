@@ -148,7 +148,7 @@ const { activeIndex, onKeydown, optionId } = useComboboxKeyboard({
   margin: 0;
   margin-top: 1px;
   max-width: 400px;
-  padding: 0.5em;
+  padding: var(--space-2);
   position: relative;
   user-select: none;
   vertical-align: middle;
@@ -172,7 +172,7 @@ const { activeIndex, onKeydown, optionId } = useComboboxKeyboard({
   gap: var(--icon-gap);
   margin: 0;
   min-width: 150px;
-  padding: 0.5em;
+  padding: var(--space-2);
   text-decoration: none;
 
   &:hover {
@@ -186,7 +186,7 @@ const { activeIndex, onKeydown, optionId } = useComboboxKeyboard({
 
 .down-icon {
   color: $green;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   min-width: 15px;
   width: 15px;
 }
@@ -208,7 +208,7 @@ const { activeIndex, onKeydown, optionId } = useComboboxKeyboard({
   z-index: $z-over-modal;
 
   .option-line {
-    padding-right: 0.4em;
+    padding-right: var(--space-1);
     white-space: nowrap;
   }
 }

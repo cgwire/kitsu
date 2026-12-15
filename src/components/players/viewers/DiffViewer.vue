@@ -162,14 +162,14 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
   position: absolute;
   inset: 0;
   overflow: auto;
-  padding: 1em;
+  padding: var(--space-4);
   background: var(--background-page);
 }
 
 // Fallback when diff2html can't parse the content as a unified diff.
 .diff-raw {
   margin: 0;
-  padding: 1em 1.2em;
+  padding: var(--space-3) var(--space-3);
   background: var(--background);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -190,7 +190,7 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     overflow: hidden;
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
     box-shadow: var(--shadow-sm);
   }
 
@@ -200,7 +200,7 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
     top: 0;
     z-index: 2;
     height: auto;
-    padding: 0.55em 0.9em;
+    padding: var(--space-2) var(--space-3);
     align-items: center;
   }
 
@@ -237,12 +237,12 @@ watch(() => props.preview?.id, loadContent, { immediate: true })
     background: var(--background-alt);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    padding: 0.4em 0;
-    margin-bottom: 1em;
+    padding: var(--space-1) 0;
+    margin-bottom: var(--space-4);
   }
 
   :deep(.d2h-file-list-title) {
-    padding: 0 0.9em;
+    padding: 0 var(--space-3);
     color: var(--text-strong);
   }
 

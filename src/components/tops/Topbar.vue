@@ -1180,7 +1180,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   font-size: var(--font-size-md);
   justify-content: center;
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
 
   @media screen and (max-width: 768px) {
     justify-content: flex-start;
@@ -1316,8 +1316,8 @@ a.nav-item {
 
 .user-menu li {
   cursor: default;
-  padding: 0.2em;
-  padding-left: 0.4em;
+  padding: var(--space-1);
+  padding-left: var(--space-2);
   font-size: var(--font-size-lg);
   list-style-type: none;
 
@@ -1397,8 +1397,8 @@ a.nav-item {
   }
 
   .nav-right .nav-item {
-    padding-left: 0.25rem;
-    padding-right: 0.25rem;
+    padding-left: var(--space-1);
+    padding-right: var(--space-1);
   }
 
   // The logo and the avatar stand 14px from the edges, like the items of the
@@ -1414,7 +1414,7 @@ a.nav-item {
 
   // the badge of the bell hangs over its right side, 3px from the avatar
   .nav-right .notification-bell {
-    margin-right: 0.75rem;
+    margin-right: var(--space-3);
   }
 
   // A chevron is a thin stroke in the middle of its icon: the blank around
@@ -1476,7 +1476,7 @@ a.nav-item {
 
 .studio-logo-wrapper {
   margin: 8px 8px;
-  margin-right: 1em;
+  margin-right: var(--space-4);
   overflow: hidden;
   padding: 0;
 

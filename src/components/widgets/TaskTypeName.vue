@@ -166,7 +166,7 @@ const targetRoute = computed(() => {
   font-size: var(--font-size-sm);
   font-weight: 600;
   line-height: 0.8em;
-  padding: 0 0.7em;
+  padding: 0 var(--space-2);
   margin: 0;
 
   &.deletable {
@@ -181,7 +181,7 @@ const targetRoute = computed(() => {
   &.thin {
     font-size: var(--font-size-3xs);
     line-height: 0.6em;
-    padding: 0 0.5em;
+    padding: 0 var(--space-1);
   }
 
   .dark & {
@@ -195,7 +195,7 @@ const targetRoute = computed(() => {
   font-weight: 600;
   padding-left: 7px;
   padding-bottom: 2px;
-  padding-right: 0.7rem;
+  padding-right: var(--space-2);
 
   &:hover {
     color: $black;

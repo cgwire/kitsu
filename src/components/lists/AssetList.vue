@@ -1072,7 +1072,7 @@ defineExpose({ selectTaskFromQuery, setScrollPosition, unselectTask })
 <style lang="scss" scoped>
 .actions {
   min-width: 160px;
-  padding: 0.4em;
+  padding: var(--space-1);
   position: sticky;
 }
 
@@ -1122,7 +1122,7 @@ td.ready-for {
   min-width: 150px;
   max-width: 150px;
   width: 150px;
-  margin-right: 1em;
+  margin-right: var(--space-4);
 }
 
 .expand-task-types :deep(.validation-cell) {
@@ -1190,6 +1190,6 @@ td.metadata-descriptor {
 }
 
 .metadata-value {
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
 }
 </style>

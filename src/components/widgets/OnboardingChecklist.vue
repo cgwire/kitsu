@@ -147,7 +147,7 @@ onMounted(() => refresh({ isForced: true }))
   border-bottom: 1px solid var(--border);
   color: var(--text);
   flex: none;
-  padding: 1em 2em 1.2em;
+  padding: var(--space-4) var(--space-7) var(--space-4);
   position: relative;
 }
 
@@ -158,10 +158,10 @@ onMounted(() => refresh({ isForced: true }))
 .onboarding-header {
   align-items: center;
   display: flex;
-  gap: 1em;
-  margin-bottom: 0.9em;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
   // the room of the close button
-  padding-right: 2.5em;
+  padding-right: var(--space-8);
 }
 
 // (the global h2 rule underlines it and pushes it down)
@@ -193,7 +193,7 @@ onMounted(() => refresh({ isForced: true }))
   color: var(--text-alt);
   cursor: pointer;
   display: flex;
-  padding: 0.3em;
+  padding: var(--space-1);
   // at the right of the band, whatever the width of its content
   position: absolute;
   right: 1em;
@@ -208,7 +208,7 @@ onMounted(() => refresh({ isForced: true }))
 // One row of steps, in their order: as many columns as steps
 .onboarding-steps {
   display: grid;
-  gap: 0.75em;
+  gap: var(--space-3);
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   list-style: none;
@@ -222,8 +222,8 @@ onMounted(() => refresh({ isForced: true }))
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   display: flex;
-  gap: 0.7em;
-  padding: 0.7em 0.6em 0.7em 0.9em;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
   position: relative;
   transition: background var(--duration-fast) ease;
 
@@ -334,7 +334,7 @@ onMounted(() => refresh({ isForced: true }))
 // Tablets and small laptops: narrower margins, for longer lines in the cards
 @media screen and (min-width: 769px) and (max-width: 1366px) {
   .onboarding-checklist {
-    padding: 0.8em 1em 1em;
+    padding: var(--space-3) var(--space-4) var(--space-4);
   }
 
   .onboarding-close {
@@ -343,11 +343,11 @@ onMounted(() => refresh({ isForced: true }))
   }
 
   .onboarding-steps {
-    gap: 0.5em;
+    gap: var(--space-2);
   }
 
   .onboarding-step {
-    padding: 0.6em 0.4em 0.6em 0.7em;
+    padding: var(--space-2) var(--space-1) var(--space-2) var(--space-2);
   }
 }
 

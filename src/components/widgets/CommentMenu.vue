@@ -111,7 +111,7 @@ defineEmits([
 
   div {
     cursor: pointer;
-    padding: 0.5em;
+    padding: var(--space-2);
 
     &:hover {
       background-color: var(--background-alt);

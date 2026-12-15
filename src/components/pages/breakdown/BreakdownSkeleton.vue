@@ -142,7 +142,7 @@ const tileCount = (row, column) => (row + 2 * column) % 3
   .skeleton-cell {
     display: flex;
     flex-direction: column;
-    gap: 0.5em;
+    gap: var(--space-2);
     justify-content: center;
   }
 
@@ -161,21 +161,21 @@ const tileCount = (row, column) => (row + 2 * column) % 3
 .skeleton-name {
   border-right: 1px solid $light-grey;
   display: flex;
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 .thumbnail {
   border-radius: var(--radius-sm);
   height: var(--thumbnail-height);
   // the margins of the thumbnail and of the name of a line
-  margin-right: calc(1rem + 0.5em);
+  margin-right: calc(var(--space-4) + var(--space-2));
   width: var(--thumbnail-width);
 }
 
 .skeleton-lines {
   display: flex;
   flex-direction: column;
-  gap: 0.6em;
+  gap: var(--space-2);
   height: var(--thumbnail-height);
   justify-content: center;
 
@@ -188,7 +188,7 @@ const tileCount = (row, column) => (row + 2 * column) % 3
   border-left: 1px solid $light-grey;
   max-width: 150px;
   min-width: 150px;
-  padding: 0.5em 0 0.5em 1em;
+  padding: var(--space-2) 0 var(--space-2) var(--space-4);
 
   &:last-child {
     border-right: 1px solid $light-grey;
@@ -197,7 +197,7 @@ const tileCount = (row, column) => (row + 2 * column) % 3
 
 // as tall as the line of text it stands for, and its margin
 .count {
-  margin: 0.36em 0 0.86em;
+  margin: var(--space-1) 0 var(--space-3);
 }
 
 .skeleton-tiles {
@@ -209,13 +209,13 @@ const tileCount = (row, column) => (row + 2 * column) % 3
   border-radius: var(--radius-sm);
   height: var(--tile-size);
   // a cast asset and its label, set on its right side
-  margin: 0 1.6em 0.4em 0;
+  margin: 0 var(--space-6) var(--space-1) 0;
   width: var(--tile-size);
 }
 
 .text-mode .tile {
   height: 10px;
-  margin: 0.4em 1.6em 0.6em 0;
+  margin: var(--space-1) var(--space-6) var(--space-2) 0;
   width: 100px;
 }
 
@@ -233,7 +233,7 @@ const tileCount = (row, column) => (row + 2 * column) % 3
   display: flex;
   font-size: var(--font-size-lg);
   height: 1.5em;
-  margin: 1em 0 0.5em;
+  margin: var(--space-4) 0 var(--space-2);
 
   .skeleton-block {
     width: 90px;
@@ -246,7 +246,7 @@ const tileCount = (row, column) => (row + 2 * column) % 3
   background: var(--background);
   border-radius: var(--radius-md);
   height: var(--tile-size);
-  margin: 0 0.8em 0.8em 0;
+  margin: 0 var(--space-3) var(--space-3) 0;
   width: var(--tile-size);
 
   .dark & {
@@ -257,7 +257,7 @@ const tileCount = (row, column) => (row + 2 * column) % 3
 .picker-skeleton.text-mode .skeleton-tile {
   background: rgba(var(--skeleton-rgb), 0.45);
   height: 10px;
-  margin: 0.4em 1rem 0.9em 0;
+  margin: var(--space-1) var(--space-4) var(--space-3) 0;
   width: 90px;
 }
 
@@ -273,7 +273,7 @@ const tileCount = (row, column) => (row + 2 * column) % 3
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     flex-direction: column;
-    margin-bottom: 0.5em;
+    margin-bottom: var(--space-2);
     overflow: hidden;
 
     // three cards are about as tall as the six lines they replace
@@ -295,7 +295,7 @@ const tileCount = (row, column) => (row + 2 * column) % 3
     border-top: 1px solid var(--border);
     max-width: none;
     min-width: 0;
-    padding: 0.5em;
+    padding: var(--space-2);
 
     &:last-child {
       border-right: 0;

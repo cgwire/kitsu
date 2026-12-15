@@ -167,8 +167,8 @@ watch(
   align-items: flex-end;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em 1em;
-  margin-bottom: 1.5em;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-5);
 
   .field {
     margin-bottom: 0;
@@ -190,7 +190,7 @@ watch(
   font-size: var(--font-size-2xs);
   font-weight: 600;
   margin-bottom: 8px;
-  padding: 0.15em 0.75em;
+  padding: 0.15em var(--space-2);
 }
 
 .day-off-warning {
@@ -199,9 +199,9 @@ watch(
   border-radius: var(--radius-md);
   color: var(--text-strong);
   display: flex;
-  gap: 0.75em;
-  margin-top: 1.5em;
-  padding: 0.75em 1em;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding: var(--space-3) var(--space-4);
 
   .icon {
     color: $orange;

@@ -228,7 +228,7 @@ onMounted(() => {
   cursor: pointer;
   flex: 1;
   min-width: 100px;
-  padding: 0.4em;
+  padding: var(--space-1);
   text-align: left;
 }
 
@@ -244,8 +244,8 @@ onMounted(() => {
 
   a {
     color: $black;
-    padding: 0.2em 0.4em;
-    padding-right: 0.8em;
+    padding: var(--space-1) var(--space-1);
+    padding-right: var(--space-3);
     width: 100%;
   }
 
@@ -257,7 +257,7 @@ onMounted(() => {
 .down-icon {
   width: 15px;
   min-width: 15px;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   color: $green;
   cursor: pointer;
 }
@@ -287,8 +287,9 @@ hr {
 }
 
 .topbar-menuitem {
+  align-items: center;
+  display: flex;
   height: 40px;
-  padding-top: 2px;
   border: 1px solid $light-grey-light;
   padding-left: 5px;
   padding-right: 5px;

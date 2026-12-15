@@ -94,8 +94,8 @@ onMounted(() => {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   flex: 1;
-  margin-top: 0.5em;
-  padding: 0.3em;
+  margin-top: var(--space-2);
+  padding: var(--space-1);
   overflow-y: auto;
   color: var(--text);
 }

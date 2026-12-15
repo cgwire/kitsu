@@ -261,8 +261,8 @@ const playlistPath = playlist =>
 // A production is two side-by-side panels: who it is, and where it stands.
 .production-overview {
   display: flex;
-  gap: 1.5em;
-  margin-bottom: 1.5em;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
 
   &:last-child {
     margin-bottom: 0;
@@ -287,7 +287,7 @@ const playlistPath = playlist =>
   flex-shrink: 0;
   // The picture starts at the height of the first title of the panel next
   // to it, as far from the sides as from the top.
-  padding: 20px;
+  padding: var(--space-5);
   text-align: center;
   // the picture, the paddings and the border
   width: 242px;
@@ -319,7 +319,7 @@ const playlistPath = playlist =>
     font-size: var(--font-size-xl);
     font-weight: 600;
     line-height: 1.2;
-    margin: 12px 0 4px 0;
+    margin: var(--space-3) 0 var(--space-1) 0;
     text-transform: none;
   }
 
@@ -337,11 +337,11 @@ const playlistPath = playlist =>
 .details {
   flex: 1;
   min-width: 0;
-  padding: 1.5em 2em;
+  padding: var(--space-5) var(--space-7);
 }
 
 .section-head {
-  margin-bottom: 0.8em;
+  margin-bottom: var(--space-3);
 }
 
 .section-title {
@@ -349,7 +349,7 @@ const playlistPath = playlist =>
   font-size: var(--font-size-sm);
   font-weight: 500;
   letter-spacing: 0.05em;
-  margin: 0 0 0.8em 0;
+  margin: 0 0 var(--space-3) 0;
   text-transform: uppercase;
 
   .section-head & {
@@ -358,12 +358,12 @@ const playlistPath = playlist =>
 }
 
 .playlists {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 .playlist-cards {
   display: grid;
-  gap: 1em;
+  gap: var(--space-4);
   grid-template-columns: repeat(3, 1fr);
 }
 
@@ -404,7 +404,7 @@ const playlistPath = playlist =>
     background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
     bottom: 0;
     left: 0;
-    padding: 2em 0.8em 0.6em 0.8em;
+    padding: var(--space-7) var(--space-3) var(--space-2) var(--space-3);
     position: absolute;
     right: 0;
   }
@@ -430,14 +430,14 @@ const playlistPath = playlist =>
 
 .departments {
   display: grid;
-  gap: 1em 2.5em;
+  gap: var(--space-4) var(--space-8);
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
 }
 
 .department-label {
   display: block;
   font-weight: 500;
-  margin-bottom: 0.3em;
+  margin-bottom: var(--space-1);
 }
 
 .empty {
@@ -447,7 +447,7 @@ const playlistPath = playlist =>
 @media screen and (max-width: 768px) {
   .production-overview {
     flex-direction: column;
-    gap: 1em;
+    gap: var(--space-4);
   }
 
   // The production becomes a strip: logo on the left, name and counts next
@@ -455,9 +455,9 @@ const playlistPath = playlist =>
   .production {
     align-items: center;
     flex-direction: row;
-    gap: 1em;
+    gap: var(--space-4);
     justify-content: flex-start;
-    padding: 1em 1.5em;
+    padding: var(--space-4) var(--space-5);
     text-align: left;
     width: 100%;
 
@@ -474,7 +474,7 @@ const playlistPath = playlist =>
   }
 
   .details {
-    padding: 1.2em 1.5em;
+    padding: var(--space-4) var(--space-5);
   }
 
   .playlist-cards {

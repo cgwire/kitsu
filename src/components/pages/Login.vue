@@ -315,29 +315,29 @@ useHead({ title: computed(() => t('login.title')) })
     color: #6a6a6a;
     font-weight: 400;
     font-size: var(--font-size-2xl);
-    margin-bottom: 1em;
+    margin-bottom: var(--space-7);
   }
 
   h2.subtitle {
     color: #4a4a4a;
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
   }
 }
 
 .login-header img {
   border-radius: 20%;
-  padding: 1em;
-  margin: 2.5em 0;
+  padding: var(--space-4);
+  margin: var(--space-8) 0;
   width: 200px;
 }
 
 .field {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .input {
   height: 3em;
-  padding: 1.5em;
+  padding: var(--space-6);
   border-radius: var(--radius-sm);
 
   &::placeholder {
@@ -349,17 +349,13 @@ useHead({ title: computed(() => t('login.title')) })
   }
 }
 
-.icon {
-  padding: 0.25em;
-}
-
 .error {
   text-align: center;
 }
 
 @media (max-width: 1600px) {
   .box {
-    margin-top: 4em;
+    margin-top: var(--space-14);
   }
 }
 

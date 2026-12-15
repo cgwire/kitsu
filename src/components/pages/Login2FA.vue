@@ -72,13 +72,13 @@ useHead({
 
 .login-header img {
   border-radius: 20%;
-  padding: 1em;
-  margin: 2.5em 0;
+  padding: var(--space-4);
+  margin: var(--space-8) 0;
   width: 200px;
 }
 
 .mandatory-message {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
   font-weight: 600;
 }
 
@@ -96,7 +96,7 @@ useHead({
 
 @media (max-width: 1600px) {
   .box {
-    margin-top: 4em;
+    margin-top: var(--space-14);
   }
 }
 

@@ -535,7 +535,7 @@ useHead({ title: computed(() => `${t('logs.audit.title')} - Kitsu`) })
 .filters {
   align-items: flex-start;
   flex-wrap: wrap;
-  row-gap: 1em;
+  row-gap: var(--space-4);
 
   > .flexrow-item {
     margin-bottom: 0;
@@ -579,14 +579,14 @@ useHead({ title: computed(() => `${t('logs.audit.title')} - Kitsu`) })
 }
 
 .event-count {
-  padding: 0 0.25em 1em;
+  padding: 0 var(--space-1) var(--space-4);
   font-style: italic;
 }
 
 .event-line {
   border-radius: var(--radius-sm);
   cursor: pointer;
-  padding: 0.25em;
+  padding: var(--space-1);
   transition: background var(--duration-fast) ease;
 
   &:hover {
@@ -637,8 +637,8 @@ useHead({ title: computed(() => `${t('logs.audit.title')} - Kitsu`) })
     border-left: 3px solid $light-grey;
     cursor: default;
     list-style-type: none;
-    margin: 1em 1em 2em 0.2em;
-    padding-left: 1em;
+    margin: var(--space-4) var(--space-4) var(--space-7) var(--space-1);
+    padding-left: var(--space-4);
 
     a {
       color: var(--text);
@@ -665,7 +665,7 @@ useHead({ title: computed(() => `${t('logs.audit.title')} - Kitsu`) })
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 // Phones and tablets fold the users and the production behind the toggle,
@@ -689,7 +689,7 @@ useHead({ title: computed(() => `${t('logs.audit.title')} - Kitsu`) })
 
   .event-line {
     .tag {
-      margin-bottom: 0.25em;
+      margin-bottom: var(--space-1);
     }
 
     ul {

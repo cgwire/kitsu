@@ -48,13 +48,13 @@ defineProps({
 }
 
 .skeleton-group {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 .skeleton-title {
   border-bottom: 1px solid var(--border);
-  margin-bottom: 1em;
-  padding: 0.5em 0;
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) 0;
 
   .skeleton-block {
     height: 14px;
@@ -77,19 +77,19 @@ defineProps({
   border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
-  gap: 0.6em;
-  padding-bottom: 0.9em;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
 }
 
 .preview {
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   height: var(--preview-height);
-  margin-bottom: 0.2em;
+  margin-bottom: var(--space-1);
 }
 
 .line {
   height: 10px;
-  margin: 0 0.75em;
+  margin: 0 var(--space-3);
   width: 60%;
 
   & + & {

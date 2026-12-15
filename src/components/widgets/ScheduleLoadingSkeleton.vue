@@ -42,9 +42,9 @@ const barStyle = row => {
   align-items: center;
   border-bottom: 1px solid rgba(var(--border-rgb), 0.4);
   display: flex;
-  gap: 1em;
+  gap: var(--space-4);
   height: 40px;
-  padding: 0 1em;
+  padding: 0 var(--space-4);
 }
 
 .name {

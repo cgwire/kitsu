@@ -90,9 +90,9 @@ onUnmounted(() => {
   border-radius: var(--radius-sm);
   cursor: pointer;
   display: flex;
-  gap: 0.5em;
+  gap: var(--space-2);
   justify-content: space-between;
-  padding: 0.3em 0.5em;
+  padding: var(--space-1) var(--space-2);
 
   & + & {
     margin-top: 2px;

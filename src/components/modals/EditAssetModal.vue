@@ -325,6 +325,6 @@ defineExpose({ focusName })
 
 <style lang="scss" scoped>
 .info-message {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 </style>

@@ -21,9 +21,9 @@ defineProps({
 .loading-skeleton {
   display: flex;
   flex-direction: column;
-  gap: 0.75em;
-  margin-top: 2em;
-  padding-top: 1em;
+  gap: var(--space-3);
+  margin-top: var(--space-7);
+  padding-top: var(--space-4);
 }
 
 .skeleton-card {

@@ -1257,14 +1257,14 @@ useHelpPage('guides/team-management/managing-teams/')
 @include panels.task-panels;
 
 .page-header {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 // the label and control metrics of the styled comboboxes of the row, whose
 // box sits 1px under the label margin
 .zoom-level {
   :deep(.label) {
-    margin-bottom: calc(0.5em + 1px);
+    margin-bottom: calc(var(--space-2) + 1px);
     padding-top: 0;
   }
 

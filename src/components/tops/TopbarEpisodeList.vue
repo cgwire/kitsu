@@ -185,8 +185,8 @@ const toggleEpisodeList = async () => {
 
   a {
     color: $black;
-    padding: 0.5em;
-    padding-right: 0.8em;
+    padding: var(--space-2);
+    padding-right: var(--space-3);
     display: inline-block;
     width: 100%;
   }
@@ -199,19 +199,19 @@ const toggleEpisodeList = async () => {
 .group-name {
   color: var(--text-alt);
   font-size: var(--font-size-sm);
-  margin-top: 1em;
-  padding-left: 0.5em;
+  margin-top: var(--space-3);
+  padding-left: var(--space-2);
   text-transform: uppercase;
 
   &:first-child {
-    margin-top: 0.5em;
+    margin-top: var(--space-2);
   }
 }
 
 .down-icon {
   width: 15px;
   min-width: 15px;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   color: $green;
   cursor: pointer;
 }

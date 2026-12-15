@@ -110,7 +110,7 @@ watch(
 <style lang="scss" scoped>
 .version-cards {
   display: flex;
-  gap: 1em;
+  gap: var(--space-4);
   align-items: stretch;
 }
 
@@ -118,7 +118,7 @@ watch(
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 1em;
+  padding: var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--background-alt);
@@ -126,11 +126,11 @@ watch(
 
 .version-card-title {
   font-weight: 600;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .version-card-help {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 // Pin the action to the bottom so both cards' buttons align even though

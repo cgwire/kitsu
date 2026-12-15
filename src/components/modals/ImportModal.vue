@@ -182,7 +182,7 @@ defineExpose({ reset })
 }
 
 :deep(.modal-content .box h2.title) {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-3);
 }
 
 .columns-info {
@@ -191,22 +191,22 @@ defineExpose({ reset })
   border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
-  gap: 1em;
-  margin-bottom: 1.6em;
-  padding: 1.2em 1.4em;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  padding: var(--space-4) var(--space-5);
 }
 
 .group-label {
   color: var(--text-alt);
   display: block;
   font-size: var(--font-size-sm);
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .column-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4em;
+  gap: var(--space-1);
 }
 
 .column-tag {
@@ -214,7 +214,7 @@ defineExpose({ reset })
   border-radius: var(--radius-sm);
   color: var(--text);
   font-size: var(--font-size-sm);
-  padding: 0.2em 0.6em;
+  padding: var(--space-1) var(--space-2);
 
   &.required {
     font-weight: 600;
@@ -234,9 +234,9 @@ defineExpose({ reset })
   font-size: var(--font-size-sm);
   height: auto;
   line-height: 1.6;
-  margin: 1em 0;
+  margin: var(--space-3) 0;
   min-height: 12rem;
-  padding: 0.8em 1em;
+  padding: var(--space-3) var(--space-3);
   resize: vertical;
   white-space: pre;
   width: 100%;

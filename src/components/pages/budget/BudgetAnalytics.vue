@@ -88,9 +88,9 @@ defineProps({
 .analytics-container {
   background-color: var(--background-panel);
   border-radius: var(--radius-md);
-  margin-top: 1em;
-  margin-right: 1em;
-  padding: 1em 1em 2em 1em;
+  margin-top: var(--space-4);
+  margin-right: var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-7) var(--space-4);
 
   h3 {
     font-size: var(--font-size-lg);
@@ -100,8 +100,8 @@ defineProps({
   h4 {
     font-weight: 600;
     font-size: var(--font-size-sm);
-    margin-top: 2em;
-    margin-bottom: 1em;
+    margin-top: var(--space-7);
+    margin-bottom: var(--space-3);
     text-align: center;
     text-transform: uppercase;
   }

@@ -76,7 +76,7 @@ async function copyEmail() {
 
 <style lang="scss" scoped>
 .flexrow {
-  column-gap: 0.75rem;
+  column-gap: var(--space-3);
 }
 
 .name {
@@ -86,7 +86,7 @@ async function copyEmail() {
 .email {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 
   .copy-icon {
     opacity: 0;

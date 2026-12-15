@@ -448,7 +448,7 @@ useHead({ title: computed(() => `${t('tasks.all_tasks')} - Kitsu`) })
 .filters {
   align-items: flex-start;
   flex-wrap: wrap;
-  row-gap: 1em;
+  row-gap: var(--space-4);
 }
 
 .burndown-button {

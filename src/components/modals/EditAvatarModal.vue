@@ -110,6 +110,6 @@ watch(
 .right {
   flex-wrap: wrap;
   justify-content: flex-end;
-  row-gap: 0.5em;
+  row-gap: var(--space-2);
 }
 </style>

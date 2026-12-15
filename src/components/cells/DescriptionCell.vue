@@ -240,7 +240,7 @@ span.description-shorten-text {
   font-size: var(--font-size-sm);
   min-height: 100px;
   max-height: 200px;
-  padding: 0.6rem;
+  padding: var(--space-2);
   position: absolute;
   width: 320px;
   box-shadow: var(--shadow-sm);
@@ -255,18 +255,18 @@ span.description-shorten-text {
   }
 
   p {
-    margin: 1em;
+    margin: var(--space-3);
   }
 
   .tooltip-text {
-    padding: 0.5em;
+    padding: var(--space-2);
     overflow-y: auto;
     height: 80px;
   }
 
   .tooltip-editor {
     box-shadow: inset 0 0 3px 0 $grey;
-    padding: 0.5em;
+    padding: var(--space-2);
     color: inherit;
     font-size: var(--font-size-xs);
     height: 100%;

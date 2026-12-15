@@ -681,11 +681,11 @@ useHead({
 .timeline {
   border-left: 4px solid $blue-light;
   padding-left: 25px;
-  padding-bottom: 2em;
+  padding-bottom: var(--space-7);
   transition: border-left-color var(--duration-fast) ease;
 
   .subtitle {
-    margin-top: 2em;
+    margin-top: var(--space-7);
   }
 
   .timeline-entry {
@@ -713,8 +713,8 @@ useHead({
 // absolutely-placed `.big-dot`, so the dot keeps sitting on the rail.
 .timeline-entry.day-sticky {
   background: var(--background-panel);
-  padding-top: 0.5em;
-  padding-bottom: 0.5em;
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
   position: sticky;
   top: 0;
   z-index: 2;
@@ -725,8 +725,8 @@ useHead({
   color: var(--text-alt);
   display: flex;
   flex-direction: column;
-  gap: 0.5em;
-  padding: 3em 1em;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-4);
   text-align: center;
 }
 
@@ -753,7 +753,7 @@ useHead({
   border-radius: var(--radius-sm);
   color: var(--text);
   cursor: pointer;
-  padding: 0.4em 1.2em;
+  padding: var(--space-1) var(--space-4);
 
   &:hover {
     background: var(--background-hover);
@@ -761,7 +761,7 @@ useHead({
 }
 
 .load-more {
-  padding: 1em 0;
+  padding: var(--space-4) 0;
 }
 
 .timeline.timeline-blank {

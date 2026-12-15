@@ -1244,7 +1244,7 @@ article.comment {
   background: white;
   border-radius: var(--radius-md);
   padding: 0;
-  margin: 1em 0;
+  margin: var(--space-4) 0;
   word-wrap: anywhere;
   hyphens: auto;
 }
@@ -1256,15 +1256,15 @@ article.comment {
 
 .comment-date {
   color: var(--text-alt);
-  margin-left: 0.5em;
+  margin-left: var(--space-2);
   flex: 1;
 }
 
 .content {
   .comment-text {
-    margin-top: 0.5rem;
+    margin-top: var(--space-2);
     margin-bottom: 0;
-    padding: 0.2em 0.1em;
+    padding: var(--space-1) 0.1em;
     word-break: break-word;
     hyphens: auto;
     hyphenate-limit-chars: 8 6 2;
@@ -1275,7 +1275,7 @@ article.comment {
 }
 
 .checklist {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .menu-icon-button {
@@ -1312,7 +1312,7 @@ article.comment {
   text-transform: uppercase;
   cursor: pointer;
   font-size: var(--font-size-2xs);
-  padding: 0.5em;
+  padding: var(--space-1);
 }
 
 .content .client-comment {
@@ -1320,9 +1320,9 @@ article.comment {
   background: color.adjust($red, $lightness: 80%);
   color: color.adjust($red, $lightness: -30%, $saturation: -20%);
   font-size: var(--font-size-2xs);
-  margin-top: 0.4em;
+  margin-top: var(--space-1);
   margin-bottom: 0;
-  padding: 0.5em 0.2em;
+  padding: var(--space-1) 0.2em;
   text-align: center;
   text-transform: uppercase;
 }
@@ -1332,9 +1332,9 @@ article.comment {
   background: color.adjust($green, $lightness: 65%);
   color: color.adjust($green, $lightness: -15%, $saturation: -10%);
   font-size: var(--font-size-2xs);
-  margin-top: 0.4em;
+  margin-top: var(--space-1);
   margin-bottom: 0;
-  padding: 0.5em 0.2em;
+  padding: var(--space-1) 0.2em;
   text-align: center;
   text-transform: uppercase;
 }
@@ -1348,9 +1348,9 @@ article.comment {
   border-radius: var(--radius-pill);
   font-size: var(--font-size-2xs);
   margin: 0;
-  margin-right: 0.5em;
+  margin-right: var(--space-1);
   min-width: 55px;
-  padding: 0.4em;
+  padding: var(--space-1);
   text-transform: uppercase;
   text-align: center;
 
@@ -1369,7 +1369,7 @@ article.comment {
 .comment-left {
   display: flex;
   flex-direction: column;
-  padding: 0.5em 0 0.5em 0.5em;
+  padding: var(--space-2) 0 var(--space-2) var(--space-2);
 }
 
 .like-button {
@@ -1379,10 +1379,10 @@ article.comment {
   cursor: pointer;
   display: inline-flex;
   margin: 0;
-  padding: 0.3rem 0;
+  padding: var(--space-1) 0;
 
   span {
-    margin-left: 0.3em;
+    margin-left: var(--space-1);
   }
 }
 
@@ -1405,7 +1405,7 @@ article.comment {
 }
 
 .content-wrapper {
-  padding: 0.5em;
+  padding: var(--space-2);
 
   &.full {
     border-left: 1px solid transparent;
@@ -1414,7 +1414,7 @@ article.comment {
 
 .date {
   font-size: var(--font-size-2xs);
-  margin-right: 0.5em;
+  margin-right: var(--space-1);
   white-space: nowrap;
 }
 
@@ -1438,9 +1438,9 @@ p {
   border-radius: var(--radius-md);
   color: var(--text);
   display: flex;
-  gap: 0.5em;
-  margin: 0.4em 0;
-  padding: 0.5em 0.7em;
+  gap: var(--space-2);
+  margin: var(--space-1) 0;
+  padding: var(--space-2) var(--space-2);
   text-decoration: none;
   transition:
     background var(--duration-fast) ease,
@@ -1495,7 +1495,7 @@ p {
 
 .copy-icon {
   cursor: pointer;
-  margin-left: 0.5em;
+  margin-left: var(--space-2);
 }
 
 .congrats-picture {
@@ -1508,7 +1508,7 @@ p {
   color: var(--text);
   cursor: pointer;
   font-size: var(--font-size-2xs);
-  padding: 0 0.5em;
+  padding: 0 var(--space-1);
   text-align: right;
 }
 
@@ -1517,25 +1517,25 @@ textarea.reply {
   border-radius: var(--radius-sm);
   color: var(--text-strong);
   font-size: var(--font-size-sm);
-  margin-top: 0.5em;
-  margin-left: 0.5em;
-  padding: 0.5em;
-  width: calc(100% - 0.5em);
+  margin-top: var(--space-2);
+  margin-left: var(--space-2);
+  padding: var(--space-2);
+  width: calc(100% - var(--space-2));
 }
 
 .replies {
-  padding-bottom: 0.5em;
-  margin-right: 0.2em;
+  padding-bottom: var(--space-2);
+  margin-right: var(--space-1);
 }
 
 .reply-comment {
   border-left: 3px solid var(--border);
   border-bottom: 1px dashed var(--border);
   font-size: var(--font-size-sm);
-  margin-left: 0.5em;
-  padding-left: 0.8em;
-  padding-top: 0.8em;
-  padding-bottom: 0.4em;
+  margin-left: var(--space-2);
+  padding-left: var(--space-3);
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-1);
 
   &:last-child {
     border-bottom: 1px solid var(--border);
@@ -1565,7 +1565,7 @@ textarea.reply {
 .preview-link {
   border: 0;
   margin: 0;
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
   color: var(--text-alt);
   padding: 0 10px;
 

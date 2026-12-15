@@ -87,13 +87,13 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 <style lang="scss" scoped>
 .explanation {
   color: var(--text-alt);
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--space-4);
   text-align: center;
 }
 
 .error {
   color: $red;
-  margin-top: 1rem;
+  margin-top: var(--space-4);
   text-align: center;
 }
 </style>

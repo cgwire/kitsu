@@ -570,7 +570,7 @@ onMounted(() => {
   // as soon as the import from production field was hidden
   &:last-child {
     flex: 0 0 360px;
-    padding: 1em;
+    padding: var(--space-4);
   }
 }
 
@@ -578,7 +578,7 @@ onMounted(() => {
   color: var(--text);
   padding-bottom: 5px;
   padding-left: 10px;
-  padding-top: 1em;
+  padding-top: var(--space-4);
 }
 
 .th-grab {
@@ -593,11 +593,11 @@ onMounted(() => {
 .th-bitrate-label {
   align-items: center;
   display: flex;
-  gap: 0.3em;
+  gap: var(--space-1);
 }
 
 table {
-  margin-bottom: 1.5em;
+  margin-bottom: var(--space-5);
 }
 
 .field {

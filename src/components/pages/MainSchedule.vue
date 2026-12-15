@@ -599,10 +599,10 @@ useHelpPage('guides/scheduling/schedules/')
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
-  row-gap: 0.5em;
+  row-gap: var(--space-2);
 
   & + & {
-    margin-top: 0.75em;
+    margin-top: var(--space-3);
   }
 
   > :last-child {

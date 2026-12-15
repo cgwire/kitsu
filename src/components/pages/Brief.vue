@@ -50,7 +50,7 @@ useHead({
 .wrapper {
   margin-top: 0;
   overflow-y: scroll;
-  padding: 2em;
+  padding: var(--space-7);
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -58,13 +58,13 @@ useHead({
 
 @media screen and (max-width: 1024px) {
   .wrapper {
-    padding: 1em;
+    padding: var(--space-4);
   }
 }
 
 @media screen and (max-width: 768px) {
   .wrapper {
-    padding: 0.5em;
+    padding: var(--space-2);
   }
 }
 </style>

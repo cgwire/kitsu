@@ -1287,10 +1287,10 @@ useHelpPage('guides/scheduling/schedules/')
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
-  row-gap: 0.5em;
+  row-gap: var(--space-2);
 
   & + & {
-    margin-top: 0.75em;
+    margin-top: var(--space-3);
   }
 
   > :last-child {
@@ -1325,10 +1325,10 @@ useHelpPage('guides/scheduling/schedules/')
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.75em;
+  gap: var(--space-3);
   justify-content: flex-start;
   opacity: 0.55;
-  padding: 2em 1em 0;
+  padding: var(--space-7) var(--space-4) 0;
   text-align: center;
 
   p {
@@ -1369,14 +1369,14 @@ useHelpPage('guides/scheduling/schedules/')
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75em;
+  gap: var(--space-3);
 
   .task-item {
     position: relative;
     cursor: grab;
 
     .ui-droppable {
-      padding: 0.5em;
+      padding: var(--space-2);
       // borderless in light: the crisp shadows carry the edge, dark
       // mode restores a faint solid border (same recipe as the board
       // cards)
@@ -1392,7 +1392,7 @@ useHelpPage('guides/scheduling/schedules/')
 
       .production-name {
         margin-bottom: 0;
-        margin-top: 0.3em;
+        margin-top: var(--space-1);
         font-size: var(--font-size-2xs);
         text-transform: uppercase;
       }
@@ -1422,7 +1422,7 @@ useHelpPage('guides/scheduling/schedules/')
 
     .task-thumbnail {
       border-radius: var(--radius-sm);
-      margin-right: 1em;
+      margin-right: var(--space-4);
       overflow: hidden;
     }
 

@@ -147,12 +147,12 @@ onBeforeUnmount(() => {
 .people-quota-info {
   border-left: 1px solid var(--border);
   height: 100%;
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .info-date {
   font-size: var(--font-size-xl);
-  margin-top: 1em;
+  margin-top: var(--space-5);
 
   &::first-letter {
     text-transform: uppercase;

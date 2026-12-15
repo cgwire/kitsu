@@ -49,7 +49,7 @@ const intensity = computed(() => 0.1 + 0.7 * ratio.value)
   border-radius: var(--radius-sm);
   color: var(--text-strong);
   font-weight: 600;
-  padding: 0.35em 0;
+  padding: var(--space-1) 0;
   position: relative;
   text-align: center;
 

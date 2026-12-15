@@ -496,11 +496,11 @@ onMounted(reset)
 }
 
 .modal-content .box p.text {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .description {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .choice-value-wrapper {
@@ -512,7 +512,7 @@ onMounted(reset)
   border: 1px solid var(--border);
   border-bottom: 0;
   margin: 0;
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 .content .choice-value:last-child {
@@ -534,15 +534,15 @@ onMounted(reset)
 
 .department-element {
   display: inline-block;
-  margin-right: 0.2em;
+  margin-right: var(--space-1);
   cursor: pointer;
 }
 
 .checklist-wrapper {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .checklist-wrapper .button {
-  margin: 0.5em 0.2em;
+  margin: var(--space-2) var(--space-1);
 }
 </style>

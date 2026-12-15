@@ -63,7 +63,7 @@ button {
   color: var(--text-alt);
   font-size: var(--font-size-3xs);
   line-height: 1.4;
-  padding: 0 0.35em;
+  padding: 0 var(--space-1);
   position: absolute;
   right: -10px;
 }

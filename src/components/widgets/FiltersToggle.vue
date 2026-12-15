@@ -55,6 +55,6 @@ defineEmits(['reset'])
 
 // on the toggle: a page may hide it and keep the reset
 .reset-filters + .filters-toggle {
-  margin-left: 1rem;
+  margin-left: var(--space-4);
 }
 </style>

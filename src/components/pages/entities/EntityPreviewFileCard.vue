@@ -98,17 +98,17 @@ const downloadPath = computed(() => {
   background: var(--background);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
-  margin-right: 1rem;
-  margin-bottom: 1rem;
+  margin-right: var(--space-4);
+  margin-bottom: var(--space-4);
   max-width: 300px;
   overflow: hidden;
 
   .card-revision {
-    margin-right: 0.5rem;
+    margin-right: var(--space-2);
   }
 
   .preview-card-data {
-    padding: 0.5rem;
+    padding: var(--space-2);
   }
 
   .card-file-name {
@@ -124,7 +124,7 @@ const downloadPath = computed(() => {
     background: var(--background-alt);
     border-radius: var(--radius-sm);
     font-size: var(--font-size-2xs);
-    padding: 0.2rem 0.5rem;
+    padding: var(--space-1) var(--space-2);
     text-transform: uppercase;
   }
 
@@ -151,7 +151,7 @@ const downloadPath = computed(() => {
   }
 
   .download-button {
-    padding-top: 0.5rem;
+    padding-top: var(--space-2);
     padding-right: 0.1rem;
   }
 }

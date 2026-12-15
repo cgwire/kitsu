@@ -106,7 +106,7 @@ const isTimed = computed(() => {
 <style lang="scss" scoped>
 .bar-element {
   color: $light-grey;
-  padding-left: 1em;
+  padding-left: var(--space-4);
 }
 
 .current-index {

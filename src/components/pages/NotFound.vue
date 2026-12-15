@@ -20,7 +20,7 @@
 p {
   color: var(--text);
   font-size: var(--font-size-xl);
-  padding-bottom: 1em;
+  padding-bottom: var(--space-5);
 
   a {
     text-decoration: underline;

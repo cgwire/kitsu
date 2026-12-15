@@ -336,7 +336,7 @@ useHead({
 .filters {
   align-items: flex-end;
   flex-wrap: wrap;
-  gap: 1em 0.5em;
+  gap: var(--space-4) var(--space-2);
 
   > .flexrow-item {
     margin-right: 0;
@@ -419,10 +419,10 @@ useHead({
       font-weight: 600;
       max-width: 150px;
       min-width: 150px;
-      padding: 0.5em;
+      padding: var(--space-2);
 
       .entity-name {
-        margin-left: 0.5em;
+        margin-left: var(--space-2);
         word-break: break-word;
       }
     }

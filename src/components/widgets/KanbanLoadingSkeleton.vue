@@ -60,15 +60,15 @@ const LANES = [3, 2, 3, 1]
 .column-title {
   align-items: center;
   display: flex;
-  gap: 0.5em;
-  padding: 0.5em 12px 0.25em;
+  gap: var(--space-2);
+  padding: var(--space-2) 12px var(--space-1);
 }
 
 .skeleton-cards {
   display: flex;
   flex-direction: column;
-  gap: 1em;
-  padding: 0.75em 12px 1em;
+  gap: var(--space-4);
+  padding: var(--space-3) 12px var(--space-4);
 }
 
 .skeleton-card {
@@ -98,7 +98,7 @@ const LANES = [3, 2, 3, 1]
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 0.6em 0.7em 0.7em;
+  padding: var(--space-2) var(--space-2) var(--space-2);
 }
 
 .entity-line {

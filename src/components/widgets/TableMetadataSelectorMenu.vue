@@ -449,7 +449,7 @@ onBeforeUnmount(() => {
 
   input {
     cursor: pointer;
-    margin-right: 0.5em;
+    margin-right: var(--space-2);
   }
 
   &:hover {
@@ -493,7 +493,7 @@ onBeforeUnmount(() => {
   }
 
   li {
-    padding: 0.8em;
+    padding: var(--space-3);
     transition: background-color var(--duration-fast) ease;
 
     &:hover {
@@ -510,7 +510,7 @@ onBeforeUnmount(() => {
       cursor: grab;
       display: inline-flex;
       flex-shrink: 0;
-      margin-right: 0.5em;
+      margin-right: var(--space-2);
       opacity: 0.5;
       transition: opacity var(--duration-fast) ease;
       user-select: none;
@@ -551,8 +551,8 @@ onBeforeUnmount(() => {
   display: flex;
   flex-shrink: 0;
   font: inherit;
-  gap: 0.6em;
-  padding: 0.8em;
+  gap: var(--space-2);
+  padding: var(--space-3);
   text-align: left;
   width: 100%;
 
@@ -590,7 +590,7 @@ onBeforeUnmount(() => {
   font-size: var(--font-size-sm);
   font-weight: 600;
   margin: 0;
-  padding: 0.6em 0.6em 0 1.2em;
+  padding: var(--space-2) var(--space-2) 0 var(--space-4);
   text-align: left;
 }
 

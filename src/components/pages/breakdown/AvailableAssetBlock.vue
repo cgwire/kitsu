@@ -156,8 +156,8 @@ const addTenAssets = () => {
 .asset {
   width: 60px;
   height: 60px;
-  margin-right: 1em;
-  margin-bottom: 1em;
+  margin-right: var(--space-3);
+  margin-bottom: var(--space-3);
   font-size: var(--font-size-2xs);
   cursor: default;
   // a tile of the page color, set on the grey panel of the picker
@@ -213,7 +213,7 @@ const addTenAssets = () => {
 
 .asset-text {
   font-size: var(--font-size-sm);
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 
   &.shared {
     box-shadow: 0 0 0 2px var(--shared-color);

@@ -934,7 +934,7 @@ useHead({
   color: var(--text-alt);
   display: block;
   font-size: var(--font-size-sm);
-  margin-bottom: 1em;
+  margin-bottom: var(--space-3);
   text-decoration: none;
 
   &:hover {
@@ -947,8 +947,8 @@ useHead({
   font-size: var(--font-size-xl);
   font-weight: 600;
   border-bottom: none;
-  margin-top: 0.5em;
-  margin-bottom: 0.8em;
+  margin-top: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 
 .datatable th {
@@ -958,7 +958,7 @@ useHead({
 }
 
 .section-tabs {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .section-tabs ul {
@@ -973,8 +973,8 @@ useHead({
 .department-tag {
   display: inline-flex;
   align-items: center;
-  gap: 0.4em;
-  padding: 0.15em 0.6em;
+  gap: var(--space-1);
+  padding: 0.15em var(--space-2);
   border-radius: var(--radius-xs);
   background: var(--background-alt);
   color: var(--text);
@@ -1034,13 +1034,13 @@ useHead({
   }
 
   .back-link {
-    margin-bottom: 0.5em;
+    margin-bottom: var(--space-2);
   }
 
   .template-name {
     font-size: var(--font-size-xl);
-    margin-top: 0.3em;
-    margin-bottom: 0.5em;
+    margin-top: var(--space-2);
+    margin-bottom: var(--space-3);
   }
 
   .add-descriptor,

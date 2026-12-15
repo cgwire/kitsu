@@ -92,7 +92,7 @@ defineProps({
   padding: 0 2px;
 
   &:first-child {
-    padding: 0 0.75rem;
+    padding: 0 var(--space-3);
   }
 
   .daytime {
@@ -141,8 +141,8 @@ defineProps({
     border-radius: var(--radius-md);
     flex-wrap: wrap;
     gap: 4px;
-    margin-bottom: 0.5em;
-    padding: 0.75em;
+    margin-bottom: var(--space-2);
+    padding: var(--space-3);
 
     .dark & {
       background: var(--background-alt);
@@ -155,7 +155,7 @@ defineProps({
   }
 
   .row-header {
-    margin-bottom: 0.5em;
+    margin-bottom: var(--space-2);
     width: 100%;
   }
 

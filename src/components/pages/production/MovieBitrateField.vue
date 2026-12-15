@@ -121,7 +121,7 @@ const restoreDefault = () => {
 
 <style lang="scss" scoped>
 .movie-bitrate-field {
-  margin-bottom: 1.5em;
+  margin-bottom: var(--space-5);
 
   :deep(.field) {
     margin-bottom: 0;
@@ -134,8 +134,8 @@ const restoreDefault = () => {
   display: flex;
   flex-wrap: wrap;
   font-size: var(--font-size-sm);
-  gap: 0 0.8em;
-  margin-top: 0.2em;
+  gap: 0 var(--space-3);
+  margin-top: var(--space-1);
 }
 
 .bitrate-size {
@@ -147,7 +147,7 @@ const restoreDefault = () => {
 .restore-button {
   font-size: 1em;
   height: auto;
-  margin-left: -0.4em;
-  padding: 0 0.4em;
+  margin-left: calc(var(--space-1) * -1);
+  padding: 0 var(--space-1);
 }
 </style>

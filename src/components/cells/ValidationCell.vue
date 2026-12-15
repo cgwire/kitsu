@@ -298,10 +298,10 @@ onMounted(resolveTask)
   display: block;
   // Not the margin-block/padding-block shorthands: Safari 14.1+, the
   // supported floor is Safari 14.
-  margin-top: -0.275rem;
-  margin-bottom: -0.275rem;
-  padding-top: 0.275rem;
-  padding-bottom: 0.275rem;
+  margin-top: calc(var(--space-1) * -1);
+  margin-bottom: calc(var(--space-1) * -1);
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
   text-decoration: none;
 }
 

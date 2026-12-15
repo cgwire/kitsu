@@ -125,7 +125,7 @@ const onUnselectAll = taskStatusId => {
 .roles {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
+  gap: var(--space-2);
   align-items: center;
 
   .role-field {
@@ -140,7 +140,7 @@ const onUnselectAll = taskStatusId => {
     font-size: var(--font-size-sm);
     font-weight: 500;
     height: 100%;
-    padding: 0.5em 1.2em;
+    padding: var(--space-2) var(--space-4);
     transition: var(--duration-slow) ease all;
 
     &:hover {

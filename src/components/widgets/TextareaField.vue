@@ -82,6 +82,6 @@ textarea {
   height: 100%;
   min-height: 8em;
   max-height: 100%;
-  padding: 0.8em;
+  padding: var(--space-3);
 }
 </style>

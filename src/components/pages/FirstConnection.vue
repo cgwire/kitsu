@@ -152,7 +152,7 @@ useHead({ title: computed(() => t('login.first_connection_title')) })
 <style lang="scss" scoped>
 .input {
   height: 3em;
-  padding: 1.5em;
+  padding: var(--space-6);
   border-radius: var(--radius-lg);
 
   &::placeholder {
@@ -162,10 +162,6 @@ useHead({ title: computed(() => t('login.first_connection_title')) })
   &:focus {
     border: 1px solid $green;
   }
-}
-
-.icon {
-  padding: 0.25em;
 }
 
 .button {

@@ -46,7 +46,7 @@ const onError = () => {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   display: block;
-  margin: 0.5em auto;
+  margin: var(--space-2) auto;
   max-width: 100%;
 }
 
@@ -57,10 +57,10 @@ const onError = () => {
   border-radius: var(--radius-md);
   color: var(--text);
   display: flex;
-  gap: 0.6em;
-  margin: 0.5em 0;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
   max-width: 32em;
-  padding: 0.6em 0.8em;
+  padding: var(--space-2) var(--space-3);
 }
 
 .attachment-error-icon {
@@ -82,7 +82,7 @@ const onError = () => {
   flex: 1;
   flex-direction: column;
   gap: 0.1em;
-  margin-left: 0.3em;
+  margin-left: var(--space-1);
   min-width: 0;
 }
 

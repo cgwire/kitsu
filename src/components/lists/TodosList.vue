@@ -756,7 +756,7 @@ td.end-date {
 .empty-state {
   color: var(--text-alt);
   font-size: var(--font-size-lg);
-  margin-top: 3em;
+  margin-top: var(--space-12);
 }
 
 .empty-list img {
@@ -774,7 +774,7 @@ td.end-date {
 }
 
 .input {
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 input[type='number']::-webkit-outer-spin-button,
@@ -795,7 +795,7 @@ input[type='number'] {
   }
 
   .empty-state {
-    margin: 1.5em 0;
+    margin: var(--space-5) 0;
   }
 }
 
@@ -822,7 +822,7 @@ input[type='number'] {
     display: block;
     flex: none;
     order: -2;
-    padding-right: 0.75em;
+    padding-right: var(--space-3);
 
     &::before {
       display: none;

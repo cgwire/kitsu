@@ -180,7 +180,7 @@ watch(
 // Kept in the flow: the brief starts below the button, never under it.
 .edit-button {
   align-self: flex-end;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .box {
@@ -192,13 +192,13 @@ watch(
 
 .content {
   color: var(--text-strong);
-  padding-bottom: 1em;
+  padding-bottom: var(--space-4);
 
   // The global ul rule only indents by 1em, so the bullets sit on the edge
   :deep(ul),
   :deep(ol) {
-    margin: 0 0 1em;
-    padding-left: 1.8em;
+    margin: 0 0 var(--space-4);
+    padding-left: var(--space-6);
   }
 
   :deep(ul) {
@@ -210,12 +210,12 @@ watch(
   }
 
   :deep(li) {
-    margin-bottom: 0.3em;
+    margin-bottom: var(--space-1);
   }
 
   :deep(li > ul),
   :deep(li > ol) {
-    margin: 0.3em 0 0;
+    margin: var(--space-1) 0 0;
   }
 }
 

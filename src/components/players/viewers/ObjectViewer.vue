@@ -420,7 +420,7 @@ defineExpose({ getAnimations, play, pause })
   display: flex;
   height: 100%;
   justify-content: center;
-  padding: 1em;
+  padding: var(--space-4);
   text-align: center;
 }
 </style>

@@ -92,7 +92,7 @@ const entityType = computed(() =>
 .status-automation {
   text-transform: none;
   color: var(--text);
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .flexrow-item {
@@ -119,6 +119,6 @@ const entityType = computed(() =>
 }
 
 .guard .tag {
-  margin-left: 0.3em;
+  margin-left: var(--space-1);
 }
 </style>

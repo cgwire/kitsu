@@ -456,7 +456,7 @@ onBeforeUnmount(() => {
 
   p {
     color: var(--text);
-    padding: 2em;
+    padding: var(--space-7);
     text-align: center;
   }
 

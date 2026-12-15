@@ -33,7 +33,7 @@ const textColor = computed(() => statusColor(props.entry))
 
 <style lang="scss" scoped>
 .tag {
-  margin: 0.7em;
+  margin: var(--space-2);
   color: white;
 }
 </style>

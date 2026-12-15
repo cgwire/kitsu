@@ -134,7 +134,7 @@ const productionPath = production =>
   cursor: pointer;
   flex: 1;
   min-width: 150px;
-  padding: 0.4em;
+  padding: var(--space-1);
 }
 
 .production-line {
@@ -148,7 +148,7 @@ const productionPath = production =>
   // without navigating.
   a {
     display: block;
-    padding: 0 0.2em;
+    padding: 0 var(--space-1);
   }
 
   &:first-child {
@@ -158,8 +158,8 @@ const productionPath = production =>
   .name-wrapper {
     border-radius: var(--radius-sm);
     display: flex;
-    padding: 0.5em;
-    padding-right: 2em;
+    padding: var(--space-2);
+    padding-right: var(--space-7);
   }
 
   .link {
@@ -177,7 +177,7 @@ const productionPath = production =>
   cursor: pointer;
   color: $green;
   min-width: 15px;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   width: 15px;
 }
 

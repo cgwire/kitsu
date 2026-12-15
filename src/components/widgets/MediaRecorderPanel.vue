@@ -257,15 +257,15 @@ onBeforeUnmount(stopMeter)
 .recorder-panel {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  margin: 1em 0;
-  padding: 1em;
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
 }
 
 .recorder-start,
 .recorder-sources {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .recorder-start {
@@ -279,7 +279,7 @@ onBeforeUnmount(stopMeter)
   border-radius: var(--radius-sm);
   color: var(--text);
   max-width: 16em;
-  padding: 0.35em 0.5em;
+  padding: var(--space-1) var(--space-2);
 }
 
 .recorder-start .button,
@@ -287,7 +287,7 @@ onBeforeUnmount(stopMeter)
 .recorder-controls .button {
   align-items: center;
   display: inline-flex;
-  gap: 0.4em;
+  gap: var(--space-1);
 }
 
 .recorder-preview {
@@ -309,15 +309,15 @@ onBeforeUnmount(stopMeter)
 .recorder-controls {
   align-items: center;
   display: flex;
-  gap: 0.75em;
-  margin-top: 0.75em;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
 }
 
 .recorder-timer {
   align-items: center;
   display: inline-flex;
   font-variant-numeric: tabular-nums;
-  gap: 0.4em;
+  gap: var(--space-1);
 }
 
 .recorder-dot {

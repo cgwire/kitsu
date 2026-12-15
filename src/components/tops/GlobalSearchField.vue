@@ -357,8 +357,8 @@ onUnmounted(() => {
 
   a {
     color: var(--text);
-    padding: 0.5em;
-    padding-right: 0.8em;
+    padding: var(--space-2);
+    padding-right: var(--space-3);
     display: inline-block;
     width: 100%;
   }

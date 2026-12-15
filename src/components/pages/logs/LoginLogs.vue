@@ -343,7 +343,7 @@ useHead({ title: computed(() => `${t('logs.logins.title')} - Kitsu`) })
 .filters {
   align-items: flex-start;
   flex-wrap: wrap;
-  row-gap: 1em;
+  row-gap: var(--space-4);
 
   > .flexrow-item {
     margin-bottom: 0;
@@ -384,7 +384,7 @@ useHead({ title: computed(() => `${t('logs.logins.title')} - Kitsu`) })
 @media screen and (max-width: 768px) {
   .filters {
     align-items: flex-end;
-    row-gap: 0.5em;
+    row-gap: var(--space-2);
 
     .filler,
     .reset-filters {

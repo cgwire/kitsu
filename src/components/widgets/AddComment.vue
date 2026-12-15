@@ -1142,13 +1142,13 @@ defineExpose({
   text-align: left;
 
   :deep(.content:not(:last-child)) {
-    margin-bottom: 0.75rem;
+    margin-bottom: var(--space-3);
   }
 
   & + .media {
     border-top: 1px solid rgba(var(--border-rgb), 0.5);
-    margin-top: 1rem;
-    padding-top: 1rem;
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
   }
 }
 
@@ -1222,7 +1222,7 @@ article.add-comment {
 }
 
 .mt1 {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .is-dragging {
@@ -1250,7 +1250,7 @@ article.add-comment {
 }
 
 .button-row {
-  padding-bottom: 0.5em;
+  padding-bottom: var(--space-2);
 
   .button {
     border: 0;
@@ -1267,7 +1267,7 @@ article.add-comment {
       border: 1px solid var(--border);
       border-top-left-radius: 0;
       border-bottom-left-radius: 0;
-      padding-right: 1em;
+      padding-right: var(--space-4);
       &:hover {
         border: 1px solid var(--border-alt);
       }
@@ -1286,7 +1286,7 @@ article.add-comment {
     border-bottom: 1px solid var(--border);
     cursor: pointer;
     margin-right: 0;
-    padding-bottom: 0.5em;
+    padding-bottom: var(--space-2);
   }
 
   span.active {
@@ -1350,7 +1350,7 @@ article.add-comment {
 }
 
 .preview-file {
-  margin-top: 1em;
+  margin-top: var(--space-4);
   margin-bottom: 3px;
   margin-left: 3px;
   margin-right: 3px;
@@ -1362,24 +1362,24 @@ article.add-comment {
 }
 
 .link-field {
-  margin: 1em;
+  margin: var(--space-4);
 }
 
 .post-area {
   position: relative;
-  padding: 0 0.5em 0.2em 0.5em;
+  padding: 0 var(--space-2) var(--space-1) var(--space-2);
 }
 
 .checklist {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .progress-wrapper {
   border-radius: var(--radius-sm);
   background: var(--background-alt);
   height: 5px;
-  margin-top: 0.3em;
-  margin-bottom: 1em;
+  margin-top: var(--space-1);
+  margin-bottom: var(--space-4);
 }
 
 .progress {

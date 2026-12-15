@@ -247,7 +247,7 @@ watch(isDarkTheme, () => {
   background: var(--background);
   flex: 1;
   margin: 0;
-  padding: 0.4em;
+  padding: var(--space-1);
   max-width: calc(100% - 27px);
 
   .task-type-name {
@@ -259,7 +259,7 @@ watch(isDarkTheme, () => {
 .task-type-line {
   background: var(--background);
   cursor: pointer;
-  padding: 0.4em;
+  padding: var(--space-1);
   margin: 0;
 
   &:hover {
@@ -270,7 +270,7 @@ watch(isDarkTheme, () => {
 .down-icon {
   width: 15px;
   min-width: 15px;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   color: $green;
   cursor: pointer;
 

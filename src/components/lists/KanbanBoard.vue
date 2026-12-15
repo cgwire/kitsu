@@ -577,10 +577,10 @@ onBeforeUnmount(() => {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.75em;
+  gap: var(--space-3);
   justify-content: flex-start;
   opacity: 0.55;
-  padding: 2em 1em 0;
+  padding: var(--space-7) var(--space-4) 0;
   text-align: center;
 
   p {
@@ -602,7 +602,7 @@ onBeforeUnmount(() => {
   flex-direction: row;
   gap: 16px;
   overflow-x: auto;
-  padding-bottom: 1em;
+  padding-bottom: var(--space-4);
 }
 
 .board-column {
@@ -636,9 +636,9 @@ onBeforeUnmount(() => {
   align-items: center;
   border: none;
   display: flex;
-  gap: 0.5em;
+  gap: var(--space-2);
   margin: 0;
-  padding: 0.5em 12px 0.25em;
+  padding: var(--space-2) 12px var(--space-1);
   width: 100%;
 
   .task-count {
@@ -653,10 +653,10 @@ onBeforeUnmount(() => {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 1em;
+  gap: var(--space-4);
   min-height: 0;
   overflow-y: auto;
-  padding: 0.75em 12px 1em;
+  padding: var(--space-3) 12px var(--space-4);
   // Chrome >= 121 ignores ::-webkit-scrollbar-* once scrollbar-width is set,
   // so the thumb color must also go through scrollbar-color; the webkit rules
   // below still cover the older Chromiums of the browser floor.
@@ -743,7 +743,7 @@ onBeforeUnmount(() => {
         background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
         border-radius: 0 0 var(--radius-md) var(--radius-md);
         margin-top: auto;
-        padding-top: 1.5em;
+        padding-top: var(--space-5);
 
         .production-name {
           color: #eee;
@@ -813,14 +813,14 @@ onBeforeUnmount(() => {
   top: 8px;
   display: flex;
   flex-direction: row;
-  gap: 0.25em;
+  gap: var(--space-1);
 }
 
 .priority {
   border-radius: var(--radius-sm);
   display: inline-block;
   color: $white;
-  margin-left: 0.25em;
+  margin-left: var(--space-1);
   font-weight: 600;
   min-width: 23px;
   text-align: center;
@@ -839,7 +839,7 @@ onBeforeUnmount(() => {
 }
 
 .infos {
-  padding: 0.6em 0.7em 0.7em;
+  padding: var(--space-2) var(--space-2) var(--space-2);
   word-break: break-word;
 
   .entity {
