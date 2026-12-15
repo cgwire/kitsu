@@ -980,6 +980,30 @@ describe('ManageShotsModal on a TV show', () => {
     expect(lines(0)).toEqual(['*E01', 'E02'])
   })
 
+  test('checks a new episode name against the episodes a search hides', async () => {
+    await open('episode-1', [])
+    store.commit('searchEpisodes', 'E01')
+    await flushPromises()
+    const episodeColumn = wrapper.findAll('.shot-column')[0]
+    await episodeColumn.find('input').setValue('E02')
+    expect(episodeColumn.find('.button').attributes('disabled')).toBeDefined()
+
+    await episodeColumn.find('input').setValue('E03')
+    expect(episodeColumn.find('.button').attributes('disabled')).toBeUndefined()
+  })
+
+  test('creates the shots in the episode picked while a search hides it', async () => {
+    await open('episode-1', [buildShot('SH01', 'sequence-1')])
+    store.commit('searchEpisodes', 'E02')
+    await flushPromises()
+    await wrapper.findAll('.tab-button')[1].trigger('click')
+    await generateButton().trigger('click')
+    await flushPromises()
+    expect(bulkCreateShots).toHaveBeenCalledWith(
+      expect.objectContaining({ sequenceName: 'SQ01', episodeName: 'E01' })
+    )
+  })
+
   test('lists no episode of the previous production after a switch', async () => {
     await open('episode-2', [])
     await wrapper.setProps({ active: false })
