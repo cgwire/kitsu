@@ -164,24 +164,16 @@ describe('lib/csv', () => {
   })
 
   describe('turnEntriesToCsvString', () => {
-    test('escapes spreadsheet formula cells (SEC-8)', () => {
-      const entries = [
-        ['name', 'description'],
-        ['SH010', '=HYPERLINK("http://evil.test";"click")'],
-        ['SH020', '+cmd|calc'],
-        ['SH030', '@SUM(1;2)'],
-        ['SH040', 'plain text']
-      ]
+    // The file an import uploads: Zou stores the values it reads.
+    test('writes the values as they are', () => {
+      const result = csv.turnEntriesToCsvString([
+        ['Description', 'Phone', 'Comment'],
+        ['- retake the end', '+33 6 12 34 56 78', '@Paul Dupont see the end']
+      ])
 
-      const result = csv.turnEntriesToCsvString(entries)
-      const lines = result.split('\n')
-
-      expect(lines[1]).toContain('"\'=HYPERLINK')
-      expect(lines[2]).toContain('"\'+cmd|calc"')
-      expect(lines[3]).toContain('"\'@SUM(1;2)"')
-      // Plain values stay untouched.
-      expect(lines[4]).toContain('"plain text"')
-      expect(lines[4]).not.toContain("'plain")
+      expect(result.split('\n')[1]).toBe(
+        '"- retake the end";"+33 6 12 34 56 78";"@Paul Dupont see the end"'
+      )
     })
 
     test('keeps the export format: ; delimiter and quoted cells', () => {
@@ -542,6 +534,26 @@ describe('lib/csv', () => {
       expect(filename).toBe('timesheet_day_2026.csv')
       expect(blob.type).toBe('text/csv;charset=utf-8')
       expect(await blob.text()).toBe(content)
+    })
+
+    test('escapes spreadsheet formula cells (SEC-8)', () => {
+      const entries = [
+        ['name', 'description'],
+        ['SH010', '=HYPERLINK("http://evil.test";"click")'],
+        ['SH020', '+cmd|calc'],
+        ['SH030', '@SUM(1;2)'],
+        ['SH040', 'plain text']
+      ]
+
+      const result = csv.buildCsvFile('shots', entries)
+      const lines = result.split('\n')
+
+      expect(lines[1]).toContain('"\'=HYPERLINK')
+      expect(lines[2]).toContain('"\'+cmd|calc"')
+      expect(lines[3]).toContain('"\'@SUM(1;2)"')
+      // Plain values stay untouched.
+      expect(lines[4]).toContain('"plain text"')
+      expect(lines[4]).not.toContain("'plain")
     })
   })
 

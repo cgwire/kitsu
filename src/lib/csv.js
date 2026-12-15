@@ -476,12 +476,11 @@ const csv = {
     return [headers.filter(isKept), ...lines.map(line => line.filter(isKept))]
   },
 
+  // The import uploads write the values as they are: Zou stores what it
+  // reads.
   turnEntriesToCsvString(entries, config = {}) {
     return Papa.unparse(entries, {
       delimiter: ';',
-      // Neutralize spreadsheet formula injection: cells starting with
-      // = + - @ are prefixed with ' so Excel/Sheets treat them as text.
-      escapeFormulae: true,
       newline: '\n',
       quotes: true,
       skipEmptyLines: true,
@@ -490,7 +489,12 @@ const csv = {
   },
 
   buildCsvFile(name, entries) {
-    const csvContent = csv.turnEntriesToCsvString(entries)
+    // Neutralize spreadsheet formula injection: cells starting with
+    // = + - @, a tab, or a carriage return are prefixed with ' so
+    // Excel/Sheets treat them as text.
+    const csvContent = csv.turnEntriesToCsvString(entries, {
+      escapeFormulae: true
+    })
     downloadBlob(
       new Blob([csvContent], { type: 'text/csv;charset=utf-8' }),
       `${name}.csv`

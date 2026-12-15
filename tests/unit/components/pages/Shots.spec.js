@@ -200,6 +200,35 @@ describe('Shots page, CSV import', () => {
     )
   })
 
+  // The text of the file the import sends to Zou.
+  const uploadedFile = store =>
+    store.commit.mock.calls
+      .find(([name]) => name === 'SHOT_CSV_FILE_SELECTED')[1]
+      .get('file')
+      .text()
+
+  // Zou stores the values it reads as they are.
+  test('uploads the values as they are', async () => {
+    const { wrapper, store } = await mountPage({
+      actions: { uploadShotFile: () => Promise.resolve() }
+    })
+
+    await wrapper.findComponent(ImportRenderModal).vm.$emit(
+      'confirm',
+      [
+        ['Sequence', 'Name', 'Description', 'Animation comment'],
+        ['SQ01', 'SH01', '- retake the end', '@Paul Dupont see the end']
+      ],
+      false
+    )
+    await flushPromises()
+
+    expect(await uploadedFile(store)).toBe(
+      '"Sequence";"Name";"Description";"Animation comment"\n' +
+        '"SQ01";"SH01";"- retake the end";"@Paul Dupont see the end"'
+    )
+  })
+
   test('leaves the frame count out of a paper production', async () => {
     const { wrapper } = await mountPage({
       getters: { isPaperProduction: true }

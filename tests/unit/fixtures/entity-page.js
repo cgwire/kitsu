@@ -2,11 +2,10 @@ import { flushPromises, shallowMount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
-import csv from '@/lib/csv'
-
 import ImportModal from '@/components/modals/ImportModal.vue'
 import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
-import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
+
+import { exportFile } from './csv-export'
 
 export const production = {
   id: 'production-1',
@@ -161,17 +160,8 @@ export const mountEntityPage = async (
 // Exports the list, then imports the exported file back as is: returns the
 // headers of the file and the ones the import preview gets.
 export const reimportExport = async wrapper => {
-  const buildCsvFile = vi.spyOn(csv, 'buildCsvFile').mockReturnValue('')
-  await wrapper
-    .findAllComponents(ButtonSimple)
-    .find(button => button.props('icon') === 'export')
-    .vm.$emit('click')
-  await flushPromises()
-  const [, entries] = buildCsvFile.mock.calls[0]
-  buildCsvFile.mockRestore()
-  await wrapper
-    .findComponent(ImportModal)
-    .vm.$emit('confirm', csv.turnEntriesToCsvString(entries), 'text')
+  const { entries, file } = await exportFile(wrapper)
+  await wrapper.findComponent(ImportModal).vm.$emit('confirm', file, 'text')
   await flushPromises()
   return {
     exported: entries[0],
