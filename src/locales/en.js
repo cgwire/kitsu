@@ -2464,6 +2464,7 @@ export default {
     assign: 'Assign to the selected task | Assign to the {nbSelectedTasks} selected tasks',
     assignation_disclaimer: 'If people are missing from the list, it means they are not listed in the team.',
     assign_explanation: 'Select a person to assign...',
+    assign_inactive: 'This person is inactive and cannot be assigned.',
     assignation_warning: 'Warning: you won\'t see the result because you are hiding assignments',
     assignation_error: 'There was a problem assigning this person to the selected tasks. Not all tasks were assigned.',
     big_thumbnails: 'Show big thumbnails',

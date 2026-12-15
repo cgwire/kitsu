@@ -1973,6 +1973,7 @@
       "publish": "发布版本",
       "all": "所有任务",
       "assign_explanation": "选择要分配的人员...",
+      "assign_inactive": "该人员非活跃，无法为其分配任务。",
       "change_priority_to": "新的优先级：",
       "change_task_status": "更改所选任务的状态 | 更改所选 {nbSelectedTasks} 个任务的状态",
       "change_task_status_error": "更新所选任务时出错。 | 更新所选 {count} 个任务时出错：部分任务可能已更改。请先检查，然后重试。",
