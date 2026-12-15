@@ -3160,7 +3160,8 @@ defineExpose({
   color: $light-grey-2;
   border: 0;
   margin: 0;
-  transition: all var(--duration-slow) ease;
+  transition: var(--duration-slow) ease;
+  transition-property: background-color, color;
 }
 
 .buttons :deep(.background-combo) {

@@ -103,7 +103,8 @@ onMounted(() => nameField.value?.focus())
     color: white;
     font-weight: 600;
     padding: 0.7em 2em;
-    transition: all var(--duration-fast) ease;
+    transition: var(--duration-fast) ease;
+    transition-property: background-color, box-shadow, opacity, transform;
 
     &:disabled {
       box-shadow: none;

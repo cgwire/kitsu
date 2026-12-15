@@ -5916,7 +5916,8 @@ const playerProxy = {
     background: none;
     border: 0;
     border-radius: 0;
-    transition: all var(--duration-slow) ease;
+    transition: var(--duration-slow) ease;
+    transition-property: background-color, border-radius, color;
 
     &:hover {
       background: var(--background-tag-button);
@@ -5999,7 +6000,8 @@ const playerProxy = {
   background: none;
   border: 0;
   border-radius: 0;
-  transition: all var(--duration-slow) ease;
+  transition: var(--duration-slow) ease;
+  transition-property: background-color, border-radius, color;
 
   &:hover {
     background: var(--background-tag-button);
@@ -6410,10 +6412,10 @@ const playerProxy = {
 }
 
 .slide-enter-active {
-  transition: all var(--duration-slow) ease;
+  transition: transform var(--duration-slow) ease;
 }
 .slide-leave-active {
-  transition: all var(--duration-slow) ease;
+  transition: transform var(--duration-slow) ease;
 }
 .slide-enter,
 .slide-leave-to {

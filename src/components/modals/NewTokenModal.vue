@@ -185,7 +185,8 @@ watch(
 }
 
 .fade-enter-active {
-  transition: all var(--duration-slow) ease;
+  transition: var(--duration-slow) ease;
+  transition-property: opacity, transform;
 }
 .fade-leave-active {
   transition: opacity 0.8s ease;

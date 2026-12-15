@@ -243,7 +243,8 @@ const onVideoClicked = () => {
     right: 10px;
     top: 10px;
     width: 30px;
-    transition: all var(--duration-fast) ease-in-out;
+    transition: var(--duration-fast) ease-in-out;
+    transition-property: background-color, color;
 
     &:hover {
       background: rgba(0, 0, 0, 0.75);

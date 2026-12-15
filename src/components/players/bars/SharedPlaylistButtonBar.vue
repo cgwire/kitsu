@@ -181,7 +181,8 @@ const volume = defineModel('volume', { type: Number, default: 100 })
   color: rgba(244, 245, 250, 0.6);
   margin: 0 0.1em;
   padding: 0.35em 0.6em;
-  transition: all var(--duration-fast) ease;
+  transition: var(--duration-fast) ease;
+  transition-property: background-color, border-color, box-shadow, color;
 
   &.active {
     background: rgba(124, 92, 255, 0.16);
