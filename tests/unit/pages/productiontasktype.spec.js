@@ -132,6 +132,8 @@ describe('ProductionTaskType', () => {
     const combobox = wrapper.findComponent({ name: 'ComboboxStatusMultiple' })
     expect(combobox.props('modelValue')).toEqual(['wip'])
     expect(combobox.props('taskStatusList')).toEqual(taskStatuses)
+    // It shows no label: the title of its column names it.
+    expect(combobox.props('ariaLabel')).toBe('task_types.fields.task_statuses')
     // The table cells clip their overflow.
     expect(combobox.props('teleported')).toBe(true)
 

@@ -2,7 +2,7 @@
   <div>
     <label class="label" v-if="label">{{ label }}</label>
     <combobox-options
-      :aria-label="label || undefined"
+      :aria-label="label || ariaLabel || undefined"
       :title="title"
       :options="options"
       :model-value="selectionMap"
@@ -46,6 +46,8 @@ const { backgroundColor, color } = useTaskStatusStyle()
 // --------------------------------------------------------------------------
 const props = defineProps({
   label: { type: String, default: '' },
+  // Names the combobox when it shows no label.
+  ariaLabel: { type: String, default: '' },
   modelValue: { type: Array, default: () => [] },
   taskStatusList: { type: Array, default: () => [] },
   teleported: { type: Boolean, default: false }

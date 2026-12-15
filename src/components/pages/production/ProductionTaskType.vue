@@ -21,6 +21,7 @@
     </td>
     <td class="task-statuses">
       <combobox-status-multiple
+        :aria-label="$t('task_types.fields.task_statuses')"
         :model-value="link.task_status_ids || []"
         :task-status-list="taskStatuses"
         teleported

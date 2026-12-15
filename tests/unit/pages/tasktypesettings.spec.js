@@ -281,6 +281,8 @@ describe('TaskTypeSettings', () => {
     const wrapper = await mountSettings({ own: { task_status_ids: ['wip'] } })
     const combobox = wrapper.findComponent({ name: 'ComboboxStatusMultiple' })
     expect(combobox.props('modelValue')).toEqual(['wip'])
+    // It shows no label: the title of its column names it.
+    expect(combobox.props('ariaLabel')).toBe('task_types.fields.task_statuses')
     expect(combobox.props('teleported')).toBe(true)
 
     await combobox.vm.$emit('update:model-value', ['wip', 'done'])

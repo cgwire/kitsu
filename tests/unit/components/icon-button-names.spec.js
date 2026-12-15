@@ -174,9 +174,8 @@ const vueFiles = () =>
     .filter(Boolean)
 
 // The props that name each picker. ComboboxActions, ComboboxMultiple,
-// ComboboxProduction, ComboboxStatusMultiple, and ComboboxStudio take no
-// aria-label: on them, the attribute lands on the wrapper and leaves the
-// combobox unnamed.
+// ComboboxProduction, and ComboboxStudio take no aria-label: on them, the
+// attribute lands on the wrapper and leaves the combobox unnamed.
 const PICKER_NAMES = {
   'combobox-actions': [],
   'combobox-department': ['label', 'aria-label'],
@@ -184,7 +183,7 @@ const PICKER_NAMES = {
   'combobox-options': ['aria-label'],
   'combobox-production': ['label'],
   'combobox-status-automation': ['label', 'aria-label'],
-  'combobox-status-multiple': ['label'],
+  'combobox-status-multiple': ['label', 'aria-label'],
   'combobox-studio': ['label'],
   'combobox-styled': ['label', 'aria-label'],
   'combobox-tag': ['label', 'aria-label'],
