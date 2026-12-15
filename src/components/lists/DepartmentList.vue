@@ -64,6 +64,7 @@
       </table>
     </div>
     <table-info
+      :is-empty="!entries.length"
       :is-loading="isLoading"
       :is-error="isError"
       :cells="2"

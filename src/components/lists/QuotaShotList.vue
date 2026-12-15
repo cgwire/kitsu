@@ -26,6 +26,7 @@
     </table>
 
     <table-info
+      :is-empty="!shots.length"
       :is-loading="isLoading"
       :is-error="isLoadingError"
       :cells="2"
