@@ -280,10 +280,9 @@ const store = useStore()
 
 // Zou stores a column name in 120 characters, and fails on a longer one.
 const MAX_COLUMN_NAME_LENGTH = 120
-// A list or tags column needs its choices, and a checklist holds the state
-// of its items, which no CSV cell gives.
+// A checklist holds the state of its items, which no CSV cell gives.
 const CREATED_TYPES = DESCRIPTOR_TYPES.filter(
-  ({ value }) => !['list', 'taglist', 'checklist'].includes(value)
+  ({ value }) => value !== 'checklist'
 )
 
 const props = defineProps({
@@ -445,7 +444,8 @@ const unknownColumns = computed(() => {
         name,
         guessedType: guessDescriptorType(values),
         refusal: getColumnRefusal(name, columns),
-        sample: values.find(value => value) ?? ''
+        sample: values.find(value => value) ?? '',
+        values
       })
     }
     return columns
@@ -472,12 +472,30 @@ const columnsToCreate = computed(() =>
   )
 )
 
+// The choices of a list or tags column are the values of the file, the tags
+// sorted as the column modal sorts them.
+const getColumnChoices = (column, dataType) => {
+  if (dataType === 'list') {
+    return [...new Set(column.values.filter(value => value))]
+  }
+  if (dataType === 'taglist') {
+    const tags = column.values.flatMap(value =>
+      value.split(',').map(tag => tag.trim())
+    )
+    return [...new Set(tags.filter(tag => tag))].sort()
+  }
+  return []
+}
+
 const newColumns = computed(() =>
-  columnsToCreate.value.map(column => ({
-    name: column.name,
-    data_type: getColumnType(column),
-    values: []
-  }))
+  columnsToCreate.value.map(column => {
+    const dataType = getColumnType(column)
+    return {
+      name: column.name,
+      data_type: dataType,
+      values: getColumnChoices(column, dataType)
+    }
+  })
 )
 
 const columnErrorReason = computed(() => {

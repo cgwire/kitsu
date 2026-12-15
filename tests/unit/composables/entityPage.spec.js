@@ -487,6 +487,21 @@ describe('useEntityPage', () => {
         expect(page.modals.isImportRenderDisplayed).toBe(false)
       })
 
+      it('creates a list column with its choices', async () => {
+        const { page, store } = await mountPage()
+
+        await page.uploadImportFile(file, false, [
+          { name: 'Camera', data_type: 'list', values: ['B', 'A'] }
+        ])
+
+        expect(dispatched(store, 'addMetadataDescriptor')).toEqual([
+          [
+            'addMetadataDescriptor',
+            { ...descriptor('Camera', 'list'), values: ['B', 'A'] }
+          ]
+        ])
+      })
+
       it('uploads nothing once Zou refuses one, and names it', async () => {
         const { page, store } = await mountPage()
         const error = refusal('Metadata descriptor already exists.')

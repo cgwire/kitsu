@@ -554,7 +554,7 @@ describe('ImportRenderModal', () => {
       ])
     })
 
-    test('offer the types a cell holds as is', () => {
+    test('offer every type but the checklist', () => {
       const wrapper = mountCreating()
 
       const types = wrapper
@@ -569,7 +569,33 @@ describe('ImportRenderModal', () => {
         'boolean',
         'date',
         'url',
-        'person'
+        'person',
+        'list',
+        'taglist'
+      ])
+    })
+
+    // The tags are sorted, as the column modal sorts them.
+    test('give a list or tags column the values of the file as choices', async () => {
+      const wrapper = mountCreating({
+        parsedCsv: [
+          ['Name', 'Camera', 'Tags'],
+          ['SH01', 'B', 'night, rain'],
+          ['SH02', '', 'rain,day'],
+          ['SH03', 'A', ''],
+          ['SH04', 'B', 'night']
+        ]
+      })
+
+      await tick(wrapper, 'Camera')
+      await tick(wrapper, 'Tags')
+      const rows = wrapper.findAll('.new-column')
+      await rows[0].find('select').setValue('productions.metadata.choices')
+      await rows[1].find('select').setValue('productions.metadata.tags')
+
+      expect(confirmedColumns(wrapper)).toEqual([
+        { name: 'Camera', data_type: 'list', values: ['B', 'A'] },
+        { name: 'Tags', data_type: 'taglist', values: ['day', 'night', 'rain'] }
       ])
     })
 
