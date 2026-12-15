@@ -301,8 +301,8 @@ const isTextType = computed(
 )
 
 // The read-only value uses a plain display, so the editor-specific layout
-// classes must not apply (is-date/is-checklist flip the wrapper to static
-// flow, which would break the centering). Boolean keeps its checkbox even
+// classes must not apply (is-checklist flips the wrapper to static flow,
+// which would break the centering). Boolean keeps its checkbox even
 // read-only, so is-boolean stays.
 const metadataInputClass = computed(() => ({
   'is-readonly': isReadonly.value,
@@ -481,10 +481,15 @@ const onNumberFieldKeyDown = event => {
   z-index: 40;
 }
 
-/* Let the datepicker flow like the schedule/task date cells instead of being
-   pinned by the absolute wrapper, and fill the column width. */
+/* The picker fills the cell. Its input follows from app.scss, where the
+   global height of the table date inputs is set. */
 .metadata-input.is-date {
-  position: static;
+  .date-editor,
+  :deep(.datepicker),
+  :deep(.datepicker > div),
+  :deep(.dp--input-wrap) {
+    height: 100%;
+  }
 
   :deep(.datepicker) {
     max-width: none;
@@ -506,16 +511,25 @@ const onNumberFieldKeyDown = event => {
 }
 
 .metadata-input.is-taglist :deep(> div) {
-  align-items: center;
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
 }
 
+/* The combobox row, which takes the clicks, covers the whole cell. */
 .metadata-input.is-taglist :deep(.combo) {
+  display: flex;
   flex: 1 1 auto;
+  margin-top: 0;
   min-height: 0;
+  padding: 0;
+
+  > .flexrow {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 var(--space-2);
+  }
 }
 
 .dark {

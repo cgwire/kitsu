@@ -2659,10 +2659,12 @@ tr:hover .actions.datatable-row-footer {
     padding: 0;
   }
 
+  // Most editors fill the cell and center themselves; the checklist stays in
+  // the flow to size the row, so the cell centers it.
   td.metadata-descriptor {
     padding: 0;
     position: relative;
-    vertical-align: top;
+    vertical-align: middle;
 
     &.datatable-row-header {
       position: sticky;
@@ -3375,6 +3377,13 @@ th.validation-cell {
 #app .datatable .dp--input {
   border-radius: var(--radius-xs);
   height: 43px;
+}
+
+// A metadata date fills its cell, like the other metadata editors: in a
+// column narrowed below its 118px, it stays in the column.
+#app .datatable .metadata-input .dp--input {
+  height: 100%;
+  width: 100%;
 }
 
 // vue-date-picker's default dark border (`#2d2d2d`) is too low-contrast
