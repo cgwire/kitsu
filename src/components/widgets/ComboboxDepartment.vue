@@ -311,6 +311,11 @@ defineExpose({ focus })
   border: 1px solid $green;
 }
 
+// the gap the other combos leave between a mark and its label
+.department-combo :deep(.department-name .name) {
+  margin-left: var(--icon-gap);
+}
+
 .selected-department-line {
   background: $white;
   padding: 0.2em;
