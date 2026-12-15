@@ -1,5 +1,8 @@
 <template>
-  <div class="public-page-settings">
+  <div
+    class="public-page-settings"
+    :style="{ right: `calc(var(--space-3) + ${scrollbarWidth}px)` }"
+  >
     <label class="language" :title="$t('profile.language')">
       <select
         class="language-select"
@@ -17,7 +20,7 @@
       </select>
       <span class="setting">
         <languages-icon :size="16" />
-        <chevron-down-icon :size="14" />
+        <chevron-down-icon class="chevron" :size="14" />
       </span>
     </label>
     <button
@@ -39,7 +42,7 @@
 
 <script setup>
 import { ChevronDownIcon, LanguagesIcon, MoonIcon, SunIcon } from '@lucide/vue'
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useStore } from 'vuex'
 
 import lang, { currentLanguage, languages } from '@/lib/lang'
@@ -55,6 +58,14 @@ const sortedLanguages = [...languages].sort((a, b) =>
 
 const store = useStore()
 
+// State
+// --------------------------------------------------------------------------
+
+// The body scrolls the public pages, under these fixed settings: they keep
+// clear of its scrollbar.
+const scrollbarWidth = ref(0)
+let bodyObserver = null
+
 // Computed
 // --------------------------------------------------------------------------
 
@@ -66,6 +77,22 @@ const isDarkTheme = computed(() => store.getters.isDarkTheme)
 const onLanguageChange = event => lang.pickLocale(event.target.value)
 
 const toggleDarkTheme = () => store.dispatch('toggleDarkTheme')
+
+const updateScrollbarWidth = () => {
+  scrollbarWidth.value = document.body.offsetWidth - document.body.clientWidth
+}
+
+// Lifecycle
+// --------------------------------------------------------------------------
+
+// The content box of the body narrows when its scrollbar shows.
+onMounted(() => {
+  updateScrollbarWidth()
+  bodyObserver = new ResizeObserver(updateScrollbarWidth)
+  bodyObserver.observe(document.body)
+})
+
+onBeforeUnmount(() => bodyObserver?.disconnect())
 </script>
 
 <style lang="scss" scoped>
@@ -74,8 +101,7 @@ const toggleDarkTheme = () => store.dispatch('toggleDarkTheme')
   display: flex;
   gap: var(--space-2);
   position: fixed;
-  right: 0.75em;
-  top: 0.75em;
+  top: var(--space-3);
   z-index: 10;
 }
 
@@ -93,6 +119,16 @@ const toggleDarkTheme = () => store.dispatch('toggleDarkTheme')
 
 .language:hover .setting {
   background: var(--background-hover);
+}
+
+// Green on hover, as the chevrons of the comboboxes and the border of the
+// theme switch.
+.chevron {
+  transition: color var(--duration-fast) ease;
+}
+
+.language:hover .chevron {
+  color: $green;
 }
 
 .theme-button {
