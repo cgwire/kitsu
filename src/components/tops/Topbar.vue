@@ -1252,7 +1252,7 @@ a.nav-item {
   min-height: 60px;
   position: fixed;
   right: 0;
-  z-index: 204;
+  z-index: $z-topbar;
   border-bottom: 1px solid transparent;
 }
 

@@ -124,7 +124,7 @@ onUnmounted(() => {
     position: absolute;
     top: 6px;
     left: 0px;
-    z-index: 1000;
+    z-index: $z-popover;
 
     &.is-up {
       top: -360px;

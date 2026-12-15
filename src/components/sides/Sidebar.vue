@@ -386,7 +386,7 @@ aside {
   background-color: white;
   padding: 15px;
   overflow-y: auto;
-  z-index: 205;
+  z-index: $z-sidebar;
   box-shadow: var(--shadow-md);
   transition: left var(--duration-slow) ease;
 
@@ -437,7 +437,7 @@ aside section {
 
 #c-mask {
   position: fixed;
-  z-index: 204;
+  z-index: $z-topbar;
   top: 0;
   left: 0;
   overflow: hidden;

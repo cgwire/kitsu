@@ -277,7 +277,7 @@ onMounted(() => {
   position: absolute;
   text-align: left;
   top: 49px;
-  z-index: 300;
+  z-index: $z-dropdown;
 }
 
 hr {

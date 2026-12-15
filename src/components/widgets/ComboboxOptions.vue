@@ -319,7 +319,7 @@ const { activeIndex, onKeydown, optionId } = useComboboxKeyboard({
   position: absolute;
   width: inherit;
   top: 38px;
-  z-index: 2000;
+  z-index: $z-over-modal;
 
   .option-line {
     padding-right: 0.4em;
@@ -343,7 +343,7 @@ const { activeIndex, onKeydown, optionId } = useComboboxKeyboard({
 }
 
 .c-mask {
-  z-index: 199;
+  z-index: $z-mask;
 }
 
 .thin {

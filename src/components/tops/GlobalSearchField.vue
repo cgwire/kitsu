@@ -383,7 +383,7 @@ onUnmounted(() => {
   text-align: left;
   top: 54px;
   width: 350px;
-  z-index: 300;
+  z-index: $z-dropdown;
 }
 
 .production-name {

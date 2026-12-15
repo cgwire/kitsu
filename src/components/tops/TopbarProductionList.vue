@@ -192,7 +192,7 @@ const productionPath = production =>
   position: absolute;
   top: 48px;
   min-width: 100px;
-  z-index: 300;
+  z-index: $z-dropdown;
 }
 
 .production-line:last-child {

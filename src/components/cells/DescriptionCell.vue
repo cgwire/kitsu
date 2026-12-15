@@ -244,7 +244,7 @@ span.description-shorten-text {
   position: absolute;
   width: 320px;
   box-shadow: var(--shadow-sm);
-  z-index: 1000;
+  z-index: $z-popover;
 
   // A click focuses the tooltip, for its Escape, or its text, as Enter
   // does, for the keys to scroll it: a frame around them would only be

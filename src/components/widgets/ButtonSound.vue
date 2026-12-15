@@ -85,7 +85,7 @@ const onVolumeChange = event => {
   top: -34px;
   transform: translateX(-45%);
   white-space: nowrap;
-  z-index: 1000;
+  z-index: $z-popover;
 }
 
 .volume-slider {
