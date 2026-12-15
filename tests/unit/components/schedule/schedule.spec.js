@@ -4245,3 +4245,161 @@ describe('Schedule widget - the task rows of an inactive person', () => {
     wrapper.unmount()
   })
 })
+
+// A task assigned to several people has one bar per assignee row, all of
+// them the same object: the selection cannot tell which one was clicked.
+describe('Schedule widget - a selected task of several assignees', () => {
+  let rafSpy
+
+  beforeEach(() => {
+    rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation(callback => {
+        callback()
+        return 0
+      })
+  })
+
+  afterEach(() => {
+    rafSpy.mockRestore()
+  })
+
+  // task-q is on the rows of person-1 and person-2
+  const mountRows = ({ pressedRowId = 'person-3' } = {}) => {
+    const hierarchy = buildSubchildrenHierarchy(1)
+    const [root] = hierarchy
+    const [row] = root.children
+    const [task] = row.children.get('person-1')
+    task.entity_type_id = row.object_id
+    const withDates = (id, assignees, start, end) => ({
+      ...task,
+      id,
+      assignees,
+      startDate: moment.utc(start),
+      endDate: moment.utc(end)
+    })
+    const shared = withDates(
+      'task-q',
+      ['person-1', 'person-2'],
+      '2026-08-24',
+      '2026-08-28'
+    )
+    const pressed = withDates(
+      'task-p',
+      [pressedRowId],
+      '2026-09-07',
+      '2026-09-11'
+    )
+    const other = withDates('task-s', ['person-5'], '2026-09-21', '2026-09-25')
+    ;['person-2', 'person-3', 'person-4', 'person-5'].forEach(id => {
+      root.people[id] = { ...person, id, daysOff: [] }
+    })
+    const rows = new Map(
+      ['person-1', 'person-2', 'person-3', 'person-4', 'person-5'].map(id => [
+        id,
+        []
+      ])
+    )
+    rows.get(pressedRowId).push(pressed)
+    rows.get('person-1').push(shared)
+    rows.get('person-2').push(shared)
+    rows.get('person-5').push(other)
+    row.children = rows
+    // the page owns the assignees, as ProductionSchedule does
+    return mountSubchildren(hierarchy, {
+      onItemAssign: (item, personId) => {
+        item.assignees = [...item.assignees, personId]
+      },
+      onItemUnassign: (item, personId) => {
+        item.assignees = item.assignees.filter(id => id !== personId)
+      }
+    })
+  }
+  const barOf = (wrapper, personId) =>
+    wrapper.find(`.subchild[data-person-id="${personId}"] .timebar-center`)
+  // with Ctrl held, as a multi-selection is built
+  const ctrlDragOverRows = async (wrapper, bar, personIds) => {
+    await bar.trigger('mousedown', { clientX: 300, ctrlKey: true })
+    personIds.forEach(personId => {
+      wrapper
+        .find(`.subchild[data-person-id="${personId}"]`)
+        .element.dispatchEvent(
+          new MouseEvent('mousemove', {
+            bubbles: true,
+            clientX: 300,
+            ctrlKey: true
+          })
+        )
+    })
+    document.dispatchEvent(
+      new MouseEvent('mouseup', { bubbles: true, clientX: 300, ctrlKey: true })
+    )
+    await nextTick()
+  }
+  const unassignedRows = wrapper =>
+    (wrapper.emitted('item-unassign') ?? []).map(([item, personId]) => [
+      item.id,
+      personId
+    ])
+
+  it('takes a selected task off the row it was clicked on', async () => {
+    const wrapper = mountRows()
+
+    await ctrlDragOverRows(wrapper, barOf(wrapper, 'person-2'), [])
+    await ctrlDragOverRows(wrapper, barOf(wrapper, 'person-3'), ['person-4'])
+
+    expect(unassignedRows(wrapper)).toEqual([
+      ['task-q', 'person-2'],
+      ['task-p', 'person-3']
+    ])
+    wrapper.unmount()
+  })
+
+  it('takes it off that row when the pressed bar shares an assignee', async () => {
+    const wrapper = mountRows({ pressedRowId: 'person-1' })
+
+    await ctrlDragOverRows(wrapper, barOf(wrapper, 'person-2'), [])
+    await ctrlDragOverRows(wrapper, barOf(wrapper, 'person-1'), ['person-4'])
+
+    expect(unassignedRows(wrapper)).toEqual([
+      ['task-q', 'person-2'],
+      ['task-p', 'person-1']
+    ])
+    wrapper.unmount()
+  })
+
+  it('takes it off the row it still sits on once the clicked row lost it', async () => {
+    const wrapper = mountRows()
+    await ctrlDragOverRows(wrapper, barOf(wrapper, 'person-2'), [])
+    // another change takes person-2 off the task while it stays selected
+    const [root] = wrapper.props('hierarchy')
+    const rows = root.children[0].children
+    const [shared] = rows.get('person-2')
+    shared.assignees = ['person-1']
+    rows.set('person-2', [])
+    await nextTick()
+
+    await ctrlDragOverRows(wrapper, barOf(wrapper, 'person-3'), ['person-4'])
+
+    expect(unassignedRows(wrapper)).toEqual([
+      ['task-q', 'person-1'],
+      ['task-p', 'person-3']
+    ])
+    wrapper.unmount()
+  })
+
+  it('follows the selected task to its new row in the next drag', async () => {
+    const wrapper = mountRows()
+    await ctrlDragOverRows(wrapper, barOf(wrapper, 'person-2'), [])
+    await ctrlDragOverRows(wrapper, barOf(wrapper, 'person-3'), ['person-4'])
+
+    await ctrlDragOverRows(wrapper, barOf(wrapper, 'person-5'), ['person-3'])
+
+    expect(unassignedRows(wrapper).slice(2)).toEqual([
+      ['task-q', 'person-4'],
+      ['task-p', 'person-4'],
+      ['task-s', 'person-5']
+    ])
+    wrapper.unmount()
+  })
+})

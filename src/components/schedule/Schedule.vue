@@ -1044,6 +1044,12 @@ const dragPersonByItem = new Map()
 // checks refuse that row (an inactive person)
 const dragOriginRowByItem = new Map()
 
+// person row each selected task was clicked on, or dropped on by the last
+// drag: a task assigned to several people has one bar per assignee row, all
+// of them the same object, so the selection alone cannot tell which bar a
+// drag must take off its row
+const selectedRowById = new Map()
+
 // a native click still fires on mouseup after a genuine drag (mousedown and
 // mouseup landed on the same bar, or on the same row name, which the grab of
 // the names keeps under the pointer), so an unguarded click handler would
@@ -1857,11 +1863,13 @@ const changeDates = event => {
         // unassign the row the bar currently sits on: past the first hop the
         // source person is gone from assignees, and the assignees[0]
         // fallback would unassign an untouched co-assignee
+        const assignedRow = personId =>
+          item.assignees.includes(personId) ? personId : null
         const previousAssigneeId =
           dragPersonByItem.get(item) ??
-          (dragSourcePersonId && item.assignees.includes(dragSourcePersonId)
-            ? dragSourcePersonId
-            : item.assignees[0])
+          assignedRow(selectedRowById.get(item.id)) ??
+          assignedRow(dragSourcePersonId) ??
+          item.assignees[0]
         if (!dragOriginRowByItem.has(item)) {
           dragOriginRowByItem.set(item, previousAssigneeId)
         }
@@ -2172,6 +2180,9 @@ const updateSelection = (item, event) => {
     }
     addToSelection(item)
   }
+
+  const rowId = event.target?.closest?.('[data-person-id]')?.dataset.personId
+  if (rowId && isSelected(item)) selectedRowById.set(item.id, rowId)
 }
 
 const isOverlapping = item => {
@@ -2224,10 +2235,15 @@ const removeFromSelection = itemToRemove => {
   selection.value = selection.value.filter(
     item => toRaw(item) !== toRaw(itemToRemove)
   )
+  selectedRowById.delete(itemToRemove.id)
 }
 
 const resetSelection = value => {
   selection.value = value || []
+  const keptIds = new Set(selection.value.map(({ id }) => id))
+  Array.from(selectedRowById.keys()).forEach(id => {
+    if (!keptIds.has(id)) selectedRowById.delete(id)
+  })
 }
 
 // Called on every resize frame: replacing an identical selection would
@@ -2593,6 +2609,10 @@ const stopBrowsing = event => {
   initialClientY = null
   browseOriginY = null
   dragSourcePersonId = null
+  // the next drag takes the moved bars off the rows they were dropped on
+  dragPersonByItem.forEach((personId, item) => {
+    if (isSelected(item)) selectedRowById.set(item.id, personId)
+  })
   dragPersonByItem.clear()
   dragOriginRowByItem.clear()
   currentElement.value = null
