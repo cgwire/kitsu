@@ -203,11 +203,27 @@
                     }"
                     class="subchild-label"
                   >
-                    <people-avatar
-                      :person="rootElement.people[personId]"
-                      :is-link="false"
-                      :size="28"
-                    />
+                    <span
+                      class="subchild-avatar"
+                      :class="{
+                        inactive: rootElement.people[personId].active === false
+                      }"
+                    >
+                      <people-avatar
+                        :person="rootElement.people[personId]"
+                        :is-link="false"
+                        :size="28"
+                      />
+                      <span
+                        class="inactive-flag"
+                        :aria-label="$t('schedule.inactive')"
+                        role="img"
+                        :title="$t('schedule.inactive')"
+                        v-if="rootElement.people[personId].active === false"
+                      >
+                        <user-x-icon :size="11" />
+                      </span>
+                    </span>
                     {{ rootElement.people[personId].full_name }}
                   </div>
                   <div
@@ -982,8 +998,9 @@ let isShiftDrag = false
 // map knows which row the next hop must unassign
 const dragPersonByItem = new Map()
 
-// row each dragged root bar started the drag on: the bar may always come
-// back to it, even when the drop checks refuse that row (an inactive person)
+// row each dragged bar started the drag on, a root row or a person row
+// under subchildren: the bar may always come back to it, even when the drop
+// checks refuse that row (an inactive person)
 const dragOriginRowByItem = new Map()
 
 // a native click still fires on mouseup after a genuine drag (mousedown and
@@ -1767,9 +1784,10 @@ const changeDates = event => {
         return
       }
 
-      target.classList.add('droppable')
-
       const newAssigneeId = target.dataset.personId
+      const isInactiveTarget =
+        currentRootElement.parentElement?.people?.[newAssigneeId]?.active ===
+        false
       selection.value.forEach(item => {
         // multi-selection: an item already on the hovered row would get the
         // assignee id and its bar duplicated
@@ -1782,7 +1800,19 @@ const changeDates = event => {
           (dragSourcePersonId && item.assignees.includes(dragSourcePersonId)
             ? dragSourcePersonId
             : item.assignees[0])
+        if (!dragOriginRowByItem.has(item)) {
+          dragOriginRowByItem.set(item, previousAssigneeId)
+        }
+        // the row of a person who left takes no task, but each selected bar
+        // may come back to the row it started on
+        if (
+          isInactiveTarget &&
+          dragOriginRowByItem.get(item) !== newAssigneeId
+        ) {
+          return
+        }
 
+        target.classList.add('droppable')
         // the handlers own the assignees and person-line updates: mutating
         // them here too duplicated the new assignee id
         emit('item-unassign', item, previousAssigneeId)
@@ -4094,6 +4124,7 @@ defineExpose({
 // avatar. The name keeps its color: the gray text tokens fail the contrast on
 // white.
 .entity-name.root.inactive > .avatar > :not(.inactive-flag),
+.subchild-avatar.inactive > :not(.inactive-flag),
 .root-element.inactive .timebar-wrapper {
   filter: grayscale(1);
   opacity: 0.5;
@@ -4241,6 +4272,11 @@ input[type='number'] {
 
 .schedule-wrapper :deep(.subchildren) {
   margin-top: 7px;
+}
+
+.subchild-avatar {
+  display: inline-flex;
+  position: relative;
 }
 
 .subchild-label {
@@ -4492,6 +4528,23 @@ input[type='number'] {
 
     :deep(.avatar) {
       display: none;
+    }
+
+    // the flag of an inactive person stays, before the name, on its line
+    .subchild-avatar {
+      align-items: center;
+      height: var(--name-floor);
+
+      &:not(.inactive) {
+        display: none;
+      }
+    }
+
+    .inactive-flag {
+      background: none;
+      box-shadow: none;
+      padding: 0;
+      position: static;
     }
 
     // no bar under it: no floor either
