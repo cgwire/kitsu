@@ -904,8 +904,6 @@ a.box:active {
   font-size: var(--font-size-3xs);
   font-weight: 600;
   letter-spacing: 1px;
-  // Lato sets its capitals above the middle of the line.
-  padding-top: 0.2em;
   text-transform: uppercase;
 }
 
@@ -2954,12 +2952,6 @@ th.validation-cell {
   color: $white;
   font-weight: 600;
   overflow: hidden;
-
-  // Lato sets its capitals above the middle of the line.
-  .initials {
-    position: relative;
-    top: 0.055em;
-  }
 
   a,
   a:hover {
