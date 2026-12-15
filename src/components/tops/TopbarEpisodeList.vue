@@ -234,9 +234,10 @@ const toggleEpisodeList = async () => {
 }
 
 .topbar-menuitem {
-  height: 42px;
+  align-items: center;
+  display: flex;
+  height: 40px;
   border: 1px solid $light-grey-light;
-  padding-top: 7px;
   padding-left: 10px;
   padding-right: 10px;
   border-radius: var(--radius-md);

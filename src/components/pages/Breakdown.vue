@@ -1833,6 +1833,7 @@ useHelpPage('guides/production/breakdown-casting/')
 
   .selector {
     flex: 1;
+    min-height: 0;
   }
 }
 
