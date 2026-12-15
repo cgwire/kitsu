@@ -586,9 +586,14 @@ const actions = {
   },
 
   newShot({ commit, dispatch, rootGetters }, shot) {
+    // Read before the request: the production may change until it answers
+    const taskTypeIds = rootGetters.productionShotTaskTypeIds
     return shotsApi.newShot(shot).then(shot => {
-      commit(NEW_SHOT_END, { shot })
-      const taskTypeIds = rootGetters.productionShotTaskTypeIds
+      // An episode picked while the shot was created replaced the sequences
+      // of the list: the shot belongs to another one.
+      if (sequenceStore.cache.sequenceMap.has(shot.parent_id)) {
+        commit(NEW_SHOT_END, { shot })
+      }
       // An empty list means "all valid task types" server-side: skip the call.
       if (taskTypeIds.length === 0) return shot
       return dispatch('createEntityTasks', { entityId: shot.id, taskTypeIds })

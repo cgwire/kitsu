@@ -1735,6 +1735,13 @@ describe('Shots store, through a store', () => {
     shotTaskTypeIds = []
   } = {}) =>
     createStore({
+      state: { shotTaskTypeIds },
+      mutations: {
+        // Another production holds other task types
+        setShotTaskTypeIds: (state, ids) => {
+          state.shotTaskTypeIds = ids
+        }
+      },
       modules: {
         shots: {
           // The actions read the module state directly, as in the app.
@@ -1750,7 +1757,7 @@ describe('Shots store, through a store', () => {
         isTVShow: () => isTVShow,
         people: () => [],
         personMap: () => new Map(),
-        productionShotTaskTypeIds: () => shotTaskTypeIds,
+        productionShotTaskTypeIds: state => state.shotTaskTypeIds,
         taskMap: () => taskMap,
         taskStatus: () => [],
         taskStatusMap: () => new Map(),
@@ -2161,6 +2168,57 @@ describe('Shots store, through a store', () => {
         sequenceStore.cache.sequenceMap.delete('sq1')
         episodeStore.cache.episodeMap.delete('ep1')
       }
+    })
+
+    // An episode picked while the shot was created replaced the sequences of
+    // the list: the shot belongs to another episode.
+    test('creates the tasks of a shot whose sequence left the list', async () => {
+      const store = buildStore({ shotTaskTypeIds: ['tt-anim'] })
+      load(store, [buildShot('s1', 'SH010')])
+      client.ppost.mockResolvedValueOnce({
+        id: 's2',
+        name: 'SH020',
+        parent_id: 'sq9',
+        project_id: 'p1'
+      })
+
+      const shot = await store.dispatch('newShot', {
+        name: 'SH020',
+        sequence_id: 'sq9',
+        project_id: 'p1'
+      })
+
+      expect(shot).toMatchObject({ id: 's2', name: 'SH020' })
+      expect(names(store.getters.displayedShots)).toEqual(['SH010'])
+      expect(rootActions.createEntityTasks).toHaveBeenCalledWith(
+        expect.anything(),
+        { entityId: 's2', taskTypeIds: ['tt-anim'] }
+      )
+    })
+
+    test('creates the tasks of the production a shot was created in', async () => {
+      const store = buildStore({ shotTaskTypeIds: ['tt-anim'] })
+      load(store, [buildShot('s1', 'SH010')])
+      client.ppost.mockImplementationOnce(() => {
+        store.commit('setShotTaskTypeIds', ['tt-other'])
+        return Promise.resolve({
+          id: 's2',
+          name: 'SH020',
+          parent_id: 'sq9',
+          project_id: 'p1'
+        })
+      })
+
+      await store.dispatch('newShot', {
+        name: 'SH020',
+        sequence_id: 'sq9',
+        project_id: 'p1'
+      })
+
+      expect(rootActions.createEntityTasks).toHaveBeenCalledWith(
+        expect.anything(),
+        { entityId: 's2', taskTypeIds: ['tt-anim'] }
+      )
     })
 
     test('cancels a shot with tasks, deletes one without, restores one', async () => {
