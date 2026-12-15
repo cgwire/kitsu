@@ -829,6 +829,8 @@
     "onboarding": {
       "close": "Skjul tjeklisten",
       "complete": "Du er klar. Du kan lukke denne tjekliste.",
+      "mark_done": "Markér som fuldført",
+      "mark_pending": "Markér som ikke fuldført",
       "open": "Vis tjeklisten for at komme i gang (fuldførte trin: {count}/{total})",
       "progress": "Fuldførte trin: {count}/{total}",
       "read_guide": "Læs vejledningen",
@@ -836,7 +838,7 @@
       "step_pending": "Mangler:",
       "steps": {
         "production": "Opret en ny produktion",
-        "profile": "Opsæt din profil",
+        "profile": "Tilføj et profilbillede",
         "shot": "Opret dit første shot",
         "task_assignment": "Tildel din første opgave",
         "team_member": "Inviter dit første teammedlem"

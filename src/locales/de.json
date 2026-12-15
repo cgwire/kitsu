@@ -829,6 +829,8 @@
     "onboarding": {
       "close": "Checkliste ausblenden",
       "complete": "Alles erledigt. Sie können diese Checkliste schließen.",
+      "mark_done": "Als erledigt markieren",
+      "mark_pending": "Als offen markieren",
       "open": "Checkliste für den Einstieg anzeigen (erledigte Schritte: {count}/{total})",
       "progress": "Erledigte Schritte: {count}/{total}",
       "read_guide": "Anleitung lesen",
@@ -836,7 +838,7 @@
       "step_pending": "Offen:",
       "steps": {
         "production": "Eine neue Produktion erstellen",
-        "profile": "Ihr Profil einrichten",
+        "profile": "Ein Profilbild hinzufügen",
         "shot": "Ihren ersten Shot erstellen",
         "task_assignment": "Ihre erste Aufgabe zuweisen",
         "team_member": "Ihr erstes Teammitglied einladen"

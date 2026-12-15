@@ -1314,6 +1314,8 @@ export default {
   onboarding: {
     close: 'Hide the checklist',
     complete: 'You are all set. You can close this checklist.',
+    mark_done: 'Mark as done',
+    mark_pending: 'Mark as not done',
     open: 'Show the checklist to get started (steps done: {count}/{total})',
     progress: 'Steps done: {count}/{total}',
     read_guide: 'Read the guide',
@@ -1321,7 +1323,7 @@ export default {
     step_pending: 'To do:',
     steps: {
       production: 'Create a new production',
-      profile: 'Set up your profile',
+      profile: 'Add a profile picture',
       shot: 'Create your first shot',
       task_assignment: 'Assign your first task',
       team_member: 'Invite your first team member'

@@ -829,6 +829,8 @@
     "onboarding": {
       "close": "チェックリストを隠す",
       "complete": "準備が整いました。このチェックリストは閉じてかまいません。",
+      "mark_done": "完了にする",
+      "mark_pending": "未完了に戻す",
       "open": "はじめるためのチェックリストを表示（完了したステップ: {count}/{total}）",
       "progress": "完了したステップ: {count}/{total}",
       "read_guide": "ガイドを読む",
@@ -836,7 +838,7 @@
       "step_pending": "未完了:",
       "steps": {
         "production": "新しいプロダクションを作成",
-        "profile": "プロフィールを設定",
+        "profile": "プロフィール画像を追加",
         "shot": "最初のショットを作成",
         "task_assignment": "最初のタスクをアサイン",
         "team_member": "最初のチームメンバーを招待"

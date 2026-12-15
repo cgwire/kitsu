@@ -126,6 +126,8 @@
           class="flexrow-item global-search"
           v-if="mainConfig.indexer_configured && !isCurrentUserClient"
         />
+        <!-- first of the icons: they keep their place when it shows -->
+        <onboarding-button class="nav-item onboarding-button" />
         <div class="nav-item" v-if="!isCurrentUserClient">
           <a
             class="changelog-button"
@@ -136,7 +138,6 @@
             <zap-icon />
           </a>
         </div>
-        <onboarding-button class="nav-item onboarding-button" />
         <notification-bell class="nav-item notification-bell" />
         <div class="nav-item">
           <a
@@ -1348,18 +1349,16 @@ a.nav-item {
   color: $grey;
 }
 
-// .nav-item outweighs the link color of the nav items
+// .nav-item outweighs the link color of the nav items. A flex box centers
+// the icon in the bar: inline, it sat on the line of the text.
 .nav-item .changelog-button,
 .nav-item .help-button {
   color: $light-grey;
+  display: flex;
 
   &:hover {
     color: var(--text);
   }
-}
-
-.help-button {
-  margin-top: 3px;
 }
 
 // The search field, the icons and the avatar stand 16px from one another

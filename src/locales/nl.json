@@ -829,6 +829,8 @@
     "onboarding": {
       "close": "Checklist verbergen",
       "complete": "Je bent klaar. Je kunt deze checklist sluiten.",
+      "mark_done": "Markeren als voltooid",
+      "mark_pending": "Markeren als te doen",
       "open": "Startchecklist tonen (voltooide stappen: {count}/{total})",
       "progress": "Voltooide stappen: {count}/{total}",
       "read_guide": "Lees de handleiding",
@@ -836,7 +838,7 @@
       "step_pending": "Te doen:",
       "steps": {
         "production": "Een nieuwe productie aanmaken",
-        "profile": "Je profiel instellen",
+        "profile": "Een profielfoto toevoegen",
         "shot": "Je eerste opname aanmaken",
         "task_assignment": "Je eerste taak toewijzen",
         "team_member": "Je eerste teamlid uitnodigen"

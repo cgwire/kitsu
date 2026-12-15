@@ -829,6 +829,8 @@
     "onboarding": {
       "close": "隱藏清單",
       "complete": "一切就緒。您可以關閉此清單。",
+      "mark_done": "標記為已完成",
+      "mark_pending": "標記為待完成",
       "open": "顯示入門清單（已完成步驟：{count}/{total}）",
       "progress": "已完成步驟：{count}/{total}",
       "read_guide": "閱讀指南",
@@ -836,7 +838,7 @@
       "step_pending": "待完成：",
       "steps": {
         "production": "建立新製作項目",
-        "profile": "設定您的個人檔案",
+        "profile": "新增頭像",
         "shot": "建立您的第一個鏡頭",
         "task_assignment": "指派您的第一個任務",
         "team_member": "邀請您的第一位團隊成員"

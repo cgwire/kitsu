@@ -85,28 +85,38 @@ const STEPS_BY_ROLE = {
 
 export const getOnboardingSteps = role => STEPS_BY_ROLE[role] || []
 
-const getStorageKey = userId => `onboarding:${userId}`
+export const getOnboardingStorageKey = userId => `onboarding:${userId}`
 
 /**
  * The progress stored in this browser for a user, null when the checklist
  * was never checked for them.
  *
  * @param {string} userId
- * @returns {{ doneStepIds: string[], isDismissed: boolean } | null}
+ * @returns {{ doneStepIds: string[], checkedStepIds: string[],
+ *   isDismissed: boolean } | null}
  */
 export const loadOnboardingProgress = userId => {
-  const progress = localPreferences.getObjectPreference(getStorageKey(userId))
+  const progress = localPreferences.getObjectPreference(
+    getOnboardingStorageKey(userId)
+  )
   if (!progress) return null
   return {
     doneStepIds: Array.isArray(progress.doneStepIds)
       ? progress.doneStepIds
       : [],
+    checkedStepIds: Array.isArray(progress.checkedStepIds)
+      ? progress.checkedStepIds
+      : [],
     isDismissed: progress.isDismissed === true
   }
 }
 
-export const saveOnboardingProgress = (userId, { doneStepIds, isDismissed }) =>
-  localPreferences.setObjectPreference(getStorageKey(userId), {
+export const saveOnboardingProgress = (
+  userId,
+  { doneStepIds, checkedStepIds = [], isDismissed }
+) =>
+  localPreferences.setObjectPreference(getOnboardingStorageKey(userId), {
     doneStepIds,
+    checkedStepIds,
     isDismissed
   })

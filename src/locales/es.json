@@ -829,6 +829,8 @@
     "onboarding": {
       "close": "Ocultar la lista de comprobación",
       "complete": "Todo listo. Puede cerrar esta lista de comprobación.",
+      "mark_done": "Marcar como completado",
+      "mark_pending": "Marcar como pendiente",
       "open": "Mostrar la lista para empezar (pasos completados: {count}/{total})",
       "progress": "Pasos completados: {count}/{total}",
       "read_guide": "Leer la guía",
@@ -836,7 +838,7 @@
       "step_pending": "Pendiente:",
       "steps": {
         "production": "Crear una nueva producción",
-        "profile": "Configurar su perfil",
+        "profile": "Añadir una foto de perfil",
         "shot": "Crear su primera toma",
         "task_assignment": "Asignar su primera tarea",
         "team_member": "Invitar a su primer miembro del equipo"

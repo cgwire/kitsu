@@ -40,9 +40,35 @@
           :key="step.id"
           v-for="(step, index) in steps"
         >
-          <span class="step-marker" aria-hidden="true">
-            <check-icon :size="14" :stroke-width="3" v-if="step.isDone" />
-            <template v-else>{{ index + 1 }}</template>
+          <button
+            :class="{
+              'step-marker': true,
+              'just-toggled': step.id === justToggledStepId
+            }"
+            type="button"
+            role="checkbox"
+            :aria-checked="String(step.isDone)"
+            :aria-label="$t(step.labelKey)"
+            :title="
+              step.isDone
+                ? $t('onboarding.mark_pending')
+                : $t('onboarding.mark_done')
+            "
+            @click="onMarkerClick($event, step.id)"
+            @mouseleave="justToggledStepId = null"
+            v-if="!step.isDone || step.isCheckedByHand"
+          >
+            <span class="marker-idle">
+              <check-icon :size="14" :stroke-width="3" v-if="step.isDone" />
+              <template v-else>{{ index + 1 }}</template>
+            </span>
+            <span class="marker-hover">
+              <template v-if="step.isDone">{{ index + 1 }}</template>
+              <check-icon :size="14" :stroke-width="3" v-else />
+            </span>
+          </button>
+          <span class="step-marker" aria-hidden="true" v-else>
+            <check-icon :size="14" :stroke-width="3" />
           </span>
           <router-link class="step-link" :to="step.route">
             <span class="step-label">
@@ -77,7 +103,7 @@
 
 <script setup>
 import { CheckIcon, HelpCircleIcon, XIcon } from '@lucide/vue'
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
@@ -101,8 +127,15 @@ const {
   progress,
   isAlertVisible,
   refresh,
+  toggleStep,
   dismiss
 } = useOnboarding(store)
+
+// State
+// --------------------------------------------------------------------------
+
+// The marker clicked last, while the pointer is still on it
+const justToggledStepId = ref(null)
 
 // Computed
 // --------------------------------------------------------------------------
@@ -115,6 +148,14 @@ const currentStepId = computed(() => steps.value.find(step => !step.isDone)?.id)
 // --------------------------------------------------------------------------
 
 const getGuideUrl = step => buildDocumentationUrl(step.docPath, locale.value)
+
+// A key press clicks too, with no press of the pointer.
+const onMarkerClick = (event, stepId) => {
+  toggleStep(stepId)
+  if (event.detail > 0) {
+    justToggledStepId.value = stepId
+  }
+}
 
 // Watchers
 // --------------------------------------------------------------------------
@@ -253,6 +294,57 @@ onMounted(() => refresh({ isForced: true }))
   width: 24px;
 }
 
+// The number of a pending step checks it, the check of a step checked by
+// hand unchecks it: over the link of the card, a bigger target than the
+// circle.
+button.step-marker {
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 0;
+  position: relative;
+  z-index: 1;
+
+  &::before {
+    border-radius: 50%;
+    content: '';
+    inset: -6px;
+    position: absolute;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $green;
+    outline-offset: 2px;
+  }
+}
+
+// On hover, the marker shows what a click would give: a check on a pending
+// step, its number on a step checked by hand.
+.marker-idle {
+  display: flex;
+}
+
+.marker-hover {
+  display: none;
+}
+
+// A finger keeps the hover after its tap: a mouse only. Right after a click,
+// the marker shows the state it gave until the pointer leaves.
+@media (hover: hover) {
+  button.step-marker:not(.just-toggled):hover {
+    border-color: $green;
+    color: $green;
+
+    .marker-idle {
+      display: none;
+    }
+
+    .marker-hover {
+      display: flex;
+    }
+  }
+}
+
 .step-link {
   color: inherit;
   flex: 1;
@@ -332,6 +424,14 @@ onMounted(() => refresh({ isForced: true }))
     color: $white;
   }
 
+  // a click would take the check away
+  @media (hover: hover) {
+    button.step-marker:not(.just-toggled):hover {
+      background: transparent;
+      color: $green;
+    }
+  }
+
   .step-label {
     color: var(--text);
     font-weight: 400;
@@ -379,6 +479,10 @@ onMounted(() => refresh({ isForced: true }))
   .onboarding-close,
   .step-guide {
     padding: 10px;
+  }
+
+  button.step-marker::before {
+    inset: -10px;
   }
 
   .onboarding-step {
