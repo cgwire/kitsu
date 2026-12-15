@@ -195,7 +195,7 @@ const productionPath = production => {
   max-height: min(80vh, 600px);
   overflow-y: auto;
   position: absolute;
-  top: 48px;
+  top: 49px;
   min-width: 100px;
   z-index: $z-dropdown;
 }
@@ -209,7 +209,10 @@ const productionPath = production => {
 }
 
 .topbar-menuitem {
+  align-items: center;
   border: 1px solid $light-grey-light;
+  display: flex;
+  height: 40px;
   padding-left: 5px;
   padding-right: 5px;
   border-radius: var(--radius-md);

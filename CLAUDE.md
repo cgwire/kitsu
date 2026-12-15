@@ -117,7 +117,7 @@ const emit = defineEmits([...])
 </script>
 ```
 
-Skip sections that are not relevant. Order within each section is by usage proximity (related items together) rather than alphabetical.
+Skip sections that are not relevant. Order within each section is alphabetical.
 
 Underline every section title with a dashed line padded to the 80-column limit:
 
@@ -326,6 +326,30 @@ SCSS variables (`$red`, `$green`, `$dark-grey-light`, etc.) are fine for non-the
 
 Define a new custom property in `src/styles/theme.scss` (light value on `:root`, dark one under `.dark`), never in `src/variables.scss`: Vite injects that file into every style block, so a CSS rule there ships once per component (`tests/unit/variables.spec.js` fails on one).
 
+### Design scales
+
+Sizes, spacings and motion come from shared scales, defined as custom properties in `src/styles/theme.scss`. Use a step of the scale, never a value written by hand:
+
+| Property | Tokens | Notes |
+|----------|--------|-------|
+| `font-size` | `--font-size-3xs` to `--font-size-3xl` (10, 11, 12, 13, 14, 16, 20, 28, 42px) | `--font-size-md` is the body text. |
+| `font-weight` | `400`, `500`, `600` | As numbers, not `normal` or `bold`. `700` is kept for the name of a table row. |
+| `margin`, `padding`, `gap` | `--space-1` to `--space-14` (`--space-N` is N times 4px) | No `em` or `rem`: they follow the font size of the element, and a class that changes it (`.is-medium`) moves the layout. A negative step is `calc(var(--space-2) * -1)`. A `px` value stays for a retouch under 3px or an exact fit with a measured size. |
+| `border-radius` | `--radius-xs`, `-sm`, `-md`, `-lg`, `-pill` | `0` and `50%` are fine. |
+| `box-shadow` | `--shadow-sm` (a control), `--shadow-md` (a menu, a card), `--shadow-lg` (a modal) | |
+| `transition` | `--duration-fast` (a hover, a press), `--duration-slow` (a panel that moves) | Name the properties: `transition: color var(--duration-fast) ease`, never `transition: all`. |
+| `z-index` | `$z-sticky`, `$z-mask`, `$z-topbar`, `$z-sidebar`, `$z-dropdown`, `$z-popover`, `$z-modal`, `$z-over-modal`, `$z-tooltip` (`src/variables.scss`) | For a layer of the page. A stacking order local to a component (a player, the schedule, a list cell) stays a number. |
+| Icon and its label | `--icon-gap` (8px) | In buttons, menus and dropdowns. |
+
+- **Text colors**: `--text` for the content, `--text-alt` for secondary text (dates, subtitles, hints), `--text-placeholder` for placeholders. No `$grey` or hex grey on text: it reads on one theme only.
+- **Icons**: Lucide icons get a constant 1.5px line from `src/main.js`. Pass no `stroke-width`, except on a dense icon that reads heavy. `KitsuIcon` is a mask over `currentColor`: color it through the text color of its parent.
+- **Center an icon in a control with flex or `top: 50%`**, not with an offset computed from the font size (`.control.has-icon .icon` in `src/styles/app.scss`).
+- **No entrance animation on what a click opens** (modals, menus, dropdown lists): it opens at once. Transitions are for hover, focus and state changes.
+- **Keep the focus ring**: no `outline: none` on a control without a visible replacement.
+- **Avatars without a picture** go through `PeopleAvatar`, which sizes the initials from the avatar. Colors come from `fromString` in `src/lib/colors.js`, which keeps white initials readable.
+- **Lists show their state through `TableInfo`**: loading skeletons, error, and the "no results" line with `:is-empty="!entries.length"`.
+- **Labels are in sentence case** ("Task types", not "Task Types"), in `en.js` and every locale. Names, acronyms, keyboard keys and units keep their capital. Don't capitalize a label with `text-transform`.
+
 ### Datatable pattern
 
 Tables use `.data-list > .datatable-wrapper > table.datatable`. The wrapper handles `overflow: auto` and `border-radius` globally from `src/styles/app.scss`.
@@ -401,11 +425,6 @@ This keeps auth/error handling, retries and store updates centralized. If you fi
 ## Migration status
 
 The Composition API migration is done: every component uses `<script setup>`, and no mixin is left.
-
-When writing a modal:
-
-1. Use `BaseModal` component if possible (handles markup + Escape key)
-2. Otherwise use `useModal(toRef(props, 'active'), emit)` directly
 
 Vue/Vuex/vue-router stay **deliberately pinned** to their current majors until the Vuex → Pinia migration, the next step. Do not propose major upgrades (Pinia, router majors) as fixes, and don't frame the pins as tech debt.
 

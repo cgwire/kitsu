@@ -192,7 +192,8 @@ const currentStudio = computed(() => {
 
 .selected-studio-line {
   background: transparent;
-  padding: var(--space-1);
+  // 38px tall with the combo, the height its list opens under
+  padding: 3px var(--space-1);
   flex: 1;
 }
 

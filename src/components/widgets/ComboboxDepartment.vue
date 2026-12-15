@@ -318,7 +318,8 @@ defineExpose({ focus })
 
 .selected-department-line {
   background: $white;
-  padding: var(--space-1);
+  // 38px tall with the combo, the height its list opens under
+  padding: 3px var(--space-1);
   flex: 1;
 }
 

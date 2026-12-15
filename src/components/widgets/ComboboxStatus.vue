@@ -245,6 +245,13 @@ const comboStyles = computed(() => ({
   border: 1px solid $green;
 }
 
+// 42px with the border and the padding of the combo, like a Bulma select
+// (34px for the narrow one): the height must not follow the padding of the
+// selected line
+.status-combo > .flexrow {
+  min-height: 32px;
+}
+
 .field--narrow .status-combo {
   padding: 0;
   margin: 0;

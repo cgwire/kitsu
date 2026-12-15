@@ -1301,6 +1301,7 @@ onBeforeUnmount(() => {
     .flexrow {
       align-items: center;
       height: 100%;
+      min-height: 0;
     }
 
     .tag {

@@ -229,8 +229,14 @@ watch(isDarkTheme, () => {
   cursor: pointer;
   border-radius: var(--radius-md);
   margin: 0;
-  padding: 0.15em;
+  padding: 2px;
   position: relative;
+
+  // 42px with the border and the padding, like a Bulma select: the height
+  // must not follow the padding of the selected line
+  > .flexrow {
+    min-height: 36px;
+  }
 
   &.disabled {
     pointer-events: none;
