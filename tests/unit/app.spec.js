@@ -1279,6 +1279,66 @@ describe('App', () => {
       expect(loadPerson).toHaveBeenCalledWith(expect.anything(), 'person-2')
     })
 
+    // The person left the teams of the client's open productions.
+    it('drops a person whose reload gets a 403', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const deletePeople = vi.fn()
+      const refusal = Object.assign(new Error('HTTP 403'), { status: 403 })
+      errors.markRequestFailure(refusal)
+      const person = { id: 'person-2' }
+      const { socket } = await mountApp({
+        actions: { loadPerson: () => Promise.reject(refusal) },
+        getters: {
+          personMap: () => new Map([['person-2', person]]),
+          user: () => ({ id: 'user-1', role: 'client' })
+        },
+        mutations: { DELETE_PEOPLE_END: deletePeople }
+      })
+
+      emitSocketEvent(socket, 'person:update', { person_id: 'person-2' })
+      await flushPromises()
+
+      expect(deletePeople).toHaveBeenCalledWith(expect.anything(), person)
+      expect(consoleError).not.toHaveBeenCalled()
+    })
+
+    // Zou also refuses every read to a token that must set up 2FA first.
+    it.each([
+      ['a 403 for a manager', 'manager', { status: 403 }],
+      [
+        'a 2FA setup 403 for a client',
+        'client',
+        { status: 403, body: { two_factor_authentication_required: true } }
+      ],
+      ['a 500 for a client', 'client', { status: 500 }]
+    ])(
+      'keeps a person whose reload gets %s',
+      async (_label, role, failureFields) => {
+        const consoleError = vi
+          .spyOn(console, 'error')
+          .mockImplementation(() => {})
+        const deletePeople = vi.fn()
+        const failure = Object.assign(new Error('HTTP error'), failureFields)
+        errors.markRequestFailure(failure)
+        const { socket } = await mountApp({
+          actions: { loadPerson: () => Promise.reject(failure) },
+          getters: {
+            personMap: () => new Map([['person-2', { id: 'person-2' }]]),
+            user: () => ({ id: 'user-1', role })
+          },
+          mutations: { DELETE_PEOPLE_END: deletePeople }
+        })
+
+        emitSocketEvent(socket, 'person:update', { person_id: 'person-2' })
+        await flushPromises()
+
+        expect(deletePeople).not.toHaveBeenCalled()
+        expect(consoleError).toHaveBeenCalledWith(failure)
+      }
+    )
+
     // The record may be deleted, or the network down, by the time it
     // reloads: the API client reports the failed request, the handler only
     // logs it. Anything else is a bug, left to Sentry.
