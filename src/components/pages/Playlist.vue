@@ -2073,7 +2073,8 @@ useHelpPage('guides/review-publishing/playlist/')
   color: $white-grey;
   margin: 0.2em;
   padding: 0.4em;
-  transition: all var(--duration-fast) ease;
+  transition: var(--duration-fast) ease;
+  transition-property: border-color, transform;
 
   &.for-client {
     background: $purple-grey;
@@ -2234,7 +2235,7 @@ h2 {
     border-radius: var(--radius-lg);
     padding: 0;
     width: 100%;
-    transition: all 0.6s ease;
+    transition: transform 0.6s ease;
 
     img {
       border-top-left-radius: var(--radius-md);

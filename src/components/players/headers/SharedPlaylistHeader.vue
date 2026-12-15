@@ -178,7 +178,8 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
     display: flex;
     margin-right: -0.6em;
     padding: 0.45em 0.55em;
-    transition: all var(--duration-fast) ease;
+    transition: var(--duration-fast) ease;
+    transition-property: background-color, border-color, color;
 
     &:hover {
       background: rgba(255, 255, 255, 0.04);
@@ -194,7 +195,8 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
     color: rgba(244, 245, 250, 0.6);
     margin: 0 0.1em;
     padding: 0.35em 0.6em;
-    transition: all var(--duration-fast) ease;
+    transition: var(--duration-fast) ease;
+    transition-property: background-color, border-color, color;
 
     &:hover {
       background: rgba(255, 255, 255, 0.04);
@@ -235,7 +237,8 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
     font-size: var(--font-size-xs);
     gap: 0.6em;
     padding: 0.45em 0.55em;
-    transition: all var(--duration-fast) ease;
+    transition: var(--duration-fast) ease;
+    transition-property: background-color, border-color, color;
 
     &:hover {
       background: rgba(255, 255, 255, 0.04);

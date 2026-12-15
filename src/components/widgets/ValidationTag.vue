@@ -212,7 +212,7 @@ const formatPriority = computed(() => {
 .tag.dynamic:hover {
   cursor: pointer;
   transform: scale(1.15);
-  transition: all var(--duration-fast) ease-in-out;
+  transition: transform var(--duration-fast) ease-in-out;
 }
 
 .priority {

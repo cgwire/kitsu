@@ -399,7 +399,7 @@ aside {
   overflow-y: auto;
   z-index: 205;
   box-shadow: var(--shadow-md);
-  transition: all var(--duration-slow) ease;
+  transition: left var(--duration-slow) ease;
 
   h2 {
     border: 0;

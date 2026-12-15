@@ -1652,7 +1652,8 @@ textarea.input:focus {
   background: $green;
   color: #fff;
   border: 0;
-  transition: all var(--duration-fast) ease;
+  transition: var(--duration-fast) ease;
+  transition-property: background-color, color;
   width: 100%;
   display: block;
   text-align: center;
