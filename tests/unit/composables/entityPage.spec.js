@@ -427,6 +427,184 @@ describe('useEntityPage', () => {
       expect(page.errors.importing).toBe(false)
     })
 
+    describe('columns to create', () => {
+      const file = [
+        ['Name', 'Start TC', 'Duration'],
+        ['SH01', '09:39:30:04', '82']
+      ]
+      const newColumns = [
+        { name: 'Start TC', data_type: 'string', values: [] },
+        { name: 'Duration', data_type: 'number', values: [] }
+      ]
+      const descriptor = (name, dataType) => ({
+        name,
+        data_type: dataType,
+        values: [],
+        for_client: 'false',
+        departments: [],
+        entity_type: 'Shot'
+      })
+      const refusal = message =>
+        Object.assign(new Error('Bad Request'), { body: { message } })
+      const answering = answers => (action, payload) =>
+        answers[action] ? answers[action](payload) : Promise.resolve()
+
+      it('creates them one at a time in the order of the file, then uploads', async () => {
+        const { page, store } = await mountPage()
+        let createStartTC
+        store.dispatch.mockImplementation(
+          answering({
+            addMetadataDescriptor: ({ name }) =>
+              name === 'Start TC'
+                ? new Promise(resolve => {
+                    createStartTC = resolve
+                  })
+                : Promise.resolve()
+          })
+        )
+        page.showImportRenderModal()
+
+        const upload = page.uploadImportFile(file, false, newColumns)
+        await flushPromises()
+
+        const importCalls = () =>
+          store.dispatch.mock.calls.filter(([action]) =>
+            ['addMetadataDescriptor', 'uploadShotFile'].includes(action)
+          )
+        expect(importCalls()).toEqual([
+          ['addMetadataDescriptor', descriptor('Start TC', 'string')]
+        ])
+        expect(page.loading.importing).toBe(true)
+
+        createStartTC()
+        await upload
+
+        expect(importCalls()).toEqual([
+          ['addMetadataDescriptor', descriptor('Start TC', 'string')],
+          ['addMetadataDescriptor', descriptor('Duration', 'number')],
+          ['uploadShotFile', false]
+        ])
+        expect(page.modals.isImportRenderDisplayed).toBe(false)
+      })
+
+      it('uploads nothing once Zou refuses one, and names it', async () => {
+        const { page, store } = await mountPage()
+        const error = refusal('Metadata descriptor already exists.')
+        store.dispatch.mockImplementation(
+          answering({
+            addMetadataDescriptor: ({ name }) =>
+              name === 'Duration' ? Promise.reject(error) : Promise.resolve()
+          })
+        )
+        page.showImportRenderModal()
+
+        await page.uploadImportFile(file, false, newColumns)
+
+        expect(dispatched(store, 'addMetadataDescriptor')).toHaveLength(2)
+        expect(dispatched(store, 'uploadShotFile')).toEqual([])
+        expect(page.errors.importColumn).toEqual({ name: 'Duration', error })
+        expect(page.errors.importing).toBe(false)
+        expect(page.loading.importing).toBe(false)
+        expect(page.modals.isImportRenderDisplayed).toBe(true)
+      })
+
+      it('reports a failure other than a refused name', async () => {
+        const { page, store } = await mountPage()
+        const error = new Error('Bad Gateway')
+        store.dispatch.mockImplementation(
+          answering({ addMetadataDescriptor: () => Promise.reject(error) })
+        )
+        const consoleError = vi
+          .spyOn(console, 'error')
+          .mockImplementation(() => {})
+
+        await page.uploadImportFile(file, false, newColumns)
+
+        expect(consoleError).toHaveBeenCalledWith(error)
+        expect(page.errors.importColumn).toEqual({ name: 'Start TC', error })
+        consoleError.mockRestore()
+      })
+
+      it('forgets the refused column on the next try and the next file', async () => {
+        const { page, store } = await mountPage()
+        store.dispatch.mockImplementationOnce(() =>
+          Promise.reject(refusal('Metadata descriptor already exists.'))
+        )
+        await page.uploadImportFile(file, false, newColumns)
+
+        await page.uploadImportFile(file, false, [])
+
+        expect(page.errors.importColumn).toBe(null)
+
+        page.errors.importColumn = { name: 'Duration', error: null }
+        page.resetImport()
+
+        expect(page.errors.importColumn).toBe(null)
+
+        page.errors.importColumn = { name: 'Duration', error: null }
+        await page.renderImport('Name\nSH01', 'text')
+
+        expect(page.errors.importColumn).toBe(null)
+      })
+
+      // The export writes the time spent, the estimation, and the retake
+      // cap, which Zou does not import, and Zou reads other names for the
+      // frames, in a paper production too.
+      it('reserves the headers that are not metadata', async () => {
+        const { page } = await mountPage()
+
+        expect(page.importReservedColumns.value).toEqual([
+          'Frames',
+          'Nb Frames',
+          'In',
+          'Out',
+          'shots.fields.time_spent',
+          'main.estimation_short',
+          'shots.fields.max_retakes'
+        ])
+      })
+
+      // Another import, or a re-upload, may store its own file while the
+      // columns are created.
+      it('stores the file once the columns exist, then uploads it', async () => {
+        const { page, store } = await mountPage()
+        let createStartTC
+        store.dispatch.mockImplementation(
+          answering({
+            addMetadataDescriptor: ({ name }) =>
+              name === 'Start TC'
+                ? new Promise(resolve => {
+                    createStartTC = resolve
+                  })
+                : Promise.resolve()
+          })
+        )
+        const fileCommits = () =>
+          store.commit.mock.calls.filter(
+            ([mutation]) => mutation === 'SHOT_CSV_FILE_SELECTED'
+          )
+
+        const upload = page.uploadImportFile(file, false, newColumns)
+        await flushPromises()
+
+        expect(fileCommits()).toEqual([])
+
+        createStartTC()
+        await upload
+
+        expect(fileCommits()).toHaveLength(1)
+        expect(fileCommits()[0][1]).toBeInstanceOf(FormData)
+        const [fileOrder] = store.commit.mock.invocationCallOrder.filter(
+          (order, index) =>
+            store.commit.mock.calls[index][0] === 'SHOT_CSV_FILE_SELECTED'
+        )
+        const [uploadOrder] = store.dispatch.mock.invocationCallOrder.filter(
+          (order, index) => store.dispatch.mock.calls[index][0] === 'uploadShotFile'
+        )
+        expect(fileOrder).toBeLessThan(uploadOrder)
+      })
+    })
+
     it('goes back from the preview to an empty import modal', async () => {
       const { importModal, page, store } = await mountPage()
       page.errors.importing = true

@@ -183,6 +183,9 @@
       :database="importDatabase"
       :required-values="importRequiredValues"
       entity-type="Episode"
+      can-create-columns
+      :column-error="errors.importColumn"
+      :reserved-columns="importReservedColumns"
       @reupload="resetImport"
       @cancel="hideImportRenderModal"
       @confirm="uploadImportFile"
@@ -378,6 +381,7 @@ const {
   hideImportRenderModal,
   importDatabase,
   importRequiredValues,
+  importReservedColumns,
   isTaskSidePanelOpen,
   loading,
   modals,

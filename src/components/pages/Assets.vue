@@ -188,6 +188,10 @@
       :columns="renderColumns"
       :data-matchers="dataMatchers"
       :database="filteredAssets"
+      can-create-columns
+      :column-error="errors.importColumn"
+      :reserved-columns="importReservedColumns"
+      entity-type="Asset"
       @reupload="resetImport"
       @confirm="uploadImportFile"
       @cancel="hideImportRenderModal"
@@ -439,6 +443,7 @@ const {
   hideCreateTasksModal,
   hideImportModal,
   hideImportRenderModal,
+  importReservedColumns,
   isLoadedScopeStale,
   isTaskSidePanelOpen,
   loading,

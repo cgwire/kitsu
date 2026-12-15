@@ -168,3 +168,19 @@ export const reimportExport = async wrapper => {
     imported: wrapper.findComponent(ImportRenderModal).props('parsedCsv')[0]
   }
 }
+
+// Zou refuses the column the preview asks to create.
+export const refusedColumn = Object.assign(new Error('Bad Request'), {
+  body: { message: 'Metadata descriptor already exists.' }
+})
+
+// Confirms the import preview with a Tape column to create: returns the
+// props of the preview once the page answered.
+export const confirmWithNewColumn = async (wrapper, lines) => {
+  const preview = wrapper.findComponent(ImportRenderModal)
+  preview.vm.$emit('confirm', lines, false, [
+    { name: 'Tape', data_type: 'string', values: [] }
+  ])
+  await flushPromises()
+  return preview.props()
+}

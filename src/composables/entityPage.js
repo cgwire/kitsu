@@ -94,6 +94,13 @@ const ENTITY_CSV = {
   sequence: { hasEpisode: true, isEpisodeRequired: true }
 }
 
+// Names Zou reads as built-in fields besides the ones of the preview, in a
+// paper production too.
+const ZOU_FIELD_ALIASES = {
+  asset: ['Ready for'],
+  shot: ['Frames', 'Nb Frames', 'In', 'Out']
+}
+
 const DISPLAY_SETTINGS = {
   bigThumbnails: false,
   contactSheetMode: false,
@@ -142,6 +149,8 @@ const ERRORS = {
   deleteMetadata: false,
   edit: false,
   editDeleted: false,
+  // The column the import preview could not create: { name, error }
+  importColumn: null,
   importing: false,
   importingError: null,
   restore: false,
@@ -303,6 +312,15 @@ export const useEntityPage = ({
     pageOptionalColumns ||
     ref(entityCsv ? ['Description', ...Object.keys(valueColumns)] : [])
   const hasAssignations = hasAssignationColumns || Boolean(entityCsv)
+  // The import preview offers to create the columns the production lacks,
+  // but these hold no metadata: the export writes the time spent, the
+  // estimation, and the retake cap, which Zou does not import.
+  const importReservedColumns = computed(() => [
+    ...(ZOU_FIELD_ALIASES[type] || []),
+    t(`${type}s.fields.time_spent`),
+    t('main.estimation_short'),
+    ...(type === 'shot' ? [t('shots.fields.max_retakes')] : [])
+  ])
   // Zou refuses a line without these values: the preview points at it
   // first.
   const importRequiredValues = computed(() => {
@@ -822,6 +840,7 @@ export const useEntityPage = ({
   const renderImport = async (data, mode) => {
     loading.importing = true
     errors.importing = false
+    errors.importColumn = null
     try {
       const [headers, ...lines] = await csv.processCSV(
         mode === 'file' ? data.get('file') : data
@@ -854,7 +873,27 @@ export const useEntityPage = ({
       entries
     )
 
-  const uploadImportFile = async (data, toUpdate) => {
+  // The columns to create come first, one at a time in the order of the
+  // file: a refusal stops before the upload, and the columns created before
+  // it stay, matched by the next try.
+  const createImportColumns = newColumns =>
+    func.runPromiseMapAsSeries(newColumns, column =>
+      store
+        .dispatch('addMetadataDescriptor', {
+          name: column.name,
+          data_type: column.data_type,
+          values: column.values,
+          for_client: 'false',
+          departments: [],
+          entity_type: entityTypeName
+        })
+        .catch(error => {
+          errors.importColumn = { name: column.name, error }
+          throw error
+        })
+    )
+
+  const uploadImportFile = async (data, toUpdate, newColumns = []) => {
     const formData = new FormData()
     // A film has no episode: the preview shows its Episode column as
     // ignored, so the upload leaves it out instead of having Zou refuse it.
@@ -875,16 +914,27 @@ export const useEntityPage = ({
     loading.importing = true
     errors.importing = false
     errors.importingError = null
-    store.commit(`${TYPE}_CSV_FILE_SELECTED`, formData)
+    errors.importColumn = null
     try {
+      await createImportColumns(newColumns)
+      // Stored once the columns exist: another import may store its own
+      // file meanwhile.
+      store.commit(`${TYPE}_CSV_FILE_SELECTED`, formData)
       await store.dispatch(`upload${entityTypeName}File`, toUpdate)
       store.dispatch('loadEpisodes').catch(console.error)
       hideImportRenderModal()
       loadEntities()
     } catch (err) {
-      console.error(err)
-      errors.importingError = err
-      errors.importing = true
+      if (!errors.importColumn) {
+        console.error(err)
+        errors.importingError = err
+        errors.importing = true
+      } else if (
+        !isTakenDescriptorNameError(err) &&
+        !isBuiltInDescriptorNameError(err)
+      ) {
+        console.error(err)
+      }
     } finally {
       loading.importing = false
     }
@@ -892,6 +942,7 @@ export const useEntityPage = ({
 
   const resetImport = () => {
     errors.importing = false
+    errors.importColumn = null
     hideImportRenderModal()
     store.commit(`${TYPE}_CSV_FILE_SELECTED`, null)
     importModalRef.value?.reset()
@@ -1019,6 +1070,7 @@ export const useEntityPage = ({
     deleteText,
     importDatabase,
     importRequiredValues,
+    importReservedColumns,
     isTaskSidePanelOpen,
     nbSelectedEntities,
     renderColumns,

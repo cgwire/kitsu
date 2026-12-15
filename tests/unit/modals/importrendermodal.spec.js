@@ -3,11 +3,13 @@ vi.mock('vue-router', () => ({
 }))
 
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createStore } from 'vuex'
 
 import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import ModalFooter from '@/components/modals/ModalFooter.vue'
+import Combobox from '@/components/widgets/Combobox.vue'
 
 const i18n = createI18n({
   legacy: false,
@@ -22,7 +24,9 @@ const store = createStore({
     assetMetadataDescriptors: () => [],
     editMetadataDescriptors: () => [],
     episodeMetadataDescriptors: () => [],
-    sequenceMetadataDescriptors: () => [{ name: 'Contractor' }],
+    sequenceMetadataDescriptors: () => [
+      { name: 'Contractor', field_name: 'contractor' }
+    ],
     shotMetadataDescriptors: () => [],
     taskMetadataDescriptors: () => []
   }
@@ -359,6 +363,285 @@ describe('ImportRenderModal', () => {
       await pickColumn(wrapper, 2, 'main.csv.choose')
 
       expect(headerTexts(wrapper)).toEqual(['Sequence', 'Name', 'Cut Id'])
+    })
+  })
+
+  describe('columns to create', () => {
+    const clientFile = () => [
+      ['Name', 'Start TC', 'Contractor', 'Duration', 'Circle Take', 'Notes'],
+      ['SH01', '09:39:30:04', 'Studio', '82', 'True', ''],
+      ['SH02', '09:40:00:00', 'Studio', '40', 'False', '']
+    ]
+    const mountCreating = (props = {}, global = {}) =>
+      mount(ImportRenderModal, {
+        props: {
+          active: true,
+          canCreateColumns: true,
+          columns: ['Name'],
+          dataMatchers: ['Name'],
+          entityType: 'Sequence',
+          parsedCsv: clientFile(),
+          ...props
+        },
+        global: { plugins: [store, i18n], ...global }
+      })
+    const listed = wrapper =>
+      wrapper.findAll('.new-column').map(row => ({
+        name: row.find('label').text(),
+        type: row.findComponent(Combobox).exists()
+          ? row.findComponent(Combobox).props('modelValue')
+          : null,
+        detail: row.find('.new-column-detail').text()
+      }))
+    const tick = (wrapper, name) =>
+      wrapper
+        .findAll('.new-column')
+        .find(row => row.find('label').text() === name)
+        .find('input[type="checkbox"]')
+        .setValue(true)
+    const columnStates = wrapper =>
+      wrapper.findAll('colgroup col').map(col => col.classes().join(' '))
+    const confirmedColumns = wrapper => {
+      wrapper.findComponent(ModalFooter).vm.$emit('confirm')
+      return wrapper.emitted('confirm').at(-1)[2]
+    }
+
+    test('show no list without the prop', () => {
+      const wrapper = mountCreating({ canCreateColumns: false })
+
+      expect(wrapper.find('.new-columns').exists()).toBe(false)
+      expect(confirmedColumns(wrapper)).toEqual([])
+    })
+
+    test('list the columns the production lacks, with a sample and a type', () => {
+      const wrapper = mountCreating({}, { mocks: { $t } })
+
+      expect(wrapper.find('.new-columns-title').text()).toBe(
+        'main.csv.new_columns {"count":4}'
+      )
+      expect(listed(wrapper)).toEqual([
+        { name: 'Start TC', type: 'string', detail: '09:39:30:04' },
+        { name: 'Duration', type: 'number', detail: '82' },
+        { name: 'Circle Take', type: 'boolean', detail: 'True' },
+        { name: 'Notes', type: 'string', detail: 'main.csv.empty_column' }
+      ])
+    })
+
+    // The export writes the time spent, which Zou does not import, and Zou
+    // reads In as the frame in.
+    test('leave out the columns the page reserves', () => {
+      const wrapper = mountCreating({
+        parsedCsv: [
+          ['Name', 'Time', 'In', 'Start TC'],
+          ['SH01', '2', '1001', '09:39:30:04']
+        ],
+        reservedColumns: ['Time', 'In']
+      })
+
+      expect(listed(wrapper).map(column => column.name)).toEqual(['Start TC'])
+    })
+
+    // The page sends the file once the columns are created: a file picked
+    // meanwhile would not be the one imported.
+    test('turn the re-upload off while the import runs', async () => {
+      const wrapper = mountCreating({ isLoading: true })
+      const reupload = wrapper.find('.render-footer > button')
+
+      expect(reupload.element.disabled).toBe(true)
+
+      await wrapper.setProps({ isLoading: false })
+
+      expect(reupload.element.disabled).toBe(false)
+    })
+
+    // The upload drops the Episode column of a film.
+    test('leave out the Episode column and the columns matched or set to Choose', async () => {
+      const wrapper = mountCreating({
+        columns: ['Name', 'Frames'],
+        parsedCsv: [
+          ['Name', 'Episode', 'Duration', 'Tape', 'Clipname', ''],
+          ['SH01', 'E01', '82', 'A001', 'A001C003', 'x']
+        ]
+      })
+
+      await wrapper.findAll('thead select')[2].setValue('Frames')
+      await wrapper.findAll('thead select')[3].setValue('main.csv.choose')
+
+      expect(listed(wrapper).map(column => column.name)).toEqual(['Clipname'])
+    })
+
+    test('turn down the names Zou would refuse, with the reason', () => {
+      const longName = 'A'.repeat(121)
+      const wrapper = mountCreating({
+        parsedCsv: [
+          ['Name', 'frame-in', 'contractor!', 'Notes', 'notes', longName],
+          ['SH01', '1001', 'Studio', 'a', 'b', 'c']
+        ]
+      })
+
+      expect(listed(wrapper)).toEqual([
+        {
+          name: 'frame-in',
+          type: null,
+          detail: 'productions.metadata.built_in_name'
+        },
+        {
+          name: 'contractor!',
+          type: null,
+          detail: 'productions.metadata.taken_name'
+        },
+        { name: 'Notes', type: 'string', detail: 'a' },
+        { name: 'notes', type: null, detail: 'main.csv.duplicate_column' },
+        { name: longName, type: null, detail: 'main.csv.long_column_name' }
+      ])
+      const checkboxes = wrapper.findAll('.new-column input[type="checkbox"]')
+      expect(checkboxes.map(box => box.element.disabled)).toEqual([
+        true,
+        true,
+        false,
+        true,
+        true
+      ])
+    })
+
+    test('tick nothing by default', () => {
+      const wrapper = mountCreating()
+
+      expect(
+        wrapper
+          .findAll('.new-column input[type="checkbox"]')
+          .map(box => box.element.checked)
+      ).toEqual([false, false, false, false])
+      expect(columnStates(wrapper)).toEqual([
+        '',
+        'ignored',
+        '',
+        'ignored',
+        'ignored',
+        'ignored'
+      ])
+    })
+
+    test('mark a ticked column as one to create', async () => {
+      const wrapper = mountCreating()
+
+      await tick(wrapper, 'Duration')
+
+      expect(columnStates(wrapper)).toEqual([
+        '',
+        'ignored',
+        '',
+        'to-create',
+        'ignored',
+        'ignored'
+      ])
+      expect(wrapper.find('.legend-term.to-create').exists()).toBe(true)
+    })
+
+    test('send the ticked columns with their types, in the order of the file', async () => {
+      const wrapper = mountCreating()
+
+      await tick(wrapper, 'Duration')
+      await tick(wrapper, 'Start TC')
+      await wrapper
+        .findAll('.new-column')[0]
+        .find('select')
+        .setValue('productions.metadata.textarea')
+
+      expect(confirmedColumns(wrapper)).toEqual([
+        { name: 'Start TC', data_type: 'textarea', values: [] },
+        { name: 'Duration', data_type: 'number', values: [] }
+      ])
+    })
+
+    test('offer the types a cell holds as is', () => {
+      const wrapper = mountCreating()
+
+      const types = wrapper
+        .find('.new-column')
+        .findComponent(Combobox)
+        .props('options')
+        .map(option => option.value)
+      expect(types).toEqual([
+        'string',
+        'textarea',
+        'number',
+        'boolean',
+        'date',
+        'url',
+        'person'
+      ])
+    })
+
+    test('clear the ticks of the previous file', async () => {
+      const wrapper = mountCreating()
+      await tick(wrapper, 'Duration')
+
+      await wrapper.setProps({ parsedCsv: clientFile() })
+
+      expect(confirmedColumns(wrapper)).toEqual([])
+      expect(columnStates(wrapper)).not.toContain('to-create')
+    })
+
+    test('filter the columns by name', async () => {
+      const wrapper = mountCreating()
+
+      await wrapper.find('.new-columns-filter').setValue('t')
+
+      expect(listed(wrapper).map(column => column.name)).toEqual([
+        'Start TC',
+        'Duration',
+        'Circle Take',
+        'Notes'
+      ])
+
+      await wrapper.find('.new-columns-filter').setValue('TC')
+
+      expect(listed(wrapper).map(column => column.name)).toEqual(['Start TC'])
+    })
+
+    // Once created, a column is imported as any other: a second try does
+    // not create it again.
+    test('import a column the production gets', async () => {
+      const descriptors = createStore({
+        state: { descriptors: [{ name: 'Contractor', field_name: 'contractor' }] },
+        getters: { sequenceMetadataDescriptors: state => state.descriptors }
+      })
+      const wrapper = mountCreating({}, { plugins: [descriptors, i18n] })
+      await tick(wrapper, 'Start TC')
+      await tick(wrapper, 'Duration')
+
+      descriptors.state.descriptors.push({
+        name: 'Start TC',
+        field_name: 'start_tc'
+      })
+      await nextTick()
+
+      expect(listed(wrapper).map(column => column.name)).toEqual([
+        'Duration',
+        'Circle Take',
+        'Notes'
+      ])
+      expect(columnStates(wrapper)[1]).toBe('')
+      expect(confirmedColumns(wrapper)).toEqual([
+        { name: 'Duration', data_type: 'number', values: [] }
+      ])
+    })
+
+    test('name the column Kitsu could not create, with the reason', () => {
+      const wrapper = mountCreating(
+        {
+          columnError: {
+            name: 'Start TC',
+            error: { body: { message: 'Metadata descriptor already exists.' } }
+          }
+        },
+        { mocks: { $t } }
+      )
+
+      const error = wrapper.find('.import-error').text()
+      expect(error).toContain('main.csv.create_column_error {"name":"Start TC"}')
+      expect(error).toContain('productions.metadata.taken_name')
     })
   })
 
