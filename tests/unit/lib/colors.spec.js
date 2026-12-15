@@ -1,5 +1,7 @@
 // @vitest-environment node
 
+import Color from 'color'
+
 import colors from '@/lib/colors'
 
 describe('colors', () => {
@@ -28,8 +30,19 @@ describe('colors', () => {
   })
 
   test('fromString', () => {
-    expect(colors.fromString('123456')).toEqual('#d2d02d')
     expect(colors.fromString('Jhon Doe')).toEqual('#642dd2')
+    expect(colors.fromString('Jhon Doe')).toBe(colors.fromString('Jhon Doe'))
+  })
+
+  test('fromString gives colors deep enough for white initials', () => {
+    const white = Color('white')
+    const contrasts = Array.from({ length: 300 }, (_, x) =>
+      Color(colors.fromString(`name ${x}`)).contrast(white)
+    )
+    expect(Math.min(...contrasts)).toBeGreaterThanOrEqual(3)
+    // a yellow, the lightest hue: darkened, not replaced
+    const hue = Color(colors.fromString('123456')).hue()
+    expect(Math.abs(hue - 59)).toBeLessThan(3)
   })
 
   test('lightenColor', () => {
