@@ -229,6 +229,28 @@ describe('Shots page, CSV import', () => {
     )
   })
 
+  // The export puts a quote before a value a spreadsheet would run as a
+  // formula, and the import takes it off.
+  test('uploads the values of an export imported back as they were', async () => {
+    const { wrapper, store } = await mountPage({
+      getters: { shotValidationColumns: [] },
+      actions: {
+        getShotsCsvLines: () => [['SQ01', 'SH01', '- retake the end']],
+        uploadShotFile: () => Promise.resolve()
+      },
+      messages: en
+    })
+
+    await reimportExport(wrapper)
+    const preview = wrapper.findComponent(ImportRenderModal)
+    await preview.vm.$emit('confirm', preview.props('parsedCsv'), false)
+    await flushPromises()
+
+    expect(await uploadedFile(store)).toBe(
+      '"Sequence";"Name";"Description"\n"SQ01";"SH01";"- retake the end"'
+    )
+  })
+
   test('leaves the frame count out of a paper production', async () => {
     const { wrapper } = await mountPage({
       getters: { isPaperProduction: true }

@@ -49,6 +49,44 @@ describe('lib/csv', () => {
       expect(await csv.processCSV('Name\nE01')).toEqual([['Name'], ['E01']])
     })
 
+    test('reads back the values an export escaped', async () => {
+      const entries = [
+        ['Name', 'Description', 'Comment'],
+        ['SH01', '- retake the end', '@Paul Dupont see the end'],
+        ['SH02', '+2 frames at the end', '=SUM(1;2)'],
+        ['SH03', '- first\n- second', 'plain text']
+      ]
+
+      expect(await csv.processCSV(csv.buildCsvFile('shots', entries))).toEqual(
+        entries
+      )
+    })
+
+    test('reads back a blank cell an export escaped as blank', async () => {
+      const entries = [
+        ['Name', 'Description'],
+        ['SH01', '\t'],
+        ['SH02', '\t\n']
+      ]
+
+      expect(await csv.processCSV(csv.buildCsvFile('shots', entries))).toEqual([
+        ['Name', 'Description'],
+        ['SH01', ''],
+        ['SH02', '']
+      ])
+    })
+
+    test('keeps a quote that escapes no formula', async () => {
+      const text = "Name;Description\nSH01;'quoted'\nSH02;l'équipe\nSH03;'5"
+
+      expect(await csv.processCSV(text)).toEqual([
+        ['Name', 'Description'],
+        ['SH01', "'quoted'"],
+        ['SH02', "l'équipe"],
+        ['SH03', "'5"]
+      ])
+    })
+
     test('reads a UTF-8 file as UTF-8', async () => {
       vi.stubGlobal('FileReader', TextFileReader)
       const file = new File(['Name;Description\nCœur;L’été'], 'sequences.csv')

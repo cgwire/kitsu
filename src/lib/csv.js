@@ -62,6 +62,14 @@ const getFileEncoding = async file => {
 // whatever follows.
 const FORMULA_START = /^[=+\-@\t\r]/
 
+// An import takes off the quote an export put before such a cell. A value
+// that starts with a quote of its own followed by such a character loses
+// its quote too.
+const unescapeFormula = value =>
+  value.startsWith("'") && FORMULA_START.test(value.slice(1))
+    ? value.slice(1)
+    : value
+
 const ESTIMATIONS_PARENTS = {
   Asset: { field: 'asset_type_name', labelKey: 'tasks.fields.asset_type' },
   Edit: { field: 'episode_name', labelKey: 'shots.fields.episode' },
@@ -732,7 +740,9 @@ const csv = {
       Papa.parse(data, {
         encoding,
         error: fail,
-        transform: value => value.trim(),
+        // Blanks go from both ends, and an export quote comes off between:
+        // it stands before the value, blanks included ("'\t").
+        transform: value => unescapeFormula(value.trimStart()).trim(),
         // For a file, this runs in a FileReader callback, outside the
         // promise: a throw here would leave it pending.
         complete: results => {
