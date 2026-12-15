@@ -1349,18 +1349,16 @@ a.nav-item {
   color: $grey;
 }
 
-// .nav-item outweighs the link color of the nav items
+// .nav-item outweighs the link color of the nav items. A flex box centers
+// the icon in the bar: inline, it sat on the line of the text.
 .nav-item .changelog-button,
 .nav-item .help-button {
   color: $light-grey;
+  display: flex;
 
   &:hover {
     color: var(--text);
   }
-}
-
-.help-button {
-  margin-top: 3px;
 }
 
 // The search field, the icons and the avatar stand 16px from one another
