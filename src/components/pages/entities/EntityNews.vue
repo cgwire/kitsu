@@ -239,7 +239,7 @@ onBeforeUnmount(() => {
     margin-left: 0.5em;
     margin-right: 3em;
     font-size: var(--font-size-2xs);
-    color: $grey;
+    color: var(--text-alt);
     white-space: nowrap;
   }
 

@@ -1299,7 +1299,7 @@ article.add-comment {
 .attachment-title {
   margin-left: 3px;
   margin-top: 6px;
-  color: $grey;
+  color: var(--text-alt);
   font-size: var(--font-size-2xs);
   text-transform: uppercase;
 }

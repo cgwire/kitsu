@@ -1177,7 +1177,7 @@ a {
 
 .date {
   align-items: center;
-  color: $grey;
+  color: var(--text-alt);
   display: inline-flex;
   font-size: var(--font-size-sm);
   line-height: 1;

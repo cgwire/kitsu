@@ -1255,7 +1255,7 @@ article.comment {
 }
 
 .comment-date {
-  color: $grey;
+  color: var(--text-alt);
   margin-left: 0.5em;
   flex: 1;
 }
@@ -1270,7 +1270,7 @@ article.comment {
     hyphenate-limit-chars: 8 6 2;
   }
   .comment-footer {
-    color: $grey;
+    color: var(--text-alt);
   }
 }
 
@@ -1308,7 +1308,7 @@ article.comment {
 
 .add-checklist {
   background: $white-grey-light;
-  color: $grey;
+  color: var(--text-alt);
   text-transform: uppercase;
   cursor: pointer;
   font-size: var(--font-size-2xs);
@@ -1555,7 +1555,7 @@ textarea.reply {
 }
 
 .reply-delete {
-  color: $grey;
+  color: var(--text-alt);
   cursor: pointer;
   margin-top: -2px;
   margin-right: 0;

@@ -313,7 +313,7 @@ defineExpose({
 }
 
 .subtitle {
-  color: $grey;
+  color: var(--text-alt);
   font-size: var(--font-size-lg);
   margin: 0;
   padding: 0;

@@ -2043,7 +2043,7 @@ defineExpose({
 }
 
 .title {
-  color: $grey;
+  color: var(--text-alt);
   flex: 1;
   font-size: var(--font-size-xl);
   font-weight: 500;
@@ -2087,7 +2087,7 @@ defineExpose({
 
 .selected-task-line,
 .entity-line {
-  color: $grey;
+  color: var(--text-alt);
   font-weight: 600;
   margin-bottom: 0.5em;
 }

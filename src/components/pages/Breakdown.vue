@@ -1861,7 +1861,7 @@ useHelpPage('guides/production/breakdown-casting/')
 .asset-type,
 .sequence {
   text-transform: uppercase;
-  color: $grey;
+  color: var(--text-alt);
   border-bottom: 1px solid $light-grey;
   font-size: var(--font-size-lg);
   margin-bottom: 1em;

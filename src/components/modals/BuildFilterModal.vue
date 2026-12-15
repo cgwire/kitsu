@@ -1097,7 +1097,7 @@ defineExpose({
 }
 
 .subtitle {
-  color: $grey;
+  color: var(--text-alt);
   font-weight: 500;
   font-size: 1em;
   margin-bottom: 0.5em;

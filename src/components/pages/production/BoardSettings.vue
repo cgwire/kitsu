@@ -135,7 +135,7 @@ const onUnselectAll = taskStatusId => {
   .button {
     border: 2px dashed transparent;
     border-radius: var(--radius-pill);
-    color: $grey;
+    color: var(--text-alt);
     background: none;
     font-size: var(--font-size-sm);
     font-weight: 500;

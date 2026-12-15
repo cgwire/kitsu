@@ -2181,7 +2181,7 @@ onBeforeUnmount(() => {
   overflow-y: hidden;
 }
 .is-danger {
-  color: #ff3860;
+  color: $red;
   font-style: italic;
 }
 
@@ -2364,7 +2364,7 @@ onBeforeUnmount(() => {
 
   .link-type {
     .subtitle {
-      color: $grey;
+      color: var(--text-alt);
       border-bottom: 1px solid $light-grey;
       font-size: var(--font-size-lg);
       margin-top: 1em;

@@ -714,7 +714,7 @@ label {
 
 .empty {
   font-style: italic;
-  color: $grey;
+  color: var(--text-placeholder);
 }
 
 .description-column,

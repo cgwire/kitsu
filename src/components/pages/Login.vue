@@ -341,7 +341,7 @@ useHead({ title: computed(() => t('login.title')) })
   border-radius: var(--radius-sm);
 
   &::placeholder {
-    color: #999;
+    color: var(--text-placeholder);
   }
 
   &:focus {
