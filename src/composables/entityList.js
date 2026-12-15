@@ -436,6 +436,17 @@ export const useEntityList = ({
     return groups.length > 0 && groups.every(isGroupCollapsed)
   })
 
+  // Counted over every entity the search keeps, as the stats are: the last
+  // group loaded would grow at each scroll.
+  const groupCounts = computed(() =>
+    (entities.value ? getColumnRows() : []).reduce((counts, entity) => {
+      const groupId = entity[GROUP_FIELDS[type]]
+      return counts.set(groupId, (counts.get(groupId) || 0) + 1)
+    }, new Map())
+  )
+
+  const getGroupCount = group => groupCounts.value.get(getGroupId(group))
+
   // A string: it changes only when another group comes into the view, not
   // at each step of the window.
   const shownGroupIds = computed(() =>
@@ -1306,6 +1317,7 @@ export const useEntityList = ({
     visibleMetadataDescriptors,
 
     getEntityLineNumber,
+    getGroupCount,
     getGroupKey,
     getGroupStats,
     getValidationStyle,

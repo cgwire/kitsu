@@ -815,6 +815,37 @@ describe('lists/AssetList rows window', () => {
     expect(rowIds()).toEqual([])
   })
 
+  test('folds a type on a click on its name, and counts its assets', async () => {
+    assetStore.cache.result = [
+      ...assetType('Props', 2),
+      ...assetType('Sets', 3)
+    ]
+    const wrapper = await mountEntityList(AssetList, {
+      getters: {
+        currentProduction: production,
+        displayedAssetsCount: 4,
+        getAssetTypeWorkflow: () => []
+      },
+      props: {
+        displaySettings: { showSharedAssets: true, showLinkedAssets: true },
+        displayedAssets: [assetType('Props', 2), assetType('Sets', 2)]
+      }
+    })
+    assetStore.cache.result = []
+    expect(
+      wrapper
+        .findAll('.datatable-type-header')
+        .map(header => header.text().replace(/\s+/g, ' '))
+    ).toEqual(['Props (2)', 'Sets (3)'])
+    const toggle = wrapper.find('.group-toggle')
+
+    await wrapper.find('.datatable-type-header .pointer').trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+
+    await wrapper.find('.datatable-type-header .pointer').trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+  })
+
   // Under each task type, how the statuses of the assets of the type split.
   test('counts the statuses of an asset type under its task type', async () => {
     const assets = ['done', 'wip', 'done'].map((statusId, x) => ({
