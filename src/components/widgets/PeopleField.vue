@@ -249,8 +249,8 @@ defineExpose({ clear, focus })
   .multiselect__tags {
     border-radius: var(--radius-md);
     border: 1px solid var(--border);
-    padding-left: 0.85em;
-    padding-right: 0.85em;
+    padding-left: var(--space-3);
+    padding-right: var(--space-3);
     min-height: 42px;
 
     &:active,

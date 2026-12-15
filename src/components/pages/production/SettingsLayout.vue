@@ -54,11 +54,11 @@ defineProps({
   text-transform: uppercase;
 
   &:not(:first-child) {
-    margin-top: 1em;
+    margin-top: var(--space-3);
   }
 
   &:not(:last-child) {
-    margin-bottom: 1em;
+    margin-bottom: var(--space-3);
   }
 }
 
@@ -69,10 +69,10 @@ defineProps({
   background: var(--background-page);
   margin-top: 0;
   overflow-y: scroll;
-  padding: 1.5em 1em 1em;
+  padding: var(--space-5) var(--space-4) var(--space-4);
   flex: 1;
   display: flex;
-  gap: 1.5em;
+  gap: var(--space-5);
 }
 
 .settings-menu {
@@ -80,19 +80,19 @@ defineProps({
   background: var(--background-panel);
   border-radius: var(--radius-lg);
   flex: 0 0 220px;
-  padding: 1.5em 1em 1em;
+  padding: var(--space-5) var(--space-4) var(--space-4);
   position: sticky;
   top: 0;
 
   .menu-group + .menu-group {
-    margin-top: 1.5em;
+    margin-top: var(--space-5);
   }
 
   .menu-label {
     color: var(--text-alt);
     font-size: var(--font-size-2xs);
     letter-spacing: 0.1em;
-    margin-bottom: 0.5em;
+    margin-bottom: var(--space-1);
     text-transform: uppercase;
   }
 
@@ -103,7 +103,7 @@ defineProps({
   }
 
   li {
-    margin-bottom: 0.2em;
+    margin-bottom: var(--space-1);
   }
 
   a {
@@ -111,7 +111,7 @@ defineProps({
     color: var(--text-panel);
     cursor: pointer;
     display: block;
-    padding: 0.4em 0.8em;
+    padding: var(--space-1) var(--space-3);
 
     &:hover {
       background: var(--background-hover);
@@ -140,7 +140,7 @@ defineProps({
   max-width: 800px;
   overflow-y: auto;
   padding-left: 2px;
-  padding-right: 1em;
+  padding-right: var(--space-4);
 }
 
 // Workflow tabs hold lists and tables, they need more room than forms.
@@ -161,8 +161,8 @@ defineProps({
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
-  margin-bottom: 1em;
-  padding: 1.5em;
+  margin-bottom: var(--space-4);
+  padding: var(--space-5);
 }
 
 // Wide content scrolls inside its block instead of stretching it: tables
@@ -223,7 +223,7 @@ defineProps({
 
 :deep(.tab .section > .subtitle) {
   border-bottom: 0;
-  margin-bottom: 1.5em;
+  margin-bottom: var(--space-6);
   margin-top: 0;
 }
 
@@ -236,7 +236,7 @@ defineProps({
 :deep(.tab .field-help) {
   color: var(--text-alt);
   font-size: var(--font-size-sm);
-  margin-top: 0.4em;
+  margin-top: var(--space-1);
 }
 
 // Short numeric settings: the input sits on the left of its label, the
@@ -245,7 +245,7 @@ defineProps({
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6em;
+  gap: var(--space-2);
 
   .label {
     margin-bottom: 0;
@@ -262,7 +262,7 @@ defineProps({
   }
 
   .input {
-    padding: 0.3em 0.3em;
+    padding: var(--space-1) var(--space-1);
     width: 45px;
     height: 35px;
   }
@@ -290,8 +290,8 @@ defineProps({
   // room is short on a phone: the margins of the panel layout there
   .wrapper {
     flex-direction: column;
-    gap: 0.5em;
-    padding: 0.5em;
+    gap: var(--space-2);
+    padding: var(--space-2);
   }
 
   // The tabs scroll sideways in a panel of their own: what a page puts
@@ -307,13 +307,13 @@ defineProps({
       background: var(--background-panel);
       border-radius: var(--radius-lg);
       overflow-x: auto;
-      padding: 0.5em;
+      padding: var(--space-2);
     }
 
     .menu-groups,
     ul {
       display: flex;
-      gap: 0.5em;
+      gap: var(--space-2);
       white-space: nowrap;
     }
 
@@ -338,7 +338,7 @@ defineProps({
   }
 
   :deep(.tab .section) {
-    padding: 1.5em;
+    padding: var(--space-5);
   }
 
   :deep(.tab .columns .column + .column) {
@@ -378,7 +378,7 @@ defineProps({
   :deep(.board-settings .datatable-row .roles .bool-field) {
     flex: 0 0 100% !important;
     width: 100% !important;
-    margin-bottom: 0.35em;
+    margin-bottom: var(--space-1);
   }
 
   :deep(.tab .datatable),
@@ -417,9 +417,9 @@ defineProps({
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5em;
-    padding: 0.6em 0.75em;
-    margin-bottom: 0.5em;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-2);
     background-color: var(--background) !important;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);

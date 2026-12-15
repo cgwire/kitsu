@@ -185,11 +185,11 @@ watch(() => props.productionToEdit, resetForm, { immediate: true })
 
 <style lang="scss" scoped>
 .box {
-  padding-bottom: 1.5em;
+  padding-bottom: var(--space-5);
 }
 
 .picture-field {
-  margin-top: 1.5em;
+  margin-top: var(--space-5);
 }
 
 .remove-button {
@@ -199,7 +199,7 @@ watch(() => props.productionToEdit, resetForm, { immediate: true })
   cursor: pointer;
   display: block;
   font-size: var(--font-size-sm);
-  margin: 1rem auto 0;
+  margin: var(--space-4) auto 0;
   padding: 0;
 
   &:hover {

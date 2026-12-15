@@ -2192,7 +2192,7 @@ onBeforeUnmount(() => {
 
 .menu {
   color: var(--text);
-  padding-top: 0.7em;
+  padding-top: var(--space-2);
   border-bottom: 1px solid $light-grey-light;
   background: #fcfcff;
   overflow-x: auto;
@@ -2207,7 +2207,7 @@ onBeforeUnmount(() => {
   cursor: pointer;
   font-size: var(--font-size-sm);
   transform: scale(0.9);
-  padding: 0.2em 0.6em 0.4em 0.6em;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-2);
 
   &.active {
     color: var(--text-selected);
@@ -2219,7 +2219,7 @@ onBeforeUnmount(() => {
 }
 
 .action-bar {
-  padding: 0.5em 0.5em;
+  padding: var(--space-2) var(--space-2);
   border-bottom: 1px solid $light-grey-light;
 }
 
@@ -2255,7 +2255,7 @@ onBeforeUnmount(() => {
 
 .priority-combobox {
   color: var(--text);
-  margin-left: 0.3em;
+  margin-left: var(--space-1);
 }
 
 .more-actions-list {
@@ -2272,7 +2272,7 @@ onBeforeUnmount(() => {
 
 .more-action {
   cursor: pointer;
-  padding: 0.6em 0.8em;
+  padding: var(--space-2) var(--space-3);
   white-space: nowrap;
 
   svg {
@@ -2300,7 +2300,7 @@ onBeforeUnmount(() => {
 }
 
 .change-status-item {
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
 }
 
 .status-item {
@@ -2313,9 +2313,9 @@ onBeforeUnmount(() => {
   font-size: var(--font-size-3xs);
   justify-content: center;
   height: 100%;
-  margin-left: 1em;
-  margin-top: -1em;
-  padding-top: 0.3em;
+  margin-left: var(--space-3);
+  margin-top: calc(var(--space-3) * -1);
+  padding-top: var(--space-1);
   text-transform: uppercase;
 
   &.active {
@@ -2326,7 +2326,7 @@ onBeforeUnmount(() => {
 
 .spinner {
   margin: auto;
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .disclaimer {
@@ -2347,7 +2347,7 @@ onBeforeUnmount(() => {
   .tag {
     cursor: pointer;
     display: inline-flex;
-    gap: 1em;
+    gap: var(--space-4);
     border: 1px solid $light-green;
     transition: transform var(--duration-fast) linear;
 
@@ -2359,7 +2359,7 @@ onBeforeUnmount(() => {
 
 .concept-links {
   overflow-y: auto;
-  padding: 1em;
+  padding: var(--space-4);
   background: $white;
   border: 1px solid $white-grey;
   box-shadow: var(--shadow-md);
@@ -2385,8 +2385,8 @@ onBeforeUnmount(() => {
       color: var(--text-alt);
       border-bottom: 1px solid $light-grey;
       font-size: var(--font-size-lg);
-      margin-top: 1em;
-      margin-bottom: 1em;
+      margin-top: var(--space-4);
+      margin-bottom: var(--space-4);
     }
 
     .tag {

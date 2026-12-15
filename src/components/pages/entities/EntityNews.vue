@@ -207,11 +207,11 @@ onBeforeUnmount(() => {
 .timeline {
   border-left: 4px solid $blue-light;
   margin-left: 8px;
-  padding-bottom: 1em;
-  margin-bottom: 1em;
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-4);
 
   .timeline-entry {
-    padding: 0.5em;
+    padding: var(--space-2);
     position: relative;
 
     .dot {
@@ -236,8 +236,8 @@ onBeforeUnmount(() => {
 
   .date {
     min-width: 30px;
-    margin-left: 0.5em;
-    margin-right: 3em;
+    margin-left: var(--space-1);
+    margin-right: var(--space-8);
     font-size: var(--font-size-2xs);
     color: var(--text-alt);
     white-space: nowrap;

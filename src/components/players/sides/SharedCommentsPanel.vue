@@ -934,7 +934,7 @@ onBeforeUnmount(() => {
   line-height: 1.5;
   max-height: 14em;
   min-height: 7em;
-  padding: 0.7em 0.8em;
+  padding: var(--space-2) var(--space-3);
   resize: none;
   transition:
     border-color var(--duration-fast) ease,
@@ -963,7 +963,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 0;
   overflow-y: auto;
-  padding: 0.5em 0.8em 1em;
+  padding: var(--space-2) var(--space-3) var(--space-4);
   scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
   scrollbar-width: thin;
 
@@ -972,7 +972,7 @@ onBeforeUnmount(() => {
     border: 1px solid var(--border-soft);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-md);
-    margin: 0.6em 0;
+    margin: var(--space-2) 0;
     overflow: hidden;
     transition:
       border-color var(--duration-fast) ease,
@@ -997,8 +997,8 @@ onBeforeUnmount(() => {
     border: 1px solid var(--border-soft);
     border-radius: var(--radius-md);
     color: var(--text-muted);
-    margin-top: 0.4em;
-    padding: 0.4em 0.6em;
+    margin-top: var(--space-1);
+    padding: var(--space-1) var(--space-2);
     transition: border-color var(--duration-fast) ease;
 
     &:hover {
@@ -1012,7 +1012,7 @@ onBeforeUnmount(() => {
   }
 
   :deep(.checklist) {
-    margin-top: 0.5em;
+    margin-top: var(--space-2);
   }
 
   :deep(.comment-menu) {
@@ -1053,7 +1053,7 @@ onBeforeUnmount(() => {
   }
 
   :deep(.content-wrapper) {
-    padding: 0.6em 0.8em;
+    padding: var(--space-2) var(--space-3);
   }
 
   :deep(.content-wrapper.full) {
@@ -1078,8 +1078,8 @@ onBeforeUnmount(() => {
     font-size: var(--font-size-3xs);
     font-weight: 600;
     letter-spacing: 0.04em;
-    margin: 0.3em auto 0.1em;
-    padding: 0.2em 0.7em;
+    margin: var(--space-1) auto 0.1em;
+    padding: 0.2em var(--space-2);
     text-transform: uppercase;
     width: fit-content;
   }
@@ -1097,7 +1097,7 @@ onBeforeUnmount(() => {
   :deep(.preview-info) {
     background: var(--surface-inset);
     border-top: 1px solid var(--border-soft);
-    padding: 0.5em 0.8em;
+    padding: var(--space-2) var(--space-3);
   }
 
   :deep(.preview-status) {
@@ -1109,8 +1109,8 @@ onBeforeUnmount(() => {
     background: var(--surface-inset);
     border: 1px solid var(--border-soft);
     border-radius: var(--radius-md);
-    margin: 0.4em 0;
-    padding: 0.5em 0.7em;
+    margin: var(--space-1) 0;
+    padding: var(--space-2) var(--space-2);
   }
 
   :deep(.round-name.revision) {
@@ -1122,7 +1122,7 @@ onBeforeUnmount(() => {
 
 .draft-attachments {
   list-style: none;
-  margin: 0.6em 0 0;
+  margin: var(--space-2) 0 0;
   padding: 0;
 
   .draft-attachment {
@@ -1132,9 +1132,9 @@ onBeforeUnmount(() => {
     border-radius: var(--radius-md);
     color: var(--text-muted);
     font-size: var(--font-size-2xs);
-    gap: 0.45em;
-    margin-bottom: 0.3em;
-    padding: 0.3em 0.55em;
+    gap: var(--space-1);
+    margin-bottom: var(--space-1);
+    padding: var(--space-1) var(--space-2);
   }
 
   .draft-attachment-icon {
@@ -1150,7 +1150,7 @@ onBeforeUnmount(() => {
 }
 
 .draft-checklist {
-  margin-top: 0.6em;
+  margin-top: var(--space-2);
 
   :deep(.checklist-entry) {
     color: var(--text);
@@ -1179,7 +1179,7 @@ onBeforeUnmount(() => {
       color: var(--text);
       font-size: var(--font-size-xs);
       margin-top: 0;
-      padding: 0.35em 0.55em;
+      padding: var(--space-1) var(--space-2);
 
       &:active,
       &:focus,
@@ -1209,14 +1209,14 @@ onBeforeUnmount(() => {
 .empty-state {
   color: var(--text-muted);
   font-size: var(--font-size-sm);
-  padding: 1em;
+  padding: var(--space-3);
   text-align: center;
 }
 
 .form-tools {
   align-items: center;
-  gap: 0.3em;
-  margin-top: 0.6em;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 .post-compound {
@@ -1235,9 +1235,9 @@ onBeforeUnmount(() => {
     color: var(--text);
     display: inline-flex;
     font-weight: 500;
-    gap: 0.4em;
+    gap: var(--space-1);
     height: 32px;
-    padding: 0 1em 0 0.9em;
+    padding: 0 var(--space-4) 0 var(--space-3);
     transition:
       background var(--duration-fast) ease,
       border-color var(--duration-fast) ease,
@@ -1271,7 +1271,7 @@ onBeforeUnmount(() => {
     left: -1px;
     margin-left: 0;
     min-width: 140px;
-    padding: 0.25em 0;
+    padding: var(--space-1) 0;
     top: calc(100% + 4px);
   }
 
@@ -1286,7 +1286,7 @@ onBeforeUnmount(() => {
     height: 32px;
     margin: 0;
     min-width: 64px;
-    padding: 0 0.2em 0 0.55em;
+    padding: 0 var(--space-1) 0 var(--space-2);
 
     &:hover {
       border: 1px solid rgba(255, 255, 255, 0.24);
@@ -1295,7 +1295,7 @@ onBeforeUnmount(() => {
 
     .down-icon {
       color: var(--text-muted);
-      margin-right: 0.25em;
+      margin-right: var(--space-1);
     }
 
     .flexrow {
@@ -1308,14 +1308,14 @@ onBeforeUnmount(() => {
       font-size: var(--font-size-2xs);
       font-weight: 600;
       letter-spacing: 0.02em;
-      padding: 0.2em 0.55em;
+      padding: 0.2em var(--space-2);
     }
   }
 
   :deep(.status-line) {
     background: transparent;
     color: var(--text);
-    padding: 0.3em 0.5em;
+    padding: var(--space-1) var(--space-2);
 
     &:hover {
       background: var(--accent-soft);
@@ -1326,7 +1326,7 @@ onBeforeUnmount(() => {
       font-size: var(--font-size-2xs);
       font-weight: 600;
       letter-spacing: 0.02em;
-      padding: 0.2em 0.55em;
+      padding: 0.2em var(--space-2);
     }
   }
 }
@@ -1336,7 +1336,7 @@ onBeforeUnmount(() => {
   color: var(--text-muted);
   font-size: var(--font-size-xs);
   margin: 0;
-  padding: 0.9em;
+  padding: var(--space-3);
   text-align: center;
 }
 
@@ -1346,14 +1346,14 @@ onBeforeUnmount(() => {
   color: #ff578c;
   font-size: var(--font-size-xs);
   margin: 0;
-  padding: 0.7em 0.9em;
+  padding: var(--space-2) var(--space-3);
   text-align: center;
 }
 
 .post-form {
   border-bottom: 1px solid var(--border-soft);
   flex-shrink: 0;
-  padding: 0.9em;
+  padding: var(--space-3);
 }
 
 .post-form :deep(.v3-emoji-picker) {
@@ -1441,7 +1441,7 @@ onBeforeUnmount(() => {
     border: 1px solid var(--border-soft);
     border-radius: var(--radius-md);
     color: var(--text-muted);
-    padding: 0.4em 0.6em;
+    padding: var(--space-1) var(--space-2);
   }
 
   :deep(.modal-content .box) {
@@ -1494,7 +1494,7 @@ onBeforeUnmount(() => {
     border-radius: var(--radius-pill);
     color: white;
     font-weight: 600;
-    padding: 0.5em 1.3em;
+    padding: var(--space-2) var(--space-5);
 
     &:disabled {
       opacity: 0.5;
@@ -1538,7 +1538,7 @@ onBeforeUnmount(() => {
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-lg);
     margin-left: 0;
-    padding: 0.25em 0;
+    padding: var(--space-1) 0;
   }
 
   :deep(.modal-content .status-combo) {
@@ -1547,7 +1547,7 @@ onBeforeUnmount(() => {
     border-radius: var(--radius-md);
     color: var(--text);
     margin: 0;
-    padding: 0 0.4em 0 0.6em;
+    padding: 0 var(--space-1) 0 var(--space-2);
 
     &:hover {
       border: 1px solid rgba(124, 92, 255, 0.55);
@@ -1559,7 +1559,7 @@ onBeforeUnmount(() => {
 
     .selected-status-line {
       color: var(--text);
-      padding: 0.4em 0;
+      padding: var(--space-1) 0;
     }
 
     .tag {
@@ -1567,14 +1567,14 @@ onBeforeUnmount(() => {
       font-size: var(--font-size-2xs);
       font-weight: 600;
       letter-spacing: 0.02em;
-      padding: 0.25em 0.6em;
+      padding: var(--space-1) var(--space-2);
     }
   }
 
   :deep(.modal-content .status-line) {
     background: transparent;
     color: var(--text);
-    padding: 0.35em 0.5em;
+    padding: var(--space-1) var(--space-2);
 
     &:hover {
       background: var(--accent-soft);
@@ -1585,7 +1585,7 @@ onBeforeUnmount(() => {
       font-size: var(--font-size-2xs);
       font-weight: 600;
       letter-spacing: 0.02em;
-      padding: 0.25em 0.6em;
+      padding: var(--space-1) var(--space-2);
     }
   }
 
@@ -1662,15 +1662,15 @@ onBeforeUnmount(() => {
 
 @media screen and (max-width: 768px) {
   .comments-list {
-    padding: 0.4em 0.6em 1em;
+    padding: var(--space-1) var(--space-2) var(--space-4);
 
     :deep(.attachment-file),
     :deep(.attachment) {
-      padding: 0.3em 0.5em;
+      padding: var(--space-1) var(--space-2);
     }
 
     :deep(.checklist) {
-      margin-top: 0.4em;
+      margin-top: var(--space-1);
     }
 
     :deep(.comment-text) {
@@ -1680,7 +1680,7 @@ onBeforeUnmount(() => {
     }
 
     :deep(.content-wrapper) {
-      padding: 0.45em 0.6em;
+      padding: var(--space-2) var(--space-2);
     }
 
     :deep(.content-wrapper > .flexrow) {
@@ -1688,7 +1688,7 @@ onBeforeUnmount(() => {
       display: flex;
       flex-direction: row;
       flex-wrap: nowrap;
-      gap: 0.4em;
+      gap: var(--space-1);
       min-width: 0;
     }
 
@@ -1697,11 +1697,11 @@ onBeforeUnmount(() => {
     }
 
     :deep(.preview-info) {
-      padding: 0.4em 0.6em;
+      padding: var(--space-1) var(--space-2);
     }
 
     :deep(article.comment) {
-      margin: 0.4em 0;
+      margin: var(--space-1) 0;
     }
 
     :deep(strong) {
@@ -1714,7 +1714,7 @@ onBeforeUnmount(() => {
   }
 
   .post-form {
-    padding: 0.6em;
+    padding: var(--space-2);
   }
 }
 </style>

@@ -321,7 +321,7 @@ useHelpPage('guides/team-management/managing-teams/')
 .filters {
   align-items: flex-end;
   flex-wrap: wrap;
-  row-gap: 1em;
+  row-gap: var(--space-4);
 
   > :last-child {
     margin-right: 0;
@@ -369,8 +369,8 @@ useHelpPage('guides/team-management/managing-teams/')
 .import-list {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  margin-top: 0.5em;
-  padding: 0.3em;
+  margin-top: var(--space-2);
+  padding: var(--space-1);
   flex: 1;
   overflow-y: auto;
 }

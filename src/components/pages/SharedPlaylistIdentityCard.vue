@@ -80,7 +80,7 @@ onMounted(() => nameField.value?.focus())
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   max-width: 440px;
-  padding: 2.8em 2.5em;
+  padding: var(--space-10) var(--space-8);
   text-align: center;
   width: 100%;
 }
@@ -89,7 +89,7 @@ onMounted(() => nameField.value?.focus())
   color: #f56565;
   font-size: var(--font-size-sm);
   line-height: 1.4;
-  margin: 0.75em 0 0;
+  margin: var(--space-2) 0 0;
 }
 
 .identity-form {
@@ -102,7 +102,7 @@ onMounted(() => nameField.value?.focus())
     box-shadow: 0 6px 20px rgba(124, 92, 255, 0.35);
     color: white;
     font-weight: 600;
-    padding: 0.7em 2em;
+    padding: var(--space-2) var(--space-7);
     transition: var(--duration-fast) ease;
     transition-property: background-color, box-shadow, opacity, transform;
 
@@ -122,7 +122,7 @@ onMounted(() => nameField.value?.focus())
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: var(--radius-lg);
     color: #f4f5fa;
-    padding: 0.7em 0.9em;
+    padding: var(--space-2) var(--space-3);
     transition:
       border-color var(--duration-fast) ease,
       box-shadow var(--duration-fast) ease;
@@ -144,11 +144,11 @@ onMounted(() => nameField.value?.focus())
 }
 
 .identity-header {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 .kitsu-logo {
-  margin-bottom: 1.2em;
+  margin-bottom: var(--space-4);
   width: 56px;
 }
 
@@ -157,12 +157,12 @@ onMounted(() => nameField.value?.focus())
   font-size: var(--font-size-xl);
   font-weight: 600;
   letter-spacing: -0.01em;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-3);
 }
 
 @media screen and (max-width: 768px) {
   .identity-card {
-    padding: 2em 1.5em;
+    padding: var(--space-7) var(--space-5);
   }
 }
 

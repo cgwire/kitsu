@@ -245,8 +245,8 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
   align-items: center;
   background: var(--background-panel);
   border-radius: var(--radius-lg);
-  margin: 0.5em 0 1em;
-  padding: 1em;
+  margin: var(--space-2) 0 var(--space-4);
+  padding: var(--space-4);
 }
 
 .day-off-total {
@@ -257,8 +257,8 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
 .day-off-group {
   background: var(--background-panel);
   border-radius: var(--radius-lg);
-  margin-bottom: 1em;
-  padding: 1em;
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
 }
 
 .day-off-group-title {
@@ -267,8 +267,8 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
   display: flex;
   font-size: var(--font-size-sm);
   font-weight: 600;
-  gap: 0.5em;
-  padding: 0 0 0.75em;
+  gap: var(--space-2);
+  padding: 0 0 var(--space-2);
 }
 
 .day-off-group-count {
@@ -279,7 +279,7 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
 
 .day-off-cards {
   display: grid;
-  gap: 0.75em;
+  gap: var(--space-3);
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   // the global list margin pushed the cards right of their title
   margin: 0;
@@ -296,9 +296,9 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
     0 1px 2px rgba(0, 0, 0, 0.12),
     0 2px 8px rgba(0, 0, 0, 0.06);
   display: flex;
-  gap: 1em;
+  gap: var(--space-4);
   min-width: 0;
-  padding: 0.75em 1em;
+  padding: var(--space-3) var(--space-4);
 
   .day-off-group--past & {
     opacity: 0.6;
@@ -374,15 +374,15 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
   font-size: var(--font-size-2xs);
   font-weight: 600;
   // On the side of the days, whichever way the period reads
-  margin-inline-start: 0.5em;
-  padding: 0.15em 0.75em;
+  margin-inline-start: var(--space-1);
+  padding: 0.15em var(--space-2);
   white-space: nowrap;
 }
 
 .actions {
   display: flex;
   flex-shrink: 0;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 @media (hover: none) {
@@ -405,7 +405,7 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
 
   .header,
   .day-off-group {
-    padding: 0.5em;
+    padding: var(--space-2);
   }
 
   .day-off-cards {
@@ -413,8 +413,8 @@ defineExpose({ closeSetDayOffModal, closeUnsetDayOffModal })
   }
 
   .day-off-card {
-    gap: 0.75em;
-    padding: 0.6em 0.75em;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
   }
 }
 </style>

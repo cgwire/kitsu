@@ -57,7 +57,7 @@ const showMenu = event => {
 
 <style lang="scss" scoped>
 .sort-direction-icon {
-  margin-left: 0.2em;
+  margin-left: var(--space-1);
   vertical-align: middle;
 }
 </style>

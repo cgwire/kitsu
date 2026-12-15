@@ -58,7 +58,7 @@ const message = computed(() =>
 
   @media screen and (max-width: 768px) {
     &:not(:last-child) {
-      margin-bottom: 0.75rem;
+      margin-bottom: var(--space-3);
     }
   }
 }

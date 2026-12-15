@@ -259,7 +259,7 @@ const comboStyles = computed(() => ({
 
 .status-placeholder {
   color: var(--text);
-  padding-left: 0.25em;
+  padding-left: var(--space-1);
   text-transform: none;
   white-space: nowrap;
 }
@@ -278,7 +278,7 @@ const comboStyles = computed(() => ({
 .down-icon {
   width: 15px;
   min-width: 15px;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   color: $green;
   cursor: pointer;
 }
@@ -315,6 +315,6 @@ const comboStyles = computed(() => ({
 
 .down-icon.white {
   color: $white;
-  margin-right: 0.8em;
+  margin-right: var(--space-3);
 }
 </style>

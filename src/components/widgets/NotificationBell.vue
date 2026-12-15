@@ -47,9 +47,9 @@ const isNotificationPage = computed(() => {
   font-size: var(--font-size-lg);
   height: 2em;
   justify-content: center;
-  margin-right: 1.5rem;
+  margin-right: var(--space-5);
   min-width: 2.5em;
-  padding: 0.25rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   text-align: center;
   vertical-align: top;
 }

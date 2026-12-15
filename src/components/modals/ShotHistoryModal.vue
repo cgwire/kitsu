@@ -155,7 +155,7 @@ onMounted(reset)
 }
 
 .modal-footer {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .table tr .date {
@@ -177,7 +177,7 @@ onMounted(reset)
 
 td.person {
   font-size: var(--font-size-2xs);
-  padding-top: 0.9em;
+  padding-top: var(--space-2);
 }
 
 .table-filler {

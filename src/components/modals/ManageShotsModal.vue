@@ -693,7 +693,7 @@ defineExpose({ focusAddSequence, focusAddShot })
 
 .entity-line {
   cursor: pointer;
-  padding: 0.3em;
+  padding: var(--space-1);
 }
 
 .entity-line:hover {
@@ -706,7 +706,7 @@ defineExpose({ focusAddSequence, focusAddShot })
 }
 
 .modal-footer {
-  padding: 1em 1em 0 1em;
+  padding: var(--space-4) var(--space-4) 0 var(--space-4);
 }
 
 :deep(input::placeholder) {
@@ -718,7 +718,7 @@ defineExpose({ focusAddSequence, focusAddShot })
 }
 
 .shot-step {
-  margin-right: 1em;
+  margin-right: var(--space-4);
 }
 
 .shot-tabs {
@@ -756,18 +756,18 @@ defineExpose({ focusAddSequence, focusAddShot })
 }
 
 .bulk-list.list {
-  margin-top: 1em;
+  margin-top: var(--space-4);
   max-height: 200px;
 }
 
 .bulk-hint {
   color: var(--text-alt);
   font-style: italic;
-  padding: 0.3em;
+  padding: var(--space-1);
 }
 
 .bulk-created:not(:empty) {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .entity-line.collision {

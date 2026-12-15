@@ -137,7 +137,7 @@ const ldBitrateCeiling = computed(
 .field-error {
   color: $red;
   font-size: var(--font-size-xs);
-  margin-top: -1.4rem;
-  margin-bottom: 0.5em;
+  margin-top: calc(var(--space-5) * -1);
+  margin-bottom: var(--space-2);
 }
 </style>

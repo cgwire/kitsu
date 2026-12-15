@@ -57,20 +57,20 @@ const confirm = () => {
 
 <style lang="scss" scoped>
 :deep(.box) {
-  padding: 2em;
+  padding: var(--space-7);
 }
 
 @media screen and (max-width: 768px) {
   :deep(.box) {
-    padding: 1em;
+    padding: var(--space-4);
   }
 }
 
 .text {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .progress-bar {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 </style>

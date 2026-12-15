@@ -2354,7 +2354,7 @@ useHead({
 
 <style lang="scss" scoped>
 .block:not(:last-child) {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-5);
 }
 
 // The controls of the bar are as tall as the combobox of the revisions,
@@ -2368,7 +2368,7 @@ useHead({
   display: flex;
   height: 32px;
   margin-top: 0;
-  padding: 0 0.5em 0 14px;
+  padding: 0 var(--space-2) 0 14px;
 }
 
 // ComboboxStyled opens its list under a combo of its own height
@@ -2396,13 +2396,13 @@ useHead({
   display: flex;
 
   input {
-    margin-right: 0.5em;
+    margin-right: var(--space-2);
   }
 }
 
 // as far from the bar as the bar is from the tabs
 .preview-area {
-  margin-top: 0.75em;
+  margin-top: var(--space-3);
 }
 
 .playlist-button .kitsu-icon {
@@ -2434,13 +2434,13 @@ useHead({
 }
 
 .add-comment {
-  margin-bottom: 1em;
-  padding: 1em;
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
 }
 
 .no-comment,
 .status-closed {
-  padding: 1em;
+  padding: var(--space-4);
   border-radius: var(--radius-sm);
 }
 
@@ -2481,15 +2481,15 @@ useHead({
 .page-header .tag {
   border-radius: 0;
   font-weight: 600;
-  margin-right: 0.5em;
+  margin-right: var(--space-1);
 }
 
 .avatar-wrapper {
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
 }
 
 .entity-thumbnail {
-  margin-right: 0.3em;
+  margin-right: var(--space-1);
 }
 
 .pull-right {
@@ -2563,7 +2563,7 @@ useHead({
   }
 
   .back-link {
-    margin-right: 0.5em;
+    margin-right: var(--space-2);
   }
 
   .header-thumbnail {
@@ -2585,7 +2585,7 @@ useHead({
 
   .header-title .task-type > *,
   .header-title .task-status > * {
-    margin: 0 0 0 0.5em;
+    margin: 0 0 0 var(--space-2);
     order: 2;
   }
 
@@ -2598,9 +2598,9 @@ useHead({
   .title {
     flex: 0 1 auto;
     font-size: var(--font-size-xl);
-    margin: 0.3em 0;
+    margin: var(--space-2) 0;
     order: 3;
-    padding-right: 0.5em;
+    padding-right: var(--space-3);
     white-space: normal;
     word-break: break-word;
   }
@@ -2627,7 +2627,7 @@ useHead({
   }
 
   .set-main-preview + .comments-button {
-    margin-left: 0.5em;
+    margin-left: var(--space-2);
   }
 
   // room for the cross above the comment form
@@ -2660,7 +2660,7 @@ useHead({
   // (the margin of a phone, on the right as on the left)
   .task-page.panel-layout.with-side :deep(.main-column) {
     overflow: visible;
-    padding-right: 0.5em;
+    padding-right: var(--space-2);
   }
 
   .task-page.panel-layout :deep(.side-column) {
@@ -2688,7 +2688,7 @@ useHead({
   // under the header, a panel as the one of the preview, not a sheet
   .task-page.panel-layout.side-focused :deep(.side-column) {
     background: transparent;
-    padding: 0.5em 0.5em 0;
+    padding: var(--space-2) var(--space-2) 0;
   }
 
   // read-only

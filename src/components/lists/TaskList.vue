@@ -1307,7 +1307,7 @@ td.retake-count {
 }
 
 .nb-tasks {
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 .datatable-head {
@@ -1315,24 +1315,24 @@ td.retake-count {
     padding-left: 5px;
 
     &.retake-count {
-      padding-right: 1em;
+      padding-right: var(--space-4);
     }
 
     &.status {
-      padding-left: 1em;
-      padding-right: 1em;
+      padding-left: var(--space-4);
+      padding-right: var(--space-4);
     }
   }
 }
 
 .input {
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 .data-list {
   display: flex;
   flex-direction: row;
-  margin-top: 0.6em;
+  margin-top: var(--space-2);
   min-height: 150px;
   max-height: fit-content;
 }
@@ -1390,7 +1390,7 @@ td.retake-count {
     font-weight: 600;
     flex-direction: column;
     padding: 0;
-    padding-bottom: 0.4em;
+    padding-bottom: var(--space-1);
     transition:
       border var(--duration-slow) ease,
       box-shadow var(--duration-fast) ease,
@@ -1407,13 +1407,13 @@ td.retake-count {
 
     .task-name {
       font-size: var(--font-size-sm);
-      margin-bottom: 0.5em;
-      margin-top: 0.4em;
-      padding: 0 0.6em;
+      margin-bottom: var(--space-2);
+      margin-top: var(--space-1);
+      padding: 0 var(--space-2);
       word-break: break-word;
     }
     .task-data {
-      padding: 0 0.3em 0 0.5em;
+      padding: 0 var(--space-1) 0 var(--space-2);
 
       .avatar-wrapper:last-child {
         margin-right: 0;
@@ -1442,7 +1442,7 @@ td.retake-count {
   }
 
   td.retake-count {
-    padding-right: 0.5em;
+    padding-right: var(--space-2);
   }
 
   td.name {
@@ -1501,7 +1501,7 @@ input[type='number'] {
       border-right: 0;
       font-size: var(--font-size-md);
       font-weight: 600;
-      padding-bottom: 0.5em;
+      padding-bottom: var(--space-2);
       padding-top: 0;
     }
 

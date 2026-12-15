@@ -43,6 +43,6 @@ defineProps({
 
 <style lang="scss" scoped>
 .nb-tasks {
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 </style>

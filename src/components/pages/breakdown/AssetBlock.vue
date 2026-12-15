@@ -129,7 +129,7 @@ const onEditLabelClicked = () => {
   position: relative;
   display: flex;
   flex-direction: row;
-  margin: 0 1em 0.5em 0;
+  margin: 0 var(--space-3) var(--space-2) 0;
   font-size: var(--font-size-xs);
   word-wrap: break-word;
   border-radius: var(--radius-sm);
@@ -168,7 +168,7 @@ const onEditLabelClicked = () => {
 }
 
 .labelled {
-  margin-right: 2em;
+  margin-right: var(--space-7);
 }
 
 .casted {

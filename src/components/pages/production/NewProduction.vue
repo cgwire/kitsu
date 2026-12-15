@@ -1141,7 +1141,7 @@ onMounted(() => {
 .hero-body {
   flex-grow: 1;
   flex-shrink: 0;
-  padding: 3rem 1.5rem;
+  padding: var(--space-10) var(--space-5);
 
   @media screen and (min-width: 1192px) {
     padding-left: 0;
@@ -1165,7 +1165,7 @@ h1.title {
 }
 
 .new-production > .columns {
-  padding-bottom: 3rem;
+  padding-bottom: var(--space-10);
 }
 
 span.input-separator {
@@ -1178,7 +1178,7 @@ span.input-separator {
 }
 
 .date-picker-wrapper {
-  margin-top: 0.5rem;
+  margin-top: var(--space-2);
   display: flex;
   align-items: center;
 }
@@ -1214,7 +1214,7 @@ span.input-separator {
 }
 
 .flexrow-item {
-  margin-right: 1em;
+  margin-right: var(--space-4);
 }
 
 .flexrow-item.mr0 {
@@ -1222,7 +1222,7 @@ span.input-separator {
 }
 
 .flexrow-item.mr05 {
-  margin-right: 0.25em;
+  margin-right: var(--space-1);
 }
 
 .asset-type-name {
@@ -1237,13 +1237,13 @@ span.input-separator {
 
 .explanation {
   font-style: italic;
-  margin-top: 0.2em;
+  margin-top: var(--space-1);
 }
 
 .big-button {
   max-width: 100%;
-  padding-left: 1.5em;
-  padding-right: 1.5em;
+  padding-left: var(--space-8);
+  padding-right: var(--space-8);
 
   &:active,
   &:focus {
@@ -1255,12 +1255,12 @@ span.input-separator {
 // column, half of the page, is too narrow for both
 .flexrow.mb1 {
   flex-wrap: wrap;
-  row-gap: 0.5em;
+  row-gap: var(--space-2);
 }
 
 @media screen and (max-width: 1000px) {
   .new-production.page {
-    padding: 0.5em 1.5em;
+    padding: var(--space-2) var(--space-5);
     padding-top: 60px;
   }
 
@@ -1279,12 +1279,12 @@ span.input-separator {
 
 @media screen and (max-width: 768px) {
   .new-production.page {
-    padding: 0.5em;
+    padding: var(--space-2);
     padding-top: 50px;
   }
 
   .hero .hero-body {
-    padding: 1em 0;
+    padding: var(--space-4) 0;
   }
 
   h1.title {
@@ -1297,13 +1297,13 @@ span.input-separator {
   }
 
   .flexrow-item {
-    margin-right: 0.5em;
+    margin-right: var(--space-2);
   }
 
   .date-picker-wrapper {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.5em;
+    gap: var(--space-2);
 
     .input-separator {
       display: none;
@@ -1312,12 +1312,12 @@ span.input-separator {
 
   .import-content {
     flex-wrap: wrap;
-    gap: 0.5em;
+    gap: var(--space-2);
   }
 
   /* Deep: shrink the timeline bubble gap on mobile */
   :deep(.wrapper .timeline) {
-    margin-right: 1rem;
+    margin-right: var(--space-4);
   }
 
   :deep(.wrapper .step),

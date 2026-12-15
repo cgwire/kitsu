@@ -180,7 +180,7 @@ const volume = defineModel('volume', { type: Number, default: 100 })
   border-radius: var(--radius-md);
   color: rgba(244, 245, 250, 0.6);
   margin: 0 0.1em;
-  padding: 0.35em 0.6em;
+  padding: var(--space-1) var(--space-2);
   transition: var(--duration-fast) ease;
   transition-property: background-color, border-color, box-shadow, color;
 
@@ -205,9 +205,9 @@ const volume = defineModel('volume', { type: Number, default: 100 })
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   color: rgba(244, 245, 250, 0.6);
   flex-shrink: 0;
-  gap: 0.3em;
+  gap: var(--space-1);
   height: 44px;
-  padding: 0 0.8em;
+  padding: 0 var(--space-3);
   width: 100%;
 }
 
@@ -221,7 +221,7 @@ const volume = defineModel('volume', { type: Number, default: 100 })
 .sub-preview-position {
   color: rgba(244, 245, 250, 0.6);
   font-variant-numeric: tabular-nums;
-  padding: 0 0.3em;
+  padding: 0 var(--space-1);
 }
 
 // one line on a 375px screen: it wraps when a file carries sub-previews

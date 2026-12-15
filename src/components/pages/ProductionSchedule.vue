@@ -3425,10 +3425,10 @@ useHelpPage('guides/scheduling/schedules/')
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
-  row-gap: 0.5em;
+  row-gap: var(--space-2);
 
   & + & {
-    margin-top: 0.75em;
+    margin-top: var(--space-3);
   }
 
   > :last-child {
@@ -3466,7 +3466,7 @@ useHelpPage('guides/scheduling/schedules/')
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
 
     h2 {
       border: none;
@@ -3490,7 +3490,7 @@ useHelpPage('guides/scheduling/schedules/')
   .details {
     display: flex;
     align-items: flex-end;
-    gap: 0.5em;
+    gap: var(--space-2);
 
     > :first-child {
       flex: 1;
@@ -3506,10 +3506,10 @@ useHelpPage('guides/scheduling/schedules/')
     color: var(--text);
     font-size: var(--font-size-sm);
     line-height: 1.4;
-    margin: 0.75em 0 1em;
+    margin: var(--space-2) 0 var(--space-3);
 
     &.override-help {
-      margin: 0.25em 0 1em 0.5em;
+      margin: var(--space-1) 0 var(--space-3) var(--space-2);
     }
   }
 }
@@ -3532,7 +3532,7 @@ useHelpPage('guides/scheduling/schedules/')
     font-size: var(--font-size-2xs);
     font-weight: 600;
     letter-spacing: 0.05em;
-    margin: 1em 0 0.4em;
+    margin: var(--space-3) 0 var(--space-1);
     text-transform: uppercase;
 
     .reset-list {
@@ -3553,7 +3553,7 @@ useHelpPage('guides/scheduling/schedules/')
     border-radius: var(--radius-md);
     list-style-type: none;
     margin: 0;
-    padding: 0.4em;
+    padding: var(--space-1);
 
     li {
       display: flex;
@@ -3562,17 +3562,17 @@ useHelpPage('guides/scheduling/schedules/')
       background: var(--background-block);
       border-radius: var(--radius-md);
       color: var(--text-strong);
-      padding: 0.3em 0.4em 0.3em 0.75em;
+      padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
 
       & + li {
-        margin-top: 0.3em;
+        margin-top: var(--space-1);
       }
 
       &.empty {
         background: none;
         color: var(--text);
         justify-content: center;
-        padding: 1em;
+        padding: var(--space-4);
       }
 
       .name {
@@ -3589,7 +3589,7 @@ useHelpPage('guides/scheduling/schedules/')
       .assigned-icon {
         color: $green;
         flex: none;
-        margin-right: 0.6em;
+        margin-right: var(--space-2);
       }
     }
 
@@ -3601,7 +3601,7 @@ useHelpPage('guides/scheduling/schedules/')
   }
 
   .quota {
-    margin-top: 1.5em;
+    margin-top: var(--space-5);
   }
 
   .daily-quotas {
@@ -3624,7 +3624,7 @@ useHelpPage('guides/scheduling/schedules/')
   .estimation {
     :deep(.input) {
       font-size: var(--font-size-md);
-      padding: 0 1rem;
+      padding: 0 var(--space-4);
       width: 90px;
     }
   }

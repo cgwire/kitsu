@@ -20,7 +20,7 @@ defineProps({
 .folder {
   display: inline-flex;
   align-items: center;
-  gap: 0.5em;
+  gap: var(--space-2);
   // alt-2 is white in light: the tile must stand out from the panel
   background: var(--background-alt-2);
   border: 1px solid var(--border);
@@ -28,7 +28,7 @@ defineProps({
   box-shadow: var(--shadow-sm);
   color: var(--text);
   cursor: pointer;
-  padding: 0.6em 1em;
+  padding: var(--space-2) var(--space-4);
   transition:
     background var(--duration-fast) ease-out,
     border-color var(--duration-fast) ease-out;
@@ -58,7 +58,7 @@ defineProps({
   font-weight: 600;
   line-height: 1;
   min-width: 1.6em;
-  padding: 0.3em 0.5em;
+  padding: var(--space-1) var(--space-2);
   text-align: center;
 }
 </style>

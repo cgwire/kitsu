@@ -102,13 +102,13 @@ const getGuardOnlyTitle = condition => {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.2em;
+  gap: var(--space-1);
 
   &.inline {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.4em;
+    gap: var(--space-1);
   }
 }
 
@@ -116,7 +116,7 @@ const getGuardOnlyTitle = condition => {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.3em;
+  gap: var(--space-1);
 }
 
 .inline .condition {

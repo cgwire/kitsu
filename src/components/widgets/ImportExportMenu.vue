@@ -61,7 +61,7 @@ const isOpen = ref(false)
   border-radius: var(--radius-md);
   color: var(--text);
   gap: var(--icon-gap);
-  padding: 0 0.4em 0 10px;
+  padding: 0 var(--space-1) 0 10px;
 
   &:hover {
     border-color: $green;
@@ -102,7 +102,7 @@ const isOpen = ref(false)
     height: auto;
     justify-content: flex-start;
     margin: 0;
-    padding: 0.8em;
+    padding: var(--space-3);
     white-space: nowrap;
 
     &:last-child {

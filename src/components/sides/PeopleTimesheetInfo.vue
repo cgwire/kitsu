@@ -222,13 +222,13 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-lg);
   color: var(--text);
   min-height: 100%;
-  padding: 1.5em 1.5em 1em;
+  padding: var(--space-5) var(--space-5) var(--space-4);
   position: relative;
 
   // keep the name clear of the floating close button: it overhangs the
   // padding by about 1em
   > .flexrow {
-    margin-right: 1em;
+    margin-right: var(--space-4);
   }
 
   // the page title is sized for a full-width header: at 2rem uppercase
@@ -240,7 +240,7 @@ onBeforeUnmount(() => {
 
 .info-date {
   font-size: var(--font-size-xl);
-  margin-top: 1em;
+  margin-top: var(--space-5);
 
   &::first-letter {
     text-transform: uppercase;
@@ -249,14 +249,14 @@ onBeforeUnmount(() => {
 
 .info-range {
   color: var(--text-alt);
-  margin-top: 0.25em;
+  margin-top: var(--space-1);
   text-align: left;
 }
 
 .info-stats {
   display: flex;
-  gap: 0.75em;
-  margin: 1em 0 2.5em;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-8);
 }
 
 // figure above its label, on the page surface so the tiles stand out
@@ -265,7 +265,7 @@ onBeforeUnmount(() => {
   background: var(--background);
   border-radius: var(--radius-md);
   flex: 1;
-  padding: 0.75em 1em;
+  padding: var(--space-3) var(--space-4);
 }
 
 .info-stat-value {
@@ -292,14 +292,14 @@ onBeforeUnmount(() => {
   font-size: var(--font-size-3xs);
   font-weight: 400;
   // the template whitespace between the two spans is condensed away
-  margin-left: 0.3em;
+  margin-left: var(--space-1);
 }
 
 .info-stat-label {
   display: block;
   font-size: var(--font-size-2xs);
   letter-spacing: 0.5px;
-  margin-top: 0.25em;
+  margin-top: var(--space-1);
   text-transform: uppercase;
 }
 

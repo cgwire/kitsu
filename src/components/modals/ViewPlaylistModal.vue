@@ -485,13 +485,13 @@ onBeforeUnmount(() => {
   overflow-x: hidden;
 }
 .modal-content .box {
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .modal-content.wide {
   overflow: hidden;
   height: 100%;
-  margin: 1em;
+  margin: var(--space-4);
   width: 100%;
 
   .box {

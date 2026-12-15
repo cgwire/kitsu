@@ -3159,7 +3159,7 @@ defineExpose({
   border-bottom-left-radius: var(--radius-sm);
   border-bottom-right-radius: var(--radius-sm);
   left: 0;
-  padding: 0.4rem 0.75rem;
+  padding: var(--space-1) var(--space-3);
   position: absolute;
   right: 0;
   top: 100%;
@@ -3218,12 +3218,12 @@ defineExpose({
 }
 
 .buttons :deep(.comparison-button) {
-  margin-left: 1em;
+  margin-left: var(--space-4);
 }
 
 .previous-preview-file {
   padding: 1px 8px;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   border: 1px solid $grey;
   border-radius: 50%;
   cursor: pointer;
@@ -3232,7 +3232,7 @@ defineExpose({
 
 .current-preview-file {
   padding: 1px 8px;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   border: 1px solid $grey;
   border-radius: 50%;
   cursor: pointer;
@@ -3242,7 +3242,7 @@ defineExpose({
 }
 
 .buttons :deep(.button.ml1) {
-  margin-left: 1em;
+  margin-left: var(--space-4);
 }
 
 .preview-viewer {
@@ -3283,7 +3283,7 @@ defineExpose({
     justify-content: center;
 
     .button {
-      padding: 1.5em;
+      padding: var(--space-5);
       transition: background var(--duration-slow) ease;
 
       &:hover {
@@ -3413,7 +3413,7 @@ defineExpose({
   display: inline-flex;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 1rem;
+  padding: var(--space-4);
   margin-left: 0;
   font-weight: 500;
   letter-spacing: 1px;
@@ -3423,7 +3423,7 @@ defineExpose({
 
     a {
       display: inline-flex;
-      gap: 1em;
+      gap: var(--space-4);
       line-height: normal;
     }
 

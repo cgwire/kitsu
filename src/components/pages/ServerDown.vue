@@ -133,13 +133,13 @@ onBeforeUnmount(() => {
   margin: auto;
   img {
     border-radius: var(--radius-pill);
-    margin-bottom: 2rem;
+    margin-bottom: var(--space-7);
   }
 }
 
 p {
   font-size: var(--font-size-xl);
-  padding-bottom: 1em;
+  padding-bottom: var(--space-5);
 
   a {
     text-decoration: underline;

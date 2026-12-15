@@ -21,11 +21,11 @@
     0 2px 3px rgba(10, 10, 10, 0.1),
     0 0 0 1px rgba(10, 10, 10, 0.1);
   display: block;
-  padding: 1.25rem;
+  padding: var(--space-4);
 }
 
 .box:not(:last-child) {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-5);
 }
 
 a.box:hover,
@@ -76,18 +76,18 @@ a.box:active {
 }
 
 .button .icon:first-child:not(:last-child) {
-  margin-left: -0.25rem;
-  margin-right: 0.5rem;
+  margin-left: calc(var(--space-1) * -1);
+  margin-right: var(--icon-gap);
 }
 
 .button .icon:last-child:not(:first-child) {
-  margin-left: 0.5rem;
-  margin-right: -0.25rem;
+  margin-left: var(--icon-gap);
+  margin-right: calc(var(--space-1) * -1);
 }
 
 .button .icon:first-child:last-child {
-  margin-left: calc(-1px + -0.25rem);
-  margin-right: calc(-1px + -0.25rem);
+  margin-left: calc(-1px - var(--space-1));
+  margin-right: calc(-1px - var(--space-1));
 }
 
 .button .icon.is-small:first-child:not(:last-child) {
@@ -248,18 +248,18 @@ a.box:active {
 }
 
 .button.is-small .icon:first-child:not(:last-child) {
-  margin-left: -0.375rem;
-  margin-right: 0.375rem;
+  margin-left: calc(var(--space-1) * -1);
+  margin-right: var(--space-1);
 }
 
 .button.is-small .icon:last-child:not(:first-child) {
-  margin-left: 0.375rem;
-  margin-right: -0.375rem;
+  margin-left: var(--space-1);
+  margin-right: calc(var(--space-1) * -1);
 }
 
 .button.is-small .icon:first-child:last-child {
-  margin-left: calc(-1px + -0.375rem);
-  margin-right: calc(-1px + -0.375rem);
+  margin-left: calc(-1px - var(--space-1));
+  margin-right: calc(-1px - var(--space-1));
 }
 
 .button.is-small .icon.is-small:first-child:not(:last-child) {
@@ -281,11 +281,11 @@ a.box:active {
 
 .button.is-medium .icon:first-child:not(:last-child) {
   margin-left: -0.125rem;
-  margin-right: 0.625rem;
+  margin-right: var(--space-2);
 }
 
 .button.is-medium .icon:last-child:not(:first-child) {
-  margin-left: 0.625rem;
+  margin-left: var(--space-2);
   margin-right: -0.125rem;
 }
 
@@ -344,11 +344,11 @@ a.box:active {
 }
 
 .content:not(:last-child) {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-5);
 }
 
 .content li + li {
-  margin-top: 0.25em;
+  margin-top: var(--space-1);
 }
 
 .content p:not(:last-child),
@@ -356,7 +356,7 @@ a.box:active {
 .content ul:not(:last-child),
 .content blockquote:not(:last-child),
 .content table:not(:last-child) {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .content h1,
@@ -372,55 +372,55 @@ a.box:active {
 
 .content h1 {
   font-size: var(--font-size-2xl);
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-4);
 }
 
 .content h1:not(:first-child) {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .content h2 {
   font-size: var(--font-size-2xl);
-  margin-bottom: 0.5714em;
+  margin-bottom: var(--space-4);
 }
 
 .content h2:not(:first-child) {
-  margin-top: 1.1428em;
+  margin-top: var(--space-6);
 }
 
 .content h3 {
   font-size: var(--font-size-xl);
-  margin-bottom: 0.6666em;
+  margin-bottom: var(--space-3);
 }
 
 .content h3:not(:first-child) {
-  margin-top: 1.3333em;
+  margin-top: var(--space-5);
 }
 
 .content h4 {
   font-size: var(--font-size-lg);
-  margin-bottom: 0.8em;
+  margin-bottom: var(--space-3);
 }
 
 .content h5 {
   font-size: var(--font-size-lg);
-  margin-bottom: 0.8888em;
+  margin-bottom: var(--space-4);
 }
 
 .content h6 {
   font-size: 1em;
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .content blockquote {
-  padding: 1.25em 1.5em;
+  padding: var(--space-4) var(--space-5);
 }
 
 .content ol {
   list-style: decimal outside;
-  margin-left: 2em;
-  margin-right: 2em;
-  margin-top: 1em;
+  margin-left: var(--space-7);
+  margin-right: var(--space-7);
+  margin-top: var(--space-4);
 }
 
 .content ul {
@@ -429,7 +429,7 @@ a.box:active {
 
 .content ul ul {
   list-style-type: circle;
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .content ul ul ul {
@@ -444,7 +444,7 @@ a.box:active {
 .content table th {
   border: 1px solid var(--border);
   border-width: 0 0 1px;
-  padding: 0.5em 0.75em;
+  padding: var(--space-2) var(--space-3);
   vertical-align: top;
 }
 
@@ -481,8 +481,8 @@ a.box:active {
   height: 2.285em;
   justify-content: flex-start;
   line-height: 1.5;
-  padding-left: 0.75em;
-  padding-right: 0.75em;
+  padding-left: var(--space-3);
+  padding-right: var(--space-3);
   position: relative;
   vertical-align: top;
   background-color: var(--background);
@@ -606,7 +606,7 @@ a.box:active {
   position: absolute;
   transform: rotate(-45deg);
   width: 0.5em;
-  margin-top: -0.375em;
+  margin-top: calc(var(--space-1) * -1);
   right: 1.125em;
   top: 50%;
   z-index: 4;
@@ -620,7 +620,7 @@ a.box:active {
   height: 2.285em;
   justify-content: flex-start;
   line-height: 1.5;
-  padding-left: 0.75em;
+  padding-left: var(--space-3);
   position: relative;
   vertical-align: top;
   background-color: var(--background);
@@ -630,7 +630,7 @@ a.box:active {
   display: block;
   font-size: 1em;
   outline: none;
-  padding-right: 2.5em;
+  padding-right: var(--space-8);
 }
 
 .select select.is-active {
@@ -689,7 +689,7 @@ a.box:active {
 }
 
 .label:not(:last-child) {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .help {
@@ -704,14 +704,18 @@ a.box:active {
 }
 
 .control:not(:last-child) {
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--space-3);
 }
 
 .control.has-icon .icon {
+  // centered on the input, whatever its height and its text size
+  align-items: center;
   color: var(--border);
+  display: flex;
+  justify-content: center;
   pointer-events: none;
   position: absolute;
-  top: 1.25rem;
+  top: 50%;
   z-index: 4;
 }
 
@@ -719,21 +723,13 @@ a.box:active {
   color: var(--text);
 }
 
-.control.has-icon .input.is-medium + .icon {
-  top: 1.5625rem;
-}
-
 .control.has-icon:not(.has-icon-right) .icon {
-  left: 1.25rem;
-  transform: translateX(-50%) translateY(-50%);
+  left: var(--space-4);
+  transform: translateY(-50%);
 }
 
 .control.has-icon:not(.has-icon-right) .input {
-  padding-left: 2.5em;
-}
-
-.control.has-icon:not(.has-icon-right) .input.is-medium + .icon {
-  left: 1.5625rem;
+  padding-left: calc(var(--space-10) + var(--space-1));
 }
 
 // The default box of a KitsuIcon. Here and before .icon, for any class its
@@ -778,12 +774,12 @@ a.box:active {
 .notification {
   background-color: var(--background-alt);
   border-radius: var(--radius-xs);
-  padding: 1.25rem 2.5rem 1.25rem 1.5rem;
+  padding: var(--space-4) var(--space-8) var(--space-4) var(--space-5);
   position: relative;
 }
 
 .notification:not(:last-child) {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-5);
 }
 
 .notification code,
@@ -814,7 +810,7 @@ a.box:active {
 }
 
 .progress:not(:last-child) {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-5);
 }
 
 .progress::-webkit-progress-bar {
@@ -855,7 +851,7 @@ a.box:active {
 .table th {
   border: 1px solid var(--border);
   border-width: 0 0 1px;
-  padding: 0.5em 0.75em;
+  padding: var(--space-2) var(--space-3);
 }
 
 .table th {
@@ -894,8 +890,8 @@ a.box:active {
   height: 2em;
   justify-content: center;
   line-height: 1.5;
-  padding-left: 0.875em;
-  padding-right: 0.875em;
+  padding-left: var(--space-2);
+  padding-right: var(--space-2);
   vertical-align: top;
   white-space: nowrap;
 }
@@ -925,7 +921,7 @@ a.box:active {
 
 .title:not(:last-child),
 .subtitle:not(:last-child) {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-5);
 }
 
 .title em,
@@ -957,7 +953,7 @@ a.box:active {
 }
 
 .title + .subtitle {
-  margin-top: -1.25rem;
+  margin-top: calc(var(--space-4) * -1);
 }
 
 .subtitle {
@@ -970,7 +966,7 @@ a.box:active {
 }
 
 .subtitle + .title {
-  margin-top: -1.5rem;
+  margin-top: calc(var(--space-5) * -1);
 }
 
 .container {
@@ -997,14 +993,14 @@ a.box:active {
 }
 
 .message:not(:last-child) {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-5);
 }
 
 .message-body {
   border: 1px solid var(--border);
   border-radius: var(--radius-xs);
   color: var(--text-panel);
-  padding: 1em 1.25em;
+  padding: var(--space-4) var(--space-4);
 }
 
 .message-body a,
@@ -1082,7 +1078,7 @@ a.box:active {
 }
 
 .tabs:not(:last-child) {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-5);
 }
 
 .tabs a {
@@ -1092,7 +1088,7 @@ a.box:active {
   display: flex;
   justify-content: center;
   margin-bottom: -1px;
-  padding: 0.5em 1em;
+  padding: var(--space-2) var(--space-4);
   vertical-align: top;
 }
 
@@ -1114,11 +1110,11 @@ a.box:active {
 }
 
 .tabs .icon:first-child {
-  margin-right: 0.5em;
+  margin-right: var(--space-3);
 }
 
 .tabs .icon:last-child {
-  margin-left: 0.5em;
+  margin-left: var(--space-3);
 }
 
 .column {
@@ -1129,7 +1125,7 @@ a.box:active {
 }
 
 .columns:not(:last-child) {
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--space-3);
 }
 
 @media screen and (min-width: 769px) {
@@ -1155,7 +1151,7 @@ a.box:active {
 
 .section {
   background-color: var(--background);
-  padding: 3rem 1.5rem;
+  padding: var(--space-10) var(--space-5);
 }
 
 // Base
@@ -1240,7 +1236,7 @@ body {
 
 ul {
   list-style-type: disc;
-  margin-left: 1em;
+  margin-left: var(--space-4);
 }
 
 h2 {
@@ -1248,8 +1244,8 @@ h2 {
   color: var(--text);
   font-size: var(--font-size-xl);
   font-weight: 500;
-  margin-top: 2em;
-  margin-bottom: 1em;
+  margin-top: var(--space-10);
+  margin-bottom: var(--space-5);
 
   // a title made of a date or of a value starts in lower case
   &::first-letter {
@@ -1419,7 +1415,7 @@ code {
 // --------------------------------------------------------------------------
 
 .page {
-  padding: 0.5em 2em;
+  padding: var(--space-2) var(--space-7);
   padding-top: 70px;
   background: white;
   height: 100vh;
@@ -1428,8 +1424,8 @@ code {
 // On a tablet every page takes the side margins of the panel layout.
 @media screen and (min-width: 769px) and (max-width: 1024px) {
   .page {
-    padding-left: 1em;
-    padding-right: 1em;
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
   }
 }
 
@@ -1439,7 +1435,7 @@ code {
 // first brings the 0.5em)
 @media screen and (max-width: 768px) {
   .page {
-    padding: calc(60px + 0.5em) 0.5em 0.5em;
+    padding: calc(60px + var(--space-2)) var(--space-2) var(--space-2);
   }
 
   // the header of the list above it carries the gap
@@ -1472,7 +1468,7 @@ code {
 }
 
 .page-header {
-  margin-top: 2em;
+  margin-top: var(--space-7);
   margin-bottom: 0;
 }
 
@@ -1493,7 +1489,7 @@ code {
 }
 
 .page .columns:last-child {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .side-column {
@@ -1519,7 +1515,7 @@ code {
 // --------------------------------------------------------------------------
 
 .field {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 label.label {
@@ -1531,7 +1527,7 @@ label.label {
 }
 
 input.input {
-  padding: 1em;
+  padding: var(--space-4);
   height: 3em;
 }
 
@@ -1574,12 +1570,12 @@ textarea.input:focus {
 }
 
 .status-combo {
-  padding: 0.3em;
+  padding: var(--space-1);
   border-radius: var(--radius-md);
 
   .selected-status-line,
   .status-line {
-    padding: 0.4em;
+    padding: var(--space-1);
   }
 }
 
@@ -1611,7 +1607,7 @@ textarea.input:focus {
   color: white;
   font-size: var(--font-size-xl);
   max-width: 280px;
-  margin: 1em auto;
+  margin: var(--space-5) auto;
 }
 
 .big-button:hover {
@@ -1645,7 +1641,7 @@ textarea.input:focus {
   border-radius: var(--radius-sm);
   min-height: 2.6em;
   padding: 12px;
-  margin: 0.3em 0 0;
+  margin: var(--space-2) 0 0;
   font-size: var(--font-size-xl);
   font-weight: 500;
   letter-spacing: 1px;
@@ -1791,7 +1787,7 @@ textarea.input:focus {
 .entity-filters {
   flex-wrap: wrap;
   justify-content: flex-end;
-  row-gap: 0.5em;
+  row-gap: var(--space-2);
 
   > .phone-lead {
     flex: 1 1 200px;
@@ -1843,7 +1839,7 @@ textarea.input:focus {
 
   // the margins Bulma gives an icon alone
   .create-button .icon:first-child:not(:last-child) {
-    margin: 0 calc(-1px - 0.25rem);
+    margin: 0 calc(-1px - var(--space-1));
   }
 }
 
@@ -1891,11 +1887,11 @@ textarea.input:focus {
 }
 
 .pa05 {
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 .pa1 {
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .pb0 {
@@ -1903,7 +1899,7 @@ textarea.input:focus {
 }
 
 .pb1 {
-  padding-bottom: 1em;
+  padding-bottom: var(--space-4);
 }
 
 .pt0 {
@@ -1915,11 +1911,11 @@ textarea.input:focus {
 }
 
 .ml05 {
-  margin-left: 0.5em;
+  margin-left: var(--space-2);
 }
 
 .ml1 {
-  margin-left: 1em;
+  margin-left: var(--space-4);
 }
 
 .mr0 {
@@ -1927,27 +1923,27 @@ textarea.input:focus {
 }
 
 .mr05 {
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
 }
 
 .mr1 {
-  margin-right: 1em;
+  margin-right: var(--space-4);
 }
 
 .mt05 {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .mt1 {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .mt15 {
-  margin-top: 1.5em;
+  margin-top: var(--space-5);
 }
 
 .mt2 {
-  margin-top: 2em;
+  margin-top: var(--space-7);
 }
 
 .mb0 {
@@ -1955,15 +1951,15 @@ textarea.input:focus {
 }
 
 .mb05 {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .mb1 {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .mb2 {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 .filler {
@@ -2009,14 +2005,14 @@ textarea.input:focus {
 }
 
 .flexrow-item {
-  margin-right: 1rem;
+  margin-right: var(--space-4);
 
   &.no-margin {
     margin-right: 0;
   }
 
   &.mr02 {
-    margin-right: 0.2em;
+    margin-right: var(--space-1);
   }
 }
 
@@ -2068,14 +2064,14 @@ textarea.input:focus {
   max-height: calc(100vh - 140px);
   .box {
     border-radius: var(--radius-md);
-    padding: 2.8em 3em 3em;
+    padding: var(--space-10) var(--space-10) var(--space-10);
 
     h2.title {
       font-weight: 400;
       font-size: var(--font-size-3xl);
       margin-top: 0;
       padding-top: 0;
-      margin-bottom: 1em;
+      margin-bottom: var(--space-10);
       border: 0;
     }
 
@@ -2090,14 +2086,14 @@ textarea.input:focus {
   // dialog clear of the 60px topbar, since centring then leaves 70px above
   // it.
   .modal-content {
-    margin: 0 0.5em;
+    margin: 0 var(--space-2);
 
     .box {
-      padding: 1em;
+      padding: var(--space-4);
 
       h2.title {
         font-size: var(--font-size-xl);
-        margin-bottom: 0.5em;
+        margin-bottom: var(--space-3);
       }
     }
   }
@@ -2105,7 +2101,7 @@ textarea.input:focus {
 
 .modal-content {
   .button {
-    margin-left: 0.5em;
+    margin-left: var(--space-2);
   }
 
   h2 {
@@ -2119,13 +2115,13 @@ textarea.input:focus {
 }
 
 .modal-content .box p.text {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .modal-content p.is-danger {
   color: $red;
   font-style: italic;
-  margin-bottom: 2em;
+  margin-bottom: var(--space-7);
 }
 
 // Hero pages: login, password reset, new production
@@ -2142,7 +2138,7 @@ textarea.input:focus {
 
 .hero .box {
   margin-top: 30%;
-  padding: 3em 2em 2em;
+  padding: var(--space-10) var(--space-7) var(--space-7);
   border-radius: var(--radius-xs);
   box-shadow:
     rgba(0, 0, 0, 0.14902) 0 1px 1px 0,
@@ -2157,7 +2153,7 @@ textarea.input:focus {
 }
 
 .hero .box .field {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .hero .box .input {
@@ -2236,7 +2232,7 @@ tr:hover .actions.datatable-row-footer {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  margin-top: 2em;
+  margin-top: var(--space-7);
 }
 
 .table td {
@@ -2269,7 +2265,7 @@ tr:hover .actions.datatable-row-footer {
 }
 
 .table-info {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .table-body .table tr:hover {
@@ -2285,7 +2281,7 @@ tr:hover .actions.datatable-row-footer {
 
 .datatable-wrapper {
   overflow: auto;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
 }
 
 .datatable {
@@ -2313,7 +2309,7 @@ tr:hover .actions.datatable-row-footer {
     .thumbnail-wrapper,
     .thumbnail-picture,
     .thumbnail-picture.thumbnail-empty {
-      margin: 0 0.35rem 0 0;
+      margin: 0 var(--space-1) 0 0;
     }
     &:first-child {
       border-bottom-left-radius: var(--radius-md);
@@ -2390,7 +2386,7 @@ tr:hover .actions.datatable-row-footer {
   th {
     background-color: var(--background);
     border-bottom: 1px solid var(--border);
-    padding: 0.5rem 0.75rem;
+    padding: var(--space-2) var(--space-3);
     color: var(--text-alt);
     font-size: var(--font-size-2xs);
     letter-spacing: 1px;
@@ -2424,12 +2420,12 @@ tr:hover .actions.datatable-row-footer {
   }
 
   .validation-content {
-    padding: 0.5rem 0.75rem;
+    padding: var(--space-2) var(--space-3);
     height: 38px;
   }
   .hidden-validation-cell {
     .validation-content {
-      padding: 0.5rem 0.3rem;
+      padding: var(--space-2) var(--space-1);
     }
     .datatable-dropdown {
       display: none;
@@ -2485,7 +2481,7 @@ tr:hover .actions.datatable-row-footer {
 }
 
 .datatable th .add-metadata-button {
-  margin-left: 0.3em;
+  margin-left: var(--space-1);
 }
 
 // Discreet beside the name of the column: no frame, and faint until hovered.
@@ -2494,9 +2490,9 @@ tr:hover .actions.datatable-row-footer {
   border-color: transparent;
   box-shadow: none;
   color: var(--text);
-  margin: 0 0.6rem 0 0.2rem;
+  margin: 0 var(--space-2) 0 var(--space-1);
   opacity: 0.5;
-  padding: 0 0.2em;
+  padding: 0 var(--space-1);
 
   &:hover,
   &:focus-visible {
@@ -2625,7 +2621,7 @@ tr:hover .actions.datatable-row-footer {
   td {
     box-sizing: border-box;
     border-top: 1px solid var(--border);
-    padding: 0.5rem 0.75rem;
+    padding: var(--space-2) var(--space-3);
     vertical-align: middle;
     color: var(--text);
 
@@ -2644,7 +2640,7 @@ tr:hover .actions.datatable-row-footer {
     min-width: 30px;
     max-width: 30px;
     width: 30px;
-    padding: 0.3rem;
+    padding: var(--space-1);
   }
 
   .numeric-cell {
@@ -2744,7 +2740,7 @@ tr:hover .actions.datatable-row-footer {
   border-bottom: 1px solid var(--background);
 
   th {
-    padding: 1.5rem 0 0.5rem;
+    padding: var(--space-5) 0 var(--space-2);
     left: 0;
 
     span,
@@ -2814,7 +2810,7 @@ tr:hover .actions.datatable-row-footer {
     border: 0;
     color: var(--text);
     cursor: pointer;
-    padding: 0 0.5rem 0 0;
+    padding: 0 var(--space-2) 0 0;
     text-indent: 0;
     vertical-align: middle;
   }
@@ -2832,7 +2828,7 @@ tr:hover .actions.datatable-row-footer {
   // the bar starts 12px under the top of the header, a whole number of
   // screen pixels too
   td {
-    padding: 1px 0.5rem 0;
+    padding: 1px var(--space-2) 0;
     vertical-align: middle;
   }
 }
@@ -2849,7 +2845,7 @@ td .input-editor {
   border: 1px solid transparent;
   color: $grey-strong;
   height: 100%;
-  padding: 0.5rem;
+  padding: var(--space-2);
   width: 100%;
   z-index: 100;
 
@@ -3035,7 +3031,7 @@ th.validation-cell {
 }
 
 .info {
-  margin-top: 1em;
+  margin-top: var(--space-5);
   font-size: var(--font-size-xl);
 }
 
@@ -3060,8 +3056,8 @@ th.validation-cell {
 }
 
 .query-list {
-  margin-bottom: 2em;
-  margin-left: 1em;
+  margin-bottom: var(--space-7);
+  margin-left: var(--space-4);
   max-width: 95%;
 }
 
@@ -3079,7 +3075,7 @@ th.validation-cell {
   }
 
   .comment-text ul {
-    margin-left: 1em;
+    margin-left: var(--space-4);
   }
 
   blockquote {
@@ -3109,7 +3105,7 @@ th.validation-cell {
     border-bottom: 2px solid transparent;
     color: var(--text);
     margin-bottom: -1px;
-    padding: 0.5em 0.9em;
+    padding: var(--space-2) var(--space-3);
     transition: color var(--duration-fast) ease;
 
     &:hover {
@@ -3130,7 +3126,7 @@ th.validation-cell {
 }
 
 .empty-list {
-  margin-top: 2em;
+  margin-top: var(--space-10);
   font-size: var(--font-size-xl);
 }
 
@@ -3141,7 +3137,7 @@ th.validation-cell {
   font-size: var(--font-size-lg);
   font-weight: 600;
   margin: auto;
-  padding: 1em 2em;
+  padding: var(--space-4) var(--space-8);
 }
 
 .entity-thumbnail {
@@ -3169,7 +3165,7 @@ th.validation-cell {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   color: var(--text);
-  padding: 1em;
+  padding: var(--space-4);
   z-index: 2;
 }
 
@@ -3178,12 +3174,12 @@ th.validation-cell {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
   color: var(--text);
-  padding: 1.5em;
+  padding: var(--space-5);
 
   &.ready-for {
     color: var(--text);
     border-radius: var(--radius-lg);
-    padding: 1em;
+    padding: var(--space-4);
   }
 }
 
@@ -3193,14 +3189,14 @@ th.validation-cell {
   h1 {
     font-weight: 600;
     font-size: var(--font-size-lg);
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
   }
   strong {
     font-size: inherit;
   }
   p,
   ul {
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
   }
 }
 
@@ -3248,7 +3244,7 @@ th.validation-cell {
   font-size: var(--font-size-2xs);
   margin-top: 0.1em;
   margin-bottom: 0.1em;
-  padding: 0.2em 0.6em;
+  padding: 0.2em var(--space-2);
 
   .asset-text-name {
     margin-right: 0;
@@ -3259,13 +3255,13 @@ th.validation-cell {
     border-radius: var(--radius-lg);
     cursor: pointer;
     font-size: var(--font-size-3xs);
-    padding: 0.3em 0.5em;
-    margin-left: 0.5em;
+    padding: var(--space-1) var(--space-1);
+    margin-left: var(--space-1);
   }
 }
 
 .separator {
-  margin: 0.5rem;
+  margin: var(--space-2);
   &:before {
     content: '';
     border-left: 1px solid $dark-grey-lightest;
@@ -3281,7 +3277,7 @@ th.validation-cell {
 
 .notification .comment-text {
   p {
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
     max-width: 500px;
   }
 }
@@ -3291,7 +3287,7 @@ th.validation-cell {
   border-left: 4px solid $orange;
   border-bottom-right-radius: var(--radius-md);
   border-top-right-radius: var(--radius-md);
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 // Scrollbars
@@ -3486,8 +3482,8 @@ th.validation-cell {
       border-radius: var(--radius-md);
       display: flex;
       flex-direction: column;
-      margin-bottom: 0.5em;
-      padding: 0.5em 1.25em 0.75em;
+      margin-bottom: var(--space-2);
+      padding: var(--space-2) var(--space-4) var(--space-3);
     }
 
     .datatable-row.selected {
@@ -3501,7 +3497,7 @@ th.validation-cell {
       height: auto;
       max-width: none;
       min-width: 0;
-      padding: 0.25em 0;
+      padding: var(--space-1) 0;
       text-align: left;
       white-space: normal;
       width: auto;
@@ -3511,7 +3507,7 @@ th.validation-cell {
     .datatable-body td.card-head {
       display: block;
       order: -1;
-      padding: 0.75em 0 1em;
+      padding: var(--space-3) 0 var(--space-4);
     }
 
     // Sticky first column shadow makes no sense once rows are cards.
@@ -3573,7 +3569,7 @@ th.validation-cell {
     .datatable-body td[data-label] {
       align-items: center;
       display: flex;
-      gap: 1em;
+      gap: var(--space-4);
       justify-content: space-between;
       text-align: right;
       // a long email wraps instead of running past the edge of the values
@@ -3605,8 +3601,8 @@ th.validation-cell {
     .datatable-row {
       flex-direction: row;
       flex-wrap: wrap;
-      gap: 0.25em;
-      padding: 0.75em;
+      gap: var(--space-1);
+      padding: var(--space-3);
     }
 
     // the head is a th, out of the shared td rules
@@ -3614,7 +3610,7 @@ th.validation-cell {
       background: transparent !important;
       border: 0;
       min-width: 0;
-      padding: 0 0 0.5em;
+      padding: 0 0 var(--space-2);
       position: static;
       width: 100%;
 
@@ -3629,8 +3625,8 @@ th.validation-cell {
       flex-direction: column;
       gap: 0;
       justify-content: flex-start;
-      padding: 0.4em 0;
-      width: calc((100% - 6 * 0.25em) / 7);
+      padding: var(--space-1) 0;
+      width: calc((100% - 6 * var(--space-1)) / 7);
 
       &::before {
         font-size: var(--font-size-3xs);
@@ -3653,9 +3649,9 @@ th.validation-cell {
     .datatable-body td.card-foot {
       flex-direction: row;
       justify-content: space-between;
-      margin-top: 0.5em;
+      margin-top: var(--space-2);
       order: 1;
-      padding: 0.75em 0.25em 0.25em;
+      padding: var(--space-3) var(--space-1) var(--space-1);
       position: static;
       width: 100%;
 

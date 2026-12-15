@@ -52,8 +52,8 @@ defineExpose({
   border: 2px dashed var(--border);
   border-radius: var(--radius-md);
   cursor: pointer;
-  margin: 1em 0;
-  padding: 1.5em;
+  margin: var(--space-4) 0;
+  padding: var(--space-5);
   text-align: center;
   transition:
     border-color var(--duration-fast) ease,

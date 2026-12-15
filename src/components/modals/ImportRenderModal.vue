@@ -475,7 +475,7 @@ watch(
 }
 
 :deep(.modal-content .box h2.title) {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-3);
 }
 
 .preview-info {
@@ -484,23 +484,23 @@ watch(
   border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
-  gap: 0.6em;
-  margin: 1.2em 0;
-  padding: 0.9em 1.4em;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+  padding: var(--space-3) var(--space-5);
 }
 
 .group-label {
   color: var(--text-alt);
   display: block;
   font-size: var(--font-size-sm);
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .legend-items {
-  column-gap: 1.5em;
+  column-gap: var(--space-5);
   display: flex;
   flex-wrap: wrap;
-  row-gap: 0.5em;
+  row-gap: var(--space-2);
 }
 
 .legend-item {
@@ -508,7 +508,7 @@ watch(
   color: var(--text);
   display: flex;
   font-size: var(--font-size-sm);
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .legend-term {
@@ -538,7 +538,7 @@ watch(
     td {
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 0.75rem;
+      padding: var(--space-3);
     }
 
     tr:hover {
@@ -553,25 +553,25 @@ watch(
 
 .render-select {
   border-bottom: 1px solid var(--border);
-  margin-bottom: 0.75rem;
-  padding-bottom: 0.75rem;
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-3);
 }
 
 .new-entities {
   border: 1px solid $orange-carrot;
   border-radius: var(--radius-md);
-  margin-top: 1em;
-  padding: 1em;
+  margin-top: var(--space-4);
+  padding: var(--space-4);
 
   .new-entities-text {
     color: var(--text);
     font-weight: 600;
-    margin-bottom: 0.5em;
+    margin-bottom: var(--space-2);
   }
 
   .new-entities-names {
     color: var(--text);
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
     max-height: 100px;
     overflow: auto;
   }
@@ -582,12 +582,12 @@ watch(
   border: 1px solid $red;
   border-radius: var(--radius-md);
   color: var(--text);
-  margin-top: 1em;
-  padding: 1em;
+  margin-top: var(--space-4);
+  padding: var(--space-4);
 
   .import-error-title {
     font-weight: 600;
-    margin-bottom: 0.5em;
+    margin-bottom: var(--space-2);
   }
 
   &.is-timeout {
@@ -598,7 +598,7 @@ watch(
   .imported-rows {
     color: var(--text-alt);
     font-size: var(--font-size-sm);
-    margin-top: 0.5em;
+    margin-top: var(--space-2);
   }
 }
 
@@ -608,8 +608,8 @@ watch(
   border-radius: var(--radius-md);
   color: var(--text);
   font-weight: 600;
-  margin-top: 1em;
-  padding: 1em;
+  margin-top: var(--space-4);
+  padding: var(--space-4);
 }
 
 .line-badge {
@@ -618,8 +618,8 @@ watch(
   color: white;
   font-size: var(--font-size-xs);
   font-weight: 600;
-  margin-right: 0.5em;
-  padding: 0.1em 0.5em;
+  margin-right: var(--space-2);
+  padding: 0.1em var(--space-2);
 }
 
 .error-row td {
@@ -634,7 +634,7 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 1rem;
+  margin-top: var(--space-4);
 
   // The row provides the spacing, neutralize ModalFooter's own top margin
   .modal-footer {

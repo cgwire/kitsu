@@ -97,12 +97,12 @@ watch(
 <style lang="scss" scoped>
 .explanation {
   color: var(--text-alt);
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--space-4);
 }
 
 .no-target {
   color: var(--text-alt);
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--space-4);
   text-align: center;
 }
 </style>

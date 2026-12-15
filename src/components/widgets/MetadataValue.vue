@@ -102,8 +102,8 @@ const person = computed(
 
 .checkbox-label {
   display: inline-flex;
-  padding-left: 0.5rem;
-  padding-right: 0.5rem;
+  padding-left: var(--space-2);
+  padding-right: var(--space-2);
   position: relative;
   white-space: normal;
 }

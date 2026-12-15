@@ -181,7 +181,7 @@ watch(
 }
 
 .nb-backgrounds {
-  margin-top: 1em;
+  margin-top: var(--space-4);
   color: var(--text);
 }
 </style>

@@ -72,7 +72,7 @@ const onChange = event => {
 
   label {
     position: relative;
-    padding-left: 1.5rem;
+    padding-left: var(--space-5);
     cursor: pointer;
 
     &:before,
@@ -107,7 +107,7 @@ const onChange = event => {
 }
 .toggle {
   label {
-    padding-left: 3.5rem;
+    padding-left: var(--space-12);
 
     &:before {
       border-radius: var(--radius-md);

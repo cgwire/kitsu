@@ -366,17 +366,17 @@ useHead({ title: computed(() => `${t('settings.title')} - Kitsu`) })
 .settings-content {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  margin: 3rem auto;
+  gap: var(--space-5);
+  margin: var(--space-10) auto;
   max-width: 720px;
-  padding: 0 1.5rem;
+  padding: 0 var(--space-5);
 }
 
 .settings-header {
   align-items: center;
   display: flex;
   flex-direction: column;
-  padding: 1.5rem 0 0.5rem;
+  padding: var(--space-5) 0 var(--space-2);
   text-align: center;
 }
 
@@ -389,7 +389,7 @@ useHead({ title: computed(() => `${t('settings.title')} - Kitsu`) })
   height: 120px;
   justify-content: center;
   overflow: hidden;
-  padding: 0.75rem;
+  padding: var(--space-3);
   width: 120px;
 }
 
@@ -412,14 +412,14 @@ useHead({ title: computed(() => `${t('settings.title')} - Kitsu`) })
   color: var(--text);
   font-size: var(--font-size-xl);
   font-weight: 600;
-  margin: 1rem 0 0.25rem;
+  margin: var(--space-4) 0 var(--space-1);
 }
 
 .settings-logo-actions {
   align-items: center;
   display: flex;
-  gap: 0.4rem;
-  margin-top: 0.75rem;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
 }
 
 .dot {
@@ -428,7 +428,7 @@ useHead({ title: computed(() => `${t('settings.title')} - Kitsu`) })
 
 .logo-error {
   font-size: var(--font-size-sm);
-  margin-top: 0.5rem;
+  margin-top: var(--space-2);
 }
 
 .link-button {
@@ -451,13 +451,13 @@ useHead({ title: computed(() => `${t('settings.title')} - Kitsu`) })
 .cards {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--space-5);
 }
 
 .working-days {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
+  gap: var(--space-2);
 
   .day-field {
     margin: 0;
@@ -479,7 +479,7 @@ useHead({ title: computed(() => `${t('settings.title')} - Kitsu`) })
 }
 
 .toggle-row {
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
 }
 
 @media screen and (max-width: 768px) {

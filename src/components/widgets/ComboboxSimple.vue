@@ -142,7 +142,7 @@ watch(
   display: inline-block;
   font-size: var(--font-size-sm);
   font-weight: 500;
-  padding: 0.5em 1.2em;
+  padding: var(--space-2) var(--space-4);
   text-transform: uppercase;
   transition: var(--duration-slow) ease all;
 
@@ -159,7 +159,7 @@ watch(
   }
 
   .choice {
-    margin-bottom: 0.5em;
+    margin-bottom: var(--space-2);
   }
 }
 </style>

@@ -106,9 +106,9 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   color: rgba(244, 245, 250, 0.6);
   flex-shrink: 0;
-  gap: 0.8em;
+  gap: var(--space-3);
   height: 52px;
-  padding: 0 1.4em;
+  padding: 0 var(--space-5);
 
   .current-entity-name {
     color: #f4f5fa;
@@ -125,7 +125,7 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
     color: rgba(244, 245, 250, 0.6);
     font-size: var(--font-size-2xs);
     font-variant-numeric: tabular-nums;
-    margin: 0 0.4em;
+    margin: 0 var(--space-1);
   }
 
   .entity-nav {
@@ -134,8 +134,8 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: var(--radius-md);
     flex-shrink: 0;
-    gap: 0.25em;
-    padding: 0.15em 0.5em;
+    gap: var(--space-1);
+    padding: 0.15em var(--space-2);
   }
 
   .filler {
@@ -145,7 +145,7 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
   .guest-name {
     color: rgba(244, 245, 250, 0.6);
     font-size: var(--font-size-xs);
-    margin-left: 0.8em;
+    margin-left: var(--space-2);
     max-width: 180px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -176,8 +176,8 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
     color: rgba(244, 245, 250, 0.6);
     cursor: pointer;
     display: flex;
-    margin-right: -0.6em;
-    padding: 0.45em 0.55em;
+    margin-right: calc(var(--space-2) * -1);
+    padding: var(--space-2) var(--space-2);
     transition: var(--duration-fast) ease;
     transition-property: background-color, border-color, color;
 
@@ -194,7 +194,7 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
     border-radius: var(--radius-md);
     color: rgba(244, 245, 250, 0.6);
     margin: 0 0.1em;
-    padding: 0.35em 0.6em;
+    padding: var(--space-1) var(--space-2);
     transition: var(--duration-fast) ease;
     transition-property: background-color, border-color, color;
 
@@ -235,8 +235,8 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
     display: flex;
     flex-shrink: 0;
     font-size: var(--font-size-xs);
-    gap: 0.6em;
-    padding: 0.45em 0.55em;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
     transition: var(--duration-fast) ease;
     transition-property: background-color, border-color, color;
 

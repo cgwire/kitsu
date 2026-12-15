@@ -212,13 +212,13 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   max-width: 420px;
-  padding: 2.5em;
+  padding: var(--space-8);
   text-align: center;
   width: 100%;
 
   p {
     color: rgba(244, 245, 250, 0.6);
-    margin-top: 0.5em;
+    margin-top: var(--space-2);
   }
 
   .title {
@@ -238,7 +238,7 @@ onBeforeUnmount(() => {
   height: 100%;
   justify-content: center;
   overflow-y: auto;
-  padding: 1em;
+  padding: var(--space-4);
   width: 100%;
 
   // a margin keeps the top of a card taller than a landscape phone in reach,

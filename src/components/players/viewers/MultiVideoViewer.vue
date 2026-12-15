@@ -1197,7 +1197,7 @@ defineExpose({
   color: $white;
   display: flex;
   flex-direction: column;
-  gap: 1em;
+  gap: var(--space-4);
   justify-content: center;
   position: absolute;
   top: 0;

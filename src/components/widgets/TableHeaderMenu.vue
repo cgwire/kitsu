@@ -112,7 +112,7 @@ defineEmits([
   box-shadow: var(--shadow-md);
   color: var(--text);
   overflow: hidden;
-  padding: 0.3em 0;
+  padding: var(--space-1) 0;
   position: absolute;
   top: 90px;
   width: 128px;
@@ -124,7 +124,7 @@ defineEmits([
   cursor: pointer;
   display: flex;
   gap: var(--icon-gap);
-  padding: 0.5em 0.9em;
+  padding: var(--space-2) var(--space-3);
 
   &:hover {
     background: var(--background-selectable);

@@ -656,7 +656,7 @@ useHelpPage('guides/tracking-reporting/quotas/')
 .filters {
   align-items: flex-end;
   flex-wrap: wrap;
-  row-gap: 1em;
+  row-gap: var(--space-4);
 
   > .flexrow-item {
     margin-bottom: 0;

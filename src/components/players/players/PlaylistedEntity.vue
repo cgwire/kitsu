@@ -370,7 +370,7 @@ onMounted(() => {
   color: $white;
   cursor: pointer;
   font-size: var(--font-size-sm);
-  margin-bottom: 0.6em;
+  margin-bottom: var(--space-2);
   max-width: 150px;
   word-wrap: anywhere;
 }
@@ -399,7 +399,7 @@ onMounted(() => {
   color: $white-grey;
   display: flex;
   font-size: var(--font-size-xs);
-  gap: 0.4em;
+  gap: var(--space-1);
   justify-content: space-between;
   max-width: 150px;
 
@@ -414,7 +414,7 @@ onMounted(() => {
   width: 20px;
   height: 20px;
   right: 0;
-  margin: 0.4em;
+  margin: var(--space-1);
   border-radius: var(--radius-pill);
   text-align: center;
   background: rgba(0, 0, 0, 0.3);

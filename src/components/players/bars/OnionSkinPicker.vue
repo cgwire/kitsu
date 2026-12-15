@@ -107,9 +107,9 @@ const onPicked = (enabled, frames) => {
   bottom: calc(100% + 0.2rem);
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: var(--space-1);
   left: 50%;
-  padding: 0.5rem;
+  padding: var(--space-2);
   position: absolute;
   transform: translateX(-50%);
   z-index: 900;
@@ -130,7 +130,7 @@ const onPicked = (enabled, frames) => {
 .onion-options {
   display: flex;
   flex-direction: row;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .onion-option {
@@ -141,7 +141,7 @@ const onPicked = (enabled, frames) => {
   cursor: pointer;
   font-size: var(--font-size-xs);
   min-width: 1.6rem;
-  padding: 0.3rem 0.4rem;
+  padding: var(--space-1) var(--space-1);
   transition: background-color var(--duration-fast) ease;
 }
 

@@ -730,9 +730,9 @@ onBeforeUnmount(() => clearInterval(clock))
   border-radius: var(--radius-lg);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em 1em;
-  margin-bottom: 1em;
-  padding: 1em;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
 }
 
 .closure-banner {
@@ -764,7 +764,7 @@ onBeforeUnmount(() => clearInterval(clock))
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 1em;
+  padding: var(--space-4);
 
   // the sticky shadow of the last head cell overflows the table by 11px and
   // brings a useless horizontal scrollbar
@@ -779,7 +779,7 @@ onBeforeUnmount(() => clearInterval(clock))
   }
 
   .footer-info {
-    margin: 0.75em 0 0;
+    margin: var(--space-3) 0 0;
   }
 }
 
@@ -855,7 +855,7 @@ onBeforeUnmount(() => clearInterval(clock))
   color: var(--text-strong);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  padding: 0.25em 0.9em;
+  padding: var(--space-1) var(--space-3);
   white-space: nowrap;
 }
 
@@ -912,11 +912,11 @@ onBeforeUnmount(() => clearInterval(clock))
 
   // the page scrolls on a phone, not the list
   .timesheet-header {
-    padding: 0.5em;
+    padding: var(--space-2);
   }
 
   .timesheet-panel {
-    padding: 0.5em;
+    padding: var(--space-2);
 
     .datatable-wrapper {
       overflow: visible;
@@ -946,14 +946,14 @@ onBeforeUnmount(() => clearInterval(clock))
     display: block;
     flex: 1;
     order: -1;
-    padding: 0.75em 0 1em;
+    padding: var(--space-3) 0 var(--space-4);
   }
 
   .datatable--cards .datatable-body th[data-label] {
     align-items: center;
     display: flex;
     justify-content: space-between;
-    padding: 0.25em 0;
+    padding: var(--space-1) 0;
 
     &::before {
       color: var(--text-alt);
@@ -986,7 +986,7 @@ onBeforeUnmount(() => clearInterval(clock))
     display: block;
     flex: none;
     order: -2;
-    padding-right: 0.75em;
+    padding-right: var(--space-3);
 
     &::before {
       display: none;
@@ -998,7 +998,7 @@ onBeforeUnmount(() => clearInterval(clock))
 
     th {
       display: block;
-      padding: 1em 0 0.5em;
+      padding: var(--space-4) 0 var(--space-2);
     }
   }
 
@@ -1006,7 +1006,7 @@ onBeforeUnmount(() => clearInterval(clock))
   // slider takes the line below.
   .datatable--cards .datatable-body td.time-spent {
     flex-wrap: wrap;
-    row-gap: 0.5em;
+    row-gap: var(--space-2);
 
     &::before {
       flex: 1 1 auto;
@@ -1035,7 +1035,7 @@ onBeforeUnmount(() => clearInterval(clock))
       flex: 1 0 100%;
       order: 2;
       // the slider pads itself for its dot: no side padding on top of it
-      padding: 0 0 1.5em;
+      padding: 0 0 var(--space-5);
     }
 
     // the slider is 400px wide inline on desktop

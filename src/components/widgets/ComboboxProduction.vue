@@ -145,14 +145,14 @@ const currentProduction = computed(() => {
 
 .selected-production-line {
   background: $white;
-  padding: 0.4em;
+  padding: var(--space-1);
   flex: 1;
 }
 
 .production-line {
   background: $white;
   cursor: pointer;
-  padding: 0.4em;
+  padding: var(--space-1);
   margin: 0;
 
   &:hover {
@@ -163,7 +163,7 @@ const currentProduction = computed(() => {
 .down-icon {
   width: 15px;
   min-width: 15px;
-  margin-right: 0.4em;
+  margin-right: var(--space-1);
   color: $green;
   cursor: pointer;
 }

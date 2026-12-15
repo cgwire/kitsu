@@ -353,7 +353,7 @@ defineExpose({
   align-items: center;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .hidden-input {
@@ -413,10 +413,10 @@ defineExpose({
   color: var(--text-alt);
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
   height: 100%;
   justify-content: center;
-  padding: 0 1rem;
+  padding: 0 var(--space-4);
   text-align: center;
 }
 
@@ -433,7 +433,7 @@ defineExpose({
   align-items: center;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: var(--space-2);
   max-width: 260px;
   width: 100%;
 }
@@ -441,7 +441,7 @@ defineExpose({
 .zoom-row {
   align-items: center;
   display: flex;
-  gap: 0.6rem;
+  gap: var(--space-2);
   width: 100%;
 }
 

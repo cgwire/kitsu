@@ -6,7 +6,7 @@
 @mixin page-header($with-search: false) {
   align-items: flex-end;
   flex-wrap: wrap;
-  row-gap: 1em;
+  row-gap: var(--space-4);
 
   > :last-child {
     margin-right: 0;
@@ -98,13 +98,13 @@
   }
 
   th.actions {
-    padding: 0.4em;
+    padding: var(--space-1);
   }
 
   @media screen and (max-width: 768px),
     screen and (max-height: 500px) and (orientation: landscape) {
     .data-list {
-      margin-top: 1em;
+      margin-top: var(--space-4);
     }
 
     // The global card layout only styles td: a total row headed by a th
@@ -115,7 +115,7 @@
       display: block;
       min-width: 0;
       order: -1;
-      padding: 0.75em 0 1em;
+      padding: var(--space-3) 0 var(--space-4);
       position: static;
       width: auto;
 

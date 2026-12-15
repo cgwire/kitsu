@@ -878,7 +878,7 @@ a {
 }
 
 .flexrow-item:first-child {
-  margin-right: 1em;
+  margin-right: var(--space-4);
 }
 
 // One label height and one control height for the whole row, as on the other
@@ -886,7 +886,7 @@ a {
 .filters {
   align-items: flex-start;
   flex-wrap: wrap;
-  row-gap: 1em;
+  row-gap: var(--space-4);
 
   // the comboboxes are fields, set 2em apart from what follows them
   > .flexrow-item,
@@ -925,7 +925,7 @@ a {
   align-self: flex-end;
   margin-left: auto;
   // its last button gives its own margin up
-  margin-right: 1rem;
+  margin-right: var(--space-4);
 
   > .button {
     // Bulma's near-black button text outweighs the grey of the filter labels
@@ -946,10 +946,10 @@ a {
   border-radius: var(--radius-md);
   box-shadow: 0 0 0 2px rgba($green, 0.3);
   display: flex;
-  gap: 2em;
+  gap: var(--space-7);
   margin: 0 auto;
   max-width: 800px;
-  padding: 0.75em 1em;
+  padding: var(--space-3) var(--space-4);
   width: fit-content;
 
   &.blocked {
@@ -969,7 +969,7 @@ a {
   align-items: center;
   display: flex;
   flex: 1;
-  gap: 0.75em;
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -984,7 +984,7 @@ a {
 
 .desktop-banner-actions {
   display: flex;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .desktop-banner-action.ghost {
@@ -1007,8 +1007,8 @@ a {
   align-items: center;
   display: flex;
   flex-direction: column;
-  gap: 0.75em;
-  padding: 4em 1em;
+  gap: var(--space-3);
+  padding: var(--space-14) var(--space-4);
 }
 
 .empty-state-icon {
@@ -1024,7 +1024,7 @@ a {
 .loading-skeleton {
   display: flex;
   flex-direction: column;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .skeleton-card {
@@ -1060,9 +1060,9 @@ a {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   cursor: pointer;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
   overflow-x: auto;
-  padding: 1rem;
+  padding: var(--space-4);
   transition: border-color var(--duration-fast) ease-in-out;
 
   &.unread {
@@ -1097,7 +1097,7 @@ a {
 
   :deep(.validation-tag) {
     font-size: var(--font-size-xs);
-    padding: 0.15em 0.5em;
+    padding: 0.15em var(--space-2);
   }
 }
 
@@ -1115,10 +1115,10 @@ a {
 .notification-context-row,
 .notification-header {
   align-items: center;
-  gap: 0.6em;
+  gap: var(--space-2);
   width: 100%;
 
-  // The flexrow-item global rule adds margin-right: 1rem; reset it inside
+  // The flexrow-item global rule adds a margin on the right; reset it inside
   // the header so the single `gap` controls horizontal spacing and every
   // element stays aligned to the same rhythm.
   .flexrow-item {
@@ -1127,14 +1127,14 @@ a {
 }
 
 .notification-actor-row {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .actor-line {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.35em;
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -1148,17 +1148,17 @@ a {
 
 .person-name {
   font-weight: 600;
-  margin-left: 0.5em;
-  margin-right: 0.5em;
+  margin-left: var(--space-2);
+  margin-right: var(--space-2);
 }
 
 .comment-text {
   color: $grey-strong;
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .notification-info {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
   vertical-align: middle;
 
   span,
@@ -1178,7 +1178,7 @@ a {
 }
 
 .thumbnail-picture-wrapper {
-  margin-left: 0.5em;
+  margin-left: var(--space-2);
 }
 
 .date {
@@ -1209,20 +1209,20 @@ a {
 
 .notification-metadata {
   height: 100%;
-  padding-right: 1em;
+  padding-right: var(--space-4);
 }
 
 .comment-content {
   flex: 1;
-  margin-top: 1em;
+  margin-top: var(--space-4);
 
   .flexrow-item {
-    margin-right: 0.5em;
+    margin-right: var(--space-2);
     margin-left: 0;
   }
 
   .person-name {
-    margin-left: 0.5em;
+    margin-left: var(--space-2);
   }
 }
 
@@ -1239,8 +1239,8 @@ a {
   background: var(--background-tag);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 1em 1em 0 1em;
-  margin-top: 0.3em;
+  padding: var(--space-4) var(--space-4) 0 var(--space-4);
+  margin-top: var(--space-1);
   margin-bottom: 0;
 }
 
@@ -1260,7 +1260,7 @@ a {
   // thumbnail, read toggle) and breathe the remaining content with
   // more padding.
   .notification {
-    padding: 1.25rem 1.5rem;
+    padding: var(--space-4) var(--space-5);
 
     .date,
     .thumbnail-wrapper,
@@ -1273,7 +1273,7 @@ a {
 
   .notification-header {
     flex-wrap: wrap;
-    row-gap: 0.4em;
+    row-gap: var(--space-1);
   }
 }
 </style>

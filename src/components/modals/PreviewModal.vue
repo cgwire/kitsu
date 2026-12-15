@@ -133,7 +133,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown, true))
 <style lang="scss" scoped>
 .actions {
   display: inline-flex;
-  gap: 1em;
+  gap: var(--space-4);
   color: $grey;
   position: absolute;
   right: 1em;

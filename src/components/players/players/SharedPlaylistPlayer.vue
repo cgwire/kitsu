@@ -1344,7 +1344,7 @@ onBeforeUnmount(() => {
   display: flex;
   height: 100%;
   justify-content: center;
-  padding: 2em;
+  padding: var(--space-7);
   width: 100%;
 }
 
@@ -1357,8 +1357,8 @@ onBeforeUnmount(() => {
   display: inline-flex;
   font-size: var(--font-size-sm);
   font-weight: 500;
-  gap: 0.6em;
-  padding: 0.8em 1.4em;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
   transition:
     background var(--duration-fast) ease,
     border-color var(--duration-fast) ease,
@@ -1406,7 +1406,7 @@ onBeforeUnmount(() => {
   height: 200px;
   min-height: 200px;
   overflow-x: auto;
-  padding: 0.6em 0.4em 0.3em 0.6em;
+  padding: var(--space-2) var(--space-1) var(--space-1) var(--space-2);
   scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
   scrollbar-width: thin;
 
@@ -1427,7 +1427,7 @@ onBeforeUnmount(() => {
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-md);
     cursor: pointer;
-    padding: 0.4em;
+    padding: var(--space-1);
     position: relative;
     transition:
       background var(--duration-slow) ease,
@@ -1613,11 +1613,11 @@ onBeforeUnmount(() => {
   flex: none;
   height: auto;
   min-height: 0;
-  padding-bottom: 0.4em;
+  padding-bottom: var(--space-1);
 
   .playlisted-wrapper {
     flex: none;
-    margin-right: 0.5em;
+    margin-right: var(--space-2);
   }
 
   // one size for every card, whatever the title or the picture ratio

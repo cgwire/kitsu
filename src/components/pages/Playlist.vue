@@ -2058,7 +2058,7 @@ useHelpPage('guides/review-publishing/playlist/')
   max-width: 300px;
   background: $dark-grey-light;
   overflow-y: auto;
-  padding: 1em;
+  padding: var(--space-4);
   border-right: 1px solid $dark-grey;
   box-shadow: var(--shadow-md);
   z-index: 201;
@@ -2071,8 +2071,8 @@ useHelpPage('guides/review-publishing/playlist/')
   border-radius: var(--radius-xs);
   box-shadow: var(--shadow-md);
   color: $white-grey;
-  margin: 0.2em;
-  padding: 0.4em;
+  margin: var(--space-1);
+  padding: var(--space-1);
   transition: var(--duration-fast) ease;
   transition-property: border-color, transform;
 
@@ -2101,7 +2101,7 @@ useHelpPage('guides/review-publishing/playlist/')
   align-items: flex-start;
   flex-direction: row;
   max-width: 100%;
-  padding-left: 1em;
+  padding-left: var(--space-4);
 }
 
 .addition-shot {
@@ -2136,7 +2136,7 @@ span.thumbnail-picture {
 }
 
 .add-sequence {
-  margin-bottom: 0.4em;
+  margin-bottom: var(--space-1);
 }
 
 .playlist-column {
@@ -2166,11 +2166,11 @@ span.thumbnail-picture {
 
 .entity-group-title {
   border-bottom: 1px solid $light-grey-light;
-  margin: 1em;
-  padding-bottom: 0.2em;
+  margin: var(--space-4);
+  padding-bottom: var(--space-1);
 
   button {
-    padding: 0.3em 0.8em;
+    padding: var(--space-1) var(--space-2);
     font-size: var(--font-size-3xs);
   }
 }
@@ -2179,10 +2179,10 @@ span.thumbnail-picture {
   background: var(--background);
   border-top: 3px solid $dark-grey;
   height: 110px;
-  padding: 0 1em;
+  padding: 0 var(--space-4);
 
   .subtitle {
-    margin-top: 1em;
+    margin-top: var(--space-4);
   }
 }
 
@@ -2198,13 +2198,13 @@ h2 {
 }
 
 .toggled {
-  padding: 1em 0.1em;
+  padding: var(--space-4) 0.1em;
   max-width: 50px;
 
   .flexrow {
     align-items: center;
     justify-content: center;
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
   }
 
   .playlist-item {
@@ -2218,7 +2218,7 @@ h2 {
 }
 
 .playlist-column.no-selection {
-  padding: 2em;
+  padding: var(--space-7);
   overflow: auto;
   background: $dark-grey-light;
 
@@ -2227,7 +2227,7 @@ h2 {
     height: 320px;
     max-width: 800px;
     margin: auto;
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
     overflow: hidden;
     background: $dark-grey-lightmore;
     border: 2px solid $dark-grey;
@@ -2252,7 +2252,7 @@ h2 {
       bottom: 0;
       right: 0;
       left: 0;
-      padding: 0.3em 1.2em;
+      padding: var(--space-1) var(--space-4);
       height: 65px;
     }
 
@@ -2303,8 +2303,8 @@ h2 {
 
   .big {
     font-size: var(--font-size-lg);
-    margin-top: 1em;
-    padding: 0.5em 1em;
+    margin-top: var(--space-4);
+    padding: var(--space-2) var(--space-4);
     height: auto;
   }
 }
@@ -2319,7 +2319,7 @@ h2 {
 }
 
 .playlist-item-content {
-  padding-left: 0.5em;
+  padding-left: var(--space-2);
   overflow-wrap: anywhere;
 
   .flexrow {
@@ -2348,7 +2348,7 @@ h2 {
     border-right: 0;
     flex: 1 1 auto;
     max-width: none;
-    padding: 0.5em;
+    padding: var(--space-2);
 
     &.playlist-open {
       display: none;
@@ -2366,7 +2366,7 @@ h2 {
   }
 
   .playlist-column.no-selection {
-    padding: 1em 0.5em;
+    padding: var(--space-4) var(--space-2);
 
     .empty-explanation {
       font-size: var(--font-size-md);
@@ -2383,7 +2383,7 @@ h2 {
     align-self: stretch;
     color: $white-grey;
     display: flex;
-    padding: 0 0.5em;
+    padding: 0 var(--space-2);
   }
 }
 

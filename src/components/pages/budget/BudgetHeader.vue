@@ -176,7 +176,7 @@ defineEmits([
 // the controls of the row, at their size
 .budget-actions .skeleton-block {
   height: 42px;
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
 
   &.version {
     width: 220px;

@@ -718,7 +718,7 @@ defineExpose({ selectTaskFromQuery, setScrollPosition, unselectTask })
 }
 
 th.actions {
-  padding: 0.4em;
+  padding: var(--space-1);
 }
 
 .name {
@@ -792,7 +792,7 @@ th .input-editor,
 td .input-editor {
   color: var(--text);
   height: 100%;
-  padding: 0.5rem;
+  padding: var(--space-2);
   width: 100%;
   background: transparent;
   border: 1px solid transparent;
@@ -831,6 +831,6 @@ td.metadata-descriptor {
 }
 
 .metadata-value {
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
 }
 </style>

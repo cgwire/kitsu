@@ -75,7 +75,7 @@ defineEmits(['unassign'])
     box-shadow: var(--shadow-md);
     display: none;
     left: -3px;
-    padding: 0.5em;
+    padding: var(--space-2);
     position: absolute;
     visibility: hidden;
     width: 250px;
@@ -90,11 +90,11 @@ defineEmits(['unassign'])
 
     &:first-child {
       color: var(--text);
-      margin-bottom: 0.5em;
+      margin-bottom: var(--space-2);
     }
 
     &:last-child {
-      margin-top: 0.5em;
+      margin-top: var(--space-2);
     }
 
     &:hover {

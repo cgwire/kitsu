@@ -105,7 +105,7 @@ const onError = () => {
 
 <style lang="scss" scoped>
 .attachment-audio-player {
-  margin: 0.5em 0;
+  margin: var(--space-2) 0;
   max-width: 32em;
 }
 
@@ -115,15 +115,15 @@ const onError = () => {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   display: flex;
-  gap: 0.5em;
-  padding: 0.4em 0.6em;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
 }
 
 .attachment-name {
   color: var(--text);
   display: block;
   font-size: var(--font-size-2xs);
-  margin-top: 0.25em;
+  margin-top: var(--space-1);
   opacity: 0.7;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -137,7 +137,7 @@ const onError = () => {
   color: var(--text);
   cursor: pointer;
   display: inline-flex;
-  padding: 0.2em;
+  padding: var(--space-1);
 
   &:hover {
     color: var(--selectable-accent, $purple-strong);
@@ -172,9 +172,9 @@ const onError = () => {
   border-radius: var(--radius-md);
   color: var(--text);
   display: flex;
-  gap: 0.6em;
+  gap: var(--space-2);
   max-width: 32em;
-  padding: 0.6em 0.8em;
+  padding: var(--space-2) var(--space-3);
 }
 
 .attachment-error-icon {
@@ -196,7 +196,7 @@ const onError = () => {
   flex: 1;
   flex-direction: column;
   gap: 0.1em;
-  margin-left: 0.3em;
+  margin-left: var(--space-1);
   min-width: 0;
 }
 

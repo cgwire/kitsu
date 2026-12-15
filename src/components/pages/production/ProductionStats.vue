@@ -326,7 +326,7 @@ const sortStatuses = statuses =>
 <style lang="scss" scoped>
 .project-stats {
   background: var(--background);
-  padding: 1em;
+  padding: var(--space-4);
   border-radius: var(--radius-sm);
 
   &.expandable {
@@ -362,7 +362,7 @@ const sortStatuses = statuses =>
 .nb-tasks .tag {
   background: var(--background-selected);
   color: $black;
-  margin: 0 0.5em 0.5em 0;
+  margin: 0 var(--space-1) var(--space-1) 0;
 
   .dark & {
     color: $white;
@@ -374,11 +374,11 @@ const sortStatuses = statuses =>
 }
 
 .task-type-stats {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .task-type-group + .task-type-group {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 // The captions of the menu groups of the production settings
@@ -390,8 +390,8 @@ const sortStatuses = statuses =>
 }
 
 .task-type-wrapper {
-  margin-right: 1em;
-  margin-top: 0.5em;
+  margin-right: var(--space-4);
+  margin-top: var(--space-2);
   min-width: 120px;
 }
 
@@ -407,7 +407,7 @@ const sortStatuses = statuses =>
 
   .task-type-stat .color-wrapper {
     flex: 0 0 100%;
-    margin: 0.3em 0 0.5em;
+    margin: var(--space-1) 0 var(--space-2);
   }
 }
 </style>

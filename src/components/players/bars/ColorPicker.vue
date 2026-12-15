@@ -106,7 +106,7 @@ const onColorPicked = shade => {
 .color-palette label::before {
   display: block;
   content: '';
-  margin: 0.25rem;
+  margin: var(--space-1);
   width: 1rem;
   height: 1rem;
   border-radius: 50%;
@@ -123,7 +123,7 @@ const onColorPicked = shade => {
   gap: 0.15rem;
   grid-template-columns: repeat(4, auto);
   left: 50%;
-  padding: 0.5rem;
+  padding: var(--space-2);
   position: absolute;
   transform: translateX(-50%);
   z-index: 900;
@@ -136,7 +136,7 @@ const onColorPicked = shade => {
   cursor: pointer;
   display: block;
   margin: 0;
-  padding: 0.25rem;
+  padding: var(--space-1);
   transition: background-color var(--duration-fast) ease;
 }
 .color-palette label:hover {

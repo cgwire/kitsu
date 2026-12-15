@@ -563,7 +563,7 @@ th.actions {
 }
 
 .input {
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 input[type='number']::-webkit-outer-spin-button,
@@ -586,7 +586,7 @@ input[type='number'] {
 }
 
 .footer-info {
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 @media screen and (max-width: 768px),
@@ -601,7 +601,7 @@ input[type='number'] {
   }
 
   .name .flexrow {
-    gap: 0.75em;
+    gap: var(--space-3);
   }
 }
 </style>

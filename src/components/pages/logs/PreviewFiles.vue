@@ -123,7 +123,7 @@ onMounted(reload)
   color: var(--text);
   font-size: var(--font-size-lg);
   font-weight: 500;
-  margin-top: 1em;
+  margin-top: var(--space-4);
   text-align: center;
 }
 

@@ -72,7 +72,7 @@ const toggleDarkTheme = () => store.dispatch('toggleDarkTheme')
 .public-page-settings {
   align-items: center;
   display: flex;
-  gap: 0.5em;
+  gap: var(--space-2);
   position: fixed;
   right: 0.75em;
   top: 0.75em;
@@ -88,7 +88,7 @@ const toggleDarkTheme = () => store.dispatch('toggleDarkTheme')
   font-size: var(--font-size-xs);
   gap: 4px;
   height: 2.2em;
-  padding: 0 0.6em;
+  padding: 0 var(--space-2);
 }
 
 .language:hover .setting {

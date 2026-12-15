@@ -523,7 +523,7 @@ watch(
 .subtitle {
   font-size: var(--font-size-xl);
   margin-top: 0;
-  margin-bottom: 1em;
+  margin-bottom: var(--space-5);
   text-transform: none;
 }
 
@@ -535,8 +535,8 @@ watch(
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
-  margin: 0 -1em;
-  padding: 1em;
+  margin: 0 calc(var(--space-4) * -1);
+  padding: var(--space-4);
 
   > :last-child {
     margin-bottom: 0;
@@ -546,16 +546,16 @@ watch(
 .blocks-arrow {
   color: var(--text-alt);
   display: block;
-  margin: 0.5em auto;
+  margin: var(--space-2) auto;
 }
 
 // The fields of these rows line up whatever the length of their labels.
 .trigger-fields {
   align-items: center;
   display: grid;
-  gap: 1em;
+  gap: var(--space-4);
   grid-template-columns: max-content 1fr;
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .entity-type-field,
@@ -592,7 +592,7 @@ watch(
 
 .remove-condition {
   margin-left: auto;
-  margin-top: 2.33em;
+  margin-top: var(--space-8);
 }
 
 // The labels of the first condition stand for the next ones, which keep theirs
@@ -609,7 +609,7 @@ watch(
   }
 
   .remove-condition {
-    margin-top: 0.4em;
+    margin-top: var(--space-1);
   }
 }
 
@@ -617,9 +617,9 @@ watch(
   align-items: center;
   display: flex;
   font-weight: 500;
-  gap: 0.8em;
+  gap: var(--space-3);
   letter-spacing: 1px;
-  margin: 0.8em 0;
+  margin: var(--space-3) 0;
   text-transform: uppercase;
 
   &::after {
@@ -631,21 +631,21 @@ watch(
 }
 
 .condition-error {
-  margin-top: 0.3em;
+  margin-top: var(--space-1);
 }
 
 .add-condition {
   margin-left: 0;
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .help {
   color: var(--text-alt);
-  margin-top: 0.5em;
+  margin-top: var(--space-1);
 }
 
 .add-condition + .help {
-  margin-top: 1.75em;
+  margin-top: var(--space-5);
 }
 
 .field-with-help {
@@ -653,7 +653,7 @@ watch(
 }
 
 .field-with-help + .help:not(:last-child) {
-  margin-bottom: 2.5em;
+  margin-bottom: var(--space-7);
 }
 
 @media screen and (max-width: 768px) {
@@ -664,7 +664,7 @@ watch(
   .automation-block {
     margin-left: 0;
     margin-right: 0;
-    padding: 0.8em;
+    padding: var(--space-3);
   }
 
   .flexrow {
@@ -679,11 +679,11 @@ watch(
   }
 
   .flexrow :deep(.field) {
-    margin-bottom: 0.4em;
+    margin-bottom: var(--space-1);
   }
 
   .remove-condition {
-    margin-top: 0.4em;
+    margin-top: var(--space-1);
   }
 
   .margin-fix {

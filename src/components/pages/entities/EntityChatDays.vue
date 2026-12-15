@@ -210,14 +210,14 @@ defineExpose({ scrollToBottom })
 
 .day-title {
   border-bottom: 1px solid var(--border-alt);
-  margin-top: 2em;
-  margin-bottom: 2em;
+  margin-top: var(--space-7);
+  margin-bottom: var(--space-7);
   position: relative;
 
   span {
     background: var(--background-alt);
     left: 50%;
-    padding: 0 1em;
+    padding: 0 var(--space-4);
     position: absolute;
     top: -10px;
     top: 50%;
@@ -233,13 +233,13 @@ defineExpose({ scrollToBottom })
   flex: 1;
   flex-direction: column-reverse;
   overflow: auto;
-  padding-bottom: 1em;
+  padding-bottom: var(--space-4);
 
   .message {
     align-items: flex-start;
     display: flex;
     background: transparent;
-    margin-bottom: 0.5rem;
+    margin-bottom: var(--space-2);
     width: 100%;
 
     .message-avatar {
@@ -247,15 +247,15 @@ defineExpose({ scrollToBottom })
       margin-top: 6px;
 
       &.flexrow-item {
-        margin-right: 0.2rem;
+        margin-right: var(--space-1);
       }
     }
 
     .message-header-wrapper {
       align-items: flex-end;
       display: flex;
-      margin-left: 0.5rem;
-      margin-top: 0.2rem;
+      margin-left: var(--space-2);
+      margin-top: var(--space-1);
 
       .message-date {
         font-size: var(--font-size-3xs);
@@ -268,7 +268,7 @@ defineExpose({ scrollToBottom })
     }
 
     .message-content {
-      margin-left: 0.2rem;
+      margin-left: var(--space-1);
       width: 100%;
     }
 
@@ -285,7 +285,7 @@ defineExpose({ scrollToBottom })
     .message-text {
       border-radius: var(--radius-sm);
       margin-right: 10px;
-      padding: 0.1em 0.5em;
+      padding: 0.1em var(--space-2);
       position: relative;
 
       .delete-message-button {

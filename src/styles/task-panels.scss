@@ -12,7 +12,7 @@
 
   // tighter than the global .page: the panels carry their own padding
   .task-page.page {
-    padding: 66px 1em 1em;
+    padding: 66px var(--space-4) var(--space-4);
   }
 
   // the tabs still scroll sideways, without a bar eating their height
@@ -27,17 +27,17 @@
 
   // beats the 1.5rem of Bulma's .tabs:not(:last-child)
   .section-tabs.tabs {
-    margin-bottom: 1em;
+    margin-bottom: var(--space-4);
   }
 
   .search-field-column {
-    margin: 0 1em 0 0;
+    margin: 0 var(--space-4) 0 0;
   }
 
   .query-list {
     // the global rule leaves 2em under the list, inside the filters panel
     margin-bottom: 0;
-    margin-top: 0.5em;
+    margin-top: var(--space-2);
   }
 
   .todos-filters,
@@ -52,8 +52,8 @@
   }
 
   .todos-filters {
-    margin: 0 0 1em;
-    padding: 1em;
+    margin: 0 0 var(--space-4);
+    padding: var(--space-4);
 
     .search-field-wrapper {
       background: var(--background);
@@ -95,7 +95,7 @@
   }
 
   .todos-panel {
-    padding: 1em;
+    padding: var(--space-4);
 
     // overflow: auto clips the rows and the sticky head to the corners
     :deep(.datatable-wrapper) {
@@ -106,7 +106,7 @@
     // margin-top auto keeps the task count at the bottom of the panel
     :deep(.footer-info) {
       margin: auto 0 0;
-      padding-top: 0.75em;
+      padding-top: var(--space-3);
     }
   }
 
@@ -157,7 +157,7 @@
     .user-timesheet :deep(.timesheet-panel),
     .calendar-panel :deep(.calendar-body),
     .day-off-list :deep(.day-off-group) {
-      padding-top: 1.25em;
+      padding-top: var(--space-4);
     }
   }
 
@@ -170,7 +170,7 @@
       > .flexrow {
         align-items: flex-end;
         flex-wrap: wrap;
-        row-gap: 0.5em;
+        row-gap: var(--space-2);
       }
 
       .filler {
@@ -197,7 +197,7 @@
     // would share it and squeeze the search.
     .search-field-column {
       flex: 1 1 calc(100% - 60px);
-      margin-right: 0.75em;
+      margin-right: var(--space-3);
       min-width: 0;
     }
 
@@ -220,12 +220,12 @@
     .task-page.page {
       height: auto;
       min-height: 100%;
-      padding-left: 0.5em;
-      padding-right: 0.5em;
+      padding-left: var(--space-2);
+      padding-right: var(--space-2);
     }
 
     .todos-filters {
-      padding: 0.5em;
+      padding: var(--space-2);
     }
 
     // The task panel is a sheet that takes the screen under the topbar, its
@@ -265,7 +265,7 @@
     .todos-panel {
       flex: none;
       min-height: auto;
-      padding: 0.5em;
+      padding: var(--space-2);
     }
 
     // A flexible height loops on a phone: the page scrollbar comes and goes,
@@ -302,7 +302,7 @@
     background: transparent;
     display: flex;
     flex-direction: column;
-    padding: 1em 1em 1em 0;
+    padding: var(--space-4) var(--space-4) var(--space-4) 0;
 
     > :deep(*) {
       flex: 1 0 auto;
@@ -317,7 +317,7 @@
       border-radius: var(--radius-lg);
       color: var(--text);
       height: auto;
-      padding: 1.5em 1.5em 1em;
+      padding: var(--space-5) var(--space-5) var(--space-4);
       position: relative;
 
       // rounded like the task list of the time spent panel; a collapsed
@@ -330,7 +330,7 @@
       }
 
       > .flexrow {
-        margin-right: 1em;
+        margin-right: var(--space-4);
       }
 
       .title {
@@ -369,7 +369,7 @@
       .productivity-side-column {
         margin-top: 0;
         max-width: none;
-        padding: 0.5em;
+        padding: var(--space-2);
         width: 100%;
       }
     }

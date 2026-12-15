@@ -214,7 +214,7 @@ onMounted(async () => {
 }
 
 .empty-state {
-  margin-top: 3em;
+  margin-top: var(--space-10);
 }
 
 .empty-text {

@@ -257,7 +257,7 @@ const isSoonExpired = expirationDate =>
   &.warning {
     .icon {
       display: inline;
-      margin-left: 0.5rem;
+      margin-left: var(--space-2);
     }
   }
 

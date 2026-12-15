@@ -286,7 +286,7 @@ useHelpPage('guides/task-configuration/managing-task-statuses/')
 }
 
 .help-tooltip {
-  margin-left: 0.25rem;
+  margin-left: var(--space-1);
   opacity: 0.5;
   transition: opacity var(--duration-slow) ease;
 

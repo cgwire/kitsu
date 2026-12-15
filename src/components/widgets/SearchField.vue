@@ -143,7 +143,7 @@ defineExpose({ getValue, setValue, focus, clearSearch })
 }
 
 .search-field {
-  margin-right: 0.2em;
+  margin-right: var(--space-1);
   // lets the input shrink in a narrow wrapper, instead of pushing the clear
   // button out of it
   min-width: 0;
@@ -177,7 +177,7 @@ defineExpose({ getValue, setValue, focus, clearSearch })
 }
 
 .save-search .button {
-  margin-left: 0.5em;
+  margin-left: var(--space-2);
   border: 0;
   color: $grey-strong;
   padding-right: 0;
@@ -196,8 +196,8 @@ defineExpose({ getValue, setValue, focus, clearSearch })
   width: 100%;
   border: 1px solid #ddd;
   border-radius: var(--radius-pill);
-  padding: 0.2em 1em;
-  margin-right: 1em;
+  padding: var(--space-1) var(--space-4);
+  margin-right: var(--space-4);
   transition:
     border 0.5s ease-in-out,
     box-shadow 0.5s ease-in-out;

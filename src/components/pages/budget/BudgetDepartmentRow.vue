@@ -257,6 +257,6 @@ const getDepartmentMonthCost = (departmentEntry, month) => {
   height: 100%;
   min-width: 400px;
   max-width: 400px;
-  padding: 0.6em 1em;
+  padding: var(--space-2) var(--space-4);
 }
 </style>

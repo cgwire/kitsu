@@ -143,7 +143,7 @@ const getFactGroups = entry => [
 
 .template-cards {
   display: grid;
-  gap: 1.2em;
+  gap: var(--space-4);
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   list-style: none;
   margin: 0;
@@ -156,8 +156,8 @@ const getFactGroups = entry => [
   border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
-  gap: 0.9em;
-  padding: 1.2em 1.2em 1em;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-4);
   transition:
     border-color var(--duration-fast) ease,
     box-shadow var(--duration-fast) ease;
@@ -176,7 +176,7 @@ const getFactGroups = entry => [
 .card-header {
   align-items: flex-start;
   display: flex;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .template-name {
@@ -231,8 +231,8 @@ const getFactGroups = entry => [
 .template-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4em;
-  margin-top: -0.3em;
+  gap: var(--space-1);
+  margin-top: calc(var(--space-1) * -1);
 }
 
 .tag {
@@ -241,7 +241,7 @@ const getFactGroups = entry => [
   color: var(--text);
   font-size: var(--font-size-2xs);
   font-weight: 500;
-  padding: 0.15em 0.75em;
+  padding: 0.15em var(--space-2);
 
   .dark & {
     background: var(--background);
@@ -296,9 +296,9 @@ const getFactGroups = entry => [
 .facts-format {
   background: var(--background-alt);
   border-radius: var(--radius-md);
-  gap: 0.5em;
+  gap: var(--space-2);
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding: 0.6em 0.8em;
+  padding: var(--space-2) var(--space-3);
 
   .dark & {
     background: var(--background);
@@ -307,15 +307,15 @@ const getFactGroups = entry => [
 
 // What the template holds: the figures first
 .facts-content {
-  gap: 0.7em 1em;
+  gap: var(--space-2) var(--space-4);
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding: 0 0.8em;
+  padding: 0 var(--space-3);
 
   .fact {
     align-items: baseline;
     display: flex;
     flex-direction: row-reverse;
-    gap: 0.5em;
+    gap: var(--space-2);
     justify-content: flex-end;
   }
 
@@ -334,11 +334,11 @@ const getFactGroups = entry => [
 // at the bottom of the card, whatever the height of the others
 .card-footer {
   margin-top: auto;
-  padding-top: 0.2em;
+  padding-top: var(--space-1);
 }
 
 .edit-template {
-  gap: 0.4em;
+  gap: var(--space-1);
   justify-content: center;
   width: 100%;
 }

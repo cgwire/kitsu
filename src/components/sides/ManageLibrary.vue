@@ -310,7 +310,7 @@ onMounted(async () => {
 }
 
 .manage-library {
-  padding: 1em;
+  padding: var(--space-4);
 
   // every control takes the width of the panel
   .flexrow-item {

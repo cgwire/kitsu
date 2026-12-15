@@ -251,7 +251,7 @@ td.name::first-letter {
   .guard div {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4em;
+    gap: var(--space-1);
     justify-content: flex-end;
   }
 }

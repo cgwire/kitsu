@@ -1085,7 +1085,7 @@ defineExpose({
 <style lang="scss" scoped>
 .modal-content {
   max-height: calc(100vh - 7rem);
-  margin-top: 3rem;
+  margin-top: var(--space-10);
 }
 
 .add-button button {
@@ -1093,20 +1093,20 @@ defineExpose({
 }
 
 .content h3:not(:first-child) {
-  margin-top: 2.5em;
+  margin-top: var(--space-8);
 }
 
 .subtitle {
   color: var(--text-alt);
   font-weight: 500;
   font-size: 1em;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
   margin-left: 0.1em;
 }
 
 .task-type-filter,
 .descriptor-filter {
-  margin-bottom: 0.3em;
+  margin-bottom: var(--space-1);
   align-items: flex-start;
 }
 

@@ -449,18 +449,18 @@ const updateEstimation = (input, task) => {
 }
 
 .flexrow-item {
-  margin-right: 0.3em;
+  margin-right: var(--space-1);
 }
 
 .avatar-wrapper {
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
 }
 
 .estimation .editor {
   // no arrows: Firefox draws them by this property, the others by the
   // pseudo-elements below
   -moz-appearance: textfield;
-  padding: 0 0.3em;
+  padding: 0 var(--space-1);
   text-align: right;
 
   &::-webkit-outer-spin-button,

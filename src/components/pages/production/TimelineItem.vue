@@ -74,7 +74,7 @@ defineProps({
   height: 36px;
   font-size: var(--font-size-lg);
   font-weight: 600;
-  padding-top: 0.2rem;
+  padding-top: var(--space-1);
   text-align: center;
   width: 36px;
 
@@ -85,7 +85,7 @@ defineProps({
 }
 
 .timeline {
-  margin-right: 2rem;
+  margin-right: var(--space-7);
   display: flex;
   flex-direction: column;
 }
@@ -107,7 +107,7 @@ defineProps({
     font-size: var(--font-size-xl);
     font-weight: 600;
     line-height: 1.125;
-    padding-top: 0.2em;
+    padding-top: var(--space-1);
   }
 
   h3.title.optional {

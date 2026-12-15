@@ -73,7 +73,7 @@ const onLeaveClicked = () => {
   background: none;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  margin: 4px 0.5em 4px 0;
+  margin: 4px var(--space-2) 4px 0;
 
   &:hover {
     background-color: var(--background-tag-button);
@@ -85,7 +85,7 @@ const onLeaveClicked = () => {
   margin: 4px 4px 4px 0;
 
   &:last-child {
-    margin-right: 0.5em;
+    margin-right: var(--space-2);
   }
 }
 </style>

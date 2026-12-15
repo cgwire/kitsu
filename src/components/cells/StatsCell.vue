@@ -124,7 +124,7 @@ const percent = value => {
 }
 
 .heat-tag {
-  margin-left: 0.5em;
+  margin-left: var(--space-2);
 }
 
 .tag {
@@ -161,7 +161,7 @@ const percent = value => {
   // layout.
   .datatable.datatable--cards td.validation > .tag,
   .datatable.datatable--cards .heat-cell > .tag {
-    margin: 0 auto 0 0.5em;
+    margin: 0 auto 0 var(--space-2);
     order: 1;
   }
 }

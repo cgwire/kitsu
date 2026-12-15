@@ -144,6 +144,6 @@ const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
 
 <style lang="scss" scoped>
 .button {
-  margin-left: 0.2em;
+  margin-left: var(--space-1);
 }
 </style>

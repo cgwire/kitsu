@@ -615,7 +615,7 @@ onBeforeUnmount(() => {
 }
 
 .calendar-error {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 // the week totals and the grid share one panel
@@ -626,7 +626,7 @@ onBeforeUnmount(() => {
   flex: 1;
   gap: 8px;
   min-height: 0;
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .app-calendar {
@@ -682,7 +682,7 @@ onBeforeUnmount(() => {
     align-items: center;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 0.5em;
+    gap: var(--space-2);
   }
 
   .closure-icon {
@@ -754,7 +754,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-shrink: 1;
   flex-wrap: nowrap;
-  gap: 0 0.25em;
+  gap: 0 var(--space-1);
   min-width: 0;
   overflow: hidden;
   font-weight: 500;
@@ -883,16 +883,16 @@ onBeforeUnmount(() => {
   background: var(--background-panel);
   border-radius: var(--radius-lg);
   display: flex;
-  gap: 1em;
+  gap: var(--space-4);
   justify-content: space-between;
-  margin-bottom: 1em;
-  padding: 1em;
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
 }
 
 .calendar-toolbar-group {
   align-items: center;
   display: flex;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .calendar-title {
@@ -908,7 +908,7 @@ onBeforeUnmount(() => {
   color: var(--text-strong);
   font-size: var(--font-size-xs);
   font-weight: 600;
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
 }
 
 .calendar-button {
@@ -921,8 +921,8 @@ onBeforeUnmount(() => {
   display: inline-flex;
   font-size: var(--font-size-xs);
   font-weight: 600;
-  gap: 0.4em;
-  padding: 0.35em 0.9em;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
 
   &:hover:not(:disabled) {
     background: var(--background-selectable);
@@ -946,7 +946,7 @@ onBeforeUnmount(() => {
 // ghost chevrons: plain icon buttons, the border only weighs them down
 .calendar-nav-button {
   border: none;
-  padding: 0.35em 0.5em;
+  padding: var(--space-1) var(--space-2);
 }
 
 // segmented group: round the outer corners only
@@ -969,10 +969,10 @@ onBeforeUnmount(() => {
 
 @media screen and (max-width: 768px) {
   .calendar-toolbar {
-    column-gap: 0.5em;
+    column-gap: var(--space-2);
     flex-wrap: wrap;
-    padding: 0.5em;
-    row-gap: 0.5em;
+    padding: var(--space-2);
+    row-gap: var(--space-2);
   }
 
   .calendar-title {
@@ -993,7 +993,7 @@ onBeforeUnmount(() => {
   }
 
   .calendar-body {
-    padding: 0.5em;
+    padding: var(--space-2);
   }
 
   // the bars are a few dozen pixels wide: the text gets their whole width

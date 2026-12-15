@@ -185,9 +185,9 @@ const onImportFromProduction = productionId => {
 
 <style lang="scss" scoped>
 .columns {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
   justify-content: flex-start;
-  gap: 1em;
+  gap: var(--space-4);
 }
 
 .column {
@@ -215,7 +215,7 @@ const onImportFromProduction = productionId => {
     align-items: flex-start;
     display: flex;
     flex-direction: column;
-    gap: 0.5em;
+    gap: var(--space-2);
   }
 
   .origin .tag {
@@ -228,7 +228,7 @@ const onImportFromProduction = productionId => {
   .restore-workflow {
     font-size: var(--font-size-2xs);
     height: auto;
-    padding: 0.1em 0.5em;
+    padding: 0.1em var(--space-1);
   }
 
   .workflow-combo {
@@ -241,7 +241,7 @@ const onImportFromProduction = productionId => {
     display: flex;
     flex: 1 1 0;
     flex-wrap: wrap;
-    gap: 0.5em;
+    gap: var(--space-2);
     min-width: 0;
   }
 
@@ -251,7 +251,7 @@ const onImportFromProduction = productionId => {
 
   .task-types {
     align-items: center;
-    gap: 0.5em;
+    gap: var(--space-2);
   }
 }
 

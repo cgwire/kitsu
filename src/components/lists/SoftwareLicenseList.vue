@@ -126,13 +126,13 @@ defineEmits(['delete-clicked', 'edit-clicked'])
 
 .name {
   min-width: 200px;
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .extension,
 .version {
   width: 100px;
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .remaining-amount.negative {

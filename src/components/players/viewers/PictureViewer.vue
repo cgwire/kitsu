@@ -528,8 +528,8 @@ defineExpose({
 }
 
 .spinner {
-  margin-top: 1em;
-  margin-bottom: 1em;
+  margin-top: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
 .picture-wrapper {

@@ -114,7 +114,7 @@ onBeforeUnmount(() => listenToWindow(false))
   // On a phone too: getPopupStyle keeps 8 px between it and the window edges.
   max-width: min(500px, calc(100vw - 16px));
   overflow-y: auto;
-  padding: 0.5em;
+  padding: var(--space-2);
   position: fixed;
   width: max-content;
   z-index: $z-tooltip;

@@ -146,7 +146,7 @@ defineExpose({ filesChange, onDrop, reset })
 }
 
 .file-upload-status {
-  margin-left: 0.5rem;
+  margin-left: var(--space-2);
   font-style: italic;
 }
 </style>

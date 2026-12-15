@@ -500,9 +500,9 @@ defineExpose({
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: var(--radius-pill);
   display: flex;
-  gap: 0.25em;
+  gap: var(--space-1);
   left: 50%;
-  padding: 0.35em 0.5em;
+  padding: var(--space-1) var(--space-2);
   position: absolute;
   pointer-events: auto;
   top: 0.6em;

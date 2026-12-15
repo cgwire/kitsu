@@ -100,7 +100,7 @@ const onClose = () => {
 
 .preview {
   overflow: hidden;
-  padding: 0.35rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   text-overflow: ellipsis;
   white-space: nowrap;
   width: 100%;
@@ -119,7 +119,7 @@ const onClose = () => {
   box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
-  padding: 0.4rem;
+  padding: var(--space-1);
   position: fixed;
   z-index: 1201;
 }

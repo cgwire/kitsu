@@ -5887,7 +5887,7 @@ const playerProxy = {
 
   .playlist-name {
     font-size: var(--font-size-xl);
-    padding: 10px 0 10px 1em;
+    padding: 10px 0 10px var(--space-5);
   }
 
   .playlist-button.edit-button,
@@ -5928,7 +5928,7 @@ const playerProxy = {
     &.topbar-button {
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      margin-right: 0.5em;
+      margin-right: var(--space-2);
     }
   }
 }
@@ -5955,12 +5955,12 @@ const playerProxy = {
     }
 
     .for-client {
-      margin: 0 0 0.5em 0.5em;
+      margin: 0 0 var(--space-2) var(--space-2);
       order: 2;
     }
 
     .filler ~ * {
-      margin: 0 0 0.5em 0.5em;
+      margin: 0 0 var(--space-2) var(--space-2);
       order: 3;
     }
 
@@ -6018,7 +6018,7 @@ const playerProxy = {
 
 .playlisted-entities {
   border-top: 1px solid $dark-grey-strong;
-  padding: 0.4em 0 0 0.4em;
+  padding: var(--space-1) 0 0 var(--space-1);
   overflow-x: auto;
   min-height: 600px;
   align-items: flex-start;
@@ -6093,7 +6093,7 @@ const playerProxy = {
 
 .time-indicator {
   color: $light-grey;
-  padding-left: 0.8em;
+  padding-left: var(--space-3);
   margin-right: 0;
 }
 
@@ -6180,7 +6180,7 @@ const playerProxy = {
 }
 
 .mr1 {
-  margin-right: 1em;
+  margin-right: var(--space-4);
 }
 
 .mr0 {
@@ -6292,13 +6292,13 @@ const playerProxy = {
     height: auto;
     min-height: 0;
     order: -1;
-    padding-bottom: 0.4em;
+    padding-bottom: var(--space-1);
 
     // one size for every card, whatever the title or the picture ratio
     // the hidden drop areas used to space the cards
     .playlisted-wrapper {
       flex: none;
-      margin-right: 0.5em;
+      margin-right: var(--space-2);
     }
 
     :deep(.playlisted-entity) {
@@ -6353,7 +6353,7 @@ const playerProxy = {
   border-radius: var(--radius-sm);
   color: $white;
   cursor: pointer;
-  padding: 0.4rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   text-decoration: none;
   transition: background-color var(--duration-fast) ease;
 
@@ -6373,7 +6373,7 @@ const playerProxy = {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
-  padding: 0.5rem;
+  padding: var(--space-2);
   position: absolute;
   width: 200px;
   left: -135px;
@@ -6399,7 +6399,7 @@ const playerProxy = {
 }
 
 .build-title {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .job-button {
@@ -6424,7 +6424,7 @@ const playerProxy = {
 
 .spinner {
   margin-top: 80px;
-  margin-left: 1em;
+  margin-left: var(--space-4);
 }
 
 .slide-enter-active {
@@ -6442,8 +6442,8 @@ const playerProxy = {
   background: $dark-purple-strong;
   border: 2px solid $dark-purple-strong;
   color: $white;
-  padding: 0.3em;
-  margin-left: 1em;
+  padding: var(--space-1);
+  margin-left: var(--space-4);
   margin-right: 0;
   border-radius: var(--radius-sm);
 }
@@ -6518,10 +6518,10 @@ const playerProxy = {
 
 .playlist-player .playlist-button.client-download {
   font-weight: 600;
-  padding: 0.5em 1.2em;
+  padding: var(--space-2) var(--space-4);
 
   .icon {
-    margin-right: 0.5em;
+    margin-right: var(--space-2);
   }
 }
 

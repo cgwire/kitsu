@@ -1225,7 +1225,7 @@ defineExpose({ selectTaskFromQuery, setScrollPosition, unselectTask })
 }
 
 th.actions {
-  padding: 0.4em;
+  padding: var(--space-1);
 }
 
 .name {
@@ -1366,6 +1366,6 @@ td.metadata-descriptor {
 }
 
 .metadata-value {
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
 }
 </style>

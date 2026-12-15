@@ -179,7 +179,7 @@ const removeTaskStatus = (taskStatusId, index) => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4em;
+  gap: var(--space-1);
 }
 
 .connector {

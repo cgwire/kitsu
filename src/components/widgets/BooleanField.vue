@@ -95,7 +95,7 @@ watch(localValue, () => {
 }
 
 .field {
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
 }
 
 .bool-field {
@@ -107,7 +107,7 @@ watch(localValue, () => {
   display: inline-block;
   font-size: var(--font-size-sm);
   font-weight: 500;
-  padding: 0.5em 1.2em;
+  padding: var(--space-2) var(--space-4);
   text-transform: uppercase;
   transition: var(--duration-slow) ease all;
 
@@ -128,7 +128,7 @@ watch(localValue, () => {
 
 .small {
   font-size: var(--font-size-2xs);
-  padding: 0.2em 0.8em 0.2em 1.8em;
+  padding: 0.2em var(--space-2) 0.2em var(--space-5);
   position: relative;
 
   .icon-wrapper {

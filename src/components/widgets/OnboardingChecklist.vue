@@ -188,7 +188,7 @@ onMounted(() => refresh({ isForced: true }))
   border-bottom: 1px solid var(--border);
   color: var(--text);
   flex: none;
-  padding: 1em 2em 1.2em;
+  padding: var(--space-4) var(--space-7) var(--space-4);
 }
 
 // Centered: the cards of the steps, each as wide as one of the five of an
@@ -208,9 +208,9 @@ onMounted(() => refresh({ isForced: true }))
 .onboarding-header {
   align-items: center;
   display: flex;
-  gap: 1em;
+  gap: var(--space-4);
   grid-column: 1 / -1;
-  margin-bottom: 0.9em;
+  margin-bottom: var(--space-3);
 }
 
 // (the global h2 rule underlines it and pushes it down)
@@ -244,7 +244,7 @@ onMounted(() => refresh({ isForced: true }))
   cursor: pointer;
   display: flex;
   margin-left: auto;
-  padding: 0.3em;
+  padding: var(--space-1);
 
   &:hover {
     background: var(--background-hover);
@@ -270,8 +270,8 @@ onMounted(() => refresh({ isForced: true }))
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   display: flex;
-  gap: 0.7em;
-  padding: 0.7em 0.6em 0.7em 0.9em;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
   position: relative;
   transition: background var(--duration-fast) ease;
 
@@ -441,7 +441,7 @@ button.step-marker {
 // Tablets and small laptops: narrower margins, for longer lines in the cards
 @media screen and (min-width: 769px) and (max-width: 1366px) {
   .onboarding-checklist {
-    padding: 0.8em 1em 1em;
+    padding: var(--space-3) var(--space-4) var(--space-4);
   }
 
   .onboarding-content {
@@ -449,7 +449,7 @@ button.step-marker {
   }
 
   .onboarding-step {
-    padding: 0.6em 0.4em 0.6em 0.7em;
+    padding: var(--space-2) var(--space-1) var(--space-2) var(--space-2);
   }
 }
 
