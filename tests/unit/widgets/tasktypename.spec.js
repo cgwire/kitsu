@@ -4,7 +4,7 @@ import { createStore } from 'vuex'
 
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 
-const mountTag = props => {
+const mountTag = (props, { role = 'user', projectRoles = {} } = {}) => {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -21,7 +21,15 @@ const mountTag = props => {
       }
     ]
   })
-  const store = createStore({ getters: { isCurrentUserClient: () => false } })
+  const store = createStore({
+    getters: {
+      // The role of the page, which the tag must not read: on a page outside
+      // any production, it is the studio role.
+      isCurrentUserClient: () => role === 'client',
+      currentUserRoleForProduction: () => productionId =>
+        projectRoles[productionId] ?? role
+    }
+  })
   const errorHandler = vi.fn()
   const wrapper = mount(TaskTypeName, {
     global: { plugins: [router, store], config: { errorHandler } },
@@ -52,6 +60,33 @@ describe('TaskTypeName', () => {
 
     expect(errorHandler).not.toHaveBeenCalled()
     expect(wrapper.find('a').exists()).toBe(false)
+  })
+
+  // Off a production, on My Tasks or Notifications, the role of the page is
+  // the studio role: the link follows the role on the production instead.
+  describe('role', () => {
+    const taskType = { id: 'task-type-1', name: 'Animation', for_entity: 'Shot' }
+
+    test('shows no link to a client of the production', () => {
+      const { wrapper } = mountTag(
+        { taskType },
+        { role: 'user', projectRoles: { 'production-1': 'client' } }
+      )
+
+      expect(wrapper.find('a').exists()).toBe(false)
+      expect(wrapper.text()).toBe('Animation')
+    })
+
+    test('links for an artist of the production who is a studio client', () => {
+      const { wrapper } = mountTag(
+        { taskType },
+        { role: 'client', projectRoles: { 'production-1': 'user' } }
+      )
+
+      expect(wrapper.find('a').attributes('href')).toBe(
+        '/productions/production-1/shots/task-types/task-type-1'
+      )
+    })
   })
 
   // The color goes through the style of the tag, not a CSS v-bind(): with

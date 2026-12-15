@@ -95,7 +95,12 @@ const props = defineProps({
 
 defineEmits(['delete'])
 
-const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
+// The role on the production of the link: off a production, on My Tasks or
+// Notifications, the role of the page is the studio role.
+const isCurrentUserClient = computed(
+  () =>
+    store.getters.currentUserRoleForProduction(props.productionId) === 'client'
+)
 
 const color = computed(() => {
   return props.taskType?.color?.toUpperCase() === '#000000'
