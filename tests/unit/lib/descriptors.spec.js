@@ -10,6 +10,7 @@ import {
   getMetadataChecklistValues,
   getMetadataDisplayValue,
   getMetadataFieldValue,
+  guessDescriptorType,
   isBuiltInDescriptorName,
   isBuiltInFieldName,
   isPlainDescriptorName,
@@ -378,6 +379,60 @@ describe('lib/descriptors', () => {
       expect(
         isTakenDescriptorName([column('Камера', 'kamera')], 'Камера')
       ).toBe(true)
+    })
+  })
+
+  describe('guessDescriptorType', () => {
+    test('reads integers and decimals, negative ones too, as numbers', () => {
+      expect(guessDescriptorType(['82', '-5', '23.976', '0'])).toBe('number')
+    })
+
+    test('reads 0 and 1 as numbers', () => {
+      expect(guessDescriptorType(['0', '1', '1'])).toBe('number')
+    })
+
+    test('reads true, false, yes, and no as a checkbox, in any case', () => {
+      expect(guessDescriptorType(['True', 'FALSE', 'yes', 'No'])).toBe(
+        'boolean'
+      )
+    })
+
+    test('reads days written YYYY-MM-DD as dates', () => {
+      expect(guessDescriptorType(['2026-09-03', '2024-02-29'])).toBe('date')
+    })
+
+    test('reads a day that does not exist as text', () => {
+      expect(guessDescriptorType(['2026-09-03', '2026-02-30'])).toBe('string')
+      expect(guessDescriptorType(['2026-09-03', '2026-13-01'])).toBe('string')
+    })
+
+    test('reads web addresses as links', () => {
+      expect(
+        guessDescriptorType(['https://cg-wire.com', 'HTTP://example.com/a'])
+      ).toBe('url')
+    })
+
+    test('reads a value on several lines as a long text', () => {
+      expect(guessDescriptorType(['Wide shot', 'Wide shot\nthen a pan'])).toBe(
+        'textarea'
+      )
+    })
+
+    test('leaves out the empty values', () => {
+      expect(guessDescriptorType(['', '82', ''])).toBe('number')
+    })
+
+    test('reads anything else as text', () => {
+      ;[
+        [],
+        ['', ''],
+        ['82', 'TBD'],
+        ['12,5'],
+        ['09:39:30:04'],
+        ['20260903', 'tomorrow'],
+        ['/Volumes/POOL/PROJECTX/A001.mov'],
+        ['www.cg-wire.com']
+      ].forEach(values => expect(guessDescriptorType(values)).toBe('string'))
     })
   })
 

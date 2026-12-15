@@ -341,6 +341,27 @@ export const isTakenDescriptorName = (descriptors, name) => {
   )
 }
 
+// A day past the end of its month turns into a day of the next one.
+const isDay = value => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const time = Date.parse(`${value}T00:00:00Z`)
+  return !isNaN(time) && new Date(time).toISOString().startsWith(value)
+}
+
+// The type of a metadata column that suits all the values of a column of a
+// CSV file. A day not written YYYY-MM-DD stays text: the Date columns read
+// only this form.
+export const guessDescriptorType = values => {
+  const filled = values.filter(value => value)
+  const isEvery = test => filled.length > 0 && filled.every(test)
+  if (isEvery(value => /^-?\d+(\.\d+)?$/.test(value))) return 'number'
+  if (isEvery(value => /^(true|false|yes|no)$/i.test(value))) return 'boolean'
+  if (isEvery(isDay)) return 'date'
+  if (isEvery(value => /^https?:\/\//i.test(value))) return 'url'
+  if (filled.some(value => /[\r\n]/.test(value))) return 'textarea'
+  return 'string'
+}
+
 // Zou answers "Metadata descriptor already exists." to a name another column
 // holds, as its name or as its field name.
 export const isTakenDescriptorNameError = err =>
