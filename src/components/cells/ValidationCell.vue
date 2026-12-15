@@ -333,9 +333,10 @@ onMounted(resolveTask)
 }
 
 // The margins keep the line 23px high, with the tag and the avatars on the
-// middle of the cell.
+// middle of the cell. The status, the priority and the avatars are one step
+// apart.
 .tag {
-  margin-right: 0.1em;
+  margin-right: var(--space-1);
   margin-top: 1px;
   margin-bottom: 2px;
 }
@@ -387,8 +388,7 @@ onMounted(resolveTask)
   display: inline-block;
   font-weight: 600;
   height: 21px;
-  margin-left: 5px;
-  margin-right: 3px;
+  margin-right: var(--space-1);
   min-width: 23px;
   text-align: center;
 
