@@ -1328,6 +1328,73 @@ describe('People store loadTimesheets action', () => {
     expect(consoleError).toHaveBeenCalledWith(error)
     consoleError.mockRestore()
   })
+
+  // The period arrows step faster than Zou answers: the answer for a period
+  // left since must not replace the one shown.
+  test('keeps the table and days off of the period read last', async () => {
+    const august = { 1: { 'person-1': 60 } }
+    const september = { 1: { 'person-1': 120 } }
+    const augustDaysOff = [{ date: '2026-08-03' }]
+    let answerSeptember
+    peopleApi.getDayTable.mockReturnValueOnce(
+      new Promise(resolve => {
+        answerSeptember = () => resolve(september)
+      })
+    )
+    peopleApi.getDayTable.mockResolvedValueOnce(august)
+    peopleApi.getDaysOff.mockResolvedValue(augustDaysOff)
+    const commit = vi.fn()
+    const context = { commit, getters: { firstTimesheetYear: 2024 } }
+
+    const septemberRead = store.actions.loadTimesheets(context, {
+      detailLevel: 'day',
+      year: 2026,
+      month: 9
+    })
+    await store.actions.loadTimesheets(context, {
+      detailLevel: 'day',
+      year: 2026,
+      month: 8
+    })
+    answerSeptember()
+    await septemberRead
+
+    expect(commit.mock.calls).toEqual([
+      ['PEOPLE_TIMESHEET_LOADED', august],
+      ['PEOPLE_SET_DAY_OFFS', augustDaysOff]
+    ])
+  })
+
+  test('drops the days off of a period left during their read', async () => {
+    let answerSeptemberDaysOff
+    peopleApi.getDayTable.mockResolvedValue(table)
+    peopleApi.getDaysOff.mockReturnValueOnce(
+      new Promise(resolve => {
+        answerSeptemberDaysOff = () => resolve([{ date: '2026-09-01' }])
+      })
+    )
+    peopleApi.getDaysOff.mockResolvedValueOnce([])
+    const commit = vi.fn()
+    const context = { commit, getters: { firstTimesheetYear: 2024 } }
+
+    const septemberRead = store.actions.loadTimesheets(context, {
+      detailLevel: 'day',
+      year: 2026,
+      month: 9
+    })
+    await vi.waitFor(() => expect(answerSeptemberDaysOff).toBeDefined())
+    await store.actions.loadTimesheets(context, {
+      detailLevel: 'day',
+      year: 2026,
+      month: 8
+    })
+    answerSeptemberDaysOff()
+    await septemberRead
+
+    expect(
+      commit.mock.calls.filter(([name]) => name === 'PEOPLE_SET_DAY_OFFS')
+    ).toEqual([['PEOPLE_SET_DAY_OFFS', []]])
+  })
 })
 
 describe('People store getPersonQuotaShots action', () => {

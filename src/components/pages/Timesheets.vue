@@ -419,7 +419,13 @@ const resetFilters = () => {
   })
 }
 
+// The read of the period shown: the arrows step faster than Zou answers, and
+// a read left since neither ends the loading nor reports its failure.
+let timesheetRead = null
+
 const reloadTimesheet = async () => {
+  const read = {}
+  timesheetRead = read
   isLoading.value = true
   isLoadingError.value = false
   try {
@@ -432,9 +438,9 @@ const reloadTimesheet = async () => {
     })
   } catch (error) {
     console.error(error)
-    isLoadingError.value = true
+    if (read === timesheetRead) isLoadingError.value = true
   }
-  isLoading.value = false
+  if (read === timesheetRead) isLoading.value = false
 }
 
 // The inputs of the panel, as its watcher reads them: a load whose inputs

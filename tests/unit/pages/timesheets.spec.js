@@ -315,6 +315,64 @@ describe('Timesheets', () => {
 
       expect(path()).toBe('/timesheets/week/2024')
     })
+
+    // the arrows step faster than Zou answers: the grid waits for the period
+    // shown, and the failure of a period left since is not its own
+    describe('read of a period left since', () => {
+      const listOf = () => wrapper.findComponent({ name: 'PeopleTimesheetList' })
+      let answers
+
+      const mountStepping = async () => {
+        answers = []
+        await mountPage('/timesheets/day/2026/10', {
+          actions: {
+            loadTimesheets: () =>
+              answers.length
+                ? new Promise((resolve, reject) =>
+                    answers.push({ resolve, reject })
+                  )
+                : answers.push(null)
+          }
+        })
+        stepperOf().vm.$emit('change', { year: 2026, month: 9 })
+        await flushPromises()
+        stepperOf().vm.$emit('change', { year: 2026, month: 8 })
+        await flushPromises()
+      }
+
+      test('keeps the grid loading until the period shown is read', async () => {
+        await mountStepping()
+        const [, september, august] = answers
+
+        september.resolve()
+        await flushPromises()
+
+        expect(listOf().props('isLoading')).toBe(true)
+
+        august.resolve()
+        await flushPromises()
+
+        expect(listOf().props('isLoading')).toBe(false)
+      })
+
+      test('shows no error for the failure of a period left since', async () => {
+        const consoleError = vi
+          .spyOn(console, 'error')
+          .mockImplementation(() => {})
+        await mountStepping()
+        const [, september, august] = answers
+        const error = new Error('502')
+
+        september.reject(error)
+        await flushPromises()
+        august.resolve()
+        await flushPromises()
+
+        expect(listOf().props('isError')).toBe(false)
+        expect(consoleError).toHaveBeenCalledWith(error)
+        consoleError.mockRestore()
+      })
+    })
   })
 
   describe('person panel', () => {
