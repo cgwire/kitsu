@@ -1,5 +1,10 @@
 // Node specs never mount: they skip loading Vue Test Utils.
 if (typeof document !== 'undefined') {
+  // jsdom matches media queries against a fixed 1024x768 screen, the
+  // tablet width of usePhoneLayout: specs render the desktop layout, and
+  // stub matchMedia where they test the phone or tablet one.
+  delete window.matchMedia
+
   const { config } = await import('@vue/test-utils')
   config.global.mocks = {
     $t: tKey => tKey // just return translation key

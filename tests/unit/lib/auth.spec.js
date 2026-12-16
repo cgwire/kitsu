@@ -30,10 +30,12 @@ import {
 describe('auth', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.stubGlobal('window', {})
   })
 
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   test('isPasswordValid', () => {
@@ -94,6 +96,35 @@ describe('auth', () => {
           [SET_ORGANISATION, organisation],
           [USER_LOGIN, user]
         ])
+      })
+
+      // Zou set the cookie of this session for every tab of the browser.
+      test('tells the other tabs whose session it is', async () => {
+        const post = vi.spyOn(auth, 'postBroadcastMessage')
+        answerOk({ user })
+
+        await auth.isServerLoggedIn()
+
+        expect(post.mock.calls).toEqual([[{ type: 'login', userId: 'user-1' }]])
+      })
+
+      // It fails further on, where Sentry sees it.
+      test('tells nothing of an answer without a user', async () => {
+        const post = vi.spyOn(auth, 'postBroadcastMessage')
+        answerOk({ organisation: {} })
+
+        await auth.isServerLoggedIn()
+
+        expect(post).not.toHaveBeenCalled()
+      })
+
+      test('tells nothing without a session', async () => {
+        const post = vi.spyOn(auth, 'postBroadcastMessage')
+        answerOk(null)
+
+        await auth.isServerLoggedIn()
+
+        expect(post).not.toHaveBeenCalled()
       })
 
       test('falls back on an empty organisation', async () => {
@@ -291,6 +322,36 @@ describe('auth', () => {
       await expect(auth.logIn({})).rejects.toMatchObject({
         server_error: true
       })
+    })
+
+    test('tells the other tabs whose session it opened', async () => {
+      const post = vi.spyOn(auth, 'postBroadcastMessage')
+      answerWith({ login: true, user })
+
+      await auth.logIn(credentials)
+
+      expect(post.mock.calls).toEqual([[{ type: 'login', userId: 'user-1' }]])
+    })
+
+    // Zou sets the cookie of a login that still has to set up its 2FA.
+    test('tells the other tabs of a login due to set up its 2FA', async () => {
+      const post = vi.spyOn(auth, 'postBroadcastMessage')
+      answerWith({ login: true, user, two_factor_authentication_required: true })
+
+      await expect(auth.logIn(credentials)).rejects.toMatchObject({
+        two_factor_authentication_required: true
+      })
+
+      expect(post.mock.calls).toEqual([[{ type: 'login', userId: 'user-1' }]])
+    })
+
+    test('tells nothing of a refused login', async () => {
+      const post = vi.spyOn(auth, 'postBroadcastMessage')
+      answerWith({ login: false })
+
+      await expect(auth.logIn(credentials)).rejects.toThrow('Login failed')
+
+      expect(post).not.toHaveBeenCalled()
     })
 
     test('posts the credentials and returns the user', async () => {

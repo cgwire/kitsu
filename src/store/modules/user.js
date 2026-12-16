@@ -517,8 +517,13 @@ const countEmailOTPSent = (request, commit, email) =>
     }
   )
 
+// Zou sends the session cookie again on a new 2FA method, without the
+// restriction of a mandatory setup: the tabs waiting on that setup page read
+// the user again.
+const postSetupSession = user => auth.postLoginMessage(user)
+
 const actions = {
-  async reloadUser({ commit, dispatch }) {
+  async reloadUser({ commit, dispatch, state }) {
     const read = ++userReads
     const changes = userChanges
     const { user } = await peopleApi.getAuthenticatedUser()
@@ -526,6 +531,12 @@ const actions = {
     if (read < appliedUserRead) return
     if (changes !== userChanges) return dispatch('reloadUser')
     appliedUserRead = read
+    // Another tab logged in under another account: its message tells this
+    // one, or nothing does (a browser without BroadcastChannel, a frozen tab)
+    // until a socket reconnect or a person:update.
+    if (state.user && user && user.id !== state.user.id) {
+      return dispatch('leaveReplacedSession')
+    }
     commit(USER_RELOAD_END, user)
   },
 
@@ -573,11 +584,12 @@ const actions = {
     return peopleApi.preEnableTOTP()
   },
 
-  enableTOTP({ commit }, { totp, twoFactorPayload }) {
+  enableTOTP({ commit, state }, { totp, twoFactorPayload }) {
     return peopleApi
       .enableTOTP(totp, coerceTwoFactorPayload(twoFactorPayload))
       .then(OTPRecoveryCodes => {
         commit(USER_ENABLE_TOTP_SUCCESS)
+        postSetupSession(state.user)
         return OTPRecoveryCodes
       })
   },
@@ -600,6 +612,7 @@ const actions = {
       .enableEmailOTP(otp, coerceTwoFactorPayload(twoFactorPayload))
       .then(OTPRecoveryCodes => {
         commit(USER_ENABLE_EMAIL_OTP_SUCCESS)
+        postSetupSession(state.user)
         return OTPRecoveryCodes
       })
   },
@@ -634,6 +647,7 @@ const actions = {
       )
       .then(OTPRecoveryCodes => {
         commit(USER_REGISTER_FIDO_SUCCESS, deviceName)
+        postSetupSession(state.user)
         return OTPRecoveryCodes
       })
   },

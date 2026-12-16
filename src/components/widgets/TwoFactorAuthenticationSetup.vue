@@ -247,14 +247,8 @@
         </p>
 
         <div v-if="twoFA.emailOTPPreEnabled" class="two-fa-flow">
-          <p
-            v-if="isNewEmailCodeSent"
-            :id="newCodeSentId"
-            class="new-code-sent"
-          >
-            {{
-              $t('profile.two_factor_authentication.email_otp.new_code_sent')
-            }}
+          <p :id="emailCodeInformationId" class="email-code-information">
+            {{ emailCodeInformation }}
           </p>
           <div class="field">
             <p class="control has-icon">
@@ -263,9 +257,7 @@
                 type="text"
                 autocomplete="one-time-code"
                 inputmode="numeric"
-                :aria-describedby="
-                  isNewEmailCodeSent ? newCodeSentId : undefined
-                "
+                :aria-describedby="emailCodeInformationId"
                 v-model.trim="twoFA.validationOTP"
                 @keyup.enter="nextEnable"
                 :placeholder="placeholderInputEnableOTP"
@@ -594,7 +586,7 @@ const twoFA = reactive({
     newRecoveryCodes: false
   }
 })
-const newCodeSentId = useId()
+const emailCodeInformationId = useId()
 const recoveryCodesId = useId()
 
 // Computed
@@ -678,8 +670,10 @@ const textWrongOTPError = computed(() => {
   return ''
 })
 
-const isNewEmailCodeSent = computed(
-  () => (store.getters.emailOTPCodesSent[user.value.email] ?? 0) > 1
+const emailCodeInformation = computed(() =>
+  (store.getters.emailOTPCodesSent[user.value.email] ?? 0) > 1
+    ? t('profile.two_factor_authentication.email_otp.new_code_sent')
+    : t('login.information_email_otp')
 )
 
 // Methods
@@ -1129,7 +1123,7 @@ onUnmounted(() => {
   }
 }
 
-.new-code-sent {
+.email-code-information {
   color: var(--text);
   font-size: var(--font-size-sm);
   margin-bottom: var(--space-2);

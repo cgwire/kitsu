@@ -75,6 +75,7 @@ const auth = {
 
     const user = res.body.user
     store.commit(USER_LOGIN, user)
+    auth.postLoginMessage(user)
 
     if (res.body.two_factor_authentication_required) {
       const err = new Error('Two-factor authentication required')
@@ -148,6 +149,8 @@ const auth = {
     const organisation = res.body.organisation || {}
     store.commit(SET_ORGANISATION, organisation)
     store.commit(USER_LOGIN, user)
+    // An answer without a user fails further on, where Sentry sees it.
+    if (user) auth.postLoginMessage(user)
   },
 
   // Needed for router to know if a redirection to login page is required or
@@ -229,6 +232,12 @@ const auth = {
   postBroadcastMessage(message) {
     const channel = this.getBroadcastChannel()
     channel?.postMessage(message)
+  },
+
+  // Zou sets the session cookie for every tab of the browser: the other tabs
+  // learn whose session their requests now carry.
+  postLoginMessage(user) {
+    this.postBroadcastMessage({ type: 'login', userId: user.id })
   }
 }
 export default auth

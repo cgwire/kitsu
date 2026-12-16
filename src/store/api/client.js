@@ -1,7 +1,8 @@
 import superagent from 'superagent'
 import errors from '@/lib/errors'
 
-// Hears of every failed request, whether the caller catches it or not.
+// Hears of every failed request, whether the caller catches it or not, but
+// those the client can tell a sleep of the computer cut (see isCutPastTimeout).
 let errorReporter = null
 
 // Hears of the API answers that took over 2 minutes: a write may take up to
@@ -12,12 +13,23 @@ let slowReporter = null
 const SLOW_ANSWER_MS = 120000
 
 // Told along with a timeout, a request left without an answer, or a slow
-// answer: the number of requests still running, and the time the last
-// answers took to send their headers, oldest first. An answer from before a
-// sleep or a long pause tells nothing of the network now: those older than
-// 10 minutes are left out.
+// answer: the number of requests still running, the time the last answers
+// took to send their headers, oldest first, and what came of the requests
+// sent while the reported one waited. An answer from before a sleep or a
+// long pause tells nothing of the network now: those older than 10 minutes,
+// the longest wait of a request except for a file sent by ppostFile or read
+// by getBlob, are left out.
 let nbRequestsInFlight = 0
-const recentHeadersTimes = []
+// A page often sends its reads together, in the same millisecond: the
+// requests are numbered in the order they are sent.
+let nbRequestsSent = 0
+// The requests whose headers are watched: neither the uploads nor the text
+// and files read by getText and getBlob. They wait for their headers, then
+// end up in timedRequests, with a null time if none came. Headers past their
+// timeout leave them out, and so does a cut the client can tell a sleep
+// caused (see isPastTimeout and isCutPastTimeout).
+const waitingRequests = new Set()
+const timedRequests = []
 const NB_RECENT_HEADERS_TIMES = 10
 const RECENT_HEADERS_MAX_AGE = 600000
 
@@ -29,34 +41,80 @@ export function setSlowReporter(reporter) {
   slowReporter = reporter
 }
 
-export function getRequestStats() {
-  const since = Date.now() - RECENT_HEADERS_MAX_AGE
+const isAnswer = ({ time }) => time !== null
+
+// What came of the requests sent after the one of the given order: the
+// reported request, and those sent before it, stay out.
+const getLaterStats = (order, isRecent, now) => {
+  const isLater = request => request.order > order
+  const ended = timedRequests.filter(
+    request => isRecent(request) && isLater(request)
+  )
   return {
-    inFlight: nbRequestsInFlight,
-    recentHeadersMs: recentHeadersTimes
-      .filter(({ at }) => at >= since)
-      .map(({ time }) => time)
+    headersMs: ended.filter(isAnswer).map(({ time }) => time),
+    nbWithoutHeaders: ended.filter(request => !isAnswer(request)).length,
+    waitsMs: [...waitingRequests]
+      .filter(isLater)
+      .map(request => now - request.startedAt)
   }
 }
 
-// Counts a request in. The function returned counts it out, once whatever
-// the number of calls.
+// Given the order of a reported request, also tells what came of the
+// requests sent after it.
+export function getRequestStats(order = null) {
+  const now = Date.now()
+  const since = now - RECENT_HEADERS_MAX_AGE
+  const isRecent = ({ at }) => at >= since
+  return {
+    inFlight: nbRequestsInFlight,
+    recentHeadersMs: timedRequests
+      .filter(isAnswer)
+      .slice(-NB_RECENT_HEADERS_TIMES)
+      .filter(isRecent)
+      .map(({ time }) => time),
+    ...(order !== null && {
+      later: getLaterStats(order, isRecent, now)
+    })
+  }
+}
+
+// Counts a request in and gives its order. finish counts it out, once
+// whatever the number of calls.
 function startRequest() {
   nbRequestsInFlight += 1
+  nbRequestsSent += 1
   let isRunning = true
-  return () => {
+  const finish = () => {
     if (isRunning) {
       isRunning = false
       nbRequestsInFlight -= 1
     }
   }
+  return { order: nbRequestsSent, finish }
 }
 
-function recordHeadersTime(startedAt, headersAt) {
-  recentHeadersTimes.push({ time: headersAt - startedAt, at: headersAt })
-  if (recentHeadersTimes.length > NB_RECENT_HEADERS_TIMES) {
-    recentHeadersTimes.shift()
+// The function returned ends the wait for the headers, once whatever the
+// number of calls.
+function startWaiting(order, startedAt) {
+  const request = { order, startedAt }
+  waitingRequests.add(request)
+  return () => {
+    waitingRequests.delete(request)
   }
+}
+
+// time is that of the headers, null when none came; at is when they came,
+// or when the request ended without them.
+function recordTimedRequest(order, time, at) {
+  timedRequests.push({ order, time, at })
+  // Recorded as they come, the oldest come first.
+  const since = at - RECENT_HEADERS_MAX_AGE
+  const nbOutdated = timedRequests.findIndex(request => request.at >= since)
+  timedRequests.splice(0, nbOutdated)
+}
+
+function recordHeadersTime(order, startedAt, headersAt) {
+  recordTimedRequest(order, headersAt - startedAt, headersAt)
 }
 
 // Awake, a timer cuts a request at its deadline, and a superagent read also
@@ -67,6 +125,32 @@ function recordHeadersTime(startedAt, headersAt) {
 const isPastTimeout = ({ response, deadline }, startedAt, headersAt) => {
   const time = headersAt - startedAt
   return time > deadline || (response !== undefined && time > response)
+}
+
+// A request the network cut, before or while its answer came, once one of its
+// timers should already have cut it, came across a sleep or a frozen tab, like
+// headers past their timeout: the failure tells nothing of the network. A late
+// timer of an awake computer leaves a real cut out too, as for the slow
+// answers. Once its headers came, superagent stops the response timer of a
+// read; when they are not watched, only the deadline tells, since a read cut
+// after a minute may have been downloading. Headers that came past their
+// timeout already tell of a sleep, whatever cut the request then. On waking
+// up, the timers of a read run in the order they were due: a response timeout
+// that comes past the deadline ran late, like the deadline. A deadline that
+// cut a request always comes at its time or later, and telling a late one
+// would take an arbitrary margin: that timeout is still reported, unless its
+// headers came past their timeout.
+const isCutPastTimeout = (err, timeout, startedAt, headersAt, endedAt) => {
+  if (!timeout || err.status || err.isEmptyAnswer) return false
+  if (headersAt != null && isPastTimeout(timeout, startedAt, headersAt)) {
+    return true
+  }
+  if (err.timeout) {
+    const isResponseTimeout = err.timeout === timeout.response
+    return isResponseTimeout && endedAt - startedAt > timeout.deadline
+  }
+  const timers = headersAt === null ? timeout : { deadline: timeout.deadline }
+  return isPastTimeout(timers, startedAt, endedAt)
 }
 
 function reportError(err, request) {
@@ -81,7 +165,14 @@ function reportError(err, request) {
 // (busy main thread, hidden tab): a real answer handled between its due time
 // and its run is left out too. Any other answer over 2 minutes is still
 // reported, with any sleep counted in its duration.
-function reportSlowAnswer(method, path, startedAt, timeout, headersAt = null) {
+function reportSlowAnswer(
+  method,
+  path,
+  order,
+  startedAt,
+  timeout,
+  headersAt = null
+) {
   const duration = Date.now() - startedAt
   if (duration <= SLOW_ANSWER_MS || duration > timeout.deadline) return
   const isHeadersPastTimeout =
@@ -90,6 +181,7 @@ function reportSlowAnswer(method, path, startedAt, timeout, headersAt = null) {
   const answer = {
     method,
     path,
+    order,
     duration,
     ...(headersAt !== null && { headersMs: headersAt - startedAt })
   }
@@ -113,8 +205,9 @@ function handleResponse(res) {
 }
 
 // headersAt is when the headers of the answer came, null when none came, and
-// undefined when the request does not time them.
-function handleError(err, method, path, startedAt, headersAt) {
+// undefined when the request does not time them. timeout holds the timers of
+// the request, undefined when it has none.
+function handleError(err, method, path, order, startedAt, headersAt, timeout) {
   if (err?.response?.status === 401) {
     errors.backToLogin()
     // Return a pending promise to freeze the chain until the redirect happens.
@@ -124,14 +217,18 @@ function handleError(err, method, path, startedAt, headersAt) {
   // No answer in time: the server may still be processing the request.
   err.isTimeout = Boolean(err.timeout) || err.status === 504
   errors.markRequestFailure(err)
-  reportError(err, {
-    method,
-    path,
-    duration: Date.now() - startedAt,
-    ...(headersAt !== undefined && {
-      headersMs: headersAt === null ? null : headersAt - startedAt
+  const endedAt = Date.now()
+  if (!isCutPastTimeout(err, timeout, startedAt, headersAt, endedAt)) {
+    reportError(err, {
+      method,
+      path,
+      order,
+      duration: endedAt - startedAt,
+      ...(headersAt !== undefined && {
+        headersMs: headersAt === null ? null : headersAt - startedAt
+      })
     })
-  })
+  }
   throw err
 }
 
@@ -222,7 +319,7 @@ async function handleNdjsonResponse(response, onReadFailure) {
 const client = {
   request(method, path, data, timeout = REQUEST_TIMEOUT) {
     const startedAt = Date.now()
-    const finish = startRequest()
+    const { order, finish } = startRequest()
     // The headers of an upload come once its whole body is sent: their time
     // tells of the upload, not of the server.
     const isUpload = data instanceof FormData
@@ -232,7 +329,7 @@ const client = {
       finish()
       const body = handleResponse(res)
       if (!isUpload) {
-        reportSlowAnswer(method, path, startedAt, timeout, headersAt)
+        reportSlowAnswer(method, path, order, startedAt, timeout, headersAt)
       }
       return body
     })
@@ -240,6 +337,7 @@ const client = {
     // only be added after it. Without an XHR, the time of the headers is
     // unknown.
     const isTimed = Boolean(request.xhr) && !isUpload
+    const stopWaiting = isTimed ? startWaiting(order, startedAt) : () => {}
     if (isTimed) {
       // Superagent stops its response timer once the headers are received
       // (readyState 2). An aborted or cut request turns done with no status:
@@ -248,16 +346,32 @@ const client = {
         const { readyState, status } = request.xhr
         if (headersAt === null && readyState >= 2 && status !== 0) {
           headersAt = Date.now()
+          stopWaiting()
           if (!isPastTimeout(timeout, startedAt, headersAt)) {
-            recordHeadersTime(startedAt, headersAt)
+            recordHeadersTime(order, startedAt, headersAt)
           }
         }
       })
     }
     return answer.catch(err => {
       finish()
+      stopWaiting()
+      if (isTimed && headersAt === null) {
+        const endedAt = Date.now()
+        if (!isCutPastTimeout(err, timeout, startedAt, null, endedAt)) {
+          recordTimedRequest(order, null, endedAt)
+        }
+      }
       const headersTime = isTimed ? headersAt : undefined
-      return handleError(err, method, path, startedAt, headersTime)
+      return handleError(
+        err,
+        method,
+        path,
+        order,
+        startedAt,
+        headersTime,
+        timeout
+      )
     })
   },
 
@@ -273,7 +387,8 @@ const client = {
   // legacy plain JSON request.
   pgetNdjson(path) {
     const startedAt = Date.now()
-    const finish = startRequest()
+    const { order, finish } = startRequest()
+    const stopWaiting = startWaiting(order, startedAt)
     const timeout = { deadline: REQUEST_TIMEOUT.deadline }
     let headersAt = null
     const separator = path.includes('?') ? '&' : '?'
@@ -290,12 +405,34 @@ const client = {
     const onReadFailure = err => {
       if (controller.signal.aborted) err.timeout = REQUEST_TIMEOUT.deadline
       finish()
-      return handleError(err, 'GET', streamPath, startedAt, headersAt)
+      return handleError(
+        err,
+        'GET',
+        streamPath,
+        order,
+        startedAt,
+        headersAt,
+        timeout
+      )
     }
     // The legacy request counts itself.
     const readLegacy = () => {
       finish()
       return client.pget(path)
+    }
+    // The network failed, or the deadline cut the request. A failure past
+    // the deadline that its timer did not cause came across a sleep (see
+    // isCutPastTimeout).
+    const onFetchFailure = () => {
+      stopWaiting()
+      const endedAt = Date.now()
+      if (
+        controller.signal.aborted ||
+        !isPastTimeout(timeout, startedAt, endedAt)
+      ) {
+        recordTimedRequest(order, null, endedAt)
+      }
+      return readLegacy()
     }
     return fetch(streamPath, {
       headers: { Accept: 'application/x-ndjson' },
@@ -303,8 +440,9 @@ const client = {
     })
       .then(response => {
         headersAt = Date.now()
+        stopWaiting()
         if (!isPastTimeout(timeout, startedAt, headersAt)) {
-          recordHeadersTime(startedAt, headersAt)
+          recordHeadersTime(order, startedAt, headersAt)
         }
         if (response.status === 401) {
           finish()
@@ -320,10 +458,17 @@ const client = {
         }
         return handleNdjsonResponse(response, onReadFailure).then(entities => {
           finish()
-          reportSlowAnswer('GET', streamPath, startedAt, timeout, headersAt)
+          reportSlowAnswer(
+            'GET',
+            streamPath,
+            order,
+            startedAt,
+            timeout,
+            headersAt
+          )
           return entities
         })
-      }, readLegacy)
+      }, onFetchFailure)
       .finally(() => {
         clearTimeout(deadlineTimer)
         // A line that does not decode ends the request too.
@@ -337,7 +482,7 @@ const client = {
 
   ppostFile(path, data) {
     const startedAt = Date.now()
-    const finish = startRequest()
+    const { order, finish } = startRequest()
     let isBodySent = false
     const request = superagent
       .post(path)
@@ -354,7 +499,7 @@ const client = {
         // Without an answer, only a file the server got whole may still be
         // processed there.
         err.isBodySent = isBodySent
-        return handleError(err, 'POST', path, startedAt)
+        return handleError(err, 'POST', path, order, startedAt)
       })
     return { request, promise }
   },
@@ -369,22 +514,32 @@ const client = {
 
   getText(path) {
     const startedAt = Date.now()
-    const finish = startRequest()
+    const { order, finish } = startRequest()
     return superagent('GET', path)
       .timeout(REQUEST_TIMEOUT)
       .then(res => res.text)
       .finally(finish)
-      .catch(err => handleError(err, 'GET', path, startedAt))
+      .catch(err =>
+        handleError(
+          err,
+          'GET',
+          path,
+          order,
+          startedAt,
+          undefined,
+          REQUEST_TIMEOUT
+        )
+      )
   },
 
   getBlob(path) {
     const startedAt = Date.now()
-    const finish = startRequest()
+    const { order, finish } = startRequest()
     return superagent('GET', path)
       .responseType('blob')
       .then(res => res.body)
       .finally(finish)
-      .catch(err => handleError(err, 'GET', path, startedAt))
+      .catch(err => handleError(err, 'GET', path, order, startedAt))
   },
 
   getConfig() {

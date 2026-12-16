@@ -231,8 +231,10 @@ describe('widgets/TwoFactorAuthenticationSetup', () => {
 
   // Each Enable makes Zou send a new code and refuse the earlier ones: the
   // code of the first email, typed after a Cancel and a second Enable, was
-  // refused with no word on why.
+  // refused with no word on why. Nothing said either that the first Enable
+  // sends an email.
   describe('codes sent by email', () => {
+    const information = 'login.information_email_otp'
     const notice = label('email_otp.new_code_sent')
     const startSetup = async wrapper => {
       await findButton(wrapper, label('email_otp.button_enable')).trigger(
@@ -245,17 +247,27 @@ describe('widgets/TwoFactorAuthenticationSetup', () => {
       return id && wrapper.find(`[id="${id}"]`).text()
     }
 
+    it('tells to check the emails once the first code is sent', async () => {
+      const wrapper = mountSetup({})
+
+      expect(wrapper.text()).not.toContain(information)
+
+      await startSetup(wrapper)
+
+      expect(codeFieldDescription(wrapper)).toBe(information)
+    })
+
     it('says that only the latest email code works once a new one is sent', async () => {
       const wrapper = mountSetup({})
 
       await startSetup(wrapper)
 
       expect(wrapper.text()).not.toContain(notice)
-      expect(codeFieldDescription(wrapper)).toBeUndefined()
 
       await findButton(wrapper, 'main.cancel').trigger('click')
       await startSetup(wrapper)
 
+      expect(wrapper.text()).not.toContain(information)
       expect(codeFieldDescription(wrapper)).toBe(notice)
     })
 
@@ -302,7 +314,7 @@ describe('widgets/TwoFactorAuthenticationSetup', () => {
 
       await startSetup(wrapper)
 
-      expect(codeFieldDescription(wrapper)).toBeUndefined()
+      expect(codeFieldDescription(wrapper)).toBe(information)
     })
   })
 

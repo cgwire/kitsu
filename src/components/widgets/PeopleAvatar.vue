@@ -91,7 +91,9 @@ const style = computed(() => ({
   }
 }
 
-.flexrow-item {
+// The class pair outranks the global .flexrow-item:last-child, .no-margin and
+// .mr02 rules, which the production build may load after this file
+.avatar.flexrow-item {
   margin-right: 10px;
 }
 </style>

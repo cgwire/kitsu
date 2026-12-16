@@ -430,6 +430,7 @@ describe('store/api/client', () => {
       expect(reporter).toHaveBeenCalledWith({
         method: 'GET',
         path: '/api/data/assets/with-tasks?stream=true&compact=true',
+        order: expect.any(Number),
         duration: 200000,
         headersMs: 1500
       })
@@ -515,9 +516,27 @@ describe('store/api/client', () => {
         expect(reporter).toHaveBeenCalledWith(cut, {
           method: 'GET',
           path: STREAM_PATH,
+          order: expect.any(Number),
           duration: 4000,
           headersMs: 400
         })
+      })
+
+      // The deadline timer stopped while the computer was in sleep mode.
+      test('says nothing of a body the network cut past the deadline', async () => {
+        const cut = new TypeError('network error')
+        vi.stubGlobal(
+          'fetch',
+          vi.fn(async () => streaming(controller => controller.error(cut)))
+        )
+        vi.spyOn(Date, 'now')
+          .mockReturnValueOnce(1000)
+          .mockReturnValueOnce(1400)
+          .mockReturnValue(301001)
+        await expect(client.pgetNdjson(PATH)).rejects.toBe(cut)
+        await new Promise(resolve => setTimeout(resolve))
+        expect(errors.markRequestFailure).toHaveBeenCalledWith(cut)
+        expect(reporter).not.toHaveBeenCalled()
       })
 
       test('reports a body stopped by the deadline as a timeout', async () => {
@@ -540,8 +559,40 @@ describe('store/api/client', () => {
         expect(reporter).toHaveBeenCalledWith(err, {
           method: 'GET',
           path: STREAM_PATH,
+          order: expect.any(Number),
           duration: 300000,
           headersMs: 0
+        })
+      })
+
+      // The deadline comes at its time or later: however late, its timeout is
+      // reported.
+      test('reports a body stopped late by the deadline as a timeout', async () => {
+        vi.useFakeTimers()
+        vi.stubGlobal(
+          'fetch',
+          vi.fn(async (url, { signal }) =>
+            streaming(controller => {
+              signal.addEventListener('abort', () =>
+                controller.error(new DOMException('Aborted', 'AbortError'))
+              )
+            })
+          )
+        )
+        vi.spyOn(Date, 'now')
+          .mockReturnValueOnce(1000)
+          .mockReturnValueOnce(1400)
+          .mockReturnValue(11818204)
+        const failure = client.pgetNdjson(PATH).catch(err => err)
+        await vi.advanceTimersByTimeAsync(300000)
+        const err = await failure
+        expect(err).toMatchObject({ timeout: 300000, isTimeout: true })
+        expect(reporter).toHaveBeenCalledWith(err, {
+          method: 'GET',
+          path: STREAM_PATH,
+          order: expect.any(Number),
+          duration: 11817204,
+          headersMs: 400
         })
       })
 
@@ -585,13 +636,16 @@ describe('store/api/client', () => {
       await client.getText('/api/d.txt').catch(() => {})
       await client.getBlob('/api/e.png').catch(() => {})
       await settle()
-      const duration = expect.any(Number)
+      const times = {
+        order: expect.any(Number),
+        duration: expect.any(Number)
+      }
       expect(reporter.mock.calls).toEqual([
-        [refusal, { method: 'GET', path: '/api/data/a', duration }],
-        [refusal, { method: 'PUT', path: '/api/data/b', duration }],
-        [refusal, { method: 'POST', path: '/api/data/c', duration }],
-        [refusal, { method: 'GET', path: '/api/d.txt', duration }],
-        [refusal, { method: 'GET', path: '/api/e.png', duration }]
+        [refusal, { method: 'GET', path: '/api/data/a', ...times }],
+        [refusal, { method: 'PUT', path: '/api/data/b', ...times }],
+        [refusal, { method: 'POST', path: '/api/data/c', ...times }],
+        [refusal, { method: 'GET', path: '/api/d.txt', ...times }],
+        [refusal, { method: 'GET', path: '/api/e.png', ...times }]
       ])
     })
 
@@ -625,6 +679,7 @@ describe('store/api/client', () => {
       expect(reporter).toHaveBeenCalledWith(refusal, {
         method: 'GET',
         path: '/api/data/a',
+        order: expect.any(Number),
         duration: 60000
       })
     })
@@ -647,10 +702,17 @@ describe('store/api/client', () => {
         {
           method: 'GET',
           path: '/api/data/a',
+          order: expect.any(Number),
           duration: 300000,
           headersMs: 2000
         },
-        { method: 'GET', path: '/api/data/b', duration: 60000, headersMs: null }
+        {
+          method: 'GET',
+          path: '/api/data/b',
+          order: expect.any(Number),
+          duration: 60000,
+          headersMs: null
+        }
       ])
     })
 
@@ -667,7 +729,210 @@ describe('store/api/client', () => {
       expect(reporter.mock.calls[0][1]).toStrictEqual({
         method: 'POST',
         path: '/api/data/a',
+        order: expect.any(Number),
         duration: 600000
+      })
+    })
+
+    // The computer went into sleep mode: the timers that would have cut the
+    // request stopped, and the network cut it on waking up.
+    describe('a request the network cut past one of its timers', () => {
+      const cut = { crossDomain: true }
+      // The request gets its headers, then is cut, after the given times.
+      const cutAfter = (headersAfter, answerAfter) => {
+        h.clock = { now: 0, headersAfter, answerAfter }
+        vi.spyOn(Date, 'now').mockImplementation(() => h.clock.now)
+      }
+      const getReportedPaths = reporter =>
+        reporter.mock.calls.map(([, { path }]) => path)
+
+      // Awake, superagent cuts a read still without headers after a minute.
+      test('is not heard of when a read had no headers past its response timeout', async () => {
+        const reporter = vi.fn()
+        setErrorReporter(reporter)
+        h.error = cut
+        cutAfter(null, 60000)
+        await client.pget('/api/data/a').catch(() => {})
+        cutAfter(null, 60001)
+        await expect(client.pget('/api/data/b')).rejects.toBe(cut)
+        cutAfter(null, 224533)
+        await client.searchData('b', 10, 0, ['assets']).catch(() => {})
+        await settle()
+        expect(getReportedPaths(reporter)).toEqual(['/api/data/a'])
+        expect(errors.markRequestFailure).toHaveBeenCalledTimes(3)
+      })
+
+      // Headers past their timeout already came across a sleep, as for an
+      // answer: whatever cut the request then tells nothing either.
+      test('is not heard of once its headers came past their timeout', async () => {
+        const reporter = vi.fn()
+        setErrorReporter(reporter)
+        h.error = cut
+        cutAfter(60000, 100000)
+        await client.pget('/api/data/a').catch(() => {})
+        cutAfter(60001, 100000)
+        await client.pget('/api/data/b').catch(() => {})
+        h.error = { timeout: 300000 }
+        cutAfter(60001, 300000)
+        await client.pget('/api/data/c').catch(() => {})
+        h.error = { timeout: 600000 }
+        cutAfter(600001, 600002)
+        await client.pput('/api/data/d', {}).catch(() => {})
+        h.error = cut
+        cutAfter(240000, 300000)
+        await client.pput('/api/data/e', {}).catch(() => {})
+        await settle()
+        expect(getReportedPaths(reporter)).toEqual([
+          '/api/data/a',
+          '/api/data/e'
+        ])
+      })
+
+      test('is not heard of past its deadline, headers or not', async () => {
+        const reporter = vi.fn()
+        setErrorReporter(reporter)
+        h.error = cut
+        cutAfter(2000, 300000)
+        await client.pget('/api/data/a').catch(() => {})
+        cutAfter(240000, 600000)
+        await client.pput('/api/data/b', {}).catch(() => {})
+        cutAfter(2000, 300001)
+        await client.pget('/api/data/c').catch(() => {})
+        cutAfter(null, 600001)
+        await client.pput('/api/data/d', {}).catch(() => {})
+        await settle()
+        expect(getReportedPaths(reporter)).toEqual([
+          '/api/data/a',
+          '/api/data/b'
+        ])
+      })
+
+      // A write sets no response timeout: Zou may take minutes to answer it.
+      test('is heard of when a write had no headers for minutes', async () => {
+        const reporter = vi.fn()
+        setErrorReporter(reporter)
+        h.error = cut
+        cutAfter(null, 224533)
+        await client.pput('/api/data/a', {}).catch(() => {})
+        await settle()
+        expect(getReportedPaths(reporter)).toEqual(['/api/data/a'])
+      })
+
+      // Their headers are not watched: a read cut after a minute may have
+      // been downloading.
+      test('is heard of past the response timeout when its headers are not watched', async () => {
+        const reporter = vi.fn()
+        setErrorReporter(reporter)
+        h.error = cut
+        cutAfter(null, 200000)
+        await client.getText('/api/a.txt').catch(() => {})
+        cutAfter(null, 300001)
+        await client.getText('/api/b.txt').catch(() => {})
+        await settle()
+        expect(getReportedPaths(reporter)).toEqual(['/api/a.txt'])
+      })
+
+      // Unlike a file sent by ppostFile, an upload sent by ppost has the
+      // deadline of a write.
+      test('is not heard of when an upload ran past its deadline', async () => {
+        const reporter = vi.fn()
+        setErrorReporter(reporter)
+        h.error = cut
+        cutAfter(null, 600000)
+        await client.ppost('/api/data/a', new FormData()).catch(() => {})
+        cutAfter(null, 600001)
+        await client.ppost('/api/data/b', new FormData()).catch(() => {})
+        await settle()
+        expect(getReportedPaths(reporter)).toEqual(['/api/data/a'])
+      })
+
+      test('is heard of whatever its duration when it has no timer', async () => {
+        const reporter = vi.fn()
+        setErrorReporter(reporter)
+        h.error = cut
+        cutAfter(null, 14400000)
+        await client.ppostFile('/api/data/a', {}).promise.catch(() => {})
+        await client.getBlob('/api/b.png').catch(() => {})
+        await settle()
+        expect(getReportedPaths(reporter)).toEqual([
+          '/api/data/a',
+          '/api/b.png'
+        ])
+      })
+
+      // A deadline that cut it while its headers came in time, or an answer
+      // of the server, however late, still tells of the network.
+      test('is heard of when its deadline cut it or the server answered', async () => {
+        const reporter = vi.fn()
+        setErrorReporter(reporter)
+        h.error = { timeout: 300000 }
+        cutAfter(2000, 458588)
+        await client.pget('/api/data/a').catch(() => {})
+        h.error = { status: 500, response: { status: 500 } }
+        cutAfter(400000, 400001)
+        await client.pget('/api/data/b').catch(() => {})
+        h.error = null
+        h.response = {
+          status: 200,
+          type: 'application/json',
+          text: '',
+          body: null
+        }
+        cutAfter(400000, 400001)
+        await client.pget('/api/data/c').catch(() => {})
+        await settle()
+        expect(getReportedPaths(reporter)).toEqual([
+          '/api/data/a',
+          '/api/data/b',
+          '/api/data/c'
+        ])
+      })
+    })
+
+    // Both timers of a read stopped while the computer was in sleep mode. On
+    // waking up, the response timer, due first, cut the read: its deadline
+    // had passed too.
+    describe('a response timeout run past the deadline', () => {
+      const responseTimeout = { timeout: 60000 }
+      const timeOutAfter = answerAfter => {
+        h.clock = { now: 0, headersAfter: null, answerAfter }
+        vi.spyOn(Date, 'now').mockImplementation(() => h.clock.now)
+      }
+      const getReportedPaths = reporter =>
+        reporter.mock.calls.map(([, { path }]) => path)
+
+      test('is not heard of', async () => {
+        const reporter = vi.fn()
+        setErrorReporter(reporter)
+        h.error = responseTimeout
+        timeOutAfter(60002)
+        await client.pget('/api/data/a').catch(() => {})
+        timeOutAfter(300000)
+        await client.pget('/api/data/b').catch(() => {})
+        timeOutAfter(300001)
+        await expect(client.pget('/api/data/c')).rejects.toBe(responseTimeout)
+        timeOutAfter(11817204)
+        await client.searchData('d', 10, 0, ['assets']).catch(() => {})
+        await client.getText('/api/e.txt').catch(() => {})
+        await settle()
+        expect(getReportedPaths(reporter)).toEqual([
+          '/api/data/a',
+          '/api/data/b'
+        ])
+        expect(errors.markRequestFailure).toHaveBeenCalledTimes(5)
+      })
+
+      // A write and a streamed list set no response timeout: only their
+      // deadline cuts them, at its time or later, and telling a late one would
+      // take an arbitrary margin.
+      test('is a read only: a deadline that cut a request late is heard of', async () => {
+        const reporter = vi.fn()
+        setErrorReporter(reporter)
+        h.error = { timeout: 600000 }
+        timeOutAfter(11817204)
+        await client.pput('/api/data/a', {}).catch(() => {})
+        await settle()
+        expect(getReportedPaths(reporter)).toEqual(['/api/data/a'])
       })
     })
 
@@ -699,7 +964,12 @@ describe('store/api/client', () => {
       await settle()
       expect(reporter).toHaveBeenCalledWith(
         expect.objectContaining({ isEmptyAnswer: true }),
-        { method: 'POST', path: '/api/data/a', duration: expect.any(Number) }
+        {
+          method: 'POST',
+          path: '/api/data/a',
+          order: expect.any(Number),
+          duration: expect.any(Number)
+        }
       )
     })
 
@@ -770,6 +1040,7 @@ describe('store/api/client', () => {
       expect(reporter).toHaveBeenCalledWith({
         method: 'PUT',
         path: '/api/data/a',
+        order: expect.any(Number),
         duration: 120001
       })
     })
@@ -794,8 +1065,22 @@ describe('store/api/client', () => {
       await client.pput('/api/data/b', {})
       await settle()
       expect(reporter.mock.calls).toEqual([
-        [{ method: 'GET', path: '/api/data/a', duration: 300000 }],
-        [{ method: 'PUT', path: '/api/data/b', duration: 600000 }]
+        [
+          {
+            method: 'GET',
+            path: '/api/data/a',
+            order: expect.any(Number),
+            duration: 300000
+          }
+        ],
+        [
+          {
+            method: 'PUT',
+            path: '/api/data/b',
+            order: expect.any(Number),
+            duration: 600000
+          }
+        ]
       ])
     })
 
@@ -838,6 +1123,7 @@ describe('store/api/client', () => {
       expect(reporter).toHaveBeenCalledWith({
         method: 'GET',
         path: '/api/data/a',
+        order: expect.any(Number),
         duration: 200000,
         headersMs: 60000
       })
@@ -853,6 +1139,7 @@ describe('store/api/client', () => {
       expect(reporter).toHaveBeenCalledWith({
         method: 'PUT',
         path: '/api/data/b',
+        order: expect.any(Number),
         duration: 224533,
         headersMs: 224532
       })
@@ -897,7 +1184,14 @@ describe('store/api/client', () => {
       await client.pget('/api/data/f')
       await settle()
       expect(reporter.mock.calls).toEqual([
-        [{ method: 'GET', path: '/api/data/f', duration: 200000 }]
+        [
+          {
+            method: 'GET',
+            path: '/api/data/f',
+            order: expect.any(Number),
+            duration: 200000
+          }
+        ]
       ])
     })
 
@@ -954,6 +1248,7 @@ describe('store/api/client', () => {
       setSlowReporter(null)
       vi.restoreAllMocks()
       vi.unstubAllGlobals()
+      vi.useRealTimers()
     })
 
     // The other tests compare with a count taken before them: this one
@@ -1168,6 +1463,7 @@ describe('store/api/client', () => {
       expect(getRequestStats().recentHeadersMs).toEqual(
         [...before, 777, 60000].slice(-10)
       )
+      expect(getRequestStats(0).later.waitsMs).toEqual([])
     })
 
     // Awake, a timer cuts a request at its deadline: headers that came later
@@ -1206,6 +1502,7 @@ describe('store/api/client', () => {
       expect(getRequestStats().recentHeadersMs).toEqual(
         [...before, 999, 300000].slice(-10)
       )
+      expect(getRequestStats(0).later.waitsMs).toEqual([])
     })
 
     // An answer from before a sleep or a long pause tells nothing of the
@@ -1271,6 +1568,442 @@ describe('store/api/client', () => {
       expect(times.slice(-1)).toEqual([321])
       times.push(123456)
       expect(getRequestStats().recentHeadersMs).toEqual(times.slice(0, -1))
+    })
+
+    // The answers that came while a request waited tell whether the server
+    // was slow for every request, even once later answers fill the last 10.
+    test('hands the headers times of the requests sent after a request', async () => {
+      vi.resetModules()
+      const { default: freshClient, getRequestStats: freshStats } =
+        await import('@/store/api/client')
+      h.response = { body: {} }
+      h.clock = { now: 1000 }
+      vi.spyOn(Date, 'now').mockImplementation(() => h.clock.now)
+      const times = [11200, 20600, 2500, ...Array(10).fill(90)]
+      // One answer after the other, each with its own clock.
+      for (const time of times) {
+        h.clock.headersAfter = time
+        h.clock.answerAfter = time + 50
+        await freshClient.pget('/api/data/a')
+      }
+      expect(freshStats(0)).toEqual({
+        inFlight: 0,
+        recentHeadersMs: times.slice(-10),
+        later: { headersMs: times, nbWithoutHeaders: 0, waitsMs: [] }
+      })
+    })
+
+    // The answer of the reported request, and those of the requests sent
+    // before it, tell nothing of the time it waited. The order of sending
+    // holds whatever the clock says.
+    test('leaves out the reported request and those sent before it', async () => {
+      vi.resetModules()
+      const { default: freshClient, getRequestStats: freshStats } =
+        await import('@/store/api/client')
+      h.response = { body: {} }
+      vi.spyOn(Date, 'now').mockImplementation(() => h.clock.now)
+      h.clock = { now: 1000, headersAfter: 700, answerAfter: 800 }
+      await freshClient.pget('/api/data/a')
+      h.clock = { now: 1000, headersAfter: 5000, answerAfter: 5100 }
+      await freshClient.pget('/api/data/b')
+      h.clock = { now: 999, headersAfter: 300, answerAfter: 400 }
+      await freshClient.pget('/api/data/c')
+      h.clock = { now: 1000, headersAfter: 40, answerAfter: 50 }
+      await freshClient.pget('/api/data/d')
+      expect(freshStats(2).later.headersMs).toEqual([300, 40])
+    })
+
+    test('leaves out the later answers older than 10 minutes', async () => {
+      vi.resetModules()
+      const { default: freshClient, getRequestStats: freshStats } =
+        await import('@/store/api/client')
+      h.response = { body: {} }
+      vi.spyOn(Date, 'now').mockImplementation(() => h.clock.now)
+      h.clock = { now: 1001, headersAfter: 300, answerAfter: 400 }
+      await freshClient.pget('/api/data/a')
+      h.clock.now = 1301 + 600000
+      expect(freshStats(0).later.headersMs).toEqual([300])
+      h.clock.now += 1
+      expect(freshStats(0).later.headersMs).toEqual([])
+    })
+
+    // Kept for 10 minutes, the times of a tab open for days stay few. A clock
+    // set back shows those that were dropped.
+    test('drops the times older than 10 minutes as new ones come', async () => {
+      vi.resetModules()
+      const { default: freshClient, getRequestStats: freshStats } =
+        await import('@/store/api/client')
+      h.response = { body: {} }
+      vi.spyOn(Date, 'now').mockImplementation(() => h.clock.now)
+      h.clock = { now: 900, headersAfter: 100, answerAfter: 150 }
+      await freshClient.pget('/api/data/a')
+      h.clock = { now: 699800, headersAfter: 200, answerAfter: 250 }
+      await freshClient.pget('/api/data/b')
+      h.clock.now = 1000
+      const stats = freshStats(0)
+      expect(stats.recentHeadersMs).toEqual([200])
+      expect(stats.later.headersMs).toEqual([200])
+    })
+
+    // A write may wait up to 10 minutes: its time stays for 10 minutes once
+    // its headers came, whenever it was sent.
+    test('keeps the time of a long answer while its headers are recent', async () => {
+      vi.resetModules()
+      const { default: freshClient, getRequestStats: freshStats } =
+        await import('@/store/api/client')
+      h.response = { body: {} }
+      vi.spyOn(Date, 'now').mockImplementation(() => h.clock.now)
+      h.clock = { now: 1000, headersAfter: 500000, answerAfter: 500050 }
+      await freshClient.pput('/api/data/a', {})
+      h.clock = { now: 900000, headersAfter: 100, answerAfter: 150 }
+      await freshClient.pget('/api/data/b')
+      const stats = freshStats(0)
+      expect(stats.recentHeadersMs).toEqual([500000, 100])
+      expect(stats.later.headersMs).toEqual([500000, 100])
+    })
+
+    // A server that stopped answering for a while leaves the requests sent
+    // meanwhile cut, or still waiting: their answers alone would read well.
+    test('counts the requests sent after a request that ended without headers', async () => {
+      vi.resetModules()
+      const { default: freshClient, getRequestStats: freshStats } =
+        await import('@/store/api/client')
+      vi.spyOn(Date, 'now').mockImplementation(() => h.clock.now)
+      h.error = { timeout: 60000 }
+      h.clock = { now: 1000, headersAfter: null, answerAfter: 60000 }
+      await freshClient.pget('/api/data/a').catch(() => {})
+      h.clock = { now: 1001, headersAfter: null, answerAfter: 60000 }
+      await freshClient.pget('/api/data/b').catch(() => {})
+      h.error = { crossDomain: true }
+      h.clock = { now: 70000, headersAfter: null, answerAfter: 3000 }
+      await freshClient.pput('/api/data/c', {}).catch(() => {})
+      // The headers of an upload are not watched: one that fails stays out.
+      h.clock = { now: 74000, headersAfter: null, answerAfter: 500 }
+      await freshClient.ppost('/api/data/f', new FormData()).catch(() => {})
+      // An error status is an answer: its headers came.
+      h.error = { status: 500, response: { status: 500, body: {} } }
+      h.clock = { now: 75000, headersAfter: 640, answerAfter: 700 }
+      await freshClient.pget('/api/data/d').catch(() => {})
+      h.error = null
+      h.response = { body: {} }
+      h.clock = { now: 76000, headersAfter: 90, answerAfter: 100 }
+      await freshClient.pget('/api/data/e')
+      expect(freshStats(1)).toEqual({
+        inFlight: 0,
+        recentHeadersMs: [640, 90],
+        later: { headersMs: [640, 90], nbWithoutHeaders: 2, waitsMs: [] }
+      })
+    })
+
+    // The computer went into sleep mode: the network cut these requests on
+    // waking up, which tells nothing of it.
+    test('leaves out the requests the network cut past one of their timers', async () => {
+      vi.resetModules()
+      const { default: freshClient, getRequestStats: freshStats } =
+        await import('@/store/api/client')
+      vi.spyOn(Date, 'now').mockImplementation(() => h.clock.now)
+      h.error = { crossDomain: true }
+      h.clock = { now: 1000, headersAfter: null, answerAfter: 60001 }
+      await freshClient.pget('/api/data/a').catch(() => {})
+      h.clock = { now: 1000, headersAfter: null, answerAfter: 600001 }
+      await freshClient.pput('/api/data/b', {}).catch(() => {})
+      // Cut by the network within its timers, or by a timer. A write sets
+      // no response timeout.
+      h.clock = { now: 1000, headersAfter: null, answerAfter: 60000 }
+      await freshClient.pget('/api/data/c').catch(() => {})
+      h.clock = { now: 1000, headersAfter: null, answerAfter: 224533 }
+      await freshClient.pput('/api/data/d', {}).catch(() => {})
+      h.error = { timeout: 60000 }
+      h.clock = { now: 1000, headersAfter: null, answerAfter: 60001 }
+      await freshClient.pget('/api/data/e').catch(() => {})
+      expect(freshStats(0).later.nbWithoutHeaders).toBe(3)
+    })
+
+    // The response timer, stopped by a sleep, ran on waking up.
+    test('leaves out a read its response timeout cut past its deadline', async () => {
+      vi.resetModules()
+      const { default: freshClient, getRequestStats: freshStats } =
+        await import('@/store/api/client')
+      vi.spyOn(Date, 'now').mockImplementation(() => h.clock.now)
+      h.error = { timeout: 60000 }
+      h.clock = { now: 1000, headersAfter: null, answerAfter: 300001 }
+      await freshClient.pget('/api/data/a').catch(() => {})
+      h.clock = { now: 1000, headersAfter: null, answerAfter: 300000 }
+      await freshClient.pget('/api/data/b').catch(() => {})
+      expect(freshStats(0).later.nbWithoutHeaders).toBe(1)
+    })
+
+    test('leaves out a list whose stream request the network cut past its deadline', async () => {
+      vi.resetModules()
+      const { default: freshClient, getRequestStats: freshStats } =
+        await import('@/store/api/client')
+      let now = 1001
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => {
+          now = 301002
+          throw new TypeError('Failed to fetch')
+        })
+      )
+      h.response = { body: [] }
+      vi.spyOn(Date, 'now').mockImplementation(() => now)
+      await freshClient.pgetNdjson(PATH)
+      expect(freshStats(0).later.nbWithoutHeaders).toBe(0)
+    })
+
+    // A timer that ran late after a sleep still cut the request.
+    test('counts a list whose stream request its deadline cut, however late', async () => {
+      vi.resetModules()
+      const { default: freshClient, getRequestStats: freshStats } =
+        await import('@/store/api/client')
+      vi.useFakeTimers()
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          (url, { signal }) =>
+            new Promise((_resolve, reject) => {
+              signal.addEventListener('abort', () =>
+                reject(new DOMException('Aborted', 'AbortError'))
+              )
+            })
+        )
+      )
+      h.response = { body: [] }
+      const list = freshClient.pgetNdjson(PATH)
+      vi.setSystemTime(Date.now() + 400000)
+      await vi.advanceTimersByTimeAsync(300000)
+      await list
+      expect(freshStats(0).later.nbWithoutHeaders).toBe(1)
+    })
+
+    // The network failed, or the deadline of the stream cut it. Its end, not
+    // its start, counts for the 10 minutes.
+    test('counts a list whose stream request failed as ended without headers', async () => {
+      vi.resetModules()
+      const { default: freshClient, getRequestStats: freshStats } =
+        await import('@/store/api/client')
+      let now = 1001
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => {
+          now = 301001
+          throw new TypeError('Failed to fetch')
+        })
+      )
+      h.response = { body: [] }
+      vi.spyOn(Date, 'now').mockImplementation(() => now)
+      let laterOnFallback = null
+      h.onRequest = () => {
+        laterOnFallback = freshStats(0).later
+      }
+      await freshClient.pgetNdjson(PATH)
+      expect(laterOnFallback).toEqual({
+        headersMs: [],
+        nbWithoutHeaders: 1,
+        waitsMs: []
+      })
+      expect(freshStats(1).later.nbWithoutHeaders).toBe(0)
+      now = 1001 + 600001
+      expect(freshStats(0).later.nbWithoutHeaders).toBe(1)
+    })
+
+    test('leaves out the ends without headers older than 10 minutes', async () => {
+      vi.resetModules()
+      const { default: freshClient, getRequestStats: freshStats } =
+        await import('@/store/api/client')
+      vi.spyOn(Date, 'now').mockImplementation(() => h.clock.now)
+      h.error = { timeout: 60000 }
+      h.clock = { now: 1001, headersAfter: null, answerAfter: 60000 }
+      await freshClient.pget('/api/data/a').catch(() => {})
+      h.clock.now = 61001 + 600000
+      expect(freshStats(0).later.nbWithoutHeaders).toBe(1)
+      h.clock.now += 1
+      expect(freshStats(0).later.nbWithoutHeaders).toBe(0)
+    })
+
+    // Uploads, and the text and files read by getText and getBlob, do not
+    // watch their headers.
+    test('tells how long the requests sent after a request have waited for their headers', async () => {
+      vi.resetModules()
+      const { default: freshClient, getRequestStats: freshStats } =
+        await import('@/store/api/client')
+      h.response = { body: {}, text: '' }
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => listReading(header))
+      )
+      vi.spyOn(Date, 'now').mockImplementation(() => h.clock.now)
+      const sendAt = (now, send) => {
+        h.clock = { now, headersAfter: 100, answerAfter: 200 }
+        return send()
+      }
+      const answers = [
+        sendAt(1000, () => freshClient.pget('/api/data/a')),
+        sendAt(1001, () => freshClient.pget('/api/data/b')),
+        sendAt(31001, () => freshClient.pgetNdjson(PATH)),
+        sendAt(
+          40001,
+          () => freshClient.ppostFile('/api/pictures/p1', {}).promise
+        ),
+        sendAt(40001, () =>
+          freshClient.ppost('/api/actions/tasks/t1/comment', new FormData())
+        ),
+        sendAt(40001, () => freshClient.getText('/api/d.txt')),
+        sendAt(40001, () => freshClient.getBlob('/api/e.png'))
+      ]
+      h.clock = { now: 41001 }
+      const { inFlight, later } = freshStats(1)
+      expect(inFlight).toBe(7)
+      expect(later).toEqual({
+        headersMs: [],
+        nbWithoutHeaders: 0,
+        waitsMs: [40000, 10000]
+      })
+      await Promise.all(answers)
+      expect(freshStats(1).later.waitsMs).toEqual([])
+    })
+
+    // A page often sends its reads together: those sent after the reported
+    // one, in the same millisecond, wait as it does.
+    test('counts the requests sent after a request in the same millisecond', async () => {
+      vi.resetModules()
+      const {
+        default: freshClient,
+        getRequestStats: freshStats,
+        setErrorReporter: setFreshErrorReporter
+      } = await import('@/store/api/client')
+      const fetchFailures = []
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => new Promise((_resolve, reject) => fetchFailures.push(reject)))
+      )
+      let later = null
+      setFreshErrorReporter((err, { order }) => {
+        later = freshStats(order).later
+      })
+      vi.spyOn(Date, 'now').mockImplementation(() => h.clock.now)
+      h.error = { timeout: 60000 }
+      h.clock = { now: 1000, headersAfter: null, answerAfter: 60000 }
+      const cut = freshClient.pget('/api/data/a').catch(() => {})
+      const lists = [freshClient.pgetNdjson(PATH), freshClient.pgetNdjson(PATH)]
+      await cut
+      await new Promise(resolve => setTimeout(resolve))
+      expect(later).toEqual({
+        headersMs: [],
+        nbWithoutHeaders: 0,
+        waitsMs: [60000, 60000]
+      })
+      expect(freshStats(3).later.waitsMs).toEqual([])
+      h.error = null
+      h.response = { body: [] }
+      fetchFailures.forEach(reject => reject(new TypeError('Failed to fetch')))
+      await Promise.all(lists)
+    })
+
+    test('tells the reporters the order their request was sent in', async () => {
+      vi.resetModules()
+      const {
+        default: freshClient,
+        setErrorReporter: setFreshErrorReporter,
+        setSlowReporter: setFreshSlowReporter
+      } = await import('@/store/api/client')
+      const reporter = vi.fn()
+      setFreshErrorReporter(reporter)
+      const slowReporter = vi.fn()
+      setFreshSlowReporter(slowReporter)
+      h.error = { crossDomain: true }
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () =>
+          listOf(
+            new ReadableStream({
+              pull: controller => controller.error(new TypeError('cut'))
+            })
+          )
+        )
+      )
+      await freshClient.pget('/api/data/a').catch(() => {})
+      await freshClient.ppostFile('/api/pictures/p1', {}).promise.catch(() => {})
+      await freshClient.getText('/api/d.txt').catch(() => {})
+      await freshClient.getBlob('/api/e.png').catch(() => {})
+      await freshClient.pgetNdjson(PATH).catch(() => {})
+      await new Promise(resolve => setTimeout(resolve))
+      expect(reporter.mock.calls.map(([, { order }]) => order)).toEqual([
+        1, 2, 3, 4, 5
+      ])
+      h.error = null
+      h.response = { body: {} }
+      h.clock = { now: 0, headersAfter: 130000, answerAfter: 130000 }
+      vi.spyOn(Date, 'now').mockImplementation(() => h.clock.now)
+      await freshClient.pput('/api/data/f', {})
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => {
+          h.clock.now = 130000
+          return listReading(header)
+        })
+      )
+      h.clock = { now: 0 }
+      await freshClient.pgetNdjson(PATH)
+      await new Promise(resolve => setTimeout(resolve))
+      expect(slowReporter.mock.calls.map(([{ order }]) => order)).toEqual([
+        6, 7
+      ])
+    })
+
+    // A body cut on the way came after its headers.
+    test('counts a list cut while downloading once, as answered', async () => {
+      vi.resetModules()
+      const { default: freshClient, getRequestStats: freshStats } =
+        await import('@/store/api/client')
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () =>
+          listOf(
+            new ReadableStream({
+              pull: controller => controller.error(new TypeError('cut'))
+            })
+          )
+        )
+      )
+      vi.spyOn(Date, 'now').mockReturnValueOnce(1000).mockReturnValue(1080)
+      await freshClient.pgetNdjson(PATH).catch(() => {})
+      expect(freshStats(0).later).toEqual({
+        headersMs: [80],
+        nbWithoutHeaders: 0,
+        waitsMs: []
+      })
+      expect(freshStats(1).later.headersMs).toEqual([])
+    })
+
+    // A long list may take far longer to come than its headers.
+    test('counts a list still downloading as answered', async () => {
+      vi.resetModules()
+      const { default: freshClient, getRequestStats: freshStats } =
+        await import('@/store/api/client')
+      let body
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () =>
+          listOf(
+            new ReadableStream({
+              start(controller) {
+                body = controller
+              }
+            })
+          )
+        )
+      )
+      vi.spyOn(Date, 'now').mockReturnValueOnce(1001).mockReturnValue(1081)
+      const answer = freshClient.pgetNdjson(PATH)
+      await new Promise(resolve => setTimeout(resolve))
+      expect(freshStats(0)).toEqual({
+        inFlight: 1,
+        recentHeadersMs: [80],
+        later: { headersMs: [80], nbWithoutHeaders: 0, waitsMs: [] }
+      })
+      body.close()
+      await answer
     })
   })
 
