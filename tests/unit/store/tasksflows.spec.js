@@ -1363,6 +1363,403 @@ describe('Publishing a revision', () => {
     expect(ids(getComments())).toEqual(['comment-old'])
   })
 
+  // The comment box empties its files, and their bars, once the panel shows
+  // another task: back on the first one, only the comment tells the upload.
+  describe('progress of its comment', () => {
+    const EXTRA_PATH =
+      '/api/actions/tasks/task-1/comments/comment-old/preview-files/preview-old'
+    const FORMS = [buildForm('take.mov'), buildForm('notes.png')]
+
+    let uploads
+
+    const getProgress = () => store.getters.commentUploadProgress
+    const sizedForm = (name, size) => {
+      const form = new FormData()
+      form.set('file', new File(['x'.repeat(size)], name))
+      return form
+    }
+    const addFiles = () =>
+      store.dispatch('addCommentExtraPreview', {
+        taskId: 'task-1',
+        commentId: 'comment-old',
+        previewId: 'preview-old',
+        forms: FORMS
+      })
+
+    beforeEach(() => {
+      uploads = []
+      client.ppostFile.mockImplementation(path => {
+        const upload = {}
+        upload.promise = new Promise((resolve, reject) => {
+          upload.end = () => resolve(buildPreview(path.split('/').pop(), 3))
+          upload.fail = reject
+        })
+        upload.request = {
+          on: (event, listener) => {
+            upload.send = listener
+          }
+        }
+        uploads.push(upload)
+        return upload
+      })
+    })
+
+    describe.each([
+      ['commentTaskWithPreview', 'comment-new', () => publish({ forms: FORMS })],
+      ['addCommentExtraPreview', 'comment-old', addFiles]
+    ])('%s', (_, commentId, send) => {
+      beforeEach(() => {
+        answerPost({
+          '/api/actions/tasks/task-1/comment': buildComment('comment-new'),
+          [`${COMMENT_PATH}/add-preview`]: { id: 'preview-main' },
+          [`${COMMENT_PATH}/preview-files/preview-main`]: {
+            id: 'preview-extra'
+          },
+          [EXTRA_PATH]: { id: 'preview-extra' }
+        })
+      })
+
+      test('follows all its files, until the last one is up', async () => {
+        const sending = send()
+        await settle()
+        expect(getProgress()).toEqual({ [commentId]: 0 })
+
+        uploads[0].send({ direction: 'upload', percent: 40 })
+        expect(getProgress()).toEqual({ [commentId]: 20 })
+
+        uploads[0].send({ direction: 'upload', percent: 100 })
+        uploads[0].end()
+        await settle()
+        expect(getProgress()).toEqual({ [commentId]: 50 })
+
+        uploads[1].send({ direction: 'upload', percent: 33 })
+        expect(getProgress()).toEqual({ [commentId]: 67 })
+
+        uploads[1].end()
+        await sending
+        expect(getProgress()).toEqual({})
+      })
+
+      test('outlives the bars of the files', async () => {
+        const sending = send()
+        await settle()
+        uploads[0].send({ direction: 'upload', percent: 40 })
+
+        store.commit('CLEAR_UPLOAD_PROGRESS', ['take.mov', 'notes.png'])
+
+        expect(store.getters.uploadProgress).toEqual({})
+        expect(getProgress()).toEqual({ [commentId]: 20 })
+        uploads[0].end()
+        await settle()
+        uploads[1].end()
+        await sending
+      })
+
+      // The answer of Zou comes in with progress events of its own, and
+      // superagent gives no percent when the browser gives no total.
+      test.each([
+        ['the answer of Zou comes in', { direction: 'download', percent: 40 }],
+        ['an event comes without a percent', { direction: 'upload' }]
+      ])('stays put while %s', async (_, event) => {
+        const sending = send()
+        await settle()
+        uploads[0].send({ direction: 'upload', percent: 100 })
+
+        uploads[0].send(event)
+
+        expect(getProgress()).toEqual({ [commentId]: 50 })
+        uploads[0].end()
+        await settle()
+        uploads[1].end()
+        await sending
+      })
+
+      // Zou may have the file: the comment stays, with nothing on the way.
+      test('ends with an upload the network cut', async () => {
+        const error = new Error('Network down')
+        const sending = expect(send()).rejects.toBe(error)
+        await settle()
+        uploads[0].send({ direction: 'upload', percent: 40 })
+
+        uploads[0].fail(error)
+
+        await sending
+        expect(getProgress()).toEqual({})
+      })
+    })
+
+    // A movie and its notes: the movie takes the bar.
+    test('counts the bytes sent, not the files', async () => {
+      answerPost({
+        '/api/actions/tasks/task-1/comment': buildComment('comment-new'),
+        [`${COMMENT_PATH}/add-preview`]: { id: 'preview-main' },
+        [`${COMMENT_PATH}/preview-files/preview-main`]: { id: 'preview-extra' }
+      })
+      const publishing = publish({
+        forms: [sizedForm('take.mov', 300), sizedForm('notes.png', 100)]
+      })
+      await settle()
+
+      uploads[0].send({ direction: 'upload', percent: 50 })
+      expect(getProgress()).toEqual({ 'comment-new': 38 })
+
+      uploads[0].end()
+      await settle()
+      uploads[1].send({ direction: 'upload', percent: 50 })
+      expect(getProgress()).toEqual({ 'comment-new': 88 })
+
+      uploads[1].end()
+      await publishing
+    })
+
+    // The notes are still to come after a whole movie.
+    test('reaches 100 only once every byte is sent', async () => {
+      answerPost({
+        '/api/actions/tasks/task-1/comment': buildComment('comment-new'),
+        [`${COMMENT_PATH}/add-preview`]: { id: 'preview-main' },
+        [`${COMMENT_PATH}/preview-files/preview-main`]: { id: 'preview-extra' }
+      })
+      const publishing = publish({
+        forms: [sizedForm('take.mov', 1000), sizedForm('notes.png', 1)]
+      })
+      await settle()
+
+      uploads[0].send({ direction: 'upload', percent: 100 })
+      expect(getProgress()).toEqual({ 'comment-new': 99 })
+
+      uploads[0].end()
+      await settle()
+      uploads[1].send({ direction: 'upload', percent: 100 })
+      expect(getProgress()).toEqual({ 'comment-new': 100 })
+
+      uploads[1].end()
+      await publishing
+    })
+
+    test('counts an empty file too', async () => {
+      const publishing = publish({ forms: [sizedForm('empty.png', 0)] })
+      await settle()
+
+      uploads[0].send({ direction: 'upload', percent: 50 })
+
+      expect(getProgress()).toEqual({ 'comment-new': 50 })
+      uploads[0].end()
+      await publishing
+    })
+
+    test('tells the comments apart', async () => {
+      answerPost({
+        '/api/actions/tasks/task-1/comment': buildComment('comment-new'),
+        [`${COMMENT_PATH}/add-preview`]: { id: 'preview-main' },
+        [EXTRA_PATH]: { id: 'preview-extra' }
+      })
+      const publishing = publish({ forms: [buildForm('take.mov')] })
+      await settle()
+      const adding = addFiles()
+      await settle()
+
+      uploads[0].send({ direction: 'upload', percent: 80 })
+      uploads[1].send({ direction: 'upload', percent: 40 })
+      expect(getProgress()).toEqual({ 'comment-new': 80, 'comment-old': 20 })
+
+      uploads[0].end()
+      await publishing
+      expect(getProgress()).toEqual({ 'comment-old': 20 })
+
+      uploads[1].end()
+      await settle()
+      uploads[2].end()
+      await adding
+    })
+
+    test('starts with the comment, not before', async () => {
+      const error = Object.assign(new Error('refused'), { status: 403 })
+      client.ppost.mockRejectedValue(error)
+
+      await expect(publish()).rejects.toBe(error)
+
+      expect(getProgress()).toEqual({})
+    })
+  })
+
+  // The menu of the comment shows while its files upload, once the user comes
+  // back to the task, and a colleague sees it at once.
+  describe('whose comment is deleted meanwhile', () => {
+    const USER_DELETION = { taskId: 'task-1', commentId: 'comment-new' }
+
+    let uploads
+
+    const lastUpload = () => uploads.at(-1)
+    const outcomeOf = publication =>
+      publication.then(
+        () => 'published',
+        err => err
+      )
+
+    beforeEach(() => {
+      uploads = []
+      client.pdel.mockResolvedValue('')
+      client.ppostFile.mockImplementation(path => {
+        const upload = {}
+        upload.promise = new Promise((resolve, reject) => {
+          upload.end = () =>
+            resolve(buildPreview(path.split('/').pop(), 3))
+          upload.fail = reject
+        })
+        upload.request = {
+          on: (event, listener) => listener({ percent: 25 }),
+          // What superagent does.
+          abort: vi.fn(() =>
+            upload.fail(
+              Object.assign(new Error('Aborted'), { code: 'ABORTED' })
+            )
+          )
+        }
+        uploads.push(upload)
+        return upload
+      })
+    })
+
+    test.each([
+      [
+        'the user',
+        () => store.dispatch('deleteTaskComment', USER_DELETION),
+        1
+      ],
+      [
+        'a colleague',
+        () =>
+          store.dispatch('cancelPublication', { commentId: 'comment-new' }),
+        0
+      ]
+    ])(
+      'commentTaskWithPreview gives up the upload of a comment %s deletes',
+      async (_, deleteComment, nbDeletions) => {
+        const outcome = outcomeOf(publish())
+        await settle()
+        expect(store.getters.uploadProgress).toEqual({ 'take.mov': 25 })
+
+        await deleteComment()
+
+        expect(await outcome).toMatchObject({ isPublicationCancelled: true })
+        expect(lastUpload().request.abort).toHaveBeenCalledOnce()
+        expect(uploads).toHaveLength(1)
+        expect(client.pdel).toHaveBeenCalledTimes(nbDeletions)
+        expect(store.getters.isSavingCommentPreview).toBe(false)
+        expect(store.getters.isPublishingComment('comment-new')).toBe(false)
+        expect(store.getters.uploadProgress).toEqual({})
+        expect(store.getters.commentUploadProgress).toEqual({})
+        expect(ids(getComments())).toEqual(['comment-old'])
+        expect(ids(getRevisions())).toEqual(['preview-old'])
+      }
+    )
+
+    test('commentTaskWithPreview goes on when the comment of another publication is deleted', async () => {
+      answerPost({
+        '/api/actions/tasks/task-1/comment': buildComment('comment-new'),
+        [`${COMMENT_PATH}/add-preview`]: { id: 'preview-main' },
+        '/api/actions/tasks/task-2/comment': buildComment('comment-other', {
+          object_id: 'task-2'
+        }),
+        '/api/actions/tasks/task-2/comments/comment-other/add-preview': {
+          id: 'preview-other'
+        }
+      })
+      const forms = [buildForm('take.mov')]
+      const deleted = outcomeOf(publish({ forms }))
+      await settle()
+      const other = outcomeOf(publish({ forms, taskId: 'task-2' }))
+      await settle()
+
+      await store.dispatch('cancelPublication', { commentId: 'comment-new' })
+      lastUpload().end()
+
+      expect(await deleted).toMatchObject({ isPublicationCancelled: true })
+      expect(await other).toBe('published')
+      expect(uploads[0].request.abort).toHaveBeenCalledOnce()
+      expect(lastUpload().request.abort).not.toHaveBeenCalled()
+      expect(ids(getComments('task-2'))).toEqual(['comment-other'])
+    })
+
+    // The first file is up: its revision is in the store, its comment is not.
+    test('commentTaskWithPreview frees the revision of a comment deleted between two files', async () => {
+      const posts = client.ppost.getMockImplementation()
+      let createExtraEntry
+      client.ppost.mockImplementation(path =>
+        path.endsWith('/preview-files/preview-main')
+          ? new Promise(resolve => {
+              createExtraEntry = () => resolve({ id: 'preview-extra' })
+            })
+          : posts(path)
+      )
+      const outcome = outcomeOf(publish())
+      await settle()
+      lastUpload().end()
+      await settle()
+      expect(store.getters.isTaskRevisionTaken('task-1', 3)).toBe(true)
+
+      await store.dispatch('cancelPublication', { commentId: 'comment-new' })
+      createExtraEntry()
+
+      expect(await outcome).toMatchObject({ isPublicationCancelled: true })
+      expect(uploads).toHaveLength(1)
+      expect(client.pdel).not.toHaveBeenCalled()
+      expect(store.getters.isTaskRevisionTaken('task-1', 3)).toBe(false)
+    })
+
+    // The panel reads the list once the deletion ends, and a comment posted
+    // next joins the list of the store.
+    test('commentTaskWithPreview leaves the panel the list it read after the deletion', async () => {
+      const outcome = outcomeOf(publish())
+      await settle()
+      seedComments([
+        buildComment('comment-new', {
+          previews: [buildPreview('preview-main', 3, { status: 'processing' })]
+        }),
+        buildComment('comment-old', { previews: [buildPreview('preview-old', 2)] })
+      ])
+
+      await store.dispatch('deleteTaskComment', USER_DELETION)
+      const listed = getComments()
+      await outcome
+
+      expect(ids(listed)).toEqual(['comment-old'])
+      expect(getComments()).toBe(listed)
+    })
+
+    test('commentTaskWithPreview goes on when Zou refuses the deletion', async () => {
+      const refusal = Object.assign(new Error('refused'), { status: 403 })
+      client.pdel.mockRejectedValue(refusal)
+      const outcome = outcomeOf(publish({ forms: [buildForm('take.mov')] }))
+      await settle()
+
+      await expect(
+        store.dispatch('deleteTaskComment', USER_DELETION)
+      ).rejects.toBe(refusal)
+      lastUpload().end()
+
+      expect(await outcome).toBe('published')
+      expect(lastUpload().request.abort).not.toHaveBeenCalled()
+    })
+
+    // Zou announces the deletion before it answers it.
+    test('commentTaskWithPreview still fails when Kitsu deletes the comment of a refused file', async () => {
+      const refusal = Object.assign(new Error('too big'), { status: 413 })
+      client.pdel.mockImplementation(async () => {
+        await store.dispatch('cancelPublication', { commentId: 'comment-new' })
+        return ''
+      })
+      const outcome = outcomeOf(publish())
+      await settle()
+
+      lastUpload().fail(refusal)
+
+      expect(await outcome).toBe(refusal)
+      expect(refusal.isPublicationCancelled).toBeUndefined()
+      expect(client.pdel).toHaveBeenCalledOnce()
+    })
+  })
+
   test('addCommentExtraPreview adds the files to the revision of the comment', async () => {
     answerPost({
       '/api/actions/tasks/task-1/comments/comment-old/preview-files/preview-old':

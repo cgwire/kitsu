@@ -87,6 +87,9 @@ import {
   UPDATE_COMMENT_REPLIES,
   SET_UPLOAD_PROGRESS,
   CLEAR_UPLOAD_PROGRESS,
+  SET_COMMENT_UPLOAD_PROGRESS,
+  CLEAR_COMMENT_UPLOAD_PROGRESS,
+  SET_COMMENT_PREVIEW_REVISION,
   ADD_ATTACHMENT_TO_COMMENT,
   REMOVE_ATTACHMENT_FROM_COMMENT,
   UPDATE_REVISION_PREVIEW_POSITION,
@@ -97,8 +100,18 @@ import {
 } from '@/store/mutation-types'
 
 const locks = {}
-// The comments a publication creates, until their last file is up.
-const publishingCommentIds = new Set()
+// The publications in progress by the id of their comment, from its creation
+// until its last file is up.
+const publications = new Map()
+// The files of a deleted comment have nowhere to go: Zou deletes their entries
+// along with it.
+const cancelPublication = commentId => {
+  const publication = publications.get(commentId)
+  if (publication) {
+    publication.isCancelled = true
+    publication.request?.abort()
+  }
+}
 // The tasks of a batch deletion, until Zou answers, each with whether Zou
 // announced it deleted. Zou sends these events before its answer: applied at
 // once, they shrank the selection under the action panel task by task.
@@ -226,7 +239,10 @@ const initialState = {
 
   isSavingCommentPreview: false,
 
-  uploadProgress: {}
+  uploadProgress: {},
+  // Percent of its files already sent, by comment id: the files above leave
+  // with the comment box once the user opens another task.
+  commentUploadProgress: {}
 }
 
 const state = {
@@ -236,6 +252,29 @@ const state = {
 const helpers = {
   getFileNames(forms) {
     return forms.map(form => form.get('file').name)
+  },
+
+  // The share of the bytes of its files a comment has sent: they go one
+  // after the other. An empty file counts one byte, to have its share too,
+  // and 100 waits for the last byte.
+  getSentPercent(forms, form, percent) {
+    const sizes = forms.map(f => Math.max(f.get('file').size, 1))
+    const index = forms.indexOf(form)
+    const sum = values => values.reduce((total, size) => total + size, 0)
+    const sent = sum(sizes.slice(0, index)) + (sizes[index] * percent) / 100
+    const total = sum(sizes)
+    return sent < total ? Math.min(Math.round((sent / total) * 100), 99) : 100
+  },
+
+  // The answer of Zou emits the event too, and superagent gives no percent
+  // when the browser gives no total.
+  setCommentUploadProgress(commit, { commentId, forms, form, event }) {
+    if (event.direction !== 'download' && event.percent !== undefined) {
+      commit(SET_COMMENT_UPLOAD_PROGRESS, {
+        commentId,
+        percent: helpers.getSentPercent(forms, form, event.percent)
+      })
+    }
   },
 
   getPerson(personId) {
@@ -254,6 +293,17 @@ const helpers = {
   resolveAuthor(personId, embedded) {
     const person = personStore.cache.personMap.get(personId) || embedded
     return personStore.helpers.addAdditionalInformation(person)
+  },
+
+  // Zou shows a vendor the comments of every task of the shots they work on,
+  // but the file entries of their own tasks only.
+  canReadPreviewFiles(state, rootGetters, taskId) {
+    const task = state.taskMap.get(taskId) || rootGetters.todoMap.get(taskId)
+    const role = rootGetters.currentUserRoleForProduction(task?.project_id)
+    return (
+      role !== 'vendor' ||
+      Boolean(task?.assignees?.includes(rootGetters.user?.id))
+    )
   },
 
   enrichCommentAuthors(comment) {
@@ -307,6 +357,8 @@ const getters = {
   taskComments: state => state.taskComments,
   getTaskComments: state => id => state.taskComments[id] ?? [],
   getTaskPreviews: state => id => state.taskPreviews[id] ?? [],
+  canReadPreviewFiles: (state, getters, rootState, rootGetters) => taskId =>
+    helpers.canReadPreviewFiles(state, rootGetters, taskId),
   // A player may still show the previews of a task of another entity.
   getTaskEntityPreviews: state => entityId =>
     state.taskEntityPreviewsEntityId === entityId
@@ -324,7 +376,7 @@ const getters = {
   },
   // Read at call time: a publication joins its comment to the store once its
   // last file is up.
-  isPublishingComment: () => commentId => publishingCommentIds.has(commentId),
+  isPublishingComment: () => commentId => publications.has(commentId),
   // The comment a tab posts comes back as an event, which has nothing to
   // load: the answer of Zou brings the comment. Until that answer its id is
   // unknown: the event is the echo when its author is the user and a comment
@@ -349,7 +401,8 @@ const getters = {
   isShowAssignations: state => state.isShowAssignations,
   isShowInfos: state => state.isShowInfos,
   isSavingCommentPreview: state => state.isSavingCommentPreview,
-  uploadProgress: state => state.uploadProgress
+  uploadProgress: state => state.uploadProgress,
+  commentUploadProgress: state => state.commentUploadProgress
 }
 
 const actions = {
@@ -490,7 +543,10 @@ const actions = {
   // Given its task, as Zou names it for a new comment, the comment also moves
   // the task. The reload of an edit leaves it: an old comment would roll the
   // status back.
-  loadComment({ commit, state }, { commentId, taskId = undefined }) {
+  loadComment(
+    { commit, rootGetters, state },
+    { commentId, taskId = undefined }
+  ) {
     return tasksApi.getTaskComment({ id: commentId }).then(comment => {
       // The API returns a list of preview IDs instead of objects: keep the
       // previews the store holds, a bare ID has no revision to show.
@@ -504,15 +560,42 @@ const actions = {
           p => p.previews || []
         )
       ].filter(preview => preview.revision !== undefined)
-      comment.previews = comment.previews.map(
-        id => knownPreviews.find(preview => preview.id === id) || { id }
-      )
+      // Zou lists them in no order: first the previews the store knows, as
+      // it holds them, then the file Zou is adding, with no revision yet.
+      const rankOf = ({ id }) => {
+        const index = knownPreviews.findIndex(preview => preview.id === id)
+        return index < 0 ? knownPreviews.length : index
+      }
+      comment.previews = comment.previews
+        .map(id => knownPreviews.find(preview => preview.id === id) || { id })
+        .sort((a, b) => rankOf(a) - rankOf(b))
       // Moved to another task meanwhile, the comment leaves that one alone.
       commit(NEW_TASK_COMMENT_END, {
         comment,
         taskId: taskId === commentTaskId ? taskId : undefined
       })
-      return comment
+
+      // Zou announces a new revision of a colleague before its file is up:
+      // the entry of the file alone tells its number. The comment is stored
+      // first, so that a later reload or a deletion keeps the last word.
+      const [firstPreview] = comment.previews
+      if (!firstPreview || firstPreview.revision !== undefined) return comment
+      if (!helpers.canReadPreviewFiles(state, rootGetters, commentTaskId)) {
+        return comment
+      }
+      return tasksApi
+        .getPreviewFile(firstPreview.id)
+        .then(
+          ({ revision }) =>
+            commit(SET_COMMENT_PREVIEW_REVISION, {
+              taskId: commentTaskId,
+              commentId: comment.id,
+              previewId: firstPreview.id,
+              revision
+            }),
+          errors.logRequestFailure
+        )
+        .then(() => comment)
     })
   },
 
@@ -909,7 +992,13 @@ const actions = {
         taskStatusMap,
         todoStatus
       })
+      cancelPublication(commentId)
     })
+  },
+
+  // For a comment deleted from another session.
+  cancelPublication(context, { commentId }) {
+    cancelPublication(commentId)
   },
 
   moveCommentToTask({ commit }, { taskId, commentId, targetTaskId }) {
@@ -986,6 +1075,29 @@ const actions = {
       forClient
     }
     const [mainForm, ...extraForms] = forms
+    const publication = { isCancelled: false, request: null }
+    const uploadFile = (previewId, form) => {
+      // Deleted while Zou created the entry of the file.
+      if (publication.isCancelled) throw new Error('Publication cancelled')
+      const { request, promise } = tasksApi.uploadPreview(previewId, form)
+      publication.request = request
+      request.on('progress', e => {
+        commit(SET_UPLOAD_PROGRESS, {
+          previewId,
+          percent: e.percent,
+          name: form.get('file').name
+        })
+        helpers.setCommentUploadProgress(commit, {
+          commentId: newComment.id,
+          forms,
+          form,
+          event: e
+        })
+      })
+      return promise.catch(err => {
+        throw helpers.nameUploadFailure(err, form)
+      })
+    }
     commit(ADD_PREVIEW_START)
     let newComment
     let mainPreview
@@ -996,7 +1108,11 @@ const actions = {
         // Create the comment entry.
         .then(comment => {
           newComment = comment
-          publishingCommentIds.add(comment.id)
+          publications.set(comment.id, publication)
+          commit(SET_COMMENT_UPLOAD_PROGRESS, {
+            commentId: comment.id,
+            percent: 0
+          })
           const previewData = {
             taskId,
             commentId: newComment.id,
@@ -1007,20 +1123,7 @@ const actions = {
         // Create the main preview entry.
         .then(preview => {
           mainPreview = preview
-          const { request, promise } = tasksApi.uploadPreview(
-            preview.id,
-            mainForm
-          )
-          request.on('progress', e => {
-            commit(SET_UPLOAD_PROGRESS, {
-              previewId: preview.id,
-              percent: e.percent,
-              name: mainForm.get('file').name
-            })
-          })
-          return promise.catch(err => {
-            throw helpers.nameUploadFailure(err, mainForm)
-          })
+          return uploadFile(preview.id, mainForm)
         })
         .then(preview => {
           commit(ADD_PREVIEW_END, {
@@ -1037,22 +1140,7 @@ const actions = {
             const addPreview = form => {
               return tasksApi
                 .addExtraPreview(preview.id, taskId, newComment.id)
-                .then(extraPreview => {
-                  const { request, promise } = tasksApi.uploadPreview(
-                    extraPreview.id,
-                    form
-                  )
-                  request.on('progress', e => {
-                    commit(SET_UPLOAD_PROGRESS, {
-                      previewId: extraPreview.id,
-                      percent: e.percent,
-                      name: form.get('file').name
-                    })
-                  })
-                  return promise.catch(err => {
-                    throw helpers.nameUploadFailure(err, form)
-                  })
-                })
+                .then(extraPreview => uploadFile(extraPreview.id, form))
                 .then(preview => {
                   commit(ADD_PREVIEW_END, {
                     preview,
@@ -1081,22 +1169,29 @@ const actions = {
         })
         .catch(async err => {
           commit(ADD_PREVIEW_ERROR)
-          // Zou keeps the comment, its status change and its notifications,
-          // while the comment box keeps everything to publish again.
-          if (newComment && helpers.hasFailedForGood(err)) {
-            await tasksApi.deleteTaskComment(taskId, newComment.id).then(() => {
-              commit(REMOVE_FAILED_COMMENT, {
-                taskId,
-                commentId: newComment.id,
-                previewId: mainPreview?.id
-              })
-            }, errors.logRequestFailure)
+          const removeComment = () =>
+            commit(REMOVE_FAILED_COMMENT, {
+              taskId,
+              commentId: newComment.id,
+              previewId: mainPreview?.id
+            })
+          if (publication.isCancelled) {
+            removeComment()
+            commit(CLEAR_UPLOAD_PROGRESS, helpers.getFileNames(forms))
+            err.isPublicationCancelled = true
+          } else if (newComment && helpers.hasFailedForGood(err)) {
+            // Zou keeps the comment, its status change and its notifications,
+            // while the comment box keeps everything to publish again.
+            await tasksApi
+              .deleteTaskComment(taskId, newComment.id)
+              .then(removeComment, errors.logRequestFailure)
           }
           throw err
         })
         .finally(() => {
           locks[taskId] = false
-          publishingCommentIds.delete(newComment?.id)
+          publications.delete(newComment?.id)
+          commit(CLEAR_COMMENT_UPLOAD_PROGRESS, newComment?.id)
         })
     )
   },
@@ -1107,6 +1202,7 @@ const actions = {
   ) {
     // A retry starts the bars of its files from zero.
     commit(CLEAR_UPLOAD_PROGRESS, helpers.getFileNames(forms))
+    commit(SET_COMMENT_UPLOAD_PROGRESS, { commentId, percent: 0 })
     const addPreview = form => {
       return tasksApi
         .addExtraPreview(previewId, taskId, commentId)
@@ -1117,6 +1213,12 @@ const actions = {
               previewId: preview.id,
               percent: e.percent,
               name: form.get('file').name
+            })
+            helpers.setCommentUploadProgress(commit, {
+              commentId,
+              forms,
+              form,
+              event: e
             })
           })
           return promise.catch(async err => {
@@ -1154,6 +1256,7 @@ const actions = {
         commit(CLEAR_UPLOAD_PROGRESS, helpers.getFileNames(forms))
         return preview
       })
+      .finally(() => commit(CLEAR_COMMENT_UPLOAD_PROGRESS, commentId))
   },
 
   deleteTaskPreview({ commit }, { taskId, commentId, previewId }) {
@@ -1360,7 +1463,7 @@ const actions = {
     const { commit, state } = context
     const selectedTaskIds = taskIds || Array.from(state.selectedTasks.keys())
     const edits = editTasksAtOnce(context, selectedTaskIds, taskId =>
-      commit(UNASSIGN_TASKS, [taskId])
+      commit(UNASSIGN_TASKS, { taskIds: [taskId] })
     )
     return tasksApi.unassignTasks(selectedTaskIds).then(
       clearedTaskIds => {
@@ -1831,7 +1934,9 @@ const mutations = {
   // The comment events may have stored the comment of a failed publication,
   // and its main preview may be listed already.
   [REMOVE_FAILED_COMMENT](state, { taskId, commentId, previewId }) {
-    if (state.taskComments[taskId]) {
+    // The task panel renders the list it read once: another list would leave
+    // it without the comments posted next.
+    if (state.taskComments[taskId]?.some(({ id }) => id === commentId)) {
       state.taskComments[taskId] = state.taskComments[taskId].filter(
         ({ id }) => id !== commentId
       )
@@ -2051,11 +2156,15 @@ const mutations = {
     })
   },
 
-  [UNASSIGN_TASKS](state, taskIds) {
+  // Without a person, as for the clearing of a selection, every assignee
+  // goes.
+  [UNASSIGN_TASKS](state, { taskIds, personId }) {
     taskIds.forEach(taskId => {
       const task = state.taskMap.get(taskId)
       if (task) {
-        task.assignees = []
+        task.assignees = personId
+          ? task.assignees.filter(assigneeId => assigneeId !== personId)
+          : []
       }
     })
   },
@@ -2258,6 +2367,27 @@ const mutations = {
       names.forEach(name => delete state.uploadProgress[name])
     } else {
       state.uploadProgress = {}
+    }
+  },
+
+  [SET_COMMENT_UPLOAD_PROGRESS](state, { commentId, percent }) {
+    state.commentUploadProgress[commentId] = percent
+  },
+
+  [CLEAR_COMMENT_UPLOAD_PROGRESS](state, commentId) {
+    delete state.commentUploadProgress[commentId]
+  },
+
+  // A file up meanwhile, or a comment deleted, keeps what the store holds.
+  [SET_COMMENT_PREVIEW_REVISION](
+    state,
+    { taskId, commentId, previewId, revision }
+  ) {
+    const preview = state.taskComments[taskId]
+      ?.find(({ id }) => id === commentId)
+      ?.previews.find(({ id }) => id === previewId)
+    if (preview && preview.revision === undefined) {
+      preview.revision = revision
     }
   },
 

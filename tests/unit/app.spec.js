@@ -14,6 +14,7 @@ import editsStore from '@/store/modules/edits'
 import episodesStore from '@/store/modules/episodes'
 import sequencesStore from '@/store/modules/sequences'
 import shotsStore from '@/store/modules/shots'
+import tasksStore from '@/store/modules/tasks'
 
 import App from '@/App.vue'
 import MetadataTextarea from '@/components/cells/MetadataTextarea.vue'
@@ -25,7 +26,7 @@ let wrapper = null
 
 const Page = { template: '<div />' }
 
-const mountApp = async ({ actions, getters, mutations, path = '/' }) => {
+const mountApp = async ({ actions, getters, mutations, path = '/', state }) => {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -48,7 +49,12 @@ const mountApp = async ({ actions, getters, mutations, path = '/' }) => {
   await router.isReady()
 
   const store = createStore({
-    actions: { setMainConfig: () => ({}), ...actions },
+    state,
+    actions: {
+      cancelPublication: () => {},
+      setMainConfig: () => ({}),
+      ...actions
+    },
     getters,
     mutations: { TOGGLE_DARK_THEME: () => {}, ...mutations }
   })
@@ -178,6 +184,24 @@ describe('App', () => {
 
       emitSocketEvent(socket, 'task:update', { task_id: 'task-1' })
       expect(reloaded()).toHaveLength(3)
+    })
+
+    // Zou sends one event for each person it takes off the task.
+    it('takes only the person Zou names off a task', async () => {
+      const task = { id: 'task-1', assignees: ['person-1', 'person-2'] }
+      const { socket } = await mountApp({
+        getters: { currentProduction: () => ({ id: 'production-1' }) },
+        mutations: { UNASSIGN_TASKS: tasksStore.mutations.UNASSIGN_TASKS },
+        state: { taskMap: new Map([['task-1', task]]) }
+      })
+
+      emitSocketEvent(socket, 'task:unassign', {
+        person_id: 'person-2',
+        project_id: 'production-1',
+        task_id: 'task-1'
+      })
+
+      expect(task.assignees).toEqual(['person-1'])
     })
 
     // The store holds back the deletions of its own batch until Zou answers.
@@ -1851,6 +1875,23 @@ describe('App', () => {
         expect(reloadTaskLastComment).toHaveBeenCalledWith(expect.anything(), {
           commentId: 'comment-9',
           taskId: 'task-1'
+        })
+      })
+
+      it('cancels the publication of the deleted comment', async () => {
+        const cancelPublication = vi.fn()
+        const { socket } = await mountApp({
+          actions: {
+            cancelPublication,
+            reloadTaskLastComment: () => Promise.resolve()
+          },
+          getters: {}
+        })
+
+        emitSocketEvent(socket, 'comment:delete', deletion)
+
+        expect(cancelPublication).toHaveBeenCalledWith(expect.anything(), {
+          commentId: 'comment-9'
         })
       })
 

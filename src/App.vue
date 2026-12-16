@@ -146,7 +146,7 @@ const onAssignation = (eventData, assign = true) => {
   if (assign) {
     store.commit('ASSIGN_TASKS', { taskIds, personId })
   } else {
-    store.commit('UNASSIGN_TASKS', taskIds)
+    store.commit('UNASSIGN_TASKS', { taskIds, personId })
   }
 }
 
@@ -797,6 +797,7 @@ const socketEvents = {
   // The task:update of the reset that follows a comment deletion reloads a
   // task without its last comment.
   'comment:delete': eventData => {
+    store.dispatch('cancelPublication', { commentId: eventData.comment_id })
     store
       .dispatch('reloadTaskLastComment', {
         commentId: eventData.comment_id,

@@ -1132,6 +1132,11 @@ const postComment = (
         emit('comment-added')
       })
       .catch(err => {
+        // The box keeps what it holds, to publish it with another comment.
+        if (err.isPublicationCancelled) {
+          loading.addComment = false
+          return
+        }
         console.error(err)
         const isRetakeError = err.body?.message?.includes('retake') ?? false
         errors.addCommentUnreadablePicture = isUnreadablePicture(err)
@@ -1831,6 +1836,11 @@ const onRemotePreviewUpdate = eventData => {
     c.previews?.some(preview => preview.id === eventData.preview_file_id)
   )
   if (comment && props.task) {
+    // Zou refuses the entry of a file to a vendor off the task. The status
+    // the event tells still reaches the player, through App.vue.
+    if (!store.getters.canReadPreviewFiles(props.task.id)) {
+      return
+    }
     store
       .dispatch('refreshPreview', {
         taskId: props.task.id,
@@ -1845,7 +1855,7 @@ const onRemotePreviewUpdate = eventData => {
           target.status = preview.status
         }
       })
-      .catch(console.error)
+      .catch(logRequestFailure)
   }
 }
 
@@ -1965,11 +1975,12 @@ const onRemoteAnnotationUpdate = eventData => {
     eventData.preview_file_id,
     eventData.updated_at
   )
-  if (isValid) {
+  const { currentPreview } = previewPlayer
+  if (isValid && store.getters.canReadPreviewFiles(currentPreview.task_id)) {
     store
       .dispatch('refreshPreview', {
-        previewId: previewPlayer.currentPreview.id,
-        taskId: previewPlayer.currentPreview.task_id
+        previewId: currentPreview.id,
+        taskId: currentPreview.task_id
       })
       .then(() => {
         // Asked again: a text may be typed, or a batch sent, by now.
@@ -1989,7 +2000,7 @@ const onRemoteAnnotationUpdate = eventData => {
           })
         }
       })
-      .catch(console.error)
+      .catch(logRequestFailure)
   }
 }
 

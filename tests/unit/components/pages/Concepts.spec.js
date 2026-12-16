@@ -713,7 +713,7 @@ describe('Concepts page', () => {
 
   describe('upload', () => {
     // Resolved by hand to watch the page between two files.
-    const mountUploading = async () => {
+    const mountUploading = async (names = ['a.png', 'b.png']) => {
       const pending = []
       const dispatch = vi.fn(action =>
         action === 'newConcept'
@@ -723,7 +723,7 @@ describe('Concepts page', () => {
       const page = await mountPage({ dispatch })
       const modal = page.wrapper.findComponent(AddPreviewModal)
       await page.wrapper.find('.add-concepts').trigger('click')
-      modal.vm.$emit('confirm', [buildForm('a.png'), buildForm('b.png')])
+      modal.vm.$emit('confirm', names.map(buildForm))
       await flushPromises()
       return { ...page, modal, pending }
     }
@@ -787,6 +787,41 @@ describe('Concepts page', () => {
 
       await status.find('.dismiss-upload').trigger('click')
       expect(wrapper.find('.upload-status').exists()).toBe(false)
+    })
+
+    // Deleted by a colleague: nothing failed, and the next files have their
+    // own concepts.
+    test('goes on when the comment of a concept is deleted during its upload', async () => {
+      const consoleError = vi.spyOn(console, 'error')
+      const { dispatch, pending, wrapper } = await mountUploading([
+        'a.png',
+        'b.png',
+        'c.png'
+      ])
+      const errorHandler = vi.fn()
+      wrapper.vm.$.appContext.config.errorHandler = errorHandler
+      await settle(pending[0])
+
+      pending[1].reject(
+        Object.assign(new Error('Aborted'), { isPublicationCancelled: true })
+      )
+      await flushPromises()
+
+      const status = () => wrapper.find('.upload-status')
+      expect(pending).toHaveLength(3)
+      expect(dispatch).toHaveBeenLastCalledWith('newConcept', {
+        form: expect.any(FormData),
+        parentId: null
+      })
+      expect(status().classes()).not.toContain('is-error')
+      expect(status().text()).toContain('2 / 3')
+      expect(status().find('.upload-file').text()).toBe('c.png')
+
+      await settle(pending[2])
+      expect(status().exists()).toBe(false)
+      expect(isAddDisabled(wrapper)).toBe(false)
+      expect(errorHandler).not.toHaveBeenCalled()
+      expect(consoleError).not.toHaveBeenCalled()
     })
 
     // Sentry reports what reaches the error handler of the app.

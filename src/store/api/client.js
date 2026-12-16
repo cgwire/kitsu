@@ -349,6 +349,8 @@ const client = {
       .then(handleResponse)
       .finally(finish)
       .catch(err => {
+        // The caller gave the upload up: nothing failed.
+        if (err.code === 'ABORTED') throw err
         // Without an answer, only a file the server got whole may still be
         // processed there.
         err.isBodySent = isBodySent

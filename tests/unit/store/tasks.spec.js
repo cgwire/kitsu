@@ -1766,7 +1766,10 @@ describe('Tasks store, failed preview publications', () => {
     'commentTaskWithPreview lets the comment events in again when the %s fails',
     async (step, fail) => {
       fail()
-      const state = { isSavingCommentPreview: false }
+      const state = {
+        commentUploadProgress: {},
+        isSavingCommentPreview: false
+      }
       const commit = (type, payload) =>
         tasksStore.mutations[type](state, payload)
 
@@ -1818,6 +1821,7 @@ describe('Tasks store, rolled back preview publications', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     state = {
+      commentUploadProgress: {},
       isSavingCommentPreview: false,
       taskComments: {},
       taskEntityPreviews: {},
@@ -2169,6 +2173,282 @@ describe('Tasks store, comment reloads', () => {
 
     expect(comment.previews[0]).toBe(head)
     expect(comment.previews[1]).toBe(copy)
+  })
+
+  // Zou lists them in no order: the file it is adding to the revision can come
+  // first, and the comment showed its revision without a number.
+  test('loadComment keeps the order of the previews it knows, the others last', async () => {
+    const main = { id: 'preview-main', revision: 2 }
+    const extra = { id: 'preview-extra', revision: 2 }
+    const state = {
+      taskComments: { 'task-1': [{ id: 'comment-1', previews: [main, extra] }] },
+      taskPreviews: {}
+    }
+
+    const comment = await reloadComment(state, [
+      'preview-new',
+      'preview-extra',
+      'preview-main'
+    ])
+
+    expect(comment.previews).toEqual([main, extra, { id: 'preview-new' }])
+    expect(comment.previews[0]).toBe(main)
+  })
+
+  // A colleague's new revision: Zou announces the comment before its file is
+  // up, and only the entry of the file tells the number of the revision.
+  describe('with a file the store does not know', () => {
+    const buildStore = ({
+      role = 'user',
+      globalRole = 'user',
+      assignees = [],
+      isTodo = false
+    } = {}) => {
+      const task = { id: 'task-1', project_id: 'production-1', assignees }
+      const state = {
+        taskComments: { 'task-1': [] },
+        taskPreviews: { 'task-1': [] },
+        taskMap: new Map(isTodo ? [] : [['task-1', task]])
+      }
+      const rootGetters = {
+        currentUserRoleForProduction: productionId =>
+          productionId === 'production-1' ? role : globalRole,
+        todoMap: new Map(isTodo ? [['task-1', task]] : []),
+        user: { id: 'person-1' }
+      }
+      const commit = (type, payload) =>
+        tasksStore.mutations[type](state, payload)
+      const reload = previewIds => {
+        tasksApi.getTaskComment.mockResolvedValueOnce({
+          id: 'comment-1',
+          object_id: 'task-1',
+          previews: previewIds
+        })
+        return tasksStore.actions.loadComment(
+          { commit, rootGetters, state },
+          { commentId: 'comment-1' }
+        )
+      }
+      const storedPreviews = () =>
+        state.taskComments['task-1'].find(({ id }) => id === 'comment-1')
+          ?.previews
+      return { state, reload, storedPreviews }
+    }
+
+    afterEach(() => {
+      tasksApi.getPreviewFile.mockReset()
+      vi.restoreAllMocks()
+    })
+
+    test('loadComment reads the revision of the file', async () => {
+      tasksApi.getPreviewFile.mockResolvedValueOnce({
+        id: 'preview-new',
+        revision: 3,
+        extension: 'mp4',
+        status: 'processing'
+      })
+      const { reload, storedPreviews } = buildStore()
+
+      await reload(['preview-new'])
+
+      expect(tasksApi.getPreviewFile).toHaveBeenCalledWith('preview-new')
+      expect(storedPreviews()).toEqual([{ id: 'preview-new', revision: 3 }])
+    })
+
+    test.each([
+      ['knows a preview of the comment', ['preview-new', 'preview-main']],
+      ['reloads a comment without a file', []]
+    ])('loadComment reads no file when it %s', async (_, previewIds) => {
+      const { state, reload } = buildStore()
+      state.taskComments['task-1'] = [
+        { id: 'comment-1', previews: [{ id: 'preview-main', revision: 2 }] }
+      ]
+
+      await reload(previewIds)
+
+      expect(tasksApi.getPreviewFile).not.toHaveBeenCalled()
+    })
+
+    // The file can be up before Zou answers: its preview then holds more.
+    test('loadComment keeps the preview of a file that came up meanwhile', async () => {
+      const uploaded = { id: 'preview-new', revision: 3, extension: 'mp4' }
+      const { state, reload, storedPreviews } = buildStore()
+      tasksApi.getPreviewFile.mockImplementationOnce(async () => {
+        state.taskComments['task-1'][0].previews = [uploaded]
+        return { id: 'preview-new', revision: 4 }
+      })
+
+      await reload(['preview-new'])
+
+      expect(storedPreviews()).toEqual([
+        { id: 'preview-new', revision: 3, extension: 'mp4' }
+      ])
+    })
+
+    // Zou adds the files of a revision one after the other: the reload that
+    // reads the entry of the first one must not undo the next reload.
+    test('loadComment keeps the files a later reload found', async () => {
+      const uploaded = { id: 'preview-1', revision: 3, extension: 'png' }
+      const { state, reload, storedPreviews } = buildStore()
+      tasksApi.getPreviewFile.mockImplementationOnce(async () => {
+        state.taskComments['task-1'][0].previews = [uploaded]
+        await reload(['preview-1', 'preview-2'])
+        return { id: 'preview-1', revision: 3 }
+      })
+
+      await reload(['preview-1'])
+
+      expect(storedPreviews()).toEqual([uploaded, { id: 'preview-2' }])
+      expect(tasksApi.getPreviewFile).toHaveBeenCalledTimes(1)
+    })
+
+    test('loadComment leaves out a comment deleted during the read', async () => {
+      const { state, reload } = buildStore()
+      tasksApi.getPreviewFile.mockImplementationOnce(async () => {
+        state.taskComments['task-1'] = []
+        return { id: 'preview-new', revision: 3 }
+      })
+
+      await reload(['preview-new'])
+
+      expect(state.taskComments['task-1']).toEqual([])
+    })
+
+    // Zou shows a vendor the comments of every task of the shots they work
+    // on, but the file entries of their own tasks only.
+    test.each([
+      ['their own task', ['person-1'], false, 1],
+      ['their own task in their todos', ['person-1'], true, 1],
+      ['another task of the shot', ['person-2'], false, 0]
+    ])(
+      'loadComment reads the file entry for a vendor on %s',
+      async (_, assignees, isTodo, reads) => {
+        tasksApi.getPreviewFile.mockResolvedValue({
+          id: 'preview-new',
+          revision: 3
+        })
+        // A vendor of this production only, or of all of them.
+        const { reload } = buildStore({
+          role: 'vendor',
+          globalRole: isTodo ? 'vendor' : 'user',
+          assignees,
+          isTodo
+        })
+
+        await reload(['preview-new'])
+
+        expect(tasksApi.getPreviewFile).toHaveBeenCalledTimes(reads)
+      }
+    )
+
+    // A file deleted meanwhile, or a production left: the number shows once
+    // the file is up, as before.
+    test('loadComment keeps the file bare when Zou refuses its entry', async () => {
+      const refusal = { status: 404 }
+      errors.markRequestFailure(refusal)
+      tasksApi.getPreviewFile.mockRejectedValueOnce(refusal)
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { reload, storedPreviews } = buildStore()
+
+      await reload(['preview-new'])
+
+      expect(storedPreviews()).toEqual([{ id: 'preview-new' }])
+      expect(console.error).toHaveBeenCalledWith(refusal)
+    })
+
+    test('loadComment stores the comment, then lets a bug of the read through', async () => {
+      const bug = new TypeError('broken')
+      tasksApi.getPreviewFile.mockRejectedValueOnce(bug)
+      const { reload, storedPreviews } = buildStore()
+
+      await expect(reload(['preview-new'])).rejects.toBe(bug)
+      expect(storedPreviews()).toEqual([{ id: 'preview-new' }])
+    })
+  })
+})
+
+// Zou shows a vendor the comments of every task of the shots they work on,
+// but the file entries of their own tasks only.
+describe('Tasks store, canReadPreviewFiles', () => {
+  const canRead = ({
+    role,
+    globalRole = 'user',
+    assignees,
+    held = 'taskMap'
+  }) => {
+    const task = { id: 'task-1', project_id: 'production-1', assignees }
+    const holds = map => new Map(held === map ? [['task-1', task]] : [])
+    const state = { taskMap: holds('taskMap') }
+    const rootGetters = {
+      currentUserRoleForProduction: productionId =>
+        productionId === 'production-1' ? role : globalRole,
+      todoMap: holds('todoMap'),
+      user: { id: 'person-1' }
+    }
+    return tasksStore.getters.canReadPreviewFiles(
+      state,
+      {},
+      {},
+      rootGetters
+    )('task-1')
+  }
+
+  test.each([
+    ['a supervisor', { role: 'supervisor', assignees: [] }, true],
+    ['a vendor on their task', { role: 'vendor', assignees: ['person-1'] }, true],
+    [
+      'a vendor on their todo',
+      { role: 'vendor', assignees: ['person-1'], held: 'todoMap' },
+      true
+    ],
+    [
+      'a vendor on another task of the shot',
+      { role: 'vendor', assignees: ['person-2'] },
+      false
+    ],
+    // Without the task, the role of the user outside any production.
+    [
+      'a vendor of every production on a task the store lacks',
+      { role: 'vendor', globalRole: 'vendor', assignees: [], held: 'none' },
+      false
+    ],
+    [
+      'a vendor of this production only on a task the store lacks',
+      { role: 'vendor', assignees: [], held: 'none' },
+      true
+    ]
+  ])('canReadPreviewFiles answers for %s', (_, options, expected) => {
+    expect(canRead(options)).toBe(expected)
+  })
+})
+
+describe('Tasks store, UNASSIGN_TASKS', () => {
+  const unassign = payload => {
+    const state = {
+      taskMap: new Map([
+        ['task-1', { id: 'task-1', assignees: ['person-1', 'person-2'] }],
+        ['task-2', { id: 'task-2', assignees: ['person-2'] }]
+      ])
+    }
+    tasksStore.mutations.UNASSIGN_TASKS(state, payload)
+    return taskId => state.taskMap.get(taskId).assignees
+  }
+
+  it('takes the person given off the tasks', () => {
+    const assigneesOf = unassign({
+      taskIds: ['task-1', 'task-unknown'],
+      personId: 'person-2'
+    })
+
+    expect(assigneesOf('task-1')).toEqual(['person-1'])
+    expect(assigneesOf('task-2')).toEqual(['person-2'])
+  })
+
+  it('takes every assignee off the tasks when no person is given', () => {
+    const assigneesOf = unassign({ taskIds: ['task-1'] })
+
+    expect(assigneesOf('task-1')).toEqual([])
+    expect(assigneesOf('task-2')).toEqual(['person-2'])
   })
 })
 
@@ -2631,6 +2911,7 @@ describe('Tasks store, publication in progress', () => {
 
   test('commentTaskWithPreview marks its comment until its last file is up', async () => {
     const state = {
+      commentUploadProgress: {},
       isSavingCommentPreview: false,
       taskComments: {},
       taskPreviews: {},
@@ -2670,7 +2951,11 @@ describe('Tasks store, publication in progress', () => {
   })
 
   test('commentTaskWithPreview releases its comment when it fails', async () => {
-    const state = { isSavingCommentPreview: false, taskComments: {} }
+    const state = {
+      commentUploadProgress: {},
+      isSavingCommentPreview: false,
+      taskComments: {}
+    }
     // A proxy error: Zou may still process the file, the comment stays.
     const err = Object.assign(new Error('502'), { status: 502 })
     tasksApi.commentTask.mockResolvedValueOnce({ id: 'comment-1', previews: [] })
