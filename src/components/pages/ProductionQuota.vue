@@ -37,18 +37,21 @@
           :options="detailLevelOptions"
           v-model="detailLevelString"
         />
-        <combobox
+        <period-stepper
           class="flexrow-item tablet-keep"
-          :label="$t('quota.month_label')"
-          :options="monthOptions"
-          v-model="monthString"
-          v-if="detailLevelString === 'day'"
-        />
-        <combobox
-          class="flexrow-item tablet-keep"
-          :label="$t('quota.year_label')"
-          :options="yearOptions"
-          v-model="yearString"
+          :first-year="2018"
+          id="quotas-period"
+          :label="
+            $t(
+              detailLevelString === 'day'
+                ? 'quota.month_label'
+                : 'quota.year_label'
+            )
+          "
+          :month="currentMonth"
+          :picker="detailLevelString === 'day' ? 'month' : 'year'"
+          :year="currentYear"
+          @change="onPeriodChange"
         />
         <combobox
           class="flexrow-item"
@@ -176,7 +179,6 @@ import { roleOptions } from '@/lib/people'
 import preferences from '@/lib/preferences'
 import { sortPeople, sortTaskTypes } from '@/lib/sorting'
 import stringHelpers from '@/lib/string'
-import { monthToString, range } from '@/lib/time'
 import personStore from '@/store/modules/people'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
@@ -190,6 +192,7 @@ import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import InfoQuestionMark from '@/components/widgets/InfoQuestionMark.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
+import PeriodStepper from '@/components/widgets/PeriodStepper.vue'
 import RouteTabs from '@/components/widgets/RouteTabs.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
@@ -217,7 +220,6 @@ const detailLevelString = ref('day')
 const isPersonShotsLoading = ref(false)
 const isPersonShotsLoadingError = ref(false)
 const maxQuota = ref(0)
-const monthString = ref(`${moment().month() + 1}`)
 const params = ref({
   countMode: 'frames',
   computeMode: 'weighted',
@@ -230,7 +232,6 @@ const personShots = ref([])
 const searchText = ref('')
 const showFilters = ref(false)
 const showInfo = ref(false)
-const yearString = ref(`${moment().year()}`)
 
 let detailLevel = 'day'
 let paramsProductionId = null
@@ -313,21 +314,6 @@ const teamPersons = computed(() => {
   return sortPeople(persons)
 })
 
-const yearOptions = computed(() =>
-  range(2018, moment().year())
-    .map(year => ({ label: year, value: `${year}` }))
-    .reverse()
-)
-
-const monthOptions = computed(() => {
-  const isCurrentYear = yearString.value === `${moment().year()}`
-  const lastMonth = isCurrentYear ? moment().month() + 1 : 12
-  return range(1, lastMonth).map(month => ({
-    label: monthToString(month),
-    value: `${month}`
-  }))
-})
-
 // Functions
 // --------------------------------------------------------------------------
 const getCurrentPerson = () => personMap.get(route.params.person_id) ?? {}
@@ -354,11 +340,9 @@ const loadRoute = async () => {
   if (computeMode) params.value.computeMode = computeMode
   if (month) {
     currentMonth.value = Number(month)
-    monthString.value = `${month}`
   }
   if (year) {
     currentYear.value = Number(year)
-    yearString.value = `${year}`
   }
   if (week) currentWeek.value = Number(week)
   if (day) currentDay.value = Number(day)
@@ -540,6 +524,13 @@ const pushPeriodRoute = (name, periodParams) => {
   router.push(episodifyRoute({ name, params: periodParams, query: getQuery() }))
 }
 
+const onPeriodChange = ({ year, month }) => {
+  pushPeriodRoute(`quota-${detailLevelString.value}`, {
+    year,
+    ...(detailLevelString.value === 'day' ? { month } : {})
+  })
+}
+
 // The store and the route reach a production in any order, and the first open
 // production stands in for one still loading: the page starts once both name
 // the same one. The params of the production left must neither be saved under
@@ -566,26 +557,6 @@ watch(detailLevelString, () => {
   pushPeriodRoute(`quota-${detailLevelString.value}`, {
     year: currentYear.value,
     ...(detailLevelString.value === 'day' ? { month: currentMonth.value } : {})
-  })
-})
-
-watch(yearString, () => {
-  const year = Number(yearString.value)
-  if (currentYear.value === year) return
-  const lastMonth = moment().month() + 1
-  pushPeriodRoute(`quota-${detailLevelString.value}`, {
-    year,
-    ...(detailLevelString.value === 'day'
-      ? { month: `${Math.min(Number(monthString.value), lastMonth)}` }
-      : {})
-  })
-})
-
-watch(monthString, () => {
-  if (currentMonth.value === Number(monthString.value)) return
-  pushPeriodRoute('quota-day', {
-    year: currentYear.value,
-    month: monthString.value
   })
 })
 

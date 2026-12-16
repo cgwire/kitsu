@@ -21,6 +21,7 @@ import PeopleQuotaInfo from '@/components/sides/PeopleQuotaInfo.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
+import PeriodStepper from '@/components/widgets/PeriodStepper.vue'
 
 import { buildRefusal } from '../fixtures/refusal'
 import { recordUnhandledRejections } from '../fixtures/unhandled-rejections'
@@ -42,6 +43,11 @@ const router = createRouter({
     {
       path: '/productions/:production_id/quota/day/:year/:month/:day/persons/:person_id',
       name: 'quota-day-person',
+      component: ProductionQuota
+    },
+    {
+      path: '/productions/:production_id/episodes/:episode_id/quota/day/:year/:month',
+      name: 'episode-quota-day',
       component: ProductionQuota
     },
     {
@@ -163,6 +169,75 @@ describe('ProductionQuota', () => {
     vi.useRealTimers()
   })
 
+  // The period goes by month on the days of a month, by year on the weeks
+  // or months of a year, from 2018 on.
+  describe('period', () => {
+    const stepperOf = () => wrapper.findComponent(PeriodStepper)
+    const route = () => router.currentRoute.value
+
+    it('shows the month of the days', async () => {
+      await mountPage()
+
+      expect(stepperOf().props()).toMatchObject({
+        firstYear: 2018,
+        id: 'quotas-period',
+        label: 'quota.month_label',
+        month: 9,
+        picker: 'month',
+        year: 2026
+      })
+      expect(stepperOf().classes()).toContain('tablet-keep')
+    })
+
+    it('shows the year of the weeks', async () => {
+      await mountPage({}, { path: '/productions/production-1/quota/week/2025' })
+
+      expect(stepperOf().props()).toMatchObject({
+        label: 'quota.year_label',
+        picker: 'year',
+        year: 2025
+      })
+    })
+
+    it('shows the month chosen and keeps its filters', async () => {
+      await mountPage({ computeMode: 'done' })
+
+      stepperOf().vm.$emit('change', { year: 2025, month: 12 })
+      await flushPromises()
+
+      expect(route().path).toBe('/productions/production-1/quota/day/2025/12')
+      expect(route().query.computeMode).toBe('done')
+      expect(stepperOf().props()).toMatchObject({ month: 12, year: 2025 })
+    })
+
+    it('shows the month chosen in the episode', async () => {
+      await mountPage(
+        {},
+        {
+          getters: { currentEpisode: () => ({ id: 'episode-1' }) },
+          path: '/productions/production-1/episodes/episode-1/quota/day/2026/9'
+        }
+      )
+
+      stepperOf().vm.$emit('change', { year: 2025, month: 12 })
+      await flushPromises()
+
+      expect(route().path).toBe(
+        '/productions/production-1/episodes/episode-1/quota/day/2025/12'
+      )
+    })
+
+    it('shows the year chosen', async () => {
+      await mountPage({}, { path: '/productions/production-1/quota/week/2025' })
+
+      stepperOf().vm.$emit('change', { year: 2024, month: 9 })
+      await flushPromises()
+
+      expect(route().path).toBe('/productions/production-1/quota/week/2024')
+      expect(stepperOf().props('year')).toBe(2024)
+    })
+  })
+
   it('lets the user pick a task type on a first visit', async () => {
     const { wrapper } = await mountPage()
 
@@ -215,8 +290,8 @@ describe('ProductionQuota', () => {
       // a tablet folds them too, and keeps the export a phone hides
       expect(panel.classes()).toContain('tablet-fold')
       expect(panel.findAll('.phone-keep')).toHaveLength(1)
-      // with the detail level, the month and the year, which a phone folds
-      expect(panel.findAll('.tablet-keep')).toHaveLength(3)
+      // with the detail level and the period, which a phone folds
+      expect(panel.findAll('.tablet-keep')).toHaveLength(2)
       expect(panel.find('.phone-toggle').exists()).toBe(false)
       expect(panel.findAll('.phone-lead')).toHaveLength(1)
       expect(panel.findComponent(ComboboxTaskType).classes()).toContain(
