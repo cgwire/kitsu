@@ -127,6 +127,27 @@ const appendStatusLink = cell => {
 }
 
 describe('lists/TaskList', () => {
+  // A label cut by its column (French dates) reads in full on hover.
+  test('titles every header with its full label', () => {
+    const wrapper = mountList()
+
+    const headers = wrapper
+      .findAll('thead th')
+      .filter(th => th.text() && !th.classes('column-selector'))
+    expect(headers.length).toBeGreaterThan(5)
+    headers.forEach(th => {
+      expect(th.attributes('title'), th.text()).toBeTruthy()
+    })
+    expect(wrapper.find('thead th.start-date').attributes('title')).toBe(
+      'tasks.fields.start_date'
+    )
+    expect(wrapper.find('thead th.duration').attributes('title')).toBe(
+      'tasks.fields.duration'
+    )
+
+    wrapper.unmount()
+  })
+
   test('selects a task when its row is clicked', async () => {
     const wrapper = mountList()
 

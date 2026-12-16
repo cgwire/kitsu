@@ -21,37 +21,45 @@
         <thead class="datatable-head">
           <tr class="row-header">
             <th class="thumbnail"></th>
-            <th class="asset-type" v-if="isAssets">
+            <th
+              class="asset-type"
+              :title="$t('tasks.fields.asset_type')"
+              v-if="isAssets"
+            >
               {{ $t('tasks.fields.asset_type') }}
             </th>
             <th
+              :title="$t('tasks.fields.sequence')"
               class="sequence"
               v-else-if="!isEpisodes && !isSequences && !isEdits"
             >
               {{ $t('tasks.fields.sequence') }}
             </th>
-            <th class="name">
+            <th class="name" :title="$t('tasks.fields.entity_name')">
               {{ $t('tasks.fields.entity_name') }}
             </th>
-            <th class="status">
+            <th class="status" :title="$t('tasks.fields.task_status')">
               {{ $t('tasks.fields.task_status') }}
             </th>
-            <th class="assignees">
+            <th class="assignees" :title="$t('tasks.fields.assignees')">
               {{ $t('tasks.fields.assignees') }}
             </th>
             <th
+              :title="$t('tasks.fields.frames')"
               class="frames number-cell"
               v-if="isShots && !isPaperProduction && isColumnVisible('frames')"
             >
               {{ $t('tasks.fields.frames') }}
             </th>
             <th
+              :title="$t('tasks.fields.drawings')"
               class="drawings number-cell"
               v-if="isShots && isPaperProduction"
             >
               {{ $t('tasks.fields.drawings') }}
             </th>
             <th
+              :title="$t('tasks.fields.difficulty')"
               class="difficulty number-cell"
               v-if="isColumnVisible('difficulty')"
             >
@@ -64,10 +72,15 @@
             >
               {{ $t('tasks.fields.estimation').substring(0, 3) }}.
             </th>
-            <th class="duration number-cell" v-if="isColumnVisible('duration')">
+            <th
+              class="duration number-cell"
+              :title="$t('tasks.fields.duration')"
+              v-if="isColumnVisible('duration')"
+            >
               {{ $t('tasks.fields.duration').substring(0, 3) }}.
             </th>
             <th
+              :title="$t('tasks.fields.retake_count')"
               class="retake-count number-cell"
               v-if="isColumnVisible('retakeCount')"
             >
@@ -86,36 +99,42 @@
               v-for="descriptor in visibleMetadataDescriptors"
             />
             <th
+              :title="$t('tasks.fields.start_date')"
               class="start-date"
               v-if="!withSchedule && isColumnVisible('startDate')"
             >
               {{ $t('tasks.fields.start_date') }}
             </th>
             <th
+              :title="$t('tasks.fields.due_date')"
               class="due-date"
               v-if="!withSchedule && isColumnVisible('dueDate')"
             >
               {{ $t('tasks.fields.due_date') }}
             </th>
             <th
+              :title="$t('tasks.fields.real_start_date')"
               class="real-start-date"
               v-if="!withSchedule && isColumnVisible('realStartDate')"
             >
               {{ $t('tasks.fields.real_start_date') }}
             </th>
             <th
+              :title="$t('tasks.fields.real_end_date')"
               class="real-end-date"
               v-if="!withSchedule && isColumnVisible('realEndDate')"
             >
               {{ $t('tasks.fields.real_end_date') }}
             </th>
             <th
+              :title="$t('tasks.fields.done_date')"
               class="done-date"
               v-if="!withSchedule && isColumnVisible('doneDate')"
             >
               {{ $t('tasks.fields.done_date') }}
             </th>
             <th
+              :title="$t('tasks.fields.last_comment_date')"
               class="last-comment-date"
               v-if="!withSchedule && isColumnVisible('lastCommentDate')"
             >
@@ -1338,6 +1357,15 @@ td.retake-count {
 
 .nb-tasks {
   padding: var(--space-2);
+}
+
+// A label longer than its column ends on an ellipsis, its title gives it in
+// full. The column selector keeps room for its menu, a metadata header its
+// own layout.
+.datatable-head th:not(.column-selector):not(.metadata-descriptor) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .datatable-head {
