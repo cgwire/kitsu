@@ -180,6 +180,17 @@ describe('BudgetList, phone summary', () => {
     })
   })
 
+  // Zou sends the time spent on the task types without a department under a
+  // null key
+  it('names the row of the costs without a department', () => {
+    const wrapper = mountList({
+      extendedBudgetDepartments: [department('null', [])]
+    })
+    expect(wrapper.find('tr.department-row').text()).toContain(
+      'departments.no_department'
+    )
+  })
+
   it('marks the row that closes the card of a department', () => {
     const wrapper = mountList()
     const ends = () =>

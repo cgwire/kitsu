@@ -377,7 +377,7 @@ const csv = {
       const department = departmentMap.get(departmentEntry.id)
       const departmentId = departmentEntry.id
       entries.push([
-        department?.name || '',
+        department?.name || t('departments.no_department'),
         '',
         '',
         departmentEntry.monthly_salary,

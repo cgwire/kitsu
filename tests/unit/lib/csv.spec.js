@@ -290,6 +290,20 @@ describe('lib/csv', () => {
       ])
     })
 
+    test('names the costs without a department', () => {
+      csv.generateBudget(
+        t,
+        departmentMap,
+        personMap,
+        ['budget'],
+        'EUR',
+        months,
+        totalEntry,
+        [{ id: 'null', monthCosts: {}, total: 0, persons: [] }]
+      )
+      expect(lines[2][0]).toEqual('departments.no_department')
+    })
+
     test('exports real costs columns when expenses are given', () => {
       const expenses = {
         monthsBetweenStartAndNow: [months[0]],
