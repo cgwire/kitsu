@@ -145,6 +145,9 @@ describe('lists/EditList sticky columns', () => {
     const { header, row } = columnCounts(wrapper)
     expect(row).toBe(header)
     expect(cells[0].element.style.left).toBe('200px')
+    // A list opens in a popup layer: a z-index would lift the cell over
+    // the sticky header of a group.
+    expect(cells[0].element.style.zIndex).toBe('')
     expect(stickyLeft(wrapper, 'metadata-header-stub')).toBe('200px')
     expect(stickyLeft(wrapper, 'validation-header-stub')).toBe('320px')
 

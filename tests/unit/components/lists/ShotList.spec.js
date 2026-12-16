@@ -27,13 +27,13 @@ import {
 import { useNumberField } from '../../fixtures/number-input'
 
 describe('lists/ShotList sticky columns', () => {
-  const mountList = displaySettings =>
+  const mountList = (displaySettings, descriptors = [descriptor]) =>
     mountEntityList(ShotList, {
       getters: {
         currentProduction: production,
         displayedShotsCount: 1,
         shotFilledColumns: filledColumns,
-        shotMetadataDescriptors: [descriptor]
+        shotMetadataDescriptors: descriptors
       },
       props: {
         displaySettings,
@@ -59,6 +59,18 @@ describe('lists/ShotList sticky columns', () => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
     localStorage.clear()
+  })
+
+  test('leaves a stuck tag list cell under the header of a group', async () => {
+    const tagList = { ...descriptor, data_type: 'taglist', choices: ['a'] }
+    const wrapper = await mountList({ showInfos: true }, [tagList])
+
+    // Its list opens in a popup layer: a z-index would lift the cell over
+    // the sticky header of a group.
+    const cell = wrapper.find('tbody td.metadata-descriptor')
+    expect(cell.element.style.zIndex).toBe('')
+
+    wrapper.unmount()
   })
 
   test('keeps the sticky metadata columns while the infos are hidden', async () => {
