@@ -113,9 +113,10 @@ th.metadata-descriptor {
     z-index: 1001; // above sticky cells
   }
 
+  // No position here: the sticky one of the table head holds the handle,
+  // and a relative one makes the header scroll away with the rows.
   &.resizable {
     min-width: 60px;
-    position: relative;
   }
 }
 
