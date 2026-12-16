@@ -417,7 +417,7 @@
         "email_otp": "OTP via e-mail",
         "recovery_code": "Code de récupération"
       },
-      "too_many_failed_login_attemps": "Trop d'échecs de connexion, attendez une minute pour réessayer.",
+      "too_many_failed_login_attemps": "Trop d'échecs de connexion, attendez quelques minutes pour réessayer.",
       "verify": "Vérifier",
       "wrong_totp": "La vérification TOTP a échoué.",
       "wrong_email_otp": "La vérification OTP par e-mail a échoué. Seul le code de l'e-mail le plus récent est valable, pendant 5 minutes après son envoi.",

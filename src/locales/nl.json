@@ -417,7 +417,7 @@
         "email_otp": "OTP via e-mail",
         "recovery_code": "Herstelcode"
       },
-      "too_many_failed_login_attemps": "Te veel mislukte inlogpogingen, wacht een minuut.",
+      "too_many_failed_login_attemps": "Te veel mislukte inlogpogingen, wacht een paar minuten.",
       "verify": "Verifiëren",
       "wrong_totp": "TOTP-verificatie mislukt.",
       "wrong_email_otp": "Verificatie van OTP via e-mail mislukt. Alleen de code uit de meest recente e-mail is geldig, tot 5 minuten na verzending.",

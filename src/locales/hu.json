@@ -443,7 +443,7 @@
       "send_new_link_failed": "Nem sikerült új linket küldeni. Kérlek próbáld újra.",
       "set_password": "Add meg a jelszavad",
       "set_password_title": "Üdvözlünk a Kitsuban!",
-      "too_many_failed_login_attemps": "Túl sok sikertelen belépési kísérlet, kérlek várj egy percet.",
+      "too_many_failed_login_attemps": "Túl sok sikertelen belépési kísérlet, kérlek várj néhány percet.",
       "unable_to_verify_email_otp": "Nem tudsz e-maillel hitelesíteni?",
       "unable_to_verify_fido": "Nincs nálad a FIDO eszközöd?",
       "unable_to_verify_recovery_code": "Nincs helyreállítási kódod?",
