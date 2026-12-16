@@ -408,7 +408,11 @@
                 <span class="month-name" v-if="day.newMonth">
                   {{ day.monthText }}
                 </span>
-                <span class="week-number" v-if="day.newWeek">
+                <span
+                  class="week-number"
+                  :title="weekTitles[index]"
+                  v-if="day.newWeek"
+                >
                   {{ day.weekNumber }}
                 </span>
                 <div :class="dayClass(day, index)" :title="dayTitles[index]">
@@ -472,7 +476,11 @@
               }"
             >
               <div class="date-name">
-                <span class="month-name" v-if="weekMonthLabel(week, index)">
+                <span
+                  class="month-name"
+                  :title="week.monthText"
+                  v-if="weekMonthLabel(week, index)"
+                >
                   {{ weekMonthLabel(week, index) }}
                 </span>
                 <span class="week-number"> &nbsp; </span>
@@ -1215,7 +1223,9 @@ const weekMonthLabel = (week, index) => {
   const monthWidth = cellWidth.value * WEEKS_PER_MONTH
   const isYearShown = index === 0 || week.month() === 0
   const shortLabel = week.format(isYearShown ? 'MMM YY' : 'MMM')
-  if (monthWidth >= 90) return week.monthText
+  // the widest full name, PAŹDZIERNIK 2027, takes 95px, and a month can get
+  // only four weeks
+  if (monthWidth >= 105) return week.monthText
   if (monthWidth >= 36) return shortLabel
   if (monthWidth * 3 >= 50) return week.month() % 3 === 0 ? shortLabel : ''
   return isYearShown ? week.format('YYYY') : ''
@@ -1243,7 +1253,7 @@ const daysAvailable = computed(() => {
     const text = day.format('YYYY-MM-DD')
     const month = text.slice(0, 7)
     if (!monthTexts.has(month)) {
-      monthTexts.set(month, day.format('MMMM YY'))
+      monthTexts.set(month, day.format('MMMM YYYY'))
     }
     if (!dayTexts.has(isoWeekday)) {
       dayTexts.set(isoWeekday, day.format('ddd')[0])
@@ -1292,14 +1302,11 @@ const weeksAvailable = computed(() => {
   while (monday.isSameOrBefore(lastDay)) {
     const week = monday.clone()
     week.weekText = week.format('YYYY-MM-DD')
-    week.label = t('schedule.week_range', {
-      start: displayDate(week),
-      end: displayDate(week.clone().add(6, 'days'))
-    })
+    week.label = weekTitle(week)
     week.weekNumber = week.isoWeek()
     week.newMonth =
       weeks.length === 0 || week.month() !== weeks[weeks.length - 1].month()
-    week.monthText = week.format('MMMM YY')
+    week.monthText = week.format('MMMM YYYY')
     weeks.push(week)
     monday.add(7, 'days')
   }
@@ -1470,6 +1477,12 @@ const addMilestoneTitles = computed(() =>
   )
 )
 
+const weekTitles = computed(() =>
+  daysAvailable.value.map(day =>
+    day.newWeek ? weekTitle(day.clone().startOf('isoWeek')) : ''
+  )
+)
+
 // Functions
 // --------------------------------------------------------------------------
 // The items keep their moments in reactive state. The helpers below read
@@ -1479,6 +1492,16 @@ const addMilestoneTitles = computed(() =>
 // one in place with add/subtract/startOf, or the bars stop re-rendering.
 
 const displayDate = date => formatDisplayDate(toRaw(date), dateFormat.value)
+
+// the number of a week over its dates, in the header of both zooms
+const weekTitle = monday =>
+  [
+    t('schedule.week_number', { number: monday.isoWeek() }),
+    t('schedule.week_range', {
+      start: displayDate(monday),
+      end: displayDate(monday.clone().add(6, 'days'))
+    })
+  ].join('\n')
 
 const formatDuration = (minutes, toLocale = true) => {
   if (!minutes) {

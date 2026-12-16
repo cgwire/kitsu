@@ -2309,6 +2309,7 @@ export default {
       locked: 'locked',
       canceled: 'canceled'
     },
+    week_number: 'Week {number}',
     week_range: '{start} to {end}',
     zoom_days: 'Days ({size})',
     zoom_full_project: 'Full project',

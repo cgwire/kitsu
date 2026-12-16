@@ -1719,6 +1719,7 @@
         "locked": "verrouillée",
         "canceled": "annulée"
       },
+      "week_number": "Semaine {number}",
       "week_range": "Du {start} au {end}",
       "zoom_days": "Jours ({size})",
       "zoom_full_project": "Projet entier",
