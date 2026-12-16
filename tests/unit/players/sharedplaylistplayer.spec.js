@@ -160,6 +160,18 @@ describe('players/SharedPlaylistPlayer', () => {
     wrapper.unmount()
   })
 
+  it('links to a file it cannot show only if the link allows it', async () => {
+    const archive = { ...picture, preview_file_extension: 'zip' }
+    const wrapper = mountPlayer({ entities: [archive] })
+    await flushPromises()
+    expect(wrapper.find('.other-file-link').exists()).toBe(false)
+    expect(wrapper.find('.other-file').text()).toBe('.zip')
+
+    await wrapper.setProps({ canDownload: true })
+    expect(wrapper.find('.other-file-link').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   beforeAll(() => {
     vi.stubGlobal(
       'ResizeObserver',
