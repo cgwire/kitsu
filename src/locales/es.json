@@ -417,7 +417,7 @@
         "email_otp": "OTP por correo electrónico",
         "recovery_code": "Código de recuperación"
       },
-      "too_many_failed_login_attemps": "Demasiados intentos fallidos de inicio de sesión. Espere un minuto.",
+      "too_many_failed_login_attemps": "Demasiados intentos fallidos de inicio de sesión. Espere unos minutos.",
       "verify": "Verificar",
       "wrong_totp": "Se ha producido un error al hacer la verificación TOTP.",
       "wrong_email_otp": "Se ha producido un error al hacer la verificación OTP por correo electrónico. Solo es válido el código del correo electrónico más reciente, durante 5 minutos desde su envío.",

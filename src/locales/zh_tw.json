@@ -417,7 +417,7 @@
         "email_otp": "電子郵件 OTP",
         "recovery_code": "復原碼"
       },
-      "too_many_failed_login_attemps": "太多登入嘗試失敗，請稍候一分鐘。",
+      "too_many_failed_login_attemps": "太多登入嘗試失敗，請稍候幾分鐘。",
       "verify": "驗證",
       "wrong_totp": "TOTP 驗證失敗。",
       "wrong_email_otp": "電子郵件 OTP 驗證失敗。只有最新一封電子郵件中的驗證碼有效，有效期限為寄送後 5 分鐘。",

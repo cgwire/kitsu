@@ -819,7 +819,7 @@
       "set_password_title": "Witamy w Kitsu!",
       "set_password": "Ustaw hasło",
       "title": "Zaloguj się do Kitsu",
-      "too_many_failed_login_attemps": "Zbyt wiele nieudanych prób logowania, odczekaj minutę.",
+      "too_many_failed_login_attemps": "Zbyt wiele nieudanych prób logowania, odczekaj kilka minut.",
       "unable_to_verify_email_otp": "Nie możesz się zweryfikować przez e-mail?",
       "unable_to_verify_recovery_code": "Nie masz kodu odzyskiwania?",
       "unable_to_verify_totp": "Nie możesz się zweryfikować przez TOTP?",

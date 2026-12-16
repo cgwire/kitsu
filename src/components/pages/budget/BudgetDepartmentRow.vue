@@ -22,7 +22,10 @@
         <chevron-right-icon class="flexrow-item" v-if="isCollapsed" />
         <chevron-down-icon class="flexrow-item" v-else />
         <div class="flexrow-item">
-          {{ departmentMap.get(departmentEntry.id)?.name }}
+          {{
+            departmentMap.get(departmentEntry.id)?.name ||
+            $t('departments.no_department')
+          }}
         </div>
       </div>
     </td>

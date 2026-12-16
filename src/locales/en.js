@@ -858,7 +858,7 @@ export default {
     set_password_title: 'Welcome to Kitsu!',
     set_password: 'Set your password',
     title: 'Log in to Kitsu',
-    too_many_failed_login_attemps: 'Too many failed login attempts, please wait one minute.',
+    too_many_failed_login_attemps: 'Too many failed login attempts, please wait a few minutes.',
     unable_to_verify_email_otp: 'Unable to verify with email?',
     unable_to_verify_recovery_code: 'Don\'t have a recovery code?',
     unable_to_verify_totp: 'Unable to verify with TOTP?',

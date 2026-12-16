@@ -417,7 +417,7 @@
         "email_otp": "OTP per E-Mail",
         "recovery_code": "Wiederherstellungscode"
       },
-      "too_many_failed_login_attemps": "Zu viele fehlgeschlagene Anmeldeversuche, bitte warten Sie eine Minute.",
+      "too_many_failed_login_attemps": "Zu viele fehlgeschlagene Anmeldeversuche, bitte warten Sie einige Minuten.",
       "verify": "Verifizieren",
       "wrong_totp": "TOTP-Verifizierung fehlgeschlagen.",
       "wrong_email_otp": "OTP-Verifizierung per E-Mail fehlgeschlagen. Nur der Code aus der neuesten E-Mail ist gültig, bis 5 Minuten nach dem Versand.",
