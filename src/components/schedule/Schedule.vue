@@ -4412,6 +4412,9 @@ input[type='number'] {
     right: 0;
     // under the dates: the names scroll out below them
     top: 85px;
+    // over the day off icons and the today column (100) the names cross,
+    // under the drop ghost (200)
+    z-index: 150;
 
     &.without-milestones {
       top: 54px;
@@ -4498,17 +4501,55 @@ input[type='number'] {
       position: static;
     }
 
+    // the name gives way to the link and the estimate, its label no wider
     .root-element-name {
-      max-width: calc(100% - 4em);
+      flex: 0 1 auto;
+      min-width: 0;
       padding-left: var(--space-1);
     }
+  }
+
+  // Each name stands on a label in the colors of the page, the width of its
+  // text: the columns, the lines and the icons of the timeline go on under
+  // it, out of the way of the text and of its buttons.
+  .entity-name.root,
+  .child-name .entity-name,
+  .subchild-label:not(.empty) {
+    isolation: isolate;
+    max-width: 100%;
+    position: relative;
+    width: max-content;
+
+    &::before {
+      background: var(--background);
+      border-radius: var(--radius-sm);
+      content: '';
+      height: var(--name-floor);
+      left: 0;
+      opacity: 0.85;
+      pointer-events: none;
+      position: absolute;
+      right: 0;
+      top: 0;
+      z-index: -1;
+    }
+  }
+
+  // the label starts at the name, past the indent of the row
+  .child-name .entity-name::before,
+  .subchild-label::before {
+    left: var(--space-4);
+  }
+
+  .subchild-label:not(.empty) {
+    padding-right: var(--space-1);
   }
 
   .child-name .entity-name {
     font-size: var(--font-size-sm);
 
-    span,
-    a {
+    // the name only: the estimate beside it keeps its own layout
+    .filler {
       display: block;
       max-width: 100%;
       overflow: hidden;
