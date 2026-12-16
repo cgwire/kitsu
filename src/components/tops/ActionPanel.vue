@@ -414,6 +414,18 @@
               v-model="person"
             />
           </div>
+          <div
+            class="flexrow-item assignation-status"
+            :id="assignationStatusId"
+            role="status"
+          >
+            <p
+              class="mb05 has-text-centered assignation-inactive"
+              v-if="isPersonInactive"
+            >
+              {{ $t('tasks.assign_inactive') }}
+            </p>
+          </div>
 
           <div class="flexrow-item mt1 mb1" v-if="loading.assignation">
             <spinner :size="20" class="spinner" />
@@ -421,8 +433,11 @@
           <div class="flexrow-item is-wide" v-if="!loading.assignation">
             <button
               class="button confirm-button is-wide"
-              :class="{ 'is-disabled': !person }"
-              :aria-disabled="!person"
+              :class="{ 'is-disabled': !person || isPersonInactive }"
+              :aria-disabled="!person || isPersonInactive"
+              :aria-describedby="
+                isPersonInactive ? assignationStatusId : undefined
+              "
               @click="confirmAssign"
             >
               {{
@@ -982,6 +997,7 @@ import {
   reactive,
   ref,
   toRaw,
+  useId,
   useTemplateRef,
   watch
 } from 'vue'
@@ -1056,6 +1072,7 @@ const assignationFieldRef = useTemplateRef('assignation-field')
 const commentSuggestionsRef = useTemplateRef('comment-suggestions')
 const entitySearchFieldRef = useTemplateRef('entity-search-field')
 
+const assignationStatusId = useId()
 const availableTaskStatuses = ref([])
 const customAction = ref({})
 const customActions = ref([])
@@ -1500,6 +1517,14 @@ const isInDepartment = computed(() =>
   })
 )
 
+// Only the assignment is refused: unassigning someone who left still
+// goes through the same field. The field keeps the object of the pick, so
+// the state comes from the store, which follows an account change.
+const isPersonInactive = computed(() => {
+  const chosen = person.value
+  return (store.getters.getPerson(chosen?.id) ?? chosen)?.active === false
+})
+
 const isSupervisorInDepartment = computed(
   () =>
     isCurrentUserSupervisor.value &&
@@ -1713,7 +1738,7 @@ const onCommentEnter = event => {
 
 const confirmAssign = async () => {
   const personId = person.value?.id
-  if (!personId) return
+  if (!personId || isPersonInactive.value) return
   loading.assignation = true
   errors.taskAssignation = false
   try {
@@ -2327,6 +2352,10 @@ onBeforeUnmount(() => {
 .spinner {
   margin: auto;
   margin-top: var(--space-2);
+}
+
+.assignation-inactive {
+  font-size: var(--font-size-sm);
 }
 
 .disclaimer {

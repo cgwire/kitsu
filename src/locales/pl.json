@@ -2355,6 +2355,7 @@
       "assign": "Przypisz do wybranego zadania | Przypisz do wybranych zadań ({nbSelectedTasks})",
       "assignation_disclaimer": "Jeśli na liście brakuje osób, oznacza to, że nie należą do zespołu.",
       "assign_explanation": "Wybierz osobę do przypisania...",
+      "assign_inactive": "Ta osoba jest nieaktywna i nie można jej przypisać.",
       "assignation_warning": "Uwaga: nie zobaczysz wyniku, ponieważ przypisania są ukryte",
       "assignation_error": "Wystąpił problem podczas przypisywania tej osoby do wybranych zadań. Nie wszystkie zadania zostały przypisane.",
       "big_thumbnails": "Pokaż duże miniatury",

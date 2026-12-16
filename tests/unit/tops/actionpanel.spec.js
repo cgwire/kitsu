@@ -88,6 +88,8 @@ const mountPanel = async (
     projectRoles = {},
     departments = [],
     taskTypes = [],
+    // The team of the production, offered by the assignation field.
+    team = [],
     stubs = {}
   } = {}
 ) => {
@@ -163,7 +165,11 @@ const mountPanel = async (
           `cell-${index + 1}`,
           {}
         ])
-      )
+      ),
+      people: toSelection(team)
+    },
+    mutations: {
+      EDIT_PEOPLE_END: (state, person) => state.people.set(person.id, person)
     },
     getters: {
       assetsByType: () => [assets],
@@ -172,6 +178,7 @@ const mountPanel = async (
       currentUserRoleForProduction: () => productionId =>
         projectRoles[productionId] ?? role,
       getCustomActionsByType: () => () => customActions,
+      getPerson: state => id => state.people.get(id),
       // No production of these tests lists its task types: the store then
       // gives them all.
       getProductionTaskTypes: () => () => taskTypes,
@@ -215,7 +222,7 @@ const mountPanel = async (
   store.dispatch = vi.fn(() => Promise.resolve())
 
   const wrapper = shallowMount(ActionPanel, {
-    props: { productionId: 'production-1' },
+    props: { productionId: 'production-1', team },
     global: {
       plugins: [router, store],
       // The suggestion component wraps the comment field of the status bar.
@@ -1870,6 +1877,105 @@ describe('ActionPanel, assignation', () => {
       expect(isButtonDisabled(wrapper)).toBe(true)
     }
   )
+
+  // An inactive account cannot log in: a task given to it would look staffed.
+  describe('with an inactive person', () => {
+    const inactivePerson = {
+      id: 'person-3',
+      name: 'John Gone',
+      active: false,
+      departments: []
+    }
+    const chooseInactivePerson = async wrapper => {
+      wrapper
+        .findComponent(PeopleField)
+        .vm.$emit('update:model-value', inactivePerson)
+      await flushPromises()
+    }
+
+    test('lists them with the rest of the team', async () => {
+      const team = [person, inactivePerson]
+      const { wrapper } = await mountOnShots({ team })
+
+      expect(wrapper.findComponent(PeopleField).props('people')).toEqual(team)
+    })
+
+    test('refuses to assign them, and says why', async () => {
+      const { store, wrapper } = await mountOnShots()
+      await chooseInactivePerson(wrapper)
+
+      await assign(wrapper)
+
+      expect(assignations(store)).toEqual([])
+      expect(isButtonDisabled(wrapper)).toBe(true)
+      expect(wrapper.find('.assignation-inactive').text()).toBe(
+        'tasks.assign_inactive'
+      )
+    })
+
+    // Taking back the tasks of someone who left goes through this field.
+    test('still unassigns them from the selected tasks', async () => {
+      const { store, wrapper } = await mountOnShots()
+      await chooseInactivePerson(wrapper)
+
+      await wrapper.find('.clear-assignation-button.filler').trigger('click')
+      await flushPromises()
+
+      expect(
+        store.dispatch.mock.calls
+          .filter(([action]) => action === 'unassignPersonFromTasks')
+          .map(([, { person }]) => person.id)
+      ).toEqual(['person-3'])
+    })
+
+    test('says why to screen readers', async () => {
+      const { wrapper } = await mountOnShots()
+      const status = () => wrapper.find('.assignation-status')
+      // A live region added with its text is not always announced.
+      expect(status().attributes('role')).toBe('status')
+      expect(status().text()).toBe('')
+
+      await chooseInactivePerson(wrapper)
+
+      expect(status().text()).toBe('tasks.assign_inactive')
+      expect(assignButton(wrapper).attributes('aria-describedby')).toBe(
+        status().attributes('id')
+      )
+    })
+
+    test('says nothing for an active person', async () => {
+      const { wrapper } = await mountOnShots()
+      wrapper
+        .findComponent(PeopleField)
+        .vm.$emit('update:model-value', { ...person, active: true })
+      await flushPromises()
+
+      expect(wrapper.find('.assignation-inactive').exists()).toBe(false)
+      expect(assignButton(wrapper).attributes('aria-describedby')).toBe(
+        undefined
+      )
+    })
+
+    // An admin may change the account while the person stays chosen: the
+    // field keeps the object of the pick, and the team is not built again.
+    test.each([
+      ['turns inactive', true, false, true],
+      ['comes back', false, true, false]
+    ])(
+      'follows the account of the chosen person when it %s',
+      async (_, wasActive, isActive, isRefused) => {
+        const chosen = { ...person, active: wasActive }
+        const { store, wrapper } = await mountOnShots({ team: [chosen] })
+        wrapper.findComponent(PeopleField).vm.$emit('update:model-value', chosen)
+        await flushPromises()
+
+        store.commit('EDIT_PEOPLE_END', { ...person, active: isActive })
+        await flushPromises()
+
+        expect(isButtonDisabled(wrapper)).toBe(isRefused)
+      }
+    )
+  })
 
   test('assigns nobody on a second click, the field emptied', async () => {
     const { store, wrapper } = await mountOnShots()

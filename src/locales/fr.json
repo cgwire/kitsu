@@ -1974,6 +1974,7 @@
       "publish": "Publier",
       "all": "Toutes les tâches",
       "assign_explanation": "Sélectionnez une personne à assigner...",
+      "assign_inactive": "Cette personne est inactive et ne peut pas être assignée.",
       "change_priority_to": "Nouvelle priorité :",
       "change_task_status": "Changer le statut de la tâche sélectionnée | Changer le statut des {nbSelectedTasks} tâches sélectionnées",
       "change_task_status_error": "Une erreur est survenue pendant la mise à jour de la tâche sélectionnée. | Une erreur est survenue pendant la mise à jour des {count} tâches sélectionnées : certaines ont peut-être changé. Vérifiez-les avant de réessayer.",

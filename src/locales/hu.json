@@ -1961,6 +1961,7 @@
       "add_revision_confirm": "Fájlok hozzáadása a közzétételhez",
       "all": "Minden feladat",
       "assign_explanation": "Válassz egy személyt a kiosztáshoz...",
+      "assign_inactive": "Ez a személy inaktív, ezért nem osztható ki rá feladat.",
       "assignation_disclaimer": "Ha valaki hiányzik a listáról, az azt jelenti, hogy nincs felsorolva a stábban.",
       "assignation_error": "Hiba történt a személy hozzárendelésekor a kijelölt feladatokhoz. Nem minden feladat lett kiosztva.",
       "auto_revision": "Automatikus revízió szám visszaállítása",

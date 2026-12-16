@@ -1974,6 +1974,7 @@
       "publish": "게시",
       "all": "모든 작업",
       "assign_explanation": "할당할 사람 선택...",
+      "assign_inactive": "비활성 상태인 사람이므로 할당할 수 없습니다.",
       "change_priority_to": "새 우선순위:",
       "change_task_status": "선택한 작업의 상태 변경 | 선택한 {nbSelectedTasks}개 작업의 상태 변경",
       "change_task_status_error": "선택한 작업을 업데이트하는 중 오류가 발생했습니다. | 선택한 {count}개 작업을 업데이트하는 중 오류가 발생했습니다. 일부 작업이 이미 변경되었을 수 있습니다. 다시 시도하기 전에 확인하세요.",

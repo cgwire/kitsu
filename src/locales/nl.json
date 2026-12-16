@@ -1974,6 +1974,7 @@
       "publish": "Revisie publiceren",
       "all": "Alle taken",
       "assign_explanation": "Selecteer een persoon om toe te wijzen...",
+      "assign_inactive": "Deze persoon is inactief en kan niet worden toegewezen.",
       "change_priority_to": "Nieuwe prioriteit:",
       "change_task_status": "Wijzig status van de geselecteerde taak | Wijzig status van de {nbSelectedTasks} geselecteerde taken",
       "change_task_status_error": "Er is een fout opgetreden bij het bijwerken van de geselecteerde taak. | Er is een fout opgetreden bij het bijwerken van de {count} geselecteerde taken: sommige zijn mogelijk al gewijzigd. Controleer ze voordat je het opnieuw probeert.",
