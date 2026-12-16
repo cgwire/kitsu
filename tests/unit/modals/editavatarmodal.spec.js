@@ -4,20 +4,21 @@ vi.mock('@/composables/modal', () => ({ useModal: () => {} }))
 
 import EditAvatarModal from '@/components/modals/EditAvatarModal.vue'
 
-const mountModal = () =>
+const mountModal = (props = {}) =>
   mount(EditAvatarModal, {
-    props: { active: true, person: { id: 'person-1', name: 'Jane Doe' } },
-    global: { stubs: { PeopleAvatar: true, Spinner: true } }
+    props: {
+      active: true,
+      person: { id: 'person-1', name: 'Jane Doe', has_avatar: true },
+      ...props
+    },
+    global: { stubs: { Spinner: true } }
   })
 
 const pickFile = async (wrapper, file) => {
-  const input = wrapper.find('input.hidden[type="file"]')
+  const input = wrapper.find('.image-cropper input[type="file"]')
   Object.defineProperty(input.element, 'files', { value: [file] })
   await input.trigger('change')
 }
-
-const buttonLabels = wrapper =>
-  wrapper.findAll('.flexrow.right button').map(button => button.text())
 
 describe('modals/EditAvatarModal', () => {
   const picture = new File(['x'], 'wide.png', { type: 'image/png' })
@@ -43,31 +44,45 @@ describe('modals/EditAvatarModal', () => {
     expect(wrapper.find('img.cropper-image').attributes('src')).toBe(
       'blob:avatar'
     )
-    expect(wrapper.find('people-avatar-stub').exists()).toBe(false)
-    expect(buttonLabels(wrapper)).toEqual([
-      'main.save_picture',
-      'main.cancel'
-    ])
   })
 
-  it('uploads the cropped picture on save', async () => {
+  it('sends the picture on save', async () => {
     wrapper = mountModal()
     await pickFile(wrapper, picture)
 
-    await wrapper.find('.flexrow.right button.is-primary').trigger('click')
+    await wrapper.find('.modal-footer .is-primary').trigger('click')
     await vi.waitFor(() => expect(wrapper.emitted('update')).toHaveLength(1))
 
+    // jsdom loads no image: the cropper falls back to the picked file.
     const [[form]] = wrapper.emitted('update')
     expect(form.get('file').name).toBe('wide.png')
   })
 
-  it('goes back to the current avatar on cancel', async () => {
+  it('removes the avatar', async () => {
     wrapper = mountModal()
-    await pickFile(wrapper, picture)
 
-    await wrapper.findAll('.flexrow.right button')[1].trigger('click')
+    await wrapper.find('.remove-avatar').trigger('click')
 
-    expect(wrapper.find('people-avatar-stub').exists()).toBe(true)
-    expect(wrapper.emitted('update')).toBeUndefined()
+    expect(wrapper.emitted('delete')).toHaveLength(1)
+  })
+
+  it('offers no removal to a person without avatar', () => {
+    wrapper = mountModal({ person: { id: 'person-1', has_avatar: false } })
+
+    expect(wrapper.find('.remove-avatar').exists()).toBe(false)
+  })
+
+  it('does not close while the avatar is saved', async () => {
+    wrapper = mountModal({ isUpdating: true })
+
+    await wrapper.find('.modal-footer .is-link').trigger('click')
+
+    expect(wrapper.emitted('close')).toBeUndefined()
+  })
+
+  it('shows the given error', () => {
+    wrapper = mountModal({ errorText: 'Avatar error', isError: true })
+
+    expect(wrapper.find('.error').text()).toBe('Avatar error')
   })
 })
