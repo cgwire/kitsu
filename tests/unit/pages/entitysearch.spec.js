@@ -206,6 +206,16 @@ describe('pages/EntitySearch', () => {
       expect(shownNames()).toEqual(['Props / Chair'])
     })
 
+    // 24 results, a multiple of the limit, though the last page was empty
+    test('stops offering more once a load brings nothing', async () => {
+      await answer(searches[1], page('Chalk'))
+      await loadMore()
+      await answer(searches[2], [])
+
+      expect(shownNames()).toHaveLength(24)
+      expect(loadMoreButton().exists()).toBe(false)
+    })
+
     test('offers to load more for a new search at once', async () => {
       await type('chair')
       await answer(searches[2], page('Chair'))
