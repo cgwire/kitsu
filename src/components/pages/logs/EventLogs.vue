@@ -15,9 +15,10 @@
           class="date-range flexrow-item phone-lead"
           :can-delete="false"
           :label="$t('logs.date_range_label')"
-          :max-date="today"
+          :max-date="lastDay"
           :placeholder="$t('logs.date_range_placeholder')"
           range
+          utc
           v-model="dateRange"
           @change="onDateRangeChange"
         />
@@ -182,6 +183,7 @@ import csv from '@/lib/csv'
 import {
   formatFullDateWithRevertedTimezone,
   formatSimpleDate,
+  getUserDay,
   parseSimpleDate
 } from '@/lib/time'
 
@@ -203,6 +205,12 @@ const KEPT_QUERY_KEYS = ['tab']
 
 const PAGE_SIZE = 1000
 
+// The field holds each day of the URL at UTC midnight, as a utc date field
+// does: its day reads in UTC, not in the time zone of the profile.
+const toUrlDay = date => moment.utc(date).format('YYYY-MM-DD')
+// A day missing from the URL is today for the user profile.
+const parseUrlDay = day => (day ? parseSimpleDate(day) : getUserDay())
+
 // Keys of the event data payload that point at an entity having a detail
 // route. The value is the production sub-path used to build the URL. Keys
 // without such a route (comment_id, preview_file_id, concept_id) are left
@@ -217,7 +225,7 @@ const ENTITY_LINK_KEYS = {
 
 const { t } = useI18n()
 const { isTabletWidth } = usePhoneLayout()
-const { today, timezone, formatDate } = useTime()
+const { timezone, formatDate } = useTime()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
@@ -273,6 +281,9 @@ const hasFilters = computed(() =>
   Object.keys(route.query).some(key => !KEPT_QUERY_KEYS.includes(key))
 )
 
+// Today for the user profile, at UTC midnight as the field holds it
+const lastDay = computed(() => getUserDay().toDate())
+
 const productionList = computed(() => [
   { id: '', color: '#999', name: t('main.all'), short_name: t('main.all') },
   ...store.getters.productions
@@ -303,13 +314,10 @@ const queryParams = computed(() => {
     params.projectId = selectedProductionId.value
   }
   if (dateRange.value) {
-    const [start, end] = dateRange.value
+    const [start, end] = dateRange.value.map(toUrlDay)
     // The range is inclusive on both ends, so the upper bound is the day
     // after the last selected day.
-    params.after = formatFullDateWithRevertedTimezone(
-      moment(start),
-      timezone.value
-    )
+    params.after = formatFullDateWithRevertedTimezone(start, timezone.value)
     params.before = formatFullDateWithRevertedTimezone(
       moment(end).add(1, 'days'),
       timezone.value
@@ -337,8 +345,8 @@ const resetFilters = () => {
 
 const onDateRangeChange = value => {
   pushQuery({
-    after: value ? formatSimpleDate(value[0]) : undefined,
-    before: value ? formatSimpleDate(value[1]) : undefined
+    after: value ? toUrlDay(value[0]) : undefined,
+    before: value ? toUrlDay(value[1]) : undefined
   })
 }
 
@@ -484,8 +492,8 @@ const exportCsv = () => {
 watch(
   () => route.query,
   () => {
-    const after = parseSimpleDate(route.query.after)
-    const before = parseSimpleDate(route.query.before)
+    const after = parseUrlDay(route.query.after)
+    const before = parseUrlDay(route.query.before)
     dateRange.value =
       after.isValid() && before.isValid()
         ? [after.toDate(), before.toDate()]
