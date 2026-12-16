@@ -194,6 +194,9 @@
           <search-field
             ref="searchField"
             class="search"
+            :placeholder="
+              $t('main.search_example', { example: 'Big Buck Bunny' })
+            "
             @change="onSearchChange"
             v-focus
             v-if="isSearchable"

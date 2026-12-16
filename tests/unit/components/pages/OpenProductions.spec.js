@@ -321,6 +321,14 @@ describe('OpenProductions', () => {
       )
     })
 
+    it('gives the search an example', async () => {
+      const { wrapper } = await mountPage({ openProductions: many })
+
+      expect(wrapper.findComponent(SearchField).props('placeholder')).toBe(
+        'main.search_example'
+      )
+    })
+
     it('keeps the search alone for who cannot create', async () => {
       const { wrapper } = await mountPage({ openProductions: many })
       const toolbar = wrapper.find('.toolbar')
