@@ -12,8 +12,40 @@
         accept=".png,.jpg,.jpeg"
         @change="updateAvatar"
       />
-      <people-avatar :is-lazy="false" :person="person" :size="150" />
-      <div class="flexrow right mt2">
+      <image-cropper
+        ref="cropperRef"
+        @fileselected="hasFile = true"
+        v-show="hasFile"
+      />
+      <people-avatar
+        :is-lazy="false"
+        :person="person"
+        :size="150"
+        v-if="!hasFile"
+      />
+      <div class="flexrow right mt2" v-if="hasFile">
+        <button
+          class="button flexrow-item is-primary"
+          :disabled="isUpdating"
+          type="button"
+          @click="saveCroppedAvatar"
+        >
+          <template v-if="isUpdating">
+            <spinner class="mr05 mt05" :size="20" is-white />
+            {{ $t('profile.avatar.updating') }}
+          </template>
+          <template v-else>{{ $t('main.save_picture') }}</template>
+        </button>
+        <button
+          class="button flexrow-item is-link"
+          :disabled="isUpdating"
+          type="button"
+          @click="resetForm"
+        >
+          {{ $t('main.cancel') }}
+        </button>
+      </div>
+      <div class="flexrow right mt2" v-else>
         <button
           class="button flexrow-item is-primary"
           :disabled="isUpdating || isDeleting"
@@ -58,6 +90,7 @@
 import { ref, watch } from 'vue'
 
 import BaseModal from '@/components/modals/BaseModal.vue'
+import ImageCropper from '@/components/widgets/ImageCropper.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 
@@ -73,16 +106,28 @@ const props = defineProps({
 const emit = defineEmits(['close', 'delete', 'update'])
 
 const inputFile = ref(null)
+const cropperRef = ref(null)
+const hasFile = ref(false)
 
 const selectFile = () => {
   inputFile.value.click()
 }
 
+// The picked file goes through the cropper first, so that the avatar is
+// always square: the server pads a non-square picture with transparency,
+// and the person colour then shows as bars around it.
 const updateAvatar = event => {
-  const file = event.target.files[0]
-  const formData = new FormData()
-  formData.append('file', file, file.name)
-  emit('update', formData)
+  const file = event.target.files?.[0]
+  if (file) cropperRef.value?.acceptFile(file)
+}
+
+const saveCroppedAvatar = async () => {
+  try {
+    const formData = await cropperRef.value?.cropToFormData()
+    if (formData) emit('update', formData)
+  } catch (err) {
+    console.error(err)
+  }
 }
 
 const deleteAvatar = () => {
@@ -96,6 +141,8 @@ const close = () => {
 
 const resetForm = () => {
   if (inputFile.value) inputFile.value.value = null
+  cropperRef.value?.reset()
+  hasFile.value = false
 }
 
 watch(
