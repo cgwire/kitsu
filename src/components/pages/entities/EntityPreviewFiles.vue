@@ -1,159 +1,162 @@
 <template>
-  <div class="mt1 flexcolumn wrapper preview-files">
-    <div class="buttons flexrow mb1">
+  <div class="flexcolumn preview-files">
+    <div class="buttons flexrow">
       <button-simple
-        class="flexrow-item"
         icon="grid"
         :is-on="contactSheetMode"
         :title="$t('tasks.show_contact_sheet')"
         @click="contactSheetMode = !contactSheetMode"
       />
     </div>
-    <cards-loading-skeleton
-      :groups="2"
-      :cards="4"
-      :card-width="150"
-      :preview-height="100"
-      :lines="1"
-      v-if="isLoading && contactSheetMode"
-    />
-    <list-loading-skeleton
-      :cells="7"
-      :with-actions="false"
-      v-else-if="isLoading"
-    />
-    <div v-else-if="previewFiles.length > 0">
-      <div class="contact-sheet flexcolumn" v-if="contactSheetMode">
-        <div
-          :key="`task-type-group-${index}`"
-          v-for="(taskTypePreviewFiles, index) in taskTypePreviewFileGroups"
-        >
-          <div class="flexrow-item mb1">
-            <task-type-name :task-type="getTaskType(taskTypePreviewFiles[0])" />
-          </div>
+    <div class="flexcolumn preview-files-sheet">
+      <cards-loading-skeleton
+        :groups="2"
+        :cards="4"
+        :card-width="150"
+        :preview-height="100"
+        :lines="1"
+        v-if="isLoading && contactSheetMode"
+      />
+      <list-loading-skeleton
+        :cells="7"
+        :with-actions="false"
+        v-else-if="isLoading"
+      />
+      <div v-else-if="previewFiles.length > 0">
+        <div class="contact-sheet flexcolumn" v-if="contactSheetMode">
+          <div
+            :key="`task-type-group-${index}`"
+            v-for="(taskTypePreviewFiles, index) in taskTypePreviewFileGroups"
+          >
+            <div class="flexrow-item mb1">
+              <task-type-name
+                :task-type="getTaskType(taskTypePreviewFiles[0])"
+              />
+            </div>
 
-          <div class="flexrow task-types-preview mb2">
-            <entity-preview-file-card
-              :key="previewFile.id"
-              :preview-file="previewFile"
-              v-for="previewFile in taskTypePreviewFiles"
-            />
+            <div class="flexrow task-types-preview mb2">
+              <entity-preview-file-card
+                :key="previewFile.id"
+                :preview-file="previewFile"
+                v-for="previewFile in taskTypePreviewFiles"
+              />
+            </div>
           </div>
         </div>
-      </div>
-      <table class="datatable datatable--cards" v-else>
-        <thead class="datatable-head">
-          <tr class="datatable-row-header">
-            <th class="thumbnail"></th>
-            <th class="type">
-              {{ $t('entities.preview_files.task_type') }}
-            </th>
-            <th class="original-name">
-              {{ $t('entities.preview_files.original_file_name') }}
-            </th>
-            <th class="revision">
-              {{ $t('entities.preview_files.revision') }}
-            </th>
-            <th class="extension">
-              {{ $t('entities.preview_files.extension') }}
-            </th>
-            <th class="size">
-              {{ $t('entities.preview_files.size') }}
-            </th>
-            <th class="status">
-              {{ $t('entities.preview_files.status') }}
-            </th>
-            <th class="person">
-              {{ $t('entities.preview_files.uploader') }}
-            </th>
-            <th class="date">
-              {{ $t('entities.preview_files.uploaded_at') }}
-            </th>
-            <th class="end-cell"></th>
-          </tr>
-        </thead>
-        <tbody class="datatable-body">
-          <tr
-            :key="previewFile.id"
-            class="datatable-row"
-            v-for="previewFile in taskTypePreviewFileGroups.flat()"
-          >
-            <td class="thumbnail card-head">
-              <entity-thumbnail
-                class="preview-thumbnail"
-                :preview-file-id="previewFile.id"
-                :preview-file-status="previewFile.status"
-                :empty-width="60"
-                :width="60"
-                :empty-height="40"
-                :height="40"
+        <table class="datatable datatable--cards" v-else>
+          <thead class="datatable-head">
+            <tr class="datatable-row-header">
+              <th class="thumbnail"></th>
+              <th class="type">
+                {{ $t('entities.preview_files.task_type') }}
+              </th>
+              <th class="original-name">
+                {{ $t('entities.preview_files.original_file_name') }}
+              </th>
+              <th class="revision">
+                {{ $t('entities.preview_files.revision') }}
+              </th>
+              <th class="extension">
+                {{ $t('entities.preview_files.extension') }}
+              </th>
+              <th class="size">
+                {{ $t('entities.preview_files.size') }}
+              </th>
+              <th class="status">
+                {{ $t('entities.preview_files.status') }}
+              </th>
+              <th class="person">
+                {{ $t('entities.preview_files.uploader') }}
+              </th>
+              <th class="date">
+                {{ $t('entities.preview_files.uploaded_at') }}
+              </th>
+              <th class="end-cell"></th>
+            </tr>
+          </thead>
+          <tbody class="datatable-body">
+            <tr
+              :key="previewFile.id"
+              class="datatable-row"
+              v-for="previewFile in taskTypePreviewFileGroups.flat()"
+            >
+              <td class="thumbnail card-head">
+                <entity-thumbnail
+                  class="preview-thumbnail"
+                  :preview-file-id="previewFile.id"
+                  :preview-file-status="previewFile.status"
+                  :empty-width="60"
+                  :width="60"
+                  :empty-height="40"
+                  :height="40"
+                />
+              </td>
+
+              <task-type-cell
+                class="type card-head"
+                :task-type="getTaskType(previewFile)"
+                :production-id="currentProduction.id"
               />
-            </td>
-
-            <task-type-cell
-              class="type card-head"
-              :task-type="getTaskType(previewFile)"
-              :production-id="currentProduction.id"
-            />
-            <td
-              class="original-name"
-              :data-label="$t('entities.preview_files.original_file_name')"
-            >
-              {{ previewFile.original_name }}
-            </td>
-            <td
-              class="revision"
-              :data-label="$t('entities.preview_files.revision')"
-            >
-              {{ previewFile.revision }}
-            </td>
-            <td
-              class="extension"
-              :data-label="$t('entities.preview_files.extension')"
-            >
-              {{ previewFile.extension }}
-            </td>
-            <td class="size" :data-label="$t('entities.preview_files.size')">
-              {{ renderFileSize(previewFile.file_size) }}
-            </td>
-            <td
-              class="status"
-              :data-label="$t('entities.preview_files.status')"
-            >
-              {{ previewFile.validation_status }}
-            </td>
-            <people-name-cell
-              class="person"
-              :data-label="$t('entities.preview_files.uploader')"
-              :person="personMap.get(previewFile.person_id)"
-            />
-            <td
-              class="date"
-              :data-label="$t('entities.preview_files.uploaded_at')"
-            >
-              {{ formatDate(previewFile.created_at) }}
-            </td>
-
-            <td class="download">
-              <a
-                class="button flexrow-item"
-                :href="getDownloadPath(previewFile.id)"
-                :title="$t('playlists.actions.download_file')"
-                download
-                v-if="!isCurrentUserArtist"
+              <td
+                class="original-name"
+                :data-label="$t('entities.preview_files.original_file_name')"
               >
-                <download-icon class="icon is-small" />
-              </a>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+                {{ previewFile.original_name }}
+              </td>
+              <td
+                class="revision"
+                :data-label="$t('entities.preview_files.revision')"
+              >
+                {{ previewFile.revision }}
+              </td>
+              <td
+                class="extension"
+                :data-label="$t('entities.preview_files.extension')"
+              >
+                {{ previewFile.extension }}
+              </td>
+              <td class="size" :data-label="$t('entities.preview_files.size')">
+                {{ renderFileSize(previewFile.file_size) }}
+              </td>
+              <td
+                class="status"
+                :data-label="$t('entities.preview_files.status')"
+              >
+                {{ previewFile.validation_status }}
+              </td>
+              <people-name-cell
+                class="person"
+                :data-label="$t('entities.preview_files.uploader')"
+                :person="personMap.get(previewFile.person_id)"
+              />
+              <td
+                class="date"
+                :data-label="$t('entities.preview_files.uploaded_at')"
+              >
+                {{ formatDate(previewFile.created_at) }}
+              </td>
+
+              <td class="download">
+                <a
+                  class="button flexrow-item"
+                  :href="getDownloadPath(previewFile.id)"
+                  :title="$t('playlists.actions.download_file')"
+                  download
+                  v-if="!isCurrentUserArtist"
+                >
+                  <download-icon class="icon is-small" />
+                </a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <empty-section
+        :icon="FilmIcon"
+        :text="$t('entities.preview_files.no_preview_files')"
+        v-else
+      />
     </div>
-    <empty-section
-      :icon="FilmIcon"
-      :text="$t('entities.preview_files.no_preview_files')"
-      v-else
-    />
   </div>
 </template>
 
@@ -324,13 +327,29 @@ td.type {
   width: 250px;
 }
 
+// The toggle stands over the sheet of the list, on the page, as the tools of
+// the schedule section.
 .preview-files {
   flex: 1;
-  margin-top: 0;
+  min-height: 0;
+}
+
+.buttons {
+  justify-content: flex-end;
+  margin-bottom: var(--space-2);
+}
+
+// the sheet of the other sections, which the page styles on their root only
+.preview-files-sheet {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
 }
 
-.dark .preview-files.wrapper {
+.dark .preview-files-sheet {
   background: transparent;
 }
 
