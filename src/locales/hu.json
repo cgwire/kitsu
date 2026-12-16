@@ -948,6 +948,7 @@
       "email_domain_error": "Ez az e-mail-tartomány nem létezik, vagy nem fogad e-maileket.",
       "email_exist_error": "Ezt az e-mail címet már használja egy másik felhasználó.",
       "guests": "vendég | vendég",
+      "guests_title": "Vendégek",
       "import_from_department": "Teljes osztály importálása",
       "import_from_production": "Stáb importálása egy másik produkcióból",
       "import_from_unlisted": "Hozzáadás a nem listázott emberek közül",

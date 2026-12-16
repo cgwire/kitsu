@@ -67,6 +67,15 @@ const mountPage = async (query, { people = bots, stubs = {} } = {}) => {
 }
 
 describe('Bots page', () => {
+  it('names its tabs as lists of bots', async () => {
+    const wrapper = await mountPage({})
+
+    expect(
+      wrapper.findComponent(RouteTabs).props('tabs').map(tab => tab.label)
+    ).toEqual(['people.active (1)', 'people.unactive (1)'])
+    wrapper.unmount()
+  })
+
   const roleCombo = wrapper =>
     wrapper
       .findAllComponents(ComboboxStyled)

@@ -850,7 +850,7 @@
       "title": "Primeros pasos con Kitsu"
     },
     "people": {
-      "active": "Activo",
+      "active": "Activos",
       "add_member_to_team": "Añadir un miembro al equipo",
       "create_invite": "Crear usuario y enviar invitación",
       "create_error": "Se ha producido un error en el servidor al crear o actualizar este usuario. Por favor, contacte con nuestro equipo de soporte técnico para más información.",
@@ -877,7 +877,7 @@
       "self_role_downgrade_button": "Bajar mi rol",
       "team": "Equipo",
       "title": "Personas",
-      "unactive": "Inactivo",
+      "unactive": "Inactivos",
       "fields": {
         "first_name": "Nombre de pila",
         "last_name": "Apellido",
@@ -962,6 +962,7 @@
       "archive_guest_error": "No se ha podido archivar este invitado. Por favor, inténtelo de nuevo.",
       "archived_guests": "Invitados archivados",
       "guests": "invitado | invitados",
+      "guests_title": "Invitados",
       "seats_remaining": "no quedan plazas | queda {count} plaza | quedan {count} plazas"
     },
     "playlists": {

@@ -962,6 +962,7 @@
       "archive_guest_error": "Impossibile archiviare questo ospite. Riprova.",
       "archived_guests": "Ospiti archiviati",
       "guests": "ospite | ospiti",
+      "guests_title": "Ospiti",
       "seats_remaining": "nessuna licenza rimanente | {count} licenza rimanente | {count} licenze rimanenti"
     },
     "playlists": {

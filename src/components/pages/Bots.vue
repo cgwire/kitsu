@@ -234,7 +234,7 @@ const unactivePeople = computed(() =>
 const tabs = computed(() => [
   {
     name: 'active',
-    label: `${t('main.active')} (${activePeople.value.length})`
+    label: `${t('people.active')} (${activePeople.value.length})`
   },
   {
     name: 'unactive',

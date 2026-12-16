@@ -962,6 +962,7 @@
       "archive_guest_error": "이 게스트를 보관할 수 없습니다. 다시 시도해 주세요.",
       "archived_guests": "보관된 게스트",
       "guests": "게스트 | 게스트",
+      "guests_title": "게스트",
       "seats_remaining": "남은 라이선스 없음 | 라이선스 {count}개 남음 | 라이선스 {count}개 남음"
     },
     "playlists": {

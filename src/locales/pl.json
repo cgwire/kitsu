@@ -1322,6 +1322,7 @@
       "title": "Osoby",
       "unactive": "Nieaktywni",
       "guests": "gość | goście",
+      "guests_title": "Goście",
       "archived_guests": "Zarchiwizowani goście",
       "archive_guest_confirm": "Zarchiwizować tego gościa? Jego komentarze zostaną zachowane, ale nie będzie już widoczny na liście aktywnych gości.",
       "archive_guest_error": "Nie udało się zarchiwizować tego gościa. Spróbuj ponownie.",

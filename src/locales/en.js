@@ -1375,6 +1375,7 @@ export default {
     title: 'People',
     unactive: 'Inactive',
     guests: 'guest | guests',
+    guests_title: 'Guests',
     archived_guests: 'Archived guests',
     archive_guest_confirm: 'Archive this guest? Their comments stay in place, but they no longer appear in the active guests list.',
     archive_guest_error: 'Could not archive this guest. Please try again.',

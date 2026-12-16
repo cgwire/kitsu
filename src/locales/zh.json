@@ -962,6 +962,7 @@
       "archive_guest_error": "无法归档此访客。请重试。",
       "archived_guests": "已归档的访客",
       "guests": "访客 | 访客",
+      "guests_title": "访客",
       "seats_remaining": "无剩余席位 | 剩余 {count} 个席位 | 剩余 {count} 个席位"
     },
     "playlists": {

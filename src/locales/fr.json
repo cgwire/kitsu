@@ -877,7 +877,7 @@
       "self_role_downgrade_button": "Abaisser mon rôle",
       "team": "Équipe",
       "title": "Personnes",
-      "unactive": "Inactif",
+      "unactive": "Inactifs",
       "fields": {
         "first_name": "Prénom",
         "last_name": "Nom",
@@ -962,6 +962,7 @@
       "archive_guest_error": "Impossible d'archiver cet invité. Veuillez réessayer.",
       "archived_guests": "Invités archivés",
       "guests": "invité | invités",
+      "guests_title": "Invités",
       "seats_remaining": "aucun siège restant | {count} siège restant | {count} sièges restants"
     },
     "playlists": {

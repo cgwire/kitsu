@@ -850,7 +850,7 @@
       "title": "Comece a usar o Kitsu"
     },
     "people": {
-      "active": "Ativo",
+      "active": "Ativos",
       "add_member_to_team": "Adicionar um membro à equipe",
       "create_invite": "Criar usuário e enviar convite",
       "create_error": "Ocorreu um erro no servidor ao criar ou atualizar este usuário. Entre em contato com nossa equipe de suporte para obter mais informações.",
@@ -877,7 +877,7 @@
       "self_role_downgrade_button": "Rebaixar meu papel",
       "team": "Equipe",
       "title": "Pessoas",
-      "unactive": "Inativo",
+      "unactive": "Inativos",
       "fields": {
         "first_name": "Primeiro nome",
         "last_name": "Sobrenome",
@@ -962,6 +962,7 @@
       "archive_guest_error": "Não foi possível arquivar este convidado. Tente novamente.",
       "archived_guests": "Convidados arquivados",
       "guests": "convidado | convidados",
+      "guests_title": "Convidados",
       "seats_remaining": "nenhuma licença restante | {count} licença restante | {count} licenças restantes"
     },
     "playlists": {

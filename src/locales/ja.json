@@ -962,6 +962,7 @@
       "archive_guest_error": "このゲストをアーカイブできませんでした。もう一度お試しください。",
       "archived_guests": "アーカイブされたゲスト",
       "guests": "ゲスト | ゲスト",
+      "guests_title": "ゲスト",
       "seats_remaining": "残りのシートはありません | 残り {count} シート | 残り {count} シート"
     },
     "playlists": {

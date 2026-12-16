@@ -962,6 +962,7 @@
       "archive_guest_error": "Kon deze gast niet archiveren. Probeer het opnieuw.",
       "archived_guests": "Gearchiveerde gasten",
       "guests": "gast | gasten",
+      "guests_title": "Gasten",
       "seats_remaining": "geen plaatsen meer beschikbaar | {count} plaats beschikbaar | {count} plaatsen beschikbaar"
     },
     "playlists": {

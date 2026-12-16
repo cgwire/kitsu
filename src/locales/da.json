@@ -850,7 +850,7 @@
       "title": "Kom i gang med Kitsu"
     },
     "people": {
-      "active": "Aktiv",
+      "active": "Aktive",
       "add_member_to_team": "Tilføj et medlem til teamet",
       "create_invite": "Opret bruger og send invitation",
       "create_error": "Der opstod en serverfejl under oprettelse eller opdatering af denne bruger. Kontakt venligst vores supportteam for mere information.",
@@ -877,7 +877,7 @@
       "self_role_downgrade_button": "Sænk min rolle",
       "team": "Team",
       "title": "Personer",
-      "unactive": "Inaktiv",
+      "unactive": "Inaktive",
       "fields": {
         "first_name": "Fornavn",
         "last_name": "Efternavn",
@@ -962,6 +962,7 @@
       "archive_guest_error": "Denne gæst kunne ikke arkiveres. Prøv venligst igen.",
       "archived_guests": "Arkiverede gæster",
       "guests": "gæst | gæster",
+      "guests_title": "Gæster",
       "seats_remaining": "ingen pladser tilbage | {count} plads tilbage | {count} pladser tilbage"
     },
     "playlists": {

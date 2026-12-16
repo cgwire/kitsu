@@ -428,7 +428,7 @@ const tabs = computed(() => {
   return [
     {
       name: 'active',
-      label: withCount(t('main.active'), activePeople.value.length)
+      label: withCount(t('people.active'), activePeople.value.length)
     },
     {
       name: 'unactive',
@@ -437,7 +437,7 @@ const tabs = computed(() => {
     {
       name: 'guests',
       label: withCount(
-        t('people.guests', { count: 2 }),
+        t('people.guests_title'),
         guestCount(currentGuests.value)
       )
     },
