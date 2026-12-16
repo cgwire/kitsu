@@ -3512,6 +3512,13 @@ defineExpose({
     margin-left: var(--space-2);
   }
 
+  // the icon centered on the name: set on its baseline, it stood above the
+  // capitals
+  .root-element-link {
+    align-items: center;
+    display: flex;
+  }
+
   &.child-line {
     height: 40px;
     margin-bottom: 0;
