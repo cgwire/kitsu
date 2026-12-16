@@ -179,6 +179,7 @@ let mountedPage = null
 
 const mountPage = async ({
   actions = {},
+  attachTo,
   getters = {},
   query = {},
   stubs = {},
@@ -264,6 +265,7 @@ const mountPage = async ({
     }
   }
   const wrapper = shallowMount(ProductionSchedule, {
+    attachTo,
     global: {
       plugins: [store, router],
       // the values show, so a test can read the count of a plural message
@@ -841,7 +843,9 @@ describe('ProductionSchedule page', () => {
               format_duration_in_hours: isDurationInHours
             })
           },
-          stubs: { TextField: false }
+          stubs: { TextField: false },
+          // requestSubmit() sends a form of the document only
+          attachTo: document.body
         })
         const task = {
           type: 'Task',
@@ -887,7 +891,9 @@ describe('ProductionSchedule page', () => {
               format_duration_in_hours: isDurationInHours
             })
           },
-          stubs: { TextField: false }
+          stubs: { TextField: false },
+          // requestSubmit() sends a form of the document only
+          attachTo: document.body
         })
         const task = {
           type: 'Task',
