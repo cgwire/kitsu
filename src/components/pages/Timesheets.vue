@@ -16,19 +16,16 @@
           :options="detailOptions"
           v-model="detailLevel"
         />
-        <combobox
+        <period-stepper
           class="flexrow-item phone-lead"
-          :label="$t('timesheets.year')"
-          :options="yearOptions"
-          v-model="currentYear"
+          :first-year="firstYear"
+          id="timesheets-period"
+          :label="$t(isDayLevel ? 'timesheets.month' : 'timesheets.year')"
+          :month="currentMonth"
+          :picker="isDayLevel ? 'month' : 'year'"
+          :year="currentYear"
+          @change="onPeriodChange"
           v-if="detailLevel !== 'year'"
-        />
-        <combobox
-          class="flexrow-item"
-          :label="$t('timesheets.month')"
-          :options="monthOptions"
-          v-model="currentMonth"
-          v-if="detailLevel === 'day'"
         />
         <combobox
           class="flexrow-item phone-lead"
@@ -170,7 +167,6 @@ import { usePhoneLayout } from '@/composables/phoneLayout'
 import csv from '@/lib/csv'
 import { sortByName } from '@/lib/sorting'
 import stringHelpers from '@/lib/string'
-import { monthToString, range } from '@/lib/time'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import PeopleTimesheetList from '@/components/lists/PeopleTimesheetList.vue'
@@ -183,6 +179,7 @@ import ComboboxProduction from '@/components/widgets/ComboboxProduction.vue'
 import ComboboxStudio from '@/components/widgets/ComboboxStudio.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
+import PeriodStepper from '@/components/widgets/PeriodStepper.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import TimesheetChart from '@/components/widgets/TimesheetChart.vue'
 
@@ -235,25 +232,14 @@ const detailLevel = computed({
   }
 })
 
-const currentYear = computed({
-  get: () => Number(route.params.year) || moment().year(),
-  set: year => {
-    if (['month', 'week'].includes(detailLevel.value)) {
-      pushLevelRoute(detailLevel.value, { year })
-    } else {
-      const lastMonth = year === moment().year() ? moment().month() + 1 : 12
-      pushLevelRoute('day', {
-        year,
-        month: Math.min(currentMonth.value, lastMonth)
-      })
-    }
-  }
-})
+const currentYear = computed(() => Number(route.params.year) || moment().year())
 
-const currentMonth = computed({
-  get: () => Number(route.params.month) || moment().month() + 1,
-  set: month => pushLevelRoute('day', { year: currentYear.value, month })
-})
+const currentMonth = computed(
+  () => Number(route.params.month) || moment().month() + 1
+)
+
+// The days of a month go by month, the months and weeks of a year by year.
+const isDayLevel = computed(() => detailLevel.value === 'day')
 
 const currentWeek = computed(
   () => Number(route.params.week) || moment().isoWeek()
@@ -402,22 +388,6 @@ const filteredPeople = computed(() =>
     : selectablePeople.value
 )
 
-const yearOptions = computed(() =>
-  range(firstYear.value, moment().year()).map(year => ({
-    label: `${year}`,
-    value: year
-  }))
-)
-
-const monthOptions = computed(() => {
-  const lastMonth =
-    currentYear.value === moment().year() ? moment().month() + 1 : 12
-  return range(1, lastMonth).map(month => ({
-    label: monthToString(month),
-    value: month
-  }))
-})
-
 // Functions
 // --------------------------------------------------------------------------
 const pushLevelRoute = (level, params) =>
@@ -426,6 +396,14 @@ const pushLevelRoute = (level, params) =>
 const pushQuery = (key, value) => {
   if ((route.query[key] ?? '') === value) return
   router.push({ query: { ...route.query, [key]: value || undefined } })
+}
+
+const onPeriodChange = ({ year, month }) => {
+  if (isDayLevel.value) {
+    pushLevelRoute('day', { year, month })
+  } else {
+    pushLevelRoute(detailLevel.value, { year })
+  }
 }
 
 const resetFilters = () => {
@@ -637,6 +615,15 @@ useHelpPage('guides/tracking-reporting/timesheets/')
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  // the period does not fit in the column of a control: it takes the line
+  // under the first one, folded or not (one class more than the rule of the
+  // first line in PanelLayout)
+  .timesheets .panels .filters-panel .filters .period-stepper.phone-lead {
+    flex: 1 0 100%;
+    margin-top: 14px;
+    order: 1;
   }
 }
 </style>

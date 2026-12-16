@@ -20,6 +20,7 @@ import Timesheets from '@/components/pages/Timesheets.vue'
 import PeopleTimesheetInfo from '@/components/sides/PeopleTimesheetInfo.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxProduction from '@/components/widgets/ComboboxProduction.vue'
+import PeriodStepper from '@/components/widgets/PeriodStepper.vue'
 
 const alice = { id: 'person-1', full_name: 'Alice', active: true }
 const bob = { id: 'person-2', full_name: 'Bob', active: true }
@@ -33,6 +34,16 @@ const savedSearch = {
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
+    {
+      path: '/timesheets/year/:year',
+      name: 'timesheets-year',
+      component: Timesheets
+    },
+    {
+      path: '/timesheets/month/:year',
+      name: 'timesheets-month',
+      component: Timesheets
+    },
     {
       path: '/timesheets/day/:year/:month',
       name: 'timesheets-day',
@@ -177,9 +188,10 @@ describe('Timesheets', () => {
       )
     })
 
-    // the phone header: the period and the unit share the first line with
-    // the funnel, in both states of the toggle
-    test('keeps its period, its unit and its toggle on one line on phones', async () => {
+    // the phone header: the detail level and the unit share the first line
+    // with the funnel, the period takes the next one, in both states of the
+    // toggle
+    test('keeps its period, its unit and its toggle out of the fold on phones', async () => {
       await mountPage('/timesheets/day/2026/10')
       const panel = wrapper.find('.filters-panel')
 
@@ -247,6 +259,61 @@ describe('Timesheets', () => {
         type: 'timesheets',
         withRouteQuery: true
       })
+    })
+  })
+
+  // The period goes by month on the days of a month, by year on the months
+  // or weeks of a year, from the first year of the timesheets.
+  describe('period', () => {
+    const stepperOf = () => wrapper.findComponent(PeriodStepper)
+    const path = () => router.currentRoute.value.fullPath
+
+    test('shows the month of the days', async () => {
+      await mountPage('/timesheets/day/2026/10')
+
+      expect(stepperOf().props()).toMatchObject({
+        firstYear: 2024,
+        id: 'timesheets-period',
+        label: 'timesheets.month',
+        month: 10,
+        picker: 'month',
+        year: 2026
+      })
+      expect(stepperOf().classes()).toContain('phone-lead')
+    })
+
+    test.each(['month', 'week'])('shows the year of the %ss', async level => {
+      await mountPage(`/timesheets/${level}/2025`)
+
+      expect(stepperOf().props()).toMatchObject({
+        label: 'timesheets.year',
+        picker: 'year',
+        year: 2025
+      })
+    })
+
+    test('has no period on the years', async () => {
+      await mountPage('/timesheets/year/2026')
+
+      expect(stepperOf().exists()).toBe(false)
+    })
+
+    test('shows the month chosen and keeps its query', async () => {
+      await mountPage('/timesheets/day/2026/10?unit=day')
+
+      stepperOf().vm.$emit('change', { year: 2025, month: 12 })
+      await flushPromises()
+
+      expect(path()).toBe('/timesheets/day/2025/12?unit=day')
+    })
+
+    test('shows the year chosen', async () => {
+      await mountPage('/timesheets/week/2025')
+
+      stepperOf().vm.$emit('change', { year: 2024, month: 11 })
+      await flushPromises()
+
+      expect(path()).toBe('/timesheets/week/2024')
     })
   })
 
