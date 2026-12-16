@@ -613,6 +613,8 @@ let isUnmounted = false
 // or after it.
 let entitiesLoadCount = 0
 let episodeCorrectionCount = 0
+// Two loads may run at once: only the last one asked shows its error.
+let lastEntitiesLoadId = 0
 // The first load reads the episode of the store: a correction before it
 // needs no load of its own.
 let isFirstLoadAsked = false
@@ -802,6 +804,7 @@ const isCurrentUserProductionManager = computed(
 const isCurrentUserProductionSupervisor = computed(
   () => store.getters.isCurrentUserProductionSupervisor
 )
+const isCurrentUserVendor = computed(() => store.getters.isCurrentUserVendor)
 const isPaperProduction = computed(() => store.getters.isPaperProduction)
 const isTVShow = computed(() => store.getters.isTVShow)
 const nbSelectedTasks = computed(() => store.getters.nbSelectedTasks)
@@ -1100,10 +1103,11 @@ const zoomOptions = computed(() => getZoomOptions(t, [1, 2, 3, 4]))
 const initData = force => {
   resetTasks()
   focusSearchField({ preventScroll: true })
-  // With no open production, a link to a production mounts the page before
-  // the topbar loads it: the currentProduction watcher loads the page once
-  // it does, and a production that fails to load leaves the page.
-  if (!currentProduction.value) {
+  // A link to a closed production mounts the page before the topbar loads it,
+  // over the production shown before or the first open one, if any: the
+  // currentProduction watcher loads the page once it does, and a production
+  // that fails to load leaves the page.
+  if (currentProduction.value?.id !== route.params.production_id) {
     loading.entities = true
     return
   }
@@ -1116,6 +1120,8 @@ const initData = force => {
 
 const loadEntities = force => {
   entitiesLoadCount += 1
+  lastEntitiesLoadId += 1
+  const loadId = lastEntitiesLoadId
   let seenCorrectionCount = episodeCorrectionCount
   // Asked again after a correction, the store loads the entities of the
   // corrected episode when it holds those of another one.
@@ -1134,7 +1140,9 @@ const loadEntities = force => {
   loadEpisodeEntities(force)
     .then(() => (isUnmounted ? null : setCurrentScheduleItem()))
     .then(() => {
-      if (isUnmounted) return
+      // Corrected meanwhile, the episode is loaded again below: the task of
+      // the URL may be one of its tasks.
+      if (isUnmounted || seenCorrectionCount !== episodeCorrectionCount) return
       loading.entities = false
       resetTasks()
       focusSearchField({ preventScroll: true })
@@ -1148,6 +1156,7 @@ const loadEntities = force => {
     })
     .catch(err => {
       console.error(err)
+      if (loadId !== lastEntitiesLoadId) return
       loading.entities = false
       errors.entities = true
     })
@@ -1181,6 +1190,12 @@ const applySearchAndScheduleState = () => {
 }
 
 const setCurrentScheduleItem = () => {
+  // Zou refuses a vendor the schedule items: the page lists the tasks
+  // without them, as for a task type with no schedule item.
+  if (isCurrentUserVendor.value) {
+    currentScheduleItem.value = null
+    return null
+  }
   const episodeId = currentEpisode.value?.id
   if (isTVShow.value && episodeId && !['all', 'main'].includes(episodeId)) {
     return store

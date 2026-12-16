@@ -534,7 +534,7 @@ const throttledResetRouteQuery = () => {
 
 // the role filter reads the roles held in the production
 const loadTeamRoles = () =>
-  store.dispatch('loadProductionTeam').catch(console.error)
+  store.dispatch('loadProductionTeam').catch(errors.logRequestFailure)
 
 const pushPeriodRoute = (name, periodParams) => {
   router.push(episodifyRoute({ name, params: periodParams, query: getQuery() }))
@@ -644,7 +644,7 @@ onMounted(() => {
 // --------------------------------------------------------------------------
 useHead({
   title: computed(
-    () => `${currentProduction.value?.name} | ${t('quota.title')} - Kitsu`
+    () => `${currentProduction.value?.name || ''} | ${t('quota.title')} - Kitsu`
   )
 })
 useHelpPage('guides/tracking-reporting/quotas/')

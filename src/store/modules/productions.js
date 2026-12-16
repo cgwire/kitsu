@@ -977,7 +977,10 @@ const actions = {
     }
   },
 
+  // A page opened by a link to a closed production asks before the top bar
+  // loads it: its watcher asks again once the production comes.
   async loadProductionTeam({ commit, state, rootState }) {
+    if (!state.currentProduction) return
     return loadTeamWithUserRole(commit, rootState, state.currentProduction.id)
   },
 

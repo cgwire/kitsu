@@ -1,3 +1,4 @@
+import { useHead } from '@unhead/vue'
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import moment from 'moment'
 import { h, onMounted, reactive, ref } from 'vue'
@@ -20,6 +21,9 @@ import PeopleQuotaInfo from '@/components/sides/PeopleQuotaInfo.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
+
+import { buildRefusal } from '../fixtures/refusal'
+import { recordUnhandledRejections } from '../fixtures/unhandled-rejections'
 
 const shotTaskTypes = [
   { id: 'shot-1', name: 'Layout', for_entity: 'Shot' },
@@ -105,7 +109,8 @@ const mountPage = async (
     stubs = {},
     path = '/productions/production-1/quota/day/2026/9',
     loadPersonShots = () => Promise.resolve([]),
-    siblings = []
+    siblings = [],
+    loadTeam = () => Promise.resolve()
   } = {}
 ) => {
   const store = createStore({
@@ -125,6 +130,7 @@ const mountPage = async (
   })
   store.dispatch = vi.fn((action, payload) => {
     if (action === 'getPersonQuotaShots') return loadPersonShots(payload)
+    if (action === 'loadProductionTeam') return loadTeam()
     return Promise.resolve(action === 'computeQuota' ? quotas : undefined)
   })
   await router.push({ path, query })
@@ -165,6 +171,21 @@ describe('ProductionQuota', () => {
     expect(combobox.props('modelValue')).toBe('shot-1')
     expect(combobox.props('disabled')).toBe(false)
     expect(wrapper.findComponent(PeopleField).exists()).toBe(false)
+  })
+
+  // A link opened with no production open mounts the page before the
+  // topbar sets the production.
+  it('titles the page without a production', async () => {
+    const production = ref(currentProduction)
+    useHead.mockClear()
+    await mountPage(
+      {},
+      { getters: { currentProduction: () => production.value } }
+    )
+    const title = useHead.mock.calls.at(-1)[0].title
+    expect(title.value).toBe('Wing It | quota.title - Kitsu')
+    production.value = null
+    expect(title.value).toBe(' | quota.title - Kitsu')
   })
 
   describe('panel layout', () => {
@@ -340,6 +361,32 @@ describe('ProductionQuota', () => {
         undefined
       ])
       expect(toggle(wrapper).props('resettable')).toBe(false)
+    })
+  })
+
+  describe('team load', () => {
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+    })
+
+    it('logs a load Zou refuses', async () => {
+      const failure = buildRefusal(502)
+      const rejections = await recordUnhandledRejections(() =>
+        mountPage({}, { loadTeam: () => Promise.reject(failure) })
+      )
+      expect(rejections).toEqual([])
+      expect(console.error.mock.calls).toEqual([[failure]])
+    })
+
+    // The API client reports a failed request: anything else is a bug, which
+    // must reach Sentry.
+    it('leaves a bug to Sentry', async () => {
+      const bug = new TypeError("Cannot read properties of null (reading 'id')")
+      const rejections = await recordUnhandledRejections(() =>
+        mountPage({}, { loadTeam: () => Promise.reject(bug) })
+      )
+      expect(rejections).toEqual([bug])
+      expect(console.error).not.toHaveBeenCalled()
     })
   })
 

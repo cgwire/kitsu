@@ -9,6 +9,8 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
 import '@/lib/auth'
 
 import csv from '@/lib/csv'
+import realStore from '@/store'
+import shotsApi from '@/store/api/shots'
 
 import EpisodeStatsList from '@/components/lists/EpisodeStatsList.vue'
 import EpisodeStats from '@/components/pages/EpisodeStats.vue'
@@ -17,6 +19,9 @@ import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxTaskTypeOptions from '@/components/widgets/ComboboxTaskTypeOptions.vue'
 import ComboboxVisibleOptions from '@/components/widgets/ComboboxVisibleOptions.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
+
+import { buildRefusal } from '../../fixtures/refusal'
+import { recordUnhandledRejections } from '../../fixtures/unhandled-rejections'
 
 const status = count => ({
   done: { name: 'done', color: '#22d160', count, frames: 0, drawings: 0 }
@@ -63,10 +68,18 @@ const router = createRouter({
 
 let wrapper
 
-const mountPage = async ({ getters = {}, query = {} } = {}) => {
+const mountPage = async ({
+  config = {},
+  dispatch,
+  getters = {},
+  query = {}
+} = {}) => {
   const store = createStore({
+    state: () => ({
+      currentProduction: { id: 'production-1', name: 'Wing It' }
+    }),
     getters: {
-      currentProduction: () => ({ id: 'production-1', name: 'Wing It' }),
+      currentProduction: state => state.currentProduction,
       departmentMap: () => new Map(),
       displayedEpisodes: () => [e01, e02],
       episodeMap: () => new Map([e01, e02].map(e => [e.id, e])),
@@ -84,13 +97,14 @@ const mountPage = async ({ getters = {}, query = {} } = {}) => {
       ...getters
     }
   })
-  store.dispatch = vi.fn(() => Promise.resolve())
+  store.dispatch = dispatch || vi.fn(() => Promise.resolve())
   await router.push({ path: '/productions/production-1/episode-stats', query })
   await router.isReady()
   const push = vi.spyOn(router, 'push')
   const replace = vi.spyOn(router, 'replace')
   wrapper = shallowMount(EpisodeStats, {
     global: {
+      config,
       plugins: [store, router],
       stubs: { PanelLayout: false, SearchField: false }
     }
@@ -316,6 +330,65 @@ describe('EpisodeStats page', () => {
     vi.restoreAllMocks()
   })
 
+  describe('failed loads', () => {
+    const bug = new TypeError("Cannot read properties of null (reading 'id')")
+    const failOn = (action, err) =>
+      vi.fn(name =>
+        name === action ? Promise.reject(err) : Promise.resolve()
+      )
+    const switchProduction = store => {
+      store.state.currentProduction = { id: 'production-2', name: 'Other' }
+      return flushPromises()
+    }
+
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+    })
+
+    afterEach(() => {
+      wrapper?.unmount()
+      wrapper = null
+      vi.restoreAllMocks()
+    })
+
+    test('shows and logs an episode list Zou refuses', async () => {
+      const failure = buildRefusal(502)
+      const errorHandler = vi.fn()
+      await mountPage({
+        config: { errorHandler },
+        dispatch: failOn('initEpisodeStats', failure)
+      })
+      expect(listProps()).toMatchObject({ isError: true, isLoading: false })
+      expect(console.error.mock.calls).toEqual([[failure]])
+      expect(errorHandler).not.toHaveBeenCalled()
+    })
+
+    // The API client reports a failed request: anything else is a bug, which
+    // must reach Sentry.
+    test('shows a bug of the first load and leaves it to Sentry', async () => {
+      const errorHandler = vi.fn()
+      await mountPage({
+        config: { errorHandler },
+        dispatch: failOn('initEpisodeStats', bug)
+      })
+      expect(listProps()).toMatchObject({ isError: true, isLoading: false })
+      expect(errorHandler.mock.calls.map(([err]) => err)).toEqual([bug])
+      expect(console.error).not.toHaveBeenCalled()
+    })
+
+    test('shows a bug of a production load and leaves it to Sentry', async () => {
+      const { store } = await mountPage({
+        dispatch: failOn('loadEpisodeStats', bug)
+      })
+      const rejections = await recordUnhandledRejections(() =>
+        switchProduction(store)
+      )
+      expect(listProps()).toMatchObject({ isError: true, isLoading: false })
+      expect(rejections).toEqual([bug])
+      expect(console.error).not.toHaveBeenCalled()
+    })
+  })
+
   test('applies the search of the URL at mount, without a history entry', async () => {
     const { store, push, replace } = await mountPage({
       query: { search: 'e01' }
@@ -503,5 +576,147 @@ describe('EpisodeStats page', () => {
     await mountPage()
     expect(listProps().displayMode).toBe('heatmap')
     expect(listProps().dataMode).toBe('status')
+  })
+
+  // The top bar empties the episode list, then lists the episodes again.
+  test('applies the search once the episodes are listed again', async () => {
+    const isListed = ref(true)
+    const { store } = await mountPage({
+      query: { search: 'e01' },
+      getters: { isEpisodeListLoaded: () => isListed.value }
+    })
+    const searches = () =>
+      store.dispatch.mock.calls.filter(([name]) => name === 'setEpisodeSearch')
+    store.dispatch.mockClear()
+
+    isListed.value = false
+    await flushPromises()
+    expect(searches()).toEqual([])
+
+    isListed.value = true
+    await flushPromises()
+    expect(searches()).toEqual([['setEpisodeSearch', 'e01']])
+  })
+
+  // The first load may answer once the page is left.
+  describe('once the page is left', () => {
+    test('leaves the search of the next page alone', async () => {
+      let answer
+      const { store } = await mountPage({
+        query: { search: 'e01' },
+        dispatch: vi.fn(name =>
+          name === 'initEpisodeStats'
+            ? new Promise(resolve => {
+                answer = resolve
+              })
+            : Promise.resolve()
+        )
+      })
+      wrapper.unmount()
+      wrapper = null
+      await router.push({
+        path: '/productions/production-1/episode-stats',
+        query: { search: 'e02' }
+      })
+      answer()
+      await flushPromises()
+      expect(router.currentRoute.value.query).toEqual({ search: 'e02' })
+      expect(
+        store.dispatch.mock.calls.filter(
+          ([name]) => name === 'setEpisodeSearch'
+        )
+      ).toEqual([])
+    })
+  })
+
+  // On a link to a closed production, the top bar sets it once the first
+  // load is over, then loads its episodes again: the URL still holds the
+  // search.
+  describe('search of a link', () => {
+    const buildProduction = fields => ({
+      id: 'production-1',
+      name: 'Wing It',
+      asset_types: [],
+      descriptors: [],
+      production_type: 'tvshow',
+      task_statuses: [],
+      task_types: [],
+      team: [],
+      ...fields
+    })
+    const buildEpisode = name => ({
+      id: name.toLowerCase(),
+      name,
+      data: {},
+      project_id: 'production-1',
+      status: 'running'
+    })
+    const listedNames = () => listProps().entries.map(({ name }) => name)
+
+    beforeEach(() => {
+      vi.spyOn(shotsApi, 'getEpisodes').mockResolvedValue([
+        buildEpisode('E01'),
+        buildEpisode('E03')
+      ])
+      vi.spyOn(shotsApi, 'getEpisodeStats').mockResolvedValue({})
+      vi.spyOn(shotsApi, 'getEpisodeRetakeStats').mockResolvedValue({})
+    })
+
+    afterEach(() => {
+      wrapper.unmount()
+      wrapper = null
+      realStore.commit('CLEAR_EPISODES')
+      realStore.commit('SET_CURRENT_PRODUCTION', null)
+    })
+
+    const mountOnLink = async () => {
+      realStore.state.route = { params: { production_id: 'production-1' } }
+      realStore.commit('LOAD_OPEN_PRODUCTIONS_END', [
+        buildProduction({ id: 'production-2', name: 'Other' }),
+        buildProduction()
+      ])
+      await router.push({
+        path: '/productions/production-1/episode-stats',
+        query: { search: 'e01' }
+      })
+      wrapper = shallowMount(EpisodeStats, {
+        global: {
+          plugins: [realStore, router],
+          stubs: { PanelLayout: false, SearchField: false }
+        }
+      })
+      await flushPromises()
+    }
+    // What the top bar does once it knows the production of the route
+    const setByTopbar = async productionId => {
+      await realStore.dispatch('setProduction', productionId)
+      realStore.dispatch('clearEpisodes')
+      await realStore.dispatch('loadEpisodes')
+      await flushPromises()
+    }
+    const searchValue = () => wrapper.findComponent(SearchField).vm.getValue()
+
+    test('keeps it when the production comes after the first load', async () => {
+      await mountOnLink()
+      expect(listedNames()).toEqual(['E01'])
+
+      await setByTopbar('production-1')
+
+      expect(searchValue()).toBe('e01')
+      expect(listedNames()).toEqual(['E01'])
+      expect(router.currentRoute.value.query).toEqual({ search: 'e01' })
+    })
+
+    test('drops it on a switch to another production', async () => {
+      await mountOnLink()
+      await setByTopbar('production-1')
+
+      await router.push('/productions/production-2/episode-stats')
+      await setByTopbar('production-2')
+
+      expect(searchValue()).toBe('')
+      expect(listedNames()).toEqual(['E01', 'E03'])
+      expect(router.currentRoute.value.query).toEqual({})
+    })
   })
 })

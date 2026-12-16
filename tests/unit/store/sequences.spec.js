@@ -2227,3 +2227,29 @@ describe('Sequences store, a column a shot column shares the name of', () => {
     expect(search('[Tags]=[LAYOUT]')).toEqual([])
   })
 })
+
+describe('Sequences store, no production yet', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  // A cold link to a closed production mounts its page before the topbar
+  // sets the production: the page loads again once it is there.
+  test('loadSequences loads nothing until a production is set', async () => {
+    const getSequences = vi.spyOn(shotsApi, 'getSequences')
+    const commit = vi.fn()
+    await sequencesStore.actions.loadSequences({
+      commit,
+      state: {},
+      rootGetters: {
+        currentProduction: null,
+        currentEpisode: null,
+        episodeMap: new Map(),
+        isTVShow: false,
+        userFilters: {}
+      }
+    })
+    expect(getSequences).not.toHaveBeenCalled()
+    expect(commit).not.toHaveBeenCalled()
+  })
+})

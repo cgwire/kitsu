@@ -1,3 +1,4 @@
+import { useHead } from '@unhead/vue'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
@@ -7,6 +8,7 @@ import ErrorText from '@/components/widgets/ErrorText.vue'
 
 import { mountEntityPage } from '../../fixtures/entity-page'
 import { buildRefusal } from '../../fixtures/refusal'
+import { recordUnhandledRejections } from '../../fixtures/unhandled-rejections'
 
 enableAutoUnmount(afterEach)
 
@@ -72,6 +74,15 @@ const listedNames = wrapper =>
     .map(({ name }) => name)
 
 describe('Team page', () => {
+  // A link to a closed production, followed with no production open, mounts
+  // the page before the topbar sets the production.
+  test('titles the page before the production comes', async () => {
+    useHead.mockClear()
+    await mountTeam({}, { getters: { currentProduction: null } })
+    const title = useHead.mock.calls.at(-1)[0].title
+    expect(title.value).toBe(' | people.team - Kitsu')
+  })
+
   test('lists the whole team', async () => {
     const { wrapper } = await mountTeam()
 
@@ -218,6 +229,38 @@ describe('Team page', () => {
 
       expect(router.currentRoute.value.query).toEqual({})
       expect(listedNames(wrapper)).toEqual(['Ann', 'Bob', 'Cat'])
+    })
+  })
+
+  describe('team load', () => {
+    const loadingTeam = load => ({ actions: { loadProductionTeam: load } })
+
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+    })
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    test('logs a failed team load', async () => {
+      const failure = buildRefusal(502)
+      const rejections = await recordUnhandledRejections(() =>
+        mountTeam({}, loadingTeam(() => Promise.reject(failure)))
+      )
+      expect(rejections).toEqual([])
+      expect(console.error.mock.calls).toEqual([[failure]])
+    })
+
+    // The API client reports a failed request: anything else is a bug, which
+    // must reach Sentry.
+    test('leaves a bug of the team load to Sentry', async () => {
+      const bug = new TypeError("Cannot read properties of null (reading 'id')")
+      const rejections = await recordUnhandledRejections(() =>
+        mountTeam({}, loadingTeam(() => Promise.reject(bug)))
+      )
+      expect(rejections).toEqual([bug])
+      expect(console.error).not.toHaveBeenCalled()
     })
   })
 

@@ -426,6 +426,9 @@ const actions = {
 
   loadSequences({ commit, state, rootGetters }) {
     const production = rootGetters.currentProduction
+    // A cold link mounts its page before the topbar sets the production:
+    // the page loads again once it is there.
+    if (!production) return Promise.resolve()
     const userFilters = rootGetters.userFilters
     const isTVShow = rootGetters.isTVShow
     const currentEpisode = rootGetters.currentEpisode

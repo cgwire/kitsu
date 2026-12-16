@@ -14,6 +14,7 @@ import {
   renameMetadataField,
   replayColumnChanges
 } from '@/lib/descriptors'
+import { logRequestFailure } from '@/lib/errors'
 import { getTaskTypePriorityOfProd } from '@/lib/productions'
 import { buildEpisodeIndex, indexSearch } from '@/lib/indexing'
 import {
@@ -560,7 +561,7 @@ const actions = {
         commit(SET_EPISODE_STATS, { episodeStats, taskTypeMap, production })
         return episodeStats
       })
-      .catch(console.error)
+      .catch(logRequestFailure)
   },
 
   loadEpisodeRetakeStats({ commit, rootGetters }, productionId) {
@@ -577,7 +578,7 @@ const actions = {
         commit(SET_EPISODE_RETAKE_STATS, { episodeRetakeStats })
         return episodeRetakeStats
       })
-      .catch(console.error)
+      .catch(logRequestFailure)
   },
 
   resetEpisodeStats({ commit, dispatch, rootGetters }) {
