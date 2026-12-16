@@ -393,13 +393,17 @@ aside {
   top: 0;
   bottom: 0;
   left: 0;
-  width: 230px;
+  // As wide as its longest label, to keep each one on a line in every
+  // language: 404px in Russian. A phone wraps them instead.
+  max-width: min(440px, calc(100vw - var(--space-10)));
+  min-width: 230px;
+  width: max-content;
   background-color: white;
   padding: 15px;
   overflow-y: auto;
   z-index: $z-sidebar;
   box-shadow: var(--shadow-md);
-  transition: left var(--duration-slow) ease;
+  transition: transform var(--duration-slow) ease;
 
   h2 {
     border: 0;
@@ -409,8 +413,9 @@ aside {
   }
 }
 
+// out of sight whatever its width, its shadow too
 aside.hidden-bar {
-  left: -250px;
+  transform: translateX(calc(-100% - var(--space-5)));
 }
 
 aside p a {
@@ -440,6 +445,7 @@ aside section {
 }
 
 .company-logo {
+  margin: 0 auto;
   width: 200px;
   img {
     border-radius: var(--radius-sm);
