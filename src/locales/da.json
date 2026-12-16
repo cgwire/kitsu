@@ -620,6 +620,7 @@
       "frame_out": "Frame ud",
       "type": "Type",
       "search": {
+        "clear": "Ryd søgningen",
         "type": "Indtast mindst 3 tegn for at udføre søgningen",
         "no_result": "Der er ingen resultater for denne søgning",
         "no_filter": "Vælg mindst ét filter for at udføre søgningen"

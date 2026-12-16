@@ -620,6 +620,7 @@
       "frame_out": "Frame uit",
       "type": "Type",
       "search": {
+        "clear": "Zoekopdracht wissen",
         "type": "Typ minstens 3 tekens om de zoekopdracht uit te voeren",
         "no_result": "Er zijn geen resultaten voor deze zoekopdracht",
         "no_filter": "Selecteer ten minste één filter om de zoekopdracht uit te voeren"

@@ -54,6 +54,31 @@ describe('GlobalSearchField', () => {
     expect(document.activeElement).toBe(input())
   })
 
+  describe('clear button', () => {
+    const clearButton = () => wrapper.find('.clear-button')
+
+    it('shows only once something is typed', async () => {
+      expect(clearButton().exists()).toBe(false)
+
+      await wrapper.find('input').setValue('chair')
+
+      expect(clearButton().attributes('aria-label')).toBe('main.search.clear')
+    })
+
+    it('empties the field and keeps the focus there', async () => {
+      input().focus()
+      await wrapper.find('input').setValue('chair')
+      await flushPromises()
+
+      await clearButton().trigger('click')
+      await flushPromises()
+
+      expect(input().value).toBe('')
+      expect(document.activeElement).toBe(input())
+      expect(clearButton().exists()).toBe(false)
+    })
+  })
+
   // The browser shows the element in full screen alone, the search hidden
   // behind it.
   describe('in full screen', () => {

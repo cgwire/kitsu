@@ -623,6 +623,7 @@
       "frame_out": "Fotogramma out",
       "type": "Tipo",
       "search": {
+        "clear": "Cancella la ricerca",
         "type": "Digita almeno 3 caratteri per avviare la ricerca",
         "no_result": "Nessun risultato per questa ricerca",
         "no_filter": "Seleziona almeno un filtro per avviare la ricerca"

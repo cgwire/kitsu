@@ -620,6 +620,7 @@
       "frame_out": "Frame-Out",
       "type": "Typ",
       "search": {
+        "clear": "Suche löschen",
         "type": "Geben Sie mindestens 3 Zeichen ein, um die Suche durchzuführen",
         "no_result": "Es gibt keine Ergebnisse für diese Suche",
         "no_filter": "Wählen Sie mindestens einen Filter aus, um die Suche durchzuführen"

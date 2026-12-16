@@ -620,6 +620,7 @@
       "frame_out": "Quadro de saída",
       "type": "Tipo",
       "search": {
+        "clear": "Limpar a pesquisa",
         "type": "Digite pelo menos 3 caracteres para realizar a pesquisa",
         "no_result": "Não há resultados para esta pesquisa",
         "no_filter": "Selecione pelo menos um filtro para realizar a pesquisa"

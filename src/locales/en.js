@@ -1148,6 +1148,7 @@ export default {
     year: 'Year',
     yes: 'Yes',
     search: {
+      clear: 'Clear the search',
       type: 'Type at least 3 characters to perform the search',
       no_result: 'There are no results for this search',
       no_filter: 'Select at least one filter to perform the search'

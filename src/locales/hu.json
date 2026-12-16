@@ -711,6 +711,7 @@
       "remove_search_query_error": "Hiba történt a keresőkifejezés eltávolításakor.",
       "reply": "Válasz",
       "search": {
+        "clear": "Keresés törlése",
         "no_filter": "A kereséshez válassz ki legalább egy szűrőt",
         "no_result": "Nincs találat erre a keresésre",
         "type": "A kereséshez gépelj be legalább 3 karaktert"

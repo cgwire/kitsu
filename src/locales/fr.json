@@ -623,6 +623,7 @@
       "frame_out": "Image de sortie",
       "type": "Type",
       "search": {
+        "clear": "Effacer la recherche",
         "type": "Tapez au moins 3 caractères pour effectuer la recherche",
         "no_result": "Il n'y a pas de résultat pour cette recherche.",
         "no_filter": "Sélectionnez au moins un filtre pour lancer la recherche"

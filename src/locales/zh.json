@@ -620,6 +620,7 @@
       "frame_out": "出点",
       "type": "类型",
       "search": {
+        "clear": "清除搜索",
         "type": "至少键入 3 个字符来搜索",
         "no_result": "没有找到搜索内容",
         "no_filter": "选择至少一个过滤器进行搜索"
