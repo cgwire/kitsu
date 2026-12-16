@@ -2065,7 +2065,7 @@
       "confirm_day_offs": "Ha ezeket a napokat szabadnapként állítod be, az kitöröl minden, az érintett napokra rögzített időt. Biztos vagy benne, hogy folytatod?",
       "confirm_unset_day_offs": "Jelenleg szabadnapok vannak beállítva {start} és {end} között. Biztosan eltávolítod ezt az időszakot?",
       "day_off_no_logging": "Szabadnapon nincs időrögzítés",
-      "off": "Szabadnap",
+      "off": "Szabad",
       "unit": "Egység"
     },
     "wrong_browser": {

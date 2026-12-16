@@ -515,14 +515,15 @@ watch(
 }
 
 .daytime {
+  // the labels take the cell edge to edge: the day off one, "Congé" in
+  // French, and the first day of a week
+  padding-left: 0;
+  padding-right: 0;
   width: 60px;
   min-width: 60px;
 
-  // room for the longest first day of a week, "30 de mar." in Portuguese,
-  // edge to edge
+  // room for the longest first day of a week, "30 de mar." in Portuguese
   &.week {
-    padding-left: 0;
-    padding-right: 0;
     width: 76px;
     min-width: 76px;
   }
