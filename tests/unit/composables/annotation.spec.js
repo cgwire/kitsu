@@ -1,19 +1,16 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
+import { ActiveSelection, Group, IText, Point, Rect, Text } from 'fabric'
+import { PSPoint, PSStroke } from 'fabricjs-psbrush'
 import { computed, defineComponent, nextTick, ref, unref } from 'vue'
-
-import {
-  ActiveSelection,
-  Canvas,
-  Group,
-  IText,
-  Point,
-  Rect,
-  Text
-} from 'fabric'
-import { PSBrush, PSStroke, PSPoint } from 'fabricjs-psbrush'
 
 import { useAnnotation } from '@/composables/players/annotation'
 import { Eraser, EraserBrush } from '@/lib/players/eraserbrush'
+
+import {
+  createFabricCanvas,
+  pointer,
+  tapFinger
+} from '../fixtures/fabric-canvas'
 
 /**
  * Build a fake fabric.Canvas-like object good enough for the composable's
@@ -77,35 +74,6 @@ describe('PSStroke dimensions', () => {
     })
   })
 })
-
-// A real fabric canvas, on pointer events and with the pressure brush of
-// AnnotationCanvas.
-const createFabricCanvas = () => {
-  const element = document.createElement('canvas')
-  document.body.appendChild(element)
-  const canvas = new Canvas(element, {
-    width: 400,
-    height: 300,
-    enablePointerEvents: true
-  })
-  canvas.freeDrawingBrush = new PSBrush(canvas)
-  const destroy = () => {
-    canvas.dispose()
-    element.remove()
-  }
-  return { canvas, destroy }
-}
-
-const pointer = (type, x, y) =>
-  new PointerEvent(type, {
-    bubbles: true,
-    cancelable: true,
-    clientX: x,
-    clientY: y,
-    pointerId: 1,
-    pointerType: 'mouse',
-    isPrimary: true
-  })
 
 describe('IText drag', () => {
   // A canvas reload during such a drag made fabric throw at its end.
@@ -857,6 +825,211 @@ describe('composables/annotation', () => {
     })
   })
 
+  describe('a tool change during a stroke', () => {
+    let canvas, destroy, api, saveAnnotationsCb, wrapper
+    const onError = vi.fn()
+
+    beforeEach(() => {
+      ;({ canvas, destroy } = createFabricCanvas())
+      ;({ api, saveAnnotationsCb, wrapper } = mountAnnotation({ canvas }))
+      window.addEventListener('error', onError)
+    })
+
+    afterEach(() => {
+      window.removeEventListener('error', onError)
+      onError.mockClear()
+      wrapper.unmount()
+      destroy()
+    })
+
+    const send = (type, x, y) =>
+      canvas.upperCanvasEl.dispatchEvent(pointer(type, x, y))
+    const startStroke = () => {
+      send('pointerdown', 50, 50)
+      send('pointermove', 80, 80)
+    }
+    const drawPressures = () => {
+      startStroke()
+      send('pointermove', 110, 110)
+      send('pointerup', 110, 110)
+      return canvas
+        .getObjects()
+        .at(-1)
+        .strokePoints.map(({ pressure }) => pressure)
+    }
+    const addedStrokes = () =>
+      api.additions.value.flatMap(entry => entry.drawing.objects)
+    const isStrokeShown = (width = canvas.width, height = canvas.height) =>
+      canvas.contextTop
+        .getImageData(0, 0, width, height)
+        .data.some(Boolean)
+
+    it('keeps the stroke drawn so far, and nothing past it', () => {
+      api.setAnnotationDrawingMode(true)
+      startStroke()
+
+      api.pickTool(() => api.setAnnotationDrawingMode(false))
+      send('pointermove', 200, 200)
+      send('pointerup', 200, 200)
+
+      expect(addedStrokes()).toHaveLength(1)
+      expect(canvas.getObjects()).toHaveLength(1)
+      expect(canvas.getObjects()[0].getBoundingRect().width).toBeLessThan(60)
+      expect(saveAnnotationsCb).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps what the eraser went over', async () => {
+      const shape = new Rect({ left: 60, top: 60, width: 80, height: 80 })
+      canvas.add(shape)
+      api.onEraseClicked()
+      startStroke()
+
+      api.pickTool(() => api.setAnnotationDrawingMode(true))
+      send('pointermove', 200, 200)
+      send('pointerup', 200, 200)
+      await flushPromises()
+
+      expect(shape.eraser.getObjects()).toHaveLength(1)
+      expect(canvas.getObjects()).toEqual([shape])
+      expect(onError).not.toHaveBeenCalled()
+    })
+
+    // fabric took the release of any primary pointer for the end of the
+    // stroke, which nothing saved then.
+    it('keeps the stroke through the tap of a finger', () => {
+      api.setAnnotationDrawingMode(true)
+      startStroke()
+
+      tapFinger()
+      send('pointermove', 200, 200)
+      send('pointerup', 200, 200)
+
+      expect(addedStrokes()).toHaveLength(1)
+      expect(canvas.getObjects()[0].getBoundingRect().width).toBeGreaterThan(60)
+    })
+
+    it('saves the stroke of a cancelled pointer', () => {
+      api.setAnnotationDrawingMode(true)
+      startStroke()
+
+      document.body.dispatchEvent(pointer('pointercancel', 0, 0))
+
+      expect(addedStrokes()).toHaveLength(1)
+      expect(saveAnnotationsCb).toHaveBeenCalledTimes(1)
+    })
+
+    it('lets a finger go once the stroke is dropped', () => {
+      const onRelease = vi.fn()
+      canvas.on('mouse:up', onRelease)
+      api.setAnnotationDrawingMode(true)
+      startStroke()
+      api.setAnnotationDrawingMode(false)
+
+      canvas.upperCanvasEl.dispatchEvent(pointer('pointerdown', 90, 90, 'touch'))
+      canvas.upperCanvasEl.dispatchEvent(pointer('pointerup', 90, 90, 'touch'))
+
+      expect(onRelease).toHaveBeenCalledTimes(1)
+    })
+
+    it('finishes nothing without a stroke', () => {
+      api.setAnnotationDrawingMode(true)
+
+      api.pickTool(() => {})
+
+      expect(canvas.getObjects()).toEqual([])
+      expect(saveAnnotationsCb).not.toHaveBeenCalled()
+    })
+
+    // Another preview or the loss of the right to annotate turns the tool
+    // off: the stroke has no place on what shows by then.
+    describe('that the user did not ask for', () => {
+      it.each([
+        [
+          'pencil',
+          {
+            turnOn: () => api.setAnnotationDrawingMode(true),
+            turnOff: () => api.setAnnotationDrawingMode(false)
+          }
+        ],
+        [
+          'eraser',
+          {
+            turnOn: () => api.onEraseClicked(),
+            turnOff: () => api.onEraseClicked()
+          }
+        ]
+      ])('drops the stroke of the %s', (_, { turnOn, turnOff }) => {
+        turnOn()
+        startStroke()
+        expect(isStrokeShown()).toBe(true)
+
+        turnOff()
+        expect(isStrokeShown()).toBe(false)
+        send('pointerup', 80, 80)
+        turnOn()
+        send('pointermove', 200, 200)
+
+        expect(canvas._isCurrentlyDrawing).toBe(false)
+        expect(canvas.getObjects()).toEqual([])
+        expect(saveAnnotationsCb).not.toHaveBeenCalled()
+      })
+    })
+
+    // The simulated pressure of the dropped stroke carried over to the next.
+    it('draws as thick after a dropped stroke', () => {
+      api.setAnnotationDrawingMode(true)
+      drawPressures()
+      const pressures = drawPressures()
+
+      startStroke()
+      api.setAnnotationDrawingMode(false)
+      send('pointerup', 80, 80)
+      api.setAnnotationDrawingMode(true)
+
+      expect(drawPressures()).toEqual(pressures)
+    })
+
+    // The next stroke opened with a line from the end of the dropped one.
+    it('shows nothing of a dropped stroke during the next', () => {
+      api.setAnnotationDrawingMode(true)
+      startStroke()
+      api.setAnnotationDrawingMode(false)
+      send('pointerup', 80, 80)
+      api.setAnnotationDrawingMode(true)
+
+      send('pointerdown', 250, 250)
+      send('pointermove', 280, 280)
+
+      expect(isStrokeShown()).toBe(true)
+      expect(isStrokeShown(200, 200)).toBe(false)
+    })
+
+    it.each([
+      ['setAnnotationDrawingMode', () => api.setAnnotationDrawingMode(true)],
+      ['onAnnotateClicked', () => api.onAnnotateClicked()]
+    ])('draws as thick after the eraser, by %s', (_, pickPencil) => {
+      api.onEraseClicked()
+      pickPencil()
+
+      const first = drawPressures()
+
+      expect(first).toEqual(drawPressures())
+    })
+
+    // The release reached a brush that had not seen the press, and threw.
+    it('survives a pencil picked while the eraser is down', () => {
+      api.onEraseClicked()
+      startStroke()
+
+      api.setAnnotationDrawingMode(true)
+      send('pointermove', 90, 90)
+      send('pointerup', 90, 90)
+
+      expect(onError).not.toHaveBeenCalled()
+      expect(canvas.getObjects()).toEqual([])
+    })
+  })
+
   describe('applyGroupChanges', () => {
     it('returns the object unchanged when it is not in a group', () => {
       const { api, wrapper } = mountAnnotation()
@@ -1010,6 +1183,88 @@ describe('composables/annotation', () => {
     expect(canvas.getObjects().map(({ id }) => id)).toEqual(ids)
     wrapper.unmount()
     destroy()
+  })
+
+  describe('a shape being dragged', () => {
+    let canvas, destroy, api, currentTime, postAnnotationAddition, wrapper
+
+    beforeEach(async () => {
+      ;({ canvas, destroy } = createFabricCanvas())
+      currentTime = ref(4)
+      ;({ api, postAnnotationAddition, wrapper } = mountAnnotation({
+        canvas,
+        currentTime
+      }))
+      await nextTick()
+      api.isShapeMode.value = true
+      await nextTick()
+    })
+
+    afterEach(() => {
+      wrapper.unmount()
+      destroy()
+    })
+
+    const send = (type, x, y) =>
+      canvas.upperCanvasEl.dispatchEvent(pointer(type, x, y))
+    const drag = (from, to) => {
+      send('pointerdown', from, from)
+      send('pointermove', to, to)
+    }
+
+    it('lands on the frame left during the drag', () => {
+      drag(50, 70)
+      api.leaveFrame()
+      currentTime.value = 4.04
+      send('pointermove', 120, 120)
+      send('pointerup', 120, 120)
+
+      expect(postAnnotationAddition).toHaveBeenCalledTimes(1)
+      expect(api.additions.value.map(({ time }) => time)).toEqual([4])
+      const [shape] = api.additions.value[0].drawing.objects
+      expect(shape.width).toBeCloseTo(20)
+      expect(canvas.getObjects()).toEqual([])
+    })
+
+    it('is dropped with the tool, and the next stroke recorded', () => {
+      drag(50, 70)
+      api.dropStroke()
+      send('pointermove', 120, 120)
+      send('pointerup', 120, 120)
+
+      expect(canvas.getObjects()).toEqual([])
+      expect(postAnnotationAddition).not.toHaveBeenCalled()
+
+      api.setAnnotationDrawingMode(true)
+      drag(150, 190)
+      send('pointerup', 190, 190)
+
+      expect(postAnnotationAddition).toHaveBeenCalledTimes(1)
+      expect(canvas.getObjects()).toHaveLength(1)
+    })
+
+    it('is dropped when the tool turns off during the drag', () => {
+      drag(50, 70)
+      api.toggleShapeMode()
+      send('pointermove', 120, 120)
+      send('pointerup', 120, 120)
+
+      expect(api.isShapeMode.value).toBe(false)
+      expect(canvas.getObjects()).toEqual([])
+      expect(api.additions.value).toEqual([])
+      expect(postAnnotationAddition).not.toHaveBeenCalled()
+    })
+
+    it('is kept when the user picks another tool during the drag', () => {
+      drag(50, 70)
+      api.pickTool(api.toggleShapeMode)
+      send('pointerup', 120, 120)
+
+      expect(api.isShapeMode.value).toBe(false)
+      expect(postAnnotationAddition).toHaveBeenCalledTimes(1)
+      const [shape] = api.additions.value[0].drawing.objects
+      expect(shape.width).toBeCloseTo(20)
+    })
   })
 
   describe('addObjectToCanvas — eraser selectivity', () => {

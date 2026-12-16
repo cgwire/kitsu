@@ -41,6 +41,15 @@ class NoLayout extends FixedLayout {
   }
 }
 
+// Drop the serialized `type` ('path'): passing it to the Path ctor hits v6's
+// no-op type setter and logs a deprecation warning per path.
+const revivePath = serialized => {
+  const options = { ...serialized }
+  delete options.type
+  delete options.path
+  return new Path(serialized.path, options)
+}
+
 // An object's eraser: a group of paths in the object's LOCAL coordinates.
 // NoLayout + center origin keeps paths fixed; the mask is realigned onto the
 // object by `_drawClipPath`.
@@ -79,23 +88,21 @@ export class Eraser extends Group {
 
   // Revival: the children are ALWAYS plain Paths (the eraser only ever adds
   // Paths), so we rebuild them directly. NoLayout keeps their stored coords.
-  static fromObject(object) {
+  static revive(object) {
     // Nothing sanitizes a stored mask before it gets here, and a malformed one
     // used to throw and leave the object carrying its unrevived mask for good.
     const serialized = Array.isArray(object.objects)
       ? object.objects.filter(Boolean)
       : []
-    const children = serialized.map(p => {
-      // Drop the serialized `type` ('path'): passing it to the Path ctor hits
-      // v6's no-op type setter and logs a deprecation warning per child.
-      const opts = { ...p }
-      delete opts.type
-      delete opts.path
-      return new Path(p.path, opts)
-    })
+    const children = serialized.map(revivePath)
     const options = { ...object }
     delete options.objects
-    return Promise.resolve(new Eraser(children, options))
+    return new Eraser(children, options)
+  }
+
+  // fabric revives its classes through a promise.
+  static fromObject(object) {
+    return Promise.resolve(Eraser.revive(object))
   }
 }
 
@@ -258,18 +265,17 @@ export class EraserBrush extends PencilBrush {
   // via invertTransform(obj) × path, so the erosion follows the object.
   // (The legacy mixin's `erasable: 'deep'` groups aren't ported: a group is
   // erased as a single unit, its mask lives on the group.)
-  async _addPathToObjectEraser(obj, path, context) {
+  _addPathToObjectEraser(obj, path, context) {
     let eraser = obj.eraser
     // The object may still carry the plain serialized mask rather than a
-    // revived Eraser (see serializeEraserMask); add() would throw on it, and
-    // the throw escapes onMouseUp's net because fabric does not await
-    // _finalizeAndAddPath, cancelling erasing:end for every other target.
+    // revived Eraser (see serializeEraserMask); add() would throw on it,
+    // cancelling erasing:end for every other target.
     if (eraser && typeof eraser.add !== 'function') {
-      eraser = await Eraser.fromObject(eraser)
+      eraser = Eraser.revive(eraser)
     }
     if (!eraser) eraser = new Eraser()
     obj.eraser = eraser
-    const clone = await path.clone()
+    const clone = revivePath(path.toObject())
     const desiredTransform = util.multiplyTransformMatrices(
       util.invertTransform(obj.calcTransformMatrix()),
       clone.calcTransformMatrix()
@@ -288,7 +294,10 @@ export class EraserBrush extends PencilBrush {
   // On mouseup: build the eraser path, apply it to each intersected ERASABLE
   // object's `eraser` mask, then emit `erasing:end` with the targets. No
   // drawables (bg/overlay): the Kitsu video is not a fabric object.
-  async _finalizeAndAddPath() {
+  // All in one go, unlike fabric's clone() and its promise: the player may
+  // leave the preview or the frame right after the release, and records the
+  // erasing on the one it shows.
+  _finalizeAndAddPath() {
     const ctx = this.canvas.contextTop
     ctx.closePath()
     if (this.decimate) {
@@ -312,13 +321,11 @@ export class EraserBrush extends PencilBrush {
     path.setCoords && path.setCoords()
     this.canvas.fire('before:path:created', { path })
     const context = { targets: [], subTargets: [] }
-    const tasks = this.canvas._objects.map(
-      obj =>
-        obj.erasable &&
-        obj.intersectsWithObject(path, true, true) &&
+    this.canvas._objects.forEach(obj => {
+      if (obj.erasable && obj.intersectsWithObject(path, true, true)) {
         this._addPathToObjectEraser(obj, path, context)
-    )
-    await Promise.all(tasks)
+      }
+    })
     this.canvas.fire('erasing:end', { ...context, path })
     this.canvas.requestRenderAll()
     if (this._resetShadow) this._resetShadow()

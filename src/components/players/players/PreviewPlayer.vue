@@ -310,12 +310,12 @@
             @change-text-size="onChangeTextSize"
             @comment-clicked="onCommentClicked"
             @delete-clicked="onDeleteClicked"
-            @erase-clicked="onEraseClicked"
+            @erase-clicked="pickTool(onEraseClicked)"
             @object-background-selected="onObjectBackgroundSelected"
-            @pencil-annotate-clicked="onPencilAnnotateClicked"
+            @pencil-annotate-clicked="pickTool(onPencilAnnotateClicked)"
             @redo="redoLastAction"
-            @shape-mode-clicked="onShapeModeClicked"
-            @type-clicked="onTypeClicked"
+            @shape-mode-clicked="pickTool(onShapeModeClicked)"
+            @type-clicked="pickTool(onTypeClicked)"
             @undo="undoLastAction"
             @zoom-pan-clicked="onResetZoomClicked"
           />
@@ -807,11 +807,15 @@ const {
   _resetColor,
   _resetPencil,
   resetPencilConfiguration,
+  finishStroke,
+  pickTool,
+  dropStroke,
   onWindowsClosed,
   undoLastAction,
   redoLastAction,
   resetUndoStacks,
   clearCanvas,
+  leaveFrame,
   clearComparisonCanvas,
   loadOnionSkin,
   clearOnionCanvas,
@@ -1207,9 +1211,18 @@ const onSubPreviewsWheel = event => {
 const setCurrentFrame = frame => {
   // Null once closed: a timecode click moves the frame 20 ms later.
   if (!Number.isFinite(frame) || !previewViewer.value) return
+  // A timecode typed by hand may point before the first frame.
+  frame = Math.max(frame, 0)
   if (currentFrame.value !== frame) {
+    // The frame to come may hold no drawing, and nothing would wipe the
+    // one of the frame left.
+    leaveFrame()
+    const frameLeft = currentFrame.value
     setVideoFrameContext(frame)
     previewViewer.value.setCurrentFrame(frame)
+    // Past the last frame, the player stays on the frame left: its drawing
+    // comes back.
+    if (currentFrame.value === frameLeft && !isPlaying.value) loadAnnotation()
   }
 }
 
@@ -1328,7 +1341,7 @@ const play = () => {
     if (is3DModel.value) {
       previewViewer.value.playModelAnimation(current3DAnimation.value)
     } else {
-      clearCanvas()
+      leaveFrame()
       const endFrame = hasTrimEnd.value ? handleOut.value : nbFrames.value - 1
       if (
         currentFrame.value >= endFrame ||
@@ -1384,7 +1397,7 @@ const goPreviousFrame = () => {
     return
   }
   if (currentFrame.value <= 0) return
-  clearCanvas()
+  leaveFrame()
   previewViewer.value.goPreviousFrame()
   syncComparisonViewer()
 }
@@ -1395,7 +1408,7 @@ const goNextFrame = () => {
     return
   }
   if (currentFrame.value >= nbFrames.value - 1) return
-  clearCanvas()
+  leaveFrame()
   previewViewer.value.goNextFrame()
   syncComparisonViewer()
 }
@@ -1406,7 +1419,6 @@ const goToFirstFrame = () => {
     return
   }
   if (!isMovie.value || currentFrame.value <= 0) return
-  clearCanvas()
   setCurrentFrame(0)
   syncComparisonViewer()
 }
@@ -1417,7 +1429,6 @@ const goToLastFrame = () => {
     return
   }
   if (!isMovie.value || currentFrame.value >= nbFrames.value - 1) return
-  clearCanvas()
   setCurrentFrame(nbFrames.value - 1)
   syncComparisonViewer()
 }
@@ -1438,10 +1449,8 @@ const jumpToAnnotationFrame = annotation => {
     // string), which landed 1-2 frames past the drawing and lost the
     // next step.
     const frame = Math.round(annotation.time / frameDuration.value)
-    // On the frame on screen (always frame 0 on a picture), setCurrentFrame
-    // reloads nothing after a wipe: its drawing is shown already.
+    // Always the case on a picture: its drawings all stand on frame 0.
     if (frame === currentFrame.value) return
-    clearCanvas()
     setCurrentFrame(frame)
     syncComparisonViewer()
   }
@@ -1522,7 +1531,6 @@ const onComparisonCanvasResized = () => {
 const onProgressChanged = frame => {
   reloadAnnotations()
   if (currentFrame.value !== frame) {
-    clearCanvas()
     setCurrentFrame(frame)
   }
 }
@@ -1790,6 +1798,8 @@ const onTypeClicked = () => {
   if (isTyping.value) {
     isTyping.value = false
   } else {
+    // The eraser draws too, with isDrawing off.
+    if (fabricCanvas.value) fabricCanvas.value.isDrawingMode = false
     isDrawing.value = false
     isShapeMode.value = false
     isEraserModeOn.value = false
@@ -2330,12 +2340,12 @@ const { isAltHeld } = usePreviewShortcuts({
   onAnnotate: () => {
     if (props.readOnly) return
     container.value.focus()
-    onPencilAnnotateClicked()
+    pickTool(onPencilAnnotateClicked)
   },
   onErase: () => {
     if (props.readOnly) return
     container.value.focus()
-    onEraseClicked()
+    pickTool(onEraseClicked)
   },
   onUndo: () => {
     if (props.readOnly) return
@@ -2475,6 +2485,7 @@ const changeCurrentPreviewFile = previewFileId => {
 }
 
 const changeCurrentPreview = previewFile => {
+  finishStroke()
   emit('change-current-preview', previewFile)
 }
 
@@ -2491,6 +2502,7 @@ const onValidationStatusClicked = previewFile => {
 }
 
 const onPreviousClicked = () => {
+  finishStroke()
   if (currentIndex.value > 1) {
     currentIndex.value--
   } else {
@@ -2499,6 +2511,7 @@ const onPreviousClicked = () => {
 }
 
 const onNextClicked = () => {
+  finishStroke()
   if (currentIndex.value < props.previews.length) {
     currentIndex.value++
   } else {
@@ -2645,6 +2658,7 @@ const onFocusToggle = event => {
 // Revision previews
 
 const onRevisionPreviewSelected = index => {
+  finishStroke()
   currentIndex.value = index
 }
 
@@ -2686,6 +2700,8 @@ watch(current3DAnimation, () => {
 })
 
 watch(currentPreview, (newPreview, oldPreview) => {
+  // The stroke the change did not end has no place on the new preview.
+  dropStroke()
   endAnnotationSaving()
   // Wipe the fabric canvas before the new preview's annotations are
   // re-loaded — otherwise switching between tasks (or between

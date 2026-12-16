@@ -19,6 +19,7 @@ import { markRaw, onBeforeUnmount, ref, watch } from 'vue'
 import { useDrawingTools } from '@/composables/players/drawingTools'
 import {
   DEFAULT_TEXT_SIZE,
+  MOUSE_PRESSURE,
   SHAPE_WIDTHS,
   TEXT_SIZES,
   addSerialization,
@@ -179,7 +180,7 @@ export const useAnnotation = ({
   const mouseDrawingPressureMode = ref('distance')
   const mouseDrawingStartTime = ref(null)
   const mouseDrawingMinPressure = ref(0.4)
-  const mouseDrawingMaxPressure = ref(0.8)
+  const mouseDrawingMaxPressure = ref(MOUSE_PRESSURE)
   const mouseDrawingFadeTime = ref(100)
   const mouseDrawingDistanceFalloff = ref(2)
   const mouseDrawingMaxChangeRate = ref(0.03)
@@ -198,7 +199,7 @@ export const useAnnotation = ({
   let annotatedPreview = null
   let annotationToSave = null
   let pendingSave = null
-  let detachShapeDrawing = null
+  let shapeDrawing = null
 
   // Init
   const resetUndoStacks = () => {
@@ -1360,11 +1361,11 @@ export const useAnnotation = ({
     fabricCanvas.value.on('mouse:up', endDrawing)
     fabricCanvas.value.on('mouse:up', onCanvasReleasedCb)
 
-    if (detachShapeDrawing) {
-      detachShapeDrawing()
-      detachShapeDrawing = null
+    if (shapeDrawing) {
+      shapeDrawing.detach()
+      shapeDrawing = null
     }
-    detachShapeDrawing = attachShapeDrawing(fabricCanvas.value, {
+    shapeDrawing = attachShapeDrawing(fabricCanvas.value, {
       getTool: () => (isShapeMode.value ? currentShape.value : null),
       getColor: () => pencilColor.value,
       getWidth: () => SHAPE_WIDTHS[pencilWidth.value],
@@ -1372,6 +1373,9 @@ export const useAnnotation = ({
         // Suppress the object:added listener for the in-progress 1×1
         // shape; we'll add it to additions manually in onShapeAdded.
         silentAnnotation = true
+      },
+      onShapeDropped: () => {
+        silentAnnotation = false
       },
       onShapeAdded: shape => {
         silentAnnotation = false
@@ -1521,15 +1525,17 @@ export const useAnnotation = ({
   }
 
   const endDrawing = () => {
-    if (fabricCanvas.value?.isDrawingMode) {
-      if (mouseIsDrawing.value) {
-        mouseIsDrawing.value = false
-        mouseDrawingStartTime.value = null
-        mouseDrawingPrevPoint.value = null
-        mouseDrawingDynamicDistanceMult.value = null
-        fabricCanvas.value.freeDrawingBrush.pressureManager.fallback =
-          mouseDrawingMaxPressure.value
-      }
+    if (!fabricCanvas.value) return
+    // Out of the drawing mode too: it may have been turned off mid-stroke.
+    if (mouseIsDrawing.value) {
+      mouseIsDrawing.value = false
+      mouseDrawingStartTime.value = null
+      mouseDrawingPrevPoint.value = null
+      mouseDrawingDynamicDistanceMult.value = null
+      fabricCanvas.value.freeDrawingBrush.pressureManager.fallback =
+        mouseDrawingMaxPressure.value
+    }
+    if (fabricCanvas.value.isDrawingMode) {
       clearUndoneStack()
       if (!isLaserModeOn.value) {
         saveAnnotationsCb()
@@ -1567,6 +1573,14 @@ export const useAnnotation = ({
       }
     }
     clearComparisonCanvas()
+  }
+
+  // For a player about to show another frame or preview: the stroke in
+  // progress belongs to the one on screen. A mere reload, such as the one of a
+  // remote change, comes in the middle of a stroke without ending it.
+  const leaveFrame = () => {
+    finishStroke()
+    clearCanvas()
   }
 
   const clearComparisonCanvas = () => {
@@ -1852,6 +1866,9 @@ export const useAnnotation = ({
     _resetColor,
     _resetPencil,
     resetPencilConfiguration,
+    finishStroke,
+    pickTool,
+    dropStroke,
     onAnnotateClicked,
     onEraseClicked,
     setAnnotationDrawingMode,
@@ -1867,7 +1884,9 @@ export const useAnnotation = ({
     textColor,
     textSize,
     showCanvas,
-    localPreferences
+    localPreferences,
+    finishShape: () => shapeDrawing?.finish(),
+    dropShape: () => shapeDrawing?.drop()
   })
 
   // Helper to get the current preview (needed by updateAnnotationsInStore)
@@ -1988,6 +2007,9 @@ export const useAnnotation = ({
     _resetColor,
     _resetPencil,
     resetPencilConfiguration,
+    finishStroke,
+    pickTool,
+    dropStroke,
     onAnnotateClicked,
     onEraseClicked,
     isEraserModeOn,
@@ -2025,6 +2047,7 @@ export const useAnnotation = ({
     // Canvas
     isEmptyCanvas,
     clearCanvas,
+    leaveFrame,
     clearComparisonCanvas,
     loadOnionSkin,
     clearOnionCanvas,

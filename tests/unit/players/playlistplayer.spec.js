@@ -1,7 +1,16 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
+import { Rect } from 'fabric'
 import process from 'node:process'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp, defineAsyncComponent, h, markRaw, reactive, ref } from 'vue'
+import {
+  createApp,
+  defineAsyncComponent,
+  h,
+  markRaw,
+  nextTick,
+  reactive,
+  ref
+} from 'vue'
 import { createStore } from 'vuex'
 
 vi.mock('vue-i18n', async importOriginal => ({
@@ -28,6 +37,11 @@ import playlistStore from '@/store/modules/playlists'
 
 import PlaylistPlayer from '@/components/players/players/PlaylistPlayer.vue'
 
+import {
+  createFabricCanvas,
+  pointer as mousePointer,
+  tapFinger
+} from '../fixtures/fabric-canvas'
 import { resetFullScreen, setFullScreenElement } from '../fixtures/full-screen'
 
 const playlist = {
@@ -2357,9 +2371,11 @@ describe('PlaylistPlayer.vue', () => {
     const openComparison = async (
       entities,
       loadAnnotations,
-      canvas = createFakeCanvas()
+      canvas = createFakeCanvas(),
+      options = {}
     ) => {
       wrapper = mountPlayer({
+        ...options,
         entities,
         taskTypeMap: comparedTaskTypeMap,
         stubs: {
@@ -2416,6 +2432,68 @@ describe('PlaylistPlayer.vue', () => {
 
       expect(loads()).toContain('shot-1-layout')
       expect(marks()).toEqual([annotation])
+    })
+
+    // A timecode wipes the drawings of the frame left, and the compared one of
+    // the frame to come came back only with a drawing of the main movie.
+    // A timecode "(0)" points one frame before the first.
+    it.each([
+      ['in the movie', 30, 'layout-30'],
+      ['before the start', -1, 'layout-start']
+    ])('draws the one of the frame a timecode goes to, %s', async (_, frame, shown) => {
+      const canvas = createFakeCanvas()
+      await openComparison(
+        [{ ...comparedEntity('shot-1'), preview_file_task_id: 'task-1' }],
+        previewFileId =>
+          previewFileId === 'shot-1-layout'
+            ? [drawing(0, 'layout-start'), drawing(1.2, 'layout-30')]
+            : [],
+        canvas,
+        { taskMap: new Map([['task-1', { id: 'task-1', task_type_id: 'tt-anim' }]]) }
+      )
+      expect(shownIds(canvas)).toEqual(['layout-start'])
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+      try {
+        wrapper
+          .findComponent({ ref: 'task-info' })
+          .vm.$emit('time-code-clicked', { versionRevision: '1', frame })
+        vi.advanceTimersByTime(100)
+        await flushPromises()
+      } finally {
+        vi.useRealTimers()
+      }
+
+      expect(shownIds(canvas)).toEqual([shown])
+    })
+
+    // Drawn then, it would stay over the frames that follow.
+    it('draws nothing over the playing compared movie on a resize', async () => {
+      const canvas = createFakeCanvas()
+      await openComparison(
+        [comparedEntity('shot-1')],
+        previewFileId =>
+          previewFileId === 'shot-1-layout' ? [drawing(0, 'layout-start')] : [],
+        canvas
+      )
+      expect(shownIds(canvas)).toEqual(['layout-start'])
+      wrapper.findComponent({ ref: 'raw-player' }).vm.isPlaying = true
+      playbackBar().vm.$emit('play-pause-clicked')
+      await flushPromises()
+      expect(playbackBar().props('isPlaying')).toBe(true)
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+
+      try {
+        // Past the throttle of the resizes the player went through.
+        vi.setSystemTime(Date.now() + 1000)
+        window.dispatchEvent(new Event('resize'))
+        vi.advanceTimersByTime(200)
+        await flushPromises()
+      } finally {
+        vi.useRealTimers()
+      }
+
+      expect(shownIds(canvas)).toEqual([])
     })
 
     it('draws them over the compared movie once they come', async () => {
@@ -6491,6 +6569,471 @@ describe('PlaylistPlayer.vue', () => {
 
       expect(event.defaultPrevented).toBe(false)
       expect(isPanelShown()).toBe(true)
+    })
+  })
+
+  describe('switching the annotation tool', () => {
+    let canvas, destroy
+    const onError = vi.fn()
+
+    const press = key =>
+      window.dispatchEvent(new KeyboardEvent('keydown', { key }))
+    // A finger on the toolbar, while the mouse is down on the canvas.
+    const click = (...event) => {
+      tapFinger()
+      wrapper.findComponent({ name: 'PlayerAnnotationBar' }).vm.$emit(...event)
+    }
+    const send = (type, x, y) =>
+      canvas.upperCanvasEl.dispatchEvent(mousePointer(type, x, y))
+
+    beforeEach(async () => {
+      ;({ canvas, destroy } = createFabricCanvas())
+      window.addEventListener('error', onError)
+      wrapper = mountPlayer({
+        entities: [{ ...entity, preview_file_extension: 'png' }],
+        stubs: { AnnotationCanvas: mainCanvasStub(canvas) }
+      })
+      await flushPromises()
+    })
+
+    afterEach(() => {
+      window.removeEventListener('error', onError)
+      onError.mockClear()
+      wrapper.unmount()
+      wrapper = null
+      destroy()
+    })
+
+    // The pointer still down at the change, by a key or by a second pointer on
+    // the toolbar, the new tool got the end of a stroke it had not seen begin:
+    // it threw, or lost the stroke.
+    const strokeInterruptedBy = async changeTool => {
+      send('pointerdown', 50, 50)
+      send('pointermove', 80, 80)
+      changeTool()
+      await nextTick()
+      send('pointermove', 200, 200)
+      send('pointerup', 200, 200)
+      await flushPromises()
+    }
+
+    it.each([
+      ['d turns it off', () => press('d')],
+      ['e picks the eraser', () => press('e')],
+      ['its button turns it off', () => click('pencil-annotate-clicked')],
+      ['a button picks the eraser', () => click('erase-clicked')],
+      ['a button picks the shapes', () => click('shape-mode-clicked')],
+      ['a button picks the text', () => click('type-clicked')],
+      ['a button turns the laser on', () => click('update:isLaserModeOn', true)]
+    ])('keeps the stroke of the pencil when %s', async (_, changeTool) => {
+      press('d')
+      await nextTick()
+
+      await strokeInterruptedBy(changeTool)
+
+      expect(canvas.getObjects()).toHaveLength(1)
+      expect(canvas.getObjects()[0].getBoundingRect().width).toBeLessThan(100)
+    })
+
+    it.each([
+      ['e turns it off', () => press('e')],
+      ['d picks the pencil', () => press('d')],
+      ['its button turns it off', () => click('erase-clicked')],
+      ['a button picks the pencil', () => click('pencil-annotate-clicked')],
+      ['a button picks the shapes', () => click('shape-mode-clicked')],
+      ['a button picks the text', () => click('type-clicked')]
+    ])('keeps what the eraser went over when %s', async (_, changeTool) => {
+      const shape = new Rect({ left: 60, top: 60, width: 80, height: 80 })
+      canvas.add(shape)
+      press('e')
+      await nextTick()
+
+      await strokeInterruptedBy(changeTool)
+
+      expect(shape.eraser?.getObjects()).toHaveLength(1)
+      expect(canvas.getObjects()).toEqual([shape])
+      expect(onError).not.toHaveBeenCalled()
+    })
+  })
+
+  // Saved at the release of the pointer, what is drawn or erased went to the
+  // preview and the frame on screen by then.
+  describe('leaving a preview or a frame during a stroke', () => {
+    let canvas, destroy
+
+    const note = (time, id = 'note') => ({
+      time,
+      width: 400,
+      height: 300,
+      drawing: {
+        objects: [
+          {
+            id,
+            type: 'path',
+            path: 'M 0 0 L 100 100',
+            left: 60,
+            top: 60,
+            width: 100,
+            height: 100,
+            scaleX: 1,
+            scaleY: 1,
+            stroke: '#ff0000',
+            strokeWidth: 10,
+            canvasWidth: 400,
+            canvasHeight: 300
+          }
+        ]
+      }
+    })
+    const press = (key, modifiers = {}) =>
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { code: key, key, ...modifiers })
+      )
+    const send = (type, x, y) =>
+      canvas.upperCanvasEl.dispatchEvent(mousePointer(type, x, y))
+    const strip = () => wrapper.findAllComponents({ name: 'PlaylistedEntity' })
+    const savedEdits = () =>
+      (wrapper.emitted('annotation-changed') || []).flatMap(
+        ([{ preview: { id }, additions, updates, deletions }]) => [
+          ...additions.map(({ time }) => ['drawn', id, time]),
+          ...updates.map(({ time }) => ['erased', id, time]),
+          ...deletions.map(({ time }) => ['deleted', id, time])
+        ]
+      )
+
+    // The state another viewer of the room sends.
+    const updateRoom = state => {
+      const handle = (event, data) =>
+        wrapper.vm.$store.$socket.on.mock.calls.find(
+          ([name]) => name === `preview-room:${event}`
+        )[1](data)
+      handle('room-people-updated', { people: ['user-1', 'user-2'] })
+      handle('room-updated', {
+        playlist_id: playlist.id,
+        local_id: 'other',
+        user_id: 'user-2',
+        is_playing: false,
+        ...state
+      })
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      ;({ canvas, destroy } = createFabricCanvas())
+    })
+
+    afterEach(() => {
+      wrapper.unmount()
+      wrapper = null
+      destroy()
+      vi.useRealTimers()
+    })
+
+    const mountDrawing = async (entities, taskMap) => {
+      wrapper = mountPlayer({
+        entities,
+        taskMap,
+        stubs: { AnnotationCanvas: mainCanvasStub(canvas) }
+      })
+      await flushPromises()
+      const rawPlayer = wrapper.findComponent({ ref: 'raw-player' }).vm
+      const showFrame = frame => rawPlayer.$emit('frame-update', frame)
+      rawPlayer.setCurrentFrame = showFrame
+      rawPlayer.goNextFrame = () => showFrame(101)
+      rawPlayer.goPreviousFrame = () => showFrame(99)
+    }
+
+    const strokeInterruptedBy = async leave => {
+      send('pointerdown', 50, 50)
+      send('pointermove', 100, 100)
+      leave()
+      await flushPromises()
+      send('pointermove', 180, 180)
+      send('pointerup', 180, 180)
+      await flushPromises()
+      // The edits go out 3 s after the first one, and the next ones once
+      // those are saved.
+      vi.advanceTimersByTime(3000)
+      wrapper.vm.confirmAnnotationsSaved()
+      await flushPromises()
+    }
+
+    // A timecode of the comments: the drawing of the frame left stayed over a
+    // frame without one.
+    it('shows nothing of the frame left on a timecode', async () => {
+      await mountDrawing(
+        [
+          {
+            ...entity,
+            preview_file_extension: 'mp4',
+            preview_file_duration: 10,
+            preview_file_task_id: 'task-1',
+            preview_files: {
+              'tt-anim': [{ id: 'preview-1', revision: 1, extension: 'mp4' }]
+            },
+            preview_file_annotations: [note(2), note(4, 'shown')]
+          }
+        ],
+        new Map([['task-1', { id: 'task-1', task_type_id: 'tt-anim' }]])
+      )
+      wrapper
+        .findComponent({ ref: 'video-progress' })
+        .vm.$emit('progress-changed', 100)
+      await flushPromises()
+      expect(canvas.getObjects().map(({ id }) => id)).toEqual(['shown'])
+
+      wrapper
+        .findComponent({ ref: 'task-info' })
+        .vm.$emit('time-code-clicked', { versionRevision: '1', frame: 30 })
+      vi.advanceTimersByTime(100)
+      await flushPromises()
+
+      expect(canvas.getObjects()).toEqual([])
+    })
+
+    // Past the end, the player goes to the last frame.
+    it('shows the drawing of the last frame on a timecode past the end', async () => {
+      await mountDrawing(
+        [
+          {
+            ...entity,
+            preview_file_extension: 'mp4',
+            preview_file_duration: 10,
+            preview_file_task_id: 'task-1',
+            preview_files: {
+              'tt-anim': [{ id: 'preview-1', revision: 1, extension: 'mp4' }]
+            },
+            preview_file_annotations: [note(4, 'left'), note(9.96, 'shown')]
+          }
+        ],
+        new Map([['task-1', { id: 'task-1', task_type_id: 'tt-anim' }]])
+      )
+      wrapper
+        .findComponent({ ref: 'video-progress' })
+        .vm.$emit('progress-changed', 100)
+      await flushPromises()
+      expect(canvas.getObjects().map(({ id }) => id)).toEqual(['left'])
+
+      wrapper
+        .findComponent({ ref: 'task-info' })
+        .vm.$emit('time-code-clicked', { versionRevision: '1', frame: 300 })
+      vi.advanceTimersByTime(100)
+      await flushPromises()
+
+      expect(canvas.getObjects().map(({ id }) => id)).toEqual(['shown'])
+    })
+
+    const tools = [
+      ['drawn', 'd'],
+      ['erased', 'e']
+    ]
+
+    // Two shots, the first with a second file and a former version.
+    const version = { id: 'old', extension: 'png', task_id: 'task-1' }
+    const pictures = () => [
+      {
+        ...entity,
+        preview_file_extension: 'png',
+        preview_file_annotations: [note(0, 'first')],
+        preview_file_previews: [
+          { id: 'file-2', extension: 'png', annotations: [note(0, 'other')] }
+        ],
+        preview_files: {
+          'tt-anim': [
+            { id: 'preview-1', extension: 'png', previews: [] },
+            { ...version, annotations: [note(0, 'other')], previews: [] }
+          ]
+        }
+      },
+      {
+        id: 'shot-2',
+        preview_file_id: 'preview-2',
+        preview_file_extension: 'png',
+        preview_file_annotations: [note(0, 'other')]
+      }
+    ]
+    const anotherVersion = [
+      'another version',
+      () =>
+        strip()[0].vm.$emit('preview-changed', {
+          entity: { id: 'shot-1' },
+          previewFile: pictures()[0].preview_files['tt-anim'][1],
+          previousPreviewFileId: 'preview-1'
+        })
+    ]
+    const otherPictures = [
+      anotherVersion,
+      ['the next file', () => press('k', { altKey: true })],
+      ['a shot picked in the strip', () => strip()[1].vm.$emit('play-click', 1)],
+      [
+        'a click on the timeline of the playlist',
+        () =>
+          wrapper
+            .findComponent({ name: 'PlaylistProgress' })
+            .vm.$emit('progress-playlist-changed', 60)
+      ],
+      [
+        'a shot picked by another viewer',
+        () => updateRoom({ current_entity_index: 1 })
+      ],
+      [
+        'a version picked by another viewer',
+        () =>
+          updateRoom({
+            current_entity_id: 'shot-1',
+            current_entity_index: 0,
+            current_preview_file_id: 'old',
+            current_preview_file_index: 0
+          })
+      ],
+      [
+        'a file picked by another viewer',
+        () =>
+          updateRoom({
+            current_entity_id: 'shot-1',
+            current_entity_index: 0,
+            current_preview_file_id: 'file-2',
+            current_preview_file_index: 1
+          })
+      ]
+    ]
+
+    it.each(
+      tools.flatMap(tool => otherPictures.map(other => [...tool, ...other]))
+    )(
+      'saves what is %s (%s) on its preview on %s',
+      async (edit, key, _, leave) => {
+        await mountDrawing(pictures(), new Map([['task-1', { id: 'task-1' }]]))
+        wrapper.findComponent({ ref: 'picture-player' }).vm.$emit('loaded')
+        await flushPromises()
+        press(key)
+        await nextTick()
+
+        await strokeInterruptedBy(leave)
+
+        expect(savedEdits()).toEqual([[edit, 'preview-1', 0]])
+        expect(canvas.getObjects().map(({ id }) => id)).toEqual(['other'])
+        expect(canvas.getObjects()[0].eraser).toBeUndefined()
+      }
+    )
+
+    it.each(
+      tools.flatMap(tool =>
+        [
+          anotherVersion,
+          ['the previous file', () => press('j', { altKey: true })]
+        ].map(other => [...tool, ...other])
+      )
+    )(
+      'saves what is %s (%s) on the second file on %s',
+      async (edit, key, _, leave) => {
+        await mountDrawing(pictures())
+        press('k', { altKey: true })
+        await flushPromises()
+        press(key)
+        await nextTick()
+
+        await strokeInterruptedBy(leave)
+
+        expect(savedEdits()).toEqual([[edit, 'file-2', 0]])
+      }
+    )
+
+    // 25 fps: frame 100 stands at 4 s.
+    const otherFrames = [
+      ['ArrowRight', () => press('ArrowRight')],
+      ['ArrowLeft', () => press('ArrowLeft')],
+      ['Home', () => press('Home')],
+      ['End', () => press('End')],
+      ['the next drawing', () => press('.')],
+      ['the previous drawing', () => press(',')],
+      [
+        'a click on the timeline',
+        () =>
+          wrapper
+            .findComponent({ ref: 'video-progress' })
+            .vm.$emit('progress-changed', 150)
+      ],
+      [
+        'a click on the timeline of the playlist',
+        () =>
+          wrapper
+            .findComponent({ name: 'PlaylistProgress' })
+            .vm.$emit('progress-playlist-changed', 150)
+      ],
+      ['the playback', () => press(' ')],
+      [
+        'a frame picked by another viewer',
+        () => updateRoom({ current_frame: 151 })
+      ]
+    ]
+
+    it.each(
+      tools.flatMap(tool => otherFrames.map(frame => [...tool, ...frame]))
+    )(
+      'saves what is %s (%s) on its frame on %s',
+      async (edit, key, _, leave) => {
+        await mountDrawing([
+          {
+            ...entity,
+            preview_file_extension: 'mp4',
+            preview_file_duration: 10,
+            preview_file_annotations: [note(2), note(4), note(6)]
+          }
+        ])
+        wrapper
+          .findComponent({ ref: 'video-progress' })
+          .vm.$emit('progress-changed', 100)
+        await flushPromises()
+        press(key)
+        await nextTick()
+
+        await strokeInterruptedBy(leave)
+
+        expect(savedEdits()).toEqual([[edit, 'preview-1', 4]])
+      }
+    )
+
+    const pickShapes = () =>
+      wrapper
+        .findComponent({ name: 'PlayerAnnotationBar' })
+        .vm.$emit('shape-mode-clicked')
+
+    it.each(otherPictures)(
+      'saves a shape on its preview on %s',
+      async (_, leave) => {
+        await mountDrawing(pictures(), new Map([['task-1', { id: 'task-1' }]]))
+        wrapper.findComponent({ ref: 'picture-player' }).vm.$emit('loaded')
+        await flushPromises()
+        pickShapes()
+        await nextTick()
+
+        await strokeInterruptedBy(leave)
+
+        expect(savedEdits()).toEqual([['drawn', 'preview-1', 0]])
+        expect(canvas.getObjects().map(({ id }) => id)).toEqual(['other'])
+      }
+    )
+
+    it.each(otherFrames)('saves a shape on its frame on %s', async (_, leave) => {
+      await mountDrawing([
+        {
+          ...entity,
+          preview_file_extension: 'mp4',
+          preview_file_duration: 10,
+          preview_file_annotations: [note(2), note(4), note(6)]
+        }
+      ])
+      wrapper
+        .findComponent({ ref: 'video-progress' })
+        .vm.$emit('progress-changed', 100)
+      await flushPromises()
+      pickShapes()
+      await nextTick()
+
+      await strokeInterruptedBy(leave)
+
+      expect(savedEdits()).toEqual([['drawn', 'preview-1', 4]])
     })
   })
 

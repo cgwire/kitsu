@@ -5,6 +5,8 @@ import { createStore } from 'vuex'
 
 import AnnotationCanvas from '@/components/players/annotations/AnnotationCanvas.vue'
 
+import { pointer } from '../fixtures/fabric-canvas'
+
 // A media element whose box the test sets.
 const createMedia = (width, height) => {
   const media = document.createElement('div')
@@ -30,15 +32,15 @@ const mountCanvas = (props = {}) =>
     attachTo: document.body
   })
 
-const touch = (target, type, x) =>
+const point = (target, type, x, pointerType = 'touch') =>
   target.dispatchEvent(
     new PointerEvent(type, {
       bubbles: true,
       cancelable: true,
       clientX: x,
       clientY: 20,
-      pointerId: 1,
-      pointerType: 'touch',
+      pointerId: pointerType === 'touch' ? 1 : 2,
+      pointerType,
       isPrimary: true,
       pressure: 0.5
     })
@@ -75,14 +77,122 @@ describe('AnnotationCanvas.vue', () => {
     const canvas = wrapper.vm.canvas
     canvas.isDrawingMode = true
 
-    touch(canvas.upperCanvasEl, 'pointerdown', 10)
-    touch(canvas.upperCanvasEl, 'pointermove', 30)
-    touch(canvas.upperCanvasEl, 'pointermove', 60)
-    touch(canvas.upperCanvasEl, 'pointerup', 60)
+    point(canvas.upperCanvasEl, 'pointerdown', 10)
+    point(canvas.upperCanvasEl, 'pointermove', 30)
+    point(canvas.upperCanvasEl, 'pointermove', 60)
+    point(canvas.upperCanvasEl, 'pointerup', 60)
 
     expect(canvas.getObjects().map(object => object.type)).toEqual([
       'PSStroke'
     ])
+  })
+
+  // A finger taps the toolbar while the pen draws: the tool it picks ends
+  // the stroke, its release does not.
+  it('keeps the stroke of a pen through the release of a finger', () => {
+    wrapper = mountCanvas()
+    const canvas = wrapper.vm.canvas
+    canvas.isDrawingMode = true
+
+    point(canvas.upperCanvasEl, 'pointerdown', 10, 'pen')
+    point(canvas.upperCanvasEl, 'pointermove', 30, 'pen')
+    point(document.body, 'pointerdown', 200)
+    point(document.body, 'pointerup', 200)
+    point(canvas.upperCanvasEl, 'pointermove', 60, 'pen')
+    point(canvas.upperCanvasEl, 'pointerup', 60, 'pen')
+
+    const [stroke] = canvas.getObjects()
+    expect(stroke.strokePoints.at(-1).x).toBe(60)
+  })
+
+  // The mouse presses the canvas while the pen draws, and lifts before it.
+  it('keeps the stroke of a pen through the press of a mouse', () => {
+    wrapper = mountCanvas()
+    const canvas = wrapper.vm.canvas
+    canvas.isDrawingMode = true
+    const mouse = (type, x) =>
+      canvas.upperCanvasEl.dispatchEvent(pointer(type, x, 20))
+
+    point(canvas.upperCanvasEl, 'pointerdown', 10, 'pen')
+    point(canvas.upperCanvasEl, 'pointermove', 30, 'pen')
+    mouse('pointerdown', 200)
+    mouse('pointermove', 220)
+    mouse('pointerup', 220)
+    point(canvas.upperCanvasEl, 'pointermove', 60, 'pen')
+    point(canvas.upperCanvasEl, 'pointerup', 60, 'pen')
+
+    expect(canvas.getObjects()).toHaveLength(1)
+    const xs = canvas.getObjects()[0].strokePoints.map(({ x }) => x)
+    expect(xs.at(-1)).toBe(60)
+    expect(Math.max(...xs)).toBe(60)
+  })
+
+  // The system takes the pen away in the middle of a stroke, with no release.
+  it('keeps the stroke of a cancelled pen and lets the mouse draw', () => {
+    wrapper = mountCanvas()
+    const canvas = wrapper.vm.canvas
+    canvas.isDrawingMode = true
+    const mouse = (type, x) =>
+      canvas.upperCanvasEl.dispatchEvent(pointer(type, x, 20))
+
+    point(canvas.upperCanvasEl, 'pointerdown', 10, 'pen')
+    point(canvas.upperCanvasEl, 'pointermove', 30, 'pen')
+    point(document.body, 'pointercancel', 0, 'pen')
+    mouse('pointerdown', 100)
+    mouse('pointermove', 150)
+    mouse('pointerup', 150)
+
+    const ends = canvas
+      .getObjects()
+      .map(({ strokePoints }) => Math.max(...strokePoints.map(({ x }) => x)))
+    expect(ends).toEqual([30, 150])
+  })
+
+  it('stops listening to the cancels once unmounted', () => {
+    wrapper = mountCanvas()
+    const canvas = wrapper.vm.canvas
+    canvas.isDrawingMode = true
+    const onRelease = vi.fn()
+    canvas.on('mouse:up', onRelease)
+
+    point(canvas.upperCanvasEl, 'pointerdown', 10, 'pen')
+    point(canvas.upperCanvasEl, 'pointermove', 30, 'pen')
+    wrapper.unmount()
+    wrapper = null
+    point(document.body, 'pointercancel', 0, 'pen')
+
+    expect(onRelease).not.toHaveBeenCalled()
+  })
+
+  it('leaves the cancel of another pointer to the stroke under way', () => {
+    wrapper = mountCanvas()
+    const canvas = wrapper.vm.canvas
+    canvas.isDrawingMode = true
+
+    point(canvas.upperCanvasEl, 'pointerdown', 10, 'pen')
+    point(canvas.upperCanvasEl, 'pointermove', 30, 'pen')
+    point(document.body, 'pointercancel', 0)
+    point(canvas.upperCanvasEl, 'pointermove', 60, 'pen')
+    point(canvas.upperCanvasEl, 'pointerup', 60, 'pen')
+
+    expect(canvas.getObjects()).toHaveLength(1)
+    const xs = canvas.getObjects()[0].strokePoints.map(({ x }) => x)
+    expect(Math.max(...xs)).toBe(60)
+  })
+
+  // Each release sets the simulated pressure of the next stroke: the first
+  // one came out thinner than the others.
+  it('opens the first stroke of a mouse as thick as the next ones', () => {
+    wrapper = mountCanvas()
+    const canvas = wrapper.vm.canvas
+    canvas.isDrawingMode = true
+
+    canvas.upperCanvasEl.dispatchEvent(pointer('pointerdown', 10, 20))
+    canvas.upperCanvasEl.dispatchEvent(pointer('pointermove', 60, 20))
+    canvas.upperCanvasEl.dispatchEvent(pointer('pointerup', 60, 20))
+
+    const [{ strokePoints }] = canvas.getObjects()
+    expect(strokePoints[0].pressure).toBe(0.8)
   })
 
   // On a phone the keyboard resizes the player as it opens: a note ending

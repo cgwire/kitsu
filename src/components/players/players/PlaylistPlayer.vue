@@ -737,7 +737,8 @@
         v-model:current-shape="currentShape"
         v-model:is-environment-skybox="isEnvironmentSkybox"
         v-model:is-eraser-mode-on="isEraserModeOn"
-        v-model:is-laser-mode-on="isLaserModeOn"
+        :is-laser-mode-on="isLaserModeOn"
+        @update:is-laser-mode-on="pickTool(() => (isLaserModeOn = $event))"
         :is-onion-skin-on="isLightBar ? undefined : isOnionSkinOn"
         @update:is-onion-skin-on="isOnionSkinOn = $event"
         v-model:onion-skin-frames="onionSkinFrames"
@@ -754,12 +755,12 @@
         @change-text-size="onChangeTextSize"
         @comment-clicked="onCommentClicked"
         @delete-clicked="onDeleteClicked"
-        @erase-clicked="onEraseClicked"
+        @erase-clicked="pickTool(onEraseClicked)"
         @object-background-selected="onObjectBackgroundSelected"
-        @pencil-annotate-clicked="onAnnotateClicked"
+        @pencil-annotate-clicked="pickTool(onAnnotateClicked)"
         @redo="redoLastAction"
-        @shape-mode-clicked="onShapeModeClicked"
-        @type-clicked="onTypeClicked"
+        @shape-mode-clicked="pickTool(onShapeModeClicked)"
+        @type-clicked="pickTool(onTypeClicked)"
         @undo="undoLastAction"
         @zoom-pan-clicked="onResetZoomClicked"
       />
@@ -1938,6 +1939,9 @@ const {
   _resetColor,
   _resetPencil,
   resetPencilConfiguration,
+  finishStroke,
+  pickTool,
+  dropStroke,
   onWindowsClosed,
   resetUndoStacks,
   undoLastAction,
@@ -1946,6 +1950,7 @@ const {
   setShapeTool,
   toggleShapeMode,
   clearCanvas,
+  leaveFrame,
   copyAnnotations,
   pasteAnnotations,
   fadeObject,
@@ -2056,7 +2061,14 @@ const previewRoom = usePreviewRoom({
   // change already saved by the sender.
   changePreviewFile: (entity, previewFile) =>
     changePreviewFile(entity, previewFile, entity.preview_file_id, true),
-  setRawPlayerFrame: f => rawPlayer.value?.setCurrentFrame(f),
+  setRawPlayerFrame: f => {
+    finishStroke()
+    rawPlayer.value?.setCurrentFrame(f)
+  },
+  setCurrentPreviewIndex: index => {
+    finishStroke()
+    currentPreviewIndex.value = index
+  },
   setCurrentTimeRaw: t => setCurrentTimeRaw(t),
   exists: v => v !== null && v !== undefined,
   frameDuration,
@@ -2097,11 +2109,13 @@ const { isAltHeld } = usePreviewShortcuts({
   onNextAnnotation: () => onNextDrawingClicked(),
   // A tool the user may not use still turns off.
   onAnnotate: () => {
-    if (isDrawing.value || canAnnotateCurrentPreview.value) onAnnotateClicked()
+    if (isDrawing.value || canAnnotateCurrentPreview.value) {
+      pickTool(onAnnotateClicked)
+    }
   },
   onErase: () => {
     if (isEraserModeOn.value || canAnnotateCurrentPreview.value) {
-      onEraseClicked()
+      pickTool(onEraseClicked)
     }
   },
   onUndo: () => {
@@ -2477,6 +2491,7 @@ const pauseClicked = () => {
 }
 
 const play = () => {
+  finishStroke()
   if (playingPictureTimeout) clearTimeout(playingPictureTimeout)
   if (isFullMode.value) {
     if (
@@ -2568,7 +2583,7 @@ const playEntity = (entityIndex, updateFullPlaylist = true, frame = -1) => {
   const entity = entityList.value[entityIndex]
   const wasDrawing = isDrawing.value === true
   lastShownWhilePlaying = null
-  clearCanvas()
+  leaveFrame()
   framesSeenOfPicture.value = 1
   playingEntityIndex.value = entityIndex
   // A frame clicked on the playlist bar waits for the sound's duration.
@@ -2728,7 +2743,7 @@ const currentSoundFrame = () =>
   Math.floor(currentTimeRaw.value * fps.value + 0.001)
 
 const goPreviousFrame = () => {
-  clearCanvas()
+  leaveFrame()
   if (isFullMode.value) {
     let previousFrameTime =
       fullPlaylistPlayer.value.currentTime - frameDuration.value
@@ -2764,7 +2779,7 @@ const goPreviousFrame = () => {
 
 const goNextFrame = () => {
   if (isFullMode.value) {
-    clearCanvas()
+    leaveFrame()
     let nextFrameTime =
       fullPlaylistPlayer.value.currentTime + frameDuration.value
     const nextFrame = Math.round(nextFrameTime * fps.value)
@@ -2784,7 +2799,7 @@ const goNextFrame = () => {
     // On the last frame the movie does not move and no frame reloads the
     // drawing: the canvas keeps it.
     if (nextFrame >= nbFrames.value) return
-    clearCanvas()
+    leaveFrame()
     rawPlayer.value.goNextFrame()
     if (isComparing.value) syncComparisonPlayer()
     // The time of the frame the step sent, as drawings are saved: the
@@ -2818,7 +2833,7 @@ const goPreviousDrawing = () => {
     const previous = getPreviousAnnotationTime(currentTimeRaw.value)
     // Without a drawing to go to, the one on screen stays.
     if (!previous) return
-    clearCanvas()
+    leaveFrame()
     // Seek by the annotation's time, not its stored frame: .frame can be
     // stale (off by one, or a zero-padded string) and lands on the wrong
     // frame. See PreviewPlayer.jumpToAnnotationFrame.
@@ -2840,7 +2855,7 @@ const goNextDrawing = () => {
   try {
     const next = getNextAnnotationTime(currentTimeRaw.value)
     if (!next) return
-    clearCanvas()
+    leaveFrame()
     // Seek by time, not the stale .frame — see goPreviousDrawing.
     const annotationTime = Math.round(next.time / frameDuration.value)
     if (isFullMode.value) {
@@ -2877,7 +2892,7 @@ const onProgressChanged = (frame, updatePlaylistProgress = true) => {
     soundPlayer.value?.setCurrentTime(frame * frameDuration.value)
     return
   }
-  clearCanvas()
+  leaveFrame()
   if (isCurrentPreviewPicture.value) {
     framesSeenOfPicture.value = frame + 1
     // The timer counts from the frame it starts on.
@@ -3051,7 +3066,15 @@ const reloadCurrentAnnotation = () => {
   let time = roundToFrame(currentTimeRaw.value, fps.value) || 0
   if (isCurrentPreviewPicture.value) time = 0
   const ann = getAnnotation(time)
-  if (ann) loadAnnotation(ann)
+  if (ann) {
+    loadAnnotation(ann)
+  } else if (
+    isComparing.value &&
+    !isComparisonOverlay.value &&
+    !isPlaying.value
+  ) {
+    loadComparisonAnnotation(time)
+  }
 }
 
 const onFilmClicked = () => {
@@ -3857,6 +3880,18 @@ const onTimeCodeClicked = ({ versionRevision, frame }) => {
   if (!previewFile) return
   onPreviewChanged({ entity: currentEntity.value, previewFile })
   setPlayerTimeout(() => {
+    // A timecode may point outside the movie shown: the player then goes to
+    // its first or last frame, and shows the drawing of that frame. Without a
+    // duration from Zou, the length is unknown until the movie loads.
+    frame = Math.max(frame, 0)
+    const isLengthKnown =
+      currentPreview.value?.duration > 0 || maxDurationRaw.value > 0
+    if (isLengthKnown) {
+      frame = Math.min(frame, nbFrames.value - 1)
+    }
+    // The frame to come may hold no drawing, and nothing would wipe the one
+    // of the frame left.
+    leaveFrame()
     rawPlayer.value.setCurrentFrame(frame)
     onFrameUpdate(frame)
     syncComparisonPlayer()
@@ -4289,6 +4324,7 @@ const onAnimationSelected = animation => {
 const onPreviewChanged = ({ entity, previewFile, previousPreviewFileId }) => {
   if (!previewFile) return
   if (silentMode) return
+  finishStroke()
   currentPreviewIndex.value = 0
   changePreviewFile(entity, previewFile, previousPreviewFileId)
   updateRoomStatus(previousPreviewFileId)
@@ -4300,6 +4336,7 @@ const changePreviewFile = (
   previousPreviewFileId,
   silent = false
 ) => {
+  finishStroke()
   pause()
   const localEntity = entityList.value.find(
     s => s.id === entity.id && s.preview_file_id === previousPreviewFileId
@@ -4669,6 +4706,7 @@ const configureFullPlayer = () => {
 
 // A frame clicked on a sound not decoded yet is no frame of another file.
 const onPreviousPreviewClicked = () => {
+  finishStroke()
   const index = currentPreviewIndex.value - 1
   currentPreviewIndex.value =
     index < 0 ? currentEntityPreviewLength.value - 1 : index
@@ -4677,6 +4715,7 @@ const onPreviousPreviewClicked = () => {
 }
 
 const onNextPreviewClicked = () => {
+  finishStroke()
   const index = currentPreviewIndex.value + 1
   currentPreviewIndex.value =
     index > currentEntityPreviewLength.value - 1 ? 0 : index
@@ -4695,6 +4734,7 @@ const onEntitiesWheel = event => {
 }
 
 const onProgressPlaylistChanged = frameNumberValue => {
+  finishStroke()
   // The strip playhead is only driven by time-update while playing;
   // reflect paused clicks/drags immediately in every mode.
   const time = frameNumberValue / fps.value
@@ -5508,6 +5548,8 @@ let annotationLoadToken = 0
 watch(
   () => currentPreview.value?.id,
   previewFileId => {
+    // The stroke the change did not end has no place on the new preview.
+    dropStroke()
     prefetchAnnotationsAround(playingEntityIndex.value)
     if (!previewFileId) return
     const token = ++annotationLoadToken

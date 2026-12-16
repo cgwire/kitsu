@@ -72,6 +72,49 @@ if (PSStroke) {
   }
 }
 
+// fabric takes the press of any primary pointer for the start of a stroke, and
+// its release for the end. Mid-stroke, a mouse pressed on the canvas started a
+// stroke of its own in place of the pen's, and a finger tapping the toolbar
+// ended the pen's, saving nothing of it. Only for a canvas whose tool changes
+// end the stroke first: the one the finger picks would leave it open. Patched
+// at the creation of the canvas, since fabric adds and removes its document
+// listener through _onMouseUp.
+export const ignoreOtherPointersMidStroke = canvas => {
+  if (!canvas || canvas._otherPointersIgnored) return
+  canvas._otherPointersIgnored = true
+  const isOtherPointer = event => {
+    const drawing =
+      canvas._isCurrentlyDrawing && canvas.freeDrawingBrush?._activePointerType
+    return drawing && event.pointerType && event.pointerType !== drawing
+  }
+  const onMouseDown = canvas._onMouseDownInDrawingMode.bind(canvas)
+  canvas._onMouseDownInDrawingMode = event => {
+    if (isOtherPointer(event)) return
+    onMouseDown(event)
+  }
+  const onMouseUp = canvas._onMouseUp
+  canvas._onMouseUp = event => {
+    if (isOtherPointer(event)) return
+    onMouseUp(event)
+  }
+  // fabric does not listen to pointercancel: a pen taken away by the system
+  // left its stroke open, and the guards above shut every other pointer out.
+  // The stroke ends there, as at a release.
+  const onCancel = event => {
+    const drawing =
+      canvas._isCurrentlyDrawing && canvas.freeDrawingBrush?._activePointerType
+    if (!drawing || event.pointerType !== drawing) return
+    canvas._onMouseUp(new PointerEvent('pointerup', { isPrimary: true }))
+  }
+  const doc = canvas.upperCanvasEl.ownerDocument
+  doc.addEventListener('pointercancel', onCancel)
+  const removeListeners = canvas.removeListeners.bind(canvas)
+  canvas.removeListeners = () => {
+    removeListeners()
+    doc.removeEventListener('pointercancel', onCancel)
+  }
+}
+
 /**
  * Lock a PSBrush instance to the pointer type that opens each stroke.
  *
@@ -130,6 +173,11 @@ export const PENCIL_WIDTHS = {
 
 export const DEFAULT_PENCIL_WIDTH = 'big'
 export const DEFAULT_PENCIL_COLOR = '#ff3860'
+
+// The simulated pressure a stroke of the mouse starts from. Every release goes
+// back to it, and a new brush holds it too: its first stroke is as thick as the
+// next ones.
+export const MOUSE_PRESSURE = 0.8
 
 // Shapes don't get pressure modulation so the same px value as the pen
 // (10) looks heavy. 4 lines up nicely with what the studio uses for
@@ -276,7 +324,7 @@ export const createAnnotationCanvas = (canvasEl, options = {}) => {
   brush.color = DEFAULT_PENCIL_COLOR
   brush.width = PENCIL_WIDTHS[DEFAULT_PENCIL_WIDTH]
   if (brush.pressureManager) {
-    brush.pressureManager.fallback = 0.5
+    brush.pressureManager.fallback = MOUSE_PRESSURE
   }
   // PSBrush overrides BaseBrush.initialize without super, losing the round
   // cap/join defaults — restore them so strokes don't render with flat ends.
@@ -421,7 +469,7 @@ const updateShape = (shape, tool, startX, startY, currentX, currentY) => {
 
 export const attachShapeDrawing = (
   canvas,
-  { getTool, getColor, getWidth, onShapeAdded, onShapeStart }
+  { getTool, getColor, getWidth, onShapeAdded, onShapeStart, onShapeDropped }
 ) => {
   let drawing = null
   let startX = 0
@@ -477,15 +525,29 @@ export const attachShapeDrawing = (
     drawingTool = null
   }
 
+  // For a drag that ends before the release, which then finds no shape: as a
+  // stroke, the shape is kept where it was drawn, or dropped.
+  const finish = () => onMouseUp()
+
+  const drop = () => {
+    if (!drawing) return
+    canvas.remove(drawing)
+    drawing = null
+    drawingTool = null
+    onShapeDropped?.()
+  }
+
   canvas.on('mouse:down', onMouseDown)
   canvas.on('mouse:move', onMouseMove)
   canvas.on('mouse:up', onMouseUp)
 
-  return () => {
+  const detach = () => {
     canvas.off('mouse:down', onMouseDown)
     canvas.off('mouse:move', onMouseMove)
     canvas.off('mouse:up', onMouseUp)
   }
+
+  return { detach, finish, drop }
 }
 
 /* -------------------------------------------------------------------------
@@ -503,7 +565,7 @@ export const attachMousePressureSimulation = (canvas, options = {}) => {
   const cfg = {
     pressureMode: 'distance', // 'fade' | 'distance' | null
     minPressure: 0.4,
-    maxPressure: 0.8,
+    maxPressure: MOUSE_PRESSURE,
     fadeTime: 100,
     distanceFalloff: 2,
     maxChangeRate: 0.03,

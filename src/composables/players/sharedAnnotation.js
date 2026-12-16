@@ -42,7 +42,7 @@ export const useSharedAnnotationCanvas = () => {
   let fabricCanvas = null
   let onPathCreated = null
   let detachMousePressure = null
-  let detachShapeDrawing = null
+  let shapeDrawing = null
   let currentTime = 0
   let currentFrame = 0
   let lastAnnotationW = 0
@@ -78,7 +78,7 @@ export const useSharedAnnotationCanvas = () => {
     }
     fabricCanvas.on('path:created', onPathCreated)
     detachMousePressure = attachMousePressureSimulation(fabricCanvas)
-    detachShapeDrawing = attachShapeDrawing(fabricCanvas, {
+    shapeDrawing = attachShapeDrawing(fabricCanvas, {
       getTool: () => (isDrawing.value ? currentTool.value : null),
       getColor: () => pencilColor.value,
       getWidth: () => SHAPE_STROKE_WIDTH,
@@ -214,8 +214,8 @@ export const useSharedAnnotationCanvas = () => {
     }
     detachMousePressure?.()
     detachMousePressure = null
-    detachShapeDrawing?.()
-    detachShapeDrawing = null
+    shapeDrawing?.detach()
+    shapeDrawing = null
     fabricCanvas?.dispose()
     fabricCanvas = null
     onPathCreated = null

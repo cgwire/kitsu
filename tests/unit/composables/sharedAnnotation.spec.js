@@ -19,7 +19,7 @@ const FAST_MOVES = [
 ]
 
 // The guest canvas listens to pointer events, as the studio one does.
-const mouse = (type, x, y) =>
+const pointerOf = (pointerType, pointerId) => (type, x, y) =>
   new PointerEvent(type, {
     bubbles: true,
     cancelable: true,
@@ -28,9 +28,12 @@ const mouse = (type, x, y) =>
     clientX: x,
     clientY: y,
     isPrimary: true,
-    pointerId: 1,
-    pointerType: 'mouse'
+    pointerId,
+    pointerType
   })
+const mouse = pointerOf('mouse', 1)
+const pen = pointerOf('pen', 2)
+const finger = pointerOf('touch', 3)
 
 // Once the button is down, fabric listens on the document: the events bubble
 // there since the canvas is attached.
@@ -143,7 +146,7 @@ describe('useSharedAnnotationCanvas', () => {
       expect(brush.width).toBe(10)
       expect(brush.strokeLineCap).toBe('round')
       expect(brush.strokeLineJoin).toBe('round')
-      expect(brush.pressureManager.fallback).toBe(0.5)
+      expect(brush.pressureManager.fallback).toBe(0.8)
     })
 
     it('hands the brush the pencil chosen before the canvas exists', () => {
@@ -910,32 +913,32 @@ describe('useSharedAnnotationCanvas', () => {
     it('thins a fast stroke, one small step per move', () => {
       const canvas = openDrawingCanvas()
 
-      expect(fallbackDuring(canvas, FAST_MOVES)).toEqual([0.47, 0.44, 0.41])
+      expect(fallbackDuring(canvas, FAST_MOVES)).toEqual([0.77, 0.74, 0.71])
     })
 
-    it('thickens a slow stroke, up to its ceiling', () => {
+    it('thickens a stroke that slows down, up to its ceiling', () => {
       const canvas = openDrawingCanvas()
-      const slowMoves = Array.from({ length: 15 }, (_, i) => [20 + i, 20])
+      const slowMoves = Array.from({ length: 5 }, (_, i) => [321 + i, 20])
 
-      const fallbacks = fallbackDuring(canvas, slowMoves)
+      const fallbacks = fallbackDuring(canvas, [...FAST_MOVES, ...slowMoves])
 
-      expect(fallbacks.slice(0, 3)).toEqual([0.53, 0.56, 0.59])
-      expect(fallbacks.at(-1)).toBe(0.8)
+      expect(fallbacks).toEqual([0.77, 0.74, 0.71, 0.74, 0.77, 0.8, 0.8, 0.8])
     })
 
-    it('holds the pressure of a steady stroke', () => {
+    it('thins a steady stroke down to the pressure of its speed', () => {
       const canvas = openDrawingCanvas()
+      const steadyMoves = Array.from({ length: 13 }, (_, i) => [
+        100 + i * 2.56,
+        100
+      ])
 
-      expect(
-        fallbackDuring(canvas, [
-          [100, 100],
-          [102.56, 100],
-          [105.12, 100]
-        ])
-      ).toEqual([0.5, 0.5])
+      const fallbacks = fallbackDuring(canvas, steadyMoves)
+
+      expect(fallbacks.slice(0, 2)).toEqual([0.77, 0.74])
+      expect(fallbacks.slice(-2)).toEqual([0.5, 0.5])
     })
 
-    it('keeps thickening a stroke that starts slowly, at the same speed', () => {
+    it('keeps a stroke that starts slowly thick, at the same speed', () => {
       const canvas = openDrawingCanvas()
 
       expect(
@@ -944,7 +947,7 @@ describe('useSharedAnnotationCanvas', () => {
           [100.1, 100],
           [102.66, 100]
         ])
-      ).toEqual([0.53, 0.56])
+      ).toEqual([0.8, 0.8])
     })
 
     it('feeds the points of the stroke', () => {
@@ -955,7 +958,7 @@ describe('useSharedAnnotationCanvas', () => {
       const pressures = onlyObject()
         .strokePoints.slice(-3)
         .map(({ pressure }) => Number(pressure.toFixed(2)))
-      expect(pressures).toEqual([0.5, 0.47, 0.44])
+      expect(pressures).toEqual([0.8, 0.77, 0.74])
     })
 
     it('starts the next stroke from the ceiling', () => {
@@ -980,11 +983,9 @@ describe('useSharedAnnotationCanvas', () => {
 
     it('leaves the pressure alone while a shape is drawn', () => {
       const canvas = openDrawingCanvas()
-      const { pressureManager } = canvas.freeDrawingBrush
+      annotation.setTool('rectangle')
 
-      drawShape(canvas, 'rectangle', FAST_MOVES)
-
-      expect(pressureManager.fallback).toBe(0.5)
+      expect(fallbackDuring(canvas, FAST_MOVES)).toEqual([0.8, 0.8, 0.8])
     })
   })
 
@@ -1043,6 +1044,28 @@ describe('useSharedAnnotationCanvas', () => {
     })
   })
 
+  // The guest toolbar changes the tool without ending the stroke: the release
+  // of the finger that taps it does.
+  describe('a finger on the toolbar during a pen stroke', () => {
+    it('lets the mouse draw the shape it picked', () => {
+      const canvas = openDrawingCanvas()
+      const surface = canvas.upperCanvasEl
+      surface.dispatchEvent(pen('pointerdown', 10, 20))
+      surface.dispatchEvent(pen('pointermove', 30, 40))
+      document.body.dispatchEvent(finger('pointerdown', 5, 5))
+      document.body.dispatchEvent(finger('pointerup', 5, 5))
+      annotation.setTool('rectangle')
+      surface.dispatchEvent(pen('pointerup', 30, 40))
+
+      drag(canvas, [
+        [100, 80],
+        [160, 110]
+      ])
+
+      expect(onlyObject()).toMatchObject({ type: 'rect', width: 60, height: 30 })
+    })
+  })
+
   describe('dispose', () => {
     const nbListeners = canvas =>
       Object.values(canvas.__eventListeners).flat().length
@@ -1060,6 +1083,7 @@ describe('useSharedAnnotationCanvas', () => {
       const canvas = openDrawingCanvas()
       annotation.setTool('rectangle')
       const { pressureManager } = canvas.freeDrawingBrush
+      pressureManager.fallback = 0.5
 
       annotation.dispose()
       canvas.fire('path:created', { path: new Rect() })

@@ -36,7 +36,11 @@ import {
 } from 'vue'
 import { useStore } from 'vuex'
 
-import { lockBrushToFirstPointer } from '@/lib/players/annotation'
+import {
+  MOUSE_PRESSURE,
+  ignoreOtherPointersMidStroke,
+  lockBrushToFirstPointer
+} from '@/lib/players/annotation'
 import { formatDisplayDate, formatTimeOfDay } from '@/lib/time'
 
 const props = defineProps({
@@ -179,13 +183,14 @@ const createFabric = () => {
     const brush = new PSBrush(canvas)
     brush.width = 20
     brush.color = '#000'
-    brush.pressureManager.fallback = 0.5
+    brush.pressureManager.fallback = MOUSE_PRESSURE
     // PSBrush overrides BaseBrush.initialize without calling super, so the
     // round cap/join defaults are lost and strokes render with flat ends.
     brush.strokeLineCap = 'round'
     brush.strokeLineJoin = 'round'
     lockBrushToFirstPointer(brush)
     canvas.freeDrawingBrush = brush
+    ignoreOtherPointersMidStroke(canvas)
     canvas.on('mouse:over', onObjectHover)
     canvas.on('mouse:out', onObjectHoverEnd)
     // The end of the typing saves the note in the box it was typed in
