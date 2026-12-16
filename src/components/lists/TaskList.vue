@@ -1256,6 +1256,36 @@ defineExpose({
   }
 }
 
+// In edit mode the difficulty picker covers its cell, square like the
+// estimation field beside it. The cards of a phone show the value instead
+// (app.scss).
+@media screen and (min-width: 769px) and (min-height: 501px),
+  screen and (min-width: 769px) and (orientation: portrait) {
+  td.difficulty.editing {
+    padding: 0;
+    position: relative;
+
+    .editor {
+      inset: 0;
+      margin: 0;
+      position: absolute;
+
+      :deep(.control),
+      :deep(.select) {
+        display: flex;
+        height: 100%;
+        width: 100%;
+      }
+
+      :deep(select) {
+        border-radius: 0;
+        height: 100%;
+        width: 100%;
+      }
+    }
+  }
+}
+
 .last-comment-date,
 .real-start-date,
 .real-end-date,

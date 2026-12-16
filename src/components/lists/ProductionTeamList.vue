@@ -217,6 +217,59 @@ const removePerson = person => emit('remove-person', person)
   min-width: 200px;
 }
 
+// On the table, the role picker covers its cell, square like the other cell
+// editors, and keeps its chevron to show which roles change. The hidden
+// value and the project role tag stay in the flow to size the column. The
+// cards of a phone show the value instead (app.scss).
+@media screen and (min-width: 769px) and (min-height: 501px),
+  screen and (min-width: 769px) and (orientation: portrait) {
+  td.role.editing {
+    padding: 0;
+    position: relative;
+
+    // the room of the chevron at the end
+    > .flexrow {
+      padding: 0 var(--space-8) 0 var(--space-3);
+    }
+
+    .value {
+      display: inline;
+      visibility: hidden;
+    }
+
+    .project-role-tag {
+      position: relative;
+    }
+  }
+
+  .role .editor {
+    inset: 0;
+    margin: 0;
+    position: absolute;
+
+    :deep(.control),
+    :deep(.select) {
+      display: flex;
+      height: 100%;
+      width: 100%;
+    }
+
+    :deep(select) {
+      background: transparent;
+      border-color: transparent;
+      border-radius: 0;
+      height: 100%;
+      padding-left: var(--space-3);
+      width: 100%;
+
+      &:hover {
+        background: var(--background);
+        border-color: $light-green;
+      }
+    }
+  }
+}
+
 .contract {
   width: 125px;
   min-width: 125px;
