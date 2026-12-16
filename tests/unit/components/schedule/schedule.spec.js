@@ -3920,3 +3920,174 @@ describe('Schedule widget - drop from the unassigned tasks', () => {
     wrapper.unmount()
   })
 })
+
+describe('Schedule widget - the task rows of an inactive person', () => {
+  let rafSpy
+
+  beforeEach(() => {
+    rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation(callback => {
+        callback()
+        return 0
+      })
+  })
+
+  afterEach(() => {
+    rafSpy.mockRestore()
+  })
+
+  // person-2 left the studio: their row stays for the task they still hold
+  const mountRows = ({ withEmptyRow = false } = {}) => {
+    const hierarchy = buildSubchildrenHierarchy(1)
+    const [root] = hierarchy
+    const [row] = root.children
+    const [task] = row.children.get('person-1')
+    task.entity_type_id = row.object_id
+    const kept = {
+      ...task,
+      id: 'task-kept',
+      entity: { name: 'SH9' },
+      assignees: ['person-2'],
+      startDate: moment.utc('2026-08-24'),
+      endDate: moment.utc('2026-08-28')
+    }
+    root.people['person-2'] = {
+      ...person,
+      id: 'person-2',
+      active: false,
+      daysOff: []
+    }
+    row.children = new Map([
+      ['person-1', [task]],
+      ['person-2', [kept]]
+    ])
+    if (withEmptyRow) {
+      root.people['person-3'] = { ...person, id: 'person-3', daysOff: [] }
+      row.children.set('person-3', [])
+    }
+    // the page owns the assignees, as ProductionSchedule does
+    return mountSubchildren(hierarchy, {
+      onItemAssign: (item, personId) => {
+        item.assignees = [...item.assignees, personId]
+      },
+      onItemUnassign: (item, personId) => {
+        item.assignees = item.assignees.filter(id => id !== personId)
+      }
+    })
+  }
+  const barOf = (wrapper, personId) =>
+    wrapper.find(`.subchild[data-person-id="${personId}"] .timebar-center`)
+  const dragOverRows = async (wrapper, bar, personIds, ctrlKey = false) => {
+    await bar.trigger('mousedown', { clientX: 300, ctrlKey })
+    personIds.forEach(personId => {
+      wrapper
+        .find(`.subchild[data-person-id="${personId}"]`)
+        .element.dispatchEvent(
+          new MouseEvent('mousemove', { bubbles: true, clientX: 300, ctrlKey })
+        )
+    })
+    document.dispatchEvent(
+      new MouseEvent('mouseup', { bubbles: true, clientX: 300, ctrlKey })
+    )
+    await nextTick()
+  }
+  // Ctrl+click the bar of one row, then Ctrl+drag the bar of the other one
+  // over the empty row and onto the row of the person who left
+  const dragBothOverRows = async (wrapper, selectedId, pressedId) => {
+    await dragOverRows(wrapper, barOf(wrapper, selectedId), [], true)
+    await dragOverRows(
+      wrapper,
+      barOf(wrapper, pressedId),
+      ['person-3', 'person-2'],
+      true
+    )
+  }
+  const rowsOf = (wrapper, event) =>
+    (wrapper.emitted(event) ?? []).map(([item, personId]) => [
+      item.id,
+      personId
+    ])
+
+  it('flags the row of an inactive person', () => {
+    const wrapper = mountRows()
+
+    const labels = wrapper.findAll('.subchild-label')
+    expect(labels.map(label => label.find('.inactive-flag').exists())).toEqual(
+      [false, true]
+    )
+    expect(labels[1].find('.inactive-flag').attributes()).toMatchObject({
+      role: 'img',
+      'aria-label': 'schedule.inactive',
+      title: 'schedule.inactive'
+    })
+    expect(
+      labels.map(label => label.find('.subchild-avatar.inactive').exists())
+    ).toEqual([false, true])
+    wrapper.unmount()
+  })
+
+  it('keeps a task off the row of an inactive person', async () => {
+    const wrapper = mountRows()
+
+    await dragOverRows(wrapper, barOf(wrapper, 'person-1'), ['person-2'])
+
+    expect(rowsOf(wrapper, 'item-assign')).toEqual([])
+    expect(rowsOf(wrapper, 'item-unassign')).toEqual([])
+    wrapper.unmount()
+  })
+
+  it('moves a task off the row of an inactive person', async () => {
+    const wrapper = mountRows()
+
+    await dragOverRows(wrapper, barOf(wrapper, 'person-2'), ['person-1'])
+
+    expect(rowsOf(wrapper, 'item-assign')).toEqual([['task-kept', 'person-1']])
+    expect(rowsOf(wrapper, 'item-unassign')).toEqual([
+      ['task-kept', 'person-2']
+    ])
+    wrapper.unmount()
+  })
+
+  // nothing else could give the task back to the person who left
+  it('takes a task back to the inactive row it left during the drag', async () => {
+    const wrapper = mountRows()
+
+    await dragOverRows(wrapper, barOf(wrapper, 'person-2'), [
+      'person-1',
+      'person-2'
+    ])
+
+    expect(rowsOf(wrapper, 'item-assign')).toEqual([
+      ['task-kept', 'person-1'],
+      ['task-kept', 'person-2']
+    ])
+    wrapper.unmount()
+  })
+
+  it('takes back only the selected task that left the inactive row', async () => {
+    const wrapper = mountRows({ withEmptyRow: true })
+
+    await dragBothOverRows(wrapper, 'person-1', 'person-2')
+
+    expect(rowsOf(wrapper, 'item-assign')).toEqual([
+      ['task-0', 'person-3'],
+      ['task-kept', 'person-3'],
+      ['task-kept', 'person-2']
+    ])
+    wrapper.unmount()
+  })
+
+  it('takes a selected task back to the inactive row it left, pressed or not', async () => {
+    const wrapper = mountRows({ withEmptyRow: true })
+
+    await dragBothOverRows(wrapper, 'person-2', 'person-1')
+
+    expect(rowsOf(wrapper, 'item-assign')).toEqual([
+      ['task-kept', 'person-3'],
+      ['task-0', 'person-3'],
+      ['task-kept', 'person-2']
+    ])
+    wrapper.unmount()
+  })
+})

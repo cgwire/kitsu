@@ -3928,6 +3928,181 @@ describe('ProductionSchedule page', () => {
         expect(panelText(wrapper)).not.toContain('schedule.assign_no_fit')
       }
     )
+
+    const assigneesOf = wrapper =>
+      wrapper
+        .findAll('.side-column .assignees li')
+        .filter(item => item.findComponent(PeopleName).exists())
+        .map(
+          item =>
+            `${item.findComponent(PeopleName).props('person').full_name}${
+              item.find('.inactive-flag').exists()
+                ? ` [${item.find('.inactive-flag').attributes('aria-label')}]`
+                : ''
+            }`
+        )
+
+    describe('with a person who left the studio', () => {
+      const mountWithBobGone = () =>
+        mountAssignments({
+          getters: {
+            personMap: () =>
+              new Map(
+                people.map(person => [
+                  person.id,
+                  { ...person, active: person.id !== 'person-2' }
+                ])
+              )
+          }
+        })
+
+      // The whole team shared the tasks, people gone included.
+      it('leaves them out of the tasks to share', async () => {
+        const { storeActions, wrapper } = await mountWithBobGone()
+        await selectProps(wrapper)
+        expect(assigneesOf(wrapper)).toEqual(['Alice Smith'])
+        await setRange(wrapper)
+
+        await apply(wrapper)
+
+        expect(
+          payloadsOf(storeActions.assignSelectedTasks).map(
+            ({ personId }) => personId
+          )
+        ).toEqual(['person-1'])
+      })
+
+      // A task edit saves the whole assignee list: leaving them out of the
+      // panel would unassign them without a word.
+      it('keeps them on the task they hold, flagged', async () => {
+        const { storeActions, wrapper } = await mountWithBobGone()
+        await editTask(wrapper, {
+          ...buildChairTask(),
+          assignees: ['person-1', 'person-2']
+        })
+        expect(assigneesOf(wrapper)).toEqual([
+          'Alice Smith',
+          'Bob Jones [schedule.inactive]'
+        ])
+        expect(
+          wrapper
+            .findAll('.side-column .assignees .person')
+            .map(item => item.classes('inactive'))
+        ).toEqual([false, true])
+
+        await apply(wrapper)
+
+        expect(payloadsOf(storeActions.updateTask)).toContainEqual({
+          taskId: 'task-asset-1',
+          data: { assignees: ['person-1', 'person-2'] }
+        })
+      })
+
+      it('leaves them out of the list a task edit resets', async () => {
+        const { wrapper } = await mountWithBobGone()
+        await editTask(wrapper, buildChairTask())
+
+        await wrapper.find('.reset-assignees').trigger('click')
+
+        expect(assigneesOf(wrapper)).toEqual(['Alice Smith'])
+      })
+
+      // The panel stays open after Apply: a reset brought the person just
+      // removed back, and a second Apply assigned them again.
+      it('leaves them out once removed from the task and saved', async () => {
+        const { storeActions, wrapper } = await mountWithBobGone()
+        await editTask(wrapper, {
+          ...buildChairTask(),
+          assignees: ['person-1', 'person-2']
+        })
+        await wrapper
+          .findAll('.side-column .assignees li')[1]
+          .findComponent(ButtonSimple)
+          .vm.$emit('click')
+        await apply(wrapper)
+        expect(payloadsOf(storeActions.updateTask)).toContainEqual({
+          taskId: 'task-asset-1',
+          data: { assignees: ['person-1'] }
+        })
+
+        await wrapper.find('.reset-assignees').trigger('click')
+
+        expect(assigneesOf(wrapper)).toEqual(['Alice Smith'])
+      })
+
+      it('counts a person with no active field as active', async () => {
+        const { wrapper } = await mountAssignments({
+          getters: {
+            personMap: () =>
+              new Map(
+                people.map(person => {
+                  const withoutActive = { ...person }
+                  delete withoutActive.active
+                  return [person.id, withoutActive]
+                })
+              )
+          }
+        })
+        await selectProps(wrapper)
+
+        expect(assigneesOf(wrapper)).toEqual(['Alice Smith', 'Bob Jones'])
+      })
+    })
+
+    describe('with an assignee out of the production team', () => {
+      const mountWithAliceOut = () =>
+        mountAssignments({
+          getters: {
+            currentProduction: () => ({ ...production, team: ['person-2'] })
+          }
+        })
+
+      // A task edit saves the whole assignee list: leaving them out of the
+      // panel unassigned them without a word.
+      it('keeps them on the task they hold, in name order', async () => {
+        const { storeActions, wrapper } = await mountWithAliceOut()
+        await editTask(wrapper, {
+          ...buildChairTask(),
+          assignees: ['person-1', 'person-2']
+        })
+        expect(assigneesOf(wrapper)).toEqual(['Alice Smith', 'Bob Jones'])
+
+        await apply(wrapper)
+
+        expect(payloadsOf(storeActions.updateTask)).toContainEqual({
+          taskId: 'task-asset-1',
+          data: { assignees: ['person-1', 'person-2'] }
+        })
+      })
+
+      it('leaves them out of the tasks to share', async () => {
+        const { wrapper } = await mountWithAliceOut()
+        await selectProps(wrapper)
+
+        expect(assigneesOf(wrapper)).toEqual(['Bob Jones'])
+      })
+
+      // the team leaves bots out
+      it('keeps a bot on the task it holds', async () => {
+        const { wrapper } = await mountAssignments({
+          getters: {
+            personMap: () =>
+              new Map(
+                people.map(person => [
+                  person.id,
+                  { ...person, is_bot: person.id === 'person-2' }
+                ])
+              )
+          }
+        })
+        await editTask(wrapper, {
+          ...buildChairTask(),
+          assignees: ['person-1', 'person-2']
+        })
+
+        expect(assigneesOf(wrapper)).toEqual(['Alice Smith', 'Bob Jones'])
+      })
+    })
   })
 
   // The export used to expand every row on screen, hidden ones included,
