@@ -711,8 +711,13 @@ const socketEvents = {
     }
   },
 
+  // Zou shows a client the team of their open productions only, and reads a
+  // person with the global role: a new person is in no team yet.
   'person:new': eventData => {
-    if (!personMap.value.get(eventData.person_id)) {
+    if (
+      user.value?.role !== 'client' &&
+      !personMap.value.get(eventData.person_id)
+    ) {
       store
         .dispatch('loadPerson', eventData.person_id)
         .catch(errors.logRequestFailure)
@@ -727,10 +732,21 @@ const socketEvents = {
     if (eventData.person_id === user.value?.id) {
       store.dispatch('reloadUser').catch(errors.logRequestFailure)
     }
-    if (personMap.value.get(eventData.person_id)) {
-      store
-        .dispatch('loadPerson', eventData.person_id)
-        .catch(errors.logRequestFailure)
+    const person = personMap.value.get(eventData.person_id)
+    if (person) {
+      store.dispatch('loadPerson', eventData.person_id).catch(err => {
+        // The person left the teams of the client's open productions. Zou
+        // also refuses every read to a token that must set up 2FA first.
+        if (
+          err?.status === 403 &&
+          !err.body?.two_factor_authentication_required &&
+          user.value?.role === 'client'
+        ) {
+          store.commit('DELETE_PEOPLE_END', person)
+        } else {
+          errors.logRequestFailure(err)
+        }
+      })
     }
   },
 
