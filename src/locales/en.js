@@ -79,7 +79,7 @@ export default {
   },
 
   backgrounds: {
-    create_error: 'An error occurred while saving this background. Are you sure there is no background with a similar name?',
+    create_error: 'An error occurred while saving this background. Is this name already used by another background, maybe an archived one?',
     delete_text: 'Are you sure you want to remove {name} from your database?',
     delete_error: 'An error occurred while deleting this background. There may be existing data currently linked to it. Are you sure this background has no task linked to it?',
     file_error: '"{name}" could not be saved. Is it a valid HDRi file?',

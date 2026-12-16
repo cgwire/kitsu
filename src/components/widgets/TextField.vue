@@ -15,11 +15,7 @@
       <input
         :id="fieldId"
         ref="inputRef"
-        :class="
-          errored
-            ? 'input flexrow-item errored' + inputClass
-            : 'input flexrow-item' + inputClass
-        "
+        :class="['input', 'flexrow-item', { errored }, inputClass]"
         :autocomplete="autocomplete"
         :aria-describedby="describedBy"
         :aria-invalid="errored"

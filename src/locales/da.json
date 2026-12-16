@@ -2258,7 +2258,7 @@
       "title": "Enhedssøgning"
     },
     "backgrounds": {
-      "create_error": "Der opstod en fejl under gemning af denne baggrund. Er du sikker på, at der ikke allerede findes en baggrund med et lignende navn?",
+      "create_error": "Der opstod en fejl under gemning af denne baggrund. Bruges dette navn allerede af en anden baggrund, måske en arkiveret?",
       "delete_text": "Er du sikker på, at du vil fjerne {name} fra din database?",
       "delete_error": "Der opstod en fejl under sletning af denne baggrund. Der kan være eksisterende data knyttet til den. Er du sikker på, at denne baggrund ikke har nogen opgave knyttet til sig?",
       "file_error": "\"{name}\" kunne ikke gemmes. Er det en gyldig HDRi-fil?",

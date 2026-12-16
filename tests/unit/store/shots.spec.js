@@ -833,6 +833,49 @@ describe('Shots store, NEW_SHOT_END', () => {
     expect(state.displayedShotsTimeSpent).toBe(240)
     expect(state.displayedShotsEstimation).toBe(480)
   })
+
+  // The sequences of a TV show page come from sequences/with-tasks, which
+  // names their episode in episode_id and sends no parent_id.
+  test('gives a shot of a TV show the episode of its sequence', () => {
+    episodeStore.cache.episodeMap.set('ep-1', { id: 'ep-1', name: 'E01' })
+    sequenceStore.cache.sequenceMap.set('sq-1', {
+      id: 'sq-1',
+      name: 'SQ01',
+      episode_id: 'ep-1'
+    })
+    const listedShot = (id, sequenceName) => ({
+      id,
+      name: 'SH01',
+      sequence_name: sequenceName,
+      episode_id: 'ep-1',
+      episode_name: 'E01',
+      data: {}
+    })
+    const listedShots = [listedShot('shot-1', 'SQ01'), listedShot('shot-2', 'SQ02')]
+    shotsStore.cache.shots = [...listedShots]
+    shotsStore.cache.result = shotsStore.cache.shots
+    shotsStore.cache.shotMap = new Map(listedShots.map(shot => [shot.id, shot]))
+    shotsStore.cache.shotIndex = {}
+    const state = { displayedShots: [...listedShots], shotSearchText: '' }
+
+    try {
+      shotsStore.mutations.NEW_SHOT_END(state, {
+        shot: { id: 'shot-3', name: 'SH02', parent_id: 'sq-1', data: {} }
+      })
+
+      expect(shotsStore.cache.shotMap.get('shot-3')).toMatchObject({
+        episode_id: 'ep-1',
+        episode_name: 'E01'
+      })
+      expect(state.displayedShots.map(({ id }) => id)).toEqual([
+        'shot-1',
+        'shot-3',
+        'shot-2'
+      ])
+    } finally {
+      episodeStore.cache.episodeMap.delete('ep-1')
+    }
+  })
 })
 
 // A shot created by someone else reaches the list through the socket handler.

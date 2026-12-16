@@ -2258,7 +2258,7 @@
       "title": "Recherche d'entités"
     },
     "backgrounds": {
-      "create_error": "Une erreur est survenue en enregistrant l'arrière-plan. Êtes-vous sûr qu'il n'existe pas un arrière-plan avec un nom similaire ?",
+      "create_error": "Une erreur est survenue en enregistrant l'arrière-plan. Ce nom est-il déjà utilisé par un autre arrière-plan, peut-être archivé ?",
       "delete_text": "Êtes-vous sûr de vouloir supprimer {name} de la base de données ?",
       "delete_error": "Une erreur s'est produite lors de la suppression de cet arrière-plan. Il se peut que des données existantes soient actuellement liées à cet arrière-plan. Êtes-vous sûr que cet arrière-plan n'est pas associé à une tâche ?",
       "file_error": "\"{name}\" n'a pas pu être enregistré. Est-ce un fichier HDRi valide ?",

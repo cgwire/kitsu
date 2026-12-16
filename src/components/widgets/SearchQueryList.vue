@@ -536,8 +536,15 @@ const openModal = kind => {
 // removed twice. Its end closes or marks its modal only if it was not opened
 // again since; onLateSuccess handles a modal opened again on the same row.
 // Zou answers 404 to a save naming a row deleted from another tab, which
-// findDeleted tells.
-const runInModal = async (kind, request, onLateSuccess, findDeleted) => {
+// findDeleted tells, and 400 to a name a row saved meanwhile holds, which
+// findSaved tells when it is the row asked for.
+const runInModal = async (
+  kind,
+  request,
+  onLateSuccess,
+  findDeleted,
+  findSaved
+) => {
   if (loading[kind]) return
   const session = sessions[kind]
   const isCurrent = () => session === sessions[kind]
@@ -551,12 +558,15 @@ const runInModal = async (kind, request, onLateSuccess, findDeleted) => {
   } catch (err) {
     console.error(err)
     let deleted = null
+    let saved = null
     try {
       if (isNotFound(err) && findDeleted) deleted = await findDeleted()
+      if (err?.status === 400 && findSaved) saved = await findSaved()
     } finally {
       if (isCurrent()) {
-        errors[kind] = true
+        errors[kind] = !saved
         deletedRows[kind] = deleted
+        if (saved) modals[kind] = false
       }
     }
   } finally {
@@ -598,6 +608,31 @@ const findDeletedGroup = async ({ id }) => {
   if (!id) return null
   const saved = await loadSavedIds()
   return saved && !saved.groups.has(id) ? 'group' : null
+}
+
+// After Zou refused the name of a save, the list shows the rows of a new
+// load, so that its modal tells the name taken. A new row the user holds
+// there as asked, saved meanwhile from another tab for instance, counts as
+// saved. The page passes the new rows at its next render.
+const findSavedRow = async (rows, form, keys) => {
+  await loadSavedIds()
+  await nextTick()
+  if (form.id) return null
+  // Zou gives a search with no department the one of its group.
+  const group = props.groups.find(
+    ({ id }) => id === form.search_filter_group_id
+  )
+  const asked = {
+    ...form,
+    department_id: form.department_id ?? group?.department_id
+  }
+  return rows().find(
+    row =>
+      row.person_id === user.value.id &&
+      ['name', 'is_shared', 'department_id', ...keys].every(
+        key => (row[key] ?? null) === (asked[key] ?? null)
+      )
+  )
 }
 
 const editGroup = (group = {}) => {
@@ -656,7 +691,8 @@ const confirmEditFilterGroup = filterGroup =>
         groupToEdit.value = { ...saved }
       }
     },
-    () => findDeletedGroup(filterGroup)
+    () => findDeletedGroup(filterGroup),
+    () => findSavedRow(() => props.groups, filterGroup, ['color'])
   )
 
 const confirmEditSearch = searchFilter =>
@@ -683,7 +719,12 @@ const confirmEditSearch = searchFilter =>
         searchQueryToEdit.value = { ...saved }
       }
     },
-    () => findDeletedSearch(searchFilter)
+    () => findDeletedSearch(searchFilter),
+    () =>
+      findSavedRow(() => props.queries, searchFilter, [
+        'search_query',
+        'search_filter_group_id'
+      ])
   )
 
 const confirmRemoveSearch = searchQuery => {

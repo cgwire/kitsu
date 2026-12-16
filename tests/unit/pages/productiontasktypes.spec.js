@@ -340,6 +340,29 @@ describe('ProductionTaskTypes', () => {
     })
   })
 
+  // The task-types route leaves out the bars Zou keeps for the task types
+  // the import removed. A task type added back must find its bar, or Zou
+  // refuses the creation of another one: the bars of the whole production
+  // load last.
+  it('loads every bar of the production after an import', async () => {
+    const { store, wrapper } = await mountComponent()
+
+    wrapper
+      .findComponent(SettingImporter)
+      .vm.$emit('import-from-production', 'production-2')
+    await flushPromises()
+
+    const loads = store.dispatch.mock.calls
+      .map(([action]) => action)
+      .filter(action =>
+        ['loadScheduleItems', 'loadAllScheduleItems'].includes(action)
+      )
+    expect(loads.slice(-2)).toEqual([
+      'loadScheduleItems',
+      'loadAllScheduleItems'
+    ])
+  })
+
   // The loaded items mix the task type bars with their entity bars: the row
   // must get the task type bar, or removing the task type deletes an entity
   // bar and leaves the task type bar behind.

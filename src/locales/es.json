@@ -2258,7 +2258,7 @@
       "title": "Búsqueda de entidades"
     },
     "backgrounds": {
-      "create_error": "Se ha producido un error al guardar este fondo. ¿Está seguro de que no hay ningún fondo con un nombre similar?",
+      "create_error": "Se ha producido un error al guardar este fondo. ¿Este nombre ya lo usa otro fondo, quizá uno archivado?",
       "delete_text": "¿Está seguro de que desea eliminar {name} de su base de datos?",
       "delete_error": "Se ha producido un error al borrar este fondo. Es posible que existan datos vinculados a él. ¿Está seguro de que este fondo no tiene ninguna tarea vinculada?",
       "file_error": "No se ha podido guardar \"{name}\". ¿Es un archivo HDRi válido?",

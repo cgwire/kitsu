@@ -1427,6 +1427,256 @@ describe('SearchQueryList, a save meeting a row deleted elsewhere', () => {
   })
 })
 
+// Zou answers 400 to a name its list holds: a search or a group saved
+// meanwhile, from another tab for instance, that the list does not show yet.
+describe('SearchQueryList, a save meeting a name taken elsewhere', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  const refusal = Object.assign(new Error('Bad Request'), { status: 400 })
+  const searchForm = {
+    name: 'anim=wip',
+    search_query: 'anim=wip',
+    search_filter_group_id: null,
+    is_shared: false,
+    department_id: null
+  }
+  const savedSearch = { ...search, ...searchForm, id: 'search-9' }
+  const groupForm = {
+    name: 'Lighting',
+    color: '#00b242',
+    is_shared: false,
+    department_id: null
+  }
+  const savedGroup = { ...group, ...groupForm, id: 'group-9' }
+
+  // The list holds the very arrays a new load of the store fills.
+  const mountRefused = async ({ searches = [], groups = [], actions }) => {
+    const queries = reactive([search])
+    const listGroups = reactive([group])
+    const loadUserSearchFilters = vi.fn(() => {
+      queries.push(...searches)
+      listGroups.push(...groups)
+      return {
+        searchFilters: { shot: { 'production-1': queries } },
+        searchFilterGroups: { shot: { 'production-1': listGroups } }
+      }
+    })
+    const wrapper = await mountList({
+      actions: { loadUserSearchFilters, ...actions },
+      groups: listGroups,
+      queries
+    })
+    return { loadUserSearchFilters, wrapper }
+  }
+  const addSearch = async (wrapper, form = searchForm) => {
+    wrapper.vm.addSearch(form.search_query)
+    await nextTick()
+    const modal = wrapper.findComponent(EditSearchFilterModal)
+    modal.vm.$emit('confirm', form)
+    await flushPromises()
+    return modal
+  }
+  const addGroup = async (wrapper, form = groupForm) => {
+    await wrapper.find('.tag.folder').trigger('click')
+    const modal = wrapper.findComponent(EditSearchFilterGroupModal)
+    modal.vm.$emit('confirm', form)
+    await flushPromises()
+    return modal
+  }
+
+  test('closes on a new search the list now holds as asked', async () => {
+    const { loadUserSearchFilters, wrapper } = await mountRefused({
+      searches: [savedSearch],
+      actions: { saveShotSearch: () => Promise.reject(refusal) }
+    })
+
+    await addSearch(wrapper)
+
+    expect(loadUserSearchFilters).toHaveBeenCalledTimes(1)
+    expect(wrapper.findComponent(EditSearchFilterModal).exists()).toBe(false)
+    expect(console.error).toHaveBeenCalledWith(refusal)
+  })
+
+  test.each([
+    ['query', { search_query: 'anim=done' }, {}],
+    ['group', { search_filter_group_id: group.id }, {}],
+    ['sharing', { is_shared: true }, {}],
+    ['owner', { is_shared: true, person_id: 'colleague' }, { is_shared: true }],
+    [
+      'department',
+      { is_shared: true, department_id: 'compositing' },
+      { is_shared: true, department_id: 'lighting' }
+    ]
+  ])(
+    'shows the name taken by a search of another %s',
+    async (_, values, formValues) => {
+      const taken = { ...savedSearch, ...values }
+      const { loadUserSearchFilters, wrapper } = await mountRefused({
+        searches: [taken],
+        actions: { saveShotSearch: () => Promise.reject(refusal) }
+      })
+
+      const modal = await addSearch(wrapper, { ...searchForm, ...formValues })
+
+      expect(loadUserSearchFilters).toHaveBeenCalledTimes(1)
+      expect(modal.props()).toMatchObject({ isError: true, isLoading: false })
+      expect(modal.props('queries')).toContainEqual(taken)
+      expect(console.error).toHaveBeenCalledWith(refusal)
+    }
+  )
+
+  test('stays open when the same query is saved under another name', async () => {
+    const { wrapper } = await mountRefused({
+      searches: [{ ...savedSearch, name: 'In progress' }],
+      actions: { saveShotSearch: () => Promise.reject(refusal) }
+    })
+
+    const modal = await addSearch(wrapper)
+
+    expect(modal.props()).toMatchObject({ isError: true, isLoading: false })
+  })
+
+  // Zou gives a search with no department the one of its group.
+  test.each([
+    ['of its group', null, 'compositing'],
+    ['of its own', 'lighting', 'lighting']
+  ])(
+    'closes on a new search saved in a department %s',
+    async (_, asked, saved) => {
+      const values = { is_shared: true, search_filter_group_id: 'group-9' }
+      const { wrapper } = await mountRefused({
+        groups: [
+          { ...savedGroup, is_shared: true, department_id: 'compositing' }
+        ],
+        searches: [{ ...savedSearch, ...values, department_id: saved }],
+        actions: { saveShotSearch: () => Promise.reject(refusal) }
+      })
+
+      await addSearch(wrapper, {
+        ...searchForm,
+        ...values,
+        department_id: asked
+      })
+
+      expect(wrapper.findComponent(EditSearchFilterModal).exists()).toBe(false)
+    }
+  )
+
+  test('keeps a renamed search unsaved and shows the name taken', async () => {
+    const renamed = { ...search, name: 'renamed' }
+    const taken = { ...renamed, id: 'search-9' }
+    const { loadUserSearchFilters, wrapper } = await mountRefused({
+      searches: [taken],
+      actions: { updateSearchFilter: () => Promise.reject(refusal) }
+    })
+    await wrapper
+      .find('.tag:not(.folder):not(.group) button.edit')
+      .trigger('click')
+    const modal = wrapper.findComponent(EditSearchFilterModal)
+
+    modal.vm.$emit('confirm', renamed)
+    await flushPromises()
+
+    expect(loadUserSearchFilters).toHaveBeenCalledTimes(1)
+    expect(modal.props()).toMatchObject({ isError: true, isLoading: false })
+    expect(modal.props('queries')).toContainEqual(taken)
+  })
+
+  test('closes on a new group the list now holds as asked', async () => {
+    const { loadUserSearchFilters, wrapper } = await mountRefused({
+      groups: [savedGroup],
+      actions: { saveShotSearchFilterGroup: () => Promise.reject(refusal) }
+    })
+
+    await addGroup(wrapper)
+
+    expect(loadUserSearchFilters).toHaveBeenCalledTimes(1)
+    expect(wrapper.findComponent(EditSearchFilterGroupModal).exists()).toBe(
+      false
+    )
+  })
+
+  test.each([
+    ['color', { color: '#ff3860' }, {}],
+    [
+      'department',
+      { is_shared: true, department_id: 'compositing' },
+      { is_shared: true, department_id: 'lighting' }
+    ]
+  ])('shows the name taken by a group of another %s', async (_, values, form) => {
+    const { wrapper } = await mountRefused({
+      groups: [{ ...savedGroup, ...values }],
+      actions: { saveShotSearchFilterGroup: () => Promise.reject(refusal) }
+    })
+
+    const modal = await addGroup(wrapper, { ...groupForm, ...form })
+
+    expect(modal.props()).toMatchObject({ isError: true, isLoading: false })
+    expect(modal.props('groups').map(({ id }) => id)).toContain('group-9')
+  })
+
+  test('keeps a renamed group unsaved and shows the name taken', async () => {
+    const renamed = { ...group, name: 'Renamed' }
+    const { loadUserSearchFilters, wrapper } = await mountRefused({
+      groups: [{ ...renamed, id: 'group-9' }],
+      actions: { updateSearchFilterGroup: () => Promise.reject(refusal) }
+    })
+    await wrapper.find('.tag.group button.edit').trigger('click')
+    const modal = wrapper.findComponent(EditSearchFilterGroupModal)
+
+    modal.vm.$emit('confirm', renamed)
+    await flushPromises()
+
+    expect(loadUserSearchFilters).toHaveBeenCalledTimes(1)
+    expect(modal.props()).toMatchObject({ isError: true, isLoading: false })
+    expect(modal.props('groups').map(({ id }) => id)).toContain('group-9')
+  })
+
+  test('keeps the plain error when the list cannot load again', async () => {
+    const offline = new Error('Request has been terminated')
+    markRequestFailure(offline)
+    const errorHandler = vi.fn()
+    const wrapper = await mountList({
+      actions: {
+        loadUserSearchFilters: () => Promise.reject(offline),
+        saveShotSearch: () => Promise.reject(refusal)
+      },
+      errorHandler
+    })
+
+    const modal = await addSearch(wrapper)
+
+    expect(modal.props()).toMatchObject({ isError: true, isLoading: false })
+    expect(console.error).toHaveBeenCalledWith(refusal)
+    expect(console.error).toHaveBeenCalledWith(offline)
+    expect(errorHandler).not.toHaveBeenCalled()
+  })
+
+  // The bug still reaches the error handler of the app, which reports it.
+  test('shows the error of a save whose reload breaks', async () => {
+    const bug = new TypeError('broken reload')
+    const errorHandler = vi.fn()
+    const wrapper = await mountList({
+      actions: {
+        loadUserSearchFilters: () => Promise.reject(bug),
+        saveShotSearch: () => Promise.reject(refusal)
+      },
+      errorHandler
+    })
+
+    const modal = await addSearch(wrapper)
+
+    expect(modal.props()).toMatchObject({ isError: true, isLoading: false })
+    expect(errorHandler.mock.calls[0][0]).toBe(bug)
+  })
+})
+
 describe('SearchQueryList, a request ending after its modal closed', () => {
   afterEach(() => {
     vi.restoreAllMocks()

@@ -1241,7 +1241,10 @@ const mutations = {
 
   [NEW_SHOT_END](state, { shot, episodeMap }) {
     const sequence = sequenceStore.cache.sequenceMap.get(shot.parent_id)
-    const episode = episodeStore.cache.episodeMap.get(sequence.parent_id)
+    // Sequences loaded with their tasks name their episode in episode_id only
+    const episode = episodeStore.cache.episodeMap.get(
+      sequence.parent_id || sequence.episode_id
+    )
     shot.production_id = shot.project_id
     shot.sequence_name = sequence.name
     shot.sequence_id = sequence.id

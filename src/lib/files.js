@@ -59,6 +59,25 @@ const VIDEO_EXTENSIONS = [
   'ogv'
 ]
 
+// Reads the accept attribute of a file input the way its picker does:
+// extensions, MIME types, and wildcards such as image/*.
+export const matchesAccept = (file, accept) => {
+  const tokens = accept
+    .split(',')
+    .map(token => token.trim().toLowerCase())
+    .filter(Boolean)
+  const name = file.name.toLowerCase()
+  const type = file.type.toLowerCase()
+  return (
+    !tokens.length ||
+    tokens.some(token => {
+      if (token.startsWith('.')) return name.endsWith(token)
+      if (token.endsWith('/*')) return type.startsWith(token.slice(0, -1))
+      return type === token
+    })
+  )
+}
+
 export default {
   ALL_EXTENSIONS,
   ALL_EXTENSIONS_STRING,
