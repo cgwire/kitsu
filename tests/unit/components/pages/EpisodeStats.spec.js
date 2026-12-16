@@ -55,6 +55,25 @@ const savedSearches = [
   { id: 'search-1', name: 'No E02', search_query: 'hiddenEpisodes=e02' }
 ]
 
+const buildProduction = fields => ({
+  id: 'production-1',
+  name: 'Wing It',
+  asset_types: [],
+  descriptors: [],
+  production_type: 'tvshow',
+  task_statuses: [],
+  task_types: [],
+  team: [],
+  ...fields
+})
+const buildEpisode = name => ({
+  id: name.toLowerCase(),
+  name,
+  data: {},
+  project_id: 'production-1',
+  status: 'running'
+})
+
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
@@ -633,24 +652,6 @@ describe('EpisodeStats page', () => {
   // load is over, then loads its episodes again: the URL still holds the
   // search.
   describe('search of a link', () => {
-    const buildProduction = fields => ({
-      id: 'production-1',
-      name: 'Wing It',
-      asset_types: [],
-      descriptors: [],
-      production_type: 'tvshow',
-      task_statuses: [],
-      task_types: [],
-      team: [],
-      ...fields
-    })
-    const buildEpisode = name => ({
-      id: name.toLowerCase(),
-      name,
-      data: {},
-      project_id: 'production-1',
-      status: 'running'
-    })
     const listedNames = () => listProps().entries.map(({ name }) => name)
 
     beforeEach(() => {
@@ -718,5 +719,74 @@ describe('EpisodeStats page', () => {
       expect(listedNames()).toEqual(['E01', 'E03'])
       expect(router.currentRoute.value.query).toEqual({})
     })
+  })
+
+  // The real store, as the top bar leaves it: the production is set and
+  // listed before the page loads its stats.
+  describe('stats loads', () => {
+    const otherProduction = buildProduction({ id: 'production-2', name: 'Other' })
+
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      vi.spyOn(shotsApi, 'getEpisodes').mockResolvedValue([buildEpisode('E01')])
+      vi.spyOn(shotsApi, 'getEpisodeStats').mockResolvedValue({})
+      vi.spyOn(shotsApi, 'getEpisodeRetakeStats').mockResolvedValue({})
+    })
+
+    afterEach(() => {
+      wrapper.unmount()
+      wrapper = null
+      realStore.commit('CLEAR_EPISODES')
+      realStore.commit('SET_CURRENT_PRODUCTION', null)
+      vi.restoreAllMocks()
+    })
+
+    const mountWithStore = async () => {
+      realStore.state.route = { params: { production_id: 'production-1' } }
+      realStore.commit('LOAD_OPEN_PRODUCTIONS_END', [
+        buildProduction(),
+        otherProduction
+      ])
+      await realStore.dispatch('setProduction', 'production-1')
+      await router.push('/productions/production-1/episode-stats')
+      wrapper = shallowMount(EpisodeStats, {
+        global: {
+          plugins: [realStore, router],
+          stubs: { PanelLayout: false, SearchField: false }
+        }
+      })
+      await flushPromises()
+    }
+    const switchTo = async productionId => {
+      await realStore.dispatch('setProduction', productionId)
+      await flushPromises()
+    }
+
+    test.each(['getEpisodeStats', 'getEpisodeRetakeStats'])(
+      'shows the error of a first load whose %s Zou refuses',
+      async request => {
+        const failure = buildRefusal(502)
+        shotsApi[request].mockRejectedValue(failure)
+
+        await mountWithStore()
+
+        expect(listProps()).toMatchObject({ isError: true, isLoading: false })
+        expect(console.error.mock.calls).toEqual([[failure]])
+      }
+    )
+
+    test.each(['getEpisodeStats', 'getEpisodeRetakeStats'])(
+      'shows the error of a production load whose %s Zou refuses',
+      async request => {
+        await mountWithStore()
+        const failure = buildRefusal(502)
+        shotsApi[request].mockRejectedValue(failure)
+
+        await switchTo('production-2')
+
+        expect(listProps()).toMatchObject({ isError: true, isLoading: false })
+        expect(console.error.mock.calls).toEqual([[failure]])
+      }
+    )
   })
 })

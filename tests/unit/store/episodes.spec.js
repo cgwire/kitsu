@@ -833,15 +833,12 @@ describe.each([
     vi.restoreAllMocks()
   })
 
-  test('logs a load Zou refuses', async () => {
-    const failure = buildRefusal(502)
-    await expect(load(failure)).resolves.toBeUndefined()
-    expect(console.error.mock.calls).toEqual([[failure]])
-  })
-
-  test('leaves a bug to the page', async () => {
-    const bug = new TypeError('Cannot read properties of undefined')
-    await expect(load(bug)).rejects.toBe(bug)
+  // The page shows its error and logs the refusal, and Sentry gets a bug.
+  test.each([
+    ['a load Zou refuses', buildRefusal(502)],
+    ['a bug', new TypeError('Cannot read properties of undefined')]
+  ])('leaves %s to the page', async (_, err) => {
+    await expect(load(err)).rejects.toBe(err)
     expect(console.error).not.toHaveBeenCalled()
   })
 })
@@ -1709,17 +1706,6 @@ describe('Episodes store, through a store', () => {
     await store.dispatch('clearEpisodes')
 
     expect(store.getters.episodeValidationColumns).toEqual([])
-  })
-
-  test('reloads the stats of a TV show', async () => {
-    const { store } = await buildStore({ isTVShow: () => true })
-    client.pget.mockResolvedValueOnce({})
-
-    await store.dispatch('resetEpisodeStats')
-
-    expect(client.pget).toHaveBeenCalledWith(
-      '/api/data/projects/p1/episodes/stats'
-    )
   })
 
   test('tracks the selected task cells', async () => {

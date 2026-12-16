@@ -14,7 +14,6 @@ import {
   renameMetadataField,
   replayColumnChanges
 } from '@/lib/descriptors'
-import { logRequestFailure } from '@/lib/errors'
 import { getTaskTypePriorityOfProd } from '@/lib/productions'
 import { buildEpisodeIndex, indexSearch } from '@/lib/indexing'
 import {
@@ -555,13 +554,10 @@ const actions = {
     const taskTypeMap = rootGetters.taskTypeMap
     const production = rootGetters.currentProduction
     commit(SET_EPISODE_STATS, { episodeStats: {}, taskTypeMap, production })
-    return shotsApi
-      .getEpisodeStats(productionId)
-      .then(episodeStats => {
-        commit(SET_EPISODE_STATS, { episodeStats, taskTypeMap, production })
-        return episodeStats
-      })
-      .catch(logRequestFailure)
+    return shotsApi.getEpisodeStats(productionId).then(episodeStats => {
+      commit(SET_EPISODE_STATS, { episodeStats, taskTypeMap, production })
+      return episodeStats
+    })
   },
 
   loadEpisodeRetakeStats({ commit, rootGetters }, productionId) {
@@ -578,18 +574,12 @@ const actions = {
         commit(SET_EPISODE_RETAKE_STATS, { episodeRetakeStats })
         return episodeRetakeStats
       })
-      .catch(logRequestFailure)
   },
 
-  resetEpisodeStats({ commit, dispatch, rootGetters }) {
+  resetEpisodeStats({ commit, rootGetters }) {
     const taskStatusMap = rootGetters.taskStatusMap
     const taskMap = rootGetters.taskMap
-    const isTVShow = rootGetters.isTVShow
-    if (!isTVShow) {
-      commit(COMPUTE_EPISODE_STATS, { taskStatusMap, taskMap })
-    } else {
-      dispatch('loadEpisodeStats', rootGetters.currentProduction.id)
-    }
+    commit(COMPUTE_EPISODE_STATS, { taskStatusMap, taskMap })
   },
 
   uploadEpisodeFile({ commit, state, rootGetters }, toUpdate) {
