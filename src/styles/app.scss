@@ -1879,7 +1879,9 @@ textarea.input:focus {
     min-width: 0;
   }
 
+  // over the width the page hands it, inline
   .entity-filters .department-combo {
+    min-width: 0 !important;
     width: auto !important;
   }
 }

@@ -63,6 +63,20 @@ describe('ComboboxDepartment', () => {
     unnamed.unmount()
   })
 
+  // "Tous les départements" needs 219px, "Todos los departamentos" 235px
+  it('widens past its width for a longer label, its list at least as much', async () => {
+    const wrapper = mountCombobox({ props: { width: 200 } })
+
+    const combo = wrapper.find('.department-combo').element
+    expect(combo.style.minWidth).toBe('200px')
+    expect(combo.style.width).toBe('')
+    await wrapper.find('[role="combobox"]').trigger('click')
+    const list = wrapper.find('[role="listbox"]').element
+    expect(list.style.minWidth).toBe('calc(100% + 2px)')
+    expect(list.style.width).toBe('')
+    wrapper.unmount()
+  })
+
   describe('with displayAllAndMyDepartments', () => {
     it('lists my departments, all of them and every department', () => {
       const wrapper = mountCombobox()
