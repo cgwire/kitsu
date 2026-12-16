@@ -60,6 +60,7 @@
       "edit_title": "어셋 종류 수정",
       "new_asset_type": "어셋 종류 추가",
       "number": "어셋 종류 | 어셋 종류",
+      "production_description": "이 프로덕션의 어셋은 여기에 나열된 어셋 종류만 사용할 수 있습니다.",
       "title": "어셋 종류",
       "production_title": "어셋 종류 통계",
       "fields": {

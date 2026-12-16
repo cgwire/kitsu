@@ -60,6 +60,7 @@
       "edit_title": "Rediger asset-type",
       "new_asset_type": "Opret en asset-type",
       "number": "asset-type | asset-typer",
+      "production_description": "Assets i denne produktion kan kun bruge de asset-typer, der er angivet her.",
       "title": "Asset-typer",
       "production_title": "Statistik over asset-typer",
       "fields": {

@@ -60,6 +60,7 @@
       "edit_title": "Modificar tipo de recurso",
       "new_asset_type": "Añadir un tipo de recurso",
       "number": "tipo de recurso | tipos de recursos",
+      "production_description": "Los recursos de esta producción solo pueden usar los tipos de recurso indicados aquí.",
       "title": "Tipos de recurso",
       "production_title": "Estadísticas de tipos de recurso",
       "fields": {

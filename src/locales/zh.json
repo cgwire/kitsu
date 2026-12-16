@@ -60,6 +60,7 @@
       "edit_title": "编辑资产类型",
       "new_asset_type": "添加资产类型",
       "number": "资产类型 | 资产类型",
+      "production_description": "此制作的资产只能使用这里列出的资产类型。",
       "title": "资产类型",
       "production_title": "资产类型统计",
       "fields": {

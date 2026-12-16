@@ -63,6 +63,7 @@
       "include_all": "Obejmuje wszystkie typy zadań dla assetów",
       "new_asset_type": "Dodaj typ assetu",
       "number": "typ assetu | typów assetów",
+      "production_description": "Assety tej produkcji mogą używać tylko wymienionych tutaj typów assetów.",
       "title": "Typy assetów",
       "production_title": "Statystyki typów assetów",
       "fields": {

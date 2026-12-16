@@ -60,6 +60,7 @@
       "edit_title": "Assettype aanpassen",
       "new_asset_type": "Assettype toevoegen",
       "number": "assettype | assettypes",
+      "production_description": "Assets van deze productie kunnen alleen de hier vermelde assettypes gebruiken.",
       "title": "Assettypes",
       "production_title": "Assettypestatistieken",
       "fields": {

@@ -60,6 +60,7 @@
       "edit_title": "Asset-Typ bearbeiten",
       "new_asset_type": "Asset-Typ hinzufügen",
       "number": "Asset-Typ | Asset-Typen",
+      "production_description": "Assets dieser Produktion können nur die hier aufgeführten Asset-Typen verwenden.",
       "title": "Asset-Typen",
       "production_title": "Asset-Typen-Statistik",
       "fields": {

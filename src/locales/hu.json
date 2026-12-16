@@ -60,6 +60,7 @@
       "edit_title": "Asset típus szerkesztése",
       "new_asset_type": "Asset típus hozzáadása",
       "number": "asset típus | asset típus",
+      "production_description": "A produkció asset-jei csak az itt felsorolt asset típusokat használhatják.",
       "title": "Asset típusok",
       "production_title": "Asset típus statisztika",
       "fields": {

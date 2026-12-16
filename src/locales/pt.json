@@ -60,6 +60,7 @@
       "edit_title": "Editar tipo de asset",
       "new_asset_type": "Adicionar um tipo de asset",
       "number": "tipo de asset | tipos de asset",
+      "production_description": "Os assets desta produção só podem usar os tipos de asset listados aqui.",
       "title": "Tipos de asset",
       "production_title": "Estatísticas de tipos de assets",
       "fields": {

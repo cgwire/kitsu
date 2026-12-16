@@ -60,6 +60,7 @@
       "edit_title": "編輯資產類型",
       "new_asset_type": "新增資產類型",
       "number": "資產類型 | 資產類型",
+      "production_description": "此製作的資產只能使用這裡列出的資產類型。",
       "title": "資產類型",
       "production_title": "資產類型統計",
       "fields": {

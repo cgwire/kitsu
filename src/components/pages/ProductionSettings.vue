@@ -25,6 +25,9 @@
     <div class="tab is-wide" v-show="isActiveTab('assetTypes')">
       <div class="box section">
         <h2 class="subtitle">{{ $t('asset_types.title') }}</h2>
+        <p class="explanation mb1">
+          {{ $t('asset_types.production_description') }}
+        </p>
         <asset-type-settings
           :asset-types="restrictedAssetTypes"
           :all-asset-types="assetTypes"

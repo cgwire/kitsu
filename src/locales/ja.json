@@ -60,6 +60,7 @@
       "edit_title": "アセットタイプを編集",
       "new_asset_type": "アセットタイプを作成",
       "number": "アセットタイプ | アセットタイプ",
+      "production_description": "このプロダクションのアセットは、ここに表示されたアセットタイプのみを使用できます。",
       "title": "アセットタイプ",
       "production_title": "アセットタイプ統計",
       "fields": {
