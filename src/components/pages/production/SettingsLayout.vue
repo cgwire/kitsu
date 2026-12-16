@@ -143,9 +143,13 @@ defineProps({
   padding-right: var(--space-4);
 }
 
-// Workflow tabs hold lists and tables, they need more room than forms.
+// Workflow tabs hold lists and tables, they need more room than forms. A
+// long name widens the tab up to the page rather than scrolling its rows and
+// the importer beside them out of sight.
 :deep(.tab.is-wide) {
-  max-width: 1200px;
+  max-width: 100%;
+  min-width: min(1200px, 100%);
+  width: max-content;
 }
 
 // Their rows are too long for that cap: the board roles wrapped and the last
