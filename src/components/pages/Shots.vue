@@ -139,9 +139,6 @@
 
     <manage-shots-modal
       :active="modals.isManageDisplayed"
-      @add-episode="addEpisode"
-      @add-sequence="addSequence"
-      @add-shot="addShot"
       @cancel="hideManageShots"
     />
 
@@ -598,18 +595,6 @@ const loadShotsWithEpisodes = async () => {
     await store.dispatch('loadEpisodes')
   }
   await store.dispatch('loadShots')
-}
-
-const addEpisode = (episode, callback) => {
-  store.dispatch('newEpisode', episode).then(callback).catch(console.error)
-}
-
-const addSequence = (sequence, callback) => {
-  store.dispatch('newSequence', sequence).then(callback).catch(console.error)
-}
-
-const addShot = (shot, callback) => {
-  store.dispatch('newShot', shot).then(callback).catch(console.error)
 }
 
 const confirmEditShot = async form => {

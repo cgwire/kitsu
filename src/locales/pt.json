@@ -1762,6 +1762,7 @@
     },
     "shots": {
       "bulk_error": "A criação em massa falhou. Tente novamente.",
+      "add_error": "A criação falhou. Tente novamente.",
       "bulk_created": "{count} shot criado: {first}. | {count} shots criados: de {first} a {last}.",
       "bulk_generate": "Gerar",
       "bulk_invalid_start": "O nome inicial deve terminar com um número.",
