@@ -58,6 +58,18 @@ const getFileEncoding = async file => {
   }
 }
 
+// A cell a spreadsheet may run as a formula: its first character tells,
+// whatever follows.
+const FORMULA_START = /^[=+\-@\t\r]/
+
+// An import takes off the quote an export put before such a cell. A value
+// that starts with a quote of its own followed by such a character loses
+// its quote too.
+const unescapeFormula = value =>
+  value.startsWith("'") && FORMULA_START.test(value.slice(1))
+    ? value.slice(1)
+    : value
+
 const ESTIMATIONS_PARENTS = {
   Asset: { field: 'asset_type_name', labelKey: 'tasks.fields.asset_type' },
   Edit: { field: 'episode_name', labelKey: 'shots.fields.episode' },
@@ -476,12 +488,11 @@ const csv = {
     return [headers.filter(isKept), ...lines.map(line => line.filter(isKept))]
   },
 
+  // The import uploads write the values as they are: Zou stores what it
+  // reads.
   turnEntriesToCsvString(entries, config = {}) {
     return Papa.unparse(entries, {
       delimiter: ';',
-      // Neutralize spreadsheet formula injection: cells starting with
-      // = + - @ are prefixed with ' so Excel/Sheets treat them as text.
-      escapeFormulae: true,
       newline: '\n',
       quotes: true,
       skipEmptyLines: true,
@@ -490,7 +501,11 @@ const csv = {
   },
 
   buildCsvFile(name, entries) {
-    const csvContent = csv.turnEntriesToCsvString(entries)
+    // Neutralize spreadsheet formula injection: the cells FORMULA_START
+    // matches are prefixed with ' so Excel/Sheets treat them as text.
+    const csvContent = csv.turnEntriesToCsvString(entries, {
+      escapeFormulae: FORMULA_START
+    })
     downloadBlob(
       new Blob([csvContent], { type: 'text/csv;charset=utf-8' }),
       `${name}.csv`
@@ -725,7 +740,9 @@ const csv = {
       Papa.parse(data, {
         encoding,
         error: fail,
-        transform: value => value.trim(),
+        // Blanks go from both ends, and an export quote comes off between:
+        // it stands before the value, blanks included ("'\t").
+        transform: value => unescapeFormula(value.trimStart()).trim(),
         // For a file, this runs in a FileReader callback, outside the
         // promise: a throw here would leave it pending.
         complete: results => {

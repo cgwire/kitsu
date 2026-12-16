@@ -200,6 +200,57 @@ describe('Shots page, CSV import', () => {
     )
   })
 
+  // The text of the file the import sends to Zou.
+  const uploadedFile = store =>
+    store.commit.mock.calls
+      .find(([name]) => name === 'SHOT_CSV_FILE_SELECTED')[1]
+      .get('file')
+      .text()
+
+  // Zou stores the values it reads as they are.
+  test('uploads the values as they are', async () => {
+    const { wrapper, store } = await mountPage({
+      actions: { uploadShotFile: () => Promise.resolve() }
+    })
+
+    await wrapper.findComponent(ImportRenderModal).vm.$emit(
+      'confirm',
+      [
+        ['Sequence', 'Name', 'Description', 'Animation comment'],
+        ['SQ01', 'SH01', '- retake the end', '@Paul Dupont see the end']
+      ],
+      false
+    )
+    await flushPromises()
+
+    expect(await uploadedFile(store)).toBe(
+      '"Sequence";"Name";"Description";"Animation comment"\n' +
+        '"SQ01";"SH01";"- retake the end";"@Paul Dupont see the end"'
+    )
+  })
+
+  // The export puts a quote before a value a spreadsheet would run as a
+  // formula, and the import takes it off.
+  test('uploads the values of an export imported back as they were', async () => {
+    const { wrapper, store } = await mountPage({
+      getters: { shotValidationColumns: [] },
+      actions: {
+        getShotsCsvLines: () => [['SQ01', 'SH01', '- retake the end']],
+        uploadShotFile: () => Promise.resolve()
+      },
+      messages: en
+    })
+
+    await reimportExport(wrapper)
+    const preview = wrapper.findComponent(ImportRenderModal)
+    await preview.vm.$emit('confirm', preview.props('parsedCsv'), false)
+    await flushPromises()
+
+    expect(await uploadedFile(store)).toBe(
+      '"Sequence";"Name";"Description"\n"SQ01";"SH01";"- retake the end"'
+    )
+  })
+
   test('leaves the frame count out of a paper production', async () => {
     const { wrapper } = await mountPage({
       getters: { isPaperProduction: true }

@@ -8,7 +8,6 @@ vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
 // Pre-load the real store to avoid circular-import race from child components.
 import '@/lib/auth'
-import csv from '@/lib/csv'
 import en from '@/locales/en'
 import enVideoGame from '@/locales/en_video-game'
 import fr from '@/locales/fr.json'
@@ -16,7 +15,8 @@ import fr from '@/locales/fr.json'
 import ImportModal from '@/components/modals/ImportModal.vue'
 import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import TaskType from '@/components/pages/TaskType.vue'
-import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
+
+import { exportFile } from '../fixtures/csv-export'
 
 // The task type page with the real messages and its real task list: the
 // other task type specs mock vue-i18n for the whole file.
@@ -118,15 +118,8 @@ const mountPage = async ({
 // the headers of the file and the ones the import preview gets.
 const reimportExport = async options => {
   const wrapper = await mountPage(options)
-  const buildCsvFile = vi.spyOn(csv, 'buildCsvFile').mockReturnValue('')
-  await wrapper
-    .findAllComponents(ButtonSimple)
-    .find(button => button.props('icon') === 'export')
-    .vm.$emit('click')
-  const [, entries] = buildCsvFile.mock.calls[0]
-  await wrapper
-    .findComponent(ImportModal)
-    .vm.$emit('confirm', csv.turnEntriesToCsvString(entries), 'text')
+  const { entries, file } = await exportFile(wrapper)
+  await wrapper.findComponent(ImportModal).vm.$emit('confirm', file, 'text')
   await flushPromises()
   const renderModal = wrapper.findComponent(ImportRenderModal)
   const [imported] = renderModal.props('parsedCsv')
