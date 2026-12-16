@@ -26,11 +26,14 @@
           <div class="actions">
             <button
               class="button is-small is-link"
-              :title="$t('main.expand_all')"
+              :title="
+                allExpanded ? $t('main.collapse_all') : $t('main.expand_all')
+              "
               @click="$emit('expand-all')"
               v-if="showExpandAll"
             >
-              <list-chevrons-up-down-icon :size="15" />
+              <list-chevrons-down-up-icon :size="15" v-if="allExpanded" />
+              <list-chevrons-up-down-icon :size="15" v-else />
             </button>
           </div>
           <span class="total-value" v-if="!hideManDays">
@@ -749,6 +752,7 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   LinkIcon,
+  ListChevronsDownUpIcon,
   ListChevronsUpDownIcon,
   PlusIcon,
   UserXIcon
@@ -804,6 +808,12 @@ const { isPhone, isTabletWidth } = usePhoneLayout()
 // Props / Emits
 // --------------------------------------------------------------------------
 const props = defineProps({
+  // every root row expanded by the expand all button, which collapses them
+  // then
+  allExpanded: {
+    type: Boolean,
+    default: false
+  },
   // page rule (item, person) => reason of the refusal or null, asked after
   // the inactive and team checks and shown through
   // schedule.drop_forbidden_<reason>

@@ -121,6 +121,30 @@ describe('Schedule widget - week mode', () => {
   })
 })
 
+describe('Schedule widget - expand all button', () => {
+  const button = wrapper => wrapper.find('.total-man-days .actions button')
+
+  it('offers to expand every row', () => {
+    const wrapper = mountSchedule({ showExpandAll: true })
+
+    expect(button(wrapper).attributes('title')).toBe('main.expand_all')
+    expect(button(wrapper).find('.lucide-list-chevrons-up-down').exists()).toBe(
+      true
+    )
+    wrapper.unmount()
+  })
+
+  it('offers to collapse every row once they are expanded', () => {
+    const wrapper = mountSchedule({ allExpanded: true, showExpandAll: true })
+
+    expect(button(wrapper).attributes('title')).toBe('main.collapse_all')
+    expect(button(wrapper).find('.lucide-list-chevrons-down-up').exists()).toBe(
+      true
+    )
+    wrapper.unmount()
+  })
+})
+
 describe('Schedule widget - milestones', () => {
   afterEach(() => {
     Object.keys(milestonesByDate).forEach(
