@@ -99,10 +99,8 @@ export default {
     return client.pdel(path)
   },
 
-  runPlaylistBuild(playlist, full = false) {
-    let path = `/api/data/playlists/${playlist.id}/build/mp4`
-    if (full) path += '?full=true'
-    return client.pget(path)
+  runPlaylistBuild(playlist) {
+    return client.pget(`/api/data/playlists/${playlist.id}/build/mp4`)
   },
 
   // The temporary playlists are heavy reads: on a large selection Zou may

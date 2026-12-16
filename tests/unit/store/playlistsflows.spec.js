@@ -1285,15 +1285,9 @@ describe('Playlists flows', () => {
       ],
       [
         'runPlaylistBuild',
-        { playlist },
+        playlist,
         'pget',
         ['/api/data/playlists/playlist-1/build/mp4']
-      ],
-      [
-        'runPlaylistBuild',
-        { playlist, full: true },
-        'pget',
-        ['/api/data/playlists/playlist-1/build/mp4?full=true']
       ],
       [
         'loadTempPlaylist',

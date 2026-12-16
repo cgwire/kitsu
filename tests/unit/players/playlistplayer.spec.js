@@ -3225,7 +3225,7 @@ describe('PlaylistPlayer.vue', () => {
         'disabled'
       ),
       builds: wrapper
-        .findAll('.mp4-button, .mp4-2-button')
+        .findAll('.mp4-button')
         .map(build => build.classes('disabled'))
     })
     const builds = () =>
@@ -3239,12 +3239,10 @@ describe('PlaylistPlayer.vue', () => {
       expect(readFooterActions()).toEqual({
         taskType: false,
         downloadMenu: false,
-        builds: [false, false]
+        builds: [false]
       })
       await wrapper.get('.mp4-button').trigger('click')
-      expect(builds()).toEqual([
-        ['runPlaylistBuild', { playlist, full: false }]
-      ])
+      expect(builds()).toEqual([['runPlaylistBuild', playlist]])
     })
 
     // During the load, the footer still belongs to the playlist shown before.
@@ -3254,10 +3252,9 @@ describe('PlaylistPlayer.vue', () => {
       expect(readFooterActions()).toEqual({
         taskType: true,
         downloadMenu: true,
-        builds: [true, true]
+        builds: [true]
       })
       await wrapper.get('.mp4-button').trigger('click')
-      await wrapper.get('.mp4-2-button').trigger('click')
       expect(builds()).toEqual([])
     })
 
