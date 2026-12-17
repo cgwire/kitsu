@@ -163,6 +163,16 @@
       "confirm_publish": "Não há arquivos de visualização definidos para publicação. Tem certeza de que deseja publicar seu comentário?",
       "confirm_publish_button": "Publicar comentário sem publicar arquivos",
       "add_link": "Adicionar um link de URL",
+      "formatting": {
+        "title": "Formatação",
+        "bold": "Negrito",
+        "italic": "Itálico",
+        "strikethrough": "Tachado",
+        "code": "Código",
+        "quote": "Citação",
+        "bulleted_list": "Lista com marcadores",
+        "ordered_list": "Lista numerada"
+      },
       "pinned_revision": "Revisão fixada",
       "edited_by": "Editado por {name}",
       "add_attachment_to_reply": "Adicionar anexo à resposta",

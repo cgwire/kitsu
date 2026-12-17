@@ -48,7 +48,7 @@
         :limit="2"
         :filter-match="atOptionsFilter"
         @update:value="onAtTextChanged"
-        v-if="mode === 'status' || showCommentArea"
+        v-if="isCommentFieldShown"
       >
         <template #item="{ item }">
           <template v-if="item.isTime"> ⏱️ frame </template>
@@ -98,6 +98,7 @@
           :disabled="isLoading"
           :placeholder="$t('comments.add_comment')"
           rows="2"
+          @keydown="onTextareaKeydown"
           @keydown.enter="onTextareaEnter"
           @paste="wrapPastedPath"
           v-autosize
@@ -105,6 +106,10 @@
           v-model="text"
         ></textarea>
       </at-ta>
+      <formatting-toolbar
+        @select="onSelectFormat"
+        v-if="isFormattingShown && isCommentFieldShown"
+      />
       <div
         class="flexrow link-field"
         v-if="mode === 'publish' && showLinkField"
@@ -256,6 +261,16 @@
         </template>
 
         <div class="flexrow button-row mt1">
+          <button-simple
+            class="formatting-button"
+            :active="isFormattingShown"
+            :aria-pressed="isFormattingShown"
+            icon="type"
+            type="button"
+            :title="$t('comments.formatting.title')"
+            @click="toggleFormatting"
+            v-if="isCommentFieldShown"
+          />
           <emoji-button @select="onSelectEmoji" v-if="mode === 'status'" />
           <button-simple
             :class="{
@@ -308,40 +323,43 @@
             <eye-icon class="icon" v-if="forClient" />
             <eye-off-icon class="icon" v-else />
           </button>
-          <div class="filler"></div>
-          <combobox-status
-            class="status-selector"
-            :narrow="true"
-            :color-only="true"
-            :task-status-list="taskStatus"
-            :production-id="task.project_id"
-            v-model="task_status_id"
-            v-if="!isStatusLocked"
-          />
-          <button-simple
-            class="post-button"
-            :class="{
-              'is-loading': isLoading
-            }"
-            icon="send"
-            :disabled="!isValidForm"
-            :text="mode === 'publish' ? $t('tasks.publish') : $t('tasks.post')"
-            :title="
-              mode === 'publish'
-                ? $t('tasks.publish')
-                : $t('comments.post_status')
-            "
-            @click="
-              runAddComment(
-                text,
-                attachments,
-                checklistItems,
-                task_status_id,
-                nextRevision,
-                link
-              )
-            "
-          />
+          <div class="flexrow post-group">
+            <combobox-status
+              class="status-selector"
+              :narrow="true"
+              :color-only="true"
+              :task-status-list="taskStatus"
+              :production-id="task.project_id"
+              v-model="task_status_id"
+              v-if="!isStatusLocked"
+            />
+            <button-simple
+              class="post-button"
+              :class="{
+                'is-loading': isLoading
+              }"
+              icon="send"
+              :disabled="!isValidForm"
+              :text="
+                mode === 'publish' ? $t('tasks.publish') : $t('tasks.post')
+              "
+              :title="
+                mode === 'publish'
+                  ? $t('tasks.publish')
+                  : $t('comments.post_status')
+              "
+              @click="
+                runAddComment(
+                  text,
+                  attachments,
+                  checklistItems,
+                  task_status_id,
+                  nextRevision,
+                  link
+                )
+              "
+            />
+          </div>
         </div>
 
         <toggle-button
@@ -439,6 +457,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import drafts from '@/lib/drafts'
+import { formatSelection, formatShortcut } from '@/lib/formatting'
 import { isSendShortcut } from '@/lib/keyboard'
 import { remove } from '@/lib/models'
 import { wrapPastedPath } from '@/lib/paste'
@@ -458,6 +477,7 @@ import Checklist from '@/components/widgets/Checklist.vue'
 import ComboboxStatus from '@/components/widgets/ComboboxStatus.vue'
 import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import EmojiButton from '@/components/widgets/EmojiButton.vue'
+import FormattingToolbar from '@/components/widgets/FormattingToolbar.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 import ToggleButton from '@/components/widgets/ToggleButton.vue'
@@ -567,6 +587,9 @@ const { members: mentionMembers } = useAtSuggestions(
   ]
 )
 
+const isFormattingShown = ref(
+  preferences.getBoolPreference('comments:show-formatting')
+)
 const isFrameAddition = ref(false)
 const isDragging = ref(false)
 const errors = reactive({
@@ -672,6 +695,10 @@ const showCommentArea = computed({
     draftComment.showCommentArea = value
   }
 })
+
+const isCommentFieldShown = computed(
+  () => mode.value === 'status' || showCommentArea.value
+)
 
 const showLinkField = computed({
   get: () => draftComment.showLinkField,
@@ -859,6 +886,26 @@ const onTextareaEnter = event => {
       link.value
     )
   }
+}
+
+const onSelectFormat = format => {
+  formatSelection(commentTextareaRef.value, format)
+}
+
+const onTextareaKeydown = event => {
+  const format = formatShortcut(event)
+  if (format) {
+    event.preventDefault()
+    onSelectFormat(format)
+  }
+}
+
+const toggleFormatting = () => {
+  isFormattingShown.value = !isFormattingShown.value
+  preferences.setBoolPreference(
+    'comments:show-formatting',
+    isFormattingShown.value
+  )
 }
 
 const reset = () => {
@@ -1274,12 +1321,14 @@ article.add-comment {
 }
 
 .button-row {
+  // in a narrow panel, the status and the post button go under the icons
+  flex-wrap: wrap;
+  gap: var(--space-1);
   padding-bottom: var(--space-2);
 
   .button {
     border: 0;
     margin: 0;
-    margin-right: 3px;
     color: var(--text-alt);
     padding: 0 10px;
 
@@ -1297,6 +1346,16 @@ article.add-comment {
       }
     }
   }
+
+  .button:not(.post-button),
+  :deep(.emoji-button) {
+    margin-right: 0;
+    padding: 0 var(--space-2);
+  }
+}
+
+.post-group {
+  margin-left: auto;
 }
 
 .tab-row {

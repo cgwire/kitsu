@@ -163,6 +163,16 @@
       "confirm_publish": "Il n'y a pas de fichiers de preview prêts à être publiés. Êtes-vous sûr de vouloir publier votre commentaire ?",
       "confirm_publish_button": "Envoyer le commentaire sans fichiers à publier",
       "add_link": "Ajouter un lien URL",
+      "formatting": {
+        "title": "Mise en forme",
+        "bold": "Gras",
+        "italic": "Italique",
+        "strikethrough": "Barré",
+        "code": "Code",
+        "quote": "Citation",
+        "bulleted_list": "Liste à puces",
+        "ordered_list": "Liste numérotée"
+      },
       "pinned_revision": "Révision épinglée",
       "edited_by": "Modifié par {name}",
       "add_attachment_to_reply": "Ajouter une pièce jointe à la réponse",

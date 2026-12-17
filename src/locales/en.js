@@ -285,6 +285,16 @@ export default {
     confirm_publish_button: 'Post comment without publishing files',
     comment_from_client: 'Comment from client',
     copy_to_new_comment: 'Copy into a new comment',
+    formatting: {
+      title: 'Formatting',
+      bold: 'Bold',
+      italic: 'Italic',
+      strikethrough: 'Strikethrough',
+      code: 'Code',
+      quote: 'Quote',
+      bulleted_list: 'Bulleted list',
+      ordered_list: 'Numbered list'
+    },
     for_client_off: 'Text not visible to clients. Click to make text visible to clients',
     for_client_on: 'Text visible to clients. Click to hide text from clients',
     for_client_badge: 'Text visible to clients',

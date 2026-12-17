@@ -163,6 +163,16 @@
       "confirm_publish": "게시할 미리 보기 파일이 없습니다. 정말 댓글을 게시하시겠습니까?",
       "confirm_publish_button": "파일을 게시하지 않고 댓글 달기",
       "add_link": "URL 링크 추가",
+      "formatting": {
+        "title": "서식",
+        "bold": "굵게",
+        "italic": "기울임꼴",
+        "strikethrough": "취소선",
+        "code": "코드",
+        "quote": "인용",
+        "bulleted_list": "글머리 기호 목록",
+        "ordered_list": "번호 매기기 목록"
+      },
       "pinned_revision": "고정된 수정본",
       "edited_by": "{name}님이 편집함",
       "add_attachment_to_reply": "답글에 첨부파일 추가",

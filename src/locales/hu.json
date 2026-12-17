@@ -154,6 +154,16 @@
       "add_frame_to_checklist": "Jelenlegi képkocka hozzáadása",
       "add_frame_to_comment": "Jelenlegi képkocka hozzáadása a hozzászóláshoz",
       "add_link": "URL hivatkozás hozzáadása",
+      "formatting": {
+        "title": "Formázás",
+        "bold": "Félkövér",
+        "italic": "Dőlt",
+        "strikethrough": "Áthúzott",
+        "code": "Kód",
+        "quote": "Idézet",
+        "bulleted_list": "Felsorolás",
+        "ordered_list": "Számozott lista"
+      },
       "attachments": "Csatolmányok",
       "attachments_to_add": "Csatolmányok hozzáadása",
       "confirm_publish": "Nincs előnézeti fájl beállítva közzétételre. Biztosan közzéteszed a hozzászólásodat?",

@@ -163,6 +163,16 @@
       "confirm_publish": "沒有設定要發表的預覽檔案。您確定要發表您的評論嗎？",
       "confirm_publish_button": "發表評論而無需發佈檔案",
       "add_link": "新增 URL 連結",
+      "formatting": {
+        "title": "格式",
+        "bold": "粗體",
+        "italic": "斜體",
+        "strikethrough": "刪除線",
+        "code": "程式碼",
+        "quote": "引用",
+        "bulleted_list": "項目符號清單",
+        "ordered_list": "編號清單"
+      },
       "pinned_revision": "釘選的修訂",
       "edited_by": "由 {name} 編輯",
       "add_attachment_to_reply": "在回覆中加入附件",

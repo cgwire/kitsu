@@ -163,6 +163,16 @@
       "confirm_publish": "没有设置要发布的预览文件。您确定要发表评论吗？",
       "confirm_publish_button": "发表评论而不发布文件",
       "add_link": "添加 URL 链接",
+      "formatting": {
+        "title": "格式",
+        "bold": "粗体",
+        "italic": "斜体",
+        "strikethrough": "删除线",
+        "code": "代码",
+        "quote": "引用",
+        "bulleted_list": "项目符号列表",
+        "ordered_list": "编号列表"
+      },
       "pinned_revision": "已置顶的修订",
       "edited_by": "编辑：{name}",
       "add_attachment_to_reply": "在回复中添加附件",

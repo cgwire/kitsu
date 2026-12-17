@@ -163,6 +163,16 @@
       "confirm_publish": "Für die Veröffentlichung sind keine Vorschaudateien eingestellt. Sind Sie sicher, dass Sie Ihren Kommentar veröffentlichen möchten?",
       "confirm_publish_button": "Kommentar ohne Dateien veröffentlichen",
       "add_link": "Einen URL-Link hinzufügen",
+      "formatting": {
+        "title": "Formatierung",
+        "bold": "Fett",
+        "italic": "Kursiv",
+        "strikethrough": "Durchgestrichen",
+        "code": "Code",
+        "quote": "Zitat",
+        "bulleted_list": "Aufzählung",
+        "ordered_list": "Nummerierte Liste"
+      },
       "pinned_revision": "Angeheftete Revision",
       "edited_by": "Bearbeitet von {name}",
       "add_attachment_to_reply": "Anhang zur Antwort hinzufügen",

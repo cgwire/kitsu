@@ -7,6 +7,7 @@ import tasksStore from '@/store/modules/tasks'
 import taskStatusStore from '@/store/modules/taskstatus'
 
 import AddComment from '@/components/widgets/AddComment.vue'
+import FormattingToolbar from '@/components/widgets/FormattingToolbar.vue'
 
 import { shallowMountWithI18n } from '../fixtures/i18n'
 
@@ -166,6 +167,59 @@ describe('AddComment', () => {
     const tabs = wrapper.findAll('.tab-row span')
     const statusTab = tabs[0]
     expect(statusTab.classes()).toContain('active')
+  })
+
+  describe('formatting', () => {
+    const findToolbar = () => wrapper.findComponent(FormattingToolbar)
+    const findToggle = () => wrapper.find('.formatting-button')
+
+    beforeEach(() => {
+      wrapper.unmount()
+      return mountComment({}, { AtTextarea: false, ButtonSimple: false })
+    })
+
+    it('shows the toolbar on demand, and remembers it', async () => {
+      expect(findToolbar().exists()).toBe(false)
+      await findToggle().trigger('click')
+      expect(findToolbar().exists()).toBe(true)
+
+      wrapper.unmount()
+      await mountComment({}, { AtTextarea: false, ButtonSimple: false })
+      expect(findToolbar().exists()).toBe(true)
+      await findToggle().trigger('click')
+      expect(findToolbar().exists()).toBe(false)
+    })
+
+    it('hides with the comment field in publish mode', async () => {
+      await findToggle().trigger('click')
+      draftComment.mode = 'publish'
+      await nextTick()
+      expect(findToolbar().exists()).toBe(false)
+      expect(findToggle().exists()).toBe(false)
+    })
+
+    it('formats the selected text of the draft', async () => {
+      await findToggle().trigger('click')
+      const field = wrapper.find('textarea')
+      await field.setValue('Great work')
+      field.element.setSelectionRange(0, 5)
+      findToolbar().vm.$emit('select', 'bold')
+      expect(draftComment.text).toBe('**Great** work')
+    })
+
+    it('formats the selected text with a shortcut', async () => {
+      const field = wrapper.find('textarea')
+      await field.setValue('Great work')
+      field.element.setSelectionRange(0, 5)
+      const event = new KeyboardEvent('keydown', {
+        key: 'i',
+        ctrlKey: true,
+        cancelable: true
+      })
+      field.element.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(true)
+      expect(draftComment.text).toBe('_Great_ work')
+    })
   })
 
   it('switches to publish mode on tab click', async () => {

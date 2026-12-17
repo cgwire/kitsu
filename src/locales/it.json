@@ -163,6 +163,16 @@
       "confirm_publish": "Non ci sono file di anteprima da pubblicare. Sei sicuro di voler pubblicare il commento?",
       "confirm_publish_button": "Invia il commento senza pubblicare file",
       "add_link": "Aggiungi un link URL",
+      "formatting": {
+        "title": "Formattazione",
+        "bold": "Grassetto",
+        "italic": "Corsivo",
+        "strikethrough": "Barrato",
+        "code": "Codice",
+        "quote": "Citazione",
+        "bulleted_list": "Elenco puntato",
+        "ordered_list": "Elenco numerato"
+      },
       "pinned_revision": "Revisione fissata",
       "edited_by": "Modificato da {name}",
       "add_attachment_to_reply": "Aggiungi un allegato alla risposta",
