@@ -66,59 +66,73 @@
     ></div>
 
     <div
-      class="timebar"
-      :class="{
-        selected,
-        'timebar-subchildren': subchildren,
-        'with-timesheets': withTimesheets,
-        invalid: isOverlapping(childElement)
-      }"
-      :title="`${multiline && childElement.project_name ? `${childElement.project_name} - ` : ''}${childElement.name} (${displayDate(childElement.startDate)} - ${displayDate(childElement.endDate)})`"
-      :style="
-        timebarChildStyle(
-          childElement,
-          rootElement,
-          multiline,
-          withTimesheets && 25,
-          isDarkTheme ? 'black' : 'white'
-        )
-      "
-      v-show="subchildren || isVisible(childElement)"
-      role="button"
-      tabindex="0"
-      @click="$emit('bar-click')"
-      @keydown.enter.prevent="$emit('bar-enter')"
-      v-if="withEstimations"
-    >
+      class="cut-gap-catcher"
+      :style="cutGapCatcherStyle(childElement)"
+      @click="$emit('bar-cut', childElement, $event)"
+      v-if="cutMode && withEstimations"
+    ></div>
+
+    <div class="child-bars" v-if="withEstimations">
       <div
-        class="timebar-left-hand"
-        @mousedown="$emit('left-handle-down', childElement, $event)"
-        @touchstart="$emit('left-handle-down', childElement, $event)"
-        v-if="hasHandles"
-      ></div>
-      <div
-        class="timebar-center"
+        class="timebar"
         :class="{
-          ellipsis: multiline || subchildren,
-          'has-text-centered': subchildren
+          selected: isSelected(bar),
+          'timebar-subchildren': subchildren,
+          'with-timesheets': withTimesheets,
+          invalid: isOverlapping(childElement),
+          'timebar-cut': isCut(childElement)
         }"
-        @mousedown="$emit('bar-down', childElement, $event)"
-        @touchstart="$emit('bar-down', childElement, $event)"
+        :key="`child-bar-${barIndex}`"
+        :title="`${multiline && childElement.project_name ? `${childElement.project_name} - ` : ''}${childElement.name} (${displayDate(bar.startDate)} - ${displayDate(bar.endDate)})`"
+        :style="
+          timebarChildStyle(
+            bar,
+            rootElement,
+            multiline,
+            withTimesheets && 25,
+            isDarkTheme ? 'black' : 'white',
+            childElement
+          )
+        "
+        v-show="subchildren || isVisible(childElement)"
+        role="button"
+        tabindex="0"
+        @click="$emit('bar-click', $event)"
+        @keydown.enter.prevent="$emit('bar-enter')"
+        v-for="(bar, barIndex) in getBars(childElement)"
       >
-        <template v-if="multiline && childElement.project_name">
-          <b>{{ childElement.project_name }}</b>
-          <br />
-        </template>
-        <template v-if="multiline || subchildren">
-          {{ childElement.name }}
-        </template>
+        <div
+          class="timebar-left-hand"
+          @mousedown="$emit('left-handle-down', bar, $event)"
+          @touchstart="$emit('left-handle-down', bar, $event)"
+          v-if="hasHandles(bar)"
+        ></div>
+        <div
+          class="timebar-center"
+          :class="{
+            ellipsis: multiline || subchildren,
+            'has-text-centered': subchildren
+          }"
+          @mousedown="$emit('bar-down', bar, $event)"
+          @touchstart="$emit('bar-down', bar, $event)"
+        >
+          <template v-if="barIndex === 0">
+            <template v-if="multiline && childElement.project_name">
+              <b>{{ childElement.project_name }}</b>
+              <br />
+            </template>
+            <template v-if="multiline || subchildren">
+              {{ childElement.name }}
+            </template>
+          </template>
+        </div>
+        <div
+          class="timebar-right-hand"
+          @mousedown="$emit('right-handle-down', bar, $event)"
+          @touchstart="$emit('right-handle-down', bar, $event)"
+          v-if="hasHandles(bar)"
+        ></div>
       </div>
-      <div
-        class="timebar-right-hand"
-        @mousedown="$emit('right-handle-down', childElement, $event)"
-        @touchstart="$emit('right-handle-down', childElement, $event)"
-        v-if="hasHandles"
-      ></div>
     </div>
 
     <div v-if="subchildren && childElement.children.size" class="subchildren">
@@ -133,16 +147,18 @@
           cachedDayOffRange(rootElement.people[personId].daysOff)
         "
         :reassignable="reassignable"
+        :cut-mode="cutMode"
         :selected-key="selectedKey"
         :with-handles="withHandles"
         @bar-down="(task, event) => $emit('bar-down', task, event)"
+        @bar-cut="(task, event) => $emit('bar-cut', task, event)"
         @left-handle-down="
           (task, event) => $emit('left-handle-down', task, event)
         "
         @right-handle-down="
           (task, event) => $emit('right-handle-down', task, event)
         "
-        @bar-click="task => $emit('task-click', task)"
+        @bar-click="(task, event) => $emit('task-click', task, event)"
         @bar-enter="task => $emit('task-enter', task)"
       />
     </div>
@@ -174,6 +190,7 @@ const props = defineProps({
   multiline: { type: Boolean, default: false },
   subchildren: { type: Boolean, default: false },
   reassignable: { type: Boolean, default: false },
+  cutMode: { type: Boolean, default: false },
   withEstimations: { type: Boolean, default: true },
   withGhosts: { type: Boolean, default: false },
   withStatuses: { type: Boolean, default: false },
@@ -187,6 +204,7 @@ const props = defineProps({
 
 defineEmits([
   'bar-click',
+  'bar-cut',
   'bar-down',
   'bar-enter',
   'left-handle-down',
@@ -200,9 +218,12 @@ defineEmits([
 // function props down two levels.
 const {
   cachedDayOffRange,
+  cutGapCatcherStyle,
   dateStatusStyle,
   displayDate,
   formatDuration,
+  getBars,
+  isCut,
   isDarkTheme,
   isDurationInHours,
   isOverlapping,
@@ -217,20 +238,20 @@ const {
 
 // Computed
 // --------------------------------------------------------------------------
-const selected = computed(() =>
-  props.selectedKey.split(',').includes(props.childElement.id)
-)
-
-const hasHandles = computed(
-  () =>
-    props.withHandles &&
-    selected.value &&
-    props.childElement.editable &&
-    !props.childElement.unresizable
+const selectedIds = computed(
+  () => new Set(props.selectedKey.split(',').filter(Boolean))
 )
 
 // Functions
 // --------------------------------------------------------------------------
+const isSelected = bar => selectedIds.value.has(bar.id)
+
+const hasHandles = bar =>
+  props.withHandles &&
+  isSelected(bar) &&
+  props.childElement.editable &&
+  !props.childElement.unresizable
+
 // two marks on the same day: the mark steps aside so both show
 const hasDateGap = field => {
   const day = props.childElement[field].slice(0, 10)
