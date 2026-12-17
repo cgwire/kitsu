@@ -8,6 +8,7 @@ import {
 } from 'vue-router'
 import { createStore } from 'vuex'
 
+vi.unmock('@/composables/tour')
 vi.mock('@/composables/desktopNotifications', () => ({
   useDesktopNotifications: vi.fn()
 }))

@@ -1,3 +1,5 @@
+vi.unmock('@/composables/tour')
+
 import { effectScope, nextTick } from 'vue'
 
 import { useHelpPage } from '@/composables/helpPage'

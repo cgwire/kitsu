@@ -1,6 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
 
-vi.mock('@/composables/tours/intro', () => ({ useIntroTour: vi.fn() }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
 import { useHead } from '@unhead/vue'

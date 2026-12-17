@@ -1,3 +1,5 @@
+vi.unmock('@/composables/tour')
+
 import { effectScope, nextTick, ref } from 'vue'
 
 import {
