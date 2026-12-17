@@ -23,10 +23,10 @@ import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditCommentModal from '@/components/modals/EditCommentModal.vue'
 import AddComment from '@/components/widgets/AddComment.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
-import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import Comment from '@/components/widgets/Comment.vue'
 import PreviewPlayer from '@/components/players/players/PreviewPlayer.vue'
 import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
+import RevisionTabs from '@/components/widgets/RevisionTabs.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
 import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import SubscribeButton from '@/components/widgets/SubscribeButton.vue'
@@ -236,14 +236,11 @@ const goToTask = async (router, taskId) => {
   await flushPromises()
 }
 
-// The revision list of the page, above the player.
-const previewCombo = wrapper =>
-  wrapper
-    .findAllComponents(ComboboxStyled)
-    .find(combo => combo.classes().includes('preview-combo'))
+// The revisions of the page, above the player.
+const revisionTabs = wrapper => wrapper.findComponent(RevisionTabs)
 
 const pickInPageList = async (wrapper, previewId) => {
-  previewCombo(wrapper).vm.$emit('update:modelValue', previewId)
+  revisionTabs(wrapper).vm.$emit('update:modelValue', previewId)
   await flushPromises()
 }
 
@@ -369,7 +366,7 @@ describe('Task.vue', () => {
       const isFocused = () =>
         wrapper.find('.task-page').classes().includes('side-focused')
 
-      expect(wrapper.find('.preview-combo').exists()).toBe(false)
+      expect(revisionTabs(wrapper).exists()).toBe(false)
       expect(wrapper.findComponent(AddComment).exists()).toBe(false)
       expect(isFocused()).toBe(false)
       // a tablet slides them over the page, in the drawer of the layout
@@ -2939,7 +2936,7 @@ describe('Task.vue preview selection', () => {
     }
 
     const options = wrapper =>
-      previewCombo(wrapper)
+      revisionTabs(wrapper)
         .props('options')
         .map(({ value }) => value)
 
@@ -3034,7 +3031,7 @@ describe('Task.vue preview selection', () => {
       const { wrapper } = await mountOnRevisions([3, 5])
 
       expect(shownFiles(wrapper)).toEqual(['preview-3'])
-      expect(previewCombo(wrapper).props('modelValue')).toBe('preview-3')
+      expect(revisionTabs(wrapper).props('modelValue')).toBe('preview-3')
     })
 
     it('names the revision it shows from a URL naming one gone', async () => {
@@ -3045,7 +3042,7 @@ describe('Task.vue preview selection', () => {
       await emitDeletion(page, 1)
 
       expect(shownFiles(page.wrapper)).toEqual(['preview-3'])
-      expect(previewCombo(page.wrapper).props('modelValue')).toBe('preview-3')
+      expect(revisionTabs(page.wrapper).props('modelValue')).toBe('preview-3')
     })
 
     it('opens the revision picked in its list', async () => {
@@ -3655,7 +3652,7 @@ describe('Task.vue preview selection', () => {
 
         expect(options(page.wrapper)).toEqual(['preview-2-again', 'preview-1'])
         expect(shownFiles(page.wrapper)).toEqual(['preview-2-again'])
-        expect(previewCombo(page.wrapper).props('modelValue')).toBe(
+        expect(revisionTabs(page.wrapper).props('modelValue')).toBe(
           'preview-2-again'
         )
       })

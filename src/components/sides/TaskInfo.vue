@@ -123,21 +123,14 @@
           <div class="task-column preview-column" v-if="isPreview">
             <div class="preview-column-content">
               <div class="flexrow" v-if="!isConceptTask">
-                <div
-                  class="preview-list flexrow w100"
+                <revision-tabs
+                  class="filler"
+                  :options="previewOptions"
+                  :model-value="currentPreviewId"
+                  @update:model-value="onPreviewChanged"
                   v-if="previewOptions.length > 0"
-                >
-                  <combobox-styled
-                    class="preview-combo flexrow-item"
-                    :aria-label="$t('entities.preview_files.revision')"
-                    :options="previewOptions"
-                    is-preview
-                    thin
-                    :model-value="currentPreviewId"
-                    @update:model-value="onPreviewChanged"
-                  />
-                </div>
-                <div class="filler"></div>
+                />
+                <div class="filler" v-else></div>
                 <div>
                   <router-link
                     class="history-button flexrow-item"
@@ -471,10 +464,10 @@ import PreviewPlayer from '@/components/players/players/PreviewPlayer.vue'
 import ActionPanel from '@/components/tops/ActionPanel.vue'
 import AddComment from '@/components/widgets/AddComment.vue'
 import ComboboxActions from '@/components/widgets/ComboboxActions.vue'
-import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import Comment from '@/components/widgets/Comment.vue'
 import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
+import RevisionTabs from '@/components/widgets/RevisionTabs.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 
 const DEFAULT_PANEL_WIDTH = 400
@@ -2203,6 +2196,10 @@ defineExpose({
 
 .preview-column-content {
   border-radius: var(--radius-sm);
+}
+
+.revision-tabs {
+  padding-bottom: var(--space-2);
 }
 
 .selected-task-line,

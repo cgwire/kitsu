@@ -143,11 +143,8 @@
         <div class="preview-column-content">
           <div class="flexrow preview-header">
             <div class="flexrow-item" v-if="isPreviews">
-              <combobox-styled
-                class="preview-combo flexrow-item"
-                :aria-label="$t('entities.preview_files.revision')"
+              <revision-tabs
                 :options="previewOptions"
-                is-preview
                 :model-value="currentPreviewId"
                 @update:model-value="onRevisionPicked"
               />
@@ -583,12 +580,12 @@ import EntityLoadError from '@/components/pages/entities/EntityLoadError.vue'
 import PreviewPlayer from '@/components/players/players/PreviewPlayer.vue'
 import AddComment from '@/components/widgets/AddComment.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
-import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import Comment from '@/components/widgets/Comment.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import KitsuIcon from '@/components/widgets/KitsuIcon.vue'
 import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
+import RevisionTabs from '@/components/widgets/RevisionTabs.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
 import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import SubscribeButton from '@/components/widgets/SubscribeButton.vue'
@@ -870,7 +867,8 @@ const previewOptions = computed(() =>
     .sort((a, b) => b.revision - a.revision)
     .map(preview => ({
       label: formatRevision(preview.revision, currentProduction.value),
-      value: preview.id
+      value: preview.id,
+      validation_status: preview.validation_status
     }))
 )
 
@@ -2365,27 +2363,8 @@ useHead({
   margin-bottom: var(--space-5);
 }
 
-// The controls of the bar are as tall as the combobox of the revisions,
-// which carries a top margin the buttons lack. Its chevron keeps a margin on
-// its right: the revision gets as much room on its left.
-// .preview-combo, not .preview-header: the hookup playlist modal, mounted in
-// the header, has combos of its own.
-.preview-combo :deep(.combo) {
-  align-items: center;
-  box-sizing: border-box;
-  display: flex;
-  height: 32px;
-  margin-top: 0;
-  padding: 0 var(--space-2) 0 14px;
-}
-
-// ComboboxStyled opens its list under a combo of its own height
-.preview-combo :deep(.select-input) {
-  top: 30px;
-}
-
 .preview-header .button {
-  // Bulma's near-black button text outweighs the text of the combobox
+  // Bulma's near-black button text outweighs the text of the revisions
   color: var(--text);
   height: 32px;
   padding: 0 12px;

@@ -19,9 +19,9 @@ import AddPreviewModal from '@/components/modals/AddPreviewModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditCommentModal from '@/components/modals/EditCommentModal.vue'
 import AddComment from '@/components/widgets/AddComment.vue'
-import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import Comment from '@/components/widgets/Comment.vue'
 import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
+import RevisionTabs from '@/components/widgets/RevisionTabs.vue'
 import drafts from '@/lib/drafts'
 import { markRequestFailure } from '@/lib/errors'
 import i18n, { loadLocaleMessages } from '@/lib/i18n'
@@ -4527,15 +4527,15 @@ describe('TaskInfo.vue', () => {
         .props('previews')
         .map(({ id }) => id)
 
-    const combobox = wrapper => wrapper.findComponent(ComboboxStyled)
+    const revisionTabs = wrapper => wrapper.findComponent(RevisionTabs)
 
     const options = wrapper =>
-      combobox(wrapper)
+      revisionTabs(wrapper)
         .props('options')
         .map(({ value }) => value)
 
     const pick = async (wrapper, previewId) => {
-      combobox(wrapper).vm.$emit('update:model-value', previewId)
+      revisionTabs(wrapper).vm.$emit('update:model-value', previewId)
       await flushPromises()
     }
 
@@ -4565,7 +4565,7 @@ describe('TaskInfo.vue', () => {
       const { wrapper } = await mountOnRevisions([2, 1])
 
       expect(shownFiles(wrapper)).toEqual(['preview-2'])
-      expect(combobox(wrapper).props('modelValue')).toBe('preview-2')
+      expect(revisionTabs(wrapper).props('modelValue')).toBe('preview-2')
     })
 
     // The options go by number, the list by date of publication.
@@ -4573,7 +4573,7 @@ describe('TaskInfo.vue', () => {
       const { wrapper } = await mountOnRevisions([3, 5])
 
       expect(shownFiles(wrapper)).toEqual(['preview-3'])
-      expect(combobox(wrapper).props('modelValue')).toBe('preview-3')
+      expect(revisionTabs(wrapper).props('modelValue')).toBe('preview-3')
     })
 
     it('stays on an older revision when the latest goes', async () => {
@@ -4584,7 +4584,7 @@ describe('TaskInfo.vue', () => {
 
       expect(options(panel.wrapper)).toEqual(['preview-1'])
       expect(shownFiles(panel.wrapper)).toEqual(['preview-1'])
-      expect(combobox(panel.wrapper).props('modelValue')).toBe('preview-1')
+      expect(revisionTabs(panel.wrapper).props('modelValue')).toBe('preview-1')
     })
 
     it('stays on a middle revision when the latest goes', async () => {
@@ -4605,7 +4605,7 @@ describe('TaskInfo.vue', () => {
 
       expect(options(panel.wrapper)).toEqual(['preview-3', 'preview-2'])
       expect(shownFiles(panel.wrapper)).toEqual(['preview-3'])
-      expect(combobox(panel.wrapper).props('modelValue')).toBe('preview-3')
+      expect(revisionTabs(panel.wrapper).props('modelValue')).toBe('preview-3')
     })
 
     it('moves to the next revision when the latest it shows goes', async () => {
@@ -4727,7 +4727,7 @@ describe('TaskInfo.vue', () => {
       await publish(panel, 3)
 
       expect(shownFiles(panel.wrapper)).toEqual(['preview-3'])
-      expect(combobox(panel.wrapper).props('modelValue')).toBe('preview-3')
+      expect(revisionTabs(panel.wrapper).props('modelValue')).toBe('preview-3')
     })
 
     it('shows a new revision once the latest is picked back', async () => {
