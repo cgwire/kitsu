@@ -400,7 +400,7 @@
 
             <div
               :class="{
-                'with-milestones': withMilestones && canEditMilestones,
+                'with-milestones': isDayAddable(day) || isClosureEditable(day),
                 'date-widget': true
               }"
             >
@@ -434,16 +434,30 @@
               </div>
               <div
                 class="add-milestone"
-                :title="addMilestoneTitles[index]"
+                :title="addTitles[index]"
                 role="button"
                 tabindex="0"
-                @click="showEditMilestoneModal(day)"
-                @keydown.enter.prevent="showEditMilestoneModal(day)"
-                @keydown.space.prevent="showEditMilestoneModal(day)"
-                v-if="withMilestones && canEditMilestones"
+                @click="addOnDay(day)"
+                @keydown.enter.prevent="addOnDay(day)"
+                @keydown.space.prevent="addOnDay(day)"
+                v-if="isDayAddable(day)"
               >
                 <span class="button">
                   <plus-icon :size="12" />
+                </span>
+              </div>
+              <div
+                class="edit-closure"
+                :title="`${dayTitles[index]}\n${$t('closures.edit_title')}`"
+                role="button"
+                tabindex="0"
+                @click="editClosureOfDay(day)"
+                @keydown.enter.prevent="editClosureOfDay(day)"
+                @keydown.space.prevent="editClosureOfDay(day)"
+                v-if="isClosureEditable(day)"
+              >
+                <span class="button">
+                  <pencil-icon :size="12" />
                 </span>
               </div>
             </div>
@@ -762,6 +776,7 @@ import {
   LinkIcon,
   ListChevronsDownUpIcon,
   ListChevronsUpDownIcon,
+  PencilIcon,
   PlusIcon,
   UserXIcon
 } from '@lucide/vue'
@@ -873,6 +888,12 @@ const props = defineProps({
     type: Boolean,
     default: true
   },
+  // an admin adds a closure from the add button of a day, and edits one from
+  // its closed day: the page opens the form
+  closuresEditable: {
+    type: Boolean,
+    default: false
+  },
   // replaces the milestones of the current production
   milestones: {
     type: Array,
@@ -942,6 +963,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits([
+  'add-closure',
+  'edit-closure',
   'estimation-changed',
   'expand-all',
   'item-assign',
@@ -1094,6 +1117,10 @@ const canEditMilestones = computed(
     store.getters.isCurrentUserProductionManager &&
     !props.readonly &&
     !isPhone.value
+)
+const canEditClosures = computed(() => props.closuresEditable && !isPhone.value)
+const canAddMilestones = computed(
+  () => props.withMilestones && canEditMilestones.value
 )
 // No room for a column of names at 1024px and less, phones and tablets:
 // they go over the timeline, each on a floor above its bar.
@@ -1469,13 +1496,15 @@ const dayTitles = computed(() => {
 // isSelected runs for every bar on every render: keep it O(1)
 const selectedIds = computed(() => new Set(selection.value.map(({ id }) => id)))
 
-// Under the pointer, the add milestone button takes the place of the day
-const addMilestoneTitles = computed(() =>
-  dayDates.value.map(
-    (date, index) =>
-      `${dayTitles.value[index]}\n${t('schedule.milestone.add_milestone', { date })}`
+// Under the pointer, the add button takes the place of the day
+const addTitles = computed(() => {
+  const key = canAddMilestones.value
+    ? 'schedule.milestone.add_milestone'
+    : 'closures.add_on_day'
+  return dayDates.value.map(
+    (date, index) => `${dayTitles.value[index]}\n${t(key, { date })}`
   )
-)
+})
 
 const weekTitles = computed(() =>
   daysAvailable.value.map(day =>
@@ -2612,6 +2641,21 @@ const isInRange = date => {
     day.isSameOrAfter(toRaw(props.startDate).clone().utc().startOf('day')) &&
     day.isSameOrBefore(toRaw(props.endDate).clone().utc().startOf('day'))
   )
+}
+
+// A closed day opens its closure: its add button would hide it
+const isDayAddable = day =>
+  canAddMilestones.value || (canEditClosures.value && !day.closure)
+
+const isClosureEditable = day => canEditClosures.value && Boolean(day.closure)
+
+const addOnDay = day => {
+  if (canAddMilestones.value) showEditMilestoneModal(day)
+  else emit('add-closure', day.text)
+}
+
+const editClosureOfDay = day => {
+  emit('edit-closure', day.closure)
 }
 
 const dayClass = (day, index = 0) => {
@@ -4191,7 +4235,8 @@ defineExpose({
   height: 20px;
   padding-top: 3px;
 
-  .add-milestone {
+  .add-milestone,
+  .edit-closure {
     display: none;
     cursor: pointer;
     text-align: center;
@@ -4208,9 +4253,14 @@ defineExpose({
   }
 
   &.with-milestones:hover {
-    .add-milestone {
+    .add-milestone,
+    .edit-closure {
       background: $light-green-light;
       display: block;
+    }
+
+    .edit-closure {
+      background: var(--closure-header);
     }
 
     .day-name {

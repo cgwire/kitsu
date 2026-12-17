@@ -60,6 +60,13 @@
               @click="scrollScheduleByPeriod(1)"
             />
           </div>
+          <button-simple
+            class="flexrow-item add-closure"
+            icon="plus"
+            :text="$t('closures.add')"
+            @click="openClosureModal({})"
+            v-if="canEditClosures"
+          />
           <filters-toggle
             class="flexrow-item"
             :count="activeFilterCount"
@@ -103,6 +110,7 @@
       />
       <schedule
         ref="schedule"
+        :closures-editable="canEditClosures"
         :end-date="endDate"
         :hierarchy="filteredScheduleItems"
         :is-loading="false"
@@ -111,7 +119,20 @@
         :zoom-level="zoomLevel"
         hide-man-days
         readonly
+        @add-closure="date => openClosureModal({ date })"
+        @edit-closure="openClosureModal"
         @root-element-expanded="expandProductionElement"
+      />
+      <edit-closure-modal
+        :active="isClosureModalShown"
+        :closure-to-edit="closureToEdit"
+        deletable
+        :is-delete-error="closureRequest.isDeleteError"
+        :is-error="closureRequest.isError"
+        :is-loading="closureRequest.isLoading"
+        @cancel="isClosureModalShown = false"
+        @confirm="confirmClosure"
+        @delete="deleteClosure"
       />
     </template>
   </panel-layout>
@@ -121,12 +142,13 @@
 // Imports
 import { useHead } from '@unhead/vue'
 import moment from 'moment-timezone'
-import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { usePhoneLayout } from '@/composables/phoneLayout'
 import colors from '@/lib/colors'
 import { episodifyRoute, getProductionSchedulePath } from '@/lib/path'
 import {
@@ -148,6 +170,7 @@ import {
 } from '@/lib/time'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
+import EditClosureModal from '@/components/modals/EditClosureModal.vue'
 import Schedule from '@/components/schedule/Schedule.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
@@ -181,12 +204,23 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useStore()
+const { isPhone } = usePhoneLayout()
 
 // State
 // --------------------------------------------------------------------------
+// Each opening of the closure modal takes a number: a request only touches
+// the opening it was sent from, not one opened since Cancel.
+const closureRequest = reactive({
+  isDeleteError: false,
+  isError: false,
+  isLoading: false,
+  opening: 0
+})
+const closureToEdit = ref({})
 const endDate = ref(moment().add(6, 'months'))
 const hiddenProductionIds = ref([])
 const hiddenTaskTypeIds = ref([])
+const isClosureModalShown = ref(false)
 const periodUnit = ref('weeks')
 const milestones = ref([])
 const scheduleItems = ref([])
@@ -204,6 +238,10 @@ const pagePath = route.path
 
 // Computed
 // --------------------------------------------------------------------------
+// Zou lets only an admin write the closures; a phone only reads the schedule
+const canEditClosures = computed(
+  () => store.getters.isCurrentUserAdmin && !isPhone.value
+)
 const mainScheduleSearchFilterGroups = computed(
   () => store.getters.mainScheduleSearchFilterGroups
 )
@@ -458,6 +496,52 @@ const loadMilestones = async () => {
     console.error(err)
   }
 }
+
+const openClosureModal = closure => {
+  closureToEdit.value = closure
+  Object.assign(closureRequest, {
+    isDeleteError: false,
+    isError: false,
+    isLoading: false,
+    opening: closureRequest.opening + 1
+  })
+  isClosureModalShown.value = true
+}
+
+const sendClosureRequest = async (request, errorFlag) => {
+  const opening = closureRequest.opening
+  const isSameOpening = () => opening === closureRequest.opening
+  Object.assign(closureRequest, {
+    isDeleteError: false,
+    isError: false,
+    isLoading: true
+  })
+  try {
+    await request()
+    if (isSameOpening()) isClosureModalShown.value = false
+  } catch (err) {
+    console.error(err)
+    if (isSameOpening()) closureRequest[errorFlag] = true
+  }
+  if (isSameOpening()) closureRequest.isLoading = false
+}
+
+const confirmClosure = form => {
+  const id = closureToEdit.value.id
+  return sendClosureRequest(
+    () =>
+      id
+        ? store.dispatch('editClosure', { ...form, id })
+        : store.dispatch('newClosure', form),
+    'isError'
+  )
+}
+
+const deleteClosure = closure =>
+  sendClosureRequest(
+    () => store.dispatch('deleteClosure', closure),
+    'isDeleteError'
+  )
 
 const scrollScheduleByPeriod = direction => {
   scheduleRef.value?.scrollByPeriod(direction, periodUnit.value)

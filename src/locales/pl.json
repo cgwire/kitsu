@@ -515,8 +515,10 @@
     },
     "closures": {
       "add": "Dodaj zamknięcie",
+      "add_on_day": "Dodaj zamknięcie na dzień {date}",
       "closed_day": "Dzień zamknięcia: {description}",
       "default_description": "Dzień zamknięcia",
+      "delete": "Usuń zamknięcie",
       "delete_error": "Wystąpił błąd podczas usuwania tego zamknięcia.",
       "delete_text": "Czy na pewno chcesz usunąć {name} z bazy danych?",
       "description_placeholder": "Boże Narodzenie, przerwa wakacyjna…",
@@ -524,6 +526,7 @@
       "edit_title": "Edytuj zamknięcie",
       "empty_past": "Brak minionych zamknięć.",
       "empty_upcoming": "Brak nadchodzących zamknięć.",
+      "explanation": "Dni zamknięcia są wolne od pracy dla całego studia: harmonogramy pokazują je na szaro i pomijają przy planowaniu zadania na podstawie jego estymacji, a ewidencja czasu pracy nie oczekuje w nie godzin.",
       "nb_closures": "{count} zamknięcie | Zamknięcia: {count}",
       "nb_days_detail": "{nbDays} ({count} dzień roboczy) | {nbDays} (dni robocze: {count})",
       "nb_working_days": "{count} dzień roboczy | Dni robocze: {count}",

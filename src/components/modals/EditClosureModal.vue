@@ -1,5 +1,8 @@
 <template>
   <base-modal :active="active" :title="modalTitle" @cancel="$emit('cancel')">
+    <p class="explanation" v-if="!isEditing">
+      {{ $t('closures.explanation') }}
+    </p>
     <form @submit.prevent="confirm">
       <div class="closure-dates">
         <div class="field">
@@ -39,15 +42,24 @@
         @enter="confirm"
       />
     </form>
+    <button-simple
+      class="button is-link error delete-closure"
+      :disabled="isLoading"
+      :text="$t('closures.delete')"
+      @click="remove"
+      v-if="deletable && isEditing"
+    />
     <modal-footer
       :confirm-label="isEditing ? $t('main.save_changes') : $t('closures.add')"
       :error-text="
-        isTooLong
-          ? $t('closures.too_long', { count: MAX_DAYS })
-          : $t('closures.edit_error')
+        isDeleteError
+          ? $t('closures.delete_error')
+          : isTooLong
+            ? $t('closures.too_long', { count: MAX_DAYS })
+            : $t('closures.edit_error')
       "
       :is-disabled="isTooLong"
-      :is-error="isError || isTooLong"
+      :is-error="isError || isDeleteError || isTooLong"
       :is-loading="isLoading"
       @confirm="confirm"
       @cancel="$emit('cancel')"
@@ -65,6 +77,7 @@ import { countWeekWorkingDays, getUserDay, utcDayToLocalDate } from '@/lib/time'
 
 import BaseModal from '@/components/modals/BaseModal.vue'
 import ModalFooter from '@/components/modals/ModalFooter.vue'
+import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import DateField from '@/components/widgets/DateField.vue'
 import TextField from '@/components/widgets/TextField.vue'
 
@@ -78,11 +91,14 @@ const { t } = useI18n()
 const props = defineProps({
   active: { type: Boolean, default: false },
   closureToEdit: { type: Object, default: () => ({}) },
+  // shows a delete button when it edits a closure
+  deletable: { type: Boolean, default: false },
+  isDeleteError: { type: Boolean, default: false },
   isError: { type: Boolean, default: false },
   isLoading: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['cancel', 'confirm'])
+const emit = defineEmits(['cancel', 'confirm', 'delete'])
 
 // State
 // --------------------------------------------------------------------------
@@ -127,6 +143,11 @@ const confirm = () => {
     end_date: form.value.endDate,
     description: form.value.description
   })
+}
+
+const remove = () => {
+  if (props.isLoading) return
+  emit('delete', props.closureToEdit)
 }
 
 // The utc date fields hold a day as the Date at its UTC midnight
@@ -176,6 +197,11 @@ watch(
 </script>
 
 <style lang="scss" scoped>
+.explanation {
+  color: var(--text-alt);
+  margin-bottom: var(--space-4);
+}
+
 .closure-dates {
   align-items: flex-end;
   display: flex;

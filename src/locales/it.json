@@ -2417,8 +2417,10 @@
     },
     "closures": {
       "add": "Aggiungi una chiusura",
+      "add_on_day": "Aggiungi una chiusura il {date}",
       "closed_day": "Giorno di chiusura: {description}",
       "default_description": "Giorno di chiusura",
+      "delete": "Elimina chiusura",
       "delete_error": "Si è verificato un errore durante l'eliminazione di questa chiusura.",
       "delete_text": "Sei sicuro di voler rimuovere {name} dal database?",
       "description_placeholder": "Natale, chiusura estiva…",
@@ -2426,6 +2428,7 @@
       "edit_title": "Modifica chiusura",
       "empty_past": "Nessuna chiusura passata.",
       "empty_upcoming": "Nessuna chiusura in programma.",
+      "explanation": "I giorni di una chiusura sono giorni non lavorativi per tutto lo studio: le pianificazioni li mostrano in grigio e li saltano quando pianificano un'attività in base alla sua stima, e i timesheet non vi prevedono ore.",
       "nb_closures": "{count} chiusura | {count} chiusure",
       "nb_days_detail": "{nbDays} ({count} giorno lavorativo) | {nbDays} ({count} giorni lavorativi)",
       "nb_working_days": "{count} giorno lavorativo | {count} giorni lavorativi",

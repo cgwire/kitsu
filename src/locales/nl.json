@@ -2417,8 +2417,10 @@
     },
     "closures": {
       "add": "Een sluiting toevoegen",
+      "add_on_day": "Sluiting toevoegen op {date}",
       "closed_day": "Sluitingsdag: {description}",
       "default_description": "Sluitingsdag",
+      "delete": "Sluiting verwijderen",
       "delete_error": "Er is een fout opgetreden tijdens het verwijderen van deze sluiting.",
       "delete_text": "Weet je zeker dat je {name} uit de database wilt verwijderen?",
       "description_placeholder": "Kerstmis, zomersluiting…",
@@ -2426,6 +2428,7 @@
       "edit_title": "Bewerk sluiting",
       "empty_past": "Geen eerdere sluiting.",
       "empty_upcoming": "Geen komende sluiting.",
+      "explanation": "De dagen van een sluiting zijn vrije dagen voor de hele studio: de planningen tonen ze grijs en slaan ze over wanneer ze een taak inplannen op basis van haar schatting, en de urenstaten verwachten er geen uren op.",
       "nb_closures": "{count} sluiting | {count} sluitingen",
       "nb_days_detail": "{nbDays} ({count} werkdag) | {nbDays} ({count} werkdagen)",
       "nb_working_days": "{count} werkdag | {count} werkdagen",

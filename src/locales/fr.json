@@ -2417,8 +2417,10 @@
     },
     "closures": {
       "add": "Ajouter une fermeture",
+      "add_on_day": "Ajouter une fermeture le {date}",
       "closed_day": "Jour de fermeture : {description}",
       "default_description": "Jour de fermeture",
+      "delete": "Supprimer la fermeture",
       "delete_error": "Une erreur s'est produite lors de la suppression de cette fermeture.",
       "delete_text": "Êtes-vous sûr de vouloir supprimer {name} de la base de données ?",
       "description_placeholder": "Noël, fermeture d'été…",
@@ -2426,6 +2428,7 @@
       "edit_title": "Modifier la fermeture",
       "empty_past": "Aucune fermeture passée.",
       "empty_upcoming": "Aucune fermeture à venir.",
+      "explanation": "Les jours d'une fermeture sont chômés pour tout le studio : les plannings les grisent et les sautent quand ils placent une tâche d'après son estimation, et les feuilles de temps n'y attendent aucune heure.",
       "nb_closures": "{count} fermeture | {count} fermetures",
       "nb_days_detail": "{nbDays} ({count} jour ouvré) | {nbDays} ({count} jours ouvrés)",
       "nb_working_days": "{count} jour ouvré | {count} jours ouvrés",

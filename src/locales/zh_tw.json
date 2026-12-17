@@ -2417,8 +2417,10 @@
     },
     "closures": {
       "add": "新增休業日",
+      "add_on_day": "在 {date} 新增休業日",
       "closed_day": "休業日：{description}",
       "default_description": "休業日",
+      "delete": "刪除休業日",
       "delete_error": "刪除此休業日時發生錯誤。",
       "delete_text": "您確定要將 {name} 從資料庫中移除嗎？",
       "description_placeholder": "春節、夏季休業…",
@@ -2426,6 +2428,7 @@
       "edit_title": "編輯休業日",
       "empty_past": "沒有過去的休業日。",
       "empty_upcoming": "沒有即將到來的休業日。",
+      "explanation": "休業日是整個工作室的休息日：時間表中以灰色顯示，並在依估算安排任務時略過，工時表也不要求在這些日子填寫工時。",
       "nb_closures": "{count} 項休業 | {count} 項休業",
       "nb_days_detail": "{nbDays}（{count} 個工作日） | {nbDays}（{count} 個工作日）",
       "nb_working_days": "{count} 個工作日 | {count} 個工作日",
