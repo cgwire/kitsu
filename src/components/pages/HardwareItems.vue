@@ -2,6 +2,7 @@
   <panel-layout class="hardware-items">
     <template #tabs>
       <list-page-header
+        data-tour="hardware-items-header"
         :active-tab="activeTab"
         :tabs="tabs"
         :new-entry-label="$t('hardware_items.new_hardware_item')"
@@ -12,6 +13,7 @@
     </template>
     <template #list>
       <hardware-item-list
+        data-tour="hardware-items-list"
         :entries="hardwareItemsList"
         :is-loading="loading.list"
         :is-error="errors.list"
@@ -22,6 +24,7 @@
     </template>
 
     <edit-hardware-item-modal
+      data-tour="hardware-items-form"
       :active="modals.edit"
       :is-loading="loading.edit"
       :is-error="errors.edit"
@@ -49,6 +52,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { useListTour } from '@/composables/tours/list'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
@@ -210,4 +214,5 @@ onMounted(async () => {
 // Head
 
 useHead({ title: computed(() => `${t('hardware_items.title')} - Kitsu`) })
+useListTour({ id: 'hardware-items', isFormOpen: computed(() => modals.edit) })
 </script>

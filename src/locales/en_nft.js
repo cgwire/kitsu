@@ -171,5 +171,93 @@ export default {
   tasks: {
     create_tasks_shot: 'Add tasks for current NFTs',
     create_tasks_shot_explanation: 'You are about to create a new task for each NFT of the current production for the given task type. Do you want to continue?'
+  },
+
+  tours: {
+    asset: {
+      intro: {
+        text: 'Everything about one asset in one place: its tasks with their comments and previews, the NFTs it appears in, and its details.'
+      }
+    },
+    breakdown: {
+      assets: {
+        text: 'Click an asset of this column to add it to the selected NFTs. On the NFT, its - and + buttons change the number of occurrences.'
+      },
+      intro: {
+        text: 'The breakdown lists the assets that appear in each NFT: its casting. The team sees which assets each NFT needs, and which are ready.'
+      },
+      shot: {
+        instruction: 'Click an NFT.',
+        text: 'Select the NFT to cast. Hold Ctrl or Shift to select several.',
+        title: 'Select an NFT'
+      }
+    },
+    entity_chats: {
+      intro: {
+        text: 'Each asset or NFT has a chat for quick talks about it. This page gathers the chats you joined.'
+      }
+    },
+    entity_search: {
+      intro: {
+        text: 'Search for an asset or an NFT by name, then open its page.'
+      }
+    },
+    playlists: {
+      add: {
+        text: 'Click an NFT to add it. The buttons above add the results of a search, or all the previews waiting for review, at once.'
+      }
+    },
+    quota: {
+      intro: {
+        text: 'See the output of each artist per day, week or month, in NFTs or frames, to compare it with the expected pace.'
+      }
+    },
+    sequences: {
+      new: {
+        text: 'Sequences group the NFTs of the production.'
+      }
+    },
+    shot: {
+      intro: {
+        text: 'Everything about one NFT in one place: its tasks with their comments and previews, the assets cast in it, and its details.',
+        title: 'The NFT page'
+      }
+    },
+    shots: {
+      actions: {
+        text: 'Hover over the row of an NFT to show its buttons: edit its name, sequence or frame range, or delete it.',
+        title: 'Edit and delete NFTs'
+      },
+      form: {
+        instruction: 'Click "{button}" once your NFTs are created.',
+        text: 'Add a sequence and select it, then add its NFTs one by one or as a numbered range. When the production has episodes, start with the episode.',
+        title: 'Sequences and NFTs'
+      },
+      intro: {
+        text: 'This page lists every NFT of the production, grouped by sequence, with the status of each of its tasks. The whole team follows the progress of the production here, NFT by NFT.',
+        title: 'The NFT list'
+      },
+      new: {
+        text: 'Sequences and their NFTs are created in the same window.',
+        title: 'Create sequences and NFTs'
+      }
+    },
+    status_automations: {
+      intro: {
+        text: 'An automation changes a status for you: when a task reaches a status, it changes the status of another task of the same asset or NFT.'
+      }
+    },
+    task_types: {
+      intro: {
+        text: 'Task types are the steps of the pipeline, such as modeling, layout or animation. Each one adds a column of tasks to the asset or NFT lists of the productions that use it.'
+      },
+      new: {
+        text: 'A task type added from this tab is an NFT task type.'
+      },
+      shots: {
+        text: 'Assets, NFTs, sequences, episodes and edits each have their own task types.',
+        title: 'Task types of NFTs'
+      }
+    }
   }
 }

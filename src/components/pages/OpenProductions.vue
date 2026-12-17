@@ -203,6 +203,7 @@
           />
           <button-simple
             class="create-button"
+            data-tour="new-production"
             icon="plus"
             is-medium
             is-responsive
@@ -268,7 +269,11 @@
           {{ $t('productions.home.empty') }}
         </p>
         <p class="has-text-centered mt1">
-          <button class="button big-button" @click="newProductionPage">
+          <button
+            class="button big-button"
+            data-tour="new-production"
+            @click="newProductionPage"
+          >
             {{ $t('productions.home.create_new') }}
           </button>
         </p>
@@ -296,6 +301,7 @@ import { useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useFormat } from '@/composables/format'
+import { useOpenProductionsTour } from '@/composables/tours/productions'
 import colors from '@/lib/colors'
 import { buildNameIndex } from '@/lib/indexing'
 import { getProductionPath } from '@/lib/path'
@@ -587,6 +593,7 @@ onMounted(() => {
 // --------------------------------------------------------------------------
 
 useHead({ title: computed(() => `${t('productions.home.title')} - Kitsu`) })
+useOpenProductionsTour({ isAdmin: isCurrentUserAdmin })
 </script>
 
 <style lang="scss" scoped>

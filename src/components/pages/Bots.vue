@@ -24,6 +24,7 @@
         <div class="flexrow filter-actions phone-row">
           <button-simple
             class="flexrow-item is-hidden-mobile"
+            data-tour="new-bot"
             :text="$t('bots.new_bot')"
             :is-responsive="true"
             icon="plus"
@@ -52,6 +53,7 @@
       <route-tabs :active-tab="activeTab" :tabs="tabs" />
 
       <people-list
+        data-tour="bot-list"
         :entries="activeTab === 'active' ? activePeople : unactivePeople"
         :is-bots="true"
         :is-loading="isPeopleLoading"
@@ -66,6 +68,7 @@
         <p>{{ $t('bots.no_bot') }}</p>
         <button-simple
           class="mt1 new-button"
+          data-tour="new-bot"
           :text="$t('bots.new_bot')"
           @click="onNewClicked"
           v-if="isCurrentUserAdmin"
@@ -88,6 +91,7 @@
 
     <edit-person-modal
       active
+      data-tour="bot-form"
       is-bot
       :is-error="errors.edit"
       :is-loading="loading.edit"
@@ -100,6 +104,7 @@
 
     <new-token-modal
       active
+      data-tour="bot-token"
       :person="personToEdit"
       @cancel="modals.newToken = false"
       @close="modals.newToken = false"
@@ -127,6 +132,8 @@ import { useI18n } from 'vue-i18n'
 import { useHead } from '@unhead/vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
+
+import { useBotsTour } from '@/composables/tours/bots'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import PeopleList from '@/components/lists/PeopleList.vue'
@@ -448,6 +455,12 @@ onMounted(async () => {
 // Head
 
 useHead({ title: computed(() => `${t('bots.title')} - Kitsu`) })
+useBotsTour({
+  isReady: computed(() => !isPeopleLoading.value),
+  isAdmin: isCurrentUserAdmin,
+  isFormOpen: computed(() => modals.edit),
+  isTokenOpen: computed(() => modals.newToken)
+})
 </script>
 
 <style lang="scss" scoped>

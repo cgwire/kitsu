@@ -380,6 +380,7 @@ import { useStore } from 'vuex'
 import { useCastingView } from '@/composables/castingView'
 import { isListOfPageLoaded, useEntity } from '@/composables/entity'
 import { useHelpPage } from '@/composables/helpPage'
+import { useIntroTour } from '@/composables/tours/intro'
 import { isNotFound } from '@/lib/errors'
 import { episodifyRoute, getEntitiesPath } from '@/lib/path'
 import sequenceStore from '@/store/modules/sequences'
@@ -647,6 +648,7 @@ onMounted(() => {
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${title.value} - Kitsu`) })
 useHelpPage('guides/production-structure/manage-sequences/')
+useIntroTour('sequence')
 </script>
 
 <style lang="scss" scoped>

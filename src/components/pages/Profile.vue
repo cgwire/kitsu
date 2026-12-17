@@ -8,7 +8,11 @@
           {{ $t(`people.role.${user.role}`) }}
         </p>
         <div class="profile-avatar-actions">
-          <button class="link-button" @click="showAvatarModal">
+          <button
+            class="link-button"
+            data-tour="change-avatar"
+            @click="showAvatarModal"
+          >
             {{ $t('profile.change_avatar') }}
           </button>
           <span class="dot">·</span>
@@ -167,6 +171,7 @@
       </card>
 
       <card
+        data-tour="password"
         :title="$t('profile.password_title')"
         :error="
           !changePassword.isValid
@@ -218,6 +223,7 @@
     </div>
 
     <change-avatar-modal
+      data-tour="avatar-form"
       :active="changeAvatar.isModalShown"
       :is-loading="changeAvatar.isLoading"
       :is-error="changeAvatar.isLoadingError"
@@ -237,6 +243,7 @@ import { useHead } from '@unhead/vue'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useProfileTour } from '@/composables/tours/profile'
 import { getCountryOptions } from '@/lib/countries'
 import lang, { languages, localeCode } from '@/lib/lang'
 import { getEmailRefusal } from '@/lib/people'
@@ -565,6 +572,10 @@ watch(
 
 useHead({ title: computed(() => `${t('profile.title')} - Kitsu`) })
 useHelpPage('guides/team-management/profile-settings/')
+useProfileTour({
+  user,
+  isAvatarFormOpen: computed(() => changeAvatar.isModalShown)
+})
 </script>
 
 <style lang="scss" scoped>

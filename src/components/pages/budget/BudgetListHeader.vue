@@ -8,6 +8,7 @@
           </div>
           <div class="filler"></div>
           <button-simple
+            data-tour="new-budget-entry"
             is-thin
             :text="$t('budget.add_entry')"
             @click="$emit('add-budget-entry')"

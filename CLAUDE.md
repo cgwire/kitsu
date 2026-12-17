@@ -38,6 +38,7 @@ src/
   composables/
     players/        # Player-specific composables (annotation, comparison, playlistComparison, ...)
                     # Generic ones (modal, combobox, ...) stay at the root
+    tours/          # Onboarding tour of each page (assets, shots, ...), on top of tour.js; shared steps in steps.js
   lib/              # Utility libraries (csv, string, sorting, etc.)
   locales/          # i18n translation files (en.js, fr.json, etc.)
   router/           # Vue Router configuration
@@ -220,6 +221,17 @@ Shared toggle/select logic for custom combobox components.
 ### `useFormat()`
 
 Formatting that follows the user and organization settings: dates, durations and their unit, priorities. `src/composables/format.js` also exports pure helpers for the rest.
+
+### `useTour({ id, steps, isReady })`
+
+In-app onboarding tours (driver.js, loaded on the first tour). A tour starts by itself the first time its page is ready, for an account less than a week old. Any other time it starts from the help menu of the topbar (`TopbarHelpMenu`). Its state lives in localStorage only. Tours are off on phones.
+
+- **Every in-app page has a tour**, except the login, error, shared-playlist and plugin pages. A page with nothing to create takes `useIntroTour('<id>')` (`tours/intro.js`), a plain list page `useListTour` (`tours/list.js`), any other one a composable of its own in `src/composables/tours/`.
+- **Steps point at `data-tour="..."` attributes.** Move them along in a redesign: a step whose element is missing is skipped in silence (`tests/unit/composables/tours/markers.spec.js` fails on a lost marker).
+- A step with an `instruction` waits for its action (`advanceOn: 'click'` or a reactive `advanceWhen`). The step the action opens sets `waitForElement`. A step without one only shows its element, unless it sets `isInteractive`.
+- A tour opens on a centered `intro` step and ends on the help menu (`buildBackStep`).
+- The copy lives under `tours.`, in every locale. An instruction takes the label of its button from the key of that button (`t('tours.click', { button: t('assets.create') })`).
+- `tests/unit.setup.js` mocks `@/composables/tour` in every spec. The spec of a tour calls `vi.unmock` on it.
 
 ### `BaseModal` component
 

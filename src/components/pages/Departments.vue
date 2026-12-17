@@ -2,6 +2,7 @@
   <panel-layout class="departments">
     <template #tabs>
       <list-page-header
+        data-tour="departments-header"
         :active-tab="activeTab"
         :tabs="tabs"
         :new-entry-label="$t('departments.new_departments')"
@@ -12,6 +13,7 @@
     </template>
     <template #list>
       <department-list
+        data-tour="departments-list"
         :entries="departmentList"
         :is-loading="loading.departments"
         :is-error="isListError"
@@ -37,6 +39,7 @@
     </template>
 
     <edit-departments-modal
+      data-tour="departments-form"
       :active="modals.edit"
       :is-loading="loading.edit"
       :is-error="errors.edit"
@@ -65,6 +68,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useListTour } from '@/composables/tours/list'
 import csv from '@/lib/csv'
 import { logRequestFailure } from '@/lib/errors'
 import stringHelpers from '@/lib/string'
@@ -399,4 +403,5 @@ onMounted(async () => {
 
 useHead({ title: computed(() => `${t('departments.title')} - Kitsu`) })
 useHelpPage('guides/team-management/managing-departments/')
+useListTour({ id: 'departments', isFormOpen: computed(() => modals.edit) })
 </script>

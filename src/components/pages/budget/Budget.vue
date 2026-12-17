@@ -21,6 +21,7 @@
     </template>
     <template #list v-if="isBudgetShown">
       <budget-list
+        data-tour="budget-list"
         :budget-departments="budgetDepartments"
         :converted-expenses="convertedExpenses"
         :done-previsional="donePrevisional"
@@ -58,6 +59,7 @@
     </template>
 
     <edit-budget-modal
+      data-tour="budget-form"
       :active="modals.createBudget"
       :budget-to-edit="budgetToEdit"
       :last-revision="lastRevision"
@@ -68,6 +70,7 @@
     />
 
     <edit-budget-entry-modal
+      data-tour="budget-entry-form"
       :active="modals.createBudgetEntry"
       :budget-entry-to-edit="budgetEntryToEdit"
       :is-loading="loading.createBudgetEntry || loading.editBudgetEntry"
@@ -120,6 +123,7 @@ import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useBudgetTour } from '@/composables/tours/budget'
 import { getMonthCost } from '@/lib/budget'
 import csv from '@/lib/csv'
 import { parseSimpleDate } from '@/lib/time'
@@ -916,6 +920,12 @@ useHead({
   )
 })
 useHelpPage('guides/tracking-reporting/budget/')
+useBudgetTour({
+  isReady: computed(() => !loading.budgets),
+  hasBudget: computed(() => Boolean(currentBudget.value.id)),
+  isBudgetFormOpen: computed(() => modals.createBudget),
+  isEntryFormOpen: computed(() => modals.createBudgetEntry)
+})
 </script>
 
 <style lang="scss" scoped>

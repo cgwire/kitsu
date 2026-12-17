@@ -2,6 +2,7 @@
   <panel-layout class="status-automations">
     <template #tabs>
       <list-page-header
+        data-tour="status-automations-header"
         :active-tab="activeTab"
         :tabs="tabs"
         :new-entry-label="$t('status_automations.new_status_automation')"
@@ -12,6 +13,7 @@
     </template>
     <template #list>
       <status-automation-list
+        data-tour="status-automations-list"
         :entries="statusAutomationsList"
         :is-editable="true"
         :is-loading="loading.list"
@@ -22,6 +24,7 @@
     </template>
 
     <edit-status-automation-modal
+      data-tour="status-automations-form"
       :active="modals.edit"
       :error-details="editErrorMessage"
       :is-loading="loading.edit"
@@ -51,6 +54,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useListTour } from '@/composables/tours/list'
 import csv from '@/lib/csv'
 import {
   formatTaskStatuses,
@@ -241,4 +245,8 @@ useHead({
   title: computed(() => `${t('status_automations.title')} - Kitsu`)
 })
 useHelpPage('guides/task-configuration/status-automation/')
+useListTour({
+  id: 'status-automations',
+  isFormOpen: computed(() => modals.edit)
+})
 </script>

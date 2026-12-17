@@ -340,6 +340,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useFieldCommitOnLeave } from '@/composables/fieldCommit'
+import { useIntroTour } from '@/composables/tours/intro'
 import {
   getDescriptorFieldName,
   isPlainDescriptorName
@@ -960,6 +961,7 @@ useHead({
       : t('project_templates.title')
   )
 })
+useIntroTour('project-template-settings')
 </script>
 
 <style lang="scss" scoped>

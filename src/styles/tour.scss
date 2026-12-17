@@ -1,0 +1,169 @@
+// Onboarding tours (driver.js), loaded with the library by
+// src/composables/tour.js. The popover lives in <body>, out of the themed
+// root of App.vue: the composable puts .dark on it, which theme.scss gives the
+// dark values of the custom properties.
+
+// The buttons of a row show on hover only (app.scss): a step that points to
+// them shows them.
+td.actions.driver-active-element {
+  a,
+  button {
+    visibility: visible;
+  }
+}
+
+// The popups a form opens out of it, over the overlay and the popover: their
+// own layer, or the style of their component, may load after driver.css.
+.driver-active .driver-allowed-element {
+  z-index: $z-tooltip !important;
+}
+
+.driver-popover.kitsu-tour {
+  --driver-instruction-background: var(--background-alt);
+  --driver-instruction-done-background: var(--background-alt);
+  --driver-instruction-done-color: #{$green};
+  --driver-instruction-indicator-color: #{$green};
+  --driver-instruction-padding: var(--space-2) var(--space-3);
+  --driver-instruction-radius: var(--radius-md);
+  --driver-nudge-color: #{$green};
+  --driver-popover-font-family: inherit;
+
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  max-width: 360px;
+  min-width: 300px;
+  padding: var(--space-4);
+  // under the popups of the forms
+  z-index: $z-tooltip - 1;
+
+  .driver-popover-title {
+    color: var(--text-strong);
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    // clear of the close button
+    padding-right: var(--space-6);
+  }
+
+  .driver-popover-description,
+  .driver-popover-instruction {
+    font-size: var(--font-size-md);
+  }
+
+  .driver-popover-instruction {
+    color: var(--text-strong);
+    font-weight: 500;
+    margin-top: var(--space-3);
+  }
+
+  .driver-popover-progress-text {
+    color: var(--text-alt);
+    font-size: var(--font-size-xs);
+  }
+
+  .driver-popover-close-btn {
+    align-items: center;
+    border-radius: var(--radius-md);
+    color: var(--text-alt);
+    display: flex;
+    height: 28px;
+    justify-content: center;
+    right: var(--space-3);
+    top: var(--space-3);
+    width: 28px;
+
+    &:hover {
+      background: var(--background-hover);
+      color: var(--text-strong);
+    }
+  }
+
+  .driver-popover-footer {
+    margin-top: var(--space-4);
+  }
+
+  .driver-popover-navigation-btns {
+    gap: var(--space-2);
+
+    button + button {
+      margin: 0;
+    }
+  }
+
+  .driver-popover-footer-btn {
+    background: none;
+    border: 1px solid var(--border-alt);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    font-size: var(--font-size-md);
+    font-weight: 500;
+    line-height: 20px;
+    padding: 5px var(--space-3);
+    transition: background-color var(--duration-fast) ease;
+
+    &:hover {
+      background: var(--background-hover);
+    }
+  }
+
+  .driver-popover-next-btn:not(.driver-popover-btn-disabled) {
+    background: $green;
+    border-color: $green;
+    color: $white;
+
+    &:hover {
+      background: $dark-green;
+      border-color: $dark-green;
+    }
+  }
+
+  // Next, until the action of the step is done
+  .driver-popover-footer .driver-popover-btn-disabled[aria-disabled] {
+    background: none;
+    border-color: var(--border);
+    color: var(--text-placeholder);
+  }
+
+  // driver.js takes the outlines off
+  button:focus-visible {
+    outline: 2px solid var(--text-selected);
+    outline-offset: 1px;
+  }
+
+  // a triangle drawn with the border of one side, the others transparent
+  .driver-popover-arrow-side-left {
+    border-left-color: var(--background);
+  }
+
+  .driver-popover-arrow-side-right {
+    border-right-color: var(--background);
+  }
+
+  .driver-popover-arrow-side-top {
+    border-top-color: var(--background);
+  }
+
+  .driver-popover-arrow-side-bottom {
+    border-bottom-color: var(--background);
+  }
+
+  // "Don't show tours again", added by src/composables/tour.js
+  .kitsu-tour-off {
+    background: none;
+    border: 0;
+    border-radius: var(--radius-xs);
+    color: var(--text-alt);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: var(--font-size-xs);
+    margin-top: var(--space-3);
+    padding: 0;
+
+    &:hover {
+      color: var(--text-strong);
+      text-decoration: underline;
+    }
+  }
+}

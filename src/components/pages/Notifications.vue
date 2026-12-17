@@ -433,6 +433,7 @@ import { useStore } from 'vuex'
 
 import { useDesktopNotifications } from '@/composables/desktopNotifications'
 import { usePhoneLayout } from '@/composables/phoneLayout'
+import { useIntroTour } from '@/composables/tours/intro'
 import {
   buildEntityRoute,
   buildPlaylistRoute,
@@ -852,6 +853,7 @@ onBeforeUnmount(() => {
 // Head
 
 useHead({ title: computed(() => `${t('notifications.title')} - Kitsu`) })
+useIntroTour('notifications')
 </script>
 
 <style lang="scss" scoped>

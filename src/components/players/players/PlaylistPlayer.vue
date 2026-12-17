@@ -113,6 +113,7 @@
         <button-simple
           @click="$emit('edit-clicked')"
           class="edit-button playlist-button flexrow-item is-hidden-mobile"
+          data-tour="playlist-actions"
           :title="$t('playlists.actions.edit')"
           icon="edit"
           :disabled="isLoading"
