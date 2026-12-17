@@ -108,6 +108,41 @@ describe('Tasks store, writes shown before Zou answers', () => {
     })
   })
 
+  // The lists of comments draw the card again for a new key, and play its
+  // animation again.
+  test('a saved comment keeps the key it was shown under', async () => {
+    const commentsOfTask = () => store.getters.getTaskComments('task-1')
+    const request = defer()
+    tasksApi.commentTask.mockReturnValue(request.promise)
+    store.commit('LOAD_TASK_COMMENTS_END', { taskId: 'task-1', comments: [] })
+    const posting = store.dispatch('commentTask', {
+      taskId: 'task-1',
+      taskStatusId: 'status-wip',
+      comment: ''
+    })
+    const pendingId = commentsOfTask()[0].id
+
+    request.resolve(buildComment('task-1', 'wip'))
+    await posting
+    expect(commentsOfTask()).toHaveLength(1)
+    expect(commentsOfTask()[0]).toMatchObject({
+      id: 'comment-task-1',
+      renderKey: pendingId
+    })
+
+    // read again, by an event then with the whole list
+    store.commit('NEW_TASK_COMMENT_END', {
+      taskId: 'task-1',
+      comment: buildComment('task-1', 'wip')
+    })
+    expect(commentsOfTask()[0].renderKey).toBe(pendingId)
+    store.commit('LOAD_TASK_COMMENTS_END', {
+      taskId: 'task-1',
+      comments: [buildComment('task-1', 'wip')]
+    })
+    expect(commentsOfTask()[0].renderKey).toBe(pendingId)
+  })
+
   afterEach(() => {
     taskStatusStore.cache.taskStatusMap.clear()
   })

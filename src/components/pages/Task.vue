@@ -390,7 +390,7 @@
                 v-xyz="{ fade: false, up: false, 'flip-up': false }"
               >
                 <comment
-                  :key="comment.id"
+                  :key="comment.renderKey || comment.id"
                   :comment="comment"
                   :fps="currentFps"
                   :frame="currentFrame"

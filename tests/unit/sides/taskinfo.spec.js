@@ -1,5 +1,5 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
-import { nextTick, reactive, shallowRef } from 'vue'
+import { nextTick, reactive, shallowRef, TransitionGroup } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createStore } from 'vuex'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -175,11 +175,8 @@ const mountPanel = async ({
         // The shallow stub drops the modals the player opens: they stay in
         // the panel, or go into the player in full screen.
         teleport: false,
-        // Provided by the animxyz plugin, which the specs do not install.
-        XyzTransitionGroup: { template: '<div><slot /></div>' },
         ...stubs
       },
-      directives: { xyz: {} },
       plugins: [
         router,
         store,
@@ -2981,6 +2978,86 @@ describe('TaskInfo.vue', () => {
 
       wrapper.vm.$.exposed.openTask()
       expect(resetStatus).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  it('keeps the card of a comment once Zou saved it', async () => {
+    const comments = reactive([{ id: 'pending-1', isPending: true }])
+    const { wrapper } = await mountPanel({ comments })
+    await flushPromises()
+    const card = wrapper.findComponent(Comment).element
+    comments.splice(0, 1, { id: 'comment-1', renderKey: 'pending-1' })
+    await flushPromises()
+    const comment = wrapper.findComponent(Comment)
+    expect(comment.props('comment').id).toBe('comment-1')
+    expect(comment.element).toBe(card)
+  })
+
+  describe('animation of the comments', () => {
+    const buildCard = top => {
+      const card = document.createElement('div')
+      card.getBoundingClientRect = () => ({ top })
+      card.animate = vi.fn(() => ({}))
+      return card
+    }
+
+    const mountCards = async ({ isReduced = false } = {}) => {
+      window.matchMedia = () => ({ matches: isReduced })
+      const { wrapper } = await mountPanel({
+        comments: [{ id: 'comment-1' }],
+        // A manager comments on every task the panel shows.
+        getterOverrides: { currentUserRoleForProduction: () => () => 'manager' },
+        stubs: {
+          AddComment: {
+            template: '<div />',
+            methods: { reset: () => {}, resetStatus: () => {} }
+          }
+        }
+      })
+      await flushPromises()
+      const card = buildCard(100)
+      const list = document.createElement('div')
+      list.append(card, buildCard(180))
+      return { card, group: wrapper.findComponent(TransitionGroup), wrapper }
+    }
+
+    const post = wrapper =>
+      wrapper
+        .findComponent(AddComment)
+        .vm.$emit('add-comment', 'Done', [], [], 'status-1')
+
+    it.each([
+      ['enter', 'normal'],
+      ['leave', 'reverse']
+    ])('slides the next cards on %s', async (hook, direction) => {
+      const { card, group, wrapper } = await mountCards()
+      post(wrapper)
+      const done = vi.fn()
+      group.vm.$emit(hook, card, done)
+      const [[from, to], options] = card.animate.mock.calls[0]
+      expect(from).toEqual({ marginBottom: '-80px', opacity: 0 })
+      expect(to).toEqual({ marginBottom: '0px', opacity: 1 })
+      expect(options.direction).toBe(direction)
+      expect(done).not.toHaveBeenCalled()
+      card.animate.mock.results[0].value.onfinish()
+      expect(done).toHaveBeenCalledTimes(1)
+    })
+
+    it('stays still while the comments load', async () => {
+      const { card, group } = await mountCards()
+      const done = vi.fn()
+      group.vm.$emit('enter', card, done)
+      expect(card.animate).not.toHaveBeenCalled()
+      expect(done).toHaveBeenCalledTimes(1)
+    })
+
+    it('stays still for a user who asks for less motion', async () => {
+      const { card, group, wrapper } = await mountCards({ isReduced: true })
+      post(wrapper)
+      const done = vi.fn()
+      group.vm.$emit('enter', card, done)
+      expect(card.animate).not.toHaveBeenCalled()
+      expect(done).toHaveBeenCalledTimes(1)
     })
   })
 

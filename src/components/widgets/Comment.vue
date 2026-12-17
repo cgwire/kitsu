@@ -124,11 +124,11 @@
                   comment.department_mentions || [],
                   personMap,
                   departmentMap,
-                  taskTypes,
-                  uniqueClassName
+                  taskTypes
                 )
               "
               class="comment-text"
+              @click="onTextClicked"
               v-if="comment.text"
             ></p>
             <checklist
@@ -235,11 +235,11 @@
                       replyComment.department_mentions || [],
                       personMap,
                       departmentMap,
-                      taskTypes,
-                      uniqueClassName
+                      taskTypes
                     )
                   "
                   class="comment-text"
+                  @click="onTextClicked"
                 ></p>
 
                 <p>
@@ -770,7 +770,6 @@ const modals = reactive({
 const replyAttachments = ref([])
 const replyText = ref('')
 const showReply = ref(false)
-const uniqueClassName = (Math.random() + 1).toString(36).substring(2)
 
 let silent = false
 let lastCall = 0
@@ -1057,7 +1056,9 @@ const acknowledgeComment = comment => {
   emit('ack-comment', comment)
 }
 
-const timeCodeClicked = event => {
+// On the text as a whole: its time codes are drawn again when it changes.
+const onTextClicked = event => {
+  if (!event.target.matches('span.timecode')) return
   const data = { ...event.target.dataset }
   data.frame = data.frame - 1
   pauseEvent(event)
@@ -1203,20 +1204,10 @@ onMounted(() => {
       silent = false
     })
   }
-  Array.from(document.getElementsByClassName(uniqueClassName)).forEach(
-    element => {
-      element.addEventListener('click', timeCodeClicked)
-    }
-  )
   window.addEventListener('paste', onPaste, false)
 })
 
 onBeforeUnmount(() => {
-  Array.from(document.getElementsByClassName(uniqueClassName)).forEach(
-    element => {
-      element.removeEventListener('click', timeCodeClicked)
-    }
-  )
   window.removeEventListener('paste', onPaste, false)
   document.removeEventListener('click', onDocumentClick)
 })

@@ -228,12 +228,15 @@
                     !errors.task
                   "
                 >
-                  <XyzTransitionGroup
+                  <transition-group
                     appear
-                    v-xyz="{ fade: animOn, up: animOn, 'flip-up': animOn }"
+                    tag="div"
+                    :css="false"
+                    @enter="onCardEnter"
+                    @leave="onCardLeave"
                   >
                     <comment
-                      :key="`comment-${comment.id}`"
+                      :key="`comment-${comment.renderKey || comment.id}`"
                       :comment="comment"
                       :fps="currentFps"
                       :frame="displayedFrame"
@@ -271,7 +274,7 @@
                       @time-code-clicked="timeCodeClicked"
                       v-for="(comment, index) in taskComments"
                     />
-                  </XyzTransitionGroup>
+                  </transition-group>
                 </div>
                 <div class="no-comment" v-else-if="!loading.task">
                   <em>
@@ -1082,6 +1085,36 @@ const openTask = () => {
     loadTaskData()
   }
 }
+
+// A new card fades in at its place while the next ones slide from there, and
+// a removed one goes the other way. The margin starts at minus the distance to
+// the next card: a height would jump at the end, for the margins of the cards
+// collapse.
+const animateCard = (card, direction, done) => {
+  if (
+    !animOn.value ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    done()
+    return
+  }
+  const nextCard = card.nextElementSibling
+  const distance = nextCard
+    ? nextCard.getBoundingClientRect().top - card.getBoundingClientRect().top
+    : 0
+  const animation = card.animate(
+    [
+      { marginBottom: `${-distance}px`, opacity: 0 },
+      { marginBottom: '0px', opacity: 1 }
+    ],
+    { direction, duration: 300, easing: 'ease-out' }
+  )
+  animation.onfinish = () => done()
+}
+
+const onCardEnter = (card, done) => animateCard(card, 'normal', done)
+
+const onCardLeave = (card, done) => animateCard(card, 'reverse', done)
 
 // Named postComment, not addComment: in script setup a binding whose
 // camelCase matches a component tag shadows the component (camelize

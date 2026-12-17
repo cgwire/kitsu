@@ -335,6 +335,21 @@ describe('Comment', () => {
     })
   })
 
+  // Zou tells the mentions of a comment once it is saved, and a reply comes
+  // after: the text of a card changes while it is shown.
+  test('opens the time code of a text that changed since the mount', async () => {
+    const wrapper = mountComment()
+    await wrapper.setProps({
+      comment: makeComment({ text: 'See v3 00:01:02.05 (30)' })
+    })
+    await wrapper.find('.comment-text').trigger('click')
+    expect(wrapper.emitted('time-code-clicked')).toBeUndefined()
+    await wrapper.find('.timecode').trigger('click')
+    expect(wrapper.emitted('time-code-clicked')).toEqual([
+      [{ versionRevision: '3', frame: 29 }]
+    ])
+  })
+
   // The store shows a comment at once, under an id of its own, while Zou
   // saves it: any action on it would send that id to Zou.
   describe('comment Zou has not saved yet', () => {
