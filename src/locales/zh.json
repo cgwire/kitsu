@@ -3094,8 +3094,10 @@
     },
     "closures": {
       "add": "添加休业日",
+      "add_on_day": "在 {date} 添加休业日",
       "closed_day": "休业日：{description}",
       "default_description": "休业日",
+      "delete": "删除休业日",
       "delete_error": "删除此休业日时发生错误。",
       "delete_text": "您确定要从数据库中删除 {name}？",
       "description_placeholder": "春节、夏季休业…",
@@ -3103,6 +3105,7 @@
       "edit_title": "编辑休业日",
       "empty_past": "没有过去的休业日。",
       "empty_upcoming": "没有即将到来的休业日。",
+      "explanation": "休业日是整个工作室的休息日：日程计划中以灰色显示，并在按估算安排任务时跳过，工时表也不要求在这些日子填写工时。",
       "nb_closures": "{count} 项休业 | {count} 项休业",
       "nb_days_detail": "{nbDays}（{count} 个工作日） | {nbDays}（{count} 个工作日）",
       "nb_working_days": "{count} 个工作日 | {count} 个工作日",

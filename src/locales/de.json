@@ -3094,8 +3094,10 @@
     },
     "closures": {
       "add": "Eine Schließung hinzufügen",
+      "add_on_day": "Schließung am {date} hinzufügen",
       "closed_day": "Schließtag: {description}",
       "default_description": "Schließtag",
+      "delete": "Schließung löschen",
       "delete_error": "Beim Löschen dieser Schließung ist ein Fehler aufgetreten.",
       "delete_text": "Sind Sie sicher, dass Sie {name} aus Ihrer Datenbank entfernen möchten?",
       "description_placeholder": "Weihnachten, Sommerschließung…",
@@ -3103,6 +3105,7 @@
       "edit_title": "Schließung bearbeiten",
       "empty_past": "Keine vergangene Schließung.",
       "empty_upcoming": "Keine bevorstehende Schließung.",
+      "explanation": "Die Tage einer Schließung sind für das ganze Studio arbeitsfrei: Die Zeitpläne zeigen sie grau und überspringen sie, wenn sie eine Aufgabe nach ihrer Schätzung planen, und die Stundenzettel erwarten an ihnen keine Stunden.",
       "nb_closures": "{count} Schließung | {count} Schließungen",
       "nb_days_detail": "{nbDays} ({count} Arbeitstag) | {nbDays} ({count} Arbeitstage)",
       "nb_working_days": "{count} Arbeitstag | {count} Arbeitstage",

@@ -20,8 +20,13 @@ const inEnglish = key =>
 const Page = { template: '<div />' }
 const ScheduleStub = {
   name: 'Schedule',
-  props: { hierarchy: Array, milestones: Array, hideManDays: Boolean },
-  emits: ['root-element-expanded'],
+  props: {
+    closuresEditable: Boolean,
+    hierarchy: Array,
+    milestones: Array,
+    hideManDays: Boolean
+  },
+  emits: ['add-closure', 'edit-closure', 'root-element-expanded'],
   template: '<div />',
   methods: { scrollByPeriod: vi.fn(), scrollToToday() {} }
 }
@@ -605,5 +610,222 @@ describe('MainSchedule rows', () => {
   it('hides the man-days, which no field of the page fills', async () => {
     const wrapper = await mountFilteredPage()
     expect(wrapper.findComponent(ScheduleStub).props('hideManDays')).toBe(true)
+  })
+})
+
+// An admin adds, edits, and deletes the closures of the studio, the public
+// holidays among them, from the header and the toolbar.
+describe('MainSchedule closures', () => {
+  const summer = {
+    id: 'closure-1',
+    date: '2026-08-03',
+    end_date: '2026-08-21',
+    description: 'Summer closure'
+  }
+  const form = {
+    date: new Date('2026-08-04T00:00:00.000Z'),
+    end_date: new Date('2026-08-04T00:00:00.000Z'),
+    description: 'Holiday'
+  }
+
+  const mountClosurePage = async ({
+    isAdmin = true,
+    closureActions = {}
+  } = {}) => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/main-schedule', component: Page }]
+    })
+    await router.push('/main-schedule')
+    const actions = {
+      deleteClosure: vi.fn(),
+      editClosure: vi.fn(),
+      newClosure: vi.fn(),
+      ...closureActions
+    }
+    const store = createStore({
+      getters: {
+        isCurrentUserAdmin: () => isAdmin,
+        mainScheduleSearchFilterGroups: () => [],
+        mainScheduleSearchQueries: () => [],
+        openProductions: () => [],
+        taskTypes: () => [],
+        archivedTaskTypes: () => [],
+        taskTypeMap: () => new Map()
+      },
+      actions: { loadAllMilestones: () => [], ...actions }
+    })
+    const wrapper = shallowMount(MainSchedule, {
+      global: {
+        plugins: [router, store],
+        stubs: { PanelLayout: false, Schedule: ScheduleStub }
+      }
+    })
+    await flushPromises()
+    return { actions, wrapper }
+  }
+
+  const modalOf = wrapper => wrapper.findComponent({ name: 'EditClosureModal' })
+  const addButtonOf = wrapper =>
+    wrapper
+      .findAllComponents({ name: 'ButtonSimple' })
+      .find(button => button.classes('add-closure'))
+  const scheduleOf = wrapper => wrapper.findComponent(ScheduleStub)
+
+  it('lets an admin edit the closures in the schedule', async () => {
+    const { wrapper } = await mountClosurePage()
+    expect(scheduleOf(wrapper).props('closuresEditable')).toBe(true)
+    expect(addButtonOf(wrapper).props('text')).toBe('closures.add')
+    expect(inEnglish('closures.add')).toBe('Add a closure')
+  })
+
+  // the filters stay last of the toolbar, and Today first of the right block
+  it('puts the add button right before the filters', async () => {
+    const { wrapper } = await mountClosurePage()
+    const filters = wrapper.findComponent({ name: 'FiltersToggle' }).element
+
+    expect(wrapper.find('.toolbar-row').element.lastElementChild).toBe(filters)
+    expect(addButtonOf(wrapper).element.nextElementSibling).toBe(filters)
+  })
+
+  it('keeps the closures read only for anyone else', async () => {
+    const { wrapper } = await mountClosurePage({ isAdmin: false })
+    expect(scheduleOf(wrapper).props('closuresEditable')).toBe(false)
+    expect(addButtonOf(wrapper)).toBeUndefined()
+  })
+
+  it('keeps the closures read only on a phone', async () => {
+    window.matchMedia = query => ({
+      matches: query === '(max-width: 768px)',
+      addEventListener: () => {},
+      removeEventListener: () => {}
+    })
+    try {
+      const { wrapper } = await mountClosurePage()
+      expect(addButtonOf(wrapper)).toBeUndefined()
+    } finally {
+      delete window.matchMedia
+    }
+  })
+
+  it('adds a closure from the toolbar, on the day of the user', async () => {
+    const { actions, wrapper } = await mountClosurePage()
+    expect(modalOf(wrapper).props('active')).toBe(false)
+
+    await addButtonOf(wrapper).vm.$emit('click')
+    expect(modalOf(wrapper).props('active')).toBe(true)
+    expect(modalOf(wrapper).props('closureToEdit')).toEqual({})
+
+    modalOf(wrapper).vm.$emit('confirm', form)
+    await flushPromises()
+    expect(actions.newClosure).toHaveBeenCalledWith(expect.anything(), form)
+    expect(modalOf(wrapper).props('active')).toBe(false)
+  })
+
+  it('adds a closure on the day picked in the header', async () => {
+    const { wrapper } = await mountClosurePage()
+
+    await scheduleOf(wrapper).vm.$emit('add-closure', '2026-08-04')
+
+    expect(modalOf(wrapper).props('active')).toBe(true)
+    expect(modalOf(wrapper).props('closureToEdit')).toEqual({
+      date: '2026-08-04'
+    })
+  })
+
+  it('edits the closure picked in the header', async () => {
+    const { actions, wrapper } = await mountClosurePage()
+
+    await scheduleOf(wrapper).vm.$emit('edit-closure', summer)
+    expect(modalOf(wrapper).props('closureToEdit')).toEqual(summer)
+    expect(modalOf(wrapper).props('deletable')).toBe(true)
+
+    modalOf(wrapper).vm.$emit('confirm', form)
+    await flushPromises()
+    expect(actions.editClosure).toHaveBeenCalledWith(expect.anything(), {
+      ...form,
+      id: 'closure-1'
+    })
+    expect(actions.newClosure).not.toHaveBeenCalled()
+    expect(modalOf(wrapper).props('active')).toBe(false)
+  })
+
+  it('deletes the closure picked in the header', async () => {
+    const { actions, wrapper } = await mountClosurePage()
+
+    await scheduleOf(wrapper).vm.$emit('edit-closure', summer)
+    modalOf(wrapper).vm.$emit('delete', summer)
+    await flushPromises()
+
+    expect(actions.deleteClosure).toHaveBeenCalledWith(
+      expect.anything(),
+      summer
+    )
+    expect(modalOf(wrapper).props('active')).toBe(false)
+  })
+
+  it('keeps the modal open on a failed deletion, with its error', async () => {
+    const error = new Error('Server error')
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { wrapper } = await mountClosurePage({
+      closureActions: { deleteClosure: vi.fn().mockRejectedValue(error) }
+    })
+
+    await scheduleOf(wrapper).vm.$emit('edit-closure', summer)
+    modalOf(wrapper).vm.$emit('delete', summer)
+    await flushPromises()
+
+    expect(consoleSpy).toHaveBeenCalledWith(error)
+    consoleSpy.mockRestore()
+    expect(modalOf(wrapper).props('active')).toBe(true)
+    expect(modalOf(wrapper).props('isDeleteError')).toBe(true)
+    expect(modalOf(wrapper).props('isError')).toBe(false)
+    expect(modalOf(wrapper).props('isLoading')).toBe(false)
+
+    // a new opening starts without the error
+    modalOf(wrapper).vm.$emit('cancel')
+    await scheduleOf(wrapper).vm.$emit('edit-closure', summer)
+    expect(modalOf(wrapper).props('isDeleteError')).toBe(false)
+  })
+
+  it('keeps the modal open on a failed save, with its error', async () => {
+    const error = new Error('Server error')
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { wrapper } = await mountClosurePage({
+      closureActions: { newClosure: vi.fn().mockRejectedValue(error) }
+    })
+
+    await scheduleOf(wrapper).vm.$emit('add-closure', '2026-08-04')
+    modalOf(wrapper).vm.$emit('confirm', form)
+    await flushPromises()
+
+    expect(consoleSpy).toHaveBeenCalledWith(error)
+    consoleSpy.mockRestore()
+    expect(modalOf(wrapper).props('active')).toBe(true)
+    expect(modalOf(wrapper).props('isError')).toBe(true)
+    expect(modalOf(wrapper).props('isDeleteError')).toBe(false)
+  })
+
+  // the answer of a request sent before Cancel leaves a new opening alone
+  it('leaves a new opening alone when an older request answers', async () => {
+    let resolveSave
+    const { wrapper } = await mountClosurePage({
+      closureActions: {
+        newClosure: () => new Promise(resolve => (resolveSave = resolve))
+      }
+    })
+
+    await scheduleOf(wrapper).vm.$emit('add-closure', '2026-08-04')
+    modalOf(wrapper).vm.$emit('confirm', form)
+    await flushPromises()
+    expect(modalOf(wrapper).props('isLoading')).toBe(true)
+    modalOf(wrapper).vm.$emit('cancel')
+    await scheduleOf(wrapper).vm.$emit('edit-closure', summer)
+    expect(modalOf(wrapper).props('isLoading')).toBe(false)
+
+    resolveSave()
+    await flushPromises()
+    expect(modalOf(wrapper).props('active')).toBe(true)
+    expect(modalOf(wrapper).props('closureToEdit')).toEqual(summer)
   })
 })

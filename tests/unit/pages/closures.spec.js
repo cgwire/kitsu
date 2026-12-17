@@ -163,6 +163,8 @@ describe('Closures', () => {
       await wrapper.findComponent(ListPageHeader).vm.$emit('new-clicked')
       expect(editModal(wrapper).props('active')).toBe(true)
       expect(editModal(wrapper).props('closureToEdit')).toEqual({})
+      // its list deletes, with a confirmation
+      expect(editModal(wrapper).props('deletable')).toBe(false)
 
       await editModal(wrapper).vm.$emit('confirm', form)
       await flushPromises()

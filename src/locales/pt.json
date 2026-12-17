@@ -3094,8 +3094,10 @@
     },
     "closures": {
       "add": "Adicionar um recesso",
+      "add_on_day": "Adicionar um recesso em {date}",
       "closed_day": "Dia de recesso: {description}",
       "default_description": "Dia de recesso",
+      "delete": "Excluir recesso",
       "delete_error": "Ocorreu um erro ao excluir este recesso.",
       "delete_text": "Tem certeza de que deseja remover {name} de seu banco de dados?",
       "description_placeholder": "Natal, recesso de fim de ano…",
@@ -3103,6 +3105,7 @@
       "edit_title": "Editar recesso",
       "empty_past": "Nenhum recesso passado.",
       "empty_upcoming": "Nenhum recesso previsto.",
+      "explanation": "Os dias de um recesso são folgas para todo o estúdio: os cronogramas os mostram em cinza e os pulam ao planejar uma tarefa a partir da sua estimativa, e as planilhas de horas não esperam horas neles.",
       "nb_closures": "{count} recesso | {count} recessos",
       "nb_days_detail": "{nbDays} ({count} dia útil) | {nbDays} ({count} dias úteis)",
       "nb_working_days": "{count} dia útil | {count} dias úteis",

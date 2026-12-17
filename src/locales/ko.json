@@ -3094,8 +3094,10 @@
     },
     "closures": {
       "add": "휴업일 추가",
+      "add_on_day": "{date}에 휴업일 추가",
       "closed_day": "휴업일: {description}",
       "default_description": "휴업일",
+      "delete": "휴업일 삭제",
       "delete_error": "이 휴업일을 삭제하는 동안 오류가 발생했습니다.",
       "delete_text": "데이터베이스에서 {name}을(를) 정말로 제거하시겠습니까?",
       "description_placeholder": "크리스마스, 여름 휴업…",
@@ -3103,6 +3105,7 @@
       "edit_title": "휴업일 편집",
       "empty_past": "지난 휴업일이 없습니다.",
       "empty_upcoming": "예정된 휴업일이 없습니다.",
+      "explanation": "휴업일은 스튜디오 전체의 휴무일입니다. 일정에서는 회색으로 표시되고 추정치로 작업을 배치할 때 건너뛰며, 타임시트에서도 이 날에는 근무 시간을 요구하지 않습니다.",
       "nb_closures": "휴업일 {count}건 | 휴업일 {count}건",
       "nb_days_detail": "{nbDays} (근무일 {count}일) | {nbDays} (근무일 {count}일)",
       "nb_working_days": "근무일 {count}일 | 근무일 {count}일",

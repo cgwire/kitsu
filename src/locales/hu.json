@@ -3023,8 +3023,10 @@
     },
     "closures": {
       "add": "Szünet hozzáadása",
+      "add_on_day": "Szünet hozzáadása: {date}",
       "closed_day": "Szünetnap: {description}",
       "default_description": "Szünetnap",
+      "delete": "Szünet törlése",
       "delete_error": "Hiba történt a szünet törlésekor.",
       "delete_text": "Biztosan törölni akarod ezt az adatbázisból: {name}?",
       "description_placeholder": "Karácsony, nyári szünet…",
@@ -3032,6 +3034,7 @@
       "edit_title": "Szünet szerkesztése",
       "empty_past": "Nincs elmúlt szünet.",
       "empty_upcoming": "Nincs közelgő szünet.",
+      "explanation": "A szünet napjai az egész stúdió számára munkaszüneti napok: az időbeosztások szürkével jelölik és kihagyják őket, amikor egy feladatot a becslése alapján ütemeznek, és az időtáblák ezekre a napokra nem várnak órákat.",
       "nb_closures": "{count} szünet | {count} szünet",
       "nb_days_detail": "{nbDays} ({count} munkanap) | {nbDays} ({count} munkanap)",
       "nb_working_days": "{count} munkanap | {count} munkanap",

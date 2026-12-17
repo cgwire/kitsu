@@ -3607,6 +3607,103 @@ describe('Schedule widget - closures', () => {
     expect(wrapper.findAll('.day-name')[1].classes('closure')).toBe(true)
     wrapper.unmount()
   })
+
+  describe('edited from the header', () => {
+    // the main schedule: its bars and milestones stay read only
+    const mountEditable = () =>
+      mountAugust({ closuresEditable: true, readonly: true, withMilestones: true })
+
+    // the days of the header whose add button shows, by index
+    const addableDays = wrapper =>
+      wrapper
+        .findAll('.date-widget')
+        .map((widget, index) =>
+          widget.find('.add-milestone').exists() ? index : -1
+        )
+        .filter(index => index >= 0)
+
+    it('offers to add a closure on each open day', async () => {
+      setClosures(closures)
+      translate.mockImplementation((key, params) =>
+        params ? `${key} ${JSON.stringify(params)}` : key
+      )
+      const wrapper = mountEditable()
+
+      expect(addableDays(wrapper)).toEqual([
+        0, 2, 3, 4, 5, 6, 19, 20, 21, 22, 23, 24, 25, 26, 27
+      ])
+      const button = wrapper.find('.add-milestone')
+      expect(button.attributes('title')).toBe(
+        'Monday 2026-08-03\nclosures.add_on_day {"date":"2026-08-03"}'
+      )
+      await button.trigger('click')
+      await wrapper.findAll('.add-milestone')[1].trigger('keydown.enter')
+      expect(wrapper.emitted('add-closure')).toEqual([
+        ['2026-08-03'],
+        ['2026-08-05']
+      ])
+      wrapper.unmount()
+    })
+
+    // On hover, the edit button takes the place of the closed day, as the add
+    // button does on an open one
+    it('edits the first closure of a closed day from its edit button', async () => {
+      setClosures(closures)
+      translate.mockImplementation((key, params) =>
+        params ? `${key} ${JSON.stringify(params)}` : key
+      )
+      const wrapper = mountEditable()
+      const widgets = wrapper.findAll('.date-widget')
+      const editableDays = widgets
+        .map((widget, index) =>
+          widget.find('.edit-closure').exists() ? index : -1
+        )
+        .filter(index => index >= 0)
+
+      expect(editableDays).toEqual([
+        1, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
+      ])
+      expect(widgets[1].classes('with-milestones')).toBe(true)
+      const button = widgets[1].find('.edit-closure')
+      expect(button.attributes('role')).toBe('button')
+      expect(button.attributes('tabindex')).toBe('0')
+      expect(button.attributes('title')).toBe(
+        'Tuesday 2026-08-04\nclosures.default_description\nclosures.edit_title'
+      )
+      await button.trigger('click')
+      await widgets[12].find('.edit-closure').trigger('keydown.space')
+      expect(wrapper.emitted('edit-closure')).toEqual([
+        [closures[0]],
+        [closures[1]]
+      ])
+      wrapper.unmount()
+    })
+
+    it('keeps the closures read only by default', async () => {
+      setClosures(closures)
+      const wrapper = mountAugust({ readonly: true, withMilestones: true })
+      expect(wrapper.find('.add-milestone').exists()).toBe(false)
+      expect(wrapper.find('.edit-closure').exists()).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('keeps the closures read only on a phone', async () => {
+      setClosures(closures)
+      window.matchMedia = query => ({
+        matches: query === '(max-width: 768px)',
+        addEventListener: () => {},
+        removeEventListener: () => {}
+      })
+      try {
+        const wrapper = mountEditable()
+        expect(wrapper.find('.add-milestone').exists()).toBe(false)
+        expect(wrapper.find('.edit-closure').exists()).toBe(false)
+        wrapper.unmount()
+      } finally {
+        delete window.matchMedia
+      }
+    })
+  })
 })
 
 // A phone has no room for a column of names: they go over the timeline, each

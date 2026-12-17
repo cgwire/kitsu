@@ -532,8 +532,10 @@ export default {
 
   closures: {
     add: 'Add a closure',
+    add_on_day: 'Add a closure on {date}',
     closed_day: 'Closure day: {description}',
     default_description: 'Closure day',
+    delete: 'Delete closure',
     delete_error: 'An error occurred while deleting this closure.',
     delete_text: 'Are you sure you want to remove {name} from your database?',
     description_placeholder: 'Christmas, summer closure…',
@@ -541,6 +543,7 @@ export default {
     edit_title: 'Edit closure',
     empty_past: 'No past closure.',
     empty_upcoming: 'No upcoming closure.',
+    explanation: 'The days of a closure are days off for the whole studio: the schedules gray them out and skip them when they plan a task from its estimate, and the timesheets expect no hours on them.',
     nb_closures: '{count} closure | {count} closures',
     nb_days_detail: '{nbDays} ({count} working day) | {nbDays} ({count} working days)',
     nb_working_days: '{count} working day | {count} working days',

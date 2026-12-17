@@ -232,6 +232,79 @@ describe('EditClosureModal', () => {
     expect(footer.props('isDisabled')).toBe(true)
   })
 
+  // a day picked in the header of the main schedule
+  it('opens a new closure on the day it is given', async () => {
+    const wrapper = mountModal({ closureToEdit: { date: '2026-08-04' } })
+    const day = utcDay('2026-08-04')
+
+    expect(fieldDates(wrapper)).toEqual([day, day])
+    expect(wrapper.find('.delete-closure').exists()).toBe(false)
+    expect(await submit(wrapper)).toEqual([
+      [{ date: day, end_date: day, description: null }]
+    ])
+  })
+
+  it('says what a closure implies when it adds one', () => {
+    const wrapper = mountModal({ closureToEdit: {} })
+    expect(wrapper.find('.explanation').text()).toBe('closures.explanation')
+  })
+
+  it('leaves the explanation out of an edit', () => {
+    const wrapper = mountModal({ closureToEdit: summer })
+    expect(wrapper.find('.explanation').exists()).toBe(false)
+  })
+
+  // only the main schedule deletes from the form: the Closures page asks
+  // for a confirmation from its list
+  it('offers to delete the closure it edits when deletable', async () => {
+    const wrapper = mountModal({ closureToEdit: summer, deletable: true })
+
+    await wrapper.find('.delete-closure').trigger('click')
+
+    expect(wrapper.emitted('delete')).toEqual([[summer]])
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+  })
+
+  it('offers no deletion of a new closure', () => {
+    const wrapper = mountModal({ closureToEdit: {}, deletable: true })
+    expect(wrapper.find('.delete-closure').exists()).toBe(false)
+  })
+
+  it('offers no deletion unless deletable', () => {
+    const wrapper = mountModal({ closureToEdit: summer })
+    expect(wrapper.find('.delete-closure').exists()).toBe(false)
+  })
+
+  it('deletes nothing while a request runs', async () => {
+    const wrapper = mountModal({
+      closureToEdit: summer,
+      deletable: true,
+      isLoading: true
+    })
+
+    await wrapper.find('.delete-closure').trigger('click')
+
+    expect(wrapper.emitted('delete')).toBeUndefined()
+  })
+
+  it('shows the error of a failed deletion', () => {
+    const wrapper = mountModal({ closureToEdit: summer, isDeleteError: true })
+    const footer = wrapper.findComponent(ModalFooter)
+
+    expect(footer.props('isError')).toBe(true)
+    expect(footer.props('errorText')).toBe('closures.delete_error')
+  })
+
+  // the deletion failed: the length of the range does not matter to it
+  it('names a failed deletion over a range too long', async () => {
+    const wrapper = mountModal({ closureToEdit: summer, isDeleteError: true })
+    const footer = wrapper.findComponent(ModalFooter)
+
+    await pickDate(wrapper, 1, '2029-01-01')
+
+    expect(footer.props('errorText')).toBe('closures.delete_error')
+  })
+
   it('resets the form each time it opens', async () => {
     const wrapper = mountModal({ closureToEdit: summer })
 

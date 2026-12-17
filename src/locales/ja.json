@@ -3094,8 +3094,10 @@
     },
     "closures": {
       "add": "休業日を追加",
+      "add_on_day": "{date} に休業日を追加",
       "closed_day": "休業日: {description}",
       "default_description": "休業日",
+      "delete": "休業日を削除",
       "delete_error": "休業日の削除中にエラーが発生しました。",
       "delete_text": "{name} をデータベースから削除してもよろしいですか？",
       "description_placeholder": "年末年始、夏季休業…",
@@ -3103,6 +3105,7 @@
       "edit_title": "休業日を編集",
       "empty_past": "過去の休業日はありません。",
       "empty_upcoming": "今後の休業日はありません。",
+      "explanation": "休業日はスタジオ全体の休日です。スケジュールではグレーで表示され、工数からタスクを配置するときにはスキップされます。タイムシートでもこの日の作業時間は求められません。",
       "nb_closures": "{count} 件の休業日 | {count} 件の休業日",
       "nb_days_detail": "{nbDays}（勤務日 {count} 日） | {nbDays}（勤務日 {count} 日）",
       "nb_working_days": "勤務日 {count} 日 | 勤務日 {count} 日",
