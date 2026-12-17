@@ -2,6 +2,7 @@
   <base-modal :active="active" :title="modalTitle" @cancel="$emit('cancel')">
     <form @submit.prevent>
       <text-field
+        ref="nameField"
         :label="$t('sequences.fields.name')"
         :maxlength="160"
         v-model.trim="form.name"
@@ -87,6 +88,7 @@ const form = ref({
   description: '',
   data: { resolution: '' }
 })
+const nameField = ref(null)
 // Keys of the sequence data the form was filled with: a column deleted or
 // renamed by someone else meanwhile took its key out of that data.
 let openedDataKeys = []
@@ -125,6 +127,10 @@ const formToSend = () => ({
 
 const runConfirmation = () => {
   if (props.isLoading) return
+  if (!form.value.name) {
+    nameField.value?.focus()
+    return
+  }
   emit('confirm', formToSend())
 }
 
