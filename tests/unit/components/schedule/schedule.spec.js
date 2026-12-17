@@ -115,7 +115,55 @@ describe('Schedule widget - week mode', () => {
     const wrapper = mountSchedule({ zoomLevel: 1 })
 
     expect(wrapper.find('.day.week').attributes('title')).toBe(
-      'schedule.week_range {"start":"03/08/2026","end":"09/08/2026"}'
+      'schedule.week_number {"number":32}\n' +
+        'schedule.week_range {"start":"03/08/2026","end":"09/08/2026"}'
+    )
+    wrapper.unmount()
+  })
+
+  it('names the week of a week number in the day columns', () => {
+    profile.dateFormat = 'DD/MM/YYYY'
+    translate.mockImplementation((key, params) =>
+      params ? `${key} ${JSON.stringify(params)}` : key
+    )
+    const wrapper = mountSchedule({ zoomLevel: 2 })
+
+    expect(wrapper.find('.week-number').attributes('title')).toBe(
+      'schedule.week_number {"number":32}\n' +
+        'schedule.week_range {"start":"03/08/2026","end":"09/08/2026"}'
+    )
+    wrapper.unmount()
+  })
+
+  it('writes out the month of a shortened month name in its title', () => {
+    const wrapper = mountSchedule({ zoomLevel: 1 })
+
+    const month = wrapper.find('.day.week .month-name')
+    expect(month.text()).toBe('Aug 26')
+    expect(month.attributes('title')).toBe('August 2026')
+    wrapper.unmount()
+  })
+})
+
+describe('Schedule widget - expand all button', () => {
+  const button = wrapper => wrapper.find('.total-man-days .actions button')
+
+  it('offers to expand every row', () => {
+    const wrapper = mountSchedule({ showExpandAll: true })
+
+    expect(button(wrapper).attributes('title')).toBe('main.expand_all')
+    expect(button(wrapper).find('.lucide-list-chevrons-up-down').exists()).toBe(
+      true
+    )
+    wrapper.unmount()
+  })
+
+  it('offers to collapse every row once they are expanded', () => {
+    const wrapper = mountSchedule({ allExpanded: true, showExpandAll: true })
+
+    expect(button(wrapper).attributes('title')).toBe('main.collapse_all')
+    expect(button(wrapper).find('.lucide-list-chevrons-down-up').exists()).toBe(
+      true
     )
     wrapper.unmount()
   })
@@ -1652,7 +1700,7 @@ describe('Schedule widget - week numbers', () => {
       wrapper
         .findAll('.day.week')
         .map(week => [
-          week.attributes('title'),
+          week.attributes('title').split('\n')[1],
           week.find('.day-number').text()
         ])
     )
@@ -1717,7 +1765,7 @@ describe('Schedule widget - day columns', () => {
         classes: ['weekend']
       },
       {
-        month: 'November 26',
+        month: 'November 2026',
         week: null,
         day: 'S / 01',
         off: false,
@@ -1744,7 +1792,7 @@ describe('Schedule widget - day columns', () => {
 
     expect(dayColumns(wrapper)).toEqual([
       {
-        month: 'October 26',
+        month: 'October 2026',
         week: '43',
         day: '20',
         off: false,
@@ -3247,8 +3295,17 @@ describe('Schedule widget - full project zoom', () => {
     expect(wrapper.find('.timeline-content').element.style.width).toBe(
       '700px'
     )
-    expect(weeks[0].find('.month-name').text()).toBe('August 26')
+    expect(weeks[0].find('.month-name').text()).toBe('August 2026')
     expect(weeks[0].find('.day-number').text()).toBe('32')
+    wrapper.unmount()
+  })
+
+  // 22px weeks: a month of four of them is too narrow for "PAŹDZIERNIK 2027"
+  it('shortens the month names of the narrow week columns', async () => {
+    const wrapper = mountSchedule({ zoomLevel: 0 })
+    await resizeTo(wrapper, 14 * 22 + 1)
+
+    expect(wrapper.find('.day.week .month-name').text()).toBe('Aug 26')
     wrapper.unmount()
   })
 

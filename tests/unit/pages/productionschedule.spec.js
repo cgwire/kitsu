@@ -52,6 +52,7 @@ import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import DateField from '@/components/widgets/DateField.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import InfoQuestionMark from '@/components/widgets/InfoQuestionMark.vue'
+import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import PeopleName from '@/components/widgets/PeopleName.vue'
 import ProgressBar from '@/components/widgets/ProgressBar.vue'
 import TextField from '@/components/widgets/TextField.vue'
@@ -252,7 +253,10 @@ const mountPage = async ({
 
   const scheduleWidget = {
     name: 'Schedule',
-    props: { hierarchy: { type: Array, default: () => [] } },
+    props: {
+      allExpanded: { type: Boolean, default: false },
+      hierarchy: { type: Array, default: () => [] }
+    },
     // true from the press on a bar to its drop
     data: () => ({ isEditingDates: false }),
     template: '<div />',
@@ -4226,6 +4230,86 @@ describe('ProductionSchedule page', () => {
       expect(storeActions.loadTasks).toHaveBeenCalledTimes(3)
       expect(storeActions.loadShots).toHaveBeenCalledTimes(1)
       expect(storeActions.loadAssets).toHaveBeenCalledTimes(1)
+    })
+
+    // Its button turns into a collapse all one, on a tablet too.
+    it('tells the schedule and the toolbar that every row is expanded', async () => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(query => ({
+          matches: query === '(max-width: 1024px)',
+          addEventListener: () => {},
+          removeEventListener: () => {}
+        }))
+      )
+      const { wrapper } = await mountPage()
+      const toolbarButton = () =>
+        wrapper.find('.filters-panel .expand-all').findComponent(ButtonSimple)
+      expect(findSchedule(wrapper).props('allExpanded')).toBe(false)
+      expect(toolbarButton().props('icon')).toBe('expand')
+
+      findSchedule(wrapper).vm.$emit('expand-all')
+      await waitForLoad()
+
+      expect(findSchedule(wrapper).props('allExpanded')).toBe(true)
+      expect(toolbarButton().props('icon')).toBe('collapse')
+      expect(toolbarButton().props('title')).toBe('main.collapse_all')
+      wrapper.unmount()
+      vi.unstubAllGlobals()
+    })
+
+    // Expanding every row takes a while: a second click stops it and folds
+    // back what it opened.
+    it('collapses the rows on a click while they expand', async () => {
+      let release = () => {}
+      const loadTasks = vi.fn(() => []).mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            release = () => resolve([])
+          })
+      )
+      const { scheduleWidget, wrapper } = await mountPage({
+        actions: { loadTasks }
+      })
+      findSchedule(wrapper).vm.$emit('expand-all')
+      await flushPromises()
+      expect(findSchedule(wrapper).props('allExpanded')).toBe(true)
+
+      findSchedule(wrapper).vm.$emit('expand-all')
+      scheduleWidget.methods.refreshItemPositions.mockClear()
+      release()
+      await waitForLoad()
+
+      expect(rowsOf(wrapper).some(row => row.expanded)).toBe(false)
+      expect(findSchedule(wrapper).props('allExpanded')).toBe(false)
+      expect(loadTasks).toHaveBeenCalledTimes(1)
+      // the row the stop folded back is not drawn open
+      expect(scheduleWidget.methods.refreshItemPositions).not.toHaveBeenCalled()
+    })
+
+    it('leaves the side panel loaded when a row folds back while it loads', async () => {
+      let release = () => {}
+      const loadTasks = vi.fn(() => []).mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            release = () => resolve([])
+          })
+      )
+      const { wrapper } = await mountPage({ actions: { loadTasks } })
+      await toggleSidePanel(wrapper)
+      const row = rowsOf(wrapper)[0]
+      const skeleton = () =>
+        wrapper.find('.side-column').findComponent(LinesLoadingSkeleton)
+      findSchedule(wrapper).vm.$emit('root-element-expanded', row)
+      await flushPromises()
+      expect(skeleton().exists()).toBe(true)
+
+      findSchedule(wrapper).vm.$emit('root-element-expanded', row)
+      release()
+      await waitForLoad()
+
+      expect(row.expanded).toBe(false)
+      expect(skeleton().exists()).toBe(false)
     })
 
     it('loads the entities of a kind once for two rows expanding at once', async () => {

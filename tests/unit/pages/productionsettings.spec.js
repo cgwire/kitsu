@@ -89,6 +89,15 @@ describe('ProductionSettings — asset types tab', () => {
     )
   })
 
+  it('explains the tab under its title, as the other tabs', async () => {
+    const wrapper = await mountWithAssetTypes([], `${SETTINGS_PATH}?tab=assetTypes`)
+    const section = wrapper.findComponent(AssetTypeSettings).element.parentElement
+
+    expect(section.querySelector('.explanation').textContent.trim()).toBe(
+      'asset_types.production_description'
+    )
+  })
+
   it('passes only the explicit asset types, not every one', async () => {
     const wrapper = await mountWithAssetTypes(['at-2'])
     expect(

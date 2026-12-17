@@ -60,6 +60,7 @@
       "edit_title": "Rediger asset-type",
       "new_asset_type": "Opret en asset-type",
       "number": "asset-type | asset-typer",
+      "production_description": "Assets i denne produktion kan kun bruge de asset-typer, der er angivet her.",
       "title": "Asset-typer",
       "production_title": "Statistik over asset-typer",
       "fields": {
@@ -302,6 +303,7 @@
         "task_type": "Opgavetype",
         "type": "Type"
       },
+      "deleted_count": "{count} slettet | {count} slettede",
       "display_options": "Visningsindstillinger",
       "title": "Enheder"
     },
@@ -618,6 +620,7 @@
       "frame_out": "Frame ud",
       "type": "Type",
       "search": {
+        "clear": "Ryd søgningen",
         "type": "Indtast mindst 3 tegn for at udføre søgningen",
         "no_result": "Der er ingen resultater for denne søgning",
         "no_filter": "Vælg mindst ét filter for at udføre søgningen"
@@ -847,7 +850,7 @@
       "title": "Kom i gang med Kitsu"
     },
     "people": {
-      "active": "Aktiv",
+      "active": "Aktive",
       "add_member_to_team": "Tilføj et medlem til teamet",
       "create_invite": "Opret bruger og send invitation",
       "create_error": "Der opstod en serverfejl under oprettelse eller opdatering af denne bruger. Kontakt venligst vores supportteam for mere information.",
@@ -874,7 +877,7 @@
       "self_role_downgrade_button": "Sænk min rolle",
       "team": "Team",
       "title": "Personer",
-      "unactive": "Inaktiv",
+      "unactive": "Inaktive",
       "fields": {
         "first_name": "Fornavn",
         "last_name": "Efternavn",
@@ -959,6 +962,7 @@
       "archive_guest_error": "Denne gæst kunne ikke arkiveres. Prøv venligst igen.",
       "archived_guests": "Arkiverede gæster",
       "guests": "gæst | gæster",
+      "guests_title": "Gæster",
       "seats_remaining": "ingen pladser tilbage | {count} plads tilbage | {count} pladser tilbage"
     },
     "playlists": {
@@ -1718,6 +1722,7 @@
         "locked": "låst",
         "canceled": "annulleret"
       },
+      "week_number": "Uge {number}",
       "week_range": "{start} til {end}",
       "zoom_days": "Dage ({size})",
       "zoom_full_project": "Hele projektet",

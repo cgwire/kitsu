@@ -27,13 +27,13 @@ import {
 import { useNumberField } from '../../fixtures/number-input'
 
 describe('lists/ShotList sticky columns', () => {
-  const mountList = displaySettings =>
+  const mountList = (displaySettings, descriptors = [descriptor]) =>
     mountEntityList(ShotList, {
       getters: {
         currentProduction: production,
         displayedShotsCount: 1,
         shotFilledColumns: filledColumns,
-        shotMetadataDescriptors: [descriptor]
+        shotMetadataDescriptors: descriptors
       },
       props: {
         displaySettings,
@@ -59,6 +59,18 @@ describe('lists/ShotList sticky columns', () => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
     localStorage.clear()
+  })
+
+  test('leaves a stuck tag list cell under the header of a group', async () => {
+    const tagList = { ...descriptor, data_type: 'taglist', choices: ['a'] }
+    const wrapper = await mountList({ showInfos: true }, [tagList])
+
+    // Its list opens in a popup layer: a z-index would lift the cell over
+    // the sticky header of a group.
+    const cell = wrapper.find('tbody td.metadata-descriptor')
+    expect(cell.element.style.zIndex).toBe('')
+
+    wrapper.unmount()
   })
 
   test('keeps the sticky metadata columns while the infos are hidden', async () => {
@@ -493,6 +505,24 @@ describe('lists/ShotList group stats', () => {
 
   // The list loads its rows page after page: the bar is the one of the
   // whole sequence from the first page.
+  // The global $t mock gives the key: the deleted group says what it counts.
+  test('tells the deleted shots of a sequence apart in their header', async () => {
+    const [kept, removed] = sequence('SQ01', ['done', 'wip'])
+    const deleted = { ...removed, canceled: true }
+    const wrapper = await mountList([[kept], [deleted]])
+
+    expect(
+      wrapper
+        .findAll('.datatable-type-header th')
+        .map(header => header.text().replace(/\s+/g, ' '))
+    ).toEqual(['SQ01 (1)', 'SQ01 (entities.deleted_count)'])
+    expect(
+      wrapper
+        .findAll('.datatable-type-header .group-name')
+        .map(name => name.classes('is-deleted'))
+    ).toEqual([false, true])
+  })
+
   test('counts the shots the list has not loaded yet', async () => {
     const shots = sequence('SQ01', ['done', 'wip', 'wip'])
     const wrapper = await mountList([shots.slice(0, 1)], { shots })
@@ -666,15 +696,18 @@ describe('lists/ShotList collapsed sequences', () => {
     const wrapper = await mountList()
     const button = () => wrapper.find('thead .collapse-all')
     expect(button().attributes('title')).toBe('main.collapse_all')
+    expect(button().attributes('icon')).toBe('collapse')
 
     await button().trigger('click')
 
     expect(rowIds(wrapper)).toEqual([])
     expect(expanded(wrapper)).toEqual(['false', 'false'])
     expect(button().attributes('title')).toBe('main.expand_all')
+    expect(button().attributes('icon')).toBe('expand')
 
     await button().trigger('click')
 
     expect(rowIds(wrapper)).toHaveLength(4)
+    expect(button().attributes('icon')).toBe('collapse')
   })
 })

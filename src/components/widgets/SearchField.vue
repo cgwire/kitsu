@@ -154,6 +154,7 @@ defineExpose({ getValue, setValue, focus, clearSearch })
   width: 100%;
   background: inherit;
   color: var(--text);
+  text-overflow: ellipsis;
 }
 
 // The wrapper's focus-within green border is the focus indicator here;
@@ -211,11 +212,5 @@ defineExpose({ getValue, setValue, focus, clearSearch })
 .search-field-wrapper:focus-within,
 .search-field-wrapper:hover {
   border-color: $green;
-}
-
-@media screen and (max-width: 768px) {
-  .search-input {
-    width: 200px;
-  }
 }
 </style>

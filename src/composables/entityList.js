@@ -64,6 +64,13 @@ const WINDOW_STEP = 200
 // The field that holds the group of an entity, in the lists that have groups.
 const GROUP_FIELDS = { asset: 'asset_type_id', shot: 'sequence_id' }
 
+// The deleted entities of a type or a sequence come last, under a header of
+// their own: they make a group apart.
+const getEntityGroupId = (entity, type) =>
+  entity?.canceled
+    ? `${entity[GROUP_FIELDS[type]]}-canceled`
+    : entity?.[GROUP_FIELDS[type]]
+
 const getWindowRange = (scrollTop, height) => ({
   top: (Math.floor(scrollTop / WINDOW_STEP) - 1) * WINDOW_STEP,
   bottom: (Math.ceil((scrollTop + height) / WINDOW_STEP) + 1) * WINDOW_STEP
@@ -426,7 +433,7 @@ export const useEntityList = ({
   // Group header
   // --------------------------------------------------------------------------
 
-  const getGroupId = group => group[0]?.[GROUP_FIELDS[type]]
+  const getGroupId = group => getEntityGroupId(group[0], type)
 
   const isGroupCollapsed = group =>
     collapsedGroupIds.value.has(getGroupId(group))
@@ -440,7 +447,7 @@ export const useEntityList = ({
   // group loaded would grow at each scroll.
   const groupCounts = computed(() =>
     (entities.value ? getColumnRows() : []).reduce((counts, entity) => {
-      const groupId = entity[GROUP_FIELDS[type]]
+      const groupId = getEntityGroupId(entity, type)
       return counts.set(groupId, (counts.get(groupId) || 0) + 1)
     }, new Map())
   )
@@ -462,7 +469,7 @@ export const useEntityList = ({
     return entities.value
       ? computeStats(
           getColumnRows().filter(entity =>
-            groupIds.has(entity[GROUP_FIELDS[type]])
+            groupIds.has(getEntityGroupId(entity, type))
           ),
           GROUP_FIELDS[type],
           store.getters.taskStatusMap,
@@ -603,7 +610,7 @@ export const useEntityList = ({
   const showRow = x => {
     if (!isGrouped) return
     // A row folded under its header comes out with its group.
-    const groupId = entities.value.flat()[x]?.[GROUP_FIELDS[type]]
+    const groupId = getEntityGroupId(entities.value.flat()[x], type)
     if (collapsedGroupIds.value.has(groupId)) {
       collapsedGroupIds.value = new Set(
         [...collapsedGroupIds.value].filter(id => id !== groupId)
@@ -654,8 +661,8 @@ export const useEntityList = ({
     const firstRows = entities.value.map(group => group[0]).filter(Boolean)
     const groupIds = areAllGroupsCollapsed.value
       ? []
-      : [...firstRows, ...getColumnRows()].map(
-          entity => entity[GROUP_FIELDS[type]]
+      : [...firstRows, ...getColumnRows()].map(entity =>
+          getEntityGroupId(entity, type)
         )
     setCollapsedGroups(new Set(groupIds), 0)
   }
@@ -974,7 +981,7 @@ export const useEntityList = ({
             const isSelectedCell = selectionGrid.value?.has(`${i}-${j}`)
             // a collapsed group hides its tasks from the range
             const isHidden = collapsedGroupIds.value.has(
-              cell?.entity[GROUP_FIELDS[type]]
+              getEntityGroupId(cell?.entity, type)
             )
             if (cell?.selectable && !isSelectedCell && !isHidden) {
               const { entity, column, task, x, y } = cell

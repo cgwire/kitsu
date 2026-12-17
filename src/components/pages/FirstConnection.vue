@@ -1,5 +1,5 @@
 <template>
-  <div class="hero is-fullheight">
+  <div class="auth-page hero is-fullheight">
     <div class="container has-text-centered">
       <div class="box has-text-left">
         <div class="has-text-centered login-header">
@@ -168,8 +168,9 @@ useHead({ title: computed(() => t('login.first_connection_title')) })
   border-radius: var(--radius-lg);
 }
 
+// The corners of the login and reset password boxes.
 .hero .container .box {
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-lg);
 }
 
 img {

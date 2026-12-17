@@ -7,6 +7,7 @@ vi.mock('@/composables/format', () => ({
 }))
 
 import EntityPreviewFiles from '@/components/pages/entities/EntityPreviewFiles.vue'
+import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 
 const mountPreviewFiles = (previewFiles, { register = vi.fn() } = {}) => {
@@ -37,6 +38,16 @@ const mountPreviewFiles = (previewFiles, { register = vi.fn() } = {}) => {
 }
 
 describe('EntityPreviewFiles', () => {
+  it('keeps its toggle out of the sheet of the list', async () => {
+    const wrapper = mountPreviewFiles([{ extension: 'png' }])
+    await flushPromises()
+
+    const sheet = wrapper.find('.preview-files-sheet')
+    expect(sheet.find('table').exists()).toBe(true)
+    expect(sheet.findComponent(ButtonSimple).exists()).toBe(false)
+    expect(wrapper.findComponent(ButtonSimple).exists()).toBe(true)
+  })
+
   it('downloads the originals without leaving the page', async () => {
     const wrapper = mountPreviewFiles([
       { extension: 'mp4' },

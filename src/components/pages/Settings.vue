@@ -368,7 +368,9 @@ useHead({ title: computed(() => `${t('settings.title')} - Kitsu`) })
   flex-direction: column;
   gap: var(--space-5);
   margin: var(--space-10) auto;
-  max-width: 720px;
+  // the seven working days on one line: they take 626px in French, the
+  // widest
+  max-width: 760px;
   padding: 0 var(--space-5);
 }
 

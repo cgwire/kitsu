@@ -1002,9 +1002,10 @@ defineExpose({ addSearch })
 .search-queries .group {
   position: relative;
 
+  // with the bottom corners at 0, the browser scales the pill radius down to
+  // the full height of the tag: half its 2em height keeps the closed curve
   &.open {
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
+    border-radius: 1em 1em 0 0;
   }
 
   .chevron {

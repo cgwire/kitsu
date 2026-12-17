@@ -60,6 +60,7 @@
       "edit_title": "Asset típus szerkesztése",
       "new_asset_type": "Asset típus hozzáadása",
       "number": "asset típus | asset típus",
+      "production_description": "A produkció asset-jei csak az itt felsorolt asset típusokat használhatják.",
       "title": "Asset típusok",
       "production_title": "Asset típus statisztika",
       "fields": {
@@ -273,6 +274,7 @@
         "explanation_two": "Utána ki kell jelölni a feltöltendő fájlokat. Hogy a megfelelő elemhez kerüljenek, a fájlneveknek ilyennek kell lenniük:",
         "invalid_files": "Érvénytelen fájlok (nem egyeznek a mintával)"
       },
+      "deleted_count": "{count} törölt | {count} törölt",
       "display_options": "Megjelenítési beállítások",
       "logs": {
         "no_logs": "Nincs munkaidő-napló ehhez az elemhez."
@@ -709,6 +711,7 @@
       "remove_search_query_error": "Hiba történt a keresőkifejezés eltávolításakor.",
       "reply": "Válasz",
       "search": {
+        "clear": "Keresés törlése",
         "no_filter": "A kereséshez válassz ki legalább egy szűrőt",
         "no_result": "Nincs találat erre a keresésre",
         "type": "A kereséshez gépelj be legalább 3 karaktert"
@@ -945,6 +948,7 @@
       "email_domain_error": "Ez az e-mail-tartomány nem létezik, vagy nem fogad e-maileket.",
       "email_exist_error": "Ezt az e-mail címet már használja egy másik felhasználó.",
       "guests": "vendég | vendég",
+      "guests_title": "Vendégek",
       "import_from_department": "Teljes osztály importálása",
       "import_from_production": "Stáb importálása egy másik produkcióból",
       "import_from_unlisted": "Hozzáadás a nem listázott emberek közül",
@@ -1718,6 +1722,7 @@
         "locked": "zárolt",
         "reference": "Referencia-előrejelzés"
       },
+      "week_number": "{number}. hét",
       "week_range": "{start} és {end} között",
       "zoom_days": "Napok ({size})",
       "zoom_full_project": "Teljes projekt",
@@ -2064,7 +2069,7 @@
       "confirm_day_offs": "Ha ezeket a napokat szabadnapként állítod be, az kitöröl minden, az érintett napokra rögzített időt. Biztos vagy benne, hogy folytatod?",
       "confirm_unset_day_offs": "Jelenleg szabadnapok vannak beállítva {start} és {end} között. Biztosan eltávolítod ezt az időszakot?",
       "day_off_no_logging": "Szabadnapon nincs időrögzítés",
-      "off": "Szabadnap",
+      "off": "Szabad",
       "unit": "Egység"
     },
     "wrong_browser": {

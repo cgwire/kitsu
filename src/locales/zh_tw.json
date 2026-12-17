@@ -60,6 +60,7 @@
       "edit_title": "編輯資產類型",
       "new_asset_type": "新增資產類型",
       "number": "資產類型 | 資產類型",
+      "production_description": "此製作的資產只能使用這裡列出的資產類型。",
       "title": "資產類型",
       "production_title": "資產類型統計",
       "fields": {
@@ -302,6 +303,7 @@
         "task_type": "任務類型",
         "type": "類型"
       },
+      "deleted_count": "已刪除 {count} 個 | 已刪除 {count} 個",
       "display_options": "顯示設定",
       "title": "實體"
     },
@@ -618,6 +620,7 @@
       "frame_out": "出點影格",
       "type": "類型",
       "search": {
+        "clear": "清除搜尋",
         "type": "輸入至少 3 個字元以執行搜尋",
         "no_result": "此搜尋沒有結果",
         "no_filter": "選取至少一個篩選條件來執行搜尋"
@@ -959,6 +962,7 @@
       "archive_guest_error": "無法將此來賓封存。請再試一次。",
       "archived_guests": "已封存的來賓",
       "guests": "來賓 | 來賓",
+      "guests_title": "來賓",
       "seats_remaining": "沒有剩餘席位 | 剩餘 {count} 個席位 | 剩餘 {count} 個席位"
     },
     "playlists": {
@@ -1718,6 +1722,7 @@
         "locked": "鎖定",
         "canceled": "已取消"
       },
+      "week_number": "第{number}週",
       "week_range": "{start} 至 {end}",
       "zoom_days": "天 ({size})",
       "zoom_full_project": "整個專案",

@@ -104,7 +104,7 @@ onUnmounted(() => {
 })
 </script>
 
-<style lang="css" scoped>
+<style lang="scss" scoped>
 .emoji-button {
   border: 0;
   margin: 0;

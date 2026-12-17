@@ -1,5 +1,5 @@
 <template>
-  <div class="hero is-fullheight">
+  <div class="auth-page hero is-fullheight">
     <div class="container has-text-centered">
       <div class="box has-text-left" :aria-busy="isCheckingToken">
         <div class="has-text-centered">

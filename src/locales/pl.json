@@ -63,6 +63,7 @@
       "include_all": "Obejmuje wszystkie typy zadań dla assetów",
       "new_asset_type": "Dodaj typ assetu",
       "number": "typ assetu | typów assetów",
+      "production_description": "Assety tej produkcji mogą używać tylko wymienionych tutaj typów assetów.",
       "title": "Typy assetów",
       "production_title": "Statystyki typów assetów",
       "fields": {
@@ -614,6 +615,7 @@
         "without_task": "Bez zadania",
         "without_thumbnail": "Bez miniatury"
       },
+      "deleted_count": "Usunięte: {count} | Usunięte: {count}",
       "display_options": "Ustawienia wyświetlania",
       "logs": {
         "no_logs": "Brak wpisów czasu pracy dla tego obiektu."
@@ -1101,6 +1103,7 @@
       "year": "Rok",
       "yes": "Tak",
       "search": {
+        "clear": "Wyczyść wyszukiwanie",
         "type": "Wpisz co najmniej 3 znaki, aby wyszukać",
         "no_result": "Brak wyników dla tego wyszukiwania",
         "no_filter": "Wybierz co najmniej jeden filtr, aby wyszukać"
@@ -1319,6 +1322,7 @@
       "title": "Osoby",
       "unactive": "Nieaktywni",
       "guests": "gość | goście",
+      "guests_title": "Goście",
       "archived_guests": "Zarchiwizowani goście",
       "archive_guest_confirm": "Zarchiwizować tego gościa? Jego komentarze zostaną zachowane, ale nie będzie już widoczny na liście aktywnych gości.",
       "archive_guest_error": "Nie udało się zarchiwizować tego gościa. Spróbuj ponownie.",
@@ -2207,6 +2211,7 @@
         "locked": "zablokowana",
         "canceled": "anulowana"
       },
+      "week_number": "Tydzień {number}",
       "week_range": "Od {start} do {end}",
       "zoom_days": "Dni ({size})",
       "zoom_full_project": "Cały projekt",

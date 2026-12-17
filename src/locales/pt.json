@@ -60,6 +60,7 @@
       "edit_title": "Editar tipo de asset",
       "new_asset_type": "Adicionar um tipo de asset",
       "number": "tipo de asset | tipos de asset",
+      "production_description": "Os assets desta produção só podem usar os tipos de asset listados aqui.",
       "title": "Tipos de asset",
       "production_title": "Estatísticas de tipos de assets",
       "fields": {
@@ -302,6 +303,7 @@
         "task_type": "Tipo de tarefa",
         "type": "Tipo"
       },
+      "deleted_count": "{count} excluído | {count} excluídos",
       "display_options": "Configurações de exibição",
       "title": "Entidades"
     },
@@ -618,6 +620,7 @@
       "frame_out": "Quadro de saída",
       "type": "Tipo",
       "search": {
+        "clear": "Limpar a pesquisa",
         "type": "Digite pelo menos 3 caracteres para realizar a pesquisa",
         "no_result": "Não há resultados para esta pesquisa",
         "no_filter": "Selecione pelo menos um filtro para realizar a pesquisa"
@@ -847,7 +850,7 @@
       "title": "Comece a usar o Kitsu"
     },
     "people": {
-      "active": "Ativo",
+      "active": "Ativos",
       "add_member_to_team": "Adicionar um membro à equipe",
       "create_invite": "Criar usuário e enviar convite",
       "create_error": "Ocorreu um erro no servidor ao criar ou atualizar este usuário. Entre em contato com nossa equipe de suporte para obter mais informações.",
@@ -874,7 +877,7 @@
       "self_role_downgrade_button": "Rebaixar meu papel",
       "team": "Equipe",
       "title": "Pessoas",
-      "unactive": "Inativo",
+      "unactive": "Inativos",
       "fields": {
         "first_name": "Primeiro nome",
         "last_name": "Sobrenome",
@@ -959,6 +962,7 @@
       "archive_guest_error": "Não foi possível arquivar este convidado. Tente novamente.",
       "archived_guests": "Convidados arquivados",
       "guests": "convidado | convidados",
+      "guests_title": "Convidados",
       "seats_remaining": "nenhuma licença restante | {count} licença restante | {count} licenças restantes"
     },
     "playlists": {
@@ -1718,6 +1722,7 @@
         "locked": "bloqueada",
         "canceled": "cancelado"
       },
+      "week_number": "Semana {number}",
       "week_range": "De {start} a {end}",
       "zoom_days": "Dias ({size})",
       "zoom_full_project": "Projeto inteiro",

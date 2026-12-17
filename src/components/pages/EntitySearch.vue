@@ -176,6 +176,9 @@ const store = useStore()
 // --------------------------------------------------------------------------
 
 const isError = ref(false)
+// A full last page hints at more results on the server, which gives no
+// total: a load that brings nothing ends the offer.
+const isLastPageFull = reactive({ assets: false, shots: false })
 const isLoading = ref(false)
 const isLoadingMore = reactive({ assets: false, shots: false })
 const limit = ref(AVAILABLE_LIMITS[0])
@@ -247,6 +250,7 @@ const search = () => {
       if (searchId === lastSearch) {
         SECTIONS.forEach(section => {
           results[section] = found[section] || []
+          isLastPageFull[section] = results[section].length === limit.value
         })
       }
     })
@@ -262,13 +266,11 @@ const search = () => {
 const clearSearchResult = () => {
   results.assets = []
   results.shots = []
+  isLastPageFull.assets = false
+  isLastPageFull.shots = false
 }
 
-// A full last page hints at more results on the server.
-const hasMoreResults = section => {
-  const nbResults = results[section].length
-  return nbResults > 0 && nbResults % limit.value === 0
-}
+const hasMoreResults = section => isLastPageFull[section]
 
 const loadMoreResults = section => {
   const searchId = lastSearch
@@ -284,7 +286,9 @@ const loadMoreResults = section => {
     })
     .then(found => {
       if (searchId === lastSearch) {
-        results[section] = results[section].concat(found[section])
+        const page = found[section] || []
+        results[section] = results[section].concat(page)
+        isLastPageFull[section] = page.length === limit.value
       }
     })
     .catch(logRequestFailure)

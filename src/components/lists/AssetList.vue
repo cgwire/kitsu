@@ -60,7 +60,7 @@
                 <template #actions>
                   <button-simple
                     class="is-small flexrow-item collapse-all"
-                    icon="expand"
+                    :icon="areAllGroupsCollapsed ? 'expand' : 'collapse'"
                     :text="''"
                     :title="
                       areAllGroupsCollapsed
@@ -326,11 +326,21 @@
                     <chevron-down-icon :size="14" v-else />
                   </button>
                   <!-- The chevron is the control of the keyboard. -->
-                  <span class="pointer" @click="toggleGroup(group)">
+                  <span
+                    class="group-name pointer"
+                    :class="{ 'is-deleted': group[0].canceled }"
+                    @click="toggleGroup(group)"
+                  >
                     {{ group[0] ? group[0].asset_type_name : '' }}
                   </span>
                   <span class="group-count" v-if="getGroupCount(group)">
-                    ({{ getGroupCount(group) }})
+                    ({{
+                      group[0].canceled
+                        ? $t('entities.deleted_count', {
+                            count: getGroupCount(group)
+                          })
+                        : getGroupCount(group)
+                    }})
                   </span>
                 </div>
               </th>
@@ -452,10 +462,6 @@
                   )
                 "
                 :style="{
-                  'z-index':
-                    descriptor.data_type === 'taglist'
-                      ? 1000 - (getIndex(i, k) % 1000) // Needed for combo to be above the next cell
-                      : undefined,
                   left: offsets['editor-' + j]
                     ? `${offsets['editor-' + j]}px`
                     : '0'
@@ -1107,6 +1113,10 @@ td.ready-for {
 .episode {
   min-width: 80px;
   width: 80px;
+}
+
+th.episode {
+  border-left: 1px solid var(--border);
 }
 
 .bold {

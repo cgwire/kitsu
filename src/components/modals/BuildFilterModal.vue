@@ -339,6 +339,7 @@
             class="flexrow-item"
             :options="isAssetsReady.options"
             locale-key-prefix="entities.build_filter."
+            :with-margin="false"
             v-model="isAssetsReady.value"
           />
         </div>

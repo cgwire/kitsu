@@ -17,7 +17,7 @@
         >
           <text-field
             ref="nameField"
-            input-class=" is-inline"
+            class="name-field"
             :placeholder="$t('productions.creation.placeholder_name')"
             v-model="productionToCreate.name"
           />
@@ -1175,6 +1175,12 @@ span.input-separator {
   &.mr0 {
     margin-right: 0;
   }
+}
+
+// Wide enough for the placeholder in every language, and for a long name.
+.name-field :deep(.input) {
+  max-width: 400px;
+  width: 100%;
 }
 
 .date-picker-wrapper {

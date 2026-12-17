@@ -13,7 +13,9 @@
       :title="production.name"
       v-if="withAvatar"
     >
-      <template v-if="!production.has_avatar">{{ avatar }}</template>
+      <span class="letter-text" v-if="!production.has_avatar">
+        {{ avatar }}
+      </span>
       <img
         :src="thumbnailPath"
         :alt="onlyAvatar ? production.name : ''"
@@ -91,9 +93,23 @@ const thumbnailPath = computed(() => {
   font-weight: 600;
 }
 
-// Lato sets its capitals above the middle of the line.
 .letter {
-  padding-top: 0.055em;
+  align-items: center;
+  display: flex;
+  justify-content: center;
+}
+
+// Trimmed to its capital, the letter is centered on it, not on the line of
+// the font. Without text-box, Firefox reads metrics that set it 0.05em high.
+.letter-text {
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+
+  @supports (-moz-appearance: none) and
+    (not (text-box: trim-both cap alphabetic)) {
+    position: relative;
+    top: 0.05em;
+  }
 }
 
 .avatar-name {

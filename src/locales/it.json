@@ -60,6 +60,7 @@
       "edit_title": "Modifica il tipo di asset",
       "new_asset_type": "Aggiungi un tipo di asset",
       "number": "tipo di asset | tipi di asset",
+      "production_description": "Gli asset di questa produzione possono usare solo i tipi di asset elencati qui.",
       "title": "Tipi di asset",
       "production_title": "Statistiche dei tipi di asset",
       "fields": {
@@ -302,6 +303,7 @@
         "task_type": "Tipo di task",
         "type": "Tipo"
       },
+      "deleted_count": "{count} eliminato | {count} eliminati",
       "display_options": "Impostazioni di visualizzazione",
       "title": "Entità"
     },
@@ -621,6 +623,7 @@
       "frame_out": "Fotogramma out",
       "type": "Tipo",
       "search": {
+        "clear": "Cancella la ricerca",
         "type": "Digita almeno 3 caratteri per avviare la ricerca",
         "no_result": "Nessun risultato per questa ricerca",
         "no_filter": "Seleziona almeno un filtro per avviare la ricerca"
@@ -959,6 +962,7 @@
       "archive_guest_error": "Impossibile archiviare questo ospite. Riprova.",
       "archived_guests": "Ospiti archiviati",
       "guests": "ospite | ospiti",
+      "guests_title": "Ospiti",
       "seats_remaining": "nessuna licenza rimanente | {count} licenza rimanente | {count} licenze rimanenti"
     },
     "playlists": {
@@ -1718,6 +1722,7 @@
         "locked": "bloccata",
         "canceled": "annullata"
       },
+      "week_number": "Settimana {number}",
       "week_range": "Dal {start} al {end}",
       "zoom_days": "Giorni ({size})",
       "zoom_full_project": "Intero progetto",

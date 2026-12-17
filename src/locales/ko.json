@@ -60,6 +60,7 @@
       "edit_title": "어셋 종류 수정",
       "new_asset_type": "어셋 종류 추가",
       "number": "어셋 종류 | 어셋 종류",
+      "production_description": "이 프로덕션의 어셋은 여기에 나열된 어셋 종류만 사용할 수 있습니다.",
       "title": "어셋 종류",
       "production_title": "어셋 종류 통계",
       "fields": {
@@ -302,6 +303,7 @@
         "task_type": "작업 유형",
         "type": "유형"
       },
+      "deleted_count": "삭제됨 {count}개 | 삭제됨 {count}개",
       "display_options": "표시 설정",
       "title": "엔티티"
     },
@@ -618,6 +620,7 @@
       "frame_out": "프레임 아웃",
       "type": "유형",
       "search": {
+        "clear": "검색 지우기",
         "type": "검색하려면 3자 이상 입력하세요",
         "no_result": "이 검색에 대한 결과가 없습니다.",
         "no_filter": "검색을 실행하려면 1개 이상의 필터를 선택하세요"
@@ -959,6 +962,7 @@
       "archive_guest_error": "이 게스트를 보관할 수 없습니다. 다시 시도해 주세요.",
       "archived_guests": "보관된 게스트",
       "guests": "게스트 | 게스트",
+      "guests_title": "게스트",
       "seats_remaining": "남은 라이선스 없음 | 라이선스 {count}개 남음 | 라이선스 {count}개 남음"
     },
     "playlists": {
@@ -1718,6 +1722,7 @@
         "locked": "잠김",
         "canceled": "취소됨"
       },
+      "week_number": "{number}주차",
       "week_range": "{start}부터 {end}까지",
       "zoom_days": "일 ({size})",
       "zoom_full_project": "전체 프로젝트",

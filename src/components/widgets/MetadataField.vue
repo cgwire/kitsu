@@ -67,8 +67,9 @@
     @update:model-value="updateValue"
     v-else-if="descriptor.data_type === 'textarea'"
   />
-  <!-- person field -->
+  <!-- person field: the other fields have their .field in their own root -->
   <people-field
+    class="field"
     :label="label ?? descriptor.name"
     wide
     :people="teamPeople"

@@ -60,6 +60,7 @@
       "edit_title": "Modifier le type d'asset",
       "new_asset_type": "Ajouter un type d'asset",
       "number": "type d'asset | types d'assets",
+      "production_description": "Les assets de cette production ne peuvent utiliser que les types d'assets listés ici.",
       "title": "Types d'assets",
       "production_title": "Stats types d'assets",
       "fields": {
@@ -302,6 +303,7 @@
         "task_type": "Type de tâche",
         "type": "Type"
       },
+      "deleted_count": "{count} supprimé | {count} supprimés",
       "display_options": "Paramètres d'affichage",
       "title": "Entités"
     },
@@ -621,6 +623,7 @@
       "frame_out": "Image de sortie",
       "type": "Type",
       "search": {
+        "clear": "Effacer la recherche",
         "type": "Tapez au moins 3 caractères pour effectuer la recherche",
         "no_result": "Il n'y a pas de résultat pour cette recherche.",
         "no_filter": "Sélectionnez au moins un filtre pour lancer la recherche"
@@ -874,7 +877,7 @@
       "self_role_downgrade_button": "Abaisser mon rôle",
       "team": "Équipe",
       "title": "Personnes",
-      "unactive": "Inactif",
+      "unactive": "Inactifs",
       "fields": {
         "first_name": "Prénom",
         "last_name": "Nom",
@@ -959,6 +962,7 @@
       "archive_guest_error": "Impossible d'archiver cet invité. Veuillez réessayer.",
       "archived_guests": "Invités archivés",
       "guests": "invité | invités",
+      "guests_title": "Invités",
       "seats_remaining": "aucun siège restant | {count} siège restant | {count} sièges restants"
     },
     "playlists": {
@@ -1718,6 +1722,7 @@
         "locked": "verrouillée",
         "canceled": "annulée"
       },
+      "week_number": "Semaine {number}",
       "week_range": "Du {start} au {end}",
       "zoom_days": "Jours ({size})",
       "zoom_full_project": "Projet entier",

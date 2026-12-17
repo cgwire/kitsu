@@ -115,4 +115,27 @@ describe('MetadataField', () => {
       expect(getTicks(wrapper)).toEqual([false, false, true])
     })
   })
+
+  describe('person', () => {
+    // Every other field of a form sits in a .field, which spaces it from the
+    // next one.
+    it('spaces the field from the next one like the others', () => {
+      const personStore = createStore({
+        getters: {
+          currentProduction: () => ({ team: [] }),
+          isCurrentUserAdmin: () => true,
+          personMap: () => new Map()
+        }
+      })
+      const wrapper = shallowMount(MetadataField, {
+        props: {
+          descriptor: { ...descriptor, data_type: 'person', choices: [] },
+          entity: {}
+        },
+        global: { plugins: [personStore] }
+      })
+
+      expect(wrapper.find('people-field-stub').classes()).toContain('field')
+    })
+  })
 })

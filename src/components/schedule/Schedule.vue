@@ -26,11 +26,14 @@
           <div class="actions">
             <button
               class="button is-small is-link"
-              :title="$t('main.expand_all')"
+              :title="
+                allExpanded ? $t('main.collapse_all') : $t('main.expand_all')
+              "
               @click="$emit('expand-all')"
               v-if="showExpandAll"
             >
-              <list-chevrons-up-down-icon :size="15" />
+              <list-chevrons-down-up-icon :size="15" v-if="allExpanded" />
+              <list-chevrons-up-down-icon :size="15" v-else />
             </button>
           </div>
           <span class="total-value" v-if="!hideManDays">
@@ -405,7 +408,11 @@
                 <span class="month-name" v-if="day.newMonth">
                   {{ day.monthText }}
                 </span>
-                <span class="week-number" v-if="day.newWeek">
+                <span
+                  class="week-number"
+                  :title="weekTitles[index]"
+                  v-if="day.newWeek"
+                >
                   {{ day.weekNumber }}
                 </span>
                 <div :class="dayClass(day, index)" :title="dayTitles[index]">
@@ -469,7 +476,11 @@
               }"
             >
               <div class="date-name">
-                <span class="month-name" v-if="weekMonthLabel(week, index)">
+                <span
+                  class="month-name"
+                  :title="week.monthText"
+                  v-if="weekMonthLabel(week, index)"
+                >
                   {{ weekMonthLabel(week, index) }}
                 </span>
                 <span class="week-number"> &nbsp; </span>
@@ -749,6 +760,7 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   LinkIcon,
+  ListChevronsDownUpIcon,
   ListChevronsUpDownIcon,
   PlusIcon,
   UserXIcon
@@ -804,6 +816,12 @@ const { isPhone, isTabletWidth } = usePhoneLayout()
 // Props / Emits
 // --------------------------------------------------------------------------
 const props = defineProps({
+  // every root row expanded by the expand all button, which collapses them
+  // then
+  allExpanded: {
+    type: Boolean,
+    default: false
+  },
   // page rule (item, person) => reason of the refusal or null, asked after
   // the inactive and team checks and shown through
   // schedule.drop_forbidden_<reason>
@@ -1205,7 +1223,9 @@ const weekMonthLabel = (week, index) => {
   const monthWidth = cellWidth.value * WEEKS_PER_MONTH
   const isYearShown = index === 0 || week.month() === 0
   const shortLabel = week.format(isYearShown ? 'MMM YY' : 'MMM')
-  if (monthWidth >= 90) return week.monthText
+  // the widest full name, PAŹDZIERNIK 2027, takes 95px, and a month can get
+  // only four weeks
+  if (monthWidth >= 105) return week.monthText
   if (monthWidth >= 36) return shortLabel
   if (monthWidth * 3 >= 50) return week.month() % 3 === 0 ? shortLabel : ''
   return isYearShown ? week.format('YYYY') : ''
@@ -1233,7 +1253,7 @@ const daysAvailable = computed(() => {
     const text = day.format('YYYY-MM-DD')
     const month = text.slice(0, 7)
     if (!monthTexts.has(month)) {
-      monthTexts.set(month, day.format('MMMM YY'))
+      monthTexts.set(month, day.format('MMMM YYYY'))
     }
     if (!dayTexts.has(isoWeekday)) {
       dayTexts.set(isoWeekday, day.format('ddd')[0])
@@ -1282,14 +1302,11 @@ const weeksAvailable = computed(() => {
   while (monday.isSameOrBefore(lastDay)) {
     const week = monday.clone()
     week.weekText = week.format('YYYY-MM-DD')
-    week.label = t('schedule.week_range', {
-      start: displayDate(week),
-      end: displayDate(week.clone().add(6, 'days'))
-    })
+    week.label = weekTitle(week)
     week.weekNumber = week.isoWeek()
     week.newMonth =
       weeks.length === 0 || week.month() !== weeks[weeks.length - 1].month()
-    week.monthText = week.format('MMMM YY')
+    week.monthText = week.format('MMMM YYYY')
     weeks.push(week)
     monday.add(7, 'days')
   }
@@ -1460,6 +1477,12 @@ const addMilestoneTitles = computed(() =>
   )
 )
 
+const weekTitles = computed(() =>
+  daysAvailable.value.map(day =>
+    day.newWeek ? weekTitle(day.clone().startOf('isoWeek')) : ''
+  )
+)
+
 // Functions
 // --------------------------------------------------------------------------
 // The items keep their moments in reactive state. The helpers below read
@@ -1469,6 +1492,16 @@ const addMilestoneTitles = computed(() =>
 // one in place with add/subtract/startOf, or the bars stop re-rendering.
 
 const displayDate = date => formatDisplayDate(toRaw(date), dateFormat.value)
+
+// the number of a week over its dates, in the header of both zooms
+const weekTitle = monday =>
+  [
+    t('schedule.week_number', { number: monday.isoWeek() }),
+    t('schedule.week_range', {
+      start: displayDate(monday),
+      end: displayDate(monday.clone().add(6, 'days'))
+    })
+  ].join('\n')
 
 const formatDuration = (minutes, toLocale = true) => {
   if (!minutes) {
@@ -3479,6 +3512,13 @@ defineExpose({
     margin-left: var(--space-2);
   }
 
+  // the icon centered on the name: set on its baseline, it stood above the
+  // capitals
+  .root-element-link {
+    align-items: center;
+    display: flex;
+  }
+
   &.child-line {
     height: 40px;
     margin-bottom: 0;
@@ -4402,6 +4442,9 @@ input[type='number'] {
     right: 0;
     // under the dates: the names scroll out below them
     top: 85px;
+    // over the day off icons and the today column (100) the names cross,
+    // under the drop ghost (200)
+    z-index: 150;
 
     &.without-milestones {
       top: 54px;
@@ -4488,17 +4531,55 @@ input[type='number'] {
       position: static;
     }
 
+    // the name gives way to the link and the estimate, its label no wider
     .root-element-name {
-      max-width: calc(100% - 4em);
+      flex: 0 1 auto;
+      min-width: 0;
       padding-left: var(--space-1);
     }
+  }
+
+  // Each name stands on a label in the colors of the page, the width of its
+  // text: the columns, the lines and the icons of the timeline go on under
+  // it, out of the way of the text and of its buttons.
+  .entity-name.root,
+  .child-name .entity-name,
+  .subchild-label:not(.empty) {
+    isolation: isolate;
+    max-width: 100%;
+    position: relative;
+    width: max-content;
+
+    &::before {
+      background: var(--background);
+      border-radius: var(--radius-sm);
+      content: '';
+      height: var(--name-floor);
+      left: 0;
+      opacity: 0.85;
+      pointer-events: none;
+      position: absolute;
+      right: 0;
+      top: 0;
+      z-index: -1;
+    }
+  }
+
+  // the label starts at the name, past the indent of the row
+  .child-name .entity-name::before,
+  .subchild-label::before {
+    left: var(--space-4);
+  }
+
+  .subchild-label:not(.empty) {
+    padding-right: var(--space-1);
   }
 
   .child-name .entity-name {
     font-size: var(--font-size-sm);
 
-    span,
-    a {
+    // the name only: the estimate beside it keeps its own layout
+    .filler {
       display: block;
       max-width: 100%;
       overflow: hidden;

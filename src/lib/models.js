@@ -142,6 +142,15 @@ export const groupEntitiesByParents = (entities, parentNameField) => {
   return entitiesByParents
 }
 
+// The sort puts the deleted entities last: those of the last parent follow its
+// kept ones in the same group. The entity lists show them under a header of
+// their own.
+export const splitDeletedEntities = groups =>
+  groups.flatMap(group => {
+    const index = group.findIndex(entity => entity.canceled)
+    return index > 0 ? [group.slice(0, index), group.slice(index)] : [group]
+  })
+
 export const addToIdList = (production, field, id) => {
   if (!production[field]) {
     production[field] = []

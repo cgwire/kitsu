@@ -60,6 +60,7 @@
       "edit_title": "Modificar tipo de recurso",
       "new_asset_type": "Añadir un tipo de recurso",
       "number": "tipo de recurso | tipos de recursos",
+      "production_description": "Los recursos de esta producción solo pueden usar los tipos de recurso indicados aquí.",
       "title": "Tipos de recurso",
       "production_title": "Estadísticas de tipos de recurso",
       "fields": {
@@ -302,6 +303,7 @@
         "task_type": "Tipo de tarea",
         "type": "Tipo"
       },
+      "deleted_count": "{count} eliminado | {count} eliminados",
       "display_options": "Opciones de visualización",
       "title": "Entidades"
     },
@@ -618,6 +620,7 @@
       "frame_out": "Fotograma de salida",
       "type": "Tipo",
       "search": {
+        "clear": "Borrar la búsqueda",
         "type": "Escriba al menos 3 caracteres para realizar la búsqueda",
         "no_result": "No hay resultados para esta búsqueda.",
         "no_filter": "Seleccione al menos un filtro para hacer la búsqueda"
@@ -847,7 +850,7 @@
       "title": "Primeros pasos con Kitsu"
     },
     "people": {
-      "active": "Activo",
+      "active": "Activos",
       "add_member_to_team": "Añadir un miembro al equipo",
       "create_invite": "Crear usuario y enviar invitación",
       "create_error": "Se ha producido un error en el servidor al crear o actualizar este usuario. Por favor, contacte con nuestro equipo de soporte técnico para más información.",
@@ -874,7 +877,7 @@
       "self_role_downgrade_button": "Bajar mi rol",
       "team": "Equipo",
       "title": "Personas",
-      "unactive": "Inactivo",
+      "unactive": "Inactivos",
       "fields": {
         "first_name": "Nombre de pila",
         "last_name": "Apellido",
@@ -959,6 +962,7 @@
       "archive_guest_error": "No se ha podido archivar este invitado. Por favor, inténtelo de nuevo.",
       "archived_guests": "Invitados archivados",
       "guests": "invitado | invitados",
+      "guests_title": "Invitados",
       "seats_remaining": "no quedan plazas | queda {count} plaza | quedan {count} plazas"
     },
     "playlists": {
@@ -1718,6 +1722,7 @@
         "locked": "bloqueado",
         "canceled": "cancelado"
       },
+      "week_number": "Semana {number}",
       "week_range": "Del {start} al {end}",
       "zoom_days": "Días ({size})",
       "zoom_full_project": "Proyecto completo",

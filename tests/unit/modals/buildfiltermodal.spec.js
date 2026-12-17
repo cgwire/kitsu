@@ -4,6 +4,7 @@ import { createStore } from 'vuex'
 
 import BuildFilterModal from '@/components/modals/BuildFilterModal.vue'
 import ModalFooter from '@/components/modals/ModalFooter.vue'
+import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 
 import productionStoreFixture from '../fixtures/production-store'
@@ -214,6 +215,18 @@ describe('BuildFilterModal', () => {
           await wrapper.vm.$nextTick()
           expect(wrapper.find('.descriptor-filter').exists()).toBeTruthy()
         })
+    })
+
+    // A field margin under one of the two selects of a centered row lifts it
+    // above the other.
+    it('aligns the two selects of the assets ready row', async () => {
+      await wrapper.setProps({ entityType: 'shot' })
+      const readyValue = wrapper
+        .findAllComponents(Combobox)
+        .find(combo =>
+          combo.props('options').some(option => option.value === 'assetsready')
+        )
+      expect(readyValue.props('withMargin')).toBe(false)
     })
 
     describe('row changes', () => {

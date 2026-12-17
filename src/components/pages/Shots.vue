@@ -316,6 +316,7 @@ import {
 import { useHelpPage } from '@/composables/helpPage'
 import { getExportDescriptors } from '@/lib/descriptors'
 import { isNotFound } from '@/lib/errors'
+import { splitDeletedEntities } from '@/lib/models'
 import shotStore from '@/store/modules/shots'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
@@ -373,8 +374,8 @@ const currentSection = computed(() => store.getters.currentSection)
 const departments = computed(() => store.getters.departments)
 const displayedSequences = computed(() => store.getters.displayedSequences)
 const displayedShots = computed(() => store.getters.displayedShots)
-const displayedShotsBySequence = computed(
-  () => store.getters.displayedShotsBySequence
+const displayedShotsBySequence = computed(() =>
+  splitDeletedEntities(store.getters.displayedShotsBySequence)
 )
 const episodes = computed(() => store.getters.episodes)
 const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)

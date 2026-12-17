@@ -2217,7 +2217,7 @@ onBeforeUnmount(() => {
 
 .menu {
   color: var(--text);
-  padding-top: var(--space-2);
+  padding: var(--space-2) 0;
   border-bottom: 1px solid $light-grey-light;
   background: #fcfcff;
   overflow-x: auto;
@@ -2228,8 +2228,11 @@ onBeforeUnmount(() => {
   font-style: italic;
 }
 
+// the icons centered, not set on the baseline of the line
 .menu-item {
+  align-items: center;
   cursor: pointer;
+  display: flex;
   font-size: var(--font-size-sm);
   transform: scale(0.9);
   padding: var(--space-1) var(--space-2) var(--space-1) var(--space-2);
@@ -2337,10 +2340,7 @@ onBeforeUnmount(() => {
   display: flex;
   font-size: var(--font-size-3xs);
   justify-content: center;
-  height: 100%;
   margin-left: var(--space-3);
-  margin-top: calc(var(--space-3) * -1);
-  padding-top: var(--space-1);
   text-transform: uppercase;
 
   &.active {

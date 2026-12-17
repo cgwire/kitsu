@@ -359,9 +359,12 @@ useHead({ title: computed(() => t('login.title')) })
   }
 }
 
+// The width of the reset password page: the fields alone would shrink the
+// box around them.
 @media (min-width: 500px) {
   .container {
     margin: 0 auto;
+    width: 100%;
   }
 }
 

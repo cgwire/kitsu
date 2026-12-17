@@ -65,6 +65,7 @@ export default {
     include_all: 'Includes all asset task types',
     new_asset_type: 'Add an asset type',
     number: 'asset type | asset types',
+    production_description: 'Assets of this production can only use the asset types listed here.',
     restore_studio_workflow: 'Use the studio workflow',
     title: 'Asset types',
     workflow_production: 'Production workflow',
@@ -635,6 +636,8 @@ export default {
       without_thumbnail: 'Without thumbnail'
     },
 
+    deleted_count: '{count} deleted | {count} deleted',
+
     display_options: 'Display settings',
 
     logs: {
@@ -1145,6 +1148,7 @@ export default {
     year: 'Year',
     yes: 'Yes',
     search: {
+      clear: 'Clear the search',
       type: 'Type at least 3 characters to perform the search',
       no_result: 'There are no results for this search',
       no_filter: 'Select at least one filter to perform the search'
@@ -1371,6 +1375,7 @@ export default {
     title: 'People',
     unactive: 'Inactive',
     guests: 'guest | guests',
+    guests_title: 'Guests',
     archived_guests: 'Archived guests',
     archive_guest_confirm: 'Archive this guest? Their comments stay in place, but they no longer appear in the active guests list.',
     archive_guest_error: 'Could not archive this guest. Please try again.',
@@ -2307,6 +2312,7 @@ export default {
       locked: 'locked',
       canceled: 'canceled'
     },
+    week_number: 'Week {number}',
     week_range: '{start} to {end}',
     zoom_days: 'Days ({size})',
     zoom_full_project: 'Full project',

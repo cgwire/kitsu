@@ -190,6 +190,11 @@ const currentStudio = computed(() => {
   }
 }
 
+// the gap the other combos leave between a mark and its label
+.studio-combo :deep(.studio-name .name) {
+  margin-left: var(--icon-gap);
+}
+
 .selected-studio-line {
   background: transparent;
   // 38px tall with the combo, the height its list opens under

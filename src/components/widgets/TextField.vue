@@ -266,6 +266,11 @@ input[type='number'] {
   -moz-appearance: textfield;
 }
 
+// A date keeps the width of its value, not the one of the form.
+input[type='date'] {
+  width: auto;
+}
+
 .empty-label {
   opacity: 0;
 }

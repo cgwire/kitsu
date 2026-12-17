@@ -658,10 +658,10 @@ describe('lists/AssetList task selection', () => {
 })
 
 describe('lists/AssetList sticky columns', () => {
-  const mountList = displaySettings =>
+  const mountList = (displaySettings, descriptors = [descriptor]) =>
     mountEntityList(AssetList, {
       getters: {
-        assetMetadataDescriptors: [descriptor],
+        assetMetadataDescriptors: descriptors,
         currentProduction: production,
         displayedAssetsCount: 1,
         getAssetTypeWorkflow,
@@ -692,6 +692,18 @@ describe('lists/AssetList sticky columns', () => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
     localStorage.clear()
+  })
+
+  test('leaves a stuck tag list cell under the header of a group', async () => {
+    const tagList = { ...descriptor, data_type: 'taglist', choices: ['a'] }
+    const wrapper = await mountList({ showInfos: true }, [tagList])
+
+    // Its list opens in a popup layer: a z-index would lift the cell over
+    // the sticky header of a group.
+    const cell = wrapper.find('tbody td.metadata-descriptor')
+    expect(cell.element.style.zIndex).toBe('')
+
+    wrapper.unmount()
   })
 
   test('keeps the sticky metadata columns while the infos are hidden', async () => {
@@ -810,9 +822,13 @@ describe('lists/AssetList rows window', () => {
       wrapper.findAll('.datatable-type-header').map(header => header.text())
     ).toEqual(['Props', 'Sets'])
 
-    await wrapper.find('thead .collapse-all').trigger('click')
+    const collapseAll = () => wrapper.find('thead .collapse-all')
+    expect(collapseAll().attributes('icon')).toBe('collapse')
+
+    await collapseAll().trigger('click')
 
     expect(rowIds()).toEqual([])
+    expect(collapseAll().attributes('icon')).toBe('expand')
   })
 
   test('folds a type on a click on its name, and counts its assets', async () => {
@@ -844,6 +860,47 @@ describe('lists/AssetList rows window', () => {
 
     await wrapper.find('.datatable-type-header .pointer').trigger('click')
     expect(toggle.attributes('aria-expanded')).toBe('true')
+  })
+
+  // The deleted assets of a type come last, under a header of their own.
+  test('counts and folds the deleted assets of a type apart from the others', async () => {
+    const deleted = { ...assetType('Props', 3)[2], canceled: true }
+    const props = [...assetType('Props', 2), deleted]
+    assetStore.cache.result = props
+    const wrapper = await mountEntityList(AssetList, {
+      getters: {
+        currentProduction: production,
+        displayedAssetsCount: 3,
+        getAssetTypeWorkflow: () => []
+      },
+      props: {
+        displaySettings: { showSharedAssets: true, showLinkedAssets: true },
+        displayedAssets: [props.slice(0, 2), [deleted]]
+      }
+    })
+    assetStore.cache.result = []
+    const headers = () =>
+      wrapper
+        .findAll('.datatable-type-header')
+        .map(header => header.text().replace(/\s+/g, ' '))
+    const toggles = () =>
+      wrapper.findAll('.datatable-type-header .group-toggle')
+    // The global $t mock gives the key: the deleted group says what it counts.
+    expect(headers()).toEqual(['Props (2)', 'Props (entities.deleted_count)'])
+    expect(
+      wrapper
+        .findAll('.datatable-type-header .group-name')
+        .map(name => name.classes('is-deleted'))
+    ).toEqual([false, true])
+
+    await toggles()[0].trigger('click')
+
+    expect(toggles().map(toggle => toggle.attributes('aria-expanded'))).toEqual(
+      ['false', 'true']
+    )
+    expect(
+      wrapper.findAll('tr.datatable-row').map(row => row.attributes('data-id'))
+    ).toEqual(['Props-2'])
   })
 
   // Under each task type, how the statuses of the assets of the type split.

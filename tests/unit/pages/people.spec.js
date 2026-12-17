@@ -36,6 +36,7 @@ import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import People from '@/components/pages/People.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
+import RouteTabs from '@/components/widgets/RouteTabs.vue'
 
 import {
   BrokenFileReader,
@@ -125,6 +126,19 @@ const mountPage = async ({
 }
 
 describe('People page', () => {
+  it('names its tabs as lists of people, each with its capital', async () => {
+    const { wrapper } = await mountPage()
+
+    expect(
+      wrapper.findComponent(RouteTabs).props('tabs').map(tab => tab.label)
+    ).toEqual([
+      'people.active (0)',
+      'people.unactive (0)',
+      'people.guests_title',
+      'people.archived_guests'
+    ])
+  })
+
   describe('panel layout', () => {
     it('lays its filters and its list out in the two panels', async () => {
       const { wrapper } = await mountPage()

@@ -543,3 +543,22 @@ describe('Shots page, column delete', () => {
     expect(en.productions.metadata.delete_shot_text).toEqual(expect.any(String))
   })
 })
+
+describe('Shots page, deleted rows', () => {
+  // The store groups on the parent only: the deleted rows of the last parent
+  // follow its kept ones in the same group, and need a header of their own.
+  test('hands the deleted rows of a group to the list apart', async () => {
+    const kept = { id: 'kept', sequence_id: 'p1' }
+    const deleted = { id: 'deleted', sequence_id: 'p1', canceled: true }
+    const { wrapper } = await mountEntityPage(Shots, {
+      listName: 'ShotList',
+      getters: { displayedShotsBySequence: [[kept, deleted]] }
+    })
+    await flushPromises()
+
+    // The stub of the list declares no such prop: it lands in its attrs.
+    expect(
+      wrapper.findComponent({ name: 'ShotList' }).vm.$attrs['displayed-shots']
+    ).toEqual([[kept], [deleted]])
+  })
+})

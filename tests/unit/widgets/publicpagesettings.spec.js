@@ -25,12 +25,43 @@ const mountSettings = ({ errorHandler, isDarkTheme = false } = {}) => {
   })
 }
 
+// The body scrolls the public pages: its scrollbar is the difference of its
+// widths, which the settings stay clear of.
+const setBodyWidths = (offsetWidth, clientWidth) => {
+  Object.defineProperty(document.body, 'offsetWidth', {
+    configurable: true,
+    value: offsetWidth
+  })
+  Object.defineProperty(document.body, 'clientWidth', {
+    configurable: true,
+    value: clientWidth
+  })
+}
+
 describe('widgets/PublicPageSettings', () => {
   let wrapper = null
+  let onBodyResize = null
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback) {
+          onBodyResize = callback
+        }
+        observe() {}
+        disconnect() {}
+      }
+    )
+  })
 
   afterEach(async () => {
     wrapper?.unmount()
     wrapper = null
+    onBodyResize = null
+    delete document.body.offsetWidth
+    delete document.body.clientWidth
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
     await lang.setLocale('en_US')
     localStorage.removeItem('locale')
@@ -187,6 +218,23 @@ describe('widgets/PublicPageSettings', () => {
       expect(wrapper.find('.theme-button').attributes('aria-label')).toBe(
         'Thème sombre'
       )
+    })
+  })
+
+  describe('scrollbar', () => {
+    test('stays clear of the scrollbar of the page', async () => {
+      setBodyWidths(1100, 1080)
+      wrapper = mountSettings()
+      await flushPromises()
+      const right = () => wrapper.find('.public-page-settings').element.style.right
+
+      expect(right()).toBe('calc(var(--space-3) + 20px)')
+
+      setBodyWidths(1100, 1100)
+      onBodyResize()
+      await flushPromises()
+
+      expect(right()).toBe('calc(var(--space-3) + 0px)')
     })
   })
 })

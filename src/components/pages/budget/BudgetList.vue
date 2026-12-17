@@ -271,6 +271,12 @@ onMounted(() => {
   }
 }
 
+// the header closes the last column with a line, the rows do the same
+// (app.scss leaves the actions cell without one)
+.datatable-body :deep(.datatable-row td.actions) {
+  border-left-color: var(--border);
+}
+
 .is-department .skeleton-block.title {
   height: 18px;
   width: 160px;

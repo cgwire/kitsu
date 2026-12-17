@@ -63,9 +63,8 @@
           <button-simple
             class="flexrow-item expand-all"
             :active="expandAll"
-            :disabled="loading.expandSchedule"
-            icon="expand"
-            :title="$t('main.expand_all')"
+            :icon="expandAll ? 'collapse' : 'expand'"
+            :title="expandAll ? $t('main.collapse_all') : $t('main.expand_all')"
             @click="onScheduleExpandAll"
             v-if="isTabletWidth"
           />
@@ -182,6 +181,7 @@
         hide-man-days
         :multiline="isAllEpisodes"
         :reassignable="!isLockedSchedule && !isAllEpisodes"
+        :all-expanded="expandAll"
         show-expand-all
         :subchildren="!isAllEpisodes"
         :type="mode"
@@ -818,6 +818,8 @@ const sidePanelRef = useTemplateRef('sidePanel')
 // left: an expansion still running then stops, rather than loading the
 // stores of the new scope for the rows of the one left.
 let scheduleGeneration = 0
+// the expand all under way, stopped by the next click on the button
+let expandAllRun = 0
 
 // Computed
 // --------------------------------------------------------------------------
@@ -1571,7 +1573,11 @@ const expandTaskTypeDrillDown = async (
     assignments.value.loading = resetAssignments
 
     const rawTasks = await loadTaskTypeRows(taskTypeElement)
-    if (isStaleSchedule(generation)) return
+    // Collapsed while its rows loaded: a collapse all stopped the expand all,
+    // which leaves the side panel alone. A row folded back by its chevron
+    // still gets the panel its click opened.
+    const isExpandAllStopped = !resetAssignments && !taskTypeElement.expanded
+    if (isStaleSchedule(generation) || isExpandAllStopped) return
 
     if (refreshScheduleCallBack) {
       refreshScheduleCallBack(taskTypeElement)
@@ -2783,19 +2789,25 @@ const saveTask = async () => {
   }
 }
 
+// The button collapses the rows from the first click on: a click while they
+// expand stops the expand all and folds back what it opened.
 const onScheduleExpandAll = async () => {
-  if (loading.value.expandSchedule) return
+  const run = ++expandAllRun
+  if (expandAll.value) {
+    expandAll.value = false
+    loading.value.expandSchedule = false
+    collapseAllScheduleItems()
+    return
+  }
 
   const generation = scheduleGeneration
+  expandAll.value = true
   loading.value.expandSchedule = true
-  if (!expandAll.value) {
-    await expandAllScheduleItems()
-  } else {
-    collapseAllScheduleItems()
-  }
+  await expandAllScheduleItems(run)
+  if (run !== expandAllRun) return
   // Stopped by a production or episode change: the rows shown now are
   // collapsed.
-  if (!isStaleSchedule(generation)) expandAll.value = !expandAll.value
+  if (isStaleSchedule(generation)) expandAll.value = false
   loading.value.expandSchedule = false
 }
 
@@ -3011,14 +3023,14 @@ const applyToProduction = async () => {
   }
 }
 
-const expandAllScheduleItems = async () => {
+const expandAllScheduleItems = async run => {
   const generation = scheduleGeneration
   // scopedScheduleItems keeps the main pack to its in-scope Asset rows:
   // drilling an out-of-scope row would forward episode_id=main to an
   // endpoint that rejects it. Same array reference in every other mode.
   // run sequentially to avoid overloading the server
   for (const element of scopedScheduleItems.value) {
-    if (isStaleSchedule(generation)) return
+    if (isStaleSchedule(generation) || run !== expandAllRun) return
     if (!element.expanded) {
       await expandTaskTypeElement(
         element,

@@ -12,6 +12,18 @@
       @keyup.enter="onElementSelected"
       v-model.trim="searchQuery"
     />
+    <!-- The press keeps the focus in the field, for the next query. -->
+    <button
+      class="clear-button"
+      type="button"
+      :aria-label="$t('main.search.clear')"
+      :title="$t('main.search.clear')"
+      @click="clearSearch"
+      @mousedown.prevent
+      v-if="searchQuery"
+    >
+      <x-icon :size="16" />
+    </button>
     <div
       class="search-results"
       :style="{
@@ -146,7 +158,7 @@
 </template>
 
 <script setup>
-import { SearchIcon } from '@lucide/vue'
+import { SearchIcon, XIcon } from '@lucide/vue'
 import {
   computed,
   onMounted,
@@ -229,6 +241,11 @@ const selectNext = () => {
   if (selectedIndex.value >= nbResults.value) {
     selectedIndex.value = 0
   }
+}
+
+const clearSearch = () => {
+  searchQuery.value = ''
+  searchInput.value?.focus()
 }
 
 const onElementSelected = () => {
@@ -367,6 +384,11 @@ onUnmounted(() => {
     background: var(--background-hover);
   }
 
+  // a line between two results, as the rows of a list
+  & + & {
+    border-top-color: var(--border);
+  }
+
   &:last-child {
     border-bottom-left-radius: var(--radius-sm);
     border-bottom-right-radius: var(--radius-sm);
@@ -393,6 +415,8 @@ onUnmounted(() => {
 }
 
 .global-search-field {
+  // as tall as its input, not as the top bar: the clear button spans it
+  align-self: flex-start;
   width: 180px;
   padding-top: 9px;
   position: relative;
@@ -400,6 +424,28 @@ onUnmounted(() => {
   input {
     border-radius: var(--radius-md);
     padding-left: 35px;
+    padding-right: var(--space-8);
+  }
+
+  // over the end of the field, its height
+  .clear-button {
+    align-items: center;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-md);
+    bottom: 0;
+    color: var(--text-alt);
+    cursor: pointer;
+    display: flex;
+    padding: 0 var(--space-2);
+    position: absolute;
+    right: 0;
+    top: 9px;
+    z-index: 4;
+
+    &:hover {
+      color: var(--text);
+    }
   }
 
   .search-icon {
@@ -439,6 +485,11 @@ onUnmounted(() => {
 
     input:focus {
       cursor: text;
+    }
+
+    // the closed field shows its icon alone
+    &:not(:focus-within) .clear-button {
+      display: none;
     }
   }
 }

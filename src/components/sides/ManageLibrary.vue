@@ -323,6 +323,14 @@ onMounted(async () => {
   :deep(.select-input) {
     width: 100%;
   }
+  // a label longer than the panel, as in French, runs on two lines
+  .button {
+    height: auto;
+    min-height: 2.285em;
+    padding-bottom: var(--space-1);
+    padding-top: var(--space-1);
+    white-space: normal;
+  }
 }
 
 .mt0 {

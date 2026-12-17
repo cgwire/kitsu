@@ -13,6 +13,7 @@ import {
   populateTask,
   remove,
   setTasksEntityPreview,
+  splitDeletedEntities,
   trackEdit,
   updateModelFromList,
   removeModelFromList
@@ -71,6 +72,18 @@ describe('lib/helpers', () => {
     expect(filledColumns['task-type-1']).toBeTruthy()
     expect(filledColumns['task-type-2']).toBeTruthy()
     expect(filledColumns['task-type-3']).toBeTruthy()
+  })
+
+  it('splitDeletedEntities', () => {
+    const kept = { id: 'kept', sequence_id: 'sq1' }
+    const deleted = { id: 'deleted', sequence_id: 'sq1', canceled: true }
+    const other = { id: 'other', sequence_id: 'sq2', canceled: true }
+    expect(splitDeletedEntities([[kept, deleted], [other]])).toEqual([
+      [kept],
+      [deleted],
+      [other]
+    ])
+    expect(splitDeletedEntities([[]])).toEqual([[]])
   })
 
   it('groupEntitiesByParents', () => {

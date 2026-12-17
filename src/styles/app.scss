@@ -904,8 +904,6 @@ a.box:active {
   font-size: var(--font-size-3xs);
   font-weight: 600;
   letter-spacing: 1px;
-  // Lato sets its capitals above the middle of the line.
-  padding-top: 0.2em;
   text-transform: uppercase;
 }
 
@@ -1881,7 +1879,9 @@ textarea.input:focus {
     min-width: 0;
   }
 
+  // over the width the page hands it, inline
   .entity-filters .department-combo {
+    min-width: 0 !important;
     width: auto !important;
   }
 }
@@ -2145,6 +2145,29 @@ textarea.input:focus {
     rgba(0, 0, 0, 0.09804) 0 1px 2px 0;
 }
 
+// On a phone, the box of the pages around the login fills the screen, as the
+// login one does.
+@media (max-width: 500px) {
+  .auth-page.hero {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .auth-page .container {
+    display: flex;
+    flex: 1;
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .auth-page .box {
+    flex: 1;
+    margin: 0;
+    min-width: 100%;
+    width: 100%;
+  }
+}
+
 .box h1.title {
   color: #6a6a6a;
   font-weight: 500;
@@ -2309,7 +2332,7 @@ tr:hover .actions.datatable-row-footer {
     .thumbnail-wrapper,
     .thumbnail-picture,
     .thumbnail-picture.thumbnail-empty {
-      margin: 0 var(--space-1) 0 0;
+      margin: 0 var(--space-2) 0 0;
     }
     &:first-child {
       border-bottom-left-radius: var(--radius-md);
@@ -2659,10 +2682,12 @@ tr:hover .actions.datatable-row-footer {
     padding: 0;
   }
 
+  // Most editors fill the cell and center themselves; the checklist stays in
+  // the flow to size the row, so the cell centers it.
   td.metadata-descriptor {
     padding: 0;
     position: relative;
-    vertical-align: top;
+    vertical-align: middle;
 
     &.datatable-row-header {
       position: sticky;
@@ -2825,6 +2850,12 @@ tr:hover .actions.datatable-row-footer {
     font-weight: 400;
   }
 
+  // the deleted entities of a type or a sequence, under a header of their own
+  .group-name.is-deleted {
+    color: var(--text-alt);
+    text-decoration: line-through;
+  }
+
   // the bar starts 12px under the top of the header, a whole number of
   // screen pixels too
   td {
@@ -2952,12 +2983,6 @@ th.validation-cell {
   color: $white;
   font-weight: 600;
   overflow: hidden;
-
-  // Lato sets its capitals above the middle of the line.
-  .initials {
-    position: relative;
-    top: 0.055em;
-  }
 
   a,
   a:hover {
@@ -3375,6 +3400,13 @@ th.validation-cell {
 #app .datatable .dp--input {
   border-radius: var(--radius-xs);
   height: 43px;
+}
+
+// A metadata date fills its cell, like the other metadata editors: in a
+// column narrowed below its 118px, it stays in the column.
+#app .datatable .metadata-input .dp--input {
+  height: 100%;
+  width: 100%;
 }
 
 // vue-date-picker's default dark border (`#2d2d2d`) is too low-contrast

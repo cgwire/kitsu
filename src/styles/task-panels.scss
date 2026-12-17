@@ -201,7 +201,8 @@
       min-width: 0;
     }
 
-    // the 200px input pushed the save icon out of the box, under the funnel
+    // the search fills its column up to the funnel: no width cap, and no
+    // margin of its own beside the gap of the column
     .search-field-column :deep(.search-field-wrapper) {
       margin-right: 0;
       max-width: none;

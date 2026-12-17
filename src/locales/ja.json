@@ -60,6 +60,7 @@
       "edit_title": "アセットタイプを編集",
       "new_asset_type": "アセットタイプを作成",
       "number": "アセットタイプ | アセットタイプ",
+      "production_description": "このプロダクションのアセットは、ここに表示されたアセットタイプのみを使用できます。",
       "title": "アセットタイプ",
       "production_title": "アセットタイプ統計",
       "fields": {
@@ -302,6 +303,7 @@
         "task_type": "タスクタイプ",
         "type": "タイプ"
       },
+      "deleted_count": "削除済み {count} 件 | 削除済み {count} 件",
       "display_options": "表示設定",
       "title": "エンティティ"
     },
@@ -618,6 +620,7 @@
       "frame_out": "最終フレーム",
       "type": "タイプ",
       "search": {
+        "clear": "検索をクリア",
         "type": "検索を実行するには3文字以上入力してください。",
         "no_result": "この検索の結果はありません",
         "no_filter": "検索を実行するには少なくとも1つのフィルターを選択してください。"
@@ -959,6 +962,7 @@
       "archive_guest_error": "このゲストをアーカイブできませんでした。もう一度お試しください。",
       "archived_guests": "アーカイブされたゲスト",
       "guests": "ゲスト | ゲスト",
+      "guests_title": "ゲスト",
       "seats_remaining": "残りのシートはありません | 残り {count} シート | 残り {count} シート"
     },
     "playlists": {
@@ -1718,6 +1722,7 @@
         "locked": "ロック済み",
         "canceled": "キャンセル"
       },
+      "week_number": "第{number}週",
       "week_range": "{start}～{end}",
       "zoom_days": "日 ({size})",
       "zoom_full_project": "プロジェクト全体",

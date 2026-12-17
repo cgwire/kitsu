@@ -12,7 +12,7 @@
         top
       }"
       :style="{
-        width: `${width}px`
+        'min-width': `${width}px`
       }"
     >
       <div
@@ -227,7 +227,7 @@ const currentDepartment = computed(() => {
 const listStyle = computed(() => {
   const data = {
     'max-height': `${props.maxHeightSelectInput}px`,
-    width: `${props.width}px`,
+    'min-width': 'calc(100% + 2px)',
     top: props.rounded ? '31px' : '37px',
     left: '0'
   }
@@ -292,8 +292,11 @@ defineExpose({ focus })
   cursor: pointer;
   border-radius: var(--radius-md);
   margin: 0;
+  // as wide as its label (the width given is a floor), within its column
+  max-width: 100%;
   padding: 0.15em;
   position: relative;
+  width: max-content;
 
   &.opened {
     &.top {
@@ -321,6 +324,21 @@ defineExpose({ focus })
   // 38px tall with the combo, the height its list opens under
   padding: 3px var(--space-1);
   flex: 1;
+  min-width: 0;
+
+  // where the column is narrower than the label, the chevron stays in
+  :deep(.department-name) {
+    max-width: 100%;
+  }
+
+  :deep(.dot) {
+    flex: none;
+  }
+
+  :deep(.name) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 .department-line {
@@ -353,6 +371,8 @@ defineExpose({ focus })
   max-height: 200px;
   overflow-y: auto;
   left: 0;
+  // its longest name, never narrower than the combo
+  width: max-content;
 }
 
 .field .label {

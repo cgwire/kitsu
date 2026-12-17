@@ -5,7 +5,6 @@
       v-if="availableProductions.length > 0"
     >
       <combobox-production
-        class="flexrow-item"
         :label="$t('settings.import_from_production')"
         :production-list="availableProductions"
         :with-margin="false"
@@ -96,6 +95,20 @@ watch(
 </script>
 
 <style lang="scss" scoped>
+// the combo as wide as the Import button under it, its list too
+.project-import {
+  :deep(.production-combo) {
+    width: 100%;
+  }
+
+  // from the outer edge of the combo, not from its padded content
+  :deep(.select-input) {
+    left: -1px;
+    margin-left: 0;
+    width: calc(100% + 2px);
+  }
+}
+
 .import-list {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);

@@ -60,6 +60,7 @@
       "edit_title": "Assettype aanpassen",
       "new_asset_type": "Assettype toevoegen",
       "number": "assettype | assettypes",
+      "production_description": "Assets van deze productie kunnen alleen de hier vermelde assettypes gebruiken.",
       "title": "Assettypes",
       "production_title": "Assettypestatistieken",
       "fields": {
@@ -302,6 +303,7 @@
         "task_type": "Taaktype",
         "type": "Type"
       },
+      "deleted_count": "{count} verwijderd | {count} verwijderd",
       "display_options": "Weergave-instellingen",
       "title": "Entiteiten"
     },
@@ -618,6 +620,7 @@
       "frame_out": "Frame uit",
       "type": "Type",
       "search": {
+        "clear": "Zoekopdracht wissen",
         "type": "Typ minstens 3 tekens om de zoekopdracht uit te voeren",
         "no_result": "Er zijn geen resultaten voor deze zoekopdracht",
         "no_filter": "Selecteer ten minste één filter om de zoekopdracht uit te voeren"
@@ -959,6 +962,7 @@
       "archive_guest_error": "Kon deze gast niet archiveren. Probeer het opnieuw.",
       "archived_guests": "Gearchiveerde gasten",
       "guests": "gast | gasten",
+      "guests_title": "Gasten",
       "seats_remaining": "geen plaatsen meer beschikbaar | {count} plaats beschikbaar | {count} plaatsen beschikbaar"
     },
     "playlists": {
@@ -1718,6 +1722,7 @@
         "locked": "vergrendeld",
         "canceled": "geannuleerd"
       },
+      "week_number": "Week {number}",
       "week_range": "{start} tot {end}",
       "zoom_days": "Dagen ({size})",
       "zoom_full_project": "Hele project",
