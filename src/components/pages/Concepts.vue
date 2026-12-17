@@ -148,14 +148,10 @@
           v-if="upload.total"
         >
           <span>
-            {{
-              upload.isError
-                ? $t('concepts.add_concept_error')
-                : $t('concepts.uploading')
-            }}
+            {{ uploadLabel }}
           </span>
-          <span class="upload-file" :title="upload.fileName">
-            {{ upload.fileName }}
+          <span class="upload-file" :title="uploadFileNames">
+            {{ uploadFileNames }}
           </span>
           <div class="upload-bar">
             <div class="fill" :style="{ width: `${uploadPercent}%` }"></div>
@@ -169,7 +165,7 @@
             is-thin
             :title="$t('main.close')"
             @click="upload.total = 0"
-            v-if="upload.isError"
+            v-if="upload.isError || hasCancelledUploads"
           />
         </div>
         <div
@@ -402,6 +398,7 @@ const loading = reactive({
 // The files of the last upload: sent one at a time, the cards land in the
 // grid as they go.
 const upload = reactive({
+  cancelledFileNames: [],
   done: 0,
   fileName: '',
   filePercent: 0,
@@ -551,7 +548,29 @@ const hasFilters = computed(
     Boolean(filters.publisher || filters.taskStatusId)
 )
 const isUploading = computed(
-  () => upload.done < upload.total && !upload.isError
+  () =>
+    upload.done + upload.cancelledFileNames.length < upload.total &&
+    !upload.isError
+)
+const hasCancelledUploads = computed(
+  () =>
+    !isUploading.value &&
+    !upload.isError &&
+    upload.cancelledFileNames.length > 0
+)
+const uploadLabel = computed(() => {
+  if (upload.isError) return t('concepts.add_concept_error')
+  if (hasCancelledUploads.value) {
+    return t('concepts.upload_cancelled', {
+      count: upload.cancelledFileNames.length
+    })
+  }
+  return t('concepts.uploading')
+})
+const uploadFileNames = computed(() =>
+  hasCancelledUploads.value
+    ? upload.cancelledFileNames.join(', ')
+    : upload.fileName
 )
 const uploadProgress = computed(() => store.getters.uploadProgress)
 const uploadPercent = computed(
@@ -734,7 +753,12 @@ const closeAddConceptModal = () => {
 
 const confirmAddConceptModal = async forms => {
   closeAddConceptModal()
-  Object.assign(upload, { done: 0, isError: false, total: forms.length })
+  Object.assign(upload, {
+    cancelledFileNames: [],
+    done: 0,
+    isError: false,
+    total: forms.length
+  })
   const parentId = currentFolder.value?.id ?? null
   try {
     // Each concept creation is several requests (entity, task, preview):
@@ -746,13 +770,16 @@ const confirmAddConceptModal = async forms => {
       })
       try {
         await store.dispatch('newConcept', { form, parentId })
+        upload.done += 1
       } catch (err) {
-        // Its comment was deleted meanwhile: the next files still go.
+        // Its comment was deleted meanwhile: the next files still go, and Zou
+        // keeps the concept without its picture.
         if (!err.isPublicationCancelled) throw err
+        upload.cancelledFileNames.push(upload.fileName)
       }
-      Object.assign(upload, { done: upload.done + 1, filePercent: 0 })
+      upload.filePercent = 0
     })
-    upload.total = 0
+    if (!upload.cancelledFileNames.length) upload.total = 0
   } catch (err) {
     upload.isError = true
     logRequestFailure(err)

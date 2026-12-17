@@ -3075,6 +3075,7 @@
       "multiple_delete_error": "删除概念时发生错误。当前可能有与之链接的现有数据。您确定没有任务链接到选定的概念吗？",
       "no_concept_selected": "未选择概念",
       "title": "概念",
+      "upload_cancelled": "文件未上传，其评论已被删除： | 文件未上传，其评论已被删除：",
       "uploading": "正在上传概念图"
     },
     "intro": {

@@ -2886,6 +2886,7 @@
       "multiple_delete_error": "Hiba történt egy koncepció törlésekor. Valószínűleg adat hivatkozik rá. Biztos, hogy nincs feladat rendelve a kiválasztott koncepcióhoz?",
       "no_concept_selected": "Nincs koncepció kijelölve",
       "title": "Koncepciók",
+      "upload_cancelled": "A fájl nem lett feltöltve, a hozzászólását törölték: | A fájlok nem lettek feltöltve, a hozzászólásaikat törölték:",
       "uploading": "Koncepciók feltöltése"
     },
     "board": {

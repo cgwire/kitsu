@@ -814,14 +814,77 @@ describe('Concepts page', () => {
         parentId: null
       })
       expect(status().classes()).not.toContain('is-error')
-      expect(status().text()).toContain('2 / 3')
+      expect(status().text()).toContain('1 / 3')
       expect(status().find('.upload-file').text()).toBe('c.png')
+      expect(status().find('.dismiss-upload').exists()).toBe(false)
 
+      // Zou keeps the concept, without its picture: the bar names the file
+      // until dismissed.
       await settle(pending[2])
-      expect(status().exists()).toBe(false)
+      expect(status().classes()).not.toContain('is-error')
+      expect(status().text()).toContain('concepts.upload_cancelled')
+      expect(status().text()).toContain('2 / 3')
+      expect(status().find('.upload-file').text()).toBe('b.png')
       expect(isAddDisabled(wrapper)).toBe(false)
       expect(errorHandler).not.toHaveBeenCalled()
       expect(consoleError).not.toHaveBeenCalled()
+
+      await status().find('.dismiss-upload').trigger('click')
+      expect(status().exists()).toBe(false)
+    })
+
+    test('names every file whose comment is deleted during the upload', async () => {
+      const { pending, wrapper } = await mountUploading([
+        'a.png',
+        'b.png',
+        'c.png'
+      ])
+      const cancel = upload =>
+        upload.reject(
+          Object.assign(new Error('Aborted'), { isPublicationCancelled: true })
+        )
+
+      cancel(pending[0])
+      await flushPromises()
+      await settle(pending[1])
+      cancel(pending[2])
+      await flushPromises()
+
+      const status = wrapper.find('.upload-status')
+      expect(status.text()).toContain('1 / 3')
+      expect(status.find('.upload-file').text()).toBe('a.png, c.png')
+      expect(isAddDisabled(wrapper)).toBe(false)
+    })
+
+    test('names the failed file after a cancelled one', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { pending, wrapper } = await mountUploading(['a.png', 'b.png'])
+      pending[0].reject(
+        Object.assign(new Error('Aborted'), { isPublicationCancelled: true })
+      )
+      await flushPromises()
+
+      await settle(pending[1], 'reject')
+
+      const status = wrapper.find('.upload-status')
+      expect(status.classes()).toContain('is-error')
+      expect(status.text()).toContain('concepts.add_concept_error')
+      expect(status.find('.upload-file').text()).toBe('b.png')
+    })
+
+    test('starts the next upload without the files cancelled before', async () => {
+      const { modal, pending, wrapper } = await mountUploading(['a.png'])
+      pending[0].reject(
+        Object.assign(new Error('Aborted'), { isPublicationCancelled: true })
+      )
+      await flushPromises()
+
+      await wrapper.find('.add-concepts').trigger('click')
+      modal.vm.$emit('confirm', [buildForm('b.png')])
+      await flushPromises()
+      await settle(pending[1])
+
+      expect(wrapper.find('.upload-status').exists()).toBe(false)
     })
 
     // Sentry reports what reaches the error handler of the app.

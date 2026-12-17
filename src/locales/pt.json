@@ -3075,6 +3075,7 @@
       "multiple_delete_error": "Ocorreu um erro ao excluir um conceito. Pode haver dados existentes vinculados a ele. Tem certeza de que não há nenhuma tarefa vinculada a um conceito selecionado?",
       "no_concept_selected": "Nenhum conceito selecionado",
       "title": "Conceitos",
+      "upload_cancelled": "Arquivo não enviado, o comentário dele foi excluído: | Arquivos não enviados, os comentários deles foram excluídos:",
       "uploading": "Enviando conceitos"
     },
     "intro": {

@@ -390,6 +390,7 @@
       "multiple_delete_error": "Wystąpił błąd podczas usuwania konceptu. Mogą istnieć dane obecnie z nim powiązane. Czy na pewno żadne zadanie nie jest powiązane z którymś z wybranych konceptów?",
       "no_concept_selected": "Nie wybrano konceptu",
       "title": "Koncepty",
+      "upload_cancelled": "Plik nie został przesłany, jego komentarz usunięto: | Pliki nie zostały przesłane, ich komentarze usunięto:",
       "uploading": "Przesyłanie konceptów"
     },
     "custom_actions": {

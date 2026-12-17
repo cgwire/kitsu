@@ -3075,6 +3075,7 @@
       "multiple_delete_error": "Une erreur s'est produite lors de la suppression d'un concept. Il se peut que des données existantes soient actuellement liées à ce concept. Êtes-vous sûr qu'aucune tâche n'est liée aux concepts sélectionnés ?",
       "no_concept_selected": "Aucun concept sélectionné",
       "title": "Concepts",
+      "upload_cancelled": "Fichier non envoyé, son commentaire a été supprimé : | Fichiers non envoyés, leurs commentaires ont été supprimés :",
       "uploading": "Envoi des concepts"
     },
     "intro": {

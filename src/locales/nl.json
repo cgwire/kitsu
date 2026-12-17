@@ -3075,6 +3075,7 @@
       "multiple_delete_error": "Er is een fout opgetreden bij het verwijderen van een concept. Er kunnen bestaande gegevens aan gekoppeld zijn. Weet je zeker dat er geen taak is gekoppeld aan een geselecteerd concept?",
       "no_concept_selected": "Geen concept geselecteerd",
       "title": "Concepten",
+      "upload_cancelled": "Bestand niet geüpload, de opmerking ervan is verwijderd: | Bestanden niet geüpload, hun opmerkingen zijn verwijderd:",
       "uploading": "Concepten uploaden"
     },
     "intro": {
