@@ -2,7 +2,27 @@
 
 import files, { matchesAccept } from '@/lib/files'
 
+// The extensions the preview upload route of Zou takes, as pictures, movies,
+// and other files (zou/app/blueprints/file_responses.py).
+const ZOU_PREVIEW_EXTENSIONS = [
+  ...['jpe', 'jpeg', 'jpg', 'png'],
+  ...['avi', 'm4v', 'mkv', 'mov', 'mp4', 'webm', 'wmv'],
+  ...['ae', 'ai', 'blend', 'clip', 'comp', 'diff', 'exr', 'fbx', 'fla'],
+  ...['flv', 'gif', 'glb', 'gltf', 'hip', 'kra', 'ma', 'mb', 'md', 'mp3'],
+  ...['obj', 'pdf', 'psd', 'psb', 'rar', 'rev', 'riv', 'sai', 'sai2'],
+  ...['sbbkp', 'svg', 'swf', 'tvpp', 'wav', 'zip']
+]
+
 describe('lib/files extension sets', () => {
+  it('lists the revision files Zou accepts, and no other', () => {
+    expect([...files.ALL_EXTENSIONS].sort()).toEqual(
+      [...ZOU_PREVIEW_EXTENSIONS].sort()
+    )
+    expect(files.ALL_EXTENSIONS_STRING.split(',')).toEqual(
+      files.ALL_EXTENSIONS.map(extension => `.${extension}`)
+    )
+  })
+
   it('classifies audio extensions', () => {
     expect(files.AUDIO_EXTENSIONS).toContain('mp3')
     expect(files.AUDIO_EXTENSIONS).toContain('wav')
