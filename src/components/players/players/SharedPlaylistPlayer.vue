@@ -113,11 +113,13 @@
               :download="downloadFileName"
               target="_blank"
               rel="noopener"
+              v-if="canDownload"
             >
               <download-icon class="icon" :size="20" />
               <span>{{ $t('share.download_preview') }}</span>
               <span class="other-file-extension">.{{ extension }}</span>
             </a>
+            <span class="other-file-extension" v-else>.{{ extension }}</span>
           </div>
 
           <!-- Hidden, not unmounted, on the other files: it holds the unsaved
