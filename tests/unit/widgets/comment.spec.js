@@ -295,6 +295,45 @@ describe('Comment', () => {
     })
   })
 
+  describe('unpublished comment', () => {
+    const mountAs = (role, is_draft) =>
+      mountComment({
+        comment: makeComment({ is_draft }),
+        storeOptions: {
+          getters: { currentUserRoleForProduction: () => () => role }
+        },
+        stubs: { CommentMenu: false }
+      })
+
+    const openMenu = async wrapper => {
+      await wrapper.find('.menu-icon-button').trigger('click')
+      return wrapper
+        .findAll('[role="button"]')
+        .find(entry => entry.text() === 'Publish')
+    }
+
+    test('is marked, and a manager publishes it from the menu', async () => {
+      const wrapper = mountAs('manager', true)
+      expect(wrapper.find('.unpublished-tag').text()).toBe('Unpublished')
+
+      await (await openMenu(wrapper)).trigger('click')
+
+      expect(wrapper.emitted('toggle-draft')).toEqual([
+        [wrapper.props('comment')]
+      ])
+    })
+
+    test('cannot be published by a supervisor', async () => {
+      expect(await openMenu(mountAs('supervisor', true))).toBeUndefined()
+    })
+
+    test('has no mark nor menu entry once published', async () => {
+      const wrapper = mountAs('manager', false)
+      expect(wrapper.find('.unpublished-tag').exists()).toBe(false)
+      expect(await openMenu(wrapper)).toBeUndefined()
+    })
+  })
+
   describe('menu', () => {
     const wrappers = []
 

@@ -746,13 +746,15 @@ const text = computed({
 const saveDraft = () => {
   drafts.setTaskDraft(props.task.id, {
     text: draftComment.text,
-    checklist: draftComment.checklist
+    checklist: draftComment.checklist,
+    isDraft: isDraft.value
   })
 }
 
 // Checklist items are mutated in place (push/splice), so the computed
 // setter doesn't fire; watch the array deeply to persist those edits.
 watch(() => draftComment.checklist, saveDraft, { deep: true })
+watch(isDraft, saveDraft)
 
 const getAttachmentModal = () => {
   return addAttachmentModalRef.value
@@ -1192,6 +1194,8 @@ watch(
   () => {
     resetStatus()
     const draft = drafts.getTaskDraft(props.task.id)
+    // Before the text, whose setter saves both.
+    isDraft.value = mode.value === 'status' && Boolean(draft?.isDraft)
     text.value = draft?.text || ''
     checklistItems.value = draft?.checklist || []
   },

@@ -112,6 +112,13 @@ describe('isCommentReplyable', () => {
 })
 
 describe('isLatestTaskComment', () => {
+  // As Zou: an unpublished comment is no activity of the task yet.
+  test('leaves out an unpublished comment', () => {
+    const comment = { created_at: '2026-06-06T10:00:00', is_draft: true }
+    expect(isLatestTaskComment({}, comment)).toBe(false)
+    expect(isLatestTaskComment({}, { ...comment, is_draft: false })).toBe(true)
+  })
+
   const task = { last_comment_date: '2026-10-09T10:00:00' }
 
   test('holds for the comment Zou dated last', () => {

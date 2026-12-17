@@ -47,9 +47,10 @@ export const isCommentReplyable = (
 // posted with an older date leaves the status alone. Zou serializes both
 // dates the same way, so they compare as text.
 export const isLatestTaskComment = (task, comment) =>
-  !task.last_comment_date ||
-  !comment.created_at ||
-  comment.created_at >= task.last_comment_date
+  !comment.is_draft &&
+  (!task.last_comment_date ||
+    !comment.created_at ||
+    comment.created_at >= task.last_comment_date)
 
 // After a deletion, the last comment a list shows was posted during the
 // reload when it is not the deleted one and is newer than the one reloaded.

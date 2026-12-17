@@ -231,6 +231,71 @@ describe('AddComment', () => {
     })
   })
 
+  describe('unpublished comment', () => {
+    const otherTask = { ...task, id: 'task-2' }
+
+    beforeEach(() => {
+      wrapper.unmount()
+      return mountComment(
+        { currentUserRoleForProduction: () => () => 'manager' },
+        { ButtonSimple: false }
+      )
+    })
+
+    const lock = () => wrapper.find('.draft-toggle').trigger('click')
+
+    const isPostedAsDraft = async () => {
+      await wrapper.find('.post-button').trigger('click')
+      return wrapper.emitted('add-comment').at(-1).at(-1)
+    }
+
+    it('posts with the status of the task, the selector hidden', async () => {
+      draftComment.task_status_id = 'task-status-2'
+      draftComment.text = 'Late again'
+      await lock()
+
+      expect(wrapper.find('.status-selector').exists()).toBe(false)
+      expect(await isPostedAsDraft()).toBe(true)
+      expect(wrapper.emitted('add-comment')[0]).toContain('task-status-1')
+    })
+
+    it('hides the lock from an artist', async () => {
+      wrapper.unmount()
+      await mountComment()
+      expect(wrapper.find('.draft-toggle').exists()).toBe(false)
+    })
+
+    it('does not lock the comment of the next task', async () => {
+      await lock()
+      await wrapper.setProps({ task: otherTask })
+      draftComment.text = 'Well done'
+
+      expect(await isPostedAsDraft()).toBe(false)
+    })
+
+    // The text waits in the storage: back without the lock, it would go to
+    // the whole team.
+    it('locks the text again back on its task', async () => {
+      draftComment.text = 'Late again'
+      await lock()
+      await wrapper.setProps({ task: otherTask })
+      await wrapper.setProps({ task })
+
+      expect(draftComment.text).toBe('Late again')
+      expect(await isPostedAsDraft()).toBe(true)
+    })
+
+    it('drops the lock on the publish tab, which hides it', async () => {
+      await lock()
+      draftComment.mode = 'publish'
+      await nextTick()
+      draftComment.mode = 'status'
+      await nextTick()
+
+      expect(await isPostedAsDraft()).toBe(false)
+    })
+  })
+
   describe('formatting', () => {
     const findToolbar = () => wrapper.findComponent(FormattingToolbar)
     const findToggle = () => wrapper.find('.formatting-button')
