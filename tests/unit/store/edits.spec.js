@@ -7,6 +7,7 @@ import { createStore } from 'vuex'
 // Importing the edits module transitively pulls in the root store: stub it so
 // no Vuex store is built.
 vi.mock('@/store', () => ({ default: {} }))
+vi.mock('@sentry/vue', () => ({ captureException: vi.fn() }))
 vi.mock('@/store/api/client', () => ({
   default: {
     getModel: vi.fn(),
@@ -23,6 +24,8 @@ vi.mock('@/store/api/edits', async importOriginal => {
     default: { ...editsApi, getEdits: vi.fn(() => new Promise(() => {})) }
   }
 })
+
+import * as Sentry from '@sentry/vue'
 
 import editsStore from '@/store/modules/edits'
 import editsApi from '@/store/api/edits'
@@ -57,6 +60,8 @@ import {
   UNLOCK_EDIT,
   UPDATE_METADATA_DESCRIPTOR_END
 } from '@/store/mutation-types'
+
+import { buildRefusal } from '../fixtures/refusal'
 
 describe('Edits store', () => {
   describe('loading flag lifecycle', () => {
@@ -446,6 +451,50 @@ describe('Edits store, LOAD_EDITS_ERROR', () => {
     const state = { editsLoadingKey: 'p1/ep-a' }
     editsStore.mutations.LOAD_EDITS_ERROR(state)
     expect(state.editsLoadingKey).toBeNull()
+  })
+})
+const BUG = new TypeError("Cannot read properties of undefined (reading 'id')")
+
+// The callers count on the load to end: a bug goes to Sentry, which the
+// console alone never reached, without a rejection.
+describe.each([
+  ['a request Zou refuses', buildRefusal(502), []],
+  ['a bug', BUG, [[BUG]]]
+])('Edits store, a load ended by %s', (_, err, sentToSentry) => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    Sentry.captureException.mockClear()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    editsStore.cache.editsLoadingPromise = null
+  })
+
+  test('logs it, records the failure, and ends', async () => {
+    editsApi.getEdits.mockRejectedValueOnce(err)
+    const state = { isEditsLoading: false }
+    const commit = vi.fn((type, payload) =>
+      editsStore.mutations[type]?.(state, payload)
+    )
+    await expect(editsStore.actions.loadEdits({
+        commit,
+        dispatch: vi.fn(),
+        state,
+        rootGetters: {
+          currentProduction: { id: 'p1' },
+          currentEpisode: null,
+          episodes: [],
+          isTVShow: false,
+          personMap: new Map(),
+          taskMap: new Map(),
+          taskTypeMap: new Map(),
+          userFilters: {}
+        }
+      })).resolves.toEqual([])
+    expect(commit.mock.calls.map(([type]) => type)).toContain('LOAD_EDITS_ERROR')
+    expect(console.error.mock.calls).toEqual([['an error occurred while loading edits', err]])
+    expect(Sentry.captureException.mock.calls).toEqual(sentToSentry)
   })
 })
 

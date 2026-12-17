@@ -7,6 +7,7 @@ import { createStore } from 'vuex'
 // Importing the assets module transitively pulls in the root store: stub
 // it so no Vuex store is built.
 vi.mock('@/store', () => ({ default: {} }))
+vi.mock('@sentry/vue', () => ({ captureException: vi.fn() }))
 
 vi.mock('@/store/api/client', () => ({
   default: {
@@ -18,6 +19,8 @@ vi.mock('@/store/api/client', () => ({
     pput: vi.fn()
   }
 }))
+
+import * as Sentry from '@sentry/vue'
 
 import assetsStore from '@/store/modules/assets'
 import assetTypesStore from '@/store/modules/assettypes'
@@ -31,6 +34,8 @@ import tasksStore from '@/store/modules/tasks'
 import taskStatusStore from '@/store/modules/taskstatus'
 import { buildAssetIndex } from '@/lib/indexing'
 import { PAGE_SIZE } from '@/lib/pagination'
+
+import { buildRefusal } from '../fixtures/refusal'
 
 const baseRootGetters = () => ({
   assetTypeMap: new Map(),
@@ -1645,6 +1650,39 @@ describe('Assets store, LOAD_ASSETS_ERROR', () => {
     rootGetters.currentProduction = { id: 'p2' }
     assetsStore.mutations.CLEAR_ASSETS(state)
     expect(await types()).not.toContain('LOAD_ASSETS_ERROR')
+  })
+})
+const BUG = new TypeError("Cannot read properties of undefined (reading 'id')")
+
+// The callers count on the load to end: a bug goes to Sentry, which the
+// console alone never reached, without a rejection.
+describe.each([
+  ['a request Zou refuses', buildRefusal(502), []],
+  ['a bug', BUG, [[BUG]]]
+])('Assets store, a load ended by %s', (_, err, sentToSentry) => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    Sentry.captureException.mockClear()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    assetsStore.cache.assetsLoadingPromise = null
+  })
+
+  test('logs it, records the failure, and ends', async () => {
+    vi.spyOn(assetsApi, 'getAssets').mockRejectedValue(err)
+    const state = { isAssetsLoading: false }
+    const commit = realCommit(state)
+    await expect(assetsStore.actions.loadAssets({
+        commit,
+        dispatch: vi.fn(),
+        state,
+        rootGetters: baseRootGetters()
+      })).resolves.toEqual([])
+    expect(commit.mock.calls.map(([type]) => type)).toContain('LOAD_ASSETS_ERROR')
+    expect(console.error.mock.calls).toEqual([['an error occurred while loading assets', err]])
+    expect(Sentry.captureException.mock.calls).toEqual(sentToSentry)
   })
 })
 

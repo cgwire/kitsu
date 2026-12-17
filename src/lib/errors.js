@@ -1,3 +1,5 @@
+import * as Sentry from '@sentry/vue'
+
 // The failures of the requests sent through the API client, which reports
 // them on its own, and the refusals Zou answers with a 200, such as a task
 // left out of the answer to an assignment.
@@ -16,6 +18,12 @@ export const isRequestFailure = err => requestFailures.has(err)
 export const logRequestFailure = err => {
   if (!isRequestFailure(err)) throw err
   console.error(err)
+}
+
+// For a catch that ends a load its callers count on to end: a failed
+// request is already reported, and anything else is a bug Sentry must get.
+export const captureBug = err => {
+  if (!isRequestFailure(err)) Sentry.captureException(err)
 }
 
 // Zou answers 404 to a change on an entity deleted in the meantime, from

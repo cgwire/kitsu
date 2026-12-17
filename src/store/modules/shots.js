@@ -21,6 +21,7 @@ import {
   replayColumnChanges
 } from '@/lib/descriptors'
 import { isEpisodeInLoadedScope } from '@/lib/episodes'
+import { captureBug } from '@/lib/errors'
 import { PAGE_SIZE } from '@/lib/pagination'
 import { getTaskTypePriorityOfProd } from '@/lib/productions'
 import {
@@ -519,6 +520,7 @@ const actions = {
           commit(LOAD_SHOTS_ERROR)
         }
         console.error(err)
+        captureBug(err)
       })
     cache.shotsLoadingPromise = loadingPromise
     return loadingPromise

@@ -7,6 +7,7 @@ import { createStore } from 'vuex'
 // Importing the shots module transitively pulls in the root store: stub it so
 // no Vuex store is built.
 vi.mock('@/store', () => ({ default: {} }))
+vi.mock('@sentry/vue', () => ({ captureException: vi.fn() }))
 vi.mock('@/store/api/client', () => ({
   default: {
     getModel: vi.fn(),
@@ -17,6 +18,8 @@ vi.mock('@/store/api/client', () => ({
     pput: vi.fn()
   }
 }))
+
+import * as Sentry from '@sentry/vue'
 
 import shotsStore from '@/store/modules/shots'
 import client from '@/store/api/client'
@@ -57,6 +60,8 @@ import {
   UNLOCK_SHOT,
   UPDATE_METADATA_DESCRIPTOR_END
 } from '@/store/mutation-types'
+
+import { buildRefusal } from '../fixtures/refusal'
 
 describe('Shots store', () => {
   describe('loading flag lifecycle', () => {
@@ -472,6 +477,51 @@ describe('Shots store, LOAD_SHOTS_ERROR', () => {
     const state = { shotsLoadingKey: 'p1/ep-a' }
     shotsStore.mutations.LOAD_SHOTS_ERROR(state)
     expect(state.shotsLoadingKey).toBeNull()
+  })
+})
+const BUG = new TypeError("Cannot read properties of undefined (reading 'id')")
+
+// The callers count on the load to end: a bug goes to Sentry, which the
+// console alone never reached, without a rejection.
+describe.each([
+  ['a request Zou refuses', buildRefusal(502), []],
+  ['a bug', BUG, [[BUG]]]
+])('Shots store, a load ended by %s', (_, err, sentToSentry) => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    Sentry.captureException.mockClear()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    shotsStore.cache.shotsLoadingPromise = null
+  })
+
+  test('logs it, records the failure, and ends', async () => {
+    vi.spyOn(shotsApi, 'getShots').mockRejectedValue(err)
+    const state = { isShotsLoading: false }
+    const commit = vi.fn((type, payload) =>
+      shotsStore.mutations[type]?.(state, payload)
+    )
+    await expect(shotsStore.actions.loadShots({
+        commit,
+        dispatch: vi.fn(() => Promise.resolve()),
+        state,
+        rootGetters: {
+          currentProduction: { id: 'p1' },
+          currentEpisode: null,
+          episodes: [],
+          isTVShow: false,
+          personMap: new Map(),
+          taskMap: new Map(),
+          taskTypeMap: new Map(),
+          userFilterGroups: {},
+          userFilters: {}
+        }
+      })).resolves.toEqual(undefined)
+    expect(commit.mock.calls.map(([type]) => type)).toContain('LOAD_SHOTS_ERROR')
+    expect(console.error.mock.calls).toEqual([[err]])
+    expect(Sentry.captureException.mock.calls).toEqual(sentToSentry)
   })
 })
 
