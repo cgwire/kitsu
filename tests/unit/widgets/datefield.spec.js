@@ -483,6 +483,156 @@ describe('DateField', () => {
     })
   })
 
+  // A field can pick a whole month or a whole year, as the period of a
+  // timesheet. The picker holds a month as { month, year }, its month
+  // counted from 0, and a year as a number.
+  describe('picker', () => {
+    let wrapper = null
+
+    const mountPicker = (props, locale = 'en_US') => {
+      wrapper = mount(DateField, {
+        props,
+        attachTo: document.body,
+        global: {
+          plugins: [
+            createStore({
+              getters: {
+                dateFormat: () => 'DD/MM/YYYY',
+                isDarkTheme: () => false,
+                user: () => ({ locale })
+              }
+            })
+          ]
+        }
+      })
+      return wrapper
+    }
+    const inputText = async () => {
+      await flushPromises()
+      return wrapper.find('input').element.value
+    }
+
+    afterEach(() => {
+      wrapper?.unmount()
+      wrapper = null
+    })
+
+    // a label of the page points at the input through its id
+    it.each([
+      ['the picker', false],
+      ['a lazy field', true]
+    ])('gives its input the id of the field in %s', async (_, lazy) => {
+      mountPicker({ id: 'period', lazy, picker: 'year', modelValue: 2026 })
+      await flushPromises()
+
+      expect(wrapper.find('input').attributes('id')).toBe('period')
+    })
+
+    it('picks a day by default', () => {
+      mountPicker({})
+
+      expect(findPicker(wrapper).props()).toMatchObject({
+        monthPicker: false,
+        yearPicker: false
+      })
+    })
+
+    it('picks a month and writes its name and its year', async () => {
+      mountPicker({ picker: 'month', modelValue: { month: 10, year: 2026 } })
+
+      expect(findPicker(wrapper).props('monthPicker')).toBe(true)
+      expect(await inputText()).toBe('November 2026')
+    })
+
+    it('writes the month in the language of the user', async () => {
+      mountPicker(
+        { picker: 'month', modelValue: { month: 10, year: 2026 } },
+        'fr_FR'
+      )
+
+      expect(await inputText()).toBe('novembre 2026')
+    })
+
+    // Russian and Polish write a month alone in another form than in a date
+    it.each([
+      ['ru_RU', 'ноябрь 2026'],
+      ['pl_PL', 'listopad 2026']
+    ])('writes the month as it stands alone in %s', async (locale, text) => {
+      mountPicker(
+        { picker: 'month', modelValue: { month: 10, year: 2026 } },
+        locale
+      )
+
+      expect(await inputText()).toBe(text)
+    })
+
+    // the year comes first in these languages
+    it.each([
+      ['ja_JP', '2026年11月'],
+      ['ko_KR', '2026년 11월'],
+      ['zh_Hans_CN', '2026年11月'],
+      ['zh_Hant_TW', '2026年11月'],
+      ['hu_HU', '2026. november']
+    ])('writes the month in the order of %s', async (locale, text) => {
+      mountPicker(
+        { picker: 'month', modelValue: { month: 10, year: 2026 } },
+        locale
+      )
+
+      expect(await inputText()).toBe(text)
+    })
+
+    it.each([
+      ['month', { month: 10, year: 2026 }, 'November 2026'],
+      ['year', 2026, '2026']
+    ])('writes its %s before the calendar loads', async (picker, value, text) => {
+      mountPicker({ lazy: true, picker, modelValue: value })
+
+      expect(findPicker(wrapper).exists()).toBe(false)
+      expect(await inputText()).toBe(text)
+    })
+
+    it('sends the picked month as the picker gives it', () => {
+      mountPicker({ picker: 'month', modelValue: { month: 10, year: 2026 } })
+
+      pick(wrapper, { month: 0, year: 2025 })
+
+      expect(wrapper.emitted('update:model-value')).toEqual([
+        [{ month: 0, year: 2025 }]
+      ])
+    })
+
+    it('picks a year and writes it', async () => {
+      mountPicker({ picker: 'year', modelValue: 2026 })
+
+      expect(findPicker(wrapper).props('yearPicker')).toBe(true)
+      expect(await inputText()).toBe('2026')
+    })
+
+    // the picker lists every year from 1900 to 2100 by default, the ones
+    // out of bounds greyed
+    it.each(['month', 'year'])(
+      'lists the years of its bounds in a %s picker',
+      picker => {
+        mountPicker({
+          picker,
+          minDate: new Date(2024, 0, 1),
+          maxDate: new Date(2026, 10, 3)
+        })
+
+        expect(findPicker(wrapper).props('yearRange')).toEqual([2024, 2026])
+      }
+    )
+
+    it('sends the picked year as a number', () => {
+      mountPicker({ picker: 'year', modelValue: 2026 })
+
+      pick(wrapper, 2024)
+
+      expect(wrapper.emitted('update:model-value')).toEqual([[2024]])
+    })
+  })
+
   // A list can show a date field on each of a thousand selected rows: a
   // lazy one shows the input alone, and loads its calendar when used.
   describe('lazy', () => {

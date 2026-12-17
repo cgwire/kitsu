@@ -2292,6 +2292,7 @@ export default {
     next_day: 'Next day',
     next_month: 'Next month',
     next_week: 'Next week',
+    next_year: 'Next year',
     no_assignee: 'No assignable person',
     no_entity: 'No assignable entity',
     no_task: 'No task',
@@ -2302,6 +2303,7 @@ export default {
     previous_day: 'Previous day',
     previous_month: 'Previous month',
     previous_week: 'Previous week',
+    previous_year: 'Previous year',
     production_dates_locked:
       'Only studio managers and production managers can change the production dates.',
     reset_list: 'Reset list',

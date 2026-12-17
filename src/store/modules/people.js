@@ -156,6 +156,9 @@ let timeSpentsRead = null
 // read left since, for another person or the same one, is dropped.
 let tasksRead = null
 let doneTasksRead = null
+// The timesheet asked for last, one token per read: the period arrows step
+// faster than Zou answers, and the answer for a period left since is dropped.
+let timesheetsRead = null
 
 const initialState = {
   organisation: {
@@ -682,6 +685,8 @@ const actions = {
     { commit, getters },
     { detailLevel, year, month, productionId, studioId }
   ) {
+    const read = {}
+    timesheetsRead = read
     const monthString = String(month).padStart(2, '0')
     const getTableFn = {
       day: peopleApi.getDayTable,
@@ -690,6 +695,7 @@ const actions = {
       month: peopleApi.getMonthTable
     }[detailLevel]
     const table = await getTableFn(year, monthString, productionId, studioId)
+    if (read !== timesheetsRead) return
     commit(PEOPLE_TIMESHEET_LOADED, table)
     const years =
       detailLevel === 'year'
@@ -700,6 +706,7 @@ const actions = {
         ? [peopleApi.getDaysOff(year, monthString)]
         : years.map(columnYear => peopleApi.getDaysOff(columnYear))
     )
+    if (read !== timesheetsRead) return
     commit(PEOPLE_SET_DAY_OFFS, daysOff)
   },
 

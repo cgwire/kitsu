@@ -12,16 +12,19 @@
       :floating="fullScreenContainer ? { strategy: 'fixed' } : {}"
       :key="fullScreenContainer ? 'full-screen' : 'page'"
       :formats="{ input: inputFormat }"
-      :input-attrs="{ clearable: canDelete, hideInputIcon: true }"
+      :input-attrs="{ clearable: canDelete, hideInputIcon: true, id }"
       :locale="dateFnsLocale"
       :model-type="modelType"
       :min-date="pickerMinDate"
       :max-date="pickerMaxDate"
+      :month-picker="picker === 'month'"
       :placeholder="placeholder"
       :range="range ? { partialRange: false } : false"
       :teleport="!fullScreenContainer"
       :time-config="{ enableTimePicker: false }"
       :week-start="firstDayOfWeek"
+      :year-picker="picker === 'year'"
+      :year-range="yearRange"
       ref="pickerRef"
       v-model="localValue"
       v-if="isPickerLoaded"
@@ -47,6 +50,7 @@
             autocomplete="off"
             :class="inputClasses"
             :disabled="disabled"
+            :id="id"
             inputmode="none"
             :placeholder="placeholder"
             role="combobox"
@@ -179,6 +183,11 @@ const props = defineProps({
     default: null,
     type: String
   },
+  // the id of the input, for a label of the page
+  id: {
+    default: undefined,
+    type: String
+  },
   isDark: {
     default: false,
     type: Boolean
@@ -208,10 +217,16 @@ const props = defineProps({
     type: String
   },
   // A Date, or an array of two dates when range is set. An empty range is
-  // null.
+  // null. A month picker holds { month, year }, its month counted from 0, a
+  // year picker the year.
   modelValue: {
     default: () => new Date(),
-    type: [Date, String, Array]
+    type: [Date, String, Array, Object, Number]
+  },
+  picker: {
+    default: 'day',
+    type: String,
+    validator: value => ['day', 'month', 'year'].includes(value)
   },
   placeholder: {
     default: null,
@@ -239,9 +254,27 @@ const props = defineProps({
 
 const emit = defineEmits(['update:model-value', 'change'])
 
-const displayFormat = computed(
-  () => props.format || toPickerDateFormat(store.getters.dateFormat)
-)
+// LLLL: the month as it stands alone, not as in a date (Russian, Polish)
+const PICKER_FORMATS = { month: 'LLLL yyyy', year: 'yyyy' }
+
+// The languages that write the year first, by date-fns locale code
+const MONTH_FORMATS = {
+  hu: 'yyyy. LLLL',
+  ja: 'yyyy年M月',
+  ko: 'yyyy년 M월',
+  'zh-CN': 'yyyy年M月',
+  'zh-TW': 'yyyy年M月'
+}
+
+const displayFormat = computed(() => {
+  if (props.format) return props.format
+  if (props.picker === 'month') {
+    return MONTH_FORMATS[dateFnsLocale.value.code] || PICKER_FORMATS.month
+  }
+  return (
+    PICKER_FORMATS[props.picker] || toPickerDateFormat(store.getters.dateFormat)
+  )
+})
 
 // In range mode, formats.input receives [start, end]: a same-day range is collapsed to a single date in the input.
 const inputFormat = computed(() => {
@@ -265,6 +298,18 @@ const toModelDate = date => {
 
 const pickerMinDate = computed(() => toPickerDate(props.minDate))
 const pickerMaxDate = computed(() => toPickerDate(props.maxDate))
+
+// A month or year picker lists every year from 1900 to 2100, the ones out of
+// bounds greyed: it lists the years of its bounds alone.
+const yearRange = computed(() => {
+  if (props.picker === 'day' || !props.minDate || !props.maxDate) {
+    return undefined
+  }
+  return [
+    new Date(pickerMinDate.value).getFullYear(),
+    new Date(pickerMaxDate.value).getFullYear()
+  ]
+})
 
 const disabledWeekDays = computed(() =>
   props.weekDaysDisabled ? getWeekDaysOff() : []
@@ -323,8 +368,11 @@ const inputClasses = computed(() => ({
   'dp--input-reg': true
 }))
 
-// A model of a model type is a string in that format.
+// A model of a model type is a string in that format. A month picker holds
+// { month, year }, a year picker the year.
 const toShownDate = value => {
+  if (props.picker === 'month') return new Date(value.year, value.month)
+  if (props.picker === 'year') return new Date(value, 0)
   if (typeof value !== 'string') return value
   return props.modelType
     ? parseDate(value, props.modelType, new Date())
