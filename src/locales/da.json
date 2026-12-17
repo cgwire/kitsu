@@ -1020,6 +1020,7 @@
       "new_playlist": "Opret en playlist",
       "no_build": "Ingen build",
       "no_playlist": "Der er i øjeblikket ingen playlister for denne produktion eller denne episode.",
+      "playlist_not_found": "Denne playliste kan ikke findes. Den er muligvis blevet slettet.",
       "no_preview": "Intet preview",
       "select_task_type": "Skift opgavetype for alle enheder",
       "title": "Playlister",

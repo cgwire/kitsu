@@ -1568,6 +1568,7 @@ export default {
     no_build: 'No build',
     no_clients_to_notify: 'There are no clients to notify.',
     no_playlist: 'There are currently no playlists for this production or episode.',
+    playlist_not_found: 'This playlist cannot be found. It may have been deleted.',
     no_preview: 'No preview',
     notify_clients_success: 'The notification has been sent successfully.',
     select_task_type: 'Change task type for all entities',

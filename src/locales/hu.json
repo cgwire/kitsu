@@ -1020,6 +1020,7 @@
       "new_playlist": "Lejátszási lista létrehozása",
       "no_build": "Nincs build",
       "no_playlist": "Nincs lejátszási lista ehhez a produkcióhoz vagy epizódhoz.",
+      "playlist_not_found": "Ez a lejátszási lista nem található. Lehet, hogy törölték.",
       "no_preview": "Nincs előnézet",
       "select_task_type": "Minden elem feladattípusának megváltoztatása",
       "title": "Lejátszási listák",

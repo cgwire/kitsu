@@ -1020,6 +1020,7 @@
       "new_playlist": "Eine Playlist hinzufügen",
       "no_build": "Kein Build",
       "no_playlist": "Für diese Produktion oder Episode gibt es derzeit keine Playlists.",
+      "playlist_not_found": "Diese Playlist wurde nicht gefunden. Sie wurde möglicherweise gelöscht.",
       "no_preview": "Keine Vorschau",
       "select_task_type": "Ändern Sie den Aufgabentyp für alle Entitäten",
       "title": "Playlists",

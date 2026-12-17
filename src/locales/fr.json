@@ -1020,6 +1020,7 @@
       "new_playlist": "Ajouter une playlist",
       "no_build": "Pas de build",
       "no_playlist": "Il n'y a actuellement aucune playlist pour cette production ou cet épisode.",
+      "playlist_not_found": "Cette playlist est introuvable. Elle a peut-être été supprimée.",
       "no_preview": "Aucune preview",
       "select_task_type": "Modifier le type de tâche pour toutes les entités",
       "title": "Playlists",

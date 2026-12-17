@@ -3302,7 +3302,7 @@ describe('Playlist page, playlist shared with clients after the list loaded', ()
     const openRefusedLink = async refresh => {
       const listed = new Map([[other.id, other]])
       const loadPlaylist = vi.fn(() => Promise.resolve({ ...shared }))
-      loadPlaylist.mockResolvedValueOnce({})
+      loadPlaylist.mockResolvedValueOnce(null)
       const { wrapper, socket } = await mountPage({
         params: { playlist_id: shared.id },
         state: { playlists: [other] },
@@ -3745,6 +3745,182 @@ describe('Playlist page, playlist past the list loaded', () => {
     const player = wrapper.findComponent(PlaylistPlayer)
     expect(player.props('playlist').name).toBe('Shown')
   })
+
+  // The store answers null for a playlist Zou cannot find or refuses: a
+  // deleted one, or an internal one for a client.
+  describe('at the address of a playlist the page cannot read', () => {
+    const listed = { id: 'pl-1', name: 'Listed', project_id: 'p1' }
+    const openUnreadable = answer =>
+      mountPage({
+        params: { playlist_id: 'pl-gone' },
+        state: { playlists: [listed] },
+        getters: { playlistMap: () => new Map([[listed.id, listed]]) },
+        actions: {
+          loadPlaylist: vi.fn((context, { id }) =>
+            Promise.resolve(id === 'pl-gone' ? answer : { ...listed })
+          )
+        }
+      })
+    const notice = wrapper => wrapper.find('.playlist-not-found')
+    // The empty list waits for the first load before it shows.
+    const mountOverEmptyList = async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      const page = await mountPage({
+        params: { playlist_id: 'pl-gone' },
+        actions: { loadPlaylist: vi.fn(() => Promise.resolve(null)) }
+      })
+      await flushPromises()
+      await vi.advanceTimersByTimeAsync(300)
+      return page
+    }
+
+    it('says that the playlist cannot be found', async () => {
+      const { wrapper } = await openUnreadable(null)
+      await flushPromises()
+
+      expect(wrapper.findAll('.playlist-not-found')).toHaveLength(1)
+      expect(
+        wrapper.find('.recent-playlists .playlist-not-found').attributes('text')
+      ).toBe('playlists.playlist_not_found')
+      expect(wrapper.findComponent(PlaylistPlayer).exists()).toBe(false)
+      expect(wrapper.find('.recent-playlists').exists()).toBe(true)
+    })
+
+    it('says nothing of a load that failed', async () => {
+      const { wrapper } = await openUnreadable({})
+      await flushPromises()
+
+      expect(notice(wrapper).exists()).toBe(false)
+    })
+
+    it('says it over an empty list', async () => {
+      const { wrapper } = await mountOverEmptyList()
+
+      expect(wrapper.findAll('.playlist-not-found')).toHaveLength(1)
+      expect(
+        wrapper
+          .find('.no-selection.has-text-centered .playlist-not-found')
+          .attributes('text')
+      ).toBe('playlists.playlist_not_found')
+    })
+
+    it('stops saying it once another playlist opens', async () => {
+      const { wrapper } = await openUnreadable(null)
+      await flushPromises()
+
+      routeHolder.route.params = { playlist_id: listed.id }
+      routeHolder.route.fullPath = `/${listed.id}`
+      await flushPromises()
+
+      expect(notice(wrapper).exists()).toBe(false)
+      expect(
+        wrapper.findComponent(PlaylistPlayer).props('playlist').name
+      ).toBe('Listed')
+    })
+
+    // A deleted playlist answers after another one opened.
+    it('ignores a late answer of a playlist left meanwhile', async () => {
+      const loadPlaylist = vi.fn(() => Promise.resolve({ ...listed }))
+      const answerGone = gateNextCall(loadPlaylist)
+      const { wrapper } = await mountPage({
+        params: { playlist_id: 'pl-gone' },
+        state: { playlists: [listed] },
+        getters: { playlistMap: () => new Map([[listed.id, listed]]) },
+        actions: { loadPlaylist }
+      })
+      await flushPromises()
+
+      routeHolder.route.params = { playlist_id: listed.id }
+      routeHolder.route.fullPath = `/${listed.id}`
+      await flushPromises()
+      answerGone(null)
+      await flushPromises()
+
+      expect(notice(wrapper).exists()).toBe(false)
+      expect(
+        wrapper.findComponent(PlaylistPlayer).props('playlist').name
+      ).toBe('Listed')
+    })
+
+    it('stops saying it once the address names no playlist', async () => {
+      const { wrapper } = await openUnreadable(null)
+      await flushPromises()
+
+      routeHolder.route.params = {}
+      routeHolder.route.fullPath = '/playlists'
+      await flushPromises()
+
+      expect(notice(wrapper).exists()).toBe(false)
+      expect(wrapper.find('.recent-playlists').exists()).toBe(true)
+    })
+
+    // A playlist of another episode stays closed: it exists all the same.
+    it('stops saying it for a playlist kept closed', async () => {
+      const episodeListed = { ...listed, episode_id: 'ep-a' }
+      const other = { id: 'pl-b', project_id: 'p1', episode_id: 'ep-b' }
+      const { wrapper } = await mountPage({
+        params: { playlist_id: 'pl-gone' },
+        state: { isTVShow: true, playlists: [episodeListed] },
+        getters: {
+          playlistMap: () => new Map([[listed.id, episodeListed]])
+        },
+        actions: {
+          loadPlaylist: vi.fn((context, { id }) =>
+            Promise.resolve(id === other.id ? { ...other } : null)
+          )
+        }
+      })
+      await flushPromises()
+      expect(notice(wrapper).exists()).toBe(true)
+
+      routeHolder.route.params = { playlist_id: other.id }
+      routeHolder.route.fullPath = `/${other.id}`
+      await flushPromises()
+
+      expect(wrapper.find('.recent-playlists').exists()).toBe(true)
+      expect(notice(wrapper).exists()).toBe(false)
+    })
+
+    // A phone hides the recent playlists, which repeat the list: the list
+    // says it.
+    describe('on a phone', () => {
+      beforeEach(() =>
+        vi.stubGlobal(
+          'matchMedia',
+          vi.fn(query => ({
+            matches: query === '(max-width: 768px)',
+            addEventListener: () => {},
+            removeEventListener: () => {}
+          }))
+        )
+      )
+      afterEach(() => vi.unstubAllGlobals())
+
+      it('says it above the list', async () => {
+        const { wrapper } = await openUnreadable(null)
+        await flushPromises()
+
+        const notices = wrapper.findAll('.playlist-not-found')
+        expect(notices).toHaveLength(1)
+        expect(
+          wrapper.find('.playlist-list-column .playlist-not-found').exists()
+        ).toBe(true)
+      })
+
+      it('says it once over an empty list', async () => {
+        const { wrapper } = await mountOverEmptyList()
+
+        expect(wrapper.find('.no-selection.has-text-centered').exists()).toBe(
+          true
+        )
+        const notices = wrapper.findAll('.playlist-not-found')
+        expect(notices).toHaveLength(1)
+        expect(
+          wrapper.find('.playlist-list-column .playlist-not-found').exists()
+        ).toBe(true)
+      })
+    })
+  })
 })
 
 describe('Playlist page, playlist deleted by a teammate', () => {
@@ -3833,8 +4009,8 @@ describe('Playlist page, playlist deleted by a teammate', () => {
   // load then finds no playlist to open.
   it('stays on the address when a teammate deletes its playlist before the page loads it', async () => {
     let releaseList = null
-    // The store answers a deleted playlist with an empty object.
-    const loadPlaylist = vi.fn(() => Promise.resolve({}))
+    // The store answers a deleted playlist with null.
+    const loadPlaylist = vi.fn(() => Promise.resolve(null))
     const page = await mountPage({
       params: { playlist_id: shown.id },
       state: { playlists: [] },
@@ -3866,6 +4042,7 @@ describe('Playlist page, playlist deleted by a teammate', () => {
     expect(loadPlaylist).toHaveBeenCalled()
     expect(routeHolder.router.push).not.toHaveBeenCalled()
     expect(page.wrapper.vm.currentPlaylist).toEqual({ name: '' })
+    expect(page.wrapper.findAll('.playlist-not-found')).toHaveLength(1)
   })
 
   it('leaves the playlist of the address a teammate deletes while it loads', async () => {
