@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 
 import ImportModal from '@/components/modals/ImportModal.vue'
@@ -12,8 +12,9 @@ const i18n = createI18n({
   fallbackWarn: false
 })
 
-const mountModal = ({ props = {}, reset = vi.fn() } = {}) =>
+const mountModal = ({ props = {}, reset = vi.fn(), attachTo } = {}) =>
   mount(ImportModal, {
+    attachTo,
     props: { active: true, ...props },
     global: {
       plugins: [i18n],
@@ -89,5 +90,106 @@ describe('ImportModal', () => {
     await wrapper.findAll('.tabs a')[1].trigger('click')
     await wrapper.find('textarea').setValue('Name;Type')
     expect(footer().props('isDisabled')).toBe(false)
+  })
+
+  // Opened to paste data, the tab leaves no step before typing.
+  test.each([
+    ['a click', tab => tab.trigger('click')],
+    ['the Enter key', tab => tab.trigger('keydown', { key: 'Enter' })]
+  ])('focuses the paste area once its tab opens by %s', async (name, open) => {
+    const wrapper = mountModal({ attachTo: document.body })
+
+    await open(wrapper.findAll('.tabs a')[1])
+    await flushPromises()
+
+    expect(document.activeElement).toBe(wrapper.find('textarea').element)
+    wrapper.unmount()
+  })
+
+  // Enter alone goes to a new line of the data.
+  test.each([['ctrlKey'], ['metaKey']])(
+    'previews the pasted data on Enter with %s',
+    async modifier => {
+      const wrapper = mountModal()
+      await wrapper.findAll('.tabs a')[1].trigger('click')
+      const pasteArea = wrapper.find('textarea')
+
+      await pasteArea.trigger('keydown', { key: 'Enter' })
+      expect(wrapper.emitted('confirm')).toBeUndefined()
+
+      await pasteArea.setValue('Name;Type')
+      await pasteArea.trigger('keydown', { key: 'Enter', [modifier]: true })
+      expect(wrapper.emitted('confirm')).toEqual([['Name;Type', 'text']])
+    }
+  )
+
+  test('previews nothing from an empty paste area or while loading', async () => {
+    const wrapper = mountModal()
+    await wrapper.findAll('.tabs a')[1].trigger('click')
+    const pasteArea = wrapper.find('textarea')
+
+    await pasteArea.trigger('keydown', { key: 'Enter', ctrlKey: true })
+    await pasteArea.setValue('Name;Type')
+    await wrapper.setProps({ isLoading: true })
+    await pasteArea.trigger('keydown', { key: 'Enter', ctrlKey: true })
+
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+  })
+
+  // Back from their preview, pasted data are edited, not pasted again.
+  describe('opened on pasted data', () => {
+    const shown = wrapper => ({
+      tab: wrapper.find('.tabs li.is-active').text(),
+      data: wrapper.find('textarea').element.value,
+      isFocused:
+        document.activeElement === wrapper.find('textarea').element
+    })
+
+    test('shows them in their tab, ready to edit', async () => {
+      const wrapper = mountModal({
+        props: { pastedData: 'Name;Type' },
+        attachTo: document.body
+      })
+      await flushPromises()
+
+      expect(shown(wrapper)).toEqual({
+        tab: 'main.csv.tab_paste_code',
+        data: 'Name;Type',
+        isFocused: true
+      })
+      wrapper.unmount()
+    })
+
+    test('shows them again each time it opens, until they are gone', async () => {
+      const wrapper = mountModal({
+        props: { active: false },
+        attachTo: document.body
+      })
+
+      await wrapper.setProps({ pastedData: 'Name;Type', active: true })
+      await flushPromises()
+
+      expect(shown(wrapper)).toEqual({
+        tab: 'main.csv.tab_paste_code',
+        data: 'Name;Type',
+        isFocused: true
+      })
+
+      await wrapper.setProps({ active: false })
+      wrapper.vm.reset()
+      await wrapper.setProps({ active: true })
+      await flushPromises()
+
+      expect(shown(wrapper).data).toBe('Name;Type')
+
+      await wrapper.setProps({ active: false, pastedData: '' })
+      await wrapper.setProps({ active: true })
+
+      expect(shown(wrapper)).toMatchObject({
+        tab: 'main.csv.tab_select_file',
+        data: ''
+      })
+      wrapper.unmount()
+    })
   })
 })

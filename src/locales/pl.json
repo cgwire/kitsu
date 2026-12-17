@@ -1114,6 +1114,10 @@
       },
       "csv": {
         "choose": "Wybierz",
+        "column_type": "Typ kolumny {name}",
+        "create_column_error": "Nie udało się utworzyć kolumny {name}, więc nic nie zostało zaimportowane.",
+        "duplicate_column": "Wcześniejsza kolumna pliku ma tę samą nazwę.",
+        "empty_column": "pusta",
         "error_empty": "Plik jest pusty.",
         "error_imported_rows": "Przed błędem zaimportowano {count} wiersz. | Liczba wierszy zaimportowanych przed błędem: {count}.",
         "import_data": "Importuj dane",
@@ -1129,6 +1133,7 @@
         "import_title": "Importuj dane z pliku CSV",
         "legend": "Legenda",
         "legend_ok": "Kolumna, która zostanie zaimportowana",
+        "legend_create": "Kolumna, która zostanie utworzona",
         "legend_line_ok": "Wiersz, który zostanie utworzony",
         "legend_ignored": "Kolumna, która nie została dopasowana i nie zostanie zaimportowana",
         "legend_missing": "Oczekiwana kolumna, której nie znaleziono",
@@ -1136,6 +1141,7 @@
         "legend_disabled": "Wiersz, który nie zostanie zaktualizowany ani utworzony",
         "legend_overwrite": "Wiersz, który zostanie zaktualizowany",
         "legend_incomplete": "Wiersz bez wymaganej wartości",
+        "long_column_name": "Nazwy kolumn mogą mieć maksymalnie 120 znaków.",
         "missing_columns": "Brakuje wymaganej kolumny ({columns}). Wybierz ją w menu jednej z kolumn pliku albo dodaj ją do pliku i prześlij plik ponownie. | Brakuje wymaganych kolumn ({columns}). Wybierz je w menu kolumn pliku albo dodaj je do pliku i prześlij plik ponownie.",
         "missing_values": "Wiersz {lines} nie ma wartości w wymaganej kolumnie ({columns}). Uzupełnij go lub usuń, a następnie prześlij plik ponownie. | Wiersze {lines} nie mają wartości w wymaganej kolumnie ({columns}). Uzupełnij je lub usuń, a następnie prześlij plik ponownie.",
         "paste": "Wklej",
@@ -1145,6 +1151,7 @@
         "preview_title": "Podgląd zaimportowanych danych",
         "preview_description": "Prześlij plik .csv, aby wypełnić tabelę obiektów.",
         "preview_required": "Nagłówki służą do dopasowania kolumn do ustawianych danych. Muszą znajdować się w pierwszym wierszu.",
+        "preview_edit_paste": "Edytuj wklejone dane",
         "preview_reupload": "Prześlij ponownie plik .csv",
         "required_fields": "Twój plik CSV wymaga następujących kolumn:",
         "optional_fields": "Kolumny opisowe (opcjonalne):",
@@ -1159,7 +1166,10 @@
           "update": "Aktualizuj istniejące dane"
         },
         "new_entities_confirmation": "Potwierdzam, że chcę utworzyć ten nowy wpis | Potwierdzam, że chcę utworzyć nowe wpisy ({count})",
-        "new_entities_to_create": "{count} wiersz nie pasuje do żadnego istniejącego wpisu i zostanie utworzony jako nowy wpis: | Wiersze, które nie pasują do żadnych istniejących wpisów i zostaną utworzone jako nowe wpisy ({count}):"
+        "new_entities_to_create": "{count} wiersz nie pasuje do żadnego istniejącego wpisu i zostanie utworzony jako nowy wpis: | Wiersze, które nie pasują do żadnych istniejących wpisów i zostaną utworzone jako nowe wpisy ({count}):",
+        "new_columns": "{count} kolumna pliku nie istnieje w produkcji | Kolumny pliku, których nie ma w produkcji: {count}",
+        "new_columns_filter": "Filtruj według nazwy…",
+        "new_columns_help": "Wybierz kolumny do utworzenia jako kolumny metadanych: ich wartości zostaną zaimportowane z plikiem."
       },
       "edl": {
         "import_file": "Importuj EDL",

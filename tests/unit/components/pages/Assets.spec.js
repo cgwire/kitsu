@@ -17,8 +17,11 @@ import fr from '@/locales/fr.json'
 import {
   allVisible,
   buildAddThumbnailsModalStub,
+  confirmWithNewColumn,
   mountEntityPage,
+  pasteThenGoBack,
   production,
+  refusedColumn,
   reimportExport
 } from '../../fixtures/entity-page'
 import { BrokenFileReader, GoneFileReader } from '../../fixtures/file-reader'
@@ -117,6 +120,45 @@ describe('Assets page, restore', () => {
     await flushPromises()
 
     expect(modal().props('isError')).toBe(true)
+  })
+})
+
+describe('Assets page, CSV import', () => {
+  // The import modal opens on them to edit them.
+  test('takes pasted data back from their preview', async () => {
+    const { wrapper } = await mountEntityPage(Assets, {
+      listName: 'AssetList',
+      getters: { assetMap }
+    })
+
+    expect(await pasteThenGoBack(wrapper, 'Type;Name\nProps;Hammer')).toEqual({
+      isPasted: true,
+      isOpen: true,
+      pastedData: 'Type;Name\nProps;Hammer'
+    })
+  })
+
+  test('creates the columns the preview ticks before the upload', async () => {
+    const { wrapper, dispatched } = await mountEntityPage(Assets, {
+      listName: 'AssetList',
+      getters: { assetMap },
+      actions: { addMetadataDescriptor: () => Promise.reject(refusedColumn) }
+    })
+
+    const props = await confirmWithNewColumn(wrapper, [
+      ['Type', 'Name', 'Tape'],
+      ['Character', 'Ray', 'A001']
+    ])
+
+    expect(props.canCreateColumns).toBe(true)
+    expect(props.entityType).toBe('Asset')
+    expect(props.reservedColumns).toContain('Ready for')
+    expect(dispatched('addMetadataDescriptor')[0][1]).toMatchObject({
+      name: 'Tape',
+      entity_type: 'Asset'
+    })
+    expect(dispatched('uploadAssetFile')).toEqual([])
+    expect(props.columnError).toEqual({ name: 'Tape', error: refusedColumn })
   })
 })
 

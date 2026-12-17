@@ -49,6 +49,7 @@ import ErrorText from '@/components/widgets/ErrorText.vue'
 import TableMetadataSelectorMenu from '@/components/widgets/TableMetadataSelectorMenu.vue'
 
 import { BrokenFileReader, GoneFileReader } from '../../fixtures/file-reader'
+import { importModalStub } from '../../fixtures/import-modal'
 import { buildRefusal } from '../../fixtures/refusal'
 import { buildSearchQueryListStub } from '../../fixtures/search-query-list'
 
@@ -548,6 +549,35 @@ describe('Breakdown page, removeOneAssetFromSelection', () => {
 describe('Breakdown page, CSV import', () => {
   // Close keeps the error of a failed upload: the next import opens without
   // it.
+  // The import modal opens on them to edit them; a new import starts empty.
+  test('takes pasted data back from their preview', async () => {
+    const { wrapper } = mountPage({ stubs: { ImportModal: importModalStub } })
+    await flushPromises()
+    const importButton = wrapper
+      .findAllComponents({ name: 'ButtonSimple' })
+      .find(button => button.props('icon') === 'import')
+    const importModal = wrapper.findComponent(ImportModal)
+    const preview = wrapper.findComponent(ImportRenderModal)
+
+    importButton.vm.$emit('click')
+    importModal.vm.$emit('confirm', 'Name\nHero', 'text')
+    await flushPromises()
+    expect(preview.props('isPasted')).toBe(true)
+
+    preview.vm.$emit('reupload')
+    await nextTick()
+    expect(importModal.props()).toMatchObject({
+      active: true,
+      pastedData: 'Name\nHero'
+    })
+
+    importModal.vm.$emit('cancel')
+    importButton.vm.$emit('click')
+    await nextTick()
+    expect(importModal.props('pastedData')).toBe('')
+    wrapper.unmount()
+  })
+
   test('opens the import without the error of a past upload', async () => {
     const { wrapper } = mountPage({
       actions: {

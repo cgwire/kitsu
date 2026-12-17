@@ -206,6 +206,11 @@
       :data-matchers="dataMatchers"
       :database="filteredShots"
       :required-values="dataMatchers"
+      can-create-columns
+      :column-error="errors.importColumn"
+      :is-pasted="Boolean(importPastedData)"
+      :reserved-columns="importReservedColumns"
+      entity-type="Shot"
       @reupload="resetImport"
       @cancel="hideImportRenderModal"
       @confirm="uploadImportFile"
@@ -218,6 +223,7 @@
       :is-error="errors.importing"
       :columns="dataMatchers"
       :optional-columns="optionalColumns"
+      :pasted-data="importPastedData"
       :generic-columns="genericColumns"
       @cancel="hideImportModal"
       @confirm="renderImport"
@@ -478,6 +484,8 @@ const {
   hideCreateTasksModal,
   hideImportModal,
   hideImportRenderModal,
+  importPastedData,
+  importReservedColumns,
   isTaskSidePanelOpen,
   loading,
   modals,

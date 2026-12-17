@@ -5,6 +5,21 @@
 import { getOwnValue } from '@/lib/models'
 import { sortByName } from '@/lib/sorting'
 
+// The types of a metadata column, with the key of their label, in the order
+// the menus offer them.
+export const DESCRIPTOR_TYPES = [
+  { value: 'string', labelKey: 'productions.metadata.string' },
+  { value: 'textarea', labelKey: 'productions.metadata.textarea' },
+  { value: 'number', labelKey: 'productions.metadata.number' },
+  { value: 'boolean', labelKey: 'productions.metadata.boolean' },
+  { value: 'date', labelKey: 'productions.metadata.date' },
+  { value: 'url', labelKey: 'productions.metadata.url' },
+  { value: 'person', labelKey: 'productions.metadata.person' },
+  { value: 'list', labelKey: 'productions.metadata.choices' },
+  { value: 'taglist', labelKey: 'productions.metadata.tags' },
+  { value: 'checklist', labelKey: 'productions.metadata.checklist' }
+]
+
 export const getDescriptorChoicesOptions = (descriptor, emptyChoice = true) => {
   const values = (descriptor?.choices || []).map(c => ({ label: c, value: c }))
   if (emptyChoice) {
@@ -303,6 +318,49 @@ export const isPlainDescriptorName = name => {
 export const isBuiltInFieldName = (entityType, fieldName) =>
   !['Project', 'Task'].includes(entityType) &&
   BUILT_IN_DATA_FIELDS.includes(fieldName)
+
+// The field name of a name Zou spells otherwise, € as "eur" for instance, is
+// left to Zou.
+export const isBuiltInDescriptorName = (entityType, name) =>
+  isPlainDescriptorName(name) &&
+  isBuiltInFieldName(entityType, getDescriptorFieldName(name))
+
+// Zou refuses the name of another column of the entity type, and a name whose
+// field name another column holds: one differing only in case, accents, or
+// the spaces and punctuation around or between its words ("Frame In" and
+// "frame-in!", not "FrameIn"). For a name Zou spells otherwise, its field
+// name is left to Zou.
+export const isTakenDescriptorName = (descriptors, name) => {
+  const fieldName = isPlainDescriptorName(name)
+    ? getDescriptorFieldName(name)
+    : null
+  return descriptors.some(
+    descriptor =>
+      descriptor.name === name ||
+      (fieldName !== null && descriptor.field_name === fieldName)
+  )
+}
+
+// A day past the end of its month turns into a day of the next one.
+const isDay = value => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const time = Date.parse(`${value}T00:00:00Z`)
+  return !isNaN(time) && new Date(time).toISOString().startsWith(value)
+}
+
+// The type of a metadata column that suits all the values of a column of a
+// CSV file. A day not written YYYY-MM-DD stays text: the Date columns read
+// only this form.
+export const guessDescriptorType = values => {
+  const filled = values.filter(value => value)
+  const isEvery = test => filled.length > 0 && filled.every(test)
+  if (isEvery(value => /^-?\d+(\.\d+)?$/.test(value))) return 'number'
+  if (isEvery(value => /^(true|false|yes|no)$/i.test(value))) return 'boolean'
+  if (isEvery(isDay)) return 'date'
+  if (isEvery(value => /^https?:\/\//i.test(value))) return 'url'
+  if (filled.some(value => /[\r\n]/.test(value))) return 'textarea'
+  return 'string'
+}
 
 // Zou answers "Metadata descriptor already exists." to a name another column
 // holds, as its name or as its field name.

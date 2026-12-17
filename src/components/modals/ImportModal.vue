@@ -53,9 +53,11 @@
     <div v-show="activeTab === 'text'">
       <p>{{ $t('main.csv.paste_code') }}</p>
       <textarea
+        ref="pasteArea"
         class="paste-area input"
         :placeholder="pasteAreaPlaceholder"
         v-model.trim="pastedCode"
+        @keydown.enter="onPasteAreaEnter"
       ></textarea>
     </div>
 
@@ -72,7 +74,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import BaseModal from '@/components/modals/BaseModal.vue'
@@ -89,17 +91,21 @@ const props = defineProps({
   genericColumns: { type: Array, default: () => [] },
   isError: { type: Boolean, default: false },
   isLoading: { type: Boolean, default: false },
-  optionalColumns: { type: Array, default: () => [] }
+  optionalColumns: { type: Array, default: () => [] },
+  // The data of the last preview, when pasted: the modal opens on them, so
+  // that they can be edited.
+  pastedData: { type: String, default: '' }
 })
 
 const emit = defineEmits(['cancel', 'confirm'])
 
 // State
 
-const activeTab = ref('file')
+const activeTab = ref(props.pastedData ? 'text' : 'file')
 const formData = ref(null)
 const inputFile = ref(null)
-const pastedCode = ref('')
+const pasteArea = ref(null)
+const pastedCode = ref(props.pastedData)
 
 // Computed
 
@@ -146,6 +152,14 @@ const onConfirmClicked = () => {
   emit('confirm', data, mode)
 }
 
+// Enter alone goes to a new line of the data.
+const onPasteAreaEnter = event => {
+  if (event.ctrlKey || event.metaKey) {
+    event.preventDefault()
+    if (isValid.value && !props.isLoading) onConfirmClicked()
+  }
+}
+
 // The browser fires no change event for the file the picker still holds:
 // clear it, so that a file that could not be read can be picked again.
 const onFileSelected = data => {
@@ -156,14 +170,26 @@ const onFileSelected = data => {
 
 const reset = () => {
   inputFile.value?.reset()
-  activeTab.value = 'file'
+  activeTab.value = props.pastedData ? 'text' : 'file'
   formData.value = null
-  pastedCode.value = ''
+  pastedCode.value = props.pastedData
 }
 
 // Watchers
 
 watch(() => props.active, reset)
+
+// Once v-show shows it, after the render: focus() skips a hidden element.
+watch(
+  [activeTab, () => props.active],
+  async ([tab, isActive]) => {
+    if (tab === 'text' && isActive) {
+      await nextTick()
+      pasteArea.value?.focus()
+    }
+  },
+  { immediate: true }
+)
 
 defineExpose({ reset })
 </script>

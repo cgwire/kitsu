@@ -21,8 +21,11 @@ import fr from '@/locales/fr.json'
 
 import {
   buildAddThumbnailsModalStub,
+  confirmWithNewColumn,
   mountEntityPage,
+  pasteThenGoBack,
   production,
+  refusedColumn,
   reimportExport
 } from '../../fixtures/entity-page'
 import { buildSearchQueryListStub } from '../../fixtures/search-query-list'
@@ -105,6 +108,43 @@ describe('Edits page, reload of another episode', () => {
 
 describe('Edits page, CSV import', () => {
   afterEach(() => vi.restoreAllMocks())
+
+  // The import modal opens on them to edit them.
+  test('takes pasted data back from their preview', async () => {
+    const { wrapper } = await mountEntityPage(Edits, {
+      listName: 'EditList',
+      getters: { editMap }
+    })
+
+    expect(await pasteThenGoBack(wrapper, 'Name\nE01')).toEqual({
+      isPasted: true,
+      isOpen: true,
+      pastedData: 'Name\nE01'
+    })
+  })
+
+  test('creates the columns the preview ticks before the upload', async () => {
+    const { wrapper, dispatched } = await mountEntityPage(Edits, {
+      listName: 'EditList',
+      getters: { editMap },
+      actions: { addMetadataDescriptor: () => Promise.reject(refusedColumn) }
+    })
+
+    const props = await confirmWithNewColumn(wrapper, [
+      ['Name', 'Tape'],
+      ['E01', 'A001']
+    ])
+
+    expect(props.canCreateColumns).toBe(true)
+    expect(props.entityType).toBe('Edit')
+    expect(props.reservedColumns).toContain('edits.fields.time_spent')
+    expect(dispatched('addMetadataDescriptor')[0][1]).toMatchObject({
+      name: 'Tape',
+      entity_type: 'Edit'
+    })
+    expect(dispatched('uploadEditFile')).toEqual([])
+    expect(props.columnError).toEqual({ name: 'Tape', error: refusedColumn })
+  })
 
   const lines = [
     ['Name', 'Description'],

@@ -6,6 +6,7 @@ import ImportModal from '@/components/modals/ImportModal.vue'
 import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 
 import { exportFile } from './csv-export'
+import { importModalStub } from './import-modal'
 
 export const production = {
   id: 'production-1',
@@ -136,6 +137,7 @@ export const mountEntityPage = async (
       plugins: [router, i18n],
       provide: { store },
       stubs: {
+        ImportModal: importModalStub,
         // the layout and the menu render the slots the page fills
         ImportExportMenu: false,
         PanelLayout: false,
@@ -166,5 +168,38 @@ export const reimportExport = async wrapper => {
   return {
     exported: entries[0],
     imported: wrapper.findComponent(ImportRenderModal).props('parsedCsv')[0]
+  }
+}
+
+// Zou refuses the column the preview asks to create.
+export const refusedColumn = Object.assign(new Error('Bad Request'), {
+  body: { message: 'Metadata descriptor already exists.' }
+})
+
+// Confirms the import preview with a Tape column to create: returns the
+// props of the preview once the page answered.
+export const confirmWithNewColumn = async (wrapper, lines) => {
+  const preview = wrapper.findComponent(ImportRenderModal)
+  preview.vm.$emit('confirm', lines, false, [
+    { name: 'Tape', data_type: 'string', values: [] }
+  ])
+  await flushPromises()
+  return preview.props()
+}
+
+// Previews pasted data, then goes back from the preview: returns what the
+// preview offered and the data the import modal opens on.
+export const pasteThenGoBack = async (wrapper, data) => {
+  const importModal = wrapper.findComponent(ImportModal)
+  const preview = wrapper.findComponent(ImportRenderModal)
+  importModal.vm.$emit('confirm', data, 'text')
+  await flushPromises()
+  const isPasted = preview.props('isPasted')
+  preview.vm.$emit('reupload')
+  await flushPromises()
+  return {
+    isPasted,
+    isOpen: importModal.props('active'),
+    pastedData: importModal.props('pastedData')
   }
 }

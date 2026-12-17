@@ -462,6 +462,7 @@
       :data-matchers="assetsDataMatchers"
       :database="{}"
       :disable-update="true"
+      :is-pasted="Boolean(pastedAssetsData)"
       @reupload="resetAssetsImport"
       @confirm="uploadAssetsImportFile"
       @cancel="toggleModal('isAssetsImportRenderDisplayed')"
@@ -475,6 +476,7 @@
       :columns="assetsDataMatchers"
       :optional-columns="assetsOptionalColumns"
       :generic-columns="genericColumns"
+      :pasted-data="pastedAssetsData"
       @confirm="renderAssetsImport"
       @cancel="toggleModal('isAssetsImportDisplayed')"
     />
@@ -490,6 +492,7 @@
       :database="{}"
       :disable-update="true"
       :required-values="shotsDataMatchers"
+      :is-pasted="Boolean(pastedShotsData)"
       @reupload="resetShotsImport"
       @confirm="uploadShotsImportFile"
       @cancel="toggleModal('isShotsImportRenderDisplayed')"
@@ -503,6 +506,7 @@
       :columns="shotsDataMatchers"
       :optional-columns="shotsOptionalColumns"
       :generic-columns="genericColumns"
+      :pasted-data="pastedShotsData"
       @confirm="renderShotsImport"
       @cancel="toggleModal('isShotsImportDisplayed')"
     />
@@ -589,6 +593,10 @@ const modals = reactive({
 const createdProduction = ref(null)
 const parsedAssetsCSV = ref([])
 const parsedShotsCSV = ref([])
+// The data of each import preview, when pasted: they come back to the import
+// modal from the preview, to be edited.
+const pastedAssetsData = ref('')
+const pastedShotsData = ref('')
 const productionToCreate = reactive({
   assetsToAdd: null,
   assetTypes: [],
@@ -1012,6 +1020,7 @@ const toggleModal = modalName => {
 
 const showAssetsImportModal = () => {
   errors.readingAssetsCsv = false
+  pastedAssetsData.value = ''
   modals.isAssetsImportDisplayed = true
 }
 
@@ -1023,6 +1032,7 @@ const renderAssetsImport = async (data, mode) => {
     parsedAssetsCSV.value = await csv.processCSV(
       mode === 'file' ? data.get('file') : data
     )
+    pastedAssetsData.value = mode === 'text' ? data : ''
     toggleModal('isAssetsImportDisplayed')
     toggleModal('isAssetsImportRenderDisplayed')
   } catch (err) {
@@ -1055,6 +1065,7 @@ const uploadAssetsImportFile = data => {
 
 const showShotsImportModal = () => {
   errors.readingShotsCsv = false
+  pastedShotsData.value = ''
   modals.isShotsImportDisplayed = true
 }
 
@@ -1066,6 +1077,7 @@ const renderShotsImport = async (data, mode) => {
     parsedShotsCSV.value = await csv.processCSV(
       mode === 'file' ? data.get('file') : data
     )
+    pastedShotsData.value = mode === 'text' ? data : ''
     toggleModal('isShotsImportDisplayed')
     toggleModal('isShotsImportRenderDisplayed')
   } catch (err) {

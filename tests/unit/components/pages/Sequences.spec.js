@@ -18,8 +18,11 @@ import Sequences from '@/components/pages/Sequences.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 
 import {
+  confirmWithNewColumn,
   mountEntityPage,
+  pasteThenGoBack,
   production,
+  refusedColumn,
   reimportExport
 } from '../../fixtures/entity-page'
 import { buildSearchQueryListStub } from '../../fixtures/search-query-list'
@@ -675,5 +678,44 @@ describe('Sequences page, column delete', () => {
     expect(texts).toEqual(['productions.metadata.delete_sequence_text'])
     // The $t mock echoes the key: en.js must hold it.
     expect(en.productions.metadata.delete_sequence_text).toEqual(expect.any(String))
+  })
+})
+
+describe('Sequences page, CSV import', () => {
+  // The import modal opens on them to edit them.
+  test('takes pasted data back from their preview', async () => {
+    const { wrapper } = await mountEntityPage(Sequences, {
+      listName: 'SequenceList',
+      getters: {}
+    })
+
+    expect(await pasteThenGoBack(wrapper, 'Name\nSQ01')).toEqual({
+      isPasted: true,
+      isOpen: true,
+      pastedData: 'Name\nSQ01'
+    })
+  })
+
+  test('creates the columns the preview ticks before the upload', async () => {
+    const { wrapper, dispatched } = await mountEntityPage(Sequences, {
+      listName: 'SequenceList',
+      getters: {},
+      actions: { addMetadataDescriptor: () => Promise.reject(refusedColumn) }
+    })
+
+    const props = await confirmWithNewColumn(wrapper, [
+      ['Name', 'Tape'],
+      ['SQ01', 'A001']
+    ])
+
+    expect(props.canCreateColumns).toBe(true)
+    expect(props.entityType).toBe('Sequence')
+    expect(props.reservedColumns).toContain('sequences.fields.time_spent')
+    expect(dispatched('addMetadataDescriptor')[0][1]).toMatchObject({
+      name: 'Tape',
+      entity_type: 'Sequence'
+    })
+    expect(dispatched('uploadSequenceFile')).toEqual([])
+    expect(props.columnError).toEqual({ name: 'Tape', error: refusedColumn })
   })
 })

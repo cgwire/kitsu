@@ -17,8 +17,11 @@ import shotStore from '@/store/modules/shots'
 
 import {
   buildAddThumbnailsModalStub,
+  confirmWithNewColumn,
   mountEntityPage,
+  pasteThenGoBack,
   production,
+  refusedColumn,
   reimportExport
 } from '../../fixtures/entity-page'
 import { buildSearchQueryListStub } from '../../fixtures/search-query-list'
@@ -380,6 +383,43 @@ describe('Shots page, CSV import', () => {
 
     expect(exported).toEqual(['Level', 'Name', 'Description'])
     expect(imported).toEqual(['Sequence', 'Name', 'Description'])
+  })
+
+  // The import modal opens on them to edit them.
+  test('takes pasted data back from their preview', async () => {
+    const { wrapper } = await mountEntityPage(Shots, {
+      listName: 'ShotList',
+      getters: { shotValidationColumns: [] }
+    })
+
+    expect(await pasteThenGoBack(wrapper, 'Sequence;Name\nSQ01;SH01')).toEqual({
+      isPasted: true,
+      isOpen: true,
+      pastedData: 'Sequence;Name\nSQ01;SH01'
+    })
+  })
+
+  test('creates the columns the preview ticks before the upload', async () => {
+    const { wrapper, dispatched } = await mountEntityPage(Shots, {
+      listName: 'ShotList',
+      getters: { shotValidationColumns: [] },
+      actions: { addMetadataDescriptor: () => Promise.reject(refusedColumn) }
+    })
+
+    const props = await confirmWithNewColumn(wrapper, [
+      ['Sequence', 'Name', 'Tape'],
+      ['SQ01', 'SH01', 'A001']
+    ])
+
+    expect(props.canCreateColumns).toBe(true)
+    expect(props.entityType).toBe('Shot')
+    expect(props.reservedColumns).toContain('In')
+    expect(dispatched('addMetadataDescriptor')[0][1]).toMatchObject({
+      name: 'Tape',
+      entity_type: 'Shot'
+    })
+    expect(dispatched('uploadShotFile')).toEqual([])
+    expect(props.columnError).toEqual({ name: 'Tape', error: refusedColumn })
   })
 })
 

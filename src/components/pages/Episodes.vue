@@ -183,6 +183,10 @@
       :database="importDatabase"
       :required-values="importRequiredValues"
       entity-type="Episode"
+      can-create-columns
+      :column-error="errors.importColumn"
+      :is-pasted="Boolean(importPastedData)"
+      :reserved-columns="importReservedColumns"
       @reupload="resetImport"
       @cancel="hideImportRenderModal"
       @confirm="uploadImportFile"
@@ -195,6 +199,7 @@
       :is-error="errors.importing"
       :columns="dataMatchers"
       :optional-columns="optionalColumns"
+      :pasted-data="importPastedData"
       :generic-columns="genericColumns"
       @cancel="hideImportModal"
       @confirm="renderImport"
@@ -377,7 +382,9 @@ const {
   hideImportModal,
   hideImportRenderModal,
   importDatabase,
+  importPastedData,
   importRequiredValues,
+  importReservedColumns,
   isTaskSidePanelOpen,
   loading,
   modals,
