@@ -105,4 +105,34 @@ describe('ImportModal', () => {
     expect(document.activeElement).toBe(wrapper.find('textarea').element)
     wrapper.unmount()
   })
+
+  // Enter alone goes to a new line of the data.
+  test.each([['ctrlKey'], ['metaKey']])(
+    'previews the pasted data on Enter with %s',
+    async modifier => {
+      const wrapper = mountModal()
+      await wrapper.findAll('.tabs a')[1].trigger('click')
+      const pasteArea = wrapper.find('textarea')
+
+      await pasteArea.trigger('keydown', { key: 'Enter' })
+      expect(wrapper.emitted('confirm')).toBeUndefined()
+
+      await pasteArea.setValue('Name;Type')
+      await pasteArea.trigger('keydown', { key: 'Enter', [modifier]: true })
+      expect(wrapper.emitted('confirm')).toEqual([['Name;Type', 'text']])
+    }
+  )
+
+  test('previews nothing from an empty paste area or while loading', async () => {
+    const wrapper = mountModal()
+    await wrapper.findAll('.tabs a')[1].trigger('click')
+    const pasteArea = wrapper.find('textarea')
+
+    await pasteArea.trigger('keydown', { key: 'Enter', ctrlKey: true })
+    await pasteArea.setValue('Name;Type')
+    await wrapper.setProps({ isLoading: true })
+    await pasteArea.trigger('keydown', { key: 'Enter', ctrlKey: true })
+
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+  })
 })

@@ -57,6 +57,7 @@
         class="paste-area input"
         :placeholder="pasteAreaPlaceholder"
         v-model.trim="pastedCode"
+        @keydown.enter="onPasteAreaEnter"
       ></textarea>
     </div>
 
@@ -146,6 +147,14 @@ const onConfirmClicked = () => {
   const mode = activeTab.value
   const data = mode === 'file' ? formData.value : pastedCode.value
   emit('confirm', data, mode)
+}
+
+// Enter alone goes to a new line of the data.
+const onPasteAreaEnter = event => {
+  if (event.ctrlKey || event.metaKey) {
+    event.preventDefault()
+    if (isValid.value && !props.isLoading) onConfirmClicked()
+  }
 }
 
 // The browser fires no change event for the file the picker still holds:
