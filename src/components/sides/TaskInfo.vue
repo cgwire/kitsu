@@ -28,7 +28,7 @@
       />
 
       <div
-        class="multi-selection-info pa1"
+        class="multi-selection-info"
         v-if="
           withActions &&
           ((nbSelectedTasks || 0) > 1 || nbSelectedValidations > 0)
@@ -71,8 +71,11 @@
         </div>
       </div>
 
-      <div v-else-if="task">
-        <div class="flexrow extra-buttons mr1">
+      <div class="task-content" v-else-if="task">
+        <div
+          class="flexrow extra-buttons"
+          v-if="inPlaylist && exportActions.length > 0"
+        >
           <div class="filler"></div>
           <combobox-actions
             class="flexrow-item export-combo"
@@ -80,11 +83,10 @@
             thin
             :title="$t('main.export')"
             :actions="exportActions"
-            v-if="inPlaylist && exportActions.length > 0"
           />
         </div>
 
-        <div class="pa1 pb0 pt0">
+        <div class="panel-header">
           <div class="header-title" v-if="!isConceptTask">
             <div class="entity-parents" v-if="titleParts.parents">
               {{ titleParts.parents }}
@@ -111,8 +113,11 @@
           </div>
         </div>
 
-        <div class="flexrow" v-if="showAssignees && task.assignees.length > 0">
-          <span class="flexrow-item ml1">
+        <div
+          class="flexrow assignees"
+          v-if="showAssignees && task.assignees.length > 0"
+        >
+          <span class="flexrow-item">
             {{ $t('tasks.fields.assignees') }}:
           </span>
           <people-avatar
@@ -124,7 +129,7 @@
           />
         </div>
 
-        <div class="task-columns pa1 pt0">
+        <div class="task-columns">
           <div class="task-column preview-column" v-if="isPreview">
             <div class="preview-column-content">
               <div class="flexrow revision-bar" v-if="!isConceptTask">
@@ -381,7 +386,10 @@
           @confirm="confirmMoveComment"
         />
       </div>
-      <div class="side task-info pa1" v-else-if="nbSelectedEntities > 0">
+      <div
+        class="side task-info selected-entities"
+        v-else-if="nbSelectedEntities > 0"
+      >
         <h2 class="title mt2">
           {{ $t('tasks.selected_entities') }}
           ({{ nbSelectedEntities }})
@@ -2192,8 +2200,27 @@ defineExpose({
   box-shadow: var(--shadow-md);
 }
 
+// The gutter of the panel, as the one of the action bar above it
+.multi-selection-info,
+.selected-entities {
+  padding: var(--space-3);
+}
+
+.task-content {
+  padding-top: var(--space-3);
+}
+
 .extra-buttons {
-  padding: var(--space-1) var(--space-2);
+  padding: 0 var(--space-3) var(--space-2);
+}
+
+.panel-header,
+.assignees {
+  padding: 0 var(--space-3);
+}
+
+.task-columns {
+  padding: 0 var(--space-3) var(--space-3);
 }
 
 .header-title {
@@ -2337,13 +2364,13 @@ defineExpose({
 .empty-section {
   display: flex;
   flex-direction: column;
-  padding: 0 var(--space-4) var(--space-4) var(--space-4);
+  padding: 0 var(--space-3) var(--space-3);
   position: relative;
 }
 
 .no-selection-separator {
   background-color: var(--border-alt);
-  margin: var(--space-4);
+  margin: var(--space-4) var(--space-3);
 }
 
 .task-type {

@@ -2269,7 +2269,7 @@ onBeforeUnmount(() => {
 }
 
 .action-bar {
-  padding: var(--space-2) var(--space-2);
+  padding: var(--space-3);
   border-bottom: 1px solid $light-grey-light;
 }
 
