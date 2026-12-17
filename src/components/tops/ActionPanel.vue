@@ -87,7 +87,7 @@
         </div>
 
         <div
-          class="menu-item ml05"
+          class="menu-item"
           :class="{
             active: selectedBar === 'edit-concepts'
           }"
@@ -132,6 +132,7 @@
           @keydown.space.prevent="selectBar('playlists')"
         >
           <kitsu-icon
+            class="playlist-icon"
             name="playlists"
             :active="selectedBar === 'playlists'"
             :title="$t('menu.generate_playlist')"
@@ -288,7 +289,7 @@
         </div>
 
         <div
-          class="menu-item mr05 clear-selection"
+          class="menu-item clear-selection"
           :title="$t('main.clear_selection')"
           role="button"
           tabindex="0"
@@ -296,7 +297,7 @@
           @keydown.enter.prevent="clearSelection"
           @keydown.space.prevent="clearSelection"
         >
-          <x-icon :size="16" />
+          <x-icon />
         </div>
       </div>
 
@@ -2217,7 +2218,8 @@ onBeforeUnmount(() => {
 
 .menu {
   color: var(--text);
-  padding: var(--space-2) 0;
+  // no padding on the right: the box of the cross is wider than its drawing
+  padding: var(--space-1) 0 var(--space-1) var(--space-2);
   border-bottom: 1px solid $light-grey-light;
   background: #fcfcff;
   overflow-x: auto;
@@ -2228,14 +2230,31 @@ onBeforeUnmount(() => {
   font-style: italic;
 }
 
-// the icons centered, not set on the baseline of the line
 .menu-item {
   align-items: center;
   cursor: pointer;
   display: flex;
-  font-size: var(--font-size-sm);
-  transform: scale(0.9);
-  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-2);
+  flex: none;
+  height: 36px;
+  justify-content: center;
+  min-width: 36px;
+
+  svg,
+  .kitsu-icon {
+    height: 20px;
+    width: 20px;
+  }
+
+  // These two fill less of their box than the other icons.
+  .playlist-icon {
+    height: 22px;
+    width: 22px;
+  }
+
+  &.clear-selection svg {
+    height: 24px;
+    width: 24px;
+  }
 
   &.active {
     color: var(--text-selected);
@@ -2332,15 +2351,14 @@ onBeforeUnmount(() => {
 }
 
 .status-item {
-  align-items: center;
   border: 2px solid var(--text);
   border-radius: var(--radius-lg);
   color: var(--text);
   font-weight: 600;
-  display: flex;
   font-size: var(--font-size-3xs);
-  justify-content: center;
-  margin-left: var(--space-3);
+  height: 24px;
+  margin-right: var(--space-1);
+  padding: 0 var(--space-2);
   text-transform: uppercase;
 
   &.active {
