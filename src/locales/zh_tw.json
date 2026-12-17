@@ -155,6 +155,7 @@
       "mention_status_closed": "您可以回覆評論，但不能發表新評論：此任務的狀態未為您的角色啟用。",
       "revision_taken_error": "修訂 {revision} 已存在。請選擇其他編號。",
       "unknown_status_error": "所選的任務狀態已無法使用。請重新載入頁面並再試一次。",
+      "unsupported_file_error": "無法新增「{name}」：不支援此檔案格式。",
       "unreadable_picture_error": "無法將「{name}」讀取為圖片。",
       "upload_in_progress": "正在上傳",
       "previews": "要發佈為新修訂版的預覽檔案",

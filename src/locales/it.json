@@ -155,6 +155,7 @@
       "mention_status_closed": "Puoi rispondere ai commenti, ma non inviarne uno nuovo: lo stato di questo task non è attivato per il tuo ruolo.",
       "revision_taken_error": "La revisione {revision} esiste già. Scegli un altro numero.",
       "unknown_status_error": "Lo stato del task selezionato non è più disponibile. Ricarica la pagina e riprova.",
+      "unsupported_file_error": "Impossibile aggiungere \"{name}\": il formato del file non è supportato.",
       "unreadable_picture_error": "Impossibile leggere \"{name}\" come immagine.",
       "upload_in_progress": "Caricamento file in corso",
       "previews": "File di anteprima da pubblicare come nuova revisione",

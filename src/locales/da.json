@@ -155,6 +155,7 @@
       "mention_status_closed": "Du kan svare på kommentarer, men ikke sende en ny: status for denne opgave er ikke aktiveret for din rolle.",
       "revision_taken_error": "Revision {revision} findes allerede. Vælg et andet nummer.",
       "unknown_status_error": "Den valgte opgavestatus er ikke længere tilgængelig. Genindlæs venligst siden og prøv igen.",
+      "unsupported_file_error": "\"{name}\" kan ikke tilføjes: filformatet understøttes ikke.",
       "unreadable_picture_error": "\"{name}\" kunne ikke læses som et billede.",
       "upload_in_progress": "Upload i gang",
       "previews": "Preview-filer til publicering som en ny revision",

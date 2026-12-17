@@ -303,6 +303,7 @@
       "mention_status_closed": "Możesz odpowiadać na komentarze, ale nie możesz dodać nowego: status tego zadania nie jest włączony dla Twojej roli.",
       "revision_taken_error": "Wersja {revision} już istnieje. Wybierz inny numer.",
       "unknown_status_error": "Wybrany status zadania nie jest już dostępny. Odśwież stronę i spróbuj ponownie.",
+      "unsupported_file_error": "Nie można dodać „{name}”: format pliku nie jest obsługiwany.",
       "unreadable_picture_error": "Nie udało się odczytać „{name}” jako obrazu.",
       "upload_in_progress": "Trwa przesyłanie",
       "no_attachments": "Ten komentarz nie ma załączników.",

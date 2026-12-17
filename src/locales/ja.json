@@ -155,6 +155,7 @@
       "mention_status_closed": "コメントへの返信はできますが、新しいコメントは投稿できません。このタスクのステータスがあなたのロール向けに有効になっていません。",
       "revision_taken_error": "リビジョン {revision} は既に存在します。別の番号を選択してください。",
       "unknown_status_error": "選択したタスクステータスは利用できなくなりました。ページを再読み込みしてもう一度お試しください。",
+      "unsupported_file_error": "「{name}」は追加できません。このファイル形式には対応していません。",
       "unreadable_picture_error": "「{name}」を画像として読み込めませんでした。",
       "upload_in_progress": "アップロード中",
       "previews": "新しいリビジョンとして公開するファイル",

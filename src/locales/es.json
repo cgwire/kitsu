@@ -155,6 +155,7 @@
       "mention_status_closed": "Puede responder a los comentarios, pero no publicar uno nuevo: el estado de esta tarea no está activado para su rol.",
       "revision_taken_error": "La revisión {revision} ya existe. Elija otro número.",
       "unknown_status_error": "El estado de tarea seleccionado ya no está disponible. Por favor, recargue la página e inténtelo de nuevo.",
+      "unsupported_file_error": "No se puede añadir \"{name}\": su formato de archivo no es compatible.",
       "unreadable_picture_error": "No se ha podido leer \"{name}\" como imagen.",
       "upload_in_progress": "Subida en curso",
       "previews": "Archivos de vista previa para publicar como nueva revisión",

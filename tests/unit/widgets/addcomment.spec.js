@@ -1128,6 +1128,83 @@ describe('AddComment', () => {
       dropFileOn(dropMask)
       expect(draftComment.attachments).toHaveLength(0)
     })
+
+    // Zou refuses such a file only once the comment is out, with its
+    // notifications, and the whole publication goes back.
+    describe('of a file Zou does not take for a revision', () => {
+      const unsupportedError = name =>
+        `"${name}" cannot be added: its file format is not supported.`
+
+      const dropFiles = async names => {
+        const event = new Event('drop', { bubbles: true })
+        event.dataTransfer = { files: names.map(name => new File([''], name)) }
+        wrapper.element.dispatchEvent(event)
+        await nextTick()
+      }
+
+      const errorTexts = () =>
+        wrapper.findAll('.error em').map(e => e.text())
+
+      beforeEach(async () => {
+        draftComment.mode = 'publish'
+        await nextTick()
+      })
+
+      it('keeps it out of the revision and names it', async () => {
+        await dropFiles(['SH010.PNG', 'SWT_EP04_CH_Duck.tpl.7z'])
+
+        const [forms] = wrapper.emitted('file-drop')[0]
+        expect(forms.map(form => form.get('file').name)).toEqual([
+          'SH010.PNG'
+        ])
+        expect(errorTexts()).toEqual([
+          unsupportedError('SWT_EP04_CH_Duck.tpl.7z')
+        ])
+      })
+
+      it('names only the files of the last drop', async () => {
+        await dropFiles(['a.7z', 'b.docx'])
+        expect(errorTexts()).toEqual([
+          unsupportedError('a.7z'),
+          unsupportedError('b.docx')
+        ])
+
+        await dropFiles(['sh010.png'])
+        expect(errorTexts()).toEqual([])
+      })
+
+      it('forgets the refused files on the comment tab', async () => {
+        await dropFiles(['a.7z'])
+        expect(errorTexts()).toEqual([unsupportedError('a.7z')])
+        draftComment.mode = 'status'
+        await nextTick()
+        expect(errorTexts()).toEqual([])
+      })
+
+      it('forgets the refused files on another task', async () => {
+        await dropFiles(['a.7z'])
+        expect(errorTexts()).toEqual([unsupportedError('a.7z')])
+        await wrapper.setProps({ task: { ...task, id: 'task-2' } })
+        expect(errorTexts()).toEqual([])
+      })
+
+      it('forgets the refused files once the comment is out', async () => {
+        await dropFiles(['a.7z'])
+        expect(errorTexts()).toEqual([unsupportedError('a.7z')])
+        wrapper.vm.reset()
+        await nextTick()
+        expect(errorTexts()).toEqual([])
+      })
+
+      // Zou takes any file as an attachment.
+      it('attaches it on the comment tab', async () => {
+        draftComment.mode = 'status'
+        await nextTick()
+        await dropFiles(['a.7z'])
+        expect(draftComment.attachments).toHaveLength(1)
+        expect(errorTexts()).toEqual([])
+      })
+    })
   })
 
   describe('suggestion list', () => {

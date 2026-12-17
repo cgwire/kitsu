@@ -155,6 +155,7 @@
       "mention_status_closed": "Você pode responder aos comentários, mas não postar um novo: o status desta tarefa não está habilitado para o seu papel.",
       "revision_taken_error": "A revisão {revision} já existe. Escolha outro número.",
       "unknown_status_error": "O status de tarefa selecionado não está mais disponível. Recarregue a página e tente novamente.",
+      "unsupported_file_error": "Não é possível adicionar \"{name}\": o formato do arquivo não é suportado.",
       "unreadable_picture_error": "Não foi possível ler \"{name}\" como imagem.",
       "upload_in_progress": "Envio em andamento",
       "previews": "Arquivos de visualização para publicar como uma nova revisão",

@@ -408,6 +408,17 @@
             }}
           </em>
         </div>
+        <div
+          class="error pull-right unsupported-files"
+          v-if="unsupportedFileNames.length > 0"
+        >
+          <em
+            :key="`unsupported-file-${index}`"
+            v-for="(name, index) in unsupportedFileNames"
+          >
+            {{ $t('comments.unsupported_file_error', { name }) }}
+          </em>
+        </div>
         <div class="error pull-right" v-if="isRevisionTaken">
           <em>
             {{
@@ -481,6 +492,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import drafts from '@/lib/drafts'
+import files, { matchesAccept } from '@/lib/files'
 import { formatSelection, formatShortcut } from '@/lib/formatting'
 import { isSendShortcut } from '@/lib/keyboard'
 import { remove } from '@/lib/models'
@@ -616,6 +628,8 @@ const isFormattingShown = ref(
 )
 const isFrameAddition = ref(false)
 const isDragging = ref(false)
+// Dropped on the publish tab, they stay out of the revision.
+const unsupportedFileNames = ref([])
 const errors = reactive({
   addCommentAttachment: false,
   unknownStatus: false
@@ -960,6 +974,7 @@ const reset = () => {
   nextRevision.value = undefined
   forClient.value = false
   isDraft.value = false
+  unsupportedFileNames.value = []
 }
 
 // The panel empties the box while Zou saves the comment, and fills it again
@@ -1052,7 +1067,14 @@ const onDrop = event => {
     forms.push(form)
   }
   if (mode.value === 'publish') {
-    emit('file-drop', forms)
+    // A drop brings any file: Zou would refuse one of another format once
+    // the comment is out.
+    const isSupported = form =>
+      matchesAccept(form.get('file'), files.ALL_EXTENSIONS_STRING)
+    unsupportedFileNames.value = forms
+      .filter(form => !isSupported(form))
+      .map(form => form.get('file').name)
+    emit('file-drop', forms.filter(isSupported))
   } else {
     addCommentAttachment(forms)
   }
@@ -1065,10 +1087,10 @@ const onDrop = event => {
 const onPaste = event => {
   if (modals.addCommentAttachment) return
   if (commentTextareaRef.value !== document.activeElement) return
-  const files = event.clipboardData.files
-  if (files.length > 0) {
+  const pastedFiles = event.clipboardData.files
+  if (pastedFiles.length > 0) {
     const form = new FormData()
-    form.append('file', files[0])
+    form.append('file', pastedFiles[0])
     addCommentAttachment([form])
   }
 }
@@ -1138,8 +1160,8 @@ const onAtTextChanged = input => {
   }
 }
 
-const setAnnotationSnapshots = files => {
-  getAttachmentModal().addFiles(files)
+const setAnnotationSnapshots = snapshotFiles => {
+  getAttachmentModal().addFiles(snapshotFiles)
 }
 
 // Returns the signal that stops the snapshots.
@@ -1213,6 +1235,7 @@ watch(
   () => props.task,
   () => {
     resetStatus()
+    unsupportedFileNames.value = []
     const draft = drafts.getTaskDraft(props.task.id)
     // Before the text, whose setter saves both.
     isDraft.value = mode.value === 'status' && Boolean(draft?.isDraft)
@@ -1236,6 +1259,7 @@ watch(isCurrentUserClient, isClient => {
 })
 
 watch(mode, () => {
+  unsupportedFileNames.value = []
   if (mode.value === 'publish') {
     // A draft cannot carry previews: the toggle hides in this mode, so its
     // state must not live on invisibly.
@@ -1582,6 +1606,11 @@ article.add-comment {
     top: 2px;
     width: 20px;
   }
+}
+
+// One line per file, like the list of the files to publish.
+.unsupported-files em {
+  display: block;
 }
 
 .link-field {

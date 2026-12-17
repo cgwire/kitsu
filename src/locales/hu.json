@@ -176,6 +176,7 @@
       "mention_status_closed": "Válaszolhatsz a hozzászólásokra, de újat nem küldhetsz: a feladat állapota nincs engedélyezve a szerepedhez.",
       "revision_taken_error": "A(z) {revision}. revízió már létezik. Válassz másik számot.",
       "unknown_status_error": "A kiválasztott feladat állapot már nem érhető el. Kérlek töltsd újra az oldalt és próbáld újra.",
+      "unsupported_file_error": "A(z) \"{name}\" nem adható hozzá: a fájlformátuma nem támogatott.",
       "unreadable_picture_error": "A(z) \"{name}\" beolvasása képként nem sikerült.",
       "upload_in_progress": "Feltöltés folyamatban",
       "move_modal": {
