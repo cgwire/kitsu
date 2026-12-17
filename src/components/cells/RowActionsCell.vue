@@ -143,7 +143,12 @@ const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
 </script>
 
 <style lang="scss" scoped>
-.button {
-  margin-left: var(--space-1);
+// The cells of a datatable row wrap by default.
+.actions {
+  white-space: nowrap;
+}
+
+.button + .button {
+  margin-left: var(--space-2);
 }
 </style>
