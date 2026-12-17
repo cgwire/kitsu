@@ -32,6 +32,8 @@ const setup = ({ state = {}, actions = {} } = {}) => {
     getters: {
       currentEpisode: state => state.currentEpisode,
       currentProduction: state => state.currentProduction,
+      isAssetsLoadingError: state => state.isAssetsLoadingError ?? false,
+      isShotsLoadingError: state => state.isShotsLoadingError ?? false,
       isTVShow: state => state.isTVShow
     },
     actions: storeActions
@@ -282,7 +284,92 @@ describe('useBreakdownLoader', () => {
     await expect(loader.load()).rejects.toBe(bug)
 
     expect(loader.isLoading.value).toBe(false)
+    expect(loader.isLoadingError.value).toBe(true)
     expect(console.error).not.toHaveBeenCalled()
+  })
+
+  // The page shows an error in place of a casting it could not load.
+  describe('load error', () => {
+    test.each(['loadEpisodes', 'loadSequences'])(
+      'is raised when Zou refuses %s',
+      async action => {
+        const failure = buildRefusal(502)
+        const { loader } = setup({
+          state: { currentEpisode: null },
+          actions: { [action]: vi.fn(() => Promise.reject(failure)) }
+        })
+
+        await loader.load()
+
+        expect(loader.isLoadingError.value).toBe(true)
+        expect(console.error.mock.calls).toEqual([[failure]])
+      }
+    )
+
+    // The store catches the failures of these two loads and flags them.
+    test.each([
+      ['loadShots', 'isShotsLoadingError'],
+      ['loadAssets', 'isAssetsLoadingError']
+    ])('is raised when %s fails in the store', async (action, flag) => {
+      const { loader, onLoaded } = setup({
+        actions: {
+          [action]: vi.fn(({ state }) => {
+            state[flag] = true
+          })
+        }
+      })
+
+      await loader.load()
+
+      expect(loader.isLoadingError.value).toBe(true)
+      expect(loader.isLoading.value).toBe(false)
+      expect(onLoaded).toHaveBeenCalledTimes(1)
+    })
+
+    test('is cleared by the next load', async () => {
+      const loadSequences = vi
+        .fn()
+        .mockRejectedValueOnce(buildRefusal(502))
+        .mockResolvedValue()
+      const { loader } = setup({ actions: { loadSequences } })
+      await loader.load()
+      expect(loader.isLoadingError.value).toBe(true)
+
+      await loader.load()
+
+      expect(loader.isLoadingError.value).toBe(false)
+    })
+
+    // The episode casting reads no shots, but its assets may have failed
+    // with them: it loads again.
+    test('is cleared by a switch to the episode casting', async () => {
+      const loadShots = vi.fn(({ state }) => {
+        state.isShotsLoadingError = true
+      })
+      const { loader, store, actions } = setup({ actions: { loadShots } })
+      await loader.load()
+      expect(loader.isLoadingError.value).toBe(true)
+
+      await moveScope(store, { currentEpisode: { id: 'all' } })
+      await flush()
+
+      expect(actions.loadAssets).toHaveBeenCalledTimes(2)
+      expect(loader.isLoadingError.value).toBe(false)
+      expect(loader.episodeId.value).toBe('all')
+    })
+
+    // A shot load of another page may have failed: the episode casting
+    // reads no shots.
+    test('ignores a shot failure it did not load', async () => {
+      const { loader, actions } = setup({
+        state: { currentEpisode: { id: 'all' }, isShotsLoadingError: true }
+      })
+
+      await loader.load()
+
+      expect(actions.loadShots).not.toHaveBeenCalled()
+      expect(loader.isLoadingError.value).toBe(false)
+    })
   })
 
   test('loads the new scope when it changes between two loads', async () => {
