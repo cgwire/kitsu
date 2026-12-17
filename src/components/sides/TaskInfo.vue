@@ -2281,6 +2281,7 @@ defineExpose({
   .title-line {
     align-items: flex-start;
     gap: var(--space-3);
+    margin-top: var(--space-1);
 
     // The link of the task type
     > a {
