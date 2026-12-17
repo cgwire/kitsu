@@ -1,6 +1,8 @@
 vi.unmock('@/composables/tour')
 
-import { effectScope, nextTick, ref } from 'vue'
+import moment from 'moment'
+import { createApp, effectScope, nextTick, ref } from 'vue'
+import { createStore } from 'vuex'
 
 import {
   TOURS_KEY,
@@ -42,17 +44,26 @@ const buildSteps = ({ isFormOpen = ref(false) } = {}) => [
 
 describe('composables/tour', () => {
   const scopes = []
+  let user
+
+  // as Zou writes it: in UTC, without its zone
+  const daysAgo = days =>
+    moment.utc().subtract(days, 'days').format('YYYY-MM-DDTHH:mm:ss')
 
   const registerTour = ({ id = 'assets', isReady = true, steps } = {}) => {
     const scope = effectScope()
-    scope.run(() =>
-      useTour({ id, isReady, steps: steps ?? (() => buildSteps()) })
+    const app = createApp({}).use(createStore({ getters: { user: () => user } }))
+    app.runWithContext(() =>
+      scope.run(() =>
+        useTour({ id, isReady, steps: steps ?? (() => buildSteps()) })
+      )
     )
     scopes.push(scope)
     return scope
   }
 
   beforeEach(() => {
+    user = { id: 'user-1', created_at: daysAgo(1) }
     document.body.innerHTML = `
       <div class="theme">
         <button id="action">Act</button>
@@ -90,6 +101,22 @@ describe('composables/tour', () => {
       await nextTick()
       await Promise.resolve()
       expect(document.querySelector('.driver-popover')).toBeNull()
+    })
+
+    test.each([
+      ['older than a week', () => ({ id: 'user-1', created_at: daysAgo(8) })],
+      ['of an unknown age', () => ({ id: 'user-1' })]
+    ])('waits for the help menu on an account %s', async (_, getUser) => {
+      user = getUser()
+      registerTour()
+      await nextTick()
+      await Promise.resolve()
+      expect(document.querySelector('.driver-popover')).toBeNull()
+
+      useCurrentTour().startTour()
+      await waitForTitle('Intro')
+      // nothing to turn off
+      expect(turnOffButton()).toBeNull()
     })
 
     test('stays off on a phone', async () => {
@@ -269,6 +296,16 @@ describe('composables/tour', () => {
       useCurrentTour().startTour()
       await waitForTitle('Intro')
       expect(turnOffButton()).toBeNull()
+    })
+
+    test('offers to turn them back on to a new account only', () => {
+      localPreferences.setBoolPreference(TOURS_OFF_KEY, true)
+      registerTour()
+      expect(useCurrentTour().areToursOff.value).toBe(true)
+
+      user = { id: 'user-1', created_at: daysAgo(8) }
+      registerTour({ id: 'shots' })
+      expect(useCurrentTour().areToursOff.value).toBe(false)
     })
 
     test('starts the new tour of the page once turned back on', async () => {

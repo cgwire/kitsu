@@ -224,7 +224,7 @@ Formatting that follows the user and organization settings: dates, durations and
 
 ### `useTour({ id, steps, isReady })`
 
-In-app onboarding tours (driver.js, loaded on the first tour). A tour starts by itself the first time its page is ready, then from the help menu of the topbar (`TopbarHelpMenu`). Its state lives in localStorage only. Tours are off on phones.
+In-app onboarding tours (driver.js, loaded on the first tour). A tour starts by itself the first time its page is ready, for an account less than a week old. Any other time it starts from the help menu of the topbar (`TopbarHelpMenu`). Its state lives in localStorage only. Tours are off on phones.
 
 - **Every in-app page has a tour**, except the login, error, shared-playlist and plugin pages. A page with nothing to create takes `useIntroTour('<id>')` (`tours/intro.js`), a plain list page `useListTour` (`tours/list.js`), any other one a composable of its own in `src/composables/tours/`.
 - **Steps point at `data-tour="..."` attributes.** Move them along in a redesign: a step whose element is missing is skipped in silence (`tests/unit/composables/tours/markers.spec.js` fails on a lost marker).

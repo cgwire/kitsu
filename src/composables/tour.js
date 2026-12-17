@@ -1,9 +1,12 @@
+import moment from 'moment'
 import { computed, onScopeDispose, ref, shallowRef, toValue, watch } from 'vue'
+import { useStore } from 'vuex'
 
 import { usePhoneLayout } from '@/composables/phoneLayout'
 import i18n from '@/lib/i18n'
 import { isFreeEscape } from '@/lib/keyboard'
 import localPreferences from '@/lib/preferences'
+import { parseDate } from '@/lib/time'
 
 // Local storage key of the tour states, by tour id: { status, step }, where
 // status is 'paused' (step holds the id of the step it stopped at) or 'done'.
@@ -12,6 +15,9 @@ export const TOURS_KEY = 'tours'
 // Local storage key of the "Don't show tours again" choice: no tour starts by
 // itself any more, the help menu still starts them.
 export const TOURS_OFF_KEY = 'tours-off'
+
+// The age of an account, in days, from which no tour starts by itself.
+const NEW_ACCOUNT_DAYS = 7
 
 // The popups of a form open out of it: the ones of App.vue, the list of
 // ComboboxTaskType and the date pickers. driver.js takes the clicks from all
@@ -158,8 +164,8 @@ const turnOffTours = () => {
 }
 
 // Below the footer, on every step: the user may give up at any point.
-const addTurnOffButton = popover => {
-  if (!readToursOff()) {
+const addTurnOffButton = (popover, tour) => {
+  if (tour.isNewAccount.value && !readToursOff()) {
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'kitsu-tour-off'
@@ -208,7 +214,7 @@ const runTour = async tour => {
     popoverClass: 'kitsu-tour',
     onPopoverRender: popover => {
       popover.wrapper.classList.toggle('dark', isDarkTheme())
-      addTurnOffButton(popover)
+      addTurnOffButton(popover, tour)
     },
     onDestroyStarted: (element, step, { reason }) => {
       if (reason === 'escape' && !isLastEscapeFree) return
@@ -229,9 +235,10 @@ const runTour = async tour => {
 
 /**
  * Registers the onboarding tour of the page while the calling component
- * lives. It starts by itself the first time the page is ready, and from the
- * help menu of the topbar after that. Tours are off on phones, and stop
- * starting by themselves once the user turns them off.
+ * lives. It starts by itself the first time the page is ready, in the first
+ * week of the account, and from the help menu of the topbar after that. Tours
+ * are off on phones, and stop starting by themselves once the user turns them
+ * off.
  *
  * Each step is { id, element, title, description, instruction, advanceOn,
  * advanceWhen, isInteractive, waitForElement, side, align }:
@@ -256,11 +263,23 @@ const runTour = async tour => {
  */
 export const useTour = ({ id, steps, isReady = true }) => {
   const { isPhone } = usePhoneLayout()
-  const tour = { id, steps, isPhone }
+  const store = useStore()
+  const isNewAccount = computed(() => {
+    const createdAt = store.getters.user?.created_at
+    return (
+      Boolean(createdAt) &&
+      moment().diff(parseDate(createdAt), 'days') < NEW_ACCOUNT_DAYS
+    )
+  })
+  const tour = { id, steps, isNewAccount, isPhone }
   tours.value = [...tours.value, tour]
 
   watch(
-    () => toValue(isReady) && !isPhone.value && !readToursOff(),
+    () =>
+      toValue(isReady) &&
+      isNewAccount.value &&
+      !isPhone.value &&
+      !readToursOff(),
     canStart => {
       if (canStart && getStatus(id) === 'new' && !running.value) {
         runTour(tour)
@@ -304,7 +323,10 @@ export const useCurrentTour = () => {
     if (currentTour.value) runTour(currentTour.value)
   }
 
-  const areToursOff = computed(readToursOff)
+  // An older account has nothing to turn back on.
+  const areToursOff = computed(
+    () => Boolean(currentTour.value?.isNewAccount.value) && readToursOff()
+  )
 
   // The tour of the page starts if it was never seen.
   const turnOnTours = () => setToursOff(false)

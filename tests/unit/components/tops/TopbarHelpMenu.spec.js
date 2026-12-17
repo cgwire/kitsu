@@ -1,6 +1,7 @@
 vi.unmock('@/composables/tour')
 
-import { effectScope, nextTick } from 'vue'
+import { createApp, effectScope, nextTick } from 'vue'
+import { createStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
 import { TOURS_KEY, TOURS_OFF_KEY, useTour } from '@/composables/tour'
@@ -20,7 +21,10 @@ describe('TopbarHelpMenu', () => {
 
   const runInScope = callback => {
     const scope = effectScope()
-    scope.run(callback)
+    const user = { id: 'user-1', created_at: new Date().toISOString() }
+    createApp({})
+      .use(createStore({ getters: { user: () => user } }))
+      .runWithContext(() => scope.run(callback))
     scopes.push(scope)
     return scope
   }
