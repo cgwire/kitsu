@@ -54,13 +54,18 @@ defineEmits(['select'])
 }
 
 .button {
+  background: none;
   border: 0;
   color: var(--text-alt);
   // in line with the icons of the comment form
   margin: 0;
   padding: 0 var(--space-2);
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
 
   &:hover {
+    background: var(--background-hover);
     border: 0;
     color: var(--text);
   }
