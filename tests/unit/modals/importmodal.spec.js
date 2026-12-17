@@ -135,4 +135,61 @@ describe('ImportModal', () => {
 
     expect(wrapper.emitted('confirm')).toBeUndefined()
   })
+
+  // Back from their preview, pasted data are edited, not pasted again.
+  describe('opened on pasted data', () => {
+    const shown = wrapper => ({
+      tab: wrapper.find('.tabs li.is-active').text(),
+      data: wrapper.find('textarea').element.value,
+      isFocused:
+        document.activeElement === wrapper.find('textarea').element
+    })
+
+    test('shows them in their tab, ready to edit', async () => {
+      const wrapper = mountModal({
+        props: { pastedData: 'Name;Type' },
+        attachTo: document.body
+      })
+      await flushPromises()
+
+      expect(shown(wrapper)).toEqual({
+        tab: 'main.csv.tab_paste_code',
+        data: 'Name;Type',
+        isFocused: true
+      })
+      wrapper.unmount()
+    })
+
+    test('shows them again each time it opens, until they are gone', async () => {
+      const wrapper = mountModal({
+        props: { active: false },
+        attachTo: document.body
+      })
+
+      await wrapper.setProps({ pastedData: 'Name;Type', active: true })
+      await flushPromises()
+
+      expect(shown(wrapper)).toEqual({
+        tab: 'main.csv.tab_paste_code',
+        data: 'Name;Type',
+        isFocused: true
+      })
+
+      await wrapper.setProps({ active: false })
+      wrapper.vm.reset()
+      await wrapper.setProps({ active: true })
+      await flushPromises()
+
+      expect(shown(wrapper).data).toBe('Name;Type')
+
+      await wrapper.setProps({ active: false, pastedData: '' })
+      await wrapper.setProps({ active: true })
+
+      expect(shown(wrapper)).toMatchObject({
+        tab: 'main.csv.tab_select_file',
+        data: ''
+      })
+      wrapper.unmount()
+    })
+  })
 })

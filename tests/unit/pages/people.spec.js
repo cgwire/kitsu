@@ -43,6 +43,7 @@ import {
   GoneFileReader,
   TextFileReader
 } from '../fixtures/file-reader'
+import { importModalStub } from '../fixtures/import-modal'
 
 const currentUser = { id: 'person-1', role: 'admin' }
 
@@ -723,6 +724,27 @@ describe('People page', () => {
       ['First Name', 'Last Name'],
       ['Ada', 'Lovelace']
     ]
+
+    // The import modal opens on them to edit them; a new import starts
+    // empty.
+    it('takes pasted data back from their preview', async () => {
+      const { wrapper, importModal } = await openImportModal({
+        stubs: { ImportModal: importModalStub }
+      })
+      const data = 'First Name;Last Name\nAda;Lovelace'
+
+      await importModal().vm.$emit('confirm', data, 'text')
+      await flushPromises()
+      const preview = wrapper.findComponent(ImportRenderModal)
+      expect(preview.props('isPasted')).toBe(true)
+
+      await preview.vm.$emit('reupload')
+      expect(importModal().props('pastedData')).toBe(data)
+
+      await importModal().vm.$emit('cancel')
+      await clickImport(wrapper)
+      expect(importModal().props('pastedData')).toBe('')
+    })
 
     it('keeps the import modal open on an error when the CSV cannot be read', async () => {
       vi.stubGlobal('FileReader', GoneFileReader)

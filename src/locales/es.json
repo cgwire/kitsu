@@ -565,6 +565,7 @@
         "preview_title": "Vista previa de sus datos importados",
         "preview_description": "Suba un archivo .csv para rellenar su tabla de entidades.",
         "preview_required": "Los encabezados se usan para hacer coincidir las columnas con los datos a establecer. Deben incluirse como primera fila.",
+        "preview_edit_paste": "Editar los datos pegados",
         "preview_reupload": "Subir de nuevo el archivo .csv",
         "required_fields": "Su CSV requiere las siguientes columnas:",
         "select_file": "Por favor, seleccione un archivo de una de sus carpetas:",

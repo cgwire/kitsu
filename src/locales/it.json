@@ -567,6 +567,7 @@
         "preview_title": "Anteprima dei dati importati",
         "preview_description": "Carica un file .csv per popolare la tabella delle entità.",
         "preview_required": "Le intestazioni servono a far corrispondere le colonne ai dati da impostare. Devono essere incluse nella prima riga.",
+        "preview_edit_paste": "Modifica i dati incollati",
         "preview_reupload": "Ricarica il file .csv",
         "required_fields": "Il file CSV deve contenere le seguenti colonne:",
         "select_file": "Seleziona un file da una delle tue cartelle:",

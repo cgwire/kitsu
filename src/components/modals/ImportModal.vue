@@ -91,18 +91,21 @@ const props = defineProps({
   genericColumns: { type: Array, default: () => [] },
   isError: { type: Boolean, default: false },
   isLoading: { type: Boolean, default: false },
-  optionalColumns: { type: Array, default: () => [] }
+  optionalColumns: { type: Array, default: () => [] },
+  // The data of the last preview, when pasted: the modal opens on them, so
+  // that they can be edited.
+  pastedData: { type: String, default: '' }
 })
 
 const emit = defineEmits(['cancel', 'confirm'])
 
 // State
 
-const activeTab = ref('file')
+const activeTab = ref(props.pastedData ? 'text' : 'file')
 const formData = ref(null)
 const inputFile = ref(null)
 const pasteArea = ref(null)
-const pastedCode = ref('')
+const pastedCode = ref(props.pastedData)
 
 // Computed
 
@@ -167,9 +170,9 @@ const onFileSelected = data => {
 
 const reset = () => {
   inputFile.value?.reset()
-  activeTab.value = 'file'
+  activeTab.value = props.pastedData ? 'text' : 'file'
   formData.value = null
-  pastedCode.value = ''
+  pastedCode.value = props.pastedData
 }
 
 // Watchers
@@ -177,12 +180,16 @@ const reset = () => {
 watch(() => props.active, reset)
 
 // Once v-show shows it, after the render: focus() skips a hidden element.
-watch(activeTab, async tab => {
-  if (tab === 'text') {
-    await nextTick()
-    pasteArea.value?.focus()
-  }
-})
+watch(
+  [activeTab, () => props.active],
+  async ([tab, isActive]) => {
+    if (tab === 'text' && isActive) {
+      await nextTick()
+      pasteArea.value?.focus()
+    }
+  },
+  { immediate: true }
+)
 
 defineExpose({ reset })
 </script>

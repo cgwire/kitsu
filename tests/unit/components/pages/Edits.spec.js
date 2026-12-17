@@ -23,6 +23,7 @@ import {
   buildAddThumbnailsModalStub,
   confirmWithNewColumn,
   mountEntityPage,
+  pasteThenGoBack,
   production,
   refusedColumn,
   reimportExport
@@ -107,6 +108,20 @@ describe('Edits page, reload of another episode', () => {
 
 describe('Edits page, CSV import', () => {
   afterEach(() => vi.restoreAllMocks())
+
+  // The import modal opens on them to edit them.
+  test('takes pasted data back from their preview', async () => {
+    const { wrapper } = await mountEntityPage(Edits, {
+      listName: 'EditList',
+      getters: { editMap }
+    })
+
+    expect(await pasteThenGoBack(wrapper, 'Name\nE01')).toEqual({
+      isPasted: true,
+      isOpen: true,
+      pastedData: 'Name\nE01'
+    })
+  })
 
   test('creates the columns the preview ticks before the upload', async () => {
     const { wrapper, dispatched } = await mountEntityPage(Edits, {

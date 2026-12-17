@@ -671,6 +671,25 @@ describe('ImportRenderModal', () => {
     })
   })
 
+  // A file is picked again, pasted data are edited.
+  describe('way back to the import', () => {
+    const backButton = wrapper => wrapper.find('.render-footer > button')
+
+    test('offer to upload the file again', () => {
+      expect(backButton(mountModal()).text()).toBe('main.csv.preview_reupload')
+    })
+
+    test('offer to edit pasted data', async () => {
+      const wrapper = mountModal({ isPasted: true })
+
+      expect(backButton(wrapper).text()).toBe('main.csv.preview_edit_paste')
+
+      await backButton(wrapper).trigger('click')
+
+      expect(wrapper.emitted('reupload')).toHaveLength(1)
+    })
+  })
+
   describe('existing entries', () => {
     test('match the right line after an empty one', () => {
       const wrapper = mountModal({

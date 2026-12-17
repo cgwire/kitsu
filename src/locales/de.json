@@ -565,6 +565,7 @@
         "preview_title": "Vorschau Ihrer importierten Daten",
         "preview_description": "Laden Sie eine .csv-Datei hoch, um Ihre Entitätstabelle zu befüllen.",
         "preview_required": "Kopfzeilen werden verwendet, um Spalten den zu setzenden Daten zuzuordnen. Sie müssen als erste Zeile enthalten sein.",
+        "preview_edit_paste": "Eingefügte Daten bearbeiten",
         "preview_reupload": "CSV-Datei erneut hochladen",
         "required_fields": "Ihre CSV-Datei erfordert die folgenden Spalten:",
         "select_file": "Bitte wählen Sie eine Datei aus einem Ihrer Ordner:",

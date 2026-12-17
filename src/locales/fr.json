@@ -567,6 +567,7 @@
         "preview_title": "Aperçu de vos données à importer",
         "preview_description": "Importer un fichier .csv pour remplir votre liste d'entités.",
         "preview_required": "Les en-têtes sont utilisés pour faire correspondre les colonnes aux données à définir. Ils doivent être inclus dans la première ligne.",
+        "preview_edit_paste": "Modifier les données collées",
         "preview_reupload": "Réimporter un fichier .csv",
         "required_fields": "Le fichier CSV à importer doit comporter les colonnes suivantes :",
         "select_file": "Veuillez sélectionner un fichier dans l'un de vos dossiers :",

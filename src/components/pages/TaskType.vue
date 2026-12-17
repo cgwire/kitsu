@@ -388,6 +388,7 @@
       block-missing-columns
       :database="{}"
       disable-update
+      :is-pasted="Boolean(importPastedData)"
       @reupload="resetImport"
       @cancel="hideImportRenderModal"
       @confirm="uploadImportFile"
@@ -401,6 +402,7 @@
       :columns="dataMatchers"
       :optional-columns="optionalColumns"
       :generic-columns="genericColumns"
+      :pasted-data="importPastedData"
       @cancel="hideImportModal"
       @confirm="renderImport"
     />
@@ -639,6 +641,9 @@ const dueDateFilter = ref('all')
 const routeEntityType = ref('Asset')
 const estimationFilter = ref('all')
 const importCsvFormData = ref({})
+// The data of the import preview, when pasted: they come back to the import
+// modal from the preview, to be edited.
+const importPastedData = ref('')
 const isScheduleVisible = ref(false)
 const parsedCSV = ref([])
 // The headers of the imported file, before the page renames them.
@@ -2199,6 +2204,7 @@ const confirmDeleteMetadata = () => {
 
 const showImportModal = () => {
   errors.importing = false
+  importPastedData.value = ''
   modals.importing = true
 }
 
@@ -2221,7 +2227,7 @@ const resetImport = () => {
   hideImportRenderModal()
   importCsvFormData.value = undefined
   importModalRef.value?.reset()
-  showImportModal()
+  modals.importing = true
 }
 
 const uploadImportFile = data => {
@@ -2303,6 +2309,7 @@ const renderImport = async (data, mode) => {
       ...lines
     ]
     importedRows.value = null
+    importPastedData.value = mode === 'text' ? data : ''
     hideImportModal()
     showImportRenderModal()
   } catch (err) {

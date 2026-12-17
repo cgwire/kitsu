@@ -565,6 +565,7 @@
         "preview_title": "가져온 데이터 미리보기",
         "preview_description": ".csv 파일을 업로드하여 엔티티 테이블을 채우세요.",
         "preview_required": "헤더는 열을 설정할 데이터와 매칭하는 데 사용됩니다. 헤더는 첫 번째 행에 포함되어야 합니다.",
+        "preview_edit_paste": "붙여넣은 데이터 편집",
         "preview_reupload": ".csv 파일 다시 올리기",
         "required_fields": "귀하의 CSV에는 다음의 열이 있어야 합니다:",
         "select_file": "폴더에서 파일을 선택해 주세요:",

@@ -565,6 +565,7 @@
         "preview_title": "Forhåndsvisning af dine importerede data",
         "preview_description": "Upload en .csv-fil for at udfylde din enhedstabel.",
         "preview_required": "Kolonneoverskrifter bruges til at matche kolonner med de data, der skal indstilles. De skal inkluderes som den første række.",
+        "preview_edit_paste": "Rediger de indsatte data",
         "preview_reupload": "Genupload .csv-fil",
         "required_fields": "Din CSV kræver følgende kolonner:",
         "select_file": "Vælg venligst en fil fra en af dine mapper:",

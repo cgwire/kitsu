@@ -565,6 +565,7 @@
         "preview_title": "預覽匯入的資料",
         "preview_description": "上傳 .csv 檔案以填入您的實體表。",
         "preview_required": "標題用於將欄與要設定的資料進行配對。標題必須包含在第一行。",
+        "preview_edit_paste": "編輯貼上的資料",
         "preview_reupload": "重新上傳 .csv 檔案",
         "required_fields": "您的CSV檔案需要以下欄位：",
         "select_file": "請從您的某個資料夾選擇檔案：",

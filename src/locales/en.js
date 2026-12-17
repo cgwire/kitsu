@@ -1201,6 +1201,7 @@ export default {
       preview_title: 'Preview of your imported data',
       preview_description: 'Upload a .csv file to populate your entity table.',
       preview_required: 'Headers are used to match columns with the data to be set. They must be included as the first row.',
+      preview_edit_paste: 'Edit the pasted data',
       preview_reupload: 'Reupload .csv file',
       required_fields: 'Your CSV requires the following columns:',
       optional_fields: 'Descriptive columns (optional):',

@@ -1151,6 +1151,7 @@
         "preview_title": "Podgląd zaimportowanych danych",
         "preview_description": "Prześlij plik .csv, aby wypełnić tabelę obiektów.",
         "preview_required": "Nagłówki służą do dopasowania kolumn do ustawianych danych. Muszą znajdować się w pierwszym wierszu.",
+        "preview_edit_paste": "Edytuj wklejone dane",
         "preview_reupload": "Prześlij ponownie plik .csv",
         "required_fields": "Twój plik CSV wymaga następujących kolumn:",
         "optional_fields": "Kolumny opisowe (opcjonalne):",

@@ -633,5 +633,26 @@ describe('useEntityPage', () => {
       expect(importModal.reset).toHaveBeenCalledTimes(1)
       expect(page.modals.isImportDisplayed).toBe(true)
     })
+
+    // The import modal opens on them to edit them.
+    it('keeps pasted data for the way back from their preview', async () => {
+      const { page } = await mountPage()
+      page.showImportModal()
+
+      await page.renderImport('Name\nSH01', 'text')
+      page.resetImport()
+
+      expect(page.importPastedData.value).toBe('Name\nSH01')
+      expect(page.modals.isImportDisplayed).toBe(true)
+    })
+
+    it('starts a new import without the pasted data', async () => {
+      const { page } = await mountPage()
+      await page.renderImport('Name\nSH01', 'text')
+
+      page.showImportModal()
+
+      expect(page.importPastedData.value).toBe('')
+    })
   })
 })

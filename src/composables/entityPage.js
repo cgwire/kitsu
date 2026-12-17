@@ -218,6 +218,9 @@ export const useEntityPage = ({
   const entityToDelete = ref(null)
   const entityToEdit = ref(null)
   const entityToRestore = ref(null)
+  // The data of the import preview, when pasted: they come back to the
+  // import modal from the preview, to be edited.
+  const importPastedData = ref('')
   const keepTaskPanelOpen = ref(false)
   const parsedCSV = ref([])
   const selectedDepartment = ref('ALL')
@@ -498,6 +501,7 @@ export const useEntityPage = ({
 
   const showImportModal = () => {
     errors.importing = false
+    importPastedData.value = ''
     modals.isImportDisplayed = true
   }
 
@@ -846,6 +850,7 @@ export const useEntityPage = ({
         mode === 'file' ? data.get('file') : data
       )
       parsedCSV.value = [renameExportLabels(headers), ...lines]
+      importPastedData.value = mode === 'text' ? data : ''
       hideImportModal()
       showImportRenderModal()
     } catch (err) {
@@ -946,7 +951,7 @@ export const useEntityPage = ({
     hideImportRenderModal()
     store.commit(`${TYPE}_CSV_FILE_SELECTED`, null)
     importModalRef.value?.reset()
-    showImportModal()
+    modals.isImportDisplayed = true
   }
 
   // Thumbnails
@@ -1069,6 +1074,7 @@ export const useEntityPage = ({
     deleteButtonText,
     deleteText,
     importDatabase,
+    importPastedData,
     importRequiredValues,
     importReservedColumns,
     isTaskSidePanelOpen,

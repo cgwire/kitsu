@@ -22,6 +22,7 @@ import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import {
   confirmWithNewColumn,
   mountEntityPage,
+  pasteThenGoBack,
   production,
   refusedColumn,
   reimportExport
@@ -561,6 +562,20 @@ describe('Episodes page, first load', () => {
 
 describe('Episodes page, CSV', () => {
   afterEach(() => vi.restoreAllMocks())
+
+  // The import modal opens on them to edit them.
+  test('takes pasted data back from their preview', async () => {
+    const { wrapper } = await mountEntityPage(Episodes, {
+      listName: 'EpisodeList',
+      getters: {}
+    })
+
+    expect(await pasteThenGoBack(wrapper, 'Name\nE01')).toEqual({
+      isPasted: true,
+      isOpen: true,
+      pastedData: 'Name\nE01'
+    })
+  })
 
   test('creates the columns the preview ticks before the upload', async () => {
     const { wrapper, dispatched } = await mountEntityPage(Episodes, {

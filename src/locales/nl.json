@@ -565,6 +565,7 @@
         "preview_title": "Preview van de geïmporteerde data",
         "preview_description": "Upload een .csv-bestand om je entiteitentabel te vullen.",
         "preview_required": "Headers worden gebruikt om kolommen te koppelen aan de in te stellen data. Ze moeten als eerste rij worden opgenomen.",
+        "preview_edit_paste": "Geplakte data bewerken",
         "preview_reupload": ".csv-bestand opnieuw uploaden",
         "required_fields": "Je CSV vereist de volgende kolommen:",
         "select_file": "Selecteer een bestand uit een van je mappen:",

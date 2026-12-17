@@ -19,6 +19,7 @@ import {
   buildAddThumbnailsModalStub,
   confirmWithNewColumn,
   mountEntityPage,
+  pasteThenGoBack,
   production,
   refusedColumn,
   reimportExport
@@ -123,6 +124,20 @@ describe('Assets page, restore', () => {
 })
 
 describe('Assets page, CSV import', () => {
+  // The import modal opens on them to edit them.
+  test('takes pasted data back from their preview', async () => {
+    const { wrapper } = await mountEntityPage(Assets, {
+      listName: 'AssetList',
+      getters: { assetMap }
+    })
+
+    expect(await pasteThenGoBack(wrapper, 'Type;Name\nProps;Hammer')).toEqual({
+      isPasted: true,
+      isOpen: true,
+      pastedData: 'Type;Name\nProps;Hammer'
+    })
+  })
+
   test('creates the columns the preview ticks before the upload', async () => {
     const { wrapper, dispatched } = await mountEntityPage(Assets, {
       listName: 'AssetList',

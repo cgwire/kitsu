@@ -395,6 +395,7 @@
       :data-matchers="dataMatchers"
       :database="filteredCasting"
       :disable-update="true"
+      :is-pasted="Boolean(importPastedData)"
       @reupload="resetImport"
       @cancel="hideImportRenderModal"
       @confirm="uploadImportFile"
@@ -407,6 +408,7 @@
       :is-error="errors.importing"
       :columns="csvColumns"
       :optional-columns="optionalCsvColumns"
+      :pasted-data="importPastedData"
       @cancel="hideImportModal"
       @confirm="renderImport"
     />
@@ -569,6 +571,9 @@ const isBigMode = ref(false)
 const isCastingLoading = ref(false)
 const isOnlyCurrentEpisode = ref(false)
 const isTextMode = ref(false)
+// The data of the import preview, when pasted: they come back to the import
+// modal from the preview, to be edited.
+const importPastedData = ref('')
 const libraryDisplayed = ref(false)
 const lineFilter = ref(readLineFilters(route.query).lines)
 // Part of the key of each line, to draw it again.
@@ -1151,6 +1156,7 @@ const fillAssetList = async () => {
 
 const showImportModal = () => {
   errors.importing = false
+  importPastedData.value = ''
   modals.importing = true
 }
 
@@ -1169,6 +1175,7 @@ const renderImport = async (data, mode) => {
     parsedCSV.value = await csv.processCSV(
       mode === 'file' ? data.get('file') : data
     )
+    importPastedData.value = mode === 'text' ? data : ''
     hideImportModal()
     modals.isImportRenderDisplayed = true
   } catch (err) {
@@ -1207,7 +1214,7 @@ const resetImport = () => {
   errors.importingError = null
   hideImportRenderModal()
   importModalRef.value?.reset()
-  showImportModal()
+  modals.importing = true
 }
 
 // Route of the scope the page shows, null when the URL already names it.

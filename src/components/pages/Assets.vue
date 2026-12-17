@@ -190,6 +190,7 @@
       :database="filteredAssets"
       can-create-columns
       :column-error="errors.importColumn"
+      :is-pasted="Boolean(importPastedData)"
       :reserved-columns="importReservedColumns"
       entity-type="Asset"
       @reupload="resetImport"
@@ -204,6 +205,7 @@
       :is-error="errors.importing"
       :columns="dataMatchers"
       :optional-columns="optionalColumns"
+      :pasted-data="importPastedData"
       :generic-columns="genericColumns"
       @confirm="renderImport"
       @cancel="hideImportModal"
@@ -443,6 +445,7 @@ const {
   hideCreateTasksModal,
   hideImportModal,
   hideImportRenderModal,
+  importPastedData,
   importReservedColumns,
   isLoadedScopeStale,
   isTaskSidePanelOpen,

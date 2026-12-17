@@ -565,6 +565,7 @@
         "preview_title": "Importált adatok előnézete",
         "preview_description": "Tölts fel egy .csv-fájlt a tábla adatokkal történő benépesítésére.",
         "preview_required": "A fejlécek alapján történik az oszlopok megfeleltetése a beállítandó adatokkal. A fejléceket az első sorban kell megadni.",
+        "preview_edit_paste": "Beillesztett adat szerkesztése",
         "preview_reupload": ".csv-fájl újrafeltöltése",
         "required_fields": "A CSV-fájlnak a következő oszlopokat kell tartalmaznia:",
         "select_file": "Kérlek válassz egy fájlt a mappáid közül:",

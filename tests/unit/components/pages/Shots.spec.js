@@ -19,6 +19,7 @@ import {
   buildAddThumbnailsModalStub,
   confirmWithNewColumn,
   mountEntityPage,
+  pasteThenGoBack,
   production,
   refusedColumn,
   reimportExport
@@ -382,6 +383,20 @@ describe('Shots page, CSV import', () => {
 
     expect(exported).toEqual(['Level', 'Name', 'Description'])
     expect(imported).toEqual(['Sequence', 'Name', 'Description'])
+  })
+
+  // The import modal opens on them to edit them.
+  test('takes pasted data back from their preview', async () => {
+    const { wrapper } = await mountEntityPage(Shots, {
+      listName: 'ShotList',
+      getters: { shotValidationColumns: [] }
+    })
+
+    expect(await pasteThenGoBack(wrapper, 'Sequence;Name\nSQ01;SH01')).toEqual({
+      isPasted: true,
+      isOpen: true,
+      pastedData: 'Sequence;Name\nSQ01;SH01'
+    })
   })
 
   test('creates the columns the preview ticks before the upload', async () => {

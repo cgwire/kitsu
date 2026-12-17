@@ -16,6 +16,7 @@ import NewProduction from '@/components/pages/production/NewProduction.vue'
 import DateField from '@/components/widgets/DateField.vue'
 
 import { BrokenFileReader, GoneFileReader } from '../fixtures/file-reader'
+import { importModalStub } from '../fixtures/import-modal'
 
 const mountPage = async ({
   config = {},
@@ -313,6 +314,30 @@ describe('New production page, CSV import', () => {
       await openImportModal(wrapper)
 
       expect(modal().props()).toMatchObject({ active: true, isError: false })
+    })
+
+    // The import modal opens on them to edit them; a new import starts
+    // empty.
+    test('takes pasted data back from their preview', async () => {
+      const wrapper = await mountPage({
+        stubs: { ImportModal: importModalStub }
+      })
+      const modal = await openImportModal(wrapper)
+
+      await modal().vm.$emit('confirm', 'Name\nHero', 'text')
+      await flushPromises()
+      const preview = wrapper.findAllComponents(ImportRenderModal)[buttonIndex]
+      expect(preview.props('isPasted')).toBe(true)
+
+      await preview.vm.$emit('reupload')
+      expect(modal().props()).toMatchObject({
+        active: true,
+        pastedData: 'Name\nHero'
+      })
+
+      await modal().vm.$emit('cancel')
+      await openImportModal(wrapper)
+      expect(modal().props('pastedData')).toBe('')
     })
 
     test('stays on the page with the reason of a refused upload', async () => {

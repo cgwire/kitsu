@@ -565,6 +565,7 @@
         "preview_title": "インポートされたデータのプレビュー",
         "preview_description": ".csv ファイルをアップロードしてエンティティテーブルにデータを入力します。",
         "preview_required": "1行目には必ずヘッダー行を入れてください。ヘッダーは、各列をどのデータに対応付けるかの判定に使われます。",
+        "preview_edit_paste": "貼り付けたデータを編集",
         "preview_reupload": ".csv ファイルを再アップロード",
         "required_fields": "CSV には以下の列が必要です:",
         "select_file": "フォルダからファイルを選択してください:",

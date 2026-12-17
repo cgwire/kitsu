@@ -565,6 +565,7 @@
         "preview_title": "Prévia dos dados importados",
         "preview_description": "Faça upload de um arquivo .csv para preencher sua tabela de entidades.",
         "preview_required": "Os cabeçalhos são usados para corresponder as colunas aos dados a serem definidos. Eles devem ser incluídos na primeira linha.",
+        "preview_edit_paste": "Editar os dados colados",
         "preview_reupload": "Reenviar arquivo .csv",
         "required_fields": "Seu CSV requer as seguintes colunas:",
         "select_file": "Selecione um arquivo de uma das suas pastas:",

@@ -102,6 +102,7 @@
       :columns="[...dataMatchers, ...csvColumns, ...optionalCsvColumns]"
       :data-matchers="dataMatchers"
       :database="filteredPeople"
+      :is-pasted="Boolean(importPastedData)"
       @reupload="resetImport"
       @cancel="hideImportRenderModal"
       @confirm="uploadImportFile"
@@ -114,6 +115,7 @@
       :is-error="errors.importing"
       :columns="[...dataMatchers, ...csvColumns]"
       :optional-columns="optionalCsvColumns"
+      :pasted-data="importPastedData"
       @cancel="hideImportModal"
       @confirm="renderImport"
       v-if="modals.importModal"
@@ -270,6 +272,9 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 const searchFieldRef = useTemplateRef('people-search-field')
 
 const activeTab = ref('active')
+// The data of the import preview, when pasted: they come back to the import
+// modal from the preview, to be edited.
+const importPastedData = ref('')
 const parsedCSV = ref([])
 const pendingEditForm = ref(null)
 const personToArchive = ref(null)
@@ -548,6 +553,7 @@ const updateRoute = () => {
 
 const showImportModal = () => {
   errors.importing = false
+  importPastedData.value = ''
   modals.importModal = true
 }
 
@@ -565,6 +571,7 @@ const renderImport = async (data, mode) => {
     parsedCSV.value = await csv.processCSV(
       mode === 'file' ? data.get('file') : data
     )
+    importPastedData.value = mode === 'text' ? data : ''
     hideImportModal()
     // An upload can still fail after Cancel: its error is cleared when the
     // next preview opens, not on closing.
@@ -600,7 +607,7 @@ const resetImport = () => {
   errors.importingError = null
   hideImportRenderModal()
   store.commit('PERSON_CSV_FILE_SELECTED', null)
-  showImportModal()
+  modals.importModal = true
 }
 
 // Avatar

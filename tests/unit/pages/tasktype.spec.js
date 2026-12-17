@@ -40,6 +40,7 @@ import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 
 import { BrokenFileReader, GoneFileReader } from '../fixtures/file-reader'
+import { importModalStub } from '../fixtures/import-modal'
 import { buildRefusal } from '../fixtures/refusal'
 import { trackTaskSelection } from '../fixtures/task-selection'
 
@@ -2355,6 +2356,37 @@ describe('TaskType page', () => {
         .vm.$emit('click')
 
       expect(modal().props()).toMatchObject({ active: true, isError: false })
+    })
+
+    // The import modal opens on them to edit them; a new import starts
+    // empty.
+    it('takes pasted data back from their preview', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      const page = await mountPage({
+        section: 'tasks',
+        stubs: { ImportModal: importModalStub }
+      })
+      wrapper = page.wrapper
+      const importButton = wrapper
+        .findAllComponents(ButtonSimple)
+        .find(button => button.props('icon') === 'import')
+      const modal = () => wrapper.findComponent(ImportModal)
+      const preview = () => wrapper.findComponent(ImportRenderModal)
+      await importButton.vm.$emit('click')
+
+      await modal().vm.$emit('confirm', 'Asset;Estimation\nHero;2', 'text')
+      await flushPromises()
+      expect(preview().props('isPasted')).toBe(true)
+
+      await preview().vm.$emit('reupload')
+      expect(modal().props()).toMatchObject({
+        active: true,
+        pastedData: 'Asset;Estimation\nHero;2'
+      })
+
+      await modal().vm.$emit('cancel')
+      await importButton.vm.$emit('click')
+      expect(modal().props('pastedData')).toBe('')
     })
 
     // The export writes the labels of the language of the user.

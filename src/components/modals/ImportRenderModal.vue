@@ -236,7 +236,11 @@
     <div class="render-footer">
       <button-simple
         :disabled="isLoading"
-        :text="$t('main.csv.preview_reupload')"
+        :text="
+          isPasted
+            ? $t('main.csv.preview_edit_paste')
+            : $t('main.csv.preview_reupload')
+        "
         @click="$emit('reupload')"
       />
       <modal-footer
@@ -311,6 +315,8 @@ const props = defineProps({
   importedRows: { type: Number, default: null },
   isError: { type: Boolean, default: false },
   isLoading: { type: Boolean, default: false },
+  // The data come from a paste, edited on the way back, not from a file.
+  isPasted: { type: Boolean, default: false },
   parsedCsv: { type: Array, default: () => [] },
   // Columns that must hold a value on every line: Zou rejects a line
   // missing one of them.
