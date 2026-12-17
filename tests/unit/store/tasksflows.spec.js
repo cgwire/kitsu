@@ -474,7 +474,8 @@ describe('Posting a comment', () => {
         task_status_id: WFA,
         comment: 'Ready for review',
         checklist: [{ text: 'Check the lights', checked: false }],
-        for_client: true
+        for_client: true,
+        is_draft: false
       }
     )
     expect(comment.id).toBe('comment-1')
@@ -1278,7 +1279,8 @@ describe('Publishing a revision', () => {
           comment: 'Take 3',
           checklist: [],
           links: ['https://example.com/take'],
-          for_client: false
+          for_client: false,
+          is_draft: false
         }
       ],
       [`${COMMENT_PATH}/add-preview`, { revision: 3 }],

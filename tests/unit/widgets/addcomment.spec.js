@@ -215,6 +215,20 @@ describe('AddComment', () => {
         text: 'Nice'
       })
     })
+
+    // A refused draft would otherwise go to the whole team on the next try.
+    it('takes a draft back as a draft', async () => {
+      wrapper.vm.putContentBack({
+        attachments: [],
+        checklist: [],
+        forClient: false,
+        isDraft: true,
+        text: 'Nice'
+      })
+
+      expect(wrapper.vm.takeContent().isDraft).toBe(true)
+      expect(wrapper.vm.takeContent().isDraft).toBe(false)
+    })
   })
 
   describe('formatting', () => {
