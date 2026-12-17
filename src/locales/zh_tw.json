@@ -1912,7 +1912,7 @@
       "nb_by_status": "{name} - {count} 個任務 | {name} - {count} 個任務",
       "next": "下一個任務",
       "no_comment": "此任務目前沒有評論。",
-      "no_preview": "此任務目前沒有預覽。",
+      "no_preview": "此任務沒有預覽。",
       "no_task_selected": "未選取任務",
       "number": "任務 | 任務",
       "open_page": "開啟任務頁面",

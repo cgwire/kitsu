@@ -2001,7 +2001,8 @@ describe('TaskInfo.vue', () => {
     it('shows no player at all while the task has no preview', async () => {
       const { wrapper } = await mountPanel()
       expect(player(wrapper).exists()).toBe(false)
-      expect(wrapper.find('.no-preview').exists()).toBe(true)
+      expect(wrapper.findAll('.no-preview')).toHaveLength(1)
+      expect(wrapper.find('.revision-bar .no-preview').exists()).toBe(true)
     })
   })
 

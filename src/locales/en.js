@@ -2578,7 +2578,7 @@ export default {
     new_revision_number: 'New revision number',
     next: 'Next task',
     no_comment: 'There are currently no comments for this task.',
-    no_preview: 'There are currently no previews for this task.',
+    no_preview: 'There are no previews for this task.',
     no_task_selected: 'No task selected',
     number: 'task | tasks',
     open_page: 'Open the task page',

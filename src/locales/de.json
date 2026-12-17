@@ -1912,7 +1912,7 @@
       "nb_by_status": "{name} - {count} Aufgabe | {name} - {count} Aufgaben",
       "next": "Nächste Aufgabe",
       "no_comment": "Zu dieser Aufgabe gibt es derzeit keinen Kommentar.",
-      "no_preview": "Für diese Aufgabe gibt es derzeit keine Vorschau.",
+      "no_preview": "Für diese Aufgabe gibt es keine Vorschau.",
       "no_task_selected": "Keine Aufgabe ausgewählt",
       "number": "Aufgabe | Aufgaben",
       "open_page": "Aufgabenseite öffnen",

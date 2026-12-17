@@ -1912,7 +1912,7 @@
       "nb_by_status": "{name} - {count} tarea | {name} - {count} tareas",
       "next": "Tarea siguiente",
       "no_comment": "Actualmente no hay ningún comentario para esta tarea.",
-      "no_preview": "Actualmente no hay ninguna vista previa para esta tarea.",
+      "no_preview": "No hay ninguna vista previa para esta tarea.",
       "no_task_selected": "Ninguna tarea seleccionada",
       "number": "tarea | tareas",
       "open_page": "Abrir la página de la tarea",

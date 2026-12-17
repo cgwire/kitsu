@@ -1912,7 +1912,7 @@
       "nb_by_status": "{name} - {count} task | {name} - {count} task",
       "next": "Task successivo",
       "no_comment": "Al momento non ci sono commenti per questo task.",
-      "no_preview": "Al momento non ci sono anteprime per questo task.",
+      "no_preview": "Non ci sono anteprime per questo task.",
       "no_task_selected": "Nessun task selezionato",
       "number": "task | task",
       "open_page": "Apri la pagina del task",

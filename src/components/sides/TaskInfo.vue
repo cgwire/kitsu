@@ -140,7 +140,9 @@
                   @update:model-value="onPreviewChanged"
                   v-if="previewOptions.length > 0"
                 />
-                <div class="filler" v-else></div>
+                <em class="filler no-preview" v-else>
+                  {{ $t('tasks.no_preview') }}
+                </em>
                 <div class="task-navigation">
                   <button
                     class="navigation-button"
@@ -191,9 +193,9 @@
                   />
                 </template>
 
-                <div class="no-preview" v-else>
-                  <em>{{ $t('tasks.no_preview') }}</em>
-                </div>
+                <em class="no-preview" v-else-if="isConceptTask">
+                  {{ $t('tasks.no_preview') }}
+                </em>
               </div>
             </div>
           </div>
@@ -2178,10 +2180,6 @@ defineExpose({
     background: var(--background-alt);
   }
 
-  .no-preview {
-    padding: var(--space-2);
-  }
-
   .task-info {
     color: white;
   }
@@ -2296,6 +2294,10 @@ defineExpose({
 .revision-bar {
   gap: var(--space-2);
   padding-bottom: var(--space-2);
+}
+
+.no-preview {
+  color: var(--text-alt);
 }
 
 .task-navigation {
