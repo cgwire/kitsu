@@ -15,9 +15,10 @@
 
         <form @submit.prevent>
           <text-field
+            ref="nameField"
             :label="$t('productions.fields.name')"
             @enter="runConfirmation"
-            v-model="form.name"
+            v-model.trim="form.name"
             v-focus
           />
           <text-field
@@ -136,6 +137,7 @@ const productionTypeOptions = PRODUCTION_TYPE_OPTIONS
 
 const form = ref({})
 const cropperRef = ref(null)
+const nameField = ref(null)
 
 // Computed
 
@@ -159,6 +161,10 @@ const resetForm = () => {
 }
 
 const runConfirmation = async () => {
+  if (!form.value.name) {
+    nameField.value?.focus()
+    return
+  }
   // If the cropper holds an image, crop it now so the parent uploads
   // the framed version rather than the original file. The cropper also
   // emits `fileselected` immediately when a file is picked, so the

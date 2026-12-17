@@ -6,6 +6,7 @@ import { shallowMountWithI18n } from '../fixtures/i18n'
 import EditAssetTypeModal from '@/components/modals/EditAssetTypeModal.vue'
 import EditDepartmentsModal from '@/components/modals/EditDepartmentsModal.vue'
 import EditHardwareItemModal from '@/components/modals/EditHardwareItemModal.vue'
+import EditProductionModal from '@/components/modals/EditProductionModal.vue'
 import EditSoftwareLicenseModal from '@/components/modals/EditSoftwareLicenseModal.vue'
 import EditStudiosModal from '@/components/modals/EditStudiosModal.vue'
 import EditTaskTypeModal from '@/components/modals/EditTaskTypeModal.vue'
@@ -15,6 +16,7 @@ import TextField from '@/components/widgets/TextField.vue'
 const store = createStore({
   getters: {
     archivedTaskTypes: () => [],
+    productionStatusOptions: () => [],
     taskTypeMap: () => new Map(),
     taskTypes: () => []
   },
@@ -34,6 +36,7 @@ const modals = [
   { name: 'EditAssetTypeModal', modal: EditAssetTypeModal, entityProp: 'assetTypeToEdit', enter: true },
   { name: 'EditDepartmentsModal', modal: EditDepartmentsModal, entityProp: 'departmentToEdit', enter: false },
   { name: 'EditHardwareItemModal', modal: EditHardwareItemModal, entityProp: 'hardwareItemToEdit', enter: true },
+  { name: 'EditProductionModal', modal: EditProductionModal, entityProp: 'productionToEdit', enter: true, editOnly: true },
   { name: 'EditSoftwareLicenseModal', modal: EditSoftwareLicenseModal, entityProp: 'softwareLicenseToEdit', enter: true },
   { name: 'EditStudiosModal', modal: EditStudiosModal, entityProp: 'studioToEdit', enter: false },
   { name: 'EditTaskTypeModal', modal: EditTaskTypeModal, entityProp: 'taskTypeToEdit', enter: true }
@@ -41,7 +44,7 @@ const modals = [
 
 // Zou saves these names as typed: an empty one would name nothing. The form
 // keeps it and asks for one.
-describe.each(modals)('modals/$name, empty name', ({ modal, entityProp, enter }) => {
+describe.each(modals)('modals/$name, empty name', ({ modal, entityProp, enter, editOnly }) => {
   let wrapper
 
   afterEach(() => wrapper.unmount())
@@ -56,7 +59,7 @@ describe.each(modals)('modals/$name, empty name', ({ modal, entityProp, enter })
     ...(enter ? [['Enter in the name', pressEnter]] : [])
   ]
   const entities = [
-    ['a creation', creation],
+    ...(editOnly ? [] : [['a creation', creation]]),
     ['an edit', edit]
   ]
   const cases = triggers.flatMap(([triggerName, trigger]) =>
@@ -89,7 +92,7 @@ describe.each(modals)('modals/$name, empty name', ({ modal, entityProp, enter })
   )
 
   test('sends a name without its surrounding spaces', async () => {
-    await open(creation)
+    await open(editOnly ? edit : creation)
     await wrapper.find('input').setValue('  Bush  ')
 
     await clickButton()

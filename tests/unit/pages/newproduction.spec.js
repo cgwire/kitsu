@@ -110,6 +110,43 @@ describe('New production page, creation', () => {
     ])
   })
 
+  // Zou checks no length on a production name: spaces would name nothing.
+  test.each([
+    ['empty', ''],
+    ['made of spaces', '   ']
+  ])('offers no creation for a name %s', async (_, name) => {
+    const newProduction = vi.fn(() => ({ id: 'production-1' }))
+    const wrapper = await mountPage({ actions: { newProduction } })
+    await fillForm(wrapper)
+    await wrapper
+      .findComponent({ name: 'TextField' })
+      .vm.$emit('update:modelValue', name)
+
+    await wrapper.find('.big-button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.big-button').text()).toBe(
+      'productions.creation.create_button_disabled'
+    )
+    expect(newProduction).not.toHaveBeenCalled()
+  })
+
+  test('creates the production without the spaces around its name', async () => {
+    const newProduction = vi.fn(() => ({ id: 'production-1' }))
+    const wrapper = await mountPage({ actions: { newProduction } })
+    await fillForm(wrapper)
+    await wrapper
+      .findComponent({ name: 'TextField' })
+      .vm.$emit('update:modelValue', '  Movie  ')
+
+    await wrapper.find('.big-button').trigger('click')
+    await flushPromises()
+
+    expect(newProduction).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Movie' })
+    )
+  })
+
   test('opens the production once created', async () => {
     const wrapper = await mountPage({
       actions: { newProduction: () => ({ id: 'production-1' }) }
