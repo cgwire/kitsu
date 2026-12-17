@@ -5148,7 +5148,12 @@ const sendUpdatePlayingStatus = () => {
 
 const onKeyDown = event => {
   displayBars()
-  if (['INPUT', 'TEXTAREA'].includes(event.target?.tagName)) return
+  if (
+    ['INPUT', 'TEXTAREA'].includes(event.target?.tagName) ||
+    event.target?.isContentEditable
+  ) {
+    return
+  }
 
   if (event.code === 'ArrowLeft') {
     event.preventDefault()

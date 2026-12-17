@@ -172,7 +172,8 @@
         "code": "코드",
         "quote": "인용",
         "bulleted_list": "글머리 기호 목록",
-        "ordered_list": "번호 매기기 목록"
+        "ordered_list": "번호 매기기 목록",
+        "source": "Markdown 원본"
       },
       "pinned_revision": "고정된 수정본",
       "edited_by": "{name}님이 편집함",

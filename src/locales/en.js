@@ -293,7 +293,8 @@ export default {
       code: 'Code',
       quote: 'Quote',
       bulleted_list: 'Bulleted list',
-      ordered_list: 'Numbered list'
+      ordered_list: 'Numbered list',
+      source: 'Markdown source'
     },
     for_client_off: 'Text not visible to clients. Click to make text visible to clients',
     for_client_on: 'Text visible to clients. Click to hide text from clients',

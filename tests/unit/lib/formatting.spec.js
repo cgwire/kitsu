@@ -1,4 +1,8 @@
-import { formatSelection, formatShortcut } from '@/lib/formatting'
+import {
+  escapeMarkdownText,
+  formatSelection,
+  formatShortcut
+} from '@/lib/formatting'
 import { renderMarkdown } from '@/lib/render'
 
 // '|' marks the ends of the selection, or the caret when alone.
@@ -113,5 +117,34 @@ describe('lib/formatting', () => {
     ])('reads %o as %s', (options, name) => {
       expect(press(options)).toBe(name)
     })
+  })
+})
+
+describe('escapeMarkdownText', () => {
+  const renderedText = text => {
+    const element = document.createElement('div')
+    element.innerHTML = renderMarkdown(escapeMarkdownText(text))
+    return element.textContent.trim()
+  }
+
+  it.each([
+    'R&D said a < b > c',
+    'file_name_v2 and _start and end_',
+    'C:\\work\\8_anim\\_lib',
+    'a * b, `tick`, ~tilde~, [box]',
+    'a \\*b and &amp; and <b>bold</b>',
+    '@John Doe #Modeling v2 00:00:01.04 (29)'
+  ])('keeps %s as typed once rendered', text => {
+    expect(renderedText(text)).toBe(text)
+  })
+
+  // The notifications of Zou show the Markdown as written.
+  it.each([
+    ['R&D a < b', 'R&D a < b'],
+    ['file_name_v2', 'file_name_v2'],
+    ['C:\\work\\8_anim', 'C:\\work\\8_anim'],
+    ['@John Doe', '@John Doe']
+  ])('leaves %s alone', (text, expected) => {
+    expect(escapeMarkdownText(text)).toBe(expected)
   })
 })

@@ -172,7 +172,8 @@
         "code": "Kode",
         "quote": "Citat",
         "bulleted_list": "Punktopstilling",
-        "ordered_list": "Nummereret liste"
+        "ordered_list": "Nummereret liste",
+        "source": "Markdown-kilde"
       },
       "pinned_revision": "Fastgjort revision",
       "edited_by": "Redigeret af {name}",

@@ -162,7 +162,8 @@
         "code": "Kód",
         "quote": "Idézet",
         "bulleted_list": "Felsorolás",
-        "ordered_list": "Számozott lista"
+        "ordered_list": "Számozott lista",
+        "source": "Markdown-forrás"
       },
       "attachments": "Csatolmányok",
       "attachments_to_add": "Csatolmányok hozzáadása",

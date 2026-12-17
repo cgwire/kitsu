@@ -172,7 +172,8 @@
         "code": "コード",
         "quote": "引用",
         "bulleted_list": "箇条書き",
-        "ordered_list": "番号付きリスト"
+        "ordered_list": "番号付きリスト",
+        "source": "Markdown ソース"
       },
       "pinned_revision": "ピン留めされたリビジョン",
       "edited_by": "{name} が編集",

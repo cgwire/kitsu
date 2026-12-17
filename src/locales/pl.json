@@ -274,7 +274,8 @@
         "code": "Kod",
         "quote": "Cytat",
         "bulleted_list": "Lista punktowana",
-        "ordered_list": "Lista numerowana"
+        "ordered_list": "Lista numerowana",
+        "source": "Źródło Markdown"
       },
       "add_preview": "Dodaj wersje podglądu do publikacji",
       "attachments": "Załączniki",

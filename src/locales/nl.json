@@ -172,7 +172,8 @@
         "code": "Code",
         "quote": "Citaat",
         "bulleted_list": "Lijst met opsommingstekens",
-        "ordered_list": "Genummerde lijst"
+        "ordered_list": "Genummerde lijst",
+        "source": "Markdown-bron"
       },
       "pinned_revision": "Vastgezette revisie",
       "edited_by": "Bewerkt door {name}",

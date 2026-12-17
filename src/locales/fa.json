@@ -172,7 +172,8 @@
         "code": "کد",
         "quote": "نقل‌قول",
         "bulleted_list": "فهرست نشانه‌دار",
-        "ordered_list": "فهرست شماره‌دار"
+        "ordered_list": "فهرست شماره‌دار",
+        "source": "منبع Markdown"
       },
       "pinned_revision": "بازبینی سنجاق‌شده",
       "edited_by": "ویرایش شده توسط {name}",

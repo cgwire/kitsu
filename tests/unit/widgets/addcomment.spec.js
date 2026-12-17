@@ -1,3 +1,4 @@
+import { flushPromises } from '@vue/test-utils'
 import { nextTick, reactive } from 'vue'
 import { createStore } from 'vuex'
 import { createRouter, createWebHistory } from 'vue-router'
@@ -7,6 +8,7 @@ import tasksStore from '@/store/modules/tasks'
 import taskStatusStore from '@/store/modules/taskstatus'
 
 import AddComment from '@/components/widgets/AddComment.vue'
+import CommentEditor from '@/components/widgets/CommentEditor.vue'
 import FormattingToolbar from '@/components/widgets/FormattingToolbar.vue'
 
 import { shallowMountWithI18n } from '../fixtures/i18n'
@@ -156,6 +158,7 @@ describe('AddComment', () => {
         },
         stubs: {
           'at-ta': false,
+          CommentMentionItem: false,
           EmojiButton: true,
           AddAttachmentModal: true,
           ConfirmModal: true,
@@ -164,7 +167,12 @@ describe('AddComment', () => {
       }
     })
 
-  beforeEach(() => mountComment())
+  // Most cases go through the Markdown source, a textarea: the rich text
+  // editor has its own spec, and the block below.
+  beforeEach(() => {
+    localStorage.setItem('comments:markdown-source', 'true')
+    return mountComment()
+  })
 
   // A form listens on the document until it is unmounted, and keeps its text
   // as the draft of its task, which the next form would open with.
@@ -192,7 +200,6 @@ describe('AddComment', () => {
       const field = wrapper.find('textarea')
       expect(field.element.disabled).toBe(false)
       expect(field.element.readOnly).toBe(true)
-      expect(wrapper.find('.post-button').classes()).not.toContain('is-sending')
 
       await field.trigger('keydown', { key: 'Enter', ctrlKey: true })
       await wrapper.find('.post-button').trigger('click')
@@ -204,7 +211,21 @@ describe('AddComment', () => {
       form.append('file', new File(['frame'], 'sh010.mp4'))
       await wrapper.setProps({ isLoading: true, previewForms: [form] })
       expect(wrapper.find('textarea').element.disabled).toBe(true)
-      expect(wrapper.find('.post-button').classes()).toContain('is-sending')
+    })
+
+    it('flies the paper plane until the end of a loop', async () => {
+      const button = wrapper.find('.post-button')
+      expect(button.classes()).not.toContain('is-sending')
+
+      await wrapper.setProps({ isLoading: true })
+      expect(button.classes()).toContain('is-sending')
+      await button.find('.icon').trigger('animationiteration')
+      expect(button.classes()).toContain('is-sending')
+
+      await wrapper.setProps({ isLoading: false })
+      expect(button.classes()).toContain('is-sending')
+      await button.find('.icon').trigger('animationiteration')
+      expect(button.classes()).not.toContain('is-sending')
     })
 
     it('gives the focused field the color of the status', async () => {
@@ -1520,6 +1541,83 @@ describe('AddComment', () => {
 
       await typeComment('Ready @')
       expect(isListOpen()).toBe(true)
+    })
+  })
+
+  describe('rich text editor', () => {
+    const findEditor = () => wrapper.findComponent(CommentEditor)
+    const findToolbar = () => wrapper.findComponent(FormattingToolbar)
+    const field = () => wrapper.find('.ProseMirror')
+
+    const mountEditor = async () => {
+      wrapper.unmount()
+      localStorage.removeItem('comments:markdown-source')
+      await mountComment(
+        {},
+        {
+          AtTextarea: false,
+          CommentEditor: false,
+          CommentMentionChip: false,
+          EditorContent: false,
+          FormattingToolbar: false,
+          NodeViewWrapper: false
+        },
+        {},
+        { attachTo: document.body }
+      )
+      await flushPromises()
+    }
+
+    beforeEach(mountEditor)
+
+    it('posts its text as Markdown on Ctrl+Enter', async () => {
+      findEditor().vm.insertText('Ready')
+      findEditor().vm.format('bold')
+      findEditor().vm.insertText('now')
+      await field().trigger('keydown', { key: 'Enter', ctrlKey: true })
+      expect(wrapper.emitted('add-comment')[0][0]).toBe('Ready**now**')
+    })
+
+    it('formats its text from the toolbar', async () => {
+      localStorage.setItem('comments:show-formatting', 'true')
+      await mountEditor()
+      findToolbar().vm.$emit('select', 'italic')
+      findEditor().vm.insertText('Great')
+      expect(draftComment.text).toBe('*Great*')
+    })
+
+    it('inserts an emoji at the caret', async () => {
+      findEditor().vm.insertText('Nice ')
+      wrapper.findComponent({ name: 'EmojiButton' }).vm.$emit('select', {
+        i: '👍'
+      })
+      expect(draftComment.text).toBe('Nice 👍')
+    })
+
+    it('inserts the frame as its timecode beside a movie', async () => {
+      await wrapper.setProps({ isMovie: true, frame: 24, revision: 3 })
+      findEditor().vm.insertText('See @fra')
+      await flushPromises()
+      await field().trigger('keydown', { key: 'Enter' })
+      expect(draftComment.text).toBe('See v3 00:00:00:24 (25)')
+    })
+
+    it('switches to the source, and remembers it', async () => {
+      localStorage.setItem('comments:show-formatting', 'true')
+      await mountEditor()
+      findToolbar().vm.$emit('toggle-source')
+      await nextTick()
+      expect(wrapper.find('textarea').exists()).toBe(true)
+      expect(localStorage.getItem('comments:markdown-source')).toBe('true')
+    })
+
+    it('opens a draft it cannot show in the source', async () => {
+      drafts.setTaskDraft('task-1', { text: '| a |\n|---|\n| 1 |' })
+      await mountEditor()
+      expect(field().exists()).toBe(false)
+      expect(wrapper.find('textarea').element.value).toBe(
+        '| a |\n|---|\n| 1 |'
+      )
     })
   })
 })

@@ -172,7 +172,8 @@
         "code": "代码",
         "quote": "引用",
         "bulleted_list": "项目符号列表",
-        "ordered_list": "编号列表"
+        "ordered_list": "编号列表",
+        "source": "Markdown 源码"
       },
       "pinned_revision": "已置顶的修订",
       "edited_by": "编辑：{name}",

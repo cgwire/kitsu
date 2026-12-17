@@ -172,7 +172,8 @@
         "code": "Código",
         "quote": "Cita",
         "bulleted_list": "Lista con viñetas",
-        "ordered_list": "Lista numerada"
+        "ordered_list": "Lista numerada",
+        "source": "Código fuente Markdown"
       },
       "pinned_revision": "Revisión anclada",
       "edited_by": "Editado por {name}",
