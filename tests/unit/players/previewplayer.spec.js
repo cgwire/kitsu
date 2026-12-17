@@ -1874,6 +1874,16 @@ describe('PreviewPlayer.vue', () => {
         .findAllComponents({ name: 'ButtonSimple' })
         .find(button => button.attributes('icon') === 'comment')
 
+    // The styles square the corners of the player from this class.
+    it('loses its round corners in full screen only', async () => {
+      wrapper = mountPlayer()
+      expect(wrapper.classes()).not.toContain('is-full-screen')
+      await enterFullScreen()
+      expect(wrapper.classes()).toContain('is-full-screen')
+      await leaveFullScreen()
+      expect(wrapper.classes()).not.toContain('is-full-screen')
+    })
+
     // The box of the panel takes the focus once the panel shows.
     it('focuses the comment box of the panel it opens', async () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })

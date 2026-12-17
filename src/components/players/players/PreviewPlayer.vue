@@ -2,7 +2,10 @@
   <div
     ref="container"
     class="preview-player dark"
-    :class="{ 'keeps-comment-modal': !fullScreen && isCommentsShown }"
+    :class="{
+      'is-full-screen': fullScreen,
+      'keeps-comment-modal': !fullScreen && isCommentsShown
+    }"
     tabindex="-1"
   >
     <div class="preview filler">
@@ -3117,12 +3120,6 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
-.dark {
-  .preview-player {
-    box-shadow: var(--shadow-sm);
-  }
-}
-
 .loading-background {
   width: 100%;
   height: 100%;
@@ -3158,49 +3155,40 @@ defineExpose({
 
 .buttons {
   background: $dark-grey-2;
-  border-bottom-left-radius: var(--radius-sm);
-  border-bottom-right-radius: var(--radius-sm);
+  border-radius: 0 0 var(--player-radius) var(--player-radius);
   font-variant-numeric: tabular-nums;
   height: 32px;
+  padding: 0 var(--space-1);
   position: relative;
 }
 
 // Out of fullscreen the comparison panel lives in a separate dock so
-// it can't push the buttons row out of layout. Anchored to the bottom
-// of .buttons via top: 100%, it overlaps whatever sits underneath the
-// player. A border + extra padding visually detach the dock from the
-// main button row.
+// it can't push the buttons row out of layout. It floats just under
+// .buttons, over whatever sits underneath the player.
 .comparison-dock {
   background: $dark-grey-2;
   border: 1px solid $dark-grey-strong;
-  border-bottom-left-radius: var(--radius-sm);
-  border-bottom-right-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
   left: 0;
   padding: var(--space-1) var(--space-3);
   position: absolute;
   right: 0;
-  top: 100%;
+  top: calc(100% + var(--space-1));
   z-index: 5;
-}
-
-.buttons :deep(.button:first-child) {
-  border-bottom-left-radius: var(--radius-sm);
-}
-.buttons :deep(.button:last-child) {
-  border-bottom-right-radius: var(--radius-sm);
 }
 
 .buttons :deep(.button) {
   background: $dark-grey-2;
-  border-radius: 0;
+  border-radius: var(--radius-md);
   color: $light-grey-2;
   border: 0;
+  height: 26px;
   margin: 0;
   // (no size here: useBarRoom would measure a button on its way)
   transition:
-    background var(--duration-slow) ease,
-    border-radius var(--duration-slow) ease,
-    color var(--duration-slow) ease;
+    background var(--duration-fast) ease,
+    color var(--duration-fast) ease;
 }
 
 // The bar still lacks room without the time of the movie (see useBarRoom):
@@ -3231,7 +3219,6 @@ defineExpose({
 
 .buttons :deep(.button:hover) {
   background: var(--background-tag-button);
-  border-radius: var(--radius-sm);
 }
 
 .buttons :deep(.comparison-button) {
@@ -3264,8 +3251,6 @@ defineExpose({
 
 .preview-viewer {
   background: $dark-grey-stronger;
-  border-top-left-radius: var(--radius-sm);
-  border-top-right-radius: var(--radius-sm);
 }
 
 .center {
@@ -3282,9 +3267,15 @@ defineExpose({
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-sm);
+  --player-radius: var(--radius-md);
+  border-radius: var(--player-radius);
+  box-shadow: var(--shadow-md);
   min-height: 200px;
+
+  // Square on the whole screen: its corners would show what is behind.
+  &.is-full-screen {
+    --player-radius: 0;
+  }
 
   // Code alone focuses the whole player, for its shortcuts: a ring around it
   // would flash after each comment posted from the keyboard.
@@ -3321,6 +3312,7 @@ defineExpose({
   height: 140px;
   padding-left: 10px;
   padding-top: 10px;
+  border-radius: 0 0 var(--player-radius) var(--player-radius);
   box-shadow: inset 0 0 10px 1px #0008;
   align-items: flex-start;
 
@@ -3407,6 +3399,7 @@ defineExpose({
 }
 
 .preview-container {
+  border-radius: var(--player-radius) var(--player-radius) 0 0;
   position: relative;
   overflow: hidden;
   // Horizontal drags inside the player (Shift+drag scrub, Alt+drag pan)
