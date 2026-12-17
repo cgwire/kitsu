@@ -17,7 +17,7 @@ import {
   trackEdit
 } from '@/lib/models'
 import { isLatestTaskComment } from '@/lib/comments'
-import errors from '@/lib/errors'
+import errors, { isNotFound } from '@/lib/errors'
 import func from '@/lib/func'
 import { latestPreviewFileStatus } from '@/lib/preview'
 
@@ -1194,16 +1194,26 @@ const actions = {
               commentId: newComment.id,
               previewId: mainPreview?.id
             })
-          if (publication.isCancelled) {
+          const cancel = () => {
             removeComment()
             commit(CLEAR_UPLOAD_PROGRESS, helpers.getFileNames(forms))
             err.isPublicationCancelled = true
+          }
+          if (publication.isCancelled) {
+            cancel()
           } else if (newComment && helpers.hasFailedForGood(err)) {
             // Zou keeps the comment, its status change and its notifications,
             // while the comment box keeps everything to publish again.
             await tasksApi
               .deleteTaskComment(taskId, newComment.id)
-              .then(removeComment, errors.logRequestFailure)
+              .then(removeComment, deletionErr => {
+                // Deleted meanwhile, but Zou has not announced it yet.
+                if (isNotFound(err) && isNotFound(deletionErr)) {
+                  cancel()
+                } else {
+                  errors.logRequestFailure(deletionErr)
+                }
+              })
           }
           throw err
         })
