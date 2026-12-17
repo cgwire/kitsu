@@ -708,13 +708,15 @@ describe('TaskInfo.vue', () => {
     it('names the entity the task belongs to', async () => {
       const { wrapper } = await mountPanel()
       expect(wrapper.find('.header-title .title').text()).toBe('SH01')
+      expect(wrapper.find('.entity-parents').exists()).toBe(false)
     })
 
-    it('prefers the full entity name when the entity carries one', async () => {
+    it('names the parents of the entity on a line of their own', async () => {
       const { wrapper } = await mountPanel({
-        task: buildTask({ full_entity_name: 'SQ01 / SH01' })
+        task: buildTask({ full_entity_name: 'E01 / SQ01 / SH01' })
       })
-      expect(wrapper.find('.header-title .title').text()).toBe('SQ01 / SH01')
+      expect(wrapper.find('.header-title .title').text()).toBe('SH01')
+      expect(wrapper.find('.entity-parents').text()).toBe('E01 / SQ01')
     })
 
     it('drops the entity link for a client', async () => {

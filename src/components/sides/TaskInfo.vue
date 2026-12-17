@@ -72,7 +72,7 @@
       </div>
 
       <div v-else-if="task">
-        <div class="flexrow extra-buttons pa05 mr1">
+        <div class="flexrow extra-buttons mr1">
           <div class="filler"></div>
           <combobox-actions
             class="flexrow-item export-combo"
@@ -85,23 +85,28 @@
         </div>
 
         <div class="pa1 pb0 pt0">
-          <div class="flexrow header-title" v-if="!isConceptTask">
-            <task-type-name
-              class="flexrow-item task-type mr1"
-              :task-type="currentTaskType"
-              :production-id="task.project_id"
-              v-if="currentTaskType"
-            />
-            <div class="title flexrow-item filler">
-              <router-link
-                :to="taskEntityPath"
-                v-if="!isCurrentUserClient && taskEntityPath"
-              >
-                {{ title }}
-              </router-link>
-              <template v-else>
-                {{ title }}
-              </template>
+          <div class="header-title" v-if="!isConceptTask">
+            <div class="entity-parents" v-if="titleParts.parents">
+              {{ titleParts.parents }}
+            </div>
+            <div class="flexrow title-line">
+              <div class="title">
+                <router-link
+                  :to="taskEntityPath"
+                  v-if="!isCurrentUserClient && taskEntityPath"
+                >
+                  {{ titleParts.name }}
+                </router-link>
+                <template v-else>
+                  {{ titleParts.name }}
+                </template>
+              </div>
+              <task-type-name
+                :task-type="currentTaskType"
+                :production-id="task.project_id"
+                rounded
+                v-if="currentTaskType"
+              />
             </div>
           </div>
         </div>
@@ -734,6 +739,13 @@ const title = computed(() => {
     return props.task.full_entity_name || props.task.entity_name
   }
   return t('main.loading')
+})
+
+// "E01 / SQ01 / SH01": the parents go on a line above the name of the entity.
+const titleParts = computed(() => {
+  const parts = (title.value || '').split(' / ')
+  const name = parts.pop()
+  return { name, parents: parts.join(' / ') }
 })
 
 const isAssigned = computed(
@@ -2146,8 +2158,35 @@ defineExpose({
   box-shadow: var(--shadow-md);
 }
 
-.header-title .flexrow-item {
+.extra-buttons {
+  padding: var(--space-1) var(--space-2);
+}
+
+.header-title {
   margin-bottom: var(--space-2);
+
+  .title {
+    color: var(--text-strong);
+    font-weight: 600;
+    // The height of the task type, centered on the first line of a long name
+    line-height: 26px;
+    margin: 0;
+  }
+
+  .title-line {
+    align-items: flex-start;
+    gap: var(--space-3);
+
+    // The link of the task type
+    > a {
+      display: flex;
+    }
+  }
+}
+
+.entity-parents {
+  color: var(--text-alt);
+  font-size: var(--font-size-sm);
 }
 
 .title {
@@ -2162,7 +2201,6 @@ defineExpose({
 
 .title a {
   color: inherit;
-  padding-top: 10px;
 }
 
 .history-button {
