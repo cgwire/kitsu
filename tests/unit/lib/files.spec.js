@@ -4,9 +4,11 @@ import files, { matchesAccept } from '@/lib/files'
 
 // The extensions the preview upload route of Zou takes, as pictures, movies,
 // and other files (zou/app/blueprints/file_responses.py).
+const ZOU_PICTURE_EXTENSIONS = ['jpe', 'jpeg', 'jpg', 'png']
+const ZOU_MOVIE_EXTENSIONS = ['avi', 'm4v', 'mkv', 'mov', 'mp4', 'webm', 'wmv']
 const ZOU_PREVIEW_EXTENSIONS = [
-  ...['jpe', 'jpeg', 'jpg', 'png'],
-  ...['avi', 'm4v', 'mkv', 'mov', 'mp4', 'webm', 'wmv'],
+  ...ZOU_PICTURE_EXTENSIONS,
+  ...ZOU_MOVIE_EXTENSIONS,
   ...['ae', 'ai', 'blend', 'clip', 'comp', 'diff', 'exr', 'fbx', 'fla'],
   ...['flv', 'gif', 'glb', 'gltf', 'hip', 'kra', 'ma', 'mb', 'md', 'mp3'],
   ...['obj', 'pdf', 'psd', 'psb', 'rar', 'rev', 'riv', 'sai', 'sai2'],
@@ -20,6 +22,15 @@ describe('lib/files extension sets', () => {
     )
     expect(files.ALL_EXTENSIONS_STRING.split(',')).toEqual(
       files.ALL_EXTENSIONS.map(extension => `.${extension}`)
+    )
+  })
+
+  it('lists the pictures and movies Zou makes a thumbnail of', () => {
+    expect([...files.THUMBNAIL_EXTENSIONS].sort()).toEqual(
+      [...ZOU_PICTURE_EXTENSIONS, ...ZOU_MOVIE_EXTENSIONS].sort()
+    )
+    expect(files.THUMBNAIL_EXTENSIONS_STRING.split(',')).toEqual(
+      files.THUMBNAIL_EXTENSIONS.map(extension => `.${extension}`)
     )
   })
 

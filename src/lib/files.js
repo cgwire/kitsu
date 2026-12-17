@@ -48,6 +48,24 @@ const ALL_EXTENSIONS = [
 ]
 const ALL_EXTENSIONS_STRING = ALL_EXTENSIONS.map(e => `.${e}`).join(',')
 
+// The pictures and movies of which Zou makes a thumbnail.
+const THUMBNAIL_EXTENSIONS = [
+  'avi',
+  'jpe',
+  'jpeg',
+  'jpg',
+  'm4v',
+  'mkv',
+  'mov',
+  'mp4',
+  'png',
+  'webm',
+  'wmv'
+]
+const THUMBNAIL_EXTENSIONS_STRING = THUMBNAIL_EXTENSIONS.map(e => `.${e}`).join(
+  ','
+)
+
 const IMG_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'svg']
 const IMG_EXTENSIONS_STRING = IMG_EXTENSIONS.map(e => `.${e}`).join(',')
 
@@ -88,6 +106,8 @@ export default {
   ALL_EXTENSIONS_STRING,
   IMG_EXTENSIONS,
   IMG_EXTENSIONS_STRING,
+  THUMBNAIL_EXTENSIONS,
+  THUMBNAIL_EXTENSIONS_STRING,
   AUDIO_EXTENSIONS,
   VIDEO_EXTENSIONS
 }
