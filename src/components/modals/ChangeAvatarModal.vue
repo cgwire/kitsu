@@ -8,8 +8,10 @@
       @fileselected="onFileSelected"
     />
 
+    <slot />
+
     <p class="error" v-if="isError">
-      {{ $t('profile.avatar.error_upload') }}
+      {{ errorText || $t('profile.avatar.error_upload') }}
     </p>
 
     <modal-footer
@@ -32,6 +34,7 @@ import ImageCropper from '@/components/widgets/ImageCropper.vue'
 
 const props = defineProps({
   active: { type: Boolean, default: false },
+  errorText: { type: String, default: '' },
   isError: { type: Boolean, default: false },
   isLoading: { type: Boolean, default: false },
   shape: {
