@@ -324,6 +324,19 @@
             <eye-icon class="icon" v-if="forClient" />
             <eye-off-icon class="icon" v-else />
           </button>
+          <button
+            type="button"
+            class="button draft-toggle"
+            :class="{ active: isDraft }"
+            :title="
+              isDraft ? $t('comments.draft_on') : $t('comments.draft_off')
+            "
+            @click="isDraft = !isDraft"
+            v-if="isCurrentUserManager && mode === 'status'"
+          >
+            <lock-icon class="icon" v-if="isDraft" />
+            <lock-open-icon class="icon" v-else />
+          </button>
           <div class="flexrow post-group">
             <combobox-status
               class="status-selector"
@@ -332,7 +345,7 @@
               :task-status-list="taskStatus"
               :production-id="task.project_id"
               v-model="task_status_id"
-              v-if="!isStatusLocked"
+              v-if="!isStatusLocked && !isDraft"
             />
             <button-simple
               class="post-button"
@@ -441,7 +454,7 @@
 </template>
 
 <script setup>
-import { EyeIcon, EyeOffIcon } from '@lucide/vue'
+import { EyeIcon, EyeOffIcon, LockIcon, LockOpenIcon } from '@lucide/vue'
 import {
   computed,
   inject,
@@ -628,6 +641,7 @@ const isCurrentUserManager = computed(() =>
     : store.getters.isCurrentUserManager
 )
 const forClient = ref(false)
+const isDraft = ref(false)
 const productionMap = computed(() => store.getters.productionMap)
 const taskStatusMap = computed(() => store.getters.taskStatusMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
@@ -732,13 +746,15 @@ const text = computed({
 const saveDraft = () => {
   drafts.setTaskDraft(props.task.id, {
     text: draftComment.text,
-    checklist: draftComment.checklist
+    checklist: draftComment.checklist,
+    isDraft: isDraft.value
   })
 }
 
 // Checklist items are mutated in place (push/splice), so the computed
 // setter doesn't fire; watch the array deeply to persist those edits.
 watch(() => draftComment.checklist, saveDraft, { deep: true })
+watch(isDraft, saveDraft)
 
 const getAttachmentModal = () => {
   return addAttachmentModalRef.value
@@ -807,7 +823,7 @@ const runAddComment = (
   if (!isValidForm.value || props.isLoading) {
     return
   }
-  if (props.isStatusLocked) {
+  if (props.isStatusLocked || isDraft.value) {
     // The selector is hidden in this mode. When someone else changes the
     // status, the store updates the task in place, which the task watcher
     // misses: the API rejects a comment with any other status.
@@ -876,7 +892,8 @@ const runAddComment = (
     taskStatusId,
     revisionVal,
     linkVal,
-    forClient.value
+    forClient.value,
+    isDraft.value
   )
 }
 
@@ -922,6 +939,7 @@ const reset = () => {
   checklistItems.value = []
   nextRevision.value = undefined
   forClient.value = false
+  isDraft.value = false
 }
 
 // The panel empties the box while Zou saves the comment, and fills it again
@@ -931,6 +949,7 @@ const takeContent = () => {
     attachments: attachments.value,
     checklist: checklistItems.value,
     forClient: forClient.value,
+    isDraft: isDraft.value,
     text: text.value
   }
   reset()
@@ -941,6 +960,7 @@ const putContentBack = content => {
   attachments.value = content.attachments
   checklistItems.value = content.checklist
   forClient.value = content.forClient
+  isDraft.value = content.isDraft
   text.value = content.text
 }
 
@@ -1174,6 +1194,8 @@ watch(
   () => {
     resetStatus()
     const draft = drafts.getTaskDraft(props.task.id)
+    // Before the text, whose setter saves both.
+    isDraft.value = mode.value === 'status' && Boolean(draft?.isDraft)
     text.value = draft?.text || ''
     checklistItems.value = draft?.checklist || []
   },
@@ -1195,6 +1217,9 @@ watch(isCurrentUserClient, isClient => {
 
 watch(mode, () => {
   if (mode.value === 'publish') {
+    // A draft cannot carry previews: the toggle hides in this mode, so its
+    // state must not live on invisibly.
+    isDraft.value = false
     checklistItems.value = []
     attachments.value = []
     if (text.value && text.value.length > 0) {

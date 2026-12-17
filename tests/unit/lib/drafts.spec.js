@@ -35,6 +35,11 @@ describe('drafts', () => {
     })
   })
 
+  it('keeps a text unpublished', () => {
+    drafts.setTaskDraft('task-lock', { text: 'late again', isDraft: true })
+    expect(drafts.getTaskDraft('task-lock').isDraft).toBe(true)
+  })
+
   it('returns null for a non-existent draft', () => {
     expect(drafts.getTaskDraft('unknown-id')).toBeNull()
   })

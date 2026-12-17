@@ -179,6 +179,7 @@ const showCommentsAtOnce = (context, comments) => {
         text,
         checklist,
         forClient,
+        isDraft,
         attachmentNames
       }) => [
         taskId,
@@ -193,6 +194,7 @@ const showCommentsAtOnce = (context, comments) => {
           text: text || '',
           checklist: checklist || [],
           for_client: forClient || false,
+          is_draft: isDraft || false,
           // Zou dates are UTC, without a zone.
           created_at: new Date().toISOString().slice(0, 19),
           acknowledgements: [],
@@ -1029,7 +1031,7 @@ const actions = {
 
   commentTask(
     context,
-    { taskId, taskStatusId, comment, attachment, checklist, forClient }
+    { taskId, taskStatusId, comment, attachment, checklist, forClient, isDraft }
   ) {
     const { commit } = context
     const data = {
@@ -1038,7 +1040,8 @@ const actions = {
       comment,
       attachment,
       checklist,
-      forClient
+      forClient,
+      isDraft
     }
     const takePendingCommentBack = showCommentsAtOnce(context, [
       {
@@ -1047,6 +1050,7 @@ const actions = {
         text: comment,
         checklist,
         forClient,
+        isDraft,
         attachmentNames: helpers.getFileNames(attachment || [])
       }
     ])
@@ -1075,7 +1079,8 @@ const actions = {
       forms,
       revision,
       links,
-      forClient
+      forClient,
+      isDraft
     }
   ) {
     const data = {
@@ -1085,7 +1090,8 @@ const actions = {
       attachment,
       checklist,
       links,
-      forClient
+      forClient,
+      isDraft
     }
     const [mainForm, ...extraForms] = forms
     const publication = { isCancelled: false, request: null }
@@ -1630,6 +1636,14 @@ const actions = {
   toggleCommentForClient({ commit }, comment) {
     const next = !comment.for_client
     return tasksApi.updateCommentForClient(comment.id, next).then(updated => {
+      commit(UPDATE_COMMENT_REPLIES, updated)
+      return updated
+    })
+  },
+
+  toggleCommentDraft({ commit }, comment) {
+    const next = !comment.is_draft
+    return tasksApi.updateCommentDraft(comment.id, next).then(updated => {
       commit(UPDATE_COMMENT_REPLIES, updated)
       return updated
     })
@@ -2312,6 +2326,7 @@ const mutations = {
       helpers.enrichCommentAuthors(comment)
       localComment.replies = comment.replies
       localComment.for_client = comment.for_client
+      if ('is_draft' in comment) localComment.is_draft = comment.is_draft
     }
   },
 

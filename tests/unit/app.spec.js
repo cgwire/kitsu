@@ -1823,6 +1823,32 @@ describe('App', () => {
         expect(updateTask).toHaveBeenCalled()
       })
 
+      it('leaves the unpublished comments alone for an artist', async () => {
+        const { socket, loadComment } = await mountReader(
+          readerGetters({ role: 'user' })
+        )
+        const event = eventBy(artist.id, { is_draft: true })
+
+        emitSocketEvent(socket, 'comment:new', event)
+        emitSocketEvent(socket, 'comment:update', event)
+        expect(loadComment).not.toHaveBeenCalled()
+
+        emitSocketEvent(socket, 'comment:update', { ...event, is_draft: false })
+        expect(loadComment).toHaveBeenCalledTimes(1)
+      })
+
+      it('leaves an unpublished comment flagged for it alone as a client', async () => {
+        const { socket, loadComment } = await mountReader(readerGetters())
+
+        emitSocketEvent(
+          socket,
+          'comment:update',
+          eventBy(artist.id, { for_client: true, is_draft: true })
+        )
+
+        expect(loadComment).not.toHaveBeenCalled()
+      })
+
       it('reads the comments of the studio as an artist', async () => {
         const { socket, loadComment } = await mountReader(
           readerGetters({ role: 'user' })

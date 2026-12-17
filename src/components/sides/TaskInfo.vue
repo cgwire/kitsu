@@ -286,6 +286,7 @@
                       @delete-comment="onDeleteComment"
                       @move-comment="onMoveComment"
                       @toggle-for-client="onToggleForClient"
+                      @toggle-draft="onToggleDraft"
                       @checklist-updated="saveComment"
                       @time-code-clicked="timeCodeClicked"
                       v-for="(comment, index) in taskComments"
@@ -1189,7 +1190,8 @@ const postComment = (
   taskStatusId,
   revision = undefined,
   link = undefined,
-  forClient = false
+  forClient = false,
+  isDraft = false
 ) => {
   animOn.value = true
   nextTick(() => {
@@ -1203,7 +1205,8 @@ const postComment = (
       forms: previewForms.value,
       links: link ? [link] : null,
       revision,
-      forClient
+      forClient,
+      isDraft
     }
     const isPublication = previewForms.value.length > 0
     const action = isPublication ? 'commentTaskWithPreview' : 'commentTask'
@@ -1495,6 +1498,10 @@ const onPinComment = comment => {
 
 const onToggleForClient = comment => {
   runCommentAction('toggleCommentForClient', comment)
+}
+
+const onToggleDraft = comment => {
+  runCommentAction('toggleCommentDraft', comment)
 }
 
 // A save or a deletion can fail after its window closed: each opening starts
