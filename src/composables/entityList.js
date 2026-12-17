@@ -1120,8 +1120,8 @@ export const useEntityList = ({
     scrollToCell(x, y)
   }
 
-  // The arrows of the task panel go over the cells without a task: the panel
-  // would lose its arrows there.
+  // The arrows of the task panel go over the cells without a task, where the
+  // panel would lose its arrows, and wrap at both ends of the row or column.
   const moveToTask = direction => {
     const lastCell = getLastSelection()
     if (!lastCell) {
@@ -1136,14 +1136,16 @@ export const useEntityList = ({
       up: [-1, 0]
     }[direction]
     const grid = getGrid()
-    let { x, y } = lastCell
-    let cell
-    do {
-      x += stepX
-      y += stepY
-      cell = getGridCell(grid, x, y)
-    } while (cell && !(cell.selectable && cell.task))
-    if (cell) select(x, y)
+    const nbRows = grid.rows.length
+    const nbColumns = grid.columnIds.length
+    // Short of the cell it starts from, which a selection would unselect
+    const length = stepX ? nbRows : nbColumns
+    for (let step = 1; step < length; step++) {
+      const x = (lastCell.x + stepX * step + nbRows) % nbRows
+      const y = (lastCell.y + stepY * step + nbColumns) % nbColumns
+      const cell = getGridCell(grid, x, y)
+      if (cell?.selectable && cell.task) return select(x, y)
+    }
   }
 
   useTaskNavigation({ isGrid: true, move: moveToTask })

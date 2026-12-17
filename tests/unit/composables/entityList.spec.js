@@ -1625,8 +1625,6 @@ describe('entity list keyboard selection', () => {
     taskNavigation.value.move('left')
     taskNavigation.value.move('down')
     taskNavigation.value.move('up')
-    // Out of the grid, the panel keeps its task.
-    taskNavigation.value.move('up')
 
     expect(reached(wrapper)).toEqual([
       [0, 1, 'task-0-1'],
@@ -1634,6 +1632,36 @@ describe('entity list keyboard selection', () => {
       [1, 0, 'task-1-0'],
       [0, 0, 'task-0-0']
     ])
+  })
+
+  test('goes from an end of the grid to the other from the task panel', async () => {
+    const wrapper = await mountGrid(
+      {},
+      { rows: [[gridRow(0), gridRow(1), gridRow(2)]], columns: 2 }
+    )
+    wrapper.vm.list.onTaskSelected(firstClick, true)
+
+    const directions = ['up', 'down', 'left', 'right']
+    directions.forEach(taskNavigation.value.move)
+
+    expect(reached(wrapper).map(([x, y]) => [x, y])).toEqual([
+      [2, 0],
+      [0, 0],
+      [0, 1],
+      [0, 0]
+    ])
+  })
+
+  // Selected again, the cell would be unselected.
+  test('keeps the only task of a column selected', async () => {
+    const wrapper = await mountGrid({}, { rows: [[gridRow(0)]], columns: 1 })
+    wrapper.vm.list.onTaskSelected(firstClick, true)
+
+    taskNavigation.value.move('down')
+    taskNavigation.value.move('left')
+
+    expect(reached(wrapper)).toEqual([])
+    expect(committed(wrapper, 'REMOVE_SELECTED_TASK')).toEqual([])
   })
 
   // The panel shows no task on an empty cell, so no arrows to leave it.
