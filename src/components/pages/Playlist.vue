@@ -251,13 +251,14 @@
         </playlist-player>
 
         <div
+          data-tour="playlist-addition"
           v-if="
             (isCurrentUserManager || isCurrentUserSupervisor) &&
             isAddingEntity &&
             !loading.playlist
           "
         >
-          <div class="addition-header" data-tour="playlist-addition">
+          <div class="addition-header">
             <div class="flexrow">
               <page-subtitle class="flexrow-item" :text="addEntitiesText" />
               <span class="filler"></span>

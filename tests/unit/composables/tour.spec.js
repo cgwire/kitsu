@@ -126,6 +126,49 @@ describe('composables/tour', () => {
       await waitForTitle('Form')
     })
 
+    // driver.js takes the clicks from the rest of the page, where the lists
+    // of some comboboxes and the date pickers open.
+    test('leaves the popups of a form usable', async () => {
+      registerTour()
+      await waitForTitle('Intro')
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        `<div id="theme-popups"><div class="question-text"></div></div>
+         <div class="select-input"></div>
+         <div class="dp--menu-wrapper"></div>`
+      )
+      await vi.waitFor(() =>
+        expect(
+          document.querySelectorAll(
+            `.question-text.driver-allowed-element,
+             .select-input.driver-allowed-element,
+             .dp--menu-wrapper.driver-allowed-element`
+          )
+        ).toHaveLength(3)
+      )
+    })
+
+    // What opens from it, such as a form, would show under the overlay.
+    test('blocks the element of a step that only shows it', async () => {
+      const end = document.querySelector('#end')
+      registerTour({
+        steps: () => [
+          { id: 'shown', element: '#end', title: 'Shown' },
+          {
+            id: 'used',
+            element: '#end',
+            title: 'Used',
+            isInteractive: true
+          }
+        ]
+      })
+      await waitForTitle('Shown')
+      expect(end.classList).toContain('driver-no-interaction')
+      clickPopoverButton('next')
+      await waitForTitle('Used')
+      expect(end.classList).not.toContain('driver-no-interaction')
+    })
+
     test('moves on when the condition of the step turns true', async () => {
       const isFormOpen = ref(true)
       document.body.insertAdjacentHTML('beforeend', '<div id="form"></div>')

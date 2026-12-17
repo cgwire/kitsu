@@ -43,6 +43,7 @@ export const buildPlaylistsTourSteps = ({ t, canCreate, isFormOpen }) => [
   canCreate && {
     id: 'add',
     element: '[data-tour="playlist-addition"]',
+    isInteractive: true,
     waitForElement: 3000,
     title: t('tours.playlists.add.title'),
     description: t('tours.playlists.add.text')

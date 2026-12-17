@@ -13,6 +13,12 @@ export const TOURS_KEY = 'tours'
 // itself any more, the help menu still starts them.
 export const TOURS_OFF_KEY = 'tours-off'
 
+// The popups of a form open out of it: the ones of App.vue, the list of
+// ComboboxTaskType and the date pickers. driver.js takes the clicks from all
+// the page but the element of the step and these.
+const POPUPS_SELECTOR =
+  '#theme-popups > *, body > .select-input, .dp--menu-wrapper'
+
 // A stack, as in helpPage.js: the next page can register before the previous
 // one unmounts.
 const tours = shallowRef([])
@@ -97,6 +103,9 @@ const toDriveStep = (step, getDriver, watchers) => {
         ? findDisplayed(step.element)
         : step.element,
     advanceOn: step.advanceOn,
+    // A form opened from a button that a step only shows would stay under
+    // the overlay, out of reach.
+    disableActiveInteraction: !step.instruction && !step.isInteractive,
     waitForElement: step.waitForElement,
     data: { id: step.id },
     popover: {
@@ -184,6 +193,7 @@ const runTour = async tour => {
   const steps = tour.steps().filter(Boolean)
   const watchers = new Set()
   const driver = createDriver({
+    allowedElements: POPUPS_SELECTOR,
     steps: steps.map(step => toDriveStep(step, () => driver, watchers)),
     skipMissingElement: true,
     showProgress: steps.length > 1,
@@ -224,7 +234,7 @@ const runTour = async tour => {
  * starting by themselves once the user turns them off.
  *
  * Each step is { id, element, title, description, instruction, advanceOn,
- * advanceWhen, waitForElement, side, align }:
+ * advanceWhen, isInteractive, waitForElement, side, align }:
  * - id: saved when the tour is closed, to resume it there.
  * - element: CSS selector of the element to show, matched on screen only.
  *   Without it, the popover stands in the middle of the page. A step whose
@@ -232,6 +242,8 @@ const runTour = async tour => {
  * - instruction: the action the step waits for. Next stays disabled until
  *   the action is done: a DOM event on the element (advanceOn: 'click') or a
  *   reactive condition turning true (advanceWhen: () => !isModalOpen.value).
+ * - isInteractive: the user may use the element of a step without an
+ *   instruction, which is only shown by default.
  * - waitForElement: how long, in ms, to wait for an element that the
  *   previous step makes appear. Such a step resumes from the previous one.
  *

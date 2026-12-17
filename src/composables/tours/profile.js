@@ -49,6 +49,7 @@ export const buildProfileTourSteps = ({
   canChangePassword && {
     id: 'password',
     element: '[data-tour="password"]',
+    isInteractive: true,
     title: t('tours.profile.password.title'),
     description: t('tours.profile.password.text'),
     side: 'left',

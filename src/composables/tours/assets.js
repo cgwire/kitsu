@@ -70,7 +70,8 @@ export const buildAssetsTourSteps = ({
     },
     canOpenTask && {
       id: 'panel',
-      element: '#side-column',
+      element: '.panel-layout .side-column',
+      isInteractive: true,
       waitForElement: 3000,
       title: t('tours.assets.panel.title'),
       description: t('tours.assets.panel.text'),

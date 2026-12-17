@@ -32,6 +32,7 @@ export const buildBreakdownTourSteps = ({ t, isManager, selection }) => [
   isManager && {
     id: 'assets',
     element: '[data-tour="breakdown-assets"]',
+    isInteractive: true,
     title: t('tours.breakdown.assets.title'),
     description: t('tours.breakdown.assets.text'),
     side: 'left',
