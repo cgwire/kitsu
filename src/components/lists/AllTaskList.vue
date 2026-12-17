@@ -160,6 +160,7 @@ import { useStore } from 'vuex'
 import { pauseEvent } from '@/composables/dom'
 import { useFormat } from '@/composables/format'
 import { isBehindModal } from '@/composables/modal'
+import { useTaskNavigation } from '@/composables/taskNavigation'
 import { isCaretMoveOnMac } from '@/lib/keyboard'
 
 import ProductionNameCell from '@/components/cells/ProductionNameCell.vue'
@@ -240,7 +241,22 @@ const onUnassign = (task, person) =>
     .dispatch('unassignPersonFromTask', { task, person })
     .catch(console.error)
 
-// alt + arrows walk the list, wrapping at both ends
+// alt + arrows and the task panel walk the list, wrapping at both ends
+const moveSelection = delta => {
+  const { length } = props.tasks
+  if (length === 0) return
+  const current = props.tasks.findIndex(({ id }) => id === selectedTaskId.value)
+  // With no row to go on from, Down and Right reach the first row, Up and
+  // Left the last.
+  const from = current < 0 && delta < 0 ? 0 : current
+  const index = (from + delta + length) % length
+  // A click on the selected row unselects it, an Alt+arrow keeps it, even in
+  // a list of one task.
+  if (props.tasks[index].id !== selectedTaskId.value) {
+    selectTask(props.tasks[index])
+  }
+}
+
 const onKeyDown = event => {
   if (props.tasks.length === 0 || !event.altKey) return
   const delta = [37, 38].includes(event.keyCode)
@@ -257,17 +273,7 @@ const onKeyDown = event => {
     pauseEvent(event)
     return
   }
-  const { length } = props.tasks
-  const current = props.tasks.findIndex(({ id }) => id === selectedTaskId.value)
-  // With no row to go on from, Down and Right reach the first row, Up and
-  // Left the last.
-  const from = current < 0 && delta < 0 ? 0 : current
-  const index = (from + delta + length) % length
-  // A click on the selected row unselects it, an Alt+arrow keeps it, even in
-  // a list of one task.
-  if (props.tasks[index].id !== selectedTaskId.value) {
-    selectTask(props.tasks[index])
-  }
+  moveSelection(delta)
   pauseEvent(event)
 }
 
@@ -286,6 +292,11 @@ const selectTask = task => {
 const resetSelection = () => {
   selectedTaskId.value = null
 }
+
+useTaskNavigation({
+  isGrid: false,
+  move: direction => moveSelection(direction === 'up' ? -1 : 1)
+})
 
 // Watchers
 // --------------------------------------------------------------------------

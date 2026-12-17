@@ -12,6 +12,8 @@ vi.mock('vue-i18n', async importOriginal => ({
 // Pre-load the real store to avoid a circular-import race from child components.
 import '@/lib/auth'
 
+import { taskNavigation } from '@/composables/taskNavigation'
+
 import TaskInfo from '@/components/sides/TaskInfo.vue'
 import ActionPanel from '@/components/tops/ActionPanel.vue'
 import PreviewPlayer from '@/components/players/players/PreviewPlayer.vue'
@@ -701,6 +703,35 @@ describe('TaskInfo.vue', () => {
         const { wrapper } = await mountInPlayer('mp4', 'png')
         expect(movieFlags(wrapper)).toEqual([false, false, false])
       })
+    })
+  })
+
+  describe('navigation', () => {
+    const buttons = wrapper => wrapper.findAll('button.navigation-button')
+
+    afterEach(() => {
+      taskNavigation.value = null
+    })
+
+    it('has no arrows on a page without a list to walk', async () => {
+      const { wrapper } = await mountPanel()
+      expect(buttons(wrapper)).toHaveLength(0)
+    })
+
+    it('walks the grid beside it in the four directions', async () => {
+      const move = vi.fn()
+      taskNavigation.value = { isGrid: true, move }
+      const { wrapper } = await mountPanel()
+
+      await Promise.all(buttons(wrapper).map(button => button.trigger('click')))
+
+      expect(move.mock.calls).toEqual([['up'], ['down'], ['left'], ['right']])
+    })
+
+    it('goes up and down only beside a list of tasks', async () => {
+      taskNavigation.value = { isGrid: false, move: () => {} }
+      const { wrapper } = await mountPanel()
+      expect(buttons(wrapper)).toHaveLength(2)
     })
   })
 

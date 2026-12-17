@@ -11,6 +11,8 @@ vi.mock('vue-i18n', async importOriginal => ({
 // Pre-load the real store to avoid circular-import race from child components.
 import '@/lib/auth'
 
+import { taskNavigation } from '@/composables/taskNavigation'
+
 import AllTaskList from '@/components/lists/AllTaskList.vue'
 
 import { openModalHost } from '../../fixtures/modal-host'
@@ -55,6 +57,21 @@ describe('lists/AllTaskList', () => {
     await nextTick()
     return event
   }
+
+  test('walks its rows from the arrows of the task panel', async () => {
+    const selection = trackTaskSelection()
+    const wrapper = mountList(selection)
+    await wrapper.find('tbody tr.task-line').trigger('click')
+    expect(taskNavigation.value.isGrid).toBe(false)
+
+    taskNavigation.value.move('down')
+    expect(selection.selectedIds()).toEqual(['task-2'])
+    taskNavigation.value.move('up')
+    expect(selection.selectedIds()).toEqual(['task-1'])
+
+    wrapper.unmount()
+    expect(taskNavigation.value).toBe(null)
+  })
 
   // The task of a comment being edited moved behind the modal.
   test('keeps the selection on Alt+Down behind a modal', async () => {

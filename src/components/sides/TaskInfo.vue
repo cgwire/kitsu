@@ -127,7 +127,7 @@
         <div class="task-columns pa1 pt0">
           <div class="task-column preview-column" v-if="isPreview">
             <div class="preview-column-content">
-              <div class="flexrow" v-if="!isConceptTask">
+              <div class="flexrow revision-bar" v-if="!isConceptTask">
                 <revision-tabs
                   class="filler"
                   :options="previewOptions"
@@ -136,9 +136,20 @@
                   v-if="previewOptions.length > 0"
                 />
                 <div class="filler" v-else></div>
-                <div>
+                <div class="task-navigation">
+                  <button
+                    class="navigation-button"
+                    type="button"
+                    :aria-label="$t(label)"
+                    :key="direction"
+                    :title="$t(label)"
+                    @click="taskNavigation.move(direction)"
+                    v-for="{ direction, icon, label } in navigationButtons"
+                  >
+                    <component :is="icon" :size="16" />
+                  </button>
                   <router-link
-                    class="history-button flexrow-item"
+                    class="navigation-button history-button"
                     :title="$t('tasks.open_page')"
                     :to="taskPath"
                   >
@@ -411,7 +422,14 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { CornerRightUpIcon, XIcon } from '@lucide/vue'
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+  CornerRightUpIcon,
+  XIcon
+} from '@lucide/vue'
 import moment from 'moment'
 import {
   computed,
@@ -433,6 +451,7 @@ import { useStore } from 'vuex'
 import { addEvents, getClientX, removeEvents } from '@/composables/dom'
 import { getEntityMap } from '@/composables/entity'
 import { useFullScreenTarget } from '@/composables/fullScreen'
+import { taskNavigation } from '@/composables/taskNavigation'
 import { useTime } from '@/composables/time'
 import { isCommentReplyable } from '@/lib/comments'
 import csv from '@/lib/csv'
@@ -476,6 +495,14 @@ import RevisionTabs from '@/components/widgets/RevisionTabs.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 
 const DEFAULT_PANEL_WIDTH = 400
+const ROW_NAVIGATION = [
+  { direction: 'up', icon: ChevronUpIcon, label: 'main.previous_entity' },
+  { direction: 'down', icon: ChevronDownIcon, label: 'main.next_entity' }
+]
+const COLUMN_NAVIGATION = [
+  { direction: 'left', icon: ChevronLeftIcon, label: 'tasks.previous' },
+  { direction: 'right', icon: ChevronRightIcon, label: 'tasks.next' }
+]
 
 const { t } = useI18n()
 const route = useRoute()
@@ -739,6 +766,13 @@ const title = computed(() => {
     return props.task.full_entity_name || props.task.entity_name
   }
   return t('main.loading')
+})
+
+const navigationButtons = computed(() => {
+  if (!taskNavigation.value) return []
+  return taskNavigation.value.isGrid
+    ? [...ROW_NAVIGATION, ...COLUMN_NAVIGATION]
+    : ROW_NAVIGATION
 })
 
 // "E01 / SQ01 / SH01": the parents go on a line above the name of the entity.
@@ -2203,10 +2237,6 @@ defineExpose({
   color: inherit;
 }
 
-.history-button {
-  flex: 1;
-}
-
 .no-comment,
 .status-closed {
   background: var(--background-block);
@@ -2236,8 +2266,42 @@ defineExpose({
   border-radius: var(--radius-sm);
 }
 
-.revision-tabs {
+.revision-bar {
+  gap: var(--space-2);
   padding-bottom: var(--space-2);
+}
+
+.task-navigation {
+  display: flex;
+  // the last icon, not its box, stops at the gutter
+  margin-right: calc(var(--space-1) * -1);
+}
+
+.navigation-button {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--text-alt);
+  cursor: pointer;
+  display: flex;
+  height: 28px;
+  justify-content: center;
+  padding: 0;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+  width: 24px;
+
+  &:hover {
+    background: var(--background-hover);
+    color: var(--text);
+  }
+
+  @media (pointer: coarse) {
+    height: 32px;
+    width: 32px;
+  }
 }
 
 .selected-task-line,

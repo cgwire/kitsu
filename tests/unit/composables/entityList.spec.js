@@ -10,6 +10,7 @@ import {
   showHeaderMenuAt,
   useEntityList
 } from '@/composables/entityList'
+import { taskNavigation } from '@/composables/taskNavigation'
 import shotStore from '@/store/modules/shots'
 
 import {
@@ -1613,6 +1614,40 @@ describe('entity list keyboard selection', () => {
       column: { id: 'column-1' },
       isUserClick: true
     })
+  })
+
+  test('moves to the next cell from the arrows of the task panel', async () => {
+    const wrapper = await mountGrid()
+    wrapper.vm.list.onTaskSelected(firstClick, true)
+    expect(taskNavigation.value.isGrid).toBe(true)
+
+    taskNavigation.value.move('right')
+    taskNavigation.value.move('left')
+    taskNavigation.value.move('down')
+    taskNavigation.value.move('up')
+    // Out of the grid, the panel keeps its task.
+    taskNavigation.value.move('up')
+
+    expect(reached(wrapper)).toEqual([
+      [0, 1, 'task-0-1'],
+      [0, 0, 'task-0-0'],
+      [1, 0, 'task-1-0'],
+      [0, 0, 'task-0-0']
+    ])
+  })
+
+  // The panel shows no task on an empty cell, so no arrows to leave it.
+  test('goes over the cells without a task from the task panel', async () => {
+    const emptyRow = { ...gridRow(1), validations: new Map() }
+    const wrapper = await mountGrid(
+      {},
+      { rows: [[gridRow(0), emptyRow, gridRow(2)]], columns: 1 }
+    )
+    wrapper.vm.list.onTaskSelected(firstClick, true)
+
+    taskNavigation.value.move('down')
+
+    expect(reached(wrapper)).toEqual([[2, 0, 'task-2-0']])
   })
 
   // A grayed cell does not answer a click.

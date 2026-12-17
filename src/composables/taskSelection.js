@@ -3,6 +3,7 @@ import { useStore } from 'vuex'
 
 import { pauseEvent } from '@/composables/dom'
 import { isBehindModal } from '@/composables/modal'
+import { useTaskNavigation } from '@/composables/taskNavigation'
 import { isCaretMoveOnMac } from '@/lib/keyboard'
 import { range } from '@/lib/time'
 
@@ -115,19 +116,27 @@ export const useTaskListSelection = ({ tasks, body, emit, onSelect }) => {
     onSelect?.(task)
   }
 
-  const onKeyDown = event => {
+  // To the row before or after the last one selected, wrapping at both ends.
+  const moveSelection = isBackward => {
     const list = tasks()
-    if (list.length > 0 && event.altKey) {
-      // With no row to go on from, Down and Right reach the first row, Up
-      // and Left the last.
-      let index = lastSelection.value ?? -1
-      if ([37, 38].includes(event.keyCode)) {
-        index = index - 1 < 0 ? list.length - 1 : index - 1
-      } else if ([39, 40].includes(event.keyCode)) {
-        index = index + 1 >= list.length ? 0 : index + 1
-      } else {
-        return
-      }
+    if (list.length === 0) return
+    // With no row to go on from, forward reaches the first row, backward the
+    // last.
+    let index = lastSelection.value ?? -1
+    if (isBackward) {
+      index = index - 1 < 0 ? list.length - 1 : index - 1
+    } else {
+      index = index + 1 >= list.length ? 0 : index + 1
+    }
+    store.dispatch('clearSelectedTasks')
+    resetSelection()
+    addRow(index, list[index])
+    onSelect?.(list[index])
+  }
+
+  const onKeyDown = event => {
+    if (tasks().length > 0 && event.altKey) {
+      if (![37, 38, 39, 40].includes(event.keyCode)) return
       // A field out of the list keeps the caret moves of macOS.
       if (isCaretMoveOnMac(event) && !body.value?.contains(event.target)) {
         return
@@ -149,13 +158,15 @@ export const useTaskListSelection = ({ tasks, body, emit, onSelect }) => {
       }
       // Alt+Arrow selects the row alone, even the row it comes from in a list
       // of one task.
-      store.dispatch('clearSelectedTasks')
-      resetSelection()
-      addRow(index, list[index])
-      onSelect?.(list[index])
+      moveSelection([37, 38].includes(event.keyCode))
       pauseEvent(event)
     }
   }
+
+  useTaskNavigation({
+    isGrid: false,
+    move: direction => moveSelection(direction === 'up')
+  })
 
   // Watchers
   // --------------------------------------------------------------------------
