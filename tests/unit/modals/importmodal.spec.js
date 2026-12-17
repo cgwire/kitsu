@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 
 import ImportModal from '@/components/modals/ImportModal.vue'
@@ -12,8 +12,9 @@ const i18n = createI18n({
   fallbackWarn: false
 })
 
-const mountModal = ({ props = {}, reset = vi.fn() } = {}) =>
+const mountModal = ({ props = {}, reset = vi.fn(), attachTo } = {}) =>
   mount(ImportModal, {
+    attachTo,
     props: { active: true, ...props },
     global: {
       plugins: [i18n],
@@ -89,5 +90,19 @@ describe('ImportModal', () => {
     await wrapper.findAll('.tabs a')[1].trigger('click')
     await wrapper.find('textarea').setValue('Name;Type')
     expect(footer().props('isDisabled')).toBe(false)
+  })
+
+  // Opened to paste data, the tab leaves no step before typing.
+  test.each([
+    ['a click', tab => tab.trigger('click')],
+    ['the Enter key', tab => tab.trigger('keydown', { key: 'Enter' })]
+  ])('focuses the paste area once its tab opens by %s', async (name, open) => {
+    const wrapper = mountModal({ attachTo: document.body })
+
+    await open(wrapper.findAll('.tabs a')[1])
+    await flushPromises()
+
+    expect(document.activeElement).toBe(wrapper.find('textarea').element)
+    wrapper.unmount()
   })
 })

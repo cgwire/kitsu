@@ -53,6 +53,7 @@
     <div v-show="activeTab === 'text'">
       <p>{{ $t('main.csv.paste_code') }}</p>
       <textarea
+        ref="pasteArea"
         class="paste-area input"
         :placeholder="pasteAreaPlaceholder"
         v-model.trim="pastedCode"
@@ -72,7 +73,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import BaseModal from '@/components/modals/BaseModal.vue'
@@ -99,6 +100,7 @@ const emit = defineEmits(['cancel', 'confirm'])
 const activeTab = ref('file')
 const formData = ref(null)
 const inputFile = ref(null)
+const pasteArea = ref(null)
 const pastedCode = ref('')
 
 // Computed
@@ -164,6 +166,14 @@ const reset = () => {
 // Watchers
 
 watch(() => props.active, reset)
+
+// Once v-show shows it, after the render: focus() skips a hidden element.
+watch(activeTab, async tab => {
+  if (tab === 'text') {
+    await nextTick()
+    pasteArea.value?.focus()
+  }
+})
 
 defineExpose({ reset })
 </script>
