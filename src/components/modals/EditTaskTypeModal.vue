@@ -2,10 +2,11 @@
   <base-modal :active="active" :title="modalTitle" @cancel="$emit('cancel')">
     <form @submit.prevent>
       <text-field
+        ref="nameField"
         :errored="isNameTaken"
         :error-text="nameError"
         :label="$t('task_types.fields.name')"
-        v-model="form.name"
+        v-model.trim="form.name"
         @enter="confirmClicked"
         v-focus
       />
@@ -108,6 +109,7 @@ const form = ref({
   department_id: null,
   archived: 'false'
 })
+const nameField = ref(null)
 
 // Kitsu does not follow the task type updates made elsewhere, so the store
 // may hold names changed since: the check reads the list as Zou has it when
@@ -200,6 +202,10 @@ const newPriority = forEntity =>
 
 const confirmClicked = () => {
   if (isNameTaken.value) return
+  if (!form.value.name) {
+    nameField.value?.focus()
+    return
+  }
   if (!isEditing.value) {
     form.value.priority = newPriority(form.value.for_entity)
   }
