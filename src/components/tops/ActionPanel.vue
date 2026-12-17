@@ -2274,11 +2274,40 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-sm);
 }
 
+// The fields of every action share the look of the comboboxes: 42px high,
+// same background, text 12px from the border, green border on hover.
 .comment-text {
   border-radius: var(--radius-md);
-  height: 43px;
-  min-height: 43px;
-  padding: 8px;
+  box-shadow: none;
+  height: 42px;
+  min-height: 42px;
+  // one line of text centered in the 42px
+  padding: 9px var(--space-3);
+
+  &:hover {
+    border-color: $green;
+  }
+
+  &::placeholder {
+    color: var(--text-placeholder);
+  }
+}
+
+.action-topbar .action-bar {
+  :deep(.status-combo),
+  :deep(.combo) {
+    margin-top: 0;
+  }
+
+  // their dark background is the one of the bar
+  :deep(.combo),
+  :deep(.multiselect__tags) {
+    background: var(--background);
+  }
+
+  :deep(.selected-line) {
+    background: none;
+  }
 }
 
 // The suggestions open above the caret, where the top bar covers them, and

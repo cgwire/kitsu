@@ -205,18 +205,18 @@ const comboStyles = computed(() => ({
     ? backgroundColor(currentStatus.value)
     : undefined,
   color: props.colorOnly ? color(currentStatus.value) : 'inherit',
-  'border-top-left-radius': props.colorOnly ? '20px' : '10px',
-  'border-top-right-radius': props.colorOnly ? '0px' : '10px',
+  'border-top-left-radius': props.colorOnly ? '20px' : 'var(--radius-md)',
+  'border-top-right-radius': props.colorOnly ? '0px' : 'var(--radius-md)',
   'border-bottom-left-radius': showStatusList.value
     ? '0'
     : props.colorOnly
       ? '20px'
-      : '10px',
+      : 'var(--radius-md)',
   'border-bottom-right-radius': showStatusList.value
     ? '0'
     : props.colorOnly
       ? '0px'
-      : '10px'
+      : 'var(--radius-md)'
 }))
 </script>
 
@@ -265,7 +265,7 @@ const comboStyles = computed(() => ({
 }
 
 .status-placeholder {
-  color: var(--text);
+  color: var(--text-placeholder);
   padding-left: var(--space-1);
   text-transform: none;
   white-space: nowrap;
