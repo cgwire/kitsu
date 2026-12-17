@@ -311,6 +311,8 @@
       "pin": "Przypnij",
       "pinned": "Przypięty",
       "pinned_revision": "Przypięta wersja",
+      "show_less": "Pokaż mniej",
+      "show_more": "Pokaż więcej",
       "player": {
         "audio_unavailable": "Dźwięk niedostępny",
         "image_unavailable": "Obraz niedostępny",

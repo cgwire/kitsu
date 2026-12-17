@@ -1,5 +1,19 @@
 import { getProductionRole } from '@/lib/people'
 
+// The latest revision published when each comment was written. By date, not by
+// place in the list: the pinned comments go first.
+export const getRevisionsByComment = comments => {
+  let revision
+  return new Map(
+    [...comments]
+      .sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''))
+      .map(comment => {
+        revision = comment.previews?.[0]?.revision ?? revision
+        return [comment.id, revision]
+      })
+  )
+}
+
 // The client sees a comment flagged for it or written by a client, share
 // link guests included, with the name and avatar of whoever answers it.
 // As in zou, the author is a client through its role on the production of
@@ -46,6 +60,10 @@ export const isCommentReplyable = (
 // As in zou, a comment moves its task only when no later comment did: one
 // posted with an older date leaves the status alone. Zou serializes both
 // dates the same way, so they compare as text.
+// The lists go from the newest comment to the oldest.
+export const isStatusChange = (comments, index) =>
+  comments[index].task_status_id !== comments[index + 1]?.task_status_id
+
 export const isLatestTaskComment = (task, comment) =>
   !comment.is_draft &&
   (!task.last_comment_date ||

@@ -176,6 +176,8 @@
         "source": "Markdown-Quelltext"
       },
       "pinned_revision": "Angeheftete Revision",
+      "show_less": "Weniger anzeigen",
+      "show_more": "Mehr anzeigen",
       "edited_by": "Bearbeitet von {name}",
       "add_attachment_to_reply": "Anhang zur Antwort hinzufügen",
       "add_frame_to_checklist": "Aktuelles Bild hinzufügen",

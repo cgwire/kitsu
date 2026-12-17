@@ -176,6 +176,8 @@
         "source": "Markdown 原始碼"
       },
       "pinned_revision": "釘選的修訂",
+      "show_less": "顯示較少",
+      "show_more": "顯示更多",
       "edited_by": "由 {name} 編輯",
       "add_attachment_to_reply": "在回覆中加入附件",
       "add_frame_to_checklist": "加入目前的影格",

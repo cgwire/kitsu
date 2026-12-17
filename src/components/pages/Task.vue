@@ -392,7 +392,8 @@
                   :fps="currentFps"
                   :frame="currentFrame"
                   :is-action-error="comment.id === failedActionCommentId"
-                  :is-change="isStatusChange(index)"
+                  :attached-revision="revisionsByComment.get(comment.id)"
+                  :is-change="isStatusChange(taskComments, index)"
                   :is-checkable="
                     (user && user.id === comment.person?.id) ||
                     (isCurrentUserArtist && isAssigned) ||
@@ -541,7 +542,11 @@ import { isListOfPageLoaded } from '@/composables/entity'
 import { useFullScreenTarget } from '@/composables/fullScreen'
 import { usePhoneLayout } from '@/composables/phoneLayout'
 import { useIntroTour } from '@/composables/tours/intro'
-import { isCommentReplyable } from '@/lib/comments'
+import {
+  getRevisionsByComment,
+  isCommentReplyable,
+  isStatusChange
+} from '@/lib/comments'
 import { getMetadataDisplayValue } from '@/lib/descriptors'
 import drafts from '@/lib/drafts'
 import {
@@ -705,6 +710,10 @@ const addExtraPreviewModalRef = useTemplateRef('add-extra-preview-modal')
 
 // Computed (Vuex getters)
 // --------------------------------------------------------------------------
+const revisionsByComment = computed(() =>
+  getRevisionsByComment(taskComments.value)
+)
+
 const currentEpisode = computed(() => store.getters.currentEpisode)
 const currentProduction = computed(() => store.getters.currentProduction)
 const getTaskComments = computed(() => store.getters.getTaskComments)
@@ -1702,15 +1711,6 @@ const canReplyTo = comment =>
     isMentioned: isMentioned.value,
     isDepartmentSupervisor: isDepartmentSupervisor.value
   })
-
-const isStatusChange = index => {
-  const comments = taskComments.value
-  const comment = comments[index]
-  return (
-    index === comments.length - 1 ||
-    comment.task_status_id !== comments[index + 1].task_status_id
-  )
-}
 
 const runCommentAction = (action, comment) => {
   failedActionCommentId.value = null

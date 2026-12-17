@@ -176,6 +176,8 @@
         "source": "Source Markdown"
       },
       "pinned_revision": "Révision épinglée",
+      "show_less": "Afficher moins",
+      "show_more": "Afficher plus",
       "edited_by": "Modifié par {name}",
       "add_attachment_to_reply": "Ajouter une pièce jointe à la réponse",
       "add_frame_to_checklist": "Ajouter l'image actuelle",

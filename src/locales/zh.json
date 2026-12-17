@@ -176,6 +176,8 @@
         "source": "Markdown 源码"
       },
       "pinned_revision": "已置顶的修订",
+      "show_less": "收起",
+      "show_more": "展开",
       "edited_by": "编辑：{name}",
       "add_attachment_to_reply": "在回复中添加附件",
       "add_frame_to_checklist": "添加当前帧",

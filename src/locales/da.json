@@ -176,6 +176,8 @@
         "source": "Markdown-kilde"
       },
       "pinned_revision": "Fastgjort revision",
+      "show_less": "Vis mindre",
+      "show_more": "Vis mere",
       "edited_by": "Redigeret af {name}",
       "add_attachment_to_reply": "Tilføj vedhæftning til svar",
       "add_frame_to_checklist": "Tilføj den aktuelle frame",

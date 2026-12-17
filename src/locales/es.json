@@ -176,6 +176,8 @@
         "source": "Código fuente Markdown"
       },
       "pinned_revision": "Revisión anclada",
+      "show_less": "Mostrar menos",
+      "show_more": "Mostrar más",
       "edited_by": "Editado por {name}",
       "add_attachment_to_reply": "Añadir archivo adjunto a la respuesta",
       "add_frame_to_checklist": "Añadir el fotograma actual",

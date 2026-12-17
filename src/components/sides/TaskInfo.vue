@@ -287,7 +287,8 @@
                       :fps="currentFps"
                       :frame="displayedFrame"
                       :is-action-error="comment.id === failedActionCommentId"
-                      :is-change="isStatusChange(index)"
+                      :attached-revision="revisionsByComment.get(comment.id)"
+                      :is-change="isStatusChange(taskComments, index)"
                       :is-checkable="
                         (user && user.id === comment.person?.id) ||
                         (isCurrentUserArtist && isAssigned) ||
@@ -495,7 +496,11 @@ import { useFullScreenTarget } from '@/composables/fullScreen'
 import { taskNavigation } from '@/composables/taskNavigation'
 import { useTaskHelpers } from '@/composables/tasks'
 import { useTime } from '@/composables/time'
-import { isCommentReplyable } from '@/lib/comments'
+import {
+  getRevisionsByComment,
+  isCommentReplyable,
+  isStatusChange
+} from '@/lib/comments'
 import csv from '@/lib/csv'
 import { isSupervisorInDepartments } from '@/lib/descriptors'
 import drafts from '@/lib/drafts'
@@ -1096,6 +1101,10 @@ const taskEntityPath = computed(() => {
     : null
   return getTaskEntityPath(props.task, pageEpisodeId.value || ownEpisodeId)
 })
+
+const revisionsByComment = computed(() =>
+  getRevisionsByComment(taskComments.value)
+)
 
 const previewOptions = computed(() => {
   if (!taskPreviews.value) return []
@@ -1791,14 +1800,6 @@ const onRemoteAcknowledge = (eventData, type) => {
   if ((type === 'ack') !== hasAck) {
     store.commit('ACK_COMMENT', { comment, user: person })
   }
-}
-
-const isStatusChange = index => {
-  const comment = taskComments.value[index]
-  return (
-    index === taskComments.value.length - 1 ||
-    comment.task_status_id !== taskComments.value[index + 1].task_status_id
-  )
 }
 
 const timeCodeClicked = payload => {

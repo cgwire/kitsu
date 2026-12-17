@@ -340,6 +340,8 @@ export default {
     retake: 'Retake',
     revision: 'revision',
     selected_files: 'Selected files',
+    show_less: 'Show less',
+    show_more: 'Show more',
     task_placeholder: 'New item...',
     text: 'Text',
     unpin: 'Unpin',

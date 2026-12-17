@@ -176,6 +176,8 @@
         "source": "Sorgente Markdown"
       },
       "pinned_revision": "Revisione fissata",
+      "show_less": "Mostra meno",
+      "show_more": "Mostra altro",
       "edited_by": "Modificato da {name}",
       "add_attachment_to_reply": "Aggiungi un allegato alla risposta",
       "add_frame_to_checklist": "Aggiungi il fotogramma corrente",

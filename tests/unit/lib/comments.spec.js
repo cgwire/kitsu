@@ -1,10 +1,46 @@
 // @vitest-environment node
 
 import {
+  getRevisionsByComment,
   isClientThread,
   isCommentReplyable,
-  isLatestTaskComment
+  isLatestTaskComment,
+  isStatusChange
 } from '@/lib/comments'
+
+describe('getRevisionsByComment', () => {
+  // A pinned comment goes first in the list, whatever its date.
+  test('gives each comment the revision of its time', () => {
+    const makeComment = (id, revision) => ({
+      id,
+      created_at: `2026-12-0${id}T10:00:00`,
+      previews: revision === undefined ? [] : [{ revision }]
+    })
+    const comments = [
+      makeComment(3),
+      makeComment(5),
+      makeComment(4, 2),
+      makeComment(2, 1),
+      makeComment(1)
+    ]
+    expect([...getRevisionsByComment(comments)].sort()).toEqual([
+      [1, undefined],
+      [2, 1],
+      [3, 1],
+      [4, 2],
+      [5, 2]
+    ])
+  })
+})
+
+describe('isStatusChange', () => {
+  test('compares a comment with the older one below it', () => {
+    const comments = ['wfa', 'wfa', 'wip'].map(id => ({ task_status_id: id }))
+    expect(comments.map((_, index) => isStatusChange(comments, index))).toEqual(
+      [false, true, true]
+    )
+  })
+})
 
 describe('isClientThread', () => {
   // Zou reads the role the author holds on the production of the task: both

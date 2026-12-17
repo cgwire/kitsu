@@ -176,6 +176,8 @@
         "source": "Markdown ソース"
       },
       "pinned_revision": "ピン留めされたリビジョン",
+      "show_less": "折りたたむ",
+      "show_more": "もっと見る",
       "edited_by": "{name} が編集",
       "add_attachment_to_reply": "返信に添付ファイルを追加",
       "add_frame_to_checklist": "現在のフレームを追加",

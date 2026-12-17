@@ -1,71 +1,34 @@
 <template>
   <div class="comment-menu">
-    <div
-      role="button"
-      tabindex="0"
-      @click="$emit('pin-clicked')"
-      @keydown.enter.prevent="$emit('pin-clicked')"
-      @keydown.space.prevent="$emit('pin-clicked')"
-      v-if="isPinnable && !isEmpty"
+    <button
+      type="button"
+      :key="action.label"
+      :class="{ danger: action.isDanger }"
+      @click="action.run"
+      v-for="action in actions"
     >
-      {{ isPinned ? $t('comments.unpin') : $t('comments.pin') }}
-    </div>
-    <div
-      role="button"
-      tabindex="0"
-      @click="$emit('toggle-for-client-clicked')"
-      @keydown.enter.prevent="$emit('toggle-for-client-clicked')"
-      @keydown.space.prevent="$emit('toggle-for-client-clicked')"
-      v-if="canToggleForClient"
-    >
-      {{ $t('comments.toggle_for_client') }}
-    </div>
-    <div
-      role="button"
-      tabindex="0"
-      @click="$emit('toggle-draft-clicked')"
-      @keydown.enter.prevent="$emit('toggle-draft-clicked')"
-      @keydown.space.prevent="$emit('toggle-draft-clicked')"
-      v-if="canToggleDraft && isDraft"
-    >
-      {{ $t('comments.publish_comment') }}
-    </div>
-    <div
-      role="button"
-      tabindex="0"
-      @click="$emit('edit-clicked')"
-      @keydown.enter.prevent="$emit('edit-clicked')"
-      @keydown.space.prevent="$emit('edit-clicked')"
-      v-if="isEditable"
-    >
-      {{ $t('main.edit') }}
-    </div>
-    <div
-      role="button"
-      tabindex="0"
-      @click="$emit('move-clicked')"
-      @keydown.enter.prevent="$emit('move-clicked')"
-      @keydown.space.prevent="$emit('move-clicked')"
-      v-if="canMove"
-    >
-      {{ $t('comments.move_to_task') }}
-    </div>
-    <div
-      class="error"
-      role="button"
-      tabindex="0"
-      @click="$emit('delete-clicked')"
-      @keydown.enter.prevent="$emit('delete-clicked')"
-      @keydown.space.prevent="$emit('delete-clicked')"
-      v-if="isEditable"
-    >
-      {{ $t('main.delete') }}
-    </div>
+      <component :is="action.icon" class="action-icon" :size="16" />
+      {{ action.label }}
+    </button>
   </div>
 </template>
 
 <script setup>
-defineProps({
+import {
+  ArrowRightLeftIcon,
+  Edit2Icon,
+  EyeIcon,
+  PinIcon,
+  PinOffIcon,
+  SendIcon,
+  TrashIcon
+} from '@lucide/vue'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
+const props = defineProps({
   isEditable: {
     type: Boolean,
     default: true
@@ -100,7 +63,7 @@ defineProps({
   }
 })
 
-defineEmits([
+const emit = defineEmits([
   'delete-clicked',
   'edit-clicked',
   'move-clicked',
@@ -108,33 +71,101 @@ defineEmits([
   'toggle-draft-clicked',
   'toggle-for-client-clicked'
 ])
+
+// Computed
+// --------------------------------------------------------------------------
+const actions = computed(() =>
+  [
+    {
+      icon: props.isPinned ? PinOffIcon : PinIcon,
+      isShown: props.isPinnable && !props.isEmpty,
+      label: props.isPinned ? t('comments.unpin') : t('comments.pin'),
+      run: () => emit('pin-clicked')
+    },
+    {
+      icon: EyeIcon,
+      isShown: props.canToggleForClient,
+      label: t('comments.toggle_for_client'),
+      run: () => emit('toggle-for-client-clicked')
+    },
+    {
+      icon: SendIcon,
+      isShown: props.canToggleDraft && props.isDraft,
+      label: t('comments.publish_comment'),
+      run: () => emit('toggle-draft-clicked')
+    },
+    {
+      icon: Edit2Icon,
+      isShown: props.isEditable,
+      label: t('main.edit'),
+      run: () => emit('edit-clicked')
+    },
+    {
+      icon: ArrowRightLeftIcon,
+      isShown: props.canMove,
+      label: t('comments.move_to_task'),
+      run: () => emit('move-clicked')
+    },
+    {
+      icon: TrashIcon,
+      isDanger: true,
+      isShown: props.isEditable,
+      label: t('main.delete'),
+      run: () => emit('delete-clicked')
+    }
+  ].filter(action => action.isShown)
+)
 </script>
 
 <style lang="scss" scoped>
-.dark .comment-menu {
-  background-color: $dark-grey-light;
+.comment-menu {
+  background: var(--background);
+  border: 1px solid var(--border-alt);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
-  color: $light-grey-light;
+  min-width: 180px;
+  padding: var(--space-1);
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-1));
+  z-index: 100;
 }
 
-.comment-menu {
+button {
+  align-items: center;
+  background: none;
+  border: 0;
   border-radius: var(--radius-md);
-  position: absolute;
-  background: white;
-  width: 118px;
-  box-shadow: var(--shadow-md);
-  top: 20px;
-  left: -90px;
-  z-index: 100;
-  overflow: hidden;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  gap: var(--icon-gap);
+  padding: var(--space-2);
+  text-align: left;
+  transition: background-color var(--duration-fast) ease;
+  white-space: nowrap;
+  width: 100%;
 
-  div {
-    cursor: pointer;
-    padding: var(--space-2);
-
-    &:hover {
-      background-color: var(--background-alt);
-    }
+  &:hover {
+    background: var(--background-hover);
+    color: var(--text-strong);
   }
+}
+
+.action-icon {
+  color: var(--text-alt);
+  flex-shrink: 0;
+}
+
+.danger,
+.danger:hover,
+.danger .action-icon {
+  color: $red;
+}
+
+.danger:hover {
+  background: rgba($red, 0.12);
 }
 </style>

@@ -176,6 +176,8 @@
         "source": "Markdown 원본"
       },
       "pinned_revision": "고정된 수정본",
+      "show_less": "간략히 보기",
+      "show_more": "더 보기",
       "edited_by": "{name}님이 편집함",
       "add_attachment_to_reply": "답글에 첨부파일 추가",
       "add_frame_to_checklist": "현재 프레임 추가",

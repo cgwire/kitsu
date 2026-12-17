@@ -18,9 +18,11 @@ vi.mock('moment', async () => {
 })
 
 import Comment from '@/components/widgets/Comment.vue'
+import LightEntityThumbnail from '@/components/widgets/LightEntityThumbnail.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import PeopleName from '@/components/widgets/PeopleName.vue'
 import ProgressBar from '@/components/widgets/ProgressBar.vue'
+import ValidationTag from '@/components/widgets/ValidationTag.vue'
 
 import { shallowMountWithI18n } from '../fixtures/i18n'
 
@@ -61,6 +63,7 @@ const task = {
 const makeStore = ({
   actions = {},
   getters = {},
+  mutations = {},
   isAdmin = false,
   isClient = false,
   persons = [],
@@ -69,6 +72,7 @@ const makeStore = ({
 } = {}) =>
   createStore({
     actions,
+    mutations,
     getters: {
       canValidatePreviewFiles: () => () => false,
       commentUploadProgress: () => ({}),
@@ -81,6 +85,8 @@ const makeStore = ({
       isCurrentUserManager: () => false,
       currentUserRoleForProduction: () => productionId =>
         isClient && productionId === task.project_id ? 'client' : null,
+      productionMap: () =>
+        new Map([['production-1', { id: 'production-1', revision_padding: 3 }]]),
       personMap: () =>
         new Map([
           ['person-1', { id: 'person-1' }],
@@ -97,9 +103,11 @@ const makeStore = ({
   })
 
 const mountComment = ({
+  attachedRevision,
   comment = makeComment(),
   isAcknowledgeable,
   isActionError = false,
+  isChange,
   isCheckable,
   isDuplicable,
   isEditable = true,
@@ -115,9 +123,11 @@ const mountComment = ({
   shallowMountWithI18n(Comment, {
     attachTo,
     props: {
+      attachedRevision,
       comment,
       isAcknowledgeable,
       isActionError,
+      isChange,
       isCheckable,
       isDuplicable,
       isEditable,
@@ -137,6 +147,7 @@ const mountComment = ({
         AttachmentVideoPlayer: true,
         AddAttachmentModal: true,
         'at-ta': true,
+        FoldableContent: false,
         ...stubs
       }
     }
@@ -308,7 +319,7 @@ describe('Comment', () => {
     const openMenu = async wrapper => {
       await wrapper.find('.menu-icon-button').trigger('click')
       return wrapper
-        .findAll('[role="button"]')
+        .findAll('button')
         .find(entry => entry.text() === 'Publish')
     }
 
@@ -682,7 +693,90 @@ describe('Comment', () => {
         urlPrefix: '/api/shared/playlists/token-1'
       })
       expect(wrapper.findComponent(RouterLink).exists()).toBe(false)
-      expect(wrapper.find('.round-name.revision').text()).toContain('1')
+      expect(wrapper.find('.timeline .revision').text()).toBe('v001')
+    })
+
+    test.each([
+      ['a comment with a revision', { previews: comment.previews }, true],
+      ['a comment without one', {}, false],
+      ['a status change alone', { text: '' }, false]
+    ])('follows the status on the timeline: %s', (_, overrides, hasRevision) => {
+      const wrapper = mountComment({
+        comment: makeComment(overrides),
+        isChange: true
+      })
+      const tags = wrapper.findAllComponents(ValidationTag)
+      expect(tags).toHaveLength(1)
+      expect(tags[0].props('task')).toEqual({ task_status_id: 'task-status-1' })
+      const timeline = wrapper.find('.timeline')
+      expect(timeline.element.contains(tags[0].element)).toBe(true)
+      expect(timeline.find('.revision').exists()).toBe(hasRevision)
+    })
+  })
+
+  test.each([
+    ['a text', {}, 'v002'],
+    ['no text', { text: '' }, null],
+    ['its own revision', { previews: [{ id: 'p', revision: 2 }] }, null]
+  ])('recalls the revision of its time beside %s', (_, overrides, label) => {
+    const wrapper = mountComment({
+      attachedRevision: 2,
+      comment: makeComment(overrides)
+    })
+    const reminder = wrapper.find('.timeline .revision-reminder')
+    expect(reminder.exists() ? reminder.text() : null).toBe(label)
+  })
+
+  test('draws a repeated status as a dot that tells its name', () => {
+    const wrapper = mountComment({
+      comment: makeComment({
+        task_status: { id: 'status-1', color: '#22D160', name: 'Approved' }
+      })
+    })
+    expect(wrapper.findComponent(ValidationTag).exists()).toBe(false)
+    const dot = wrapper.find('.timeline .timeline-dot')
+    expect(dot.attributes('title')).toBe('Approved')
+    expect(dot.attributes('style')).toContain('rgb(34, 209, 96)')
+  })
+
+  describe('thumbnail of the revision', () => {
+    const makePreviewComment = preview =>
+      makeComment({ previews: [{ id: 'preview-1', revision: 1, ...preview }] })
+
+    test('shows large, and opens the picture on a click', async () => {
+      const SHOW_PREVIEW_FILE = vi.fn()
+      const wrapper = mountComment({
+        comment: makePreviewComment({ extension: 'mp4', status: 'ready' }),
+        storeOptions: { mutations: { SHOW_PREVIEW_FILE } }
+      })
+      expect(
+        wrapper.findComponent(LightEntityThumbnail).props()
+      ).toMatchObject({
+        previewFileId: 'preview-1',
+        previewFileStatus: 'ready',
+        type: 'previews'
+      })
+      await wrapper.find('.preview-thumbnail').trigger('click')
+      expect(SHOW_PREVIEW_FILE).toHaveBeenCalledWith(
+        expect.anything(),
+        'preview-1'
+      )
+    })
+
+    // Zou serves the guests no picture of that size.
+    test.each([
+      ['a file without a picture', { extension: 'pdf' }, ''],
+      [
+        'shared playlist guests',
+        { extension: 'mp4' },
+        '/api/shared/playlists/token-1'
+      ]
+    ])('stays out for %s', (_, preview, urlPrefix) => {
+      const wrapper = mountComment({
+        comment: makePreviewComment(preview),
+        urlPrefix
+      })
+      expect(wrapper.find('.preview-thumbnail').exists()).toBe(false)
     })
   })
 

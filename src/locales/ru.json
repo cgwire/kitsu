@@ -176,6 +176,8 @@
         "source": "Исходный текст Markdown"
       },
       "pinned_revision": "Закреплённая ревизия",
+      "show_less": "Свернуть",
+      "show_more": "Показать полностью",
       "edited_by": "Отредактировано пользователем {name}",
       "add_attachment_to_reply": "Добавить вложение к ответу",
       "add_frame_to_checklist": "Добавить текущий кадр",
