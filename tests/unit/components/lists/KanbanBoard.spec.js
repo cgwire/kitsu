@@ -219,6 +219,47 @@ describe('lists/KanbanBoard', () => {
       wrapper.unmount()
     })
 
+    // Its comment was deleted during the upload: the modal keeps its files,
+    // as the comment box does.
+    test.each([
+      [
+        'keeps the modal without error when the publication is cancelled',
+        () =>
+          Object.assign(new Error('Publication cancelled'), {
+            isPublicationCancelled: true
+          }),
+        false
+      ],
+      ['shows the error of a failed publication', () => new Error('refused'), true]
+    ])('%s', async (_, buildFailure, isError) => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const failure = buildFailure()
+      const wrapper = mountBoard({ statuses: [taskStatus, feedbackStatus] })
+      const store = wrapper.vm.$store
+      store.dispatch = vi.fn(() => Promise.reject(failure))
+      const dataTransfer = buildDataTransfer()
+      const form = new FormData()
+      form.append('file', new File(['frame'], 'sh010.mp4'))
+
+      await wrapper.find('.board-card').trigger('dragstart', { dataTransfer })
+      await wrapper
+        .find('[data-status-id="task-status-2"]')
+        .trigger('drop', { dataTransfer })
+      const modal = wrapper.findComponent(AddPreviewModal)
+      await modal.vm.$emit('confirm', [form])
+      await flushPromises()
+
+      expect(modal.props('active')).toBe(true)
+      expect(modal.props('isLoading')).toBe(false)
+      expect(modal.props('isError')).toBe(isError)
+      expect(consoleError.mock.calls).toEqual(isError ? [[failure]] : [])
+
+      consoleError.mockRestore()
+      wrapper.unmount()
+    })
+
     // Zou refuses a status outside the ones of the task type of the task.
     test('refuses a column outside the statuses of the task type', async () => {
       const doneStatus = { ...taskStatus, id: 'task-status-3', name: 'Done' }

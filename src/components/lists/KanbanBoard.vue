@@ -556,8 +556,12 @@ const confirmAddPreviewModal = async forms => {
     })
     closeAddPreviewModal()
   } catch (err) {
-    console.error(err)
-    errors.addPreview = true
+    // Its comment was deleted meanwhile: the modal keeps its files, as the
+    // comment box does.
+    if (!err.isPublicationCancelled) {
+      console.error(err)
+      errors.addPreview = true
+    }
   } finally {
     loading.addPreview = false
   }
