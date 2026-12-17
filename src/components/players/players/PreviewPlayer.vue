@@ -1241,8 +1241,9 @@ const toggleIsOrdering = () => {
 }
 
 const focus = () => {
-  // Null after a render that threw, and TaskInfo still calls this.
-  container.value?.focus()
+  // Null after a render that threw, and TaskInfo still calls this. It does so
+  // once a comment is posted: the panel must not scroll back to the player.
+  container.value?.focus({ preventScroll: true })
 }
 
 const timeCodeClicked = ({ versionRevision, frame }) => {
@@ -3284,6 +3285,12 @@ defineExpose({
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-sm);
   min-height: 200px;
+
+  // Code alone focuses the whole player, for its shortcuts: a ring around it
+  // would flash after each comment posted from the keyboard.
+  &:focus {
+    outline: none;
+  }
 
   // WebKit lays a fixed element out in the size container holding it: the
   // comments modal kept out of full screen would show in the player box.

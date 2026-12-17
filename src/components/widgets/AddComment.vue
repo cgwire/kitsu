@@ -95,8 +95,9 @@
         <textarea
           ref="commentTextareaRef"
           class="textarea flexrow-item"
-          :disabled="isLoading"
+          :disabled="isUploading"
           :placeholder="$t('comments.add_comment')"
+          :readonly="isLoading"
           rows="2"
           @keydown="onTextareaKeydown"
           @keydown.enter="onTextareaEnter"
@@ -336,7 +337,7 @@
             <button-simple
               class="post-button"
               :class="{
-                'is-loading': isLoading
+                'is-loading': isUploading
               }"
               icon="send"
               :disabled="!isValidForm"
@@ -700,6 +701,12 @@ const isCommentFieldShown = computed(
   () => mode.value === 'status' || showCommentArea.value
 )
 
+// A comment without a file shows in the list at once: graying the form the
+// time of the answer would only blink.
+const isUploading = computed(
+  () => props.isLoading && props.previewForms.length > 0
+)
+
 const showLinkField = computed({
   get: () => draftComment.showLinkField,
   set: value => {
@@ -797,7 +804,7 @@ const runAddComment = (
   linkVal,
   force = false
 ) => {
-  if (!isValidForm.value) {
+  if (!isValidForm.value || props.isLoading) {
     return
   }
   if (props.isStatusLocked) {
@@ -915,6 +922,26 @@ const reset = () => {
   checklistItems.value = []
   nextRevision.value = undefined
   forClient.value = false
+}
+
+// The panel empties the box while Zou saves the comment, and fills it again
+// on a refusal.
+const takeContent = () => {
+  const content = {
+    attachments: attachments.value,
+    checklist: checklistItems.value,
+    forClient: forClient.value,
+    text: text.value
+  }
+  reset()
+  return content
+}
+
+const putContentBack = content => {
+  attachments.value = content.attachments
+  checklistItems.value = content.checklist
+  forClient.value = content.forClient
+  text.value = content.text
 }
 
 const focus = () => {
@@ -1197,7 +1224,9 @@ defineExpose({
   reset,
   focus,
   resetStatus,
+  putContentBack,
   setValue,
+  takeContent,
   setAnnotationSnapshots,
   showAnnotationLoading,
   hideAnnotationLoading

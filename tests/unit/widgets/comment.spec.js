@@ -368,21 +368,29 @@ describe('Comment', () => {
         isReplyable: true
       })
 
-    test('offers no menu', () => {
+    // Its actions keep their place, for the card not to grow once saved.
+    test('hides its menu', async () => {
       const wrapper = mountPending()
-      expect(wrapper.find('.menu-icon-button').exists()).toBe(false)
+      expect(wrapper.find('.menu-wrapper').classes()).toContain('is-waiting')
+
+      await wrapper.setProps({ comment: makeComment() })
+      expect(wrapper.find('.menu-wrapper').classes()).not.toContain(
+        'is-waiting'
+      )
     })
 
-    test('offers no menu when it holds only a status change', () => {
+    test('hides its menu when it holds only a status change', () => {
       const wrapper = mountPending({ text: '', checklist: [] })
       expect(wrapper.find('.empty-comment').exists()).toBe(true)
-      expect(wrapper.find('.menu-icon-button').exists()).toBe(false)
+      expect(wrapper.find('.menu-wrapper').classes()).toContain('is-waiting')
     })
 
     test('can be neither acknowledged nor answered', () => {
       const wrapper = mountPending()
-      expect(wrapper.find('.like-button').exists()).toBe(false)
-      expect(wrapper.find('span.reply-button').exists()).toBe(false)
+      expect(wrapper.find('.like-button').classes()).toContain('is-waiting')
+      expect(wrapper.find('span.reply-button').classes()).toContain(
+        'is-waiting'
+      )
     })
 
     test('names the files sent with it, with nothing to open yet', () => {

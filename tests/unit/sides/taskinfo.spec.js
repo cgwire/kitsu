@@ -3010,7 +3010,11 @@ describe('TaskInfo.vue', () => {
         stubs: {
           AddComment: {
             template: '<div />',
-            methods: { reset: () => {}, resetStatus: () => {} }
+            methods: {
+              reset: () => {},
+              resetStatus: () => {},
+              takeContent: () => ({})
+            }
           }
         }
       })
@@ -3034,9 +3038,10 @@ describe('TaskInfo.vue', () => {
       post(wrapper)
       const done = vi.fn()
       group.vm.$emit(hook, card, done)
-      const [[from, to], options] = card.animate.mock.calls[0]
-      expect(from).toEqual({ marginBottom: '-80px', opacity: 0 })
-      expect(to).toEqual({ marginBottom: '0px', opacity: 1 })
+      const [[from, hidden, to], options] = card.animate.mock.calls[0]
+      expect(from).toMatchObject({ marginBottom: '-80px', opacity: 0 })
+      expect(hidden).toMatchObject({ offset: 0.3, opacity: 0 })
+      expect(to).toMatchObject({ marginBottom: '0px', opacity: 1 })
       expect(options.direction).toBe(direction)
       expect(done).not.toHaveBeenCalled()
       card.animate.mock.results[0].value.onfinish()
@@ -3074,6 +3079,7 @@ describe('TaskInfo.vue', () => {
       stubs = {}
     } = {}) => {
       const reset = vi.fn()
+      const putContentBack = vi.fn()
       const mounted = await mountPanel({
         previews,
         // A manager comments on every task the panel shows.
@@ -3085,12 +3091,18 @@ describe('TaskInfo.vue', () => {
           AddComment: {
             props: ['previewForms'],
             template: '<div />',
-            methods: { focus: () => {}, reset, resetStatus: () => {} }
+            methods: {
+              focus: () => {},
+              putContentBack,
+              reset,
+              resetStatus: () => {},
+              takeContent: () => ({ text: 'Done', checklist: [] })
+            }
           },
           ...stubs
         }
       })
-      return { ...mounted, reset }
+      return { ...mounted, putContentBack, reset }
     }
 
     const commentBox = wrapper => wrapper.findComponent(AddComment)
@@ -3625,6 +3637,60 @@ describe('TaskInfo.vue', () => {
         'addCommentExtraPreview',
         expect.objectContaining({ taskId: TASK_ID, forms: [form] })
       )
+    })
+
+    describe('a comment without a file', () => {
+      let consoleError = null
+      let refuse = null
+
+      beforeEach(() => {
+        consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+      })
+
+      afterEach(() => {
+        consoleError.mockRestore()
+        localStorage.clear()
+      })
+
+      const postRefused = async () => {
+        const mounted = await mountCommentingPanel()
+        mounted.store.dispatch.mockImplementation(type =>
+          type === 'commentTask'
+            ? new Promise((resolve, reject) => {
+                refuse = () => reject(new Error('Refused'))
+              })
+            : Promise.resolve()
+        )
+        await publish(mounted.wrapper)
+        return mounted
+      }
+
+      it('goes back to the comment box once refused', async () => {
+        const { putContentBack, wrapper } = await postRefused()
+        expect(putContentBack).not.toHaveBeenCalled()
+
+        refuse()
+        await flushPromises()
+
+        expect(putContentBack).toHaveBeenCalledWith({
+          text: 'Done',
+          checklist: []
+        })
+        expect(commentBox(wrapper).vm.$attrs['is-error']).toBe(true)
+        expect(consoleError).toHaveBeenCalledTimes(1)
+      })
+
+      it('waits in the draft of its task when the panel shows another one', async () => {
+        const { putContentBack, wrapper } = await postRefused()
+        await wrapper.setProps({ task: buildTask({ id: 'task-2' }) })
+        await flushPromises()
+
+        refuse()
+        await flushPromises()
+
+        expect(putContentBack).not.toHaveBeenCalled()
+        expect(drafts.getTaskDraft(TASK_ID).text).toBe('Done')
+      })
     })
 
     describe('once the upload ends', () => {

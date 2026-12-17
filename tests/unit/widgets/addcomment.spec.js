@@ -169,6 +169,54 @@ describe('AddComment', () => {
     expect(statusTab.classes()).toContain('active')
   })
 
+  describe('while Zou saves the comment', () => {
+    beforeEach(() => {
+      wrapper.unmount()
+      return mountComment({}, { AtTextarea: false, ButtonSimple: false })
+    })
+
+    it('locks the form without graying it', async () => {
+      await wrapper.setProps({ isLoading: true })
+      const field = wrapper.find('textarea')
+      expect(field.element.disabled).toBe(false)
+      expect(field.element.readOnly).toBe(true)
+      expect(wrapper.find('.post-button').classes()).not.toContain('is-loading')
+
+      await field.trigger('keydown', { key: 'Enter', ctrlKey: true })
+      await wrapper.find('.post-button').trigger('click')
+      expect(wrapper.emitted('add-comment')).toBeUndefined()
+    })
+
+    it('grays the form during an upload', async () => {
+      const form = new FormData()
+      form.append('file', new File(['frame'], 'sh010.mp4'))
+      await wrapper.setProps({ isLoading: true, previewForms: [form] })
+      expect(wrapper.find('textarea').element.disabled).toBe(true)
+      expect(wrapper.find('.post-button').classes()).toContain('is-loading')
+    })
+
+    it('gives its content, and takes it back', async () => {
+      const checklist = [{ text: 'Eyes', checked: false }]
+      const form = new FormData()
+      form.append('file', new File(['notes'], 'notes.txt'))
+      const attachments = [form]
+      Object.assign(draftComment, { attachments, checklist, text: 'Nice' })
+      const content = wrapper.vm.takeContent()
+      expect(draftComment).toMatchObject({
+        attachments: [],
+        checklist: [],
+        text: ''
+      })
+
+      wrapper.vm.putContentBack(content)
+      expect(draftComment).toMatchObject({
+        attachments,
+        checklist,
+        text: 'Nice'
+      })
+    })
+  })
+
   describe('formatting', () => {
     const findToolbar = () => wrapper.findComponent(FormattingToolbar)
     const findToggle = () => wrapper.find('.formatting-button')

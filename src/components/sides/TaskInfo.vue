@@ -1102,12 +1102,25 @@ const animateCard = (card, direction, done) => {
   const distance = nextCard
     ? nextCard.getBoundingClientRect().top - card.getBoundingClientRect().top
     : 0
+  // The next cards make room first, then the card comes down from the form:
+  // together, they would show through each other.
   const animation = card.animate(
     [
-      { marginBottom: `${-distance}px`, opacity: 0 },
-      { marginBottom: '0px', opacity: 1 }
+      {
+        easing: 'cubic-bezier(0.2, 0, 0, 1)',
+        marginBottom: `${-distance}px`,
+        opacity: 0,
+        transform: 'translateY(-16px)'
+      },
+      {
+        easing: 'ease-out',
+        offset: 0.3,
+        opacity: 0,
+        transform: 'translateY(-16px)'
+      },
+      { marginBottom: '0px', opacity: 1, transform: 'none' }
     ],
-    { direction, duration: 300, easing: 'ease-out' }
+    { direction, duration: 450 }
   )
   animation.onfinish = () => done()
 }
@@ -1143,8 +1156,11 @@ const postComment = (
       revision,
       forClient
     }
-    const action =
-      previewForms.value.length > 0 ? 'commentTaskWithPreview' : 'commentTask'
+    const isPublication = previewForms.value.length > 0
+    const action = isPublication ? 'commentTaskWithPreview' : 'commentTask'
+    // The list shows the comment at once: the box empties in the same move.
+    const boxContent = isPublication ? null : addCommentRef.value?.takeContent()
+    if (!isPublication) previewPlayerRef.value?.focus()
     loading.addComment = true
     errors.addComment = false
     errors.addCommentMaxRetakes = false
@@ -1156,7 +1172,7 @@ const postComment = (
         // A long upload may end once the panel shows another task, whose
         // comment box holds a comment still to publish.
         if (props.task?.id === taskId) {
-          addCommentRef.value?.reset()
+          if (isPublication) addCommentRef.value?.reset()
           reset()
         }
         loading.addComment = false
@@ -1169,6 +1185,12 @@ const postComment = (
           return
         }
         console.error(err)
+        if (boxContent) {
+          drafts.setTaskDraft(taskId, boxContent)
+          if (props.task?.id === taskId) {
+            addCommentRef.value?.putContentBack(boxContent)
+          }
+        }
         const isRetakeError = err.body?.message?.includes('retake') ?? false
         errors.addCommentUnreadablePicture = isUnreadablePicture(err)
           ? err.uploadFileName

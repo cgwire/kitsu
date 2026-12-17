@@ -37,9 +37,9 @@
           <div
             ref="menuWrapper"
             class="flexrow-item menu-wrapper"
+            :class="{ 'is-waiting': isPending }"
             v-if="
-              !isPending &&
-              (isPinnable || isEditable || canToggleForClient || canMoveComment)
+              isPinnable || isEditable || canToggleForClient || canMoveComment
             "
           >
             <button
@@ -404,11 +404,12 @@
               <button
                 class="like-button flexrow-item"
                 :class="{
+                  'is-waiting': isPending,
                   'like-button--empty': comment.like === undefined
                 }"
                 type="button"
                 @click="acknowledgeComment(comment)"
-                v-if="isAcknowledgeable && !isPending"
+                v-if="isAcknowledgeable"
               >
                 <thumbs-up-icon class="icon-1x" />
                 <span>{{ comment.acknowledgements.length }}</span>
@@ -416,12 +417,13 @@
               <span class="filler"></span>
               <span
                 class="flexrow-item reply-button"
+                :class="{ 'is-waiting': isPending }"
                 role="button"
                 tabindex="0"
                 @click="showReplyWidget"
                 @keydown.enter.prevent="showReplyWidget"
                 @keydown.space.prevent="showReplyWidget"
-                v-if="!showReply && isReplyable && !isPending"
+                v-if="!showReply && isReplyable"
               >
                 {{ $t('main.reply') }}
               </span>
@@ -534,7 +536,8 @@
         <div
           ref="menuWrapper"
           class="flexrow-item menu-wrapper"
-          v-if="!isPending && (isPinnable || isEditable)"
+          :class="{ 'is-waiting': isPending }"
+          v-if="isPinnable || isEditable"
         >
           <button
             type="button"
@@ -845,7 +848,8 @@ const isPreviewBound = computed(() => {
 const canMoveComment = computed(() => props.canMove && !isPreviewBound.value)
 
 // Shown before Zou saved it, under an id Zou does not know: its actions wait
-// for the comment Zou sends back.
+// for the comment Zou sends back. They keep their place, or the card would
+// grow at that time.
 const isPending = computed(() => Boolean(props.comment.isPending))
 
 // The files sent with it: until Zou saved them, nothing to open.
@@ -1544,6 +1548,17 @@ p {
   font-size: var(--font-size-2xs);
   padding: 0 var(--space-1);
   text-align: right;
+}
+
+.like-button,
+.menu-wrapper,
+.reply-button {
+  transition: opacity var(--duration-fast) ease;
+
+  &.is-waiting {
+    opacity: 0;
+    visibility: hidden;
+  }
 }
 
 textarea.reply {
