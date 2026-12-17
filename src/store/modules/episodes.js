@@ -215,7 +215,11 @@ const cache = {
   episodeMap: new Map(),
   // Columns deleted or renamed: a list load replays on its response the
   // ones logged while it ran.
-  columnChanges: createColumnChangeLog()
+  columnChanges: createColumnChangeLog(),
+  // A production switch sends a stats load while the one of the production
+  // left may still run: only the last one sent lands.
+  statsLoadCount: 0,
+  retakeStatsLoadCount: 0
 }
 
 // Mirrors Zou's rename check: a name another episode of the production
@@ -403,13 +407,8 @@ const actions = {
       state.episodes[0].production_id !== productionId
     ) {
       if (isTVShow) {
+        // The page asks for the stats: it knows whether its load is the last.
         return dispatch('loadEpisodes')
-          .then(() => {
-            return dispatch('loadEpisodeStats', productionId)
-          })
-          .then(() => {
-            return dispatch('loadEpisodeRetakeStats', productionId)
-          })
       } else {
         return dispatch('resetEpisodeStats')
       }
@@ -553,14 +552,18 @@ const actions = {
   loadEpisodeStats({ commit, rootGetters }, productionId) {
     const taskTypeMap = rootGetters.taskTypeMap
     const production = rootGetters.currentProduction
+    const count = ++cache.statsLoadCount
     commit(SET_EPISODE_STATS, { episodeStats: {}, taskTypeMap, production })
     return shotsApi.getEpisodeStats(productionId).then(episodeStats => {
-      commit(SET_EPISODE_STATS, { episodeStats, taskTypeMap, production })
+      if (count === cache.statsLoadCount) {
+        commit(SET_EPISODE_STATS, { episodeStats, taskTypeMap, production })
+      }
       return episodeStats
     })
   },
 
   loadEpisodeRetakeStats({ commit, rootGetters }, productionId) {
+    const count = ++cache.retakeStatsLoadCount
     commit(SET_EPISODE_RETAKE_STATS, { episodeRetakeStats: {} })
     // Zou refuses the retake stats to clients since 1.0.97. The role is read
     // on the requested production: the route may show another one by now.
@@ -571,7 +574,9 @@ const actions = {
     return shotsApi
       .getEpisodeRetakeStats(productionId)
       .then(episodeRetakeStats => {
-        commit(SET_EPISODE_RETAKE_STATS, { episodeRetakeStats })
+        if (count === cache.retakeStatsLoadCount) {
+          commit(SET_EPISODE_RETAKE_STATS, { episodeRetakeStats })
+        }
         return episodeRetakeStats
       })
   },
