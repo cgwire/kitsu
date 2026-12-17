@@ -235,6 +235,10 @@ const mountPanel = async (
   return { store, wrapper }
 }
 
+// The menu opens no bar by itself on a single task.
+const openStatusBar = wrapper =>
+  wrapper.find('.menu-item[title="menu.change_status"]').trigger('click')
+
 const openLinks = wrapper =>
   wrapper.find('[title="menu.edit_concepts"]').trigger('click')
 
@@ -495,8 +499,19 @@ describe('ActionPanel, opened on a task selection', () => {
     task_type_id: 'task-type-1'
   }
 
-  const mountOnShots = () =>
-    mountPanel([], { path: '/productions/production-1/shots', tasks: [task] })
+  const otherTask = { ...task, id: 'task-2' }
+
+  const mountOnShots = (tasks = [task]) =>
+    mountPanel([], { path: '/productions/production-1/shots', tasks })
+
+  const confirmButtons = wrapper =>
+    wrapper.findAll('.action-bar .confirm-button').map(button => button.text())
+
+  const select = async (store, tasks) => {
+    store.state.selectedTasks = toSelection(tasks)
+    store.state.nbSelectedTasks = tasks.length
+    await flushPromises()
+  }
 
   beforeEach(() => {
     localStorage.clear()
@@ -511,14 +526,38 @@ describe('ActionPanel, opened on a task selection', () => {
     expect(store.commit).toHaveBeenCalledWith('CLEAR_SELECTED_TASKS')
   })
 
-  test('opens the bar used last', async () => {
+  test('opens no bar on a single task', async () => {
     localStorage.setItem('entities--selected-bar', 'priorities')
 
     const { wrapper } = await mountOnShots()
 
-    expect(
-      wrapper.findAll('.action-bar .confirm-button').map(button => button.text())
-    ).toEqual(['tasks.change_priority'])
+    expect(wrapper.find('.menu').exists()).toBe(true)
+    expect(wrapper.find('.action-bar').exists()).toBe(false)
+  })
+
+  test('keeps the bar opened on a task for the next one', async () => {
+    const { store, wrapper } = await mountOnShots()
+    await openStatusBar(wrapper)
+
+    await select(store, [otherTask])
+
+    expect(confirmButtons(wrapper)).toEqual(['tasks.change_task_status'])
+  })
+
+  test('opens a bar once a second task joins the selection', async () => {
+    const { store, wrapper } = await mountOnShots()
+
+    await select(store, [task, otherTask])
+
+    expect(confirmButtons(wrapper)).toEqual(['tasks.change_task_status'])
+  })
+
+  test('opens the bar used last on several tasks', async () => {
+    localStorage.setItem('entities--selected-bar', 'priorities')
+
+    const { wrapper } = await mountOnShots([task, otherTask])
+
+    expect(confirmButtons(wrapper)).toEqual(['tasks.change_priority'])
   })
 
   // The assets, shots and edits pages share the bar used last, which may
@@ -528,13 +567,9 @@ describe('ActionPanel, opened on a task selection', () => {
     async lastBar => {
       localStorage.setItem('entities--selected-bar', lastBar)
 
-      const { wrapper } = await mountOnShots()
+      const { wrapper } = await mountOnShots([task, otherTask])
 
-      expect(
-        wrapper
-          .findAll('.action-bar .confirm-button')
-          .map(button => button.text())
-      ).toEqual(['tasks.change_task_status'])
+      expect(confirmButtons(wrapper)).toEqual(['tasks.change_task_status'])
     }
   )
 
@@ -576,6 +611,7 @@ describe('ActionPanel, opened on a task selection', () => {
   // whose productions share none.
   test('changes nothing without a status to apply', async () => {
     const { store, wrapper } = await mountOnShots()
+    await openStatusBar(wrapper)
     store.dispatch.mockClear()
 
     const button = wrapper.find('.action-bar .confirm-button')
@@ -615,8 +651,14 @@ describe('ActionPanel, status change', () => {
     { id: 'status-wip', name: 'Work In Progress', short_name: 'wip' }
   ]
 
+  const mountOnStatusBar = async options => {
+    const mounted = await mountPanel([], options)
+    if (options.tasks.length === 1) await openStatusBar(mounted.wrapper)
+    return mounted
+  }
+
   const mountOnShots = (selection = tasks, options = {}) =>
-    mountPanel([], {
+    mountOnStatusBar({
       path: '/productions/production-1/shots',
       statuses,
       tasks: selection,
@@ -1134,7 +1176,7 @@ describe('ActionPanel, status change', () => {
       ['an admin listed as an artist on this production', { isAdmin: true }]
     ])('lets %s post a comment alone', async (_, options) => {
       const { wrapper } = await mountAsArtist(
-        [taskOn('task-1', 'status-retake')],
+        ['task-1', 'task-2'].map(id => taskOn(id, 'status-retake')),
         options
       )
 
@@ -1145,7 +1187,7 @@ describe('ActionPanel, status change', () => {
 
     test('stops a manager elsewhere who is an artist here', async () => {
       const { wrapper } = await mountAsArtist(
-        [taskOn('task-1', 'status-retake')],
+        ['task-1', 'task-2'].map(id => taskOn(id, 'status-retake')),
         { isArtist: false }
       )
 
@@ -1211,7 +1253,7 @@ describe('ActionPanel, status change', () => {
     })
     const mountAsClient = selection => {
       localStorage.setItem('todos--selected-bar', 'change-status')
-      return mountPanel([], {
+      return mountOnStatusBar({
         path: '/my-tasks',
         role: 'user',
         projectRoles: { 'production-2': 'client' },
@@ -1255,7 +1297,7 @@ describe('ActionPanel, status change', () => {
 
     const mountOnMyTasks = selection => {
       localStorage.setItem('todos--selected-bar', 'change-status')
-      return mountPanel([], {
+      return mountOnStatusBar({
         path: '/my-tasks',
         productions,
         statuses,
@@ -1406,8 +1448,8 @@ describe('ActionPanel, opened on empty cells', () => {
     })
 
     store.state.nbSelectedValidations = 0
-    store.state.nbSelectedTasks = 1
-    store.state.selectedTasks = toSelection([task])
+    store.state.nbSelectedTasks = 2
+    store.state.selectedTasks = toSelection([task, { ...task, id: 'task-2' }])
     await flushPromises()
 
     expect(wrapper.find('.custom-action-combobox').exists()).toBe(true)
@@ -1722,10 +1764,9 @@ describe('ActionPanel, client comments copy', () => {
     await bar.find('.confirm-button').trigger('click')
     await flushPromises()
 
-    // the panel opens again on the bar used last
     const second = await mountOnShots('manager')
-    const input = second.wrapper.find('.copy-client-comments input')
-    expect(input.element.value).toBe('Client:')
+    const secondBar = await openCopyBar(second.wrapper)
+    expect(secondBar.find('input').element.value).toBe('Client:')
   })
 
   test('tells when the copy fails', async () => {

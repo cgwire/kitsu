@@ -146,6 +146,7 @@ describe('ActionPanel, status change messages', () => {
   test('tells the failure on one task in the bar', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const { store, wrapper } = await mountPanel(1)
+    await wrapper.find('.menu-item.status-item').trigger('click')
     const refusal = new Error('Refused')
     errors.markRequestFailure(refusal)
     store.dispatch.mockRejectedValueOnce(refusal)

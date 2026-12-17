@@ -1308,6 +1308,15 @@ const priorityOptions = computed(() =>
 
 const isTaskSelection = computed(() => nbSelectedTasks.value > 0)
 
+// The panel shows the task with its comment form: the menu opens no bar by
+// itself there. A concept has its actions in the bar only.
+const isSingleTask = computed(
+  () =>
+    nbSelectedTasks.value === 1 &&
+    nbSelectedValidations.value === 0 &&
+    !isCurrentViewConcept.value
+)
+
 const nbSelectedAssets = computed(() => selectedAssets.value.size)
 const nbSelectedShots = computed(() => selectedShots.value.size)
 const nbSelectedEdits = computed(() => selectedEdits.value.size)
@@ -1973,8 +1982,9 @@ const autoChooseSelectBar = () => {
   } else if (!isTaskSelection.value && nbSelectedValidations.value > 0) {
     // Empty cells only: the task bars would have no task to act on.
     selectedBar.value = isTaskCreationAvailable.value ? 'create-tasks' : ''
+  } else if (isSingleTask.value) {
+    selectedBar.value = ''
   } else {
-    if (nbSelectedTasks.value === 1) selectedBar.value = ''
     const lastSelection = localStorage.getItem(
       `${storagePrefix.value}-selected-bar`
     )
@@ -2133,7 +2143,7 @@ watchEntitySelection(nbSelectedShots)
 watchEntitySelection(nbSelectedEdits)
 watchEntitySelection(nbSelectedConcepts, 1)
 
-watch([isHidden, isTaskSelection], autoChooseSelectBar)
+watch([isHidden, isSingleTask, isTaskSelection], autoChooseSelectBar)
 
 // A selection change can take the open bar out of the menu, such as the task
 // creation once its cells hold the created tasks.
