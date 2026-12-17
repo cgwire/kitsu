@@ -180,7 +180,7 @@ describe('AddComment', () => {
       const field = wrapper.find('textarea')
       expect(field.element.disabled).toBe(false)
       expect(field.element.readOnly).toBe(true)
-      expect(wrapper.find('.post-button').classes()).not.toContain('is-loading')
+      expect(wrapper.find('.post-button').classes()).not.toContain('is-sending')
 
       await field.trigger('keydown', { key: 'Enter', ctrlKey: true })
       await wrapper.find('.post-button').trigger('click')
@@ -192,7 +192,20 @@ describe('AddComment', () => {
       form.append('file', new File(['frame'], 'sh010.mp4'))
       await wrapper.setProps({ isLoading: true, previewForms: [form] })
       expect(wrapper.find('textarea').element.disabled).toBe(true)
-      expect(wrapper.find('.post-button').classes()).toContain('is-loading')
+      expect(wrapper.find('.post-button').classes()).toContain('is-sending')
+    })
+
+    it('gives the focused field the color of the status', async () => {
+      const color = () =>
+        wrapper.find('textarea').element.style.getPropertyValue('--focus-color')
+      expect(color()).toBe('var(--text-alt)')
+
+      draftComment.task_status_id = 'task-status-2'
+      await nextTick()
+      expect(color()).toBe('#22D160')
+
+      await wrapper.setProps({ isStatusLocked: true })
+      expect(color()).toBe('')
     })
 
     it('gives its content, and takes it back', async () => {

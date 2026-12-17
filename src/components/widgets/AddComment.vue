@@ -12,7 +12,6 @@
     <div class="media-content">
       <div class="flexrow tab-row">
         <span
-          class="filler has-text-centered"
           :class="{
             active: mode === 'status'
           }"
@@ -25,7 +24,6 @@
           {{ $t('tasks.change_status') }}
         </span>
         <span
-          class="filler has-text-centered"
           :class="{
             active: mode === 'publish'
           }"
@@ -99,6 +97,7 @@
           :placeholder="$t('comments.add_comment')"
           :readonly="isLoading"
           rows="2"
+          :style="{ '--focus-color': focusColor }"
           @keydown="onTextareaKeydown"
           @keydown.enter="onTextareaEnter"
           @paste="wrapPastedPath"
@@ -127,14 +126,15 @@
           v-model.trim="link"
         />
         <span
-          class="flexrow-item column preview-delete-link"
+          class="flexrow-item remove-button"
+          :aria-label="$t('main.remove')"
           role="button"
           tabindex="0"
           @click.prevent="toggleLinkField(true)"
           @keydown.enter.prevent="toggleLinkField(true)"
           @keydown.space.prevent="toggleLinkField(true)"
         >
-          x
+          <x-icon :size="14" />
         </span>
       </div>
       <div class="post-area">
@@ -159,16 +159,18 @@
             class="preview-file"
             v-for="(preview, index) in previewForms"
           >
-            <div class="m0">
+            <div class="file-line">
               {{ shortenText(preview.get('file').name, 40) }}
               <span
+                class="remove-button"
+                :aria-label="$t('main.remove')"
                 role="button"
                 tabindex="0"
                 @click="$emit('remove-preview', preview)"
                 @keydown.enter.prevent="$emit('remove-preview', preview)"
                 @keydown.space.prevent="$emit('remove-preview', preview)"
               >
-                x
+                <x-icon :size="14" />
               </span>
             </div>
             <div class="progress-wrapper">
@@ -210,7 +212,7 @@
               v-model.trim="nextRevision"
             />
             <span
-              class="flexrow-item column preview-delete-revision"
+              class="flexrow-item remove-button preview-delete-revision"
               :title="$t('tasks.auto_revision')"
               role="button"
               tabindex="0"
@@ -218,7 +220,7 @@
               @keydown.enter.prevent="nextRevision = undefined"
               @keydown.space.prevent="nextRevision = undefined"
             >
-              x
+              <x-icon :size="14" />
             </span>
           </div>
         </div>
@@ -238,25 +240,32 @@
             <img :src="attachmentURL(attach)" :alt="attach.get('file').name" />
             <span
               class="attachment-remove"
+              :aria-label="$t('main.remove')"
               role="button"
               tabindex="0"
               @click="removeAttachment(attach)"
               @keydown.enter.prevent="removeAttachment(attach)"
               @keydown.space.prevent="removeAttachment(attach)"
             >
-              x
+              <x-icon :size="14" />
             </span>
           </div>
-          <div class="attachment-file" :title="attach.get('file').name" v-else>
+          <div
+            class="attachment-file file-line"
+            :title="attach.get('file').name"
+            v-else
+          >
             {{ shortenText(attach.get('file').name, 70) }}
             <span
+              class="remove-button"
+              :aria-label="$t('main.remove')"
               role="button"
               tabindex="0"
               @click="removeAttachment(attach)"
               @keydown.enter.prevent="removeAttachment(attach)"
               @keydown.space.prevent="removeAttachment(attach)"
             >
-              x
+              <x-icon :size="14" />
             </span>
           </div>
         </template>
@@ -349,8 +358,9 @@
             />
             <button-simple
               class="post-button"
+              :aria-busy="isUploading"
               :class="{
-                'is-loading': isUploading
+                'is-sending': isUploading
               }"
               icon="send"
               :disabled="!isValidForm"
@@ -454,7 +464,7 @@
 </template>
 
 <script setup>
-import { EyeIcon, EyeOffIcon, LockIcon, LockOpenIcon } from '@lucide/vue'
+import { EyeIcon, EyeOffIcon, LockIcon, LockOpenIcon, XIcon } from '@lucide/vue'
 import {
   computed,
   inject,
@@ -733,6 +743,16 @@ const task_status_id = computed({
   set: value => {
     draftComment.task_status_id = value
   }
+})
+
+// The color of the status that goes with the comment. Todo is too pale to
+// show the focus, and a draft or a locked status sends no choice.
+const focusColor = computed(() => {
+  const status = taskStatusMap.value.get(task_status_id.value)
+  if (!status || props.isStatusLocked || isDraft.value) {
+    return undefined
+  }
+  return status.name === 'Todo' ? 'var(--text-alt)' : status.color
 })
 
 const text = computed({
@@ -1259,8 +1279,6 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
-@use 'sass:color';
-
 .media {
   align-items: flex-start;
   display: flex;
@@ -1284,43 +1302,46 @@ defineExpose({
   text-align: left;
 }
 
-.dark textarea:disabled {
-  background: #555;
-}
-
+// article: one more step than the colors the panel and the page give the form
 article.add-comment {
+  border-radius: var(--radius-lg);
   padding: 0;
-  border-radius: var(--radius-md);
-}
 
-.add-comment {
-  border-radius: var(--radius-sm);
-  background: white;
-  border: 1px solid $light-grey-light;
-  transition: background var(--duration-fast) ease;
-
-  textarea {
-    margin: 0;
-    min-height: 57px;
-    max-height: 300px;
-    border-radius: 0;
-
-    &:focus,
-    &:hover,
-    &:active {
-      border-color: var(--border-alt);
-    }
+  &.is-dragging {
+    background: var(--background-selectable);
+    border-color: var(--text-selected);
+    border-style: dashed;
   }
 }
 
-.post-button-wrapper {
-  margin: 0;
+.add-comment {
+  background: var(--background-block);
+  border: 1px solid var(--border);
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
 
-  .button.is-primary {
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-    height: 34px;
-    margin-top: 1px;
+  textarea {
+    background: none;
+    border: 1px solid var(--border-alt);
+    border-radius: var(--radius-md);
+    box-shadow: none;
+    margin: 0 var(--space-2);
+    max-height: 300px;
+    min-height: 57px;
+    min-width: 0;
+    padding: var(--space-2);
+    transition: border-color var(--duration-fast) ease;
+    width: calc(100% - 2 * var(--space-2));
+
+    &:focus {
+      border-color: var(--focus-color, #{$green});
+    }
+
+    &:disabled {
+      background: none;
+      opacity: 0.6;
+    }
   }
 }
 
@@ -1333,10 +1354,20 @@ article.add-comment {
   }
 }
 
-.preview-delete-link,
-.preview-delete-revision {
-  max-width: 10px;
+.remove-button {
+  align-items: center;
+  border-radius: 50%;
+  color: var(--text-alt);
   cursor: pointer;
+  display: inline-flex;
+  flex: 0 0 24px;
+  height: 24px;
+  justify-content: center;
+
+  &:hover {
+    background: var(--background-hover);
+    color: var(--text);
+  }
 }
 
 .input {
@@ -1350,28 +1381,28 @@ article.add-comment {
   margin-top: var(--space-2);
 }
 
-.is-dragging {
-  background-color: $purple;
-}
-
-.button.is-primary {
-  border-radius: var(--radius-pill);
-}
-
-.button.active {
-  background: var(--background-selected);
-}
-
 .status-selector {
   margin: 0;
+
+  :deep(.status-combo) {
+    margin-top: 0;
+  }
 }
 
+// Dashed as a drop area: a file dropped on the form goes there.
 .preview-button {
-  background: var(--background-alt-2);
-  color: var(--text);
+  background: none;
+  border: 1px dashed var(--border-alt);
+  color: var(--text-alt);
+  height: 40px;
   margin: 0;
-  text-align: center;
   width: 100%;
+
+  &:hover {
+    background: var(--background-hover);
+    border: 1px dashed var(--text-alt);
+    color: var(--text);
+  }
 }
 
 .button-row {
@@ -1380,31 +1411,90 @@ article.add-comment {
   gap: var(--space-1);
   padding-bottom: var(--space-2);
 
-  .button {
+  .button:not(.post-button),
+  :deep(.emoji-button) {
+    background: none;
     border: 0;
-    margin: 0;
+    box-shadow: none;
     color: var(--text-alt);
-    padding: 0 10px;
+    margin: 0;
+    padding: 0 var(--space-2);
+    transition:
+      background-color var(--duration-fast) ease,
+      color var(--duration-fast) ease;
 
     &:hover {
+      background: var(--background-hover);
       color: var(--text);
     }
 
-    &.post-button {
-      border: 1px solid var(--border);
-      border-top-left-radius: 0;
-      border-bottom-left-radius: 0;
-      padding-right: var(--space-4);
-      &:hover {
-        border: 1px solid var(--border-alt);
-      }
+    &.active {
+      background: var(--background-selectable);
+      color: var(--text-strong);
     }
   }
 
-  .button:not(.post-button),
-  :deep(.emoji-button) {
-    margin-right: 0;
-    padding: 0 var(--space-2);
+  .post-button {
+    border-color: var(--border);
+    color: var(--text);
+    font-weight: 500;
+    // as high as the status beside it
+    height: 34px;
+    margin: 0;
+    padding-right: var(--space-4);
+    transition: background-color var(--duration-fast) ease;
+
+    &:not(:first-child) {
+      border-bottom-left-radius: 0;
+      border-left: 0;
+      border-top-left-radius: 0;
+    }
+
+    &:hover {
+      background: var(--background-hover);
+    }
+
+    &:disabled {
+      color: var(--text-placeholder);
+    }
+  }
+}
+
+// The paper plane of the button takes off, and comes back, until the files
+// are up.
+.post-button.is-sending {
+  overflow: hidden;
+  pointer-events: none;
+
+  :deep(.icon) {
+    animation: take-off 1.2s ease-in-out infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+      opacity: 0.5;
+    }
+  }
+}
+
+@keyframes take-off {
+  15% {
+    transform: translate(-2px, 2px);
+  }
+
+  50% {
+    opacity: 0;
+    transform: translate(24px, -24px);
+  }
+
+  51% {
+    opacity: 0;
+    transform: translate(-24px, 24px);
+  }
+
+  85%,
+  100% {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -1412,47 +1502,55 @@ article.add-comment {
   margin-left: auto;
 }
 
+// As the tabs of the revisions above the form
 .tab-row {
-  color: color.adjust($dark-grey-light, $lightness: 40%);
-  font-size: var(--font-size-sm);
-  text-transform: uppercase;
-  margin-top: 5px;
-  margin-bottom: 0;
+  gap: var(--space-1);
+  padding: var(--space-2);
 
   span {
-    border-bottom: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text-alt);
     cursor: pointer;
-    margin-right: 0;
-    padding-bottom: var(--space-2);
+    flex: 1;
+    font-weight: 500;
+    line-height: 28px;
+    padding: 0 var(--space-3);
+    text-align: center;
+    transition:
+      background-color var(--duration-fast) ease,
+      color var(--duration-fast) ease;
+
+    &:hover {
+      background: var(--background-hover);
+      color: var(--text);
+    }
   }
 
   span.active {
-    color: var(--text);
-    font-weight: 600;
-    // border-bottom: 1px solid $green;
+    background: var(--background-selectable);
+    color: var(--text-strong);
   }
 }
 
 .attachment-title {
-  margin-left: 3px;
-  margin-top: 6px;
   color: var(--text-alt);
-  font-size: var(--font-size-2xs);
-  text-transform: uppercase;
+  font-size: var(--font-size-xs);
+  margin: var(--space-2) 0 var(--space-1);
 }
 
-.attachment-file {
-  margin-top: 3px;
-  margin-bottom: 3px;
-  margin-left: 3px;
-  margin-right: 3px;
-  padding-bottom: 3px;
-  border-bottom: 1px dashed $light-grey-light;
+.file-line {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
 
-  span {
-    cursor: pointer;
-    float: right;
-  }
+.attachment-file,
+.preview-file {
+  background: var(--background-page);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-1);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
 }
 
 .attachment-image {
@@ -1472,39 +1570,31 @@ article.add-comment {
 
   .attachment-remove {
     background: rgba(0, 0, 0, 0.6);
+    align-items: center;
     border-radius: 50%;
     color: white;
     cursor: pointer;
-    font-size: var(--font-size-2xs);
-    height: 18px;
-    line-height: 18px;
+    display: flex;
+    height: 20px;
+    justify-content: center;
     position: absolute;
     right: 2px;
-    text-align: center;
     top: 2px;
-    width: 18px;
-  }
-}
-
-.preview-file {
-  margin-top: var(--space-4);
-  margin-bottom: 3px;
-  margin-left: 3px;
-  margin-right: 3px;
-
-  span {
-    cursor: pointer;
-    float: right;
+    width: 20px;
   }
 }
 
 .link-field {
-  margin: var(--space-4);
+  margin: var(--space-2);
 }
 
 .post-area {
+  padding: 0 var(--space-2);
   position: relative;
-  padding: 0 var(--space-2) var(--space-1) var(--space-2);
+
+  .post-area {
+    padding: 0;
+  }
 }
 
 .checklist {
@@ -1512,17 +1602,17 @@ article.add-comment {
 }
 
 .progress-wrapper {
-  border-radius: var(--radius-sm);
-  background: var(--background-alt);
-  height: 5px;
-  margin-top: var(--space-1);
-  margin-bottom: var(--space-4);
+  background: var(--border);
+  border-radius: var(--radius-pill);
+  height: 4px;
+  margin: var(--space-1) var(--space-2) var(--space-1) 0;
+  overflow: hidden;
 }
 
 .progress {
-  height: 5px;
-  width: 100%;
   background-color: $light-green;
+  height: 100%;
+  width: 100%;
 }
 
 input[type='number']::-webkit-outer-spin-button,

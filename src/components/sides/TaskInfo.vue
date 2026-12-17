@@ -88,8 +88,43 @@
 
         <div class="panel-header">
           <div class="header-title" v-if="!isConceptTask">
-            <div class="entity-parents" v-if="titleParts.parents">
-              {{ titleParts.parents }}
+            <div class="flexrow">
+              <div class="entity-parents" v-if="titleParts.parents">
+                {{ titleParts.parents }}
+              </div>
+              <div class="task-navigation" v-if="isPreview && taskNavigation">
+                <button
+                  class="navigation-button"
+                  type="button"
+                  :aria-label="$t(label)"
+                  :key="direction"
+                  :title="$t(label)"
+                  @click="taskNavigation.move(direction)"
+                  v-for="{ direction, icon, label } in ROW_NAVIGATION"
+                >
+                  <component :is="icon" :size="16" />
+                </button>
+              </div>
+              <div class="task-navigation at-end" v-if="isPreview">
+                <button
+                  class="navigation-button"
+                  type="button"
+                  :aria-label="$t(label)"
+                  :key="direction"
+                  :title="$t(label)"
+                  @click="taskNavigation.move(direction)"
+                  v-for="{ direction, icon, label } in columnNavigation"
+                >
+                  <component :is="icon" :size="16" />
+                </button>
+                <router-link
+                  class="navigation-button history-button"
+                  :title="$t('tasks.open_page')"
+                  :to="taskPath"
+                >
+                  <corner-right-up-icon :size="12" />
+                </router-link>
+              </div>
             </div>
             <div class="flexrow title-line">
               <div class="title">
@@ -143,25 +178,20 @@
                 <em class="filler no-preview" v-else>
                   {{ $t('tasks.no_preview') }}
                 </em>
-                <div class="task-navigation">
-                  <button
-                    class="navigation-button"
-                    type="button"
-                    :aria-label="$t(label)"
-                    :key="direction"
-                    :title="$t(label)"
-                    @click="taskNavigation.move(direction)"
-                    v-for="{ direction, icon, label } in navigationButtons"
+                <div class="assignee-avatars" v-if="assignees.length > 0">
+                  <people-avatar
+                    :key="person.id"
+                    :person="person"
+                    :size="24"
+                    v-for="person in assignees.slice(0, MAX_AVATARS)"
+                  />
+                  <span
+                    class="more-assignees"
+                    :title="hiddenAssigneeNames"
+                    v-if="hiddenAssigneeNames"
                   >
-                    <component :is="icon" :size="16" />
-                  </button>
-                  <router-link
-                    class="navigation-button history-button"
-                    :title="$t('tasks.open_page')"
-                    :to="taskPath"
-                  >
-                    <corner-right-up-icon :size="12" />
-                  </router-link>
+                    +{{ assignees.length - MAX_AVATARS }}
+                  </span>
                 </div>
               </div>
 
@@ -463,6 +493,7 @@ import { addEvents, getClientX, removeEvents } from '@/composables/dom'
 import { getEntityMap } from '@/composables/entity'
 import { useFullScreenTarget } from '@/composables/fullScreen'
 import { taskNavigation } from '@/composables/taskNavigation'
+import { useTaskHelpers } from '@/composables/tasks'
 import { useTime } from '@/composables/time'
 import { isCommentReplyable } from '@/lib/comments'
 import csv from '@/lib/csv'
@@ -506,6 +537,7 @@ import RevisionTabs from '@/components/widgets/RevisionTabs.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 
 const DEFAULT_PANEL_WIDTH = 400
+const MAX_AVATARS = 3
 const ROW_NAVIGATION = [
   { direction: 'up', icon: ChevronUpIcon, label: 'main.previous_entity' },
   { direction: 'down', icon: ChevronDownIcon, label: 'main.next_entity' }
@@ -516,6 +548,7 @@ const COLUMN_NAVIGATION = [
 ]
 
 const { t } = useI18n()
+const { getSortedPeople } = useTaskHelpers()
 const route = useRoute()
 const store = useStore()
 const { formatDate } = useTime()
@@ -779,12 +812,9 @@ const title = computed(() => {
   return t('main.loading')
 })
 
-const navigationButtons = computed(() => {
-  if (!taskNavigation.value) return []
-  return taskNavigation.value.isGrid
-    ? [...ROW_NAVIGATION, ...COLUMN_NAVIGATION]
-    : ROW_NAVIGATION
-})
+const columnNavigation = computed(() =>
+  taskNavigation.value?.isGrid ? COLUMN_NAVIGATION : []
+)
 
 // "E01 / SQ01 / SH01": the parents go on a line above the name of the entity.
 const titleParts = computed(() => {
@@ -792,6 +822,15 @@ const titleParts = computed(() => {
   const name = parts.pop()
   return { name, parents: parts.join(' / ') }
 })
+
+const assignees = computed(() => getSortedPeople(props.task?.assignees || []))
+
+const hiddenAssigneeNames = computed(() =>
+  assignees.value
+    .slice(MAX_AVATARS)
+    .map(person => person.full_name)
+    .join(', ')
+)
 
 const isAssigned = computed(
   () => props.task?.assignees?.includes(user.value?.id) ?? false
@@ -2242,6 +2281,7 @@ defineExpose({
   .title-line {
     align-items: flex-start;
     gap: var(--space-3);
+    margin-top: var(--space-1);
 
     // The link of the task type
     > a {
@@ -2253,6 +2293,28 @@ defineExpose({
 .entity-parents {
   color: var(--text-alt);
   font-size: var(--font-size-sm);
+  min-width: 0;
+}
+
+.assignee-avatars {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+
+  // The avatars overlap, each one cut out of the previous one
+  .avatar {
+    box-shadow: 0 0 0 2px var(--background-page);
+
+    + .avatar {
+      margin-left: calc(var(--space-2) * -1);
+    }
+  }
+}
+
+.more-assignees {
+  color: var(--text-alt);
+  font-size: var(--font-size-xs);
+  margin-left: var(--space-1);
 }
 
 .title {
@@ -2309,8 +2371,19 @@ defineExpose({
 
 .task-navigation {
   display: flex;
-  // the last icon, not its box, stops at the gutter
-  margin-right: calc(var(--space-1) * -1);
+  flex-shrink: 0;
+  // without parents before it, the first icon starts at the gutter
+  margin-left: calc(var(--space-1) * -1);
+
+  .entity-parents + & {
+    margin-left: var(--space-1);
+  }
+
+  &.at-end {
+    margin-left: auto;
+    // the last icon, not its box, stops at the gutter
+    margin-right: calc(var(--space-1) * -1);
+  }
 }
 
 .navigation-button {
