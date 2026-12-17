@@ -3194,6 +3194,8 @@ defineExpose({
 // The bar still lacks room without the time of the movie (see useBarRoom):
 // its separators go, and its buttons close up.
 .buttons.lacks-more-room {
+  padding: 0;
+
   :deep(.separator) {
     display: none;
   }
@@ -3201,6 +3203,13 @@ defineExpose({
   :deep(.button) {
     padding-left: 7px;
     padding-right: 7px;
+  }
+}
+
+// As tall as the bar for a finger
+@media (pointer: coarse) {
+  .buttons :deep(.button) {
+    height: 32px;
   }
 }
 

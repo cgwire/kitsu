@@ -71,5 +71,11 @@ import { XIcon } from '@lucide/vue'
     min-width: 36px;
     visibility: hidden;
   }
+
+  // Without the bar of the actions, the title of the panel is beside the cross
+  .side-panel-close
+    ~ :deep(.side-wrapper .task-info > :first-child .header-title) {
+    padding-right: 40px;
+  }
 }
 </style>

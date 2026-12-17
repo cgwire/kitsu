@@ -4,21 +4,23 @@
     role="group"
     :aria-label="$t('entities.preview_files.revision')"
   >
-    <button
-      class="revision-tab"
-      type="button"
-      :aria-pressed="option.value === modelValue"
-      :key="option.value"
-      @click="emit('update:model-value', option.value)"
-      v-for="option in tabs"
-    >
-      <span
-        class="validated-mark"
-        :title="$t('tasks.validated')"
-        v-if="option.validation_status === 'validated'"
-      ></span>
-      {{ option.label }}
-    </button>
+    <div class="revision-tab-list">
+      <button
+        class="revision-tab"
+        type="button"
+        :aria-pressed="option.value === modelValue"
+        :key="option.value"
+        @click="emit('update:model-value', option.value)"
+        v-for="option in tabs"
+      >
+        <span
+          class="validated-mark"
+          :title="$t('tasks.validated')"
+          v-if="option.validation_status === 'validated'"
+        ></span>
+        {{ option.label }}
+      </button>
+    </div>
     <combobox-styled
       class="revision-menu"
       :aria-label="$t('entities.preview_files.revision')"
@@ -69,8 +71,15 @@ const tabs = computed(() =>
 </script>
 
 <style lang="scss" scoped>
+// The menu stays out of the tabs that wrap: at the start of a second line,
+// its list would open out of the screen.
 .revision-tabs {
-  align-items: center;
+  align-items: flex-start;
+  display: flex;
+  gap: var(--space-1);
+}
+
+.revision-tab-list {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
@@ -143,5 +152,12 @@ const tabs = computed(() =>
   border-radius: 50%;
   height: 8px;
   width: 8px;
+}
+
+@media (pointer: coarse) {
+  .revision-tab,
+  .revision-tabs .revision-menu :deep(.combo) {
+    height: 32px;
+  }
 }
 </style>
