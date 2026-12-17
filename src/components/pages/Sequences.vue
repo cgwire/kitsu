@@ -56,6 +56,7 @@
         </import-export-menu>
         <button-simple
           class="flexrow-item create-button"
+          data-tour="new-sequences"
           :text="$t('sequences.new_sequences')"
           :title="$t('sequences.new_sequences')"
           icon="plus"
@@ -81,6 +82,7 @@
       />
       <sequence-list
         ref="sequence-list"
+        data-tour="sequences-list"
         :display-settings="displaySettings"
         :displayed-sequences="displayedSequences"
         :is-loading="isLoading || initialLoading"
@@ -213,6 +215,7 @@
     />
 
     <edit-sequence-modal
+      data-tour="sequences-form"
       :active="modals.isNewDisplayed"
       :is-loading="loading.edit"
       :is-error="errors.edit"
@@ -254,6 +257,7 @@ import {
   useEntityPage
 } from '@/composables/entityPage'
 import { useHelpPage } from '@/composables/helpPage'
+import { useListTour } from '@/composables/tours/list'
 import { isNotFound, logRequestFailure } from '@/lib/errors'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
@@ -547,4 +551,10 @@ useHead({
   })
 })
 useHelpPage('guides/production-structure/manage-sequences/')
+useListTour({
+  id: 'sequences',
+  isReady: computed(() => !isLoading.value && !initialLoading.value),
+  canCreate: isCurrentUserManager,
+  isFormOpen: computed(() => modals.isNewDisplayed)
+})
 </script>

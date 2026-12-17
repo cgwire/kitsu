@@ -275,6 +275,7 @@ import { useBoardStatuses } from '@/composables/board'
 import { usePhoneLayout } from '@/composables/phoneLayout'
 import { useProductivity } from '@/composables/productivity'
 import { useTaskFilters } from '@/composables/taskFilters'
+import { useIntroTour } from '@/composables/tours/intro'
 import { logRequestFailure } from '@/lib/errors'
 import func from '@/lib/func'
 import preferences from '@/lib/preferences'
@@ -792,6 +793,7 @@ onBeforeUnmount(() => {
 // Head
 // --------------------------------------------------------------------------
 useHead({ title: computed(() => `${t('tasks.my_tasks')} - Kitsu`) })
+useIntroTour('todos')
 </script>
 
 <style lang="scss" scoped>

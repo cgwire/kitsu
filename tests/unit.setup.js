@@ -21,3 +21,10 @@ if (typeof document !== 'undefined') {
     }
   }
 }
+
+// A page starts its onboarding tour when it mounts, which loads driver.js
+// and takes the clicks of the page. The specs of the tours unmock it.
+vi.mock('@/composables/tour', () => ({
+  useCurrentTour: vi.fn(),
+  useTour: vi.fn()
+}))

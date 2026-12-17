@@ -132,6 +132,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useStore } from 'vuex'
 
+import { useIntroTour } from '@/composables/tours/intro'
 import vNumberValue from '@/directives/number-value'
 import { readNumberInput } from '@/lib/number'
 
@@ -175,6 +176,7 @@ const modifySalaryScale = (departmentId, position, seniority, event) => {
 // Lifecycle
 
 onMounted(setSalaryScale)
+useIntroTour('salary-scale')
 </script>
 
 <style lang="scss" scoped>

@@ -733,6 +733,69 @@ describe('TaskInfo.vue', () => {
       const { wrapper } = await mountPanel()
       expect(buttons(wrapper)).toHaveLength(2)
     })
+
+    it('puts up and down beside the parents, the rest at the end', async () => {
+      taskNavigation.value = { isGrid: true, move: () => {} }
+      const { wrapper } = await mountPanel({
+        task: buildTask({ full_entity_name: 'E01 / SQ01 / SH01' })
+      })
+      const titles = selector =>
+        wrapper
+          .findAll(`${selector} > button`)
+          .map(button => button.attributes('title'))
+      expect(titles('.entity-parents + .task-navigation')).toEqual([
+        'main.previous_entity',
+        'main.next_entity'
+      ])
+      expect(titles('.task-navigation.at-end')).toEqual([
+        'tasks.previous',
+        'tasks.next'
+      ])
+    })
+
+    it('stays out of the panel beside a player', async () => {
+      const { wrapper } = await mountPanel({ props: { isPreview: false } })
+      expect(wrapper.find('.task-navigation').exists()).toBe(false)
+    })
+  })
+
+  describe('assignees', () => {
+    const person = { id: USER_ID, name: 'Ann Lee', full_name: 'Ann Lee' }
+    const avatars = wrapper =>
+      wrapper.findAllComponents('.revision-bar people-avatar-stub')
+
+    it('stand beside the revisions', async () => {
+      const { wrapper } = await mountPanel({
+        task: buildTask({ assignees: [USER_ID] }),
+        getterOverrides: { personMap: () => new Map([[USER_ID, person]]) }
+      })
+      expect(avatars(wrapper).map(avatar => avatar.props('person'))).toEqual([
+        person
+      ])
+    })
+
+    it('are counted past the third one', async () => {
+      const people = ['a', 'b', 'c', 'd', 'e'].map(id => ({
+        id,
+        name: id,
+        full_name: `Person ${id}`
+      }))
+      const { wrapper } = await mountPanel({
+        task: buildTask({ assignees: people.map(({ id }) => id) }),
+        getterOverrides: {
+          personMap: () => new Map(people.map(person => [person.id, person]))
+        }
+      })
+      expect(avatars(wrapper)).toHaveLength(3)
+      const more = wrapper.find('.more-assignees')
+      expect(more.text()).toBe('+2')
+      expect(more.attributes('title')).toBe('Person d, Person e')
+    })
+
+    it('take no room on a task without any', async () => {
+      const { wrapper } = await mountPanel()
+      expect(wrapper.find('.assignee-avatars').exists()).toBe(false)
+    })
   })
 
   describe('title', () => {

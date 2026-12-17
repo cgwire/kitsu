@@ -149,6 +149,7 @@ import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
 import { usePhoneLayout } from '@/composables/phoneLayout'
+import { useIntroTour } from '@/composables/tours/intro'
 import colors from '@/lib/colors'
 import { episodifyRoute, getProductionSchedulePath } from '@/lib/path'
 import {
@@ -594,6 +595,7 @@ useHead({
   title: computed(() => `${t('schedule.title_main')} - Kitsu`)
 })
 useHelpPage('guides/scheduling/schedules/')
+useIntroTour('main-schedule')
 </script>
 
 <style lang="scss" scoped>

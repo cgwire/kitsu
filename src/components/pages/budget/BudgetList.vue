@@ -13,6 +13,7 @@
       <p class="has-text-centered mt1">
         <button-simple
           class="is-hidden-mobile"
+          data-tour="new-budget-entry"
           :text="$t('budget.add_entry')"
           @click="$emit('add-budget-entry')"
         />

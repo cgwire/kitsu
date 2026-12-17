@@ -2,6 +2,7 @@
   <panel-layout class="asset-types">
     <template #tabs>
       <list-page-header
+        data-tour="asset-type-header"
         :active-tab="activeTab"
         :tabs="tabs"
         :new-entry-label="$t('asset_types.new_asset_type')"
@@ -12,6 +13,7 @@
     </template>
     <template #list>
       <asset-type-list
+        data-tour="asset-type-list"
         :entries="assetTypesList"
         :is-loading="loading.list"
         :is-error="errors.list"
@@ -21,6 +23,7 @@
     </template>
 
     <edit-asset-type-modal
+      data-tour="asset-type-form"
       :active="modals.edit"
       :is-loading="loading.edit"
       :is-error="errors.edit"
@@ -49,6 +52,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useAssetTypesTour } from '@/composables/tours/assetTypes'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
 
@@ -189,4 +193,5 @@ onMounted(() => {
 
 useHead({ title: computed(() => `${t('asset_types.title')} - Kitsu`) })
 useHelpPage('guides/production/managing-asset-types/')
+useAssetTypesTour({ isFormOpen: computed(() => modals.edit) })
 </script>
