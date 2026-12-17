@@ -611,10 +611,12 @@
             >
               {{ $t('tasks.set_preview') }}
             </button>
-            <label class="is-inline-block mt05 pointer" v-if="isMoviePreview">
-              <input class="mr02" type="checkbox" v-model="isUseCurrentFrame" />
-              {{ $t('tasks.use_current_frame') }}
-            </label>
+            <toggle-button
+              class="current-frame-toggle"
+              :label="$t('tasks.use_current_frame')"
+              v-model="isUseCurrentFrame"
+              v-if="isMoviePreview"
+            />
           </div>
         </div>
 
@@ -1035,6 +1037,7 @@ import PeopleField from '@/components/widgets/PeopleField.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
+import ToggleButton from '@/components/widgets/ToggleButton.vue'
 
 // The playlist player weighs more than the rest of the panel, which every
 // task panel shows: it loads after the first page (see Main.vue).
@@ -2327,6 +2330,13 @@ onBeforeUnmount(() => {
 .prefix-field,
 .prefix-field .input {
   width: 100%;
+}
+
+.current-frame-toggle {
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-3);
 }
 
 .priority-combobox {

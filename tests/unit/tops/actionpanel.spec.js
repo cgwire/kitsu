@@ -2016,6 +2016,30 @@ describe('ActionPanel, assignation', () => {
   })
 })
 
+describe('ActionPanel, thumbnail from the preview', () => {
+  test('sets the current frame once its switch is on', async () => {
+    const { wrapper } = await mountPanel([], {
+      path: '/productions/production-1/shots',
+      tasks: [
+        {
+          id: 'task-1',
+          project_id: 'production-1',
+          task_type_id: 'task-type-1'
+        }
+      ],
+      stubs: { ToggleButton: false }
+    })
+    await wrapper.setProps({ isMoviePreview: true })
+    await wrapper.find('[title="menu.set_thumbnails"]').trigger('click')
+
+    await wrapper.find('.confirm-button').trigger('click')
+    await wrapper.find('[role="switch"]').trigger('click')
+    await wrapper.find('.confirm-button').trigger('click')
+
+    expect(wrapper.emitted('set-frame-thumbnail')).toEqual([[false], [true]])
+  })
+})
+
 // The playlist player weighs more than the rest of the panel.
 describe('ActionPanel, playlist of the selection', () => {
   const task = {
