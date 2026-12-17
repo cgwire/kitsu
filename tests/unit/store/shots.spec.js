@@ -634,6 +634,81 @@ describe('Shots store, loadShot live insertion', () => {
   })
 })
 
+// KITSU-6GS: Zou sends the raw data column of a shot read by id, null for a
+// shot that never had one, where its list sends an empty object.
+describe('Shots store, loadShot of a shot without data', () => {
+  const rootGetters = {
+    currentProduction: { id: 'p1', descriptors: [] },
+    isTVShow: false,
+    organisation: { hours_by_day: 8 },
+    people: [],
+    personMap: new Map(),
+    taskMap: new Map(),
+    taskStatusMap: new Map(),
+    taskTypeMap: new Map()
+  }
+  const buildState = () => ({
+    displayedShots: [],
+    isFrameIn: true,
+    shotSearchText: '',
+    shotSelectionGrid: new Set(),
+    shotValidationColumns: [],
+    shotsLoadingKey: 'p1/'
+  })
+  const readShot = id => ({
+    id,
+    name: 'SH010',
+    sequence_name: 'SQ01',
+    description: '',
+    project_id: 'p1',
+    data: null,
+    tasks: []
+  })
+  const loadAndExport = async id => {
+    const state = buildState()
+    vi.spyOn(shotsApi, 'getShot').mockResolvedValue(readShot(id))
+    await shotsStore.actions.loadShot(
+      {
+        commit: (type, payload) =>
+          shotsStore.mutations[type]?.(state, payload),
+        state,
+        rootGetters
+      },
+      id
+    )
+    shotsStore.cache.shots = [shotsStore.cache.shotMap.get(id)]
+    shotsStore.cache.result = []
+    return shotsStore.actions.getShotsCsvLines({ state, rootGetters })
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    shotsStore.cache.shotMap.delete('sh-null')
+    shotsStore.cache.shotIndex = {}
+    shotsStore.cache.shots = []
+    shotsStore.cache.result = []
+  })
+
+  test('exports a listed shot another user changed', async () => {
+    shotsStore.cache.shotMap.set('sh-null', {
+      ...readShot('sh-null'),
+      data: {},
+      tasks: [],
+      validations: new Map()
+    })
+
+    expect(await loadAndExport('sh-null')).toEqual([
+      ['SQ01', 'SH010', '', undefined]
+    ])
+  })
+
+  test('exports a shot added by id', async () => {
+    expect(await loadAndExport('sh-null')).toEqual([
+      ['SQ01', 'SH010', '', undefined]
+    ])
+  })
+})
+
 describe('Shots store, loadShot failure', () => {
   afterEach(() => {
     vi.restoreAllMocks()

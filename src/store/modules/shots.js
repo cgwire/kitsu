@@ -554,6 +554,8 @@ const actions = {
     return listSettled
       .then(() => shotsApi.getShot(shotId))
       .then(shot => {
+        // Read by id, a shot without data has null where its list has {}
+        if (!shot.data) shot.data = {}
         if (cache.shotMap.get(shot.id)) {
           commit(UPDATE_SHOT, shot)
           return
