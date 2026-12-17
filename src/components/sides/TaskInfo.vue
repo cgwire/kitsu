@@ -28,7 +28,7 @@
       />
 
       <div
-        class="multi-selection-info pa1"
+        class="multi-selection-info"
         v-if="
           withActions &&
           ((nbSelectedTasks || 0) > 1 || nbSelectedValidations > 0)
@@ -71,8 +71,11 @@
         </div>
       </div>
 
-      <div v-else-if="task">
-        <div class="flexrow extra-buttons pa05 mr1">
+      <div class="task-content" v-else-if="task">
+        <div
+          class="flexrow extra-buttons"
+          v-if="inPlaylist && exportActions.length > 0"
+        >
           <div class="filler"></div>
           <combobox-actions
             class="flexrow-item export-combo"
@@ -80,34 +83,41 @@
             thin
             :title="$t('main.export')"
             :actions="exportActions"
-            v-if="inPlaylist && exportActions.length > 0"
           />
         </div>
 
-        <div class="pa1 pb0 pt0">
-          <div class="flexrow header-title" v-if="!isConceptTask">
-            <task-type-name
-              class="flexrow-item task-type mr1"
-              :task-type="currentTaskType"
-              :production-id="task.project_id"
-              v-if="currentTaskType"
-            />
-            <div class="title flexrow-item filler">
-              <router-link
-                :to="taskEntityPath"
-                v-if="!isCurrentUserClient && taskEntityPath"
-              >
-                {{ title }}
-              </router-link>
-              <template v-else>
-                {{ title }}
-              </template>
+        <div class="panel-header">
+          <div class="header-title" v-if="!isConceptTask">
+            <div class="entity-parents" v-if="titleParts.parents">
+              {{ titleParts.parents }}
+            </div>
+            <div class="flexrow title-line">
+              <div class="title">
+                <router-link
+                  :to="taskEntityPath"
+                  v-if="!isCurrentUserClient && taskEntityPath"
+                >
+                  {{ titleParts.name }}
+                </router-link>
+                <template v-else>
+                  {{ titleParts.name }}
+                </template>
+              </div>
+              <task-type-name
+                :task-type="currentTaskType"
+                :production-id="task.project_id"
+                rounded
+                v-if="currentTaskType"
+              />
             </div>
           </div>
         </div>
 
-        <div class="flexrow" v-if="showAssignees && task.assignees.length > 0">
-          <span class="flexrow-item ml1">
+        <div
+          class="flexrow assignees"
+          v-if="showAssignees && task.assignees.length > 0"
+        >
+          <span class="flexrow-item">
             {{ $t('tasks.fields.assignees') }}:
           </span>
           <people-avatar
@@ -119,28 +129,34 @@
           />
         </div>
 
-        <div class="task-columns pa1 pt0">
+        <div class="task-columns">
           <div class="task-column preview-column" v-if="isPreview">
             <div class="preview-column-content">
-              <div class="flexrow" v-if="!isConceptTask">
-                <div
-                  class="preview-list flexrow w100"
+              <div class="flexrow revision-bar" v-if="!isConceptTask">
+                <revision-tabs
+                  class="filler"
+                  :options="previewOptions"
+                  :model-value="currentPreviewId"
+                  @update:model-value="onPreviewChanged"
                   v-if="previewOptions.length > 0"
-                >
-                  <combobox-styled
-                    class="preview-combo flexrow-item"
-                    :aria-label="$t('entities.preview_files.revision')"
-                    :options="previewOptions"
-                    is-preview
-                    thin
-                    :model-value="currentPreviewId"
-                    @update:model-value="onPreviewChanged"
-                  />
-                </div>
-                <div class="filler"></div>
-                <div>
+                />
+                <em class="filler no-preview" v-else>
+                  {{ $t('tasks.no_preview') }}
+                </em>
+                <div class="task-navigation">
+                  <button
+                    class="navigation-button"
+                    type="button"
+                    :aria-label="$t(label)"
+                    :key="direction"
+                    :title="$t(label)"
+                    @click="taskNavigation.move(direction)"
+                    v-for="{ direction, icon, label } in navigationButtons"
+                  >
+                    <component :is="icon" :size="16" />
+                  </button>
                   <router-link
-                    class="history-button flexrow-item"
+                    class="navigation-button history-button"
                     :title="$t('tasks.open_page')"
                     :to="taskPath"
                   >
@@ -177,9 +193,9 @@
                   />
                 </template>
 
-                <div class="no-preview" v-else>
-                  <em>{{ $t('tasks.no_preview') }}</em>
-                </div>
+                <em class="no-preview" v-else-if="isConceptTask">
+                  {{ $t('tasks.no_preview') }}
+                </em>
               </div>
             </div>
           </div>
@@ -228,12 +244,15 @@
                     !errors.task
                   "
                 >
-                  <XyzTransitionGroup
+                  <transition-group
                     appear
-                    v-xyz="{ fade: animOn, up: animOn, 'flip-up': animOn }"
+                    tag="div"
+                    :css="false"
+                    @enter="onCardEnter"
+                    @leave="onCardLeave"
                   >
                     <comment
-                      :key="`comment-${comment.id}`"
+                      :key="`comment-${comment.renderKey || comment.id}`"
                       :comment="comment"
                       :fps="currentFps"
                       :frame="displayedFrame"
@@ -271,7 +290,7 @@
                       @time-code-clicked="timeCodeClicked"
                       v-for="(comment, index) in taskComments"
                     />
-                  </XyzTransitionGroup>
+                  </transition-group>
                 </div>
                 <div class="no-comment" v-else-if="!loading.task">
                   <em>
@@ -369,7 +388,10 @@
           @confirm="confirmMoveComment"
         />
       </div>
-      <div class="side task-info pa1" v-else-if="nbSelectedEntities > 0">
+      <div
+        class="side task-info selected-entities"
+        v-else-if="nbSelectedEntities > 0"
+      >
         <h2 class="title mt2">
           {{ $t('tasks.selected_entities') }}
           ({{ nbSelectedEntities }})
@@ -410,7 +432,14 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { CornerRightUpIcon, XIcon } from '@lucide/vue'
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+  CornerRightUpIcon,
+  XIcon
+} from '@lucide/vue'
 import moment from 'moment'
 import {
   computed,
@@ -432,6 +461,7 @@ import { useStore } from 'vuex'
 import { addEvents, getClientX, removeEvents } from '@/composables/dom'
 import { getEntityMap } from '@/composables/entity'
 import { useFullScreenTarget } from '@/composables/fullScreen'
+import { taskNavigation } from '@/composables/taskNavigation'
 import { useTime } from '@/composables/time'
 import { isCommentReplyable } from '@/lib/comments'
 import csv from '@/lib/csv'
@@ -468,13 +498,21 @@ import PreviewPlayer from '@/components/players/players/PreviewPlayer.vue'
 import ActionPanel from '@/components/tops/ActionPanel.vue'
 import AddComment from '@/components/widgets/AddComment.vue'
 import ComboboxActions from '@/components/widgets/ComboboxActions.vue'
-import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import Comment from '@/components/widgets/Comment.vue'
 import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
+import RevisionTabs from '@/components/widgets/RevisionTabs.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 
 const DEFAULT_PANEL_WIDTH = 400
+const ROW_NAVIGATION = [
+  { direction: 'up', icon: ChevronUpIcon, label: 'main.previous_entity' },
+  { direction: 'down', icon: ChevronDownIcon, label: 'main.next_entity' }
+]
+const COLUMN_NAVIGATION = [
+  { direction: 'left', icon: ChevronLeftIcon, label: 'tasks.previous' },
+  { direction: 'right', icon: ChevronRightIcon, label: 'tasks.next' }
+]
 
 const { t } = useI18n()
 const route = useRoute()
@@ -738,6 +776,20 @@ const title = computed(() => {
     return props.task.full_entity_name || props.task.entity_name
   }
   return t('main.loading')
+})
+
+const navigationButtons = computed(() => {
+  if (!taskNavigation.value) return []
+  return taskNavigation.value.isGrid
+    ? [...ROW_NAVIGATION, ...COLUMN_NAVIGATION]
+    : ROW_NAVIGATION
+})
+
+// "E01 / SQ01 / SH01": the parents go on a line above the name of the entity.
+const titleParts = computed(() => {
+  const parts = (title.value || '').split(' / ')
+  const name = parts.pop()
+  return { name, parents: parts.join(' / ') }
 })
 
 const isAssigned = computed(
@@ -1083,6 +1135,49 @@ const openTask = () => {
   }
 }
 
+// A new card fades in at its place while the next ones slide from there, and
+// a removed one goes the other way. The margin starts at minus the distance to
+// the next card: a height would jump at the end, for the margins of the cards
+// collapse.
+const animateCard = (card, direction, done) => {
+  if (
+    !animOn.value ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    done()
+    return
+  }
+  const nextCard = card.nextElementSibling
+  const distance = nextCard
+    ? nextCard.getBoundingClientRect().top - card.getBoundingClientRect().top
+    : 0
+  // The next cards make room first, then the card comes down from the form:
+  // together, they would show through each other.
+  const animation = card.animate(
+    [
+      {
+        easing: 'cubic-bezier(0.2, 0, 0, 1)',
+        marginBottom: `${-distance}px`,
+        opacity: 0,
+        transform: 'translateY(-16px)'
+      },
+      {
+        easing: 'ease-out',
+        offset: 0.3,
+        opacity: 0,
+        transform: 'translateY(-16px)'
+      },
+      { marginBottom: '0px', opacity: 1, transform: 'none' }
+    ],
+    { direction, duration: 450 }
+  )
+  animation.onfinish = () => done()
+}
+
+const onCardEnter = (card, done) => animateCard(card, 'normal', done)
+
+const onCardLeave = (card, done) => animateCard(card, 'reverse', done)
+
 // Named postComment, not addComment: in script setup a binding whose
 // camelCase matches a component tag shadows the component (camelize
 // wins over capitalize during template resolution), so an addComment
@@ -1110,8 +1205,11 @@ const postComment = (
       revision,
       forClient
     }
-    const action =
-      previewForms.value.length > 0 ? 'commentTaskWithPreview' : 'commentTask'
+    const isPublication = previewForms.value.length > 0
+    const action = isPublication ? 'commentTaskWithPreview' : 'commentTask'
+    // The list shows the comment at once: the box empties in the same move.
+    const boxContent = isPublication ? null : addCommentRef.value?.takeContent()
+    if (!isPublication) previewPlayerRef.value?.focus()
     loading.addComment = true
     errors.addComment = false
     errors.addCommentMaxRetakes = false
@@ -1123,7 +1221,7 @@ const postComment = (
         // A long upload may end once the panel shows another task, whose
         // comment box holds a comment still to publish.
         if (props.task?.id === taskId) {
-          addCommentRef.value?.reset()
+          if (isPublication) addCommentRef.value?.reset()
           reset()
         }
         loading.addComment = false
@@ -1136,6 +1234,12 @@ const postComment = (
           return
         }
         console.error(err)
+        if (boxContent) {
+          drafts.setTaskDraft(taskId, boxContent)
+          if (props.task?.id === taskId) {
+            addCommentRef.value?.putContentBack(boxContent)
+          }
+        }
         const isRetakeError = err.body?.message?.includes('retake') ?? false
         errors.addCommentUnreadablePicture = isUnreadablePicture(err)
           ? err.uploadFileName
@@ -2076,10 +2180,6 @@ defineExpose({
     background: var(--background-alt);
   }
 
-  .no-preview {
-    padding: var(--space-2);
-  }
-
   .task-info {
     color: white;
   }
@@ -2098,8 +2198,54 @@ defineExpose({
   box-shadow: var(--shadow-md);
 }
 
-.header-title .flexrow-item {
+// The gutter of the panel, as the one of the action bar above it
+.multi-selection-info,
+.selected-entities {
+  padding: var(--space-3);
+}
+
+.task-content {
+  padding-top: var(--space-3);
+}
+
+.extra-buttons {
+  padding: 0 var(--space-3) var(--space-2);
+}
+
+.panel-header,
+.assignees {
+  padding: 0 var(--space-3);
+}
+
+.task-columns {
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.header-title {
   margin-bottom: var(--space-2);
+
+  .title {
+    color: var(--text-strong);
+    font-weight: 600;
+    // The height of the task type, centered on the first line of a long name
+    line-height: 26px;
+    margin: 0;
+  }
+
+  .title-line {
+    align-items: flex-start;
+    gap: var(--space-3);
+
+    // The link of the task type
+    > a {
+      display: flex;
+    }
+  }
+}
+
+.entity-parents {
+  color: var(--text-alt);
+  font-size: var(--font-size-sm);
 }
 
 .title {
@@ -2114,11 +2260,6 @@ defineExpose({
 
 .title a {
   color: inherit;
-  padding-top: 10px;
-}
-
-.history-button {
-  flex: 1;
 }
 
 .no-comment,
@@ -2148,6 +2289,48 @@ defineExpose({
 
 .preview-column-content {
   border-radius: var(--radius-sm);
+}
+
+.revision-bar {
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+
+.no-preview {
+  color: var(--text-alt);
+}
+
+.task-navigation {
+  display: flex;
+  // the last icon, not its box, stops at the gutter
+  margin-right: calc(var(--space-1) * -1);
+}
+
+.navigation-button {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--text-alt);
+  cursor: pointer;
+  display: flex;
+  height: 28px;
+  justify-content: center;
+  padding: 0;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+  width: 24px;
+
+  &:hover {
+    background: var(--background-hover);
+    color: var(--text);
+  }
+
+  @media (pointer: coarse) {
+    height: 32px;
+    width: 32px;
+  }
 }
 
 .selected-task-line,
@@ -2183,13 +2366,13 @@ defineExpose({
 .empty-section {
   display: flex;
   flex-direction: column;
-  padding: 0 var(--space-4) var(--space-4) var(--space-4);
+  padding: 0 var(--space-3) var(--space-3);
   position: relative;
 }
 
 .no-selection-separator {
   background-color: var(--border-alt);
-  margin: var(--space-4);
+  margin: var(--space-4) var(--space-3);
 }
 
 .task-type {

@@ -1,5 +1,5 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
-import { nextTick, reactive, shallowRef } from 'vue'
+import { nextTick, reactive, shallowRef, TransitionGroup } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createStore } from 'vuex'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,6 +12,8 @@ vi.mock('vue-i18n', async importOriginal => ({
 // Pre-load the real store to avoid a circular-import race from child components.
 import '@/lib/auth'
 
+import { taskNavigation } from '@/composables/taskNavigation'
+
 import TaskInfo from '@/components/sides/TaskInfo.vue'
 import ActionPanel from '@/components/tops/ActionPanel.vue'
 import PreviewPlayer from '@/components/players/players/PreviewPlayer.vue'
@@ -19,9 +21,9 @@ import AddPreviewModal from '@/components/modals/AddPreviewModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditCommentModal from '@/components/modals/EditCommentModal.vue'
 import AddComment from '@/components/widgets/AddComment.vue'
-import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import Comment from '@/components/widgets/Comment.vue'
 import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
+import RevisionTabs from '@/components/widgets/RevisionTabs.vue'
 import drafts from '@/lib/drafts'
 import { markRequestFailure } from '@/lib/errors'
 import i18n, { loadLocaleMessages } from '@/lib/i18n'
@@ -175,11 +177,8 @@ const mountPanel = async ({
         // The shallow stub drops the modals the player opens: they stay in
         // the panel, or go into the player in full screen.
         teleport: false,
-        // Provided by the animxyz plugin, which the specs do not install.
-        XyzTransitionGroup: { template: '<div><slot /></div>' },
         ...stubs
       },
-      directives: { xyz: {} },
       plugins: [
         router,
         store,
@@ -707,17 +706,48 @@ describe('TaskInfo.vue', () => {
     })
   })
 
+  describe('navigation', () => {
+    const buttons = wrapper => wrapper.findAll('button.navigation-button')
+
+    afterEach(() => {
+      taskNavigation.value = null
+    })
+
+    it('has no arrows on a page without a list to walk', async () => {
+      const { wrapper } = await mountPanel()
+      expect(buttons(wrapper)).toHaveLength(0)
+    })
+
+    it('walks the grid beside it in the four directions', async () => {
+      const move = vi.fn()
+      taskNavigation.value = { isGrid: true, move }
+      const { wrapper } = await mountPanel()
+
+      await Promise.all(buttons(wrapper).map(button => button.trigger('click')))
+
+      expect(move.mock.calls).toEqual([['up'], ['down'], ['left'], ['right']])
+    })
+
+    it('goes up and down only beside a list of tasks', async () => {
+      taskNavigation.value = { isGrid: false, move: () => {} }
+      const { wrapper } = await mountPanel()
+      expect(buttons(wrapper)).toHaveLength(2)
+    })
+  })
+
   describe('title', () => {
     it('names the entity the task belongs to', async () => {
       const { wrapper } = await mountPanel()
       expect(wrapper.find('.header-title .title').text()).toBe('SH01')
+      expect(wrapper.find('.entity-parents').exists()).toBe(false)
     })
 
-    it('prefers the full entity name when the entity carries one', async () => {
+    it('names the parents of the entity on a line of their own', async () => {
       const { wrapper } = await mountPanel({
-        task: buildTask({ full_entity_name: 'SQ01 / SH01' })
+        task: buildTask({ full_entity_name: 'E01 / SQ01 / SH01' })
       })
-      expect(wrapper.find('.header-title .title').text()).toBe('SQ01 / SH01')
+      expect(wrapper.find('.header-title .title').text()).toBe('SH01')
+      expect(wrapper.find('.entity-parents').text()).toBe('E01 / SQ01')
     })
 
     it('drops the entity link for a client', async () => {
@@ -1971,7 +2001,8 @@ describe('TaskInfo.vue', () => {
     it('shows no player at all while the task has no preview', async () => {
       const { wrapper } = await mountPanel()
       expect(player(wrapper).exists()).toBe(false)
-      expect(wrapper.find('.no-preview').exists()).toBe(true)
+      expect(wrapper.findAll('.no-preview')).toHaveLength(1)
+      expect(wrapper.find('.revision-bar .no-preview').exists()).toBe(true)
     })
   })
 
@@ -2984,6 +3015,91 @@ describe('TaskInfo.vue', () => {
     })
   })
 
+  it('keeps the card of a comment once Zou saved it', async () => {
+    const comments = reactive([{ id: 'pending-1', isPending: true }])
+    const { wrapper } = await mountPanel({ comments })
+    await flushPromises()
+    const card = wrapper.findComponent(Comment).element
+    comments.splice(0, 1, { id: 'comment-1', renderKey: 'pending-1' })
+    await flushPromises()
+    const comment = wrapper.findComponent(Comment)
+    expect(comment.props('comment').id).toBe('comment-1')
+    expect(comment.element).toBe(card)
+  })
+
+  describe('animation of the comments', () => {
+    const buildCard = top => {
+      const card = document.createElement('div')
+      card.getBoundingClientRect = () => ({ top })
+      card.animate = vi.fn(() => ({}))
+      return card
+    }
+
+    const mountCards = async ({ isReduced = false } = {}) => {
+      window.matchMedia = () => ({ matches: isReduced })
+      const { wrapper } = await mountPanel({
+        comments: [{ id: 'comment-1' }],
+        // A manager comments on every task the panel shows.
+        getterOverrides: { currentUserRoleForProduction: () => () => 'manager' },
+        stubs: {
+          AddComment: {
+            template: '<div />',
+            methods: {
+              reset: () => {},
+              resetStatus: () => {},
+              takeContent: () => ({})
+            }
+          }
+        }
+      })
+      await flushPromises()
+      const card = buildCard(100)
+      const list = document.createElement('div')
+      list.append(card, buildCard(180))
+      return { card, group: wrapper.findComponent(TransitionGroup), wrapper }
+    }
+
+    const post = wrapper =>
+      wrapper
+        .findComponent(AddComment)
+        .vm.$emit('add-comment', 'Done', [], [], 'status-1')
+
+    it.each([
+      ['enter', 'normal'],
+      ['leave', 'reverse']
+    ])('slides the next cards on %s', async (hook, direction) => {
+      const { card, group, wrapper } = await mountCards()
+      post(wrapper)
+      const done = vi.fn()
+      group.vm.$emit(hook, card, done)
+      const [[from, hidden, to], options] = card.animate.mock.calls[0]
+      expect(from).toMatchObject({ marginBottom: '-80px', opacity: 0 })
+      expect(hidden).toMatchObject({ offset: 0.3, opacity: 0 })
+      expect(to).toMatchObject({ marginBottom: '0px', opacity: 1 })
+      expect(options.direction).toBe(direction)
+      expect(done).not.toHaveBeenCalled()
+      card.animate.mock.results[0].value.onfinish()
+      expect(done).toHaveBeenCalledTimes(1)
+    })
+
+    it('stays still while the comments load', async () => {
+      const { card, group } = await mountCards()
+      const done = vi.fn()
+      group.vm.$emit('enter', card, done)
+      expect(card.animate).not.toHaveBeenCalled()
+      expect(done).toHaveBeenCalledTimes(1)
+    })
+
+    it('stays still for a user who asks for less motion', async () => {
+      const { card, group, wrapper } = await mountCards({ isReduced: true })
+      post(wrapper)
+      const done = vi.fn()
+      group.vm.$emit('enter', card, done)
+      expect(card.animate).not.toHaveBeenCalled()
+      expect(done).toHaveBeenCalledTimes(1)
+    })
+  })
+
   describe('publishing', () => {
     const previewForm = name => {
       const form = new FormData()
@@ -2997,6 +3113,7 @@ describe('TaskInfo.vue', () => {
       stubs = {}
     } = {}) => {
       const reset = vi.fn()
+      const putContentBack = vi.fn()
       const mounted = await mountPanel({
         previews,
         // A manager comments on every task the panel shows.
@@ -3008,12 +3125,18 @@ describe('TaskInfo.vue', () => {
           AddComment: {
             props: ['previewForms'],
             template: '<div />',
-            methods: { focus: () => {}, reset, resetStatus: () => {} }
+            methods: {
+              focus: () => {},
+              putContentBack,
+              reset,
+              resetStatus: () => {},
+              takeContent: () => ({ text: 'Done', checklist: [] })
+            }
           },
           ...stubs
         }
       })
-      return { ...mounted, reset }
+      return { ...mounted, putContentBack, reset }
     }
 
     const commentBox = wrapper => wrapper.findComponent(AddComment)
@@ -3548,6 +3671,60 @@ describe('TaskInfo.vue', () => {
         'addCommentExtraPreview',
         expect.objectContaining({ taskId: TASK_ID, forms: [form] })
       )
+    })
+
+    describe('a comment without a file', () => {
+      let consoleError = null
+      let refuse = null
+
+      beforeEach(() => {
+        consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+      })
+
+      afterEach(() => {
+        consoleError.mockRestore()
+        localStorage.clear()
+      })
+
+      const postRefused = async () => {
+        const mounted = await mountCommentingPanel()
+        mounted.store.dispatch.mockImplementation(type =>
+          type === 'commentTask'
+            ? new Promise((resolve, reject) => {
+                refuse = () => reject(new Error('Refused'))
+              })
+            : Promise.resolve()
+        )
+        await publish(mounted.wrapper)
+        return mounted
+      }
+
+      it('goes back to the comment box once refused', async () => {
+        const { putContentBack, wrapper } = await postRefused()
+        expect(putContentBack).not.toHaveBeenCalled()
+
+        refuse()
+        await flushPromises()
+
+        expect(putContentBack).toHaveBeenCalledWith({
+          text: 'Done',
+          checklist: []
+        })
+        expect(commentBox(wrapper).vm.$attrs['is-error']).toBe(true)
+        expect(consoleError).toHaveBeenCalledTimes(1)
+      })
+
+      it('waits in the draft of its task when the panel shows another one', async () => {
+        const { putContentBack, wrapper } = await postRefused()
+        await wrapper.setProps({ task: buildTask({ id: 'task-2' }) })
+        await flushPromises()
+
+        refuse()
+        await flushPromises()
+
+        expect(putContentBack).not.toHaveBeenCalled()
+        expect(drafts.getTaskDraft(TASK_ID).text).toBe('Done')
+      })
     })
 
     describe('once the upload ends', () => {
@@ -4384,15 +4561,15 @@ describe('TaskInfo.vue', () => {
         .props('previews')
         .map(({ id }) => id)
 
-    const combobox = wrapper => wrapper.findComponent(ComboboxStyled)
+    const revisionTabs = wrapper => wrapper.findComponent(RevisionTabs)
 
     const options = wrapper =>
-      combobox(wrapper)
+      revisionTabs(wrapper)
         .props('options')
         .map(({ value }) => value)
 
     const pick = async (wrapper, previewId) => {
-      combobox(wrapper).vm.$emit('update:model-value', previewId)
+      revisionTabs(wrapper).vm.$emit('update:model-value', previewId)
       await flushPromises()
     }
 
@@ -4422,7 +4599,7 @@ describe('TaskInfo.vue', () => {
       const { wrapper } = await mountOnRevisions([2, 1])
 
       expect(shownFiles(wrapper)).toEqual(['preview-2'])
-      expect(combobox(wrapper).props('modelValue')).toBe('preview-2')
+      expect(revisionTabs(wrapper).props('modelValue')).toBe('preview-2')
     })
 
     // The options go by number, the list by date of publication.
@@ -4430,7 +4607,7 @@ describe('TaskInfo.vue', () => {
       const { wrapper } = await mountOnRevisions([3, 5])
 
       expect(shownFiles(wrapper)).toEqual(['preview-3'])
-      expect(combobox(wrapper).props('modelValue')).toBe('preview-3')
+      expect(revisionTabs(wrapper).props('modelValue')).toBe('preview-3')
     })
 
     it('stays on an older revision when the latest goes', async () => {
@@ -4441,7 +4618,7 @@ describe('TaskInfo.vue', () => {
 
       expect(options(panel.wrapper)).toEqual(['preview-1'])
       expect(shownFiles(panel.wrapper)).toEqual(['preview-1'])
-      expect(combobox(panel.wrapper).props('modelValue')).toBe('preview-1')
+      expect(revisionTabs(panel.wrapper).props('modelValue')).toBe('preview-1')
     })
 
     it('stays on a middle revision when the latest goes', async () => {
@@ -4462,7 +4639,7 @@ describe('TaskInfo.vue', () => {
 
       expect(options(panel.wrapper)).toEqual(['preview-3', 'preview-2'])
       expect(shownFiles(panel.wrapper)).toEqual(['preview-3'])
-      expect(combobox(panel.wrapper).props('modelValue')).toBe('preview-3')
+      expect(revisionTabs(panel.wrapper).props('modelValue')).toBe('preview-3')
     })
 
     it('moves to the next revision when the latest it shows goes', async () => {
@@ -4584,7 +4761,7 @@ describe('TaskInfo.vue', () => {
       await publish(panel, 3)
 
       expect(shownFiles(panel.wrapper)).toEqual(['preview-3'])
-      expect(combobox(panel.wrapper).props('modelValue')).toBe('preview-3')
+      expect(revisionTabs(panel.wrapper).props('modelValue')).toBe('preview-3')
     })
 
     it('shows a new revision once the latest is picked back', async () => {

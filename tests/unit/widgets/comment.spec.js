@@ -335,6 +335,21 @@ describe('Comment', () => {
     })
   })
 
+  // Zou tells the mentions of a comment once it is saved, and a reply comes
+  // after: the text of a card changes while it is shown.
+  test('opens the time code of a text that changed since the mount', async () => {
+    const wrapper = mountComment()
+    await wrapper.setProps({
+      comment: makeComment({ text: 'See v3 00:01:02.05 (30)' })
+    })
+    await wrapper.find('.comment-text').trigger('click')
+    expect(wrapper.emitted('time-code-clicked')).toBeUndefined()
+    await wrapper.find('.timecode').trigger('click')
+    expect(wrapper.emitted('time-code-clicked')).toEqual([
+      [{ versionRevision: '3', frame: 29 }]
+    ])
+  })
+
   // The store shows a comment at once, under an id of its own, while Zou
   // saves it: any action on it would send that id to Zou.
   describe('comment Zou has not saved yet', () => {
@@ -353,21 +368,29 @@ describe('Comment', () => {
         isReplyable: true
       })
 
-    test('offers no menu', () => {
+    // Its actions keep their place, for the card not to grow once saved.
+    test('hides its menu', async () => {
       const wrapper = mountPending()
-      expect(wrapper.find('.menu-icon-button').exists()).toBe(false)
+      expect(wrapper.find('.menu-wrapper').classes()).toContain('is-waiting')
+
+      await wrapper.setProps({ comment: makeComment() })
+      expect(wrapper.find('.menu-wrapper').classes()).not.toContain(
+        'is-waiting'
+      )
     })
 
-    test('offers no menu when it holds only a status change', () => {
+    test('hides its menu when it holds only a status change', () => {
       const wrapper = mountPending({ text: '', checklist: [] })
       expect(wrapper.find('.empty-comment').exists()).toBe(true)
-      expect(wrapper.find('.menu-icon-button').exists()).toBe(false)
+      expect(wrapper.find('.menu-wrapper').classes()).toContain('is-waiting')
     })
 
     test('can be neither acknowledged nor answered', () => {
       const wrapper = mountPending()
-      expect(wrapper.find('.like-button').exists()).toBe(false)
-      expect(wrapper.find('span.reply-button').exists()).toBe(false)
+      expect(wrapper.find('.like-button').classes()).toContain('is-waiting')
+      expect(wrapper.find('span.reply-button').classes()).toContain(
+        'is-waiting'
+      )
     })
 
     test('names the files sent with it, with nothing to open yet', () => {

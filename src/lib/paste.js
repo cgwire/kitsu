@@ -15,12 +15,12 @@ const isInsideCode = textBefore => {
 // typing before it, so that Ctrl+Z also erases what was typed: setting the
 // selection again closes that typing first. Firefox before 89 refuses the
 // command in a textarea.
-const insertText = (textarea, text) => {
+export const insertText = (textarea, text) => {
   const { selectionStart, selectionEnd } = textarea
   textarea.setSelectionRange(selectionStart, selectionEnd)
   const isInserted =
     typeof document.execCommand === 'function' &&
-    document.execCommand('insertText', false, text)
+    document.execCommand(text ? 'insertText' : 'delete', false, text)
   if (!isInserted) {
     textarea.setRangeText(text, selectionStart, selectionEnd, 'end')
     textarea.dispatchEvent(new Event('input', { bubbles: true }))

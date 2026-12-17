@@ -611,10 +611,12 @@
             >
               {{ $t('tasks.set_preview') }}
             </button>
-            <label class="is-inline-block mt05 pointer" v-if="isMoviePreview">
-              <input class="mr02" type="checkbox" v-model="isUseCurrentFrame" />
-              {{ $t('tasks.use_current_frame') }}
-            </label>
+            <toggle-button
+              class="current-frame-toggle"
+              :label="$t('tasks.use_current_frame')"
+              v-model="isUseCurrentFrame"
+              v-if="isMoviePreview"
+            />
           </div>
         </div>
 
@@ -1035,6 +1037,7 @@ import PeopleField from '@/components/widgets/PeopleField.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
+import ToggleButton from '@/components/widgets/ToggleButton.vue'
 
 // The playlist player weighs more than the rest of the panel, which every
 // task panel shows: it loads after the first page (see Main.vue).
@@ -1304,6 +1307,15 @@ const priorityOptions = computed(() =>
 )
 
 const isTaskSelection = computed(() => nbSelectedTasks.value > 0)
+
+// The panel shows the task with its comment form: the menu opens no bar by
+// itself there. A concept has its actions in the bar only.
+const isSingleTask = computed(
+  () =>
+    nbSelectedTasks.value === 1 &&
+    nbSelectedValidations.value === 0 &&
+    !isCurrentViewConcept.value
+)
 
 const nbSelectedAssets = computed(() => selectedAssets.value.size)
 const nbSelectedShots = computed(() => selectedShots.value.size)
@@ -1970,8 +1982,9 @@ const autoChooseSelectBar = () => {
   } else if (!isTaskSelection.value && nbSelectedValidations.value > 0) {
     // Empty cells only: the task bars would have no task to act on.
     selectedBar.value = isTaskCreationAvailable.value ? 'create-tasks' : ''
+  } else if (isSingleTask.value) {
+    selectedBar.value = ''
   } else {
-    if (nbSelectedTasks.value === 1) selectedBar.value = ''
     const lastSelection = localStorage.getItem(
       `${storagePrefix.value}-selected-bar`
     )
@@ -2130,7 +2143,7 @@ watchEntitySelection(nbSelectedShots)
 watchEntitySelection(nbSelectedEdits)
 watchEntitySelection(nbSelectedConcepts, 1)
 
-watch([isHidden, isTaskSelection], autoChooseSelectBar)
+watch([isHidden, isSingleTask, isTaskSelection], autoChooseSelectBar)
 
 // A selection change can take the open bar out of the menu, such as the task
 // creation once its cells hold the created tasks.
@@ -2266,7 +2279,7 @@ onBeforeUnmount(() => {
 }
 
 .action-bar {
-  padding: var(--space-2) var(--space-2);
+  padding: var(--space-3);
   border-bottom: 1px solid $light-grey-light;
 }
 
@@ -2274,11 +2287,40 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-sm);
 }
 
+// The fields of every action share the look of the comboboxes: 42px high,
+// same background, text 12px from the border, green border on hover.
 .comment-text {
   border-radius: var(--radius-md);
-  height: 43px;
-  min-height: 43px;
-  padding: 8px;
+  box-shadow: none;
+  height: 42px;
+  min-height: 42px;
+  // one line of text centered in the 42px
+  padding: 9px var(--space-3);
+
+  &:hover {
+    border-color: $green;
+  }
+
+  &::placeholder {
+    color: var(--text-placeholder);
+  }
+}
+
+.action-topbar .action-bar {
+  :deep(.status-combo),
+  :deep(.combo) {
+    margin-top: 0;
+  }
+
+  // their dark background is the one of the bar
+  :deep(.combo),
+  :deep(.multiselect__tags) {
+    background: var(--background);
+  }
+
+  :deep(.selected-line) {
+    background: none;
+  }
 }
 
 // The suggestions open above the caret, where the top bar covers them, and
@@ -2298,6 +2340,13 @@ onBeforeUnmount(() => {
 .prefix-field,
 .prefix-field .input {
   width: 100%;
+}
+
+.current-frame-toggle {
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-3);
 }
 
 .priority-combobox {

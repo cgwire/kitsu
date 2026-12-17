@@ -32,6 +32,7 @@ import { useStore } from 'vuex'
 import { pauseEvent } from '@/composables/dom'
 import { useGrabList } from '@/composables/grabList'
 import { isBehindModal } from '@/composables/modal'
+import { useTaskNavigation } from '@/composables/taskNavigation'
 import colors from '@/lib/colors'
 import { getMetadataEventValue, getMetadataFieldValue } from '@/lib/descriptors'
 import { isCaretMoveOnMac } from '@/lib/keyboard'
@@ -1118,6 +1119,34 @@ export const useEntityList = ({
     }
     scrollToCell(x, y)
   }
+
+  // The arrows of the task panel go over the cells without a task: the panel
+  // would lose its arrows there.
+  const moveToTask = direction => {
+    const lastCell = getLastSelection()
+    if (!lastCell) {
+      const firstCell = findFirstSelectableCell()
+      if (firstCell) select(...firstCell)
+      return
+    }
+    const [stepX, stepY] = {
+      down: [1, 0],
+      left: [0, -1],
+      right: [0, 1],
+      up: [-1, 0]
+    }[direction]
+    const grid = getGrid()
+    let { x, y } = lastCell
+    let cell
+    do {
+      x += stepX
+      y += stepY
+      cell = getGridCell(grid, x, y)
+    } while (cell && !(cell.selectable && cell.task))
+    if (cell) select(x, y)
+  }
+
+  useTaskNavigation({ isGrid: true, move: moveToTask })
 
   const stopEvent = event => {
     const e = event || window.event

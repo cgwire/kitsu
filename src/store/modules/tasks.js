@@ -118,6 +118,15 @@ const cancelPublication = commentId => {
 const deletingTasks = new Map()
 
 let lastPendingCommentId = 0
+// The id each comment was shown under while Zou saved it, by its own id: the
+// lists keep it as the key of its card, or they would draw the card again and
+// play its animation a second time.
+const renderKeys = new Map()
+
+const setRenderKey = comment => {
+  const renderKey = renderKeys.get(comment.id)
+  if (renderKey) comment.renderKey = renderKey
+}
 
 const TASK_RELOAD_SIZE = 50
 
@@ -156,9 +165,9 @@ const reloadAfterFailure = ({ dispatch }, taskIds) => {
 
 /*
  * Shows comments at once, each with the status it gives its task, while Zou
- * saves them. The function returned takes them back once Zou answered: its
- * answer applies next as it always did, and a refusal leaves the tasks as
- * they were.
+ * saves them. The function returned takes them back once Zou answered, given
+ * the comments it saved: its answer applies next as it always did, and a
+ * refusal leaves the tasks as they were.
  */
 const showCommentsAtOnce = (context, comments) => {
   const { commit, rootGetters } = context
@@ -208,7 +217,11 @@ const showCommentsAtOnce = (context, comments) => {
       taskId
     })
   )
-  return () => {
+  return (savedComments = []) => {
+    savedComments.forEach(({ id, object_id }) => {
+      const pendingComment = pendingComments.get(object_id)
+      if (pendingComment) renderKeys.set(id, pendingComment.id)
+    })
     taskIds.forEach(taskId =>
       commit(REMOVE_PENDING_COMMENT, {
         taskId,
@@ -881,12 +894,12 @@ const actions = {
         tasksApi.commentTasks(projectId, taskComments)
       )
     ).then(answers => {
-      // Zou leaves out the tasks the user may not comment: they are back as
-      // they were.
-      takePendingCommentsBack()
       const comments = answers
         .filter(answer => answer.status === 'fulfilled')
         .flatMap(answer => answer.value)
+      // Zou leaves out the tasks the user may not comment: they are back as
+      // they were.
+      takePendingCommentsBack(comments)
       comments.forEach(comment => {
         commit(NEW_TASK_COMMENT_END, { comment, taskId: comment.object_id })
       })
@@ -1039,7 +1052,7 @@ const actions = {
     ])
     return tasksApi.commentTask(data).then(
       comment => {
-        takePendingCommentBack()
+        takePendingCommentBack([comment])
         commit(NEW_TASK_COMMENT_END, { comment, taskId })
         return comment
       },
@@ -1708,7 +1721,10 @@ const mutations = {
   },
 
   [LOAD_TASK_COMMENTS_END](state, { taskId, comments }) {
-    comments.forEach(comment => helpers.enrichCommentAuthors(comment))
+    comments.forEach(comment => {
+      helpers.enrichCommentAuthors(comment)
+      setRenderKey(comment)
+    })
     // Zou lists a comment once saved: those shown meanwhile stay until their
     // answer (see showCommentsAtOnce).
     const pendingComments = (state.taskComments[taskId] || []).filter(
@@ -1763,6 +1779,7 @@ const mutations = {
     }
 
     helpers.enrichCommentAuthors(comment)
+    setRenderKey(comment)
 
     if (!taskId) {
       taskId = comment.object_id

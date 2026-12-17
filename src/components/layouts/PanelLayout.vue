@@ -576,6 +576,12 @@ const isUnfolded = ref(false)
       min-width: 36px;
       visibility: hidden;
     }
+
+    :deep(
+      .side-panel-close ~ .side-wrapper .task-info > :first-child .header-title
+    ) {
+      padding-right: 40px;
+    }
   }
 }
 

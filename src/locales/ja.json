@@ -163,6 +163,16 @@
       "confirm_publish": "新しいリビジョンにプレビューファイルがありません。このままコメントのみを投稿しますか？",
       "confirm_publish_button": "プレビューなしでコメントを投稿",
       "add_link": "URL リンクを追加",
+      "formatting": {
+        "title": "書式",
+        "bold": "太字",
+        "italic": "斜体",
+        "strikethrough": "取り消し線",
+        "code": "コード",
+        "quote": "引用",
+        "bulleted_list": "箇条書き",
+        "ordered_list": "番号付きリスト"
+      },
       "pinned_revision": "ピン留めされたリビジョン",
       "edited_by": "{name} が編集",
       "add_attachment_to_reply": "返信に添付ファイルを追加",

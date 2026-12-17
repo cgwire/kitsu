@@ -38,7 +38,9 @@
           :title="$t('tasks.validated')"
           v-if="selectedOption?.validation_status === 'validated'"
         ></span>
-        <chevron-down-icon class="down-icon flexrow-item" />
+        <slot name="toggle">
+          <chevron-down-icon class="down-icon flexrow-item" />
+        </slot>
       </div>
       <div
         class="select-input"
