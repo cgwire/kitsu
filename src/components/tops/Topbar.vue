@@ -1225,8 +1225,7 @@ a.nav-item {
     border-bottom: 1px solid #22232a;
   }
 
-  .nav-item .changelog-button,
-  .nav-item .help-button {
+  .nav-item .changelog-button {
     color: $grey;
 
     &:hover {
@@ -1361,8 +1360,7 @@ a.nav-item {
 
 // .nav-item outweighs the link color of the nav items. A flex box centers
 // the icon in the bar: inline, it sat on the line of the text.
-.nav-item .changelog-button,
-.nav-item .help-button {
+.nav-item .changelog-button {
   color: $light-grey;
   display: flex;
 

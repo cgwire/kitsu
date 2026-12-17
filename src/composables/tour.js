@@ -200,6 +200,12 @@ const runTour = async tour => {
   const watchers = new Set()
   const driver = createDriver({
     allowedElements: POPUPS_SELECTOR,
+    animate: !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+      .matches,
+    duration: 300,
+    overlayOpacity: 0.5,
+    stagePadding: 6,
+    stageRadius: 8,
     steps: steps.map(step => toDriveStep(step, () => driver, watchers)),
     skipMissingElement: true,
     showProgress: steps.length > 1,

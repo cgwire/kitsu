@@ -100,55 +100,49 @@ const onTurnOnClicked = () => {
 
 <style lang="scss" scoped>
 .help-menu-wrapper {
-  align-items: center;
-  display: flex;
   position: relative;
-}
 
-.help-button {
-  background: none;
-  border: none;
-  color: $light-grey;
-  cursor: pointer;
-  margin-top: 3px;
-  padding: 0;
+  // (the wrapper outweighs the link color of the items of the topbar)
+  .help-button {
+    background: none;
+    border: 0;
+    color: $light-grey;
+    cursor: pointer;
+    display: flex;
+    padding: 0;
 
-  &:hover,
-  &:focus-visible {
-    color: var(--text);
-  }
-}
+    &:hover {
+      color: var(--text);
+    }
 
-.dark .help-button {
-  color: $grey;
+    .dark & {
+      color: $grey;
 
-  &:hover,
-  &:focus-visible {
-    color: $white;
+      &:hover {
+        color: $white;
+      }
+    }
   }
 }
 
 .help-menu-mask {
-  height: 100%;
-  left: 0;
+  inset: 0;
   position: fixed;
-  top: 0;
-  width: 100%;
   z-index: 1;
 }
 
 .help-menu {
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: 2px 3px 3px rgba(0, 0, 0, 0.2);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
   margin: 0;
   min-width: 220px;
-  padding: 10px;
+  padding: var(--space-1);
   position: absolute;
-  right: -8px;
+  right: 0;
   text-align: left;
-  top: calc(100% + 12px);
+  top: calc(100% - var(--space-1));
   z-index: 2;
 
   li {
@@ -158,19 +152,21 @@ const onTurnOnClicked = () => {
   a,
   button {
     background: none;
-    border: none;
-    border-radius: 5px;
-    color: var(--text-strong);
+    border: 0;
+    border-radius: var(--radius-md);
+    color: var(--text);
     cursor: pointer;
     display: block;
-    font-size: 1.1em;
-    padding: 0.2em 0.4em;
+    font-family: inherit;
+    font-size: var(--font-size-md);
+    padding: var(--space-2) var(--space-3);
     text-align: left;
+    white-space: nowrap;
     width: 100%;
 
-    &:hover,
-    &:focus-visible {
+    &:hover {
       background: var(--background-hover);
+      color: var(--text-strong);
     }
   }
 }
