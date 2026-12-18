@@ -1,3 +1,4 @@
+// The extensions Zou takes for a revision file (its preview upload route).
 const ALL_EXTENSIONS = [
   'ae',
   'ai',
@@ -7,12 +8,14 @@ const ALL_EXTENSIONS = [
   'comp',
   'diff',
   'exr',
+  'fbx',
   'fla',
   'flv',
   'gif',
   'glb',
   'gltf',
   'hip',
+  'jpe',
   'jpeg',
   'jpg',
   'kra',
@@ -27,6 +30,7 @@ const ALL_EXTENSIONS = [
   'obj',
   'pdf',
   'png',
+  'psb',
   'psd',
   'rar',
   'rev',
@@ -36,12 +40,31 @@ const ALL_EXTENSIONS = [
   'sbbkp',
   'svg',
   'swf',
+  'tvpp',
   'wav',
   'webm',
   'wmv',
   'zip'
 ]
 const ALL_EXTENSIONS_STRING = ALL_EXTENSIONS.map(e => `.${e}`).join(',')
+
+// The pictures and movies of which Zou makes a thumbnail.
+const THUMBNAIL_EXTENSIONS = [
+  'avi',
+  'jpe',
+  'jpeg',
+  'jpg',
+  'm4v',
+  'mkv',
+  'mov',
+  'mp4',
+  'png',
+  'webm',
+  'wmv'
+]
+const THUMBNAIL_EXTENSIONS_STRING = THUMBNAIL_EXTENSIONS.map(e => `.${e}`).join(
+  ','
+)
 
 const IMG_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'svg']
 const IMG_EXTENSIONS_STRING = IMG_EXTENSIONS.map(e => `.${e}`).join(',')
@@ -83,6 +106,8 @@ export default {
   ALL_EXTENSIONS_STRING,
   IMG_EXTENSIONS,
   IMG_EXTENSIONS_STRING,
+  THUMBNAIL_EXTENSIONS,
+  THUMBNAIL_EXTENSIONS_STRING,
   AUDIO_EXTENSIONS,
   VIDEO_EXTENSIONS
 }

@@ -268,6 +268,8 @@ const isEditing = ref(false)
 const editError = ref(false)
 const deleteError = ref(false)
 const postError = ref('')
+// The comment posted without its attachments, which the error names.
+const attachmentsFailedCommentId = ref(null)
 
 const deletingCommentIds = reactive(new Set())
 const modals = reactive({ edit: false, delete: false, attachment: false })
@@ -526,29 +528,77 @@ const replaceComment = saved => {
   )
 }
 
-const uploadAttachments = async commentId => {
-  if (pendingAttachments.value.length === 0) return null
-  try {
-    return await store.dispatch('postSharedPlaylistCommentAttachments', {
-      shareToken: props.token,
-      commentId,
-      formData: buildAttachmentsForm(pendingAttachments.value)
-    })
-  } catch {
-    return null
+// Zou names the refusal of a guest in error. Its other messages are generic
+// and in English, such as the "Validation error." of a text too long or the
+// one of a link gone: the panel says them in the language of the guest.
+const extractErrorMessage = err => {
+  const error = err?.body?.error
+  return err?.status < 500 && typeof error === 'string' ? error : ''
+}
+
+// Zou says why it refuses attachments, too many or too big, in message
+// beside an error set to true.
+const extractAttachmentsErrorMessage = err => {
+  const message = err?.body?.message
+  const isRefusal = err?.status === 400 && typeof message === 'string'
+  return extractErrorMessage(err) || (isRefusal ? message : '')
+}
+
+// The error asks to edit the comment: it goes once an edit adds the
+// attachments again, or once the guest deletes the comment or finds it gone.
+const forgetAttachmentsError = commentId => {
+  if (commentId === attachmentsFailedCommentId.value) {
+    postError.value = ''
+    attachmentsFailedCommentId.value = null
   }
 }
 
-const extractErrorMessage = err => {
-  return err?.body?.error || err?.body?.message || ''
+// The comment is out by then: a failed upload leaves it without its
+// attachments, which the guest can add again by editing it.
+const uploadAttachments = async comment => {
+  if (pendingAttachments.value.length === 0) return comment
+  try {
+    return await store.dispatch('postSharedPlaylistCommentAttachments', {
+      shareToken: props.token,
+      commentId: comment.id,
+      formData: buildAttachmentsForm(pendingAttachments.value)
+    })
+  } catch (err) {
+    postError.value = [
+      t('share.attachments_error'),
+      extractAttachmentsErrorMessage(err)
+    ]
+      .filter(Boolean)
+      .join(' ')
+    attachmentsFailedCommentId.value = comment.id
+    if (!isRequestFailure(err)) throw err
+    return comment
+  }
 }
 
-const submitComment = async () => {
-  if (!canSubmit.value) return
-  postError.value = ''
-  submitting.value = true
+const showPostedComment = comment => {
+  // A reload that reached Zou after the post already lists it.
+  changeCommentsLocally([
+    comment,
+    ...comments.value.filter(c => c.id !== comment.id)
+  ])
+  // Make sure the freshly created guest lands in personMap so the
+  // Comment widget treats them as a client author and renders the
+  // name + avatar without waiting for a page reload.
+  populatePersonMap()
+  emitStatusChanged(
+    comment.task_status ||
+      store.getters.taskStatusMap.get(selectedStatusId.value),
+    selectedStatusId.value
+  )
+  commentText.value = ''
+  checklistItems.value = []
+  pendingAttachments.value = []
+}
+
+const postComment = async () => {
   try {
-    let comment = await store.dispatch('postSharedPlaylistComment', {
+    return await store.dispatch('postSharedPlaylistComment', {
       shareToken: props.token,
       data: {
         guest_id: props.guestId,
@@ -558,30 +608,33 @@ const submitComment = async () => {
         checklist: checklistItems.value.filter(item => item.text.trim())
       }
     })
-    const withAttachments = await uploadAttachments(comment.id)
-    if (withAttachments) comment = withAttachments
-    // A reload that reached Zou after the post already lists it.
-    changeCommentsLocally([
-      comment,
-      ...comments.value.filter(c => c.id !== comment.id)
-    ])
-    // Make sure the freshly created guest lands in personMap so the
-    // Comment widget treats them as a client author and renders the
-    // name + avatar without waiting for a page reload.
-    populatePersonMap()
-    emitStatusChanged(
-      comment.task_status ||
-        store.getters.taskStatusMap.get(selectedStatusId.value),
-      selectedStatusId.value
-    )
-    commentText.value = ''
-    checklistItems.value = []
-    pendingAttachments.value = []
   } catch (err) {
-    const detail = extractErrorMessage(err)
-    postError.value = detail || t('share.post_comment_error')
+    postError.value = extractErrorMessage(err) || t('share.post_comment_error')
+    if (!isRequestFailure(err)) throw err
+    return null
   }
-  submitting.value = false
+}
+
+const submitComment = async () => {
+  if (!canSubmit.value) return
+  postError.value = ''
+  attachmentsFailedCommentId.value = null
+  submitting.value = true
+  try {
+    const comment = await postComment()
+    if (comment) {
+      // The comment shows before a bug of the upload goes through.
+      let uploadBug = null
+      const attachedComment = await uploadAttachments(comment).catch(err => {
+        uploadBug = err
+        return comment
+      })
+      showPostedComment(attachedComment)
+      if (uploadBug) throw uploadBug
+    }
+  } finally {
+    submitting.value = false
+  }
 }
 
 // Functions: edit / delete
@@ -621,6 +674,7 @@ const confirmEditComment = async updatedComment => {
         commentId,
         formData: buildAttachmentsForm(newAttachmentFiles)
       })
+      forgetAttachmentsError(commentId)
     }
     const saved = await store.dispatch('editSharedPlaylistComment', {
       shareToken: props.token,
@@ -644,6 +698,9 @@ const confirmEditComment = async updatedComment => {
     try {
       isDeleted = await isDeletedElsewhere(err, commentId)
     } finally {
+      if (isDeleted) {
+        forgetAttachmentsError(commentId)
+      }
       // The window may show another comment by now.
       if (commentToEdit.value?.id === commentId) {
         if (isDeleted) {
@@ -695,6 +752,9 @@ const confirmDeleteComment = async () => {
     if (!isDeleted && !isRequestFailure(err)) throw err
   } finally {
     deletingCommentIds.delete(commentId)
+    if (isDeleted) {
+      forgetAttachmentsError(commentId)
+    }
     // The modal may show the deletion of another comment by now.
     if (commentToEdit.value?.id === commentId) {
       if (isDeleted) {

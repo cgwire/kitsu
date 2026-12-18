@@ -5,6 +5,7 @@ import { createStore } from 'vuex'
 
 import { markRequestFailure } from '@/lib/errors'
 
+import AddAttachmentModal from '@/components/modals/AddAttachmentModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditCommentModal from '@/components/modals/EditCommentModal.vue'
 import SharedCommentsPanel from '@/components/players/sides/SharedCommentsPanel.vue'
@@ -31,7 +32,8 @@ const actions = {
   editSharedPlaylistComment: vi.fn(),
   loadSharedPlaylistComments: vi.fn(),
   loadSharedPlaylistContext: vi.fn(),
-  postSharedPlaylistComment: vi.fn()
+  postSharedPlaylistComment: vi.fn(),
+  postSharedPlaylistCommentAttachments: vi.fn()
 }
 
 const store = createStore({
@@ -1244,6 +1246,341 @@ describe('players/SharedCommentsPanel', () => {
       comeBackLater()
       await flushPromises()
       expect(actions.loadSharedPlaylistComments).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('post of a comment', () => {
+    const newComment = {
+      id: 'comment-3',
+      object_id: 'task-1',
+      person_id: 'guest-1',
+      text: 'New note',
+      created_at: '2026-11-19T18:20:00'
+    }
+
+    // As Zou answers a WrongParameterException: error is true, the message
+    // names the refusal.
+    const refusal = message =>
+      Object.assign(httpError(400), { body: { error: true, message } })
+
+    beforeEach(() => {
+      Object.values(actions).forEach(action => action.mockReset())
+      actions.loadSharedPlaylistContext.mockResolvedValue({
+        task_statuses: [{ id: 'status-1', is_client_allowed: true }]
+      })
+      actions.loadSharedPlaylistComments.mockResolvedValue([
+        staffComment,
+        ownComment
+      ])
+      actions.postSharedPlaylistComment.mockResolvedValue(newComment)
+    })
+
+    const post = async (wrapper, fileNames = []) => {
+      const forms = fileNames.map(name => {
+        const form = new FormData()
+        form.append('file', new File(['x'], name))
+        return form
+      })
+      if (forms.length) {
+        wrapper.findComponent(AddAttachmentModal).vm.$emit('confirm', forms)
+      }
+      await wrapper.find('textarea').setValue('New note')
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+    }
+
+    const postError = wrapper => wrapper.find('.post-error')
+
+    it('says why Zou refused the comment', async () => {
+      actions.postSharedPlaylistComment.mockRejectedValue(
+        Object.assign(httpError(400), {
+          body: { error: 'Task status not allowed for guests' }
+        })
+      )
+      const wrapper = await mountGuestPanel()
+      await post(wrapper)
+
+      expect(postError(wrapper).text()).toBe(
+        'Task status not allowed for guests'
+      )
+      expect(wrapper.find('textarea').element.value).toBe('New note')
+    })
+
+    // Zou answers a text too long with a generic English "Validation error.".
+    it('keeps its own message when Zou refuses the text', async () => {
+      actions.postSharedPlaylistComment.mockRejectedValue(
+        refusal('Validation error.')
+      )
+      const wrapper = await mountGuestPanel()
+      await post(wrapper)
+
+      expect(postError(wrapper).text()).toBe('share.post_comment_error')
+    })
+
+    // In production Zou answers a server failure with an English "Internal
+    // server error.": the panel says it in the language of the guest.
+    it('keeps its own message when Zou fails', async () => {
+      actions.postSharedPlaylistComment.mockRejectedValue(
+        Object.assign(httpError(500), {
+          body: { error: true, message: 'Internal server error.' }
+        })
+      )
+      const wrapper = await mountGuestPanel()
+      await post(wrapper)
+
+      expect(postError(wrapper).text()).toBe('share.post_comment_error')
+    })
+
+    it('says why Zou refused the guest', async () => {
+      actions.postSharedPlaylistComment.mockRejectedValue(
+        Object.assign(httpError(403), {
+          body: { error: 'Comments are disabled for this link' }
+        })
+      )
+      const wrapper = await mountGuestPanel()
+      await post(wrapper)
+
+      expect(postError(wrapper).text()).toBe(
+        'Comments are disabled for this link'
+      )
+    })
+
+    // Zou answers a link gone meanwhile with the generic English text of a
+    // 404.
+    it('keeps its own message when the link is gone', async () => {
+      actions.postSharedPlaylistComment.mockRejectedValue(
+        Object.assign(httpError(404), {
+          body: {
+            error: true,
+            message: '404 Not Found: The requested URL was not found.'
+          }
+        })
+      )
+      const wrapper = await mountGuestPanel()
+      await post(wrapper)
+
+      expect(postError(wrapper).text()).toBe('share.post_comment_error')
+    })
+
+    it('shows the comment with the attachments Zou took', async () => {
+      const attachment = { id: 'attachment-1', name: 'layout.7z' }
+      actions.postSharedPlaylistCommentAttachments.mockResolvedValue({
+        ...newComment,
+        attachment_files: [attachment]
+      })
+      const wrapper = await mountGuestPanel()
+      await post(wrapper, ['layout.7z'])
+
+      expect(
+        findComment(wrapper, 'comment-3').props('comment').attachment_files
+      ).toEqual([attachment])
+      expect(postError(wrapper).exists()).toBe(false)
+    })
+
+    it('shows the error and lets a bug of the post through', async () => {
+      const bug = new TypeError('data is undefined')
+      const errorHandler = vi.fn()
+      actions.postSharedPlaylistComment.mockRejectedValue(bug)
+      const wrapper = await mountGuestPanel({ errorHandler })
+      await post(wrapper)
+
+      expect(errorHandler).toHaveBeenCalledWith(
+        bug,
+        expect.anything(),
+        expect.anything()
+      )
+      expect(postError(wrapper).text()).toBe('share.post_comment_error')
+      expect(wrapper.find('textarea').attributes('disabled')).toBeUndefined()
+    })
+
+    describe('with attachments Zou refuses', () => {
+      beforeEach(() => {
+        actions.postSharedPlaylistCommentAttachments.mockRejectedValue(
+          refusal('A comment can have 10 attachments at most.')
+        )
+      })
+
+      it('says why, and that the comment is out without them', async () => {
+        const wrapper = await mountGuestPanel()
+        await post(wrapper, ['layout.7z'])
+
+        expect(postError(wrapper).text()).toBe(
+          'share.attachments_error A comment can have 10 attachments at most.'
+        )
+        expect(shownCommentIds(wrapper)).toEqual([
+          'comment-3',
+          'comment-2',
+          'comment-1'
+        ])
+      })
+
+      it('empties the form, since the comment is out', async () => {
+        const wrapper = await mountGuestPanel()
+        await post(wrapper, ['layout.7z'])
+
+        expect(wrapper.find('textarea').element.value).toBe('')
+        expect(wrapper.find('.draft-attachments').exists()).toBe(false)
+      })
+
+      const editNewComment = async (wrapper, newAttachmentFiles) => {
+        const comment = findComment(wrapper, 'comment-3')
+        comment.vm.$emit('edit-comment', comment.props('comment'))
+        await flushPromises()
+        wrapper.findComponent(EditCommentModal).vm.$emit('confirm', {
+          text: 'New note',
+          checklist: [],
+          newAttachmentFiles
+        })
+        await flushPromises()
+      }
+
+      it('forgets the error once an edit adds the attachments', async () => {
+        const wrapper = await mountGuestPanel()
+        await post(wrapper, ['layout.7z'])
+        expect(postError(wrapper).exists()).toBe(true)
+        actions.postSharedPlaylistCommentAttachments.mockResolvedValue({
+          ...newComment,
+          attachment_files: [{ id: 'attachment-1', name: 'layout.7z' }]
+        })
+        actions.editSharedPlaylistComment.mockResolvedValue(newComment)
+
+        const form = new FormData()
+        form.append('file', new File(['x'], 'layout.7z'))
+        await editNewComment(wrapper, [form])
+
+        expect(postError(wrapper).exists()).toBe(false)
+      })
+
+      it('keeps the error of a later post when an edit adds them', async () => {
+        const wrapper = await mountGuestPanel()
+        await post(wrapper, ['layout.7z'])
+        actions.postSharedPlaylistComment.mockRejectedValue(
+          Object.assign(httpError(403), {
+            body: { error: 'Comments are disabled for this link' }
+          })
+        )
+        await post(wrapper)
+        actions.postSharedPlaylistCommentAttachments.mockResolvedValue(newComment)
+        actions.editSharedPlaylistComment.mockResolvedValue(newComment)
+
+        const form = new FormData()
+        form.append('file', new File(['x'], 'layout.7z'))
+        await editNewComment(wrapper, [form])
+
+        expect(postError(wrapper).text()).toBe(
+          'Comments are disabled for this link'
+        )
+      })
+
+      it('forgets the error once an edit adds them, text failed or not', async () => {
+        const wrapper = await mountGuestPanel()
+        await post(wrapper, ['layout.7z'])
+        actions.postSharedPlaylistCommentAttachments.mockResolvedValue(newComment)
+        actions.editSharedPlaylistComment.mockRejectedValue(httpError(500))
+
+        const form = new FormData()
+        form.append('file', new File(['x'], 'layout.7z'))
+        await editNewComment(wrapper, [form])
+
+        expect(postError(wrapper).exists()).toBe(false)
+        expect(
+          wrapper.findComponent(EditCommentModal).props('isError')
+        ).toBe(true)
+      })
+
+      it('forgets the error once the guest deletes the comment', async () => {
+        actions.deleteSharedPlaylistComment.mockResolvedValue()
+        const wrapper = await mountGuestPanel()
+        await post(wrapper, ['layout.7z'])
+
+        await deleteFromMenu(wrapper, 'comment-2')
+        expect(postError(wrapper).exists()).toBe(true)
+        await deleteFromMenu(wrapper, 'comment-3')
+        expect(postError(wrapper).exists()).toBe(false)
+      })
+
+      it('forgets the error once an edit finds the comment deleted', async () => {
+        const wrapper = await mountGuestPanel()
+        await post(wrapper, ['layout.7z'])
+
+        actions.editSharedPlaylistComment.mockRejectedValue(httpError(500))
+        await editNewComment(wrapper, [])
+        expect(postError(wrapper).exists()).toBe(true)
+
+        actions.editSharedPlaylistComment.mockRejectedValue(httpError(404))
+        actions.loadSharedPlaylistComments.mockResolvedValue([
+          staffComment,
+          ownComment
+        ])
+        wrapper.findComponent(EditCommentModal).vm.$emit('confirm', {
+          text: 'New note',
+          checklist: [],
+          newAttachmentFiles: []
+        })
+        await flushPromises()
+        expect(postError(wrapper).exists()).toBe(false)
+      })
+
+      it('keeps the error when the deletion of the comment fails', async () => {
+        actions.deleteSharedPlaylistComment.mockRejectedValue(httpError(403))
+        const wrapper = await mountGuestPanel()
+        await post(wrapper, ['layout.7z'])
+
+        await deleteFromMenu(wrapper, 'comment-3')
+        expect(postError(wrapper).exists()).toBe(true)
+      })
+
+      it('keeps the error while an edit adds no attachment', async () => {
+        const wrapper = await mountGuestPanel()
+        await post(wrapper, ['layout.7z'])
+        actions.editSharedPlaylistComment.mockResolvedValue(newComment)
+
+        await editNewComment(wrapper, [])
+
+        expect(postError(wrapper).exists()).toBe(true)
+      })
+
+      it('forgets the error at the next post', async () => {
+        const wrapper = await mountGuestPanel()
+        await post(wrapper, ['layout.7z'])
+        expect(postError(wrapper).exists()).toBe(true)
+
+        await post(wrapper)
+        expect(postError(wrapper).exists()).toBe(false)
+      })
+    })
+
+    it('says so when the upload of the attachments fails', async () => {
+      actions.postSharedPlaylistCommentAttachments.mockRejectedValue(
+        Object.assign(httpError(500), {
+          body: { error: true, message: 'Internal server error.' }
+        })
+      )
+      const wrapper = await mountGuestPanel()
+      await post(wrapper, ['layout.7z'])
+
+      expect(postError(wrapper).text()).toBe('share.attachments_error')
+    })
+
+    it('shows the comment and lets a bug of the upload through', async () => {
+      const bug = new TypeError('file is undefined')
+      const errorHandler = vi.fn()
+      actions.postSharedPlaylistCommentAttachments.mockRejectedValue(bug)
+      const wrapper = await mountGuestPanel({ errorHandler })
+      await post(wrapper, ['layout.7z'])
+
+      expect(errorHandler).toHaveBeenCalledWith(
+        bug,
+        expect.anything(),
+        expect.anything()
+      )
+      expect(postError(wrapper).text()).toBe('share.attachments_error')
+      expect(shownCommentIds(wrapper)).toEqual([
+        'comment-3',
+        'comment-2',
+        'comment-1'
+      ])
+      expect(wrapper.find('textarea').attributes('disabled')).toBeUndefined()
     })
   })
 })

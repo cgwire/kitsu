@@ -8,6 +8,7 @@ import { createStore } from 'vuex'
 import '@/lib/auth'
 import assetStore from '@/store/modules/assets'
 import shotStore from '@/store/modules/shots'
+import { shallowMountWithI18n } from '../fixtures/i18n'
 
 import AddThumbnailsModal from '@/components/modals/AddThumbnailsModal.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
@@ -36,9 +37,9 @@ const assetWithoutTask = {
   validations: new Map()
 }
 
-const makeForm = name => {
+const makeForm = (name, type = 'video/mp4') => {
   const form = new FormData()
-  form.append('file', new File(['x'], name, { type: 'video/mp4' }))
+  form.append('file', new File(['x'], name, { type }))
   return form
 }
 
@@ -224,5 +225,112 @@ describe('AddThumbnailsModal, shots of a TV show', () => {
     const [confirmed] = wrapper.emitted('confirm')[0]
     expect(confirmed).toEqual([matching])
     expect(confirmed[0].asset.id).toBe('shot-2')
+  })
+})
+
+// A drop brings files of any format, unlike the picker: Zou would refuse
+// some, and turn the others (a PDF, an archive) into an empty thumbnail.
+describe('AddThumbnailsModal, file of another format', () => {
+  let store, wrapper
+
+  const mountModal = (stubs = {}) =>
+    shallowMountWithI18n(AddThumbnailsModal, {
+      props: { entityType: 'Asset', parent: 'assets' },
+      global: {
+        plugins: [store],
+        stubs: {
+          BaseModal: { template: '<div><slot /></div>' },
+          FileUpload: {
+            name: 'FileUpload',
+            template: '<div></div>',
+            methods: { reset() {} }
+          },
+          ...stubs
+        }
+      }
+    })
+
+  beforeEach(() => {
+    assetStore.cache.assets = [asset, otherAsset]
+    store = createStore({
+      getters: {
+        assetValidationColumns: () => ['task-type-1'],
+        taskMap: () =>
+          new Map([
+            ['task-1', task],
+            ['task-2', { id: 'task-2' }]
+          ]),
+        taskTypeMap: () =>
+          new Map([['task-type-1', { id: 'task-type-1', name: 'Modeling' }]])
+      }
+    })
+    wrapper = mountModal()
+  })
+
+  afterEach(() => {
+    assetStore.cache.assets = []
+  })
+
+  const selectFiles = async forms => {
+    wrapper.findComponent({ name: 'FileUpload' }).vm.$emit('fileselected', forms)
+    await nextTick()
+  }
+
+  const unsupportedError = name =>
+    `"${name}" cannot be added: its file format is not supported.`
+
+  const errorTexts = () => wrapper.findAll('.error').map(error => error.text())
+
+  it('keeps it out of the selection and names it', async () => {
+    const pdfForm = makeForm('Characters_Bob.pdf', 'application/pdf')
+    const movieForm = makeForm('Characters_Alice.MOV', 'video/quicktime')
+    await selectFiles([pdfForm, movieForm])
+
+    expect(errorTexts()).toEqual([unsupportedError('Characters_Bob.pdf')])
+    expect(wrapper.find('.invalid-files').exists()).toBe(false)
+    wrapper.findComponent({ name: 'ModalFooter' }).vm.$emit('confirm')
+    expect(wrapper.emitted('confirm')[0][0]).toEqual([movieForm])
+  })
+
+  it('names a refused file in its error only', async () => {
+    wrapper = mountModal({ FileUpload: false })
+    const pdf = new File(['x'], 'Characters_Bob.pdf', {
+      type: 'application/pdf'
+    })
+    await wrapper
+      .find('.dropbox')
+      .trigger('drop', { dataTransfer: { files: [pdf] } })
+
+    expect(errorTexts()).toEqual([unsupportedError('Characters_Bob.pdf')])
+    expect(wrapper.text().match(/Characters_Bob\.pdf/g)).toHaveLength(1)
+  })
+
+  it('takes every picture and movie Zou makes a thumbnail of', async () => {
+    const movieForm = makeForm('Characters_Bob.webm', 'video/webm')
+    const pictureForm = makeForm('Characters_Alice.jpe', '')
+    await selectFiles([movieForm, pictureForm])
+
+    expect(errorTexts()).toEqual([])
+    expect(
+      wrapper.findComponent({ name: 'FileUpload' }).attributes('accept')
+    ).toContain('.webm')
+    wrapper.findComponent({ name: 'ModalFooter' }).vm.$emit('confirm')
+    expect(wrapper.emitted('confirm')[0][0]).toEqual([movieForm, pictureForm])
+  })
+
+  it('names only the files of the last pick', async () => {
+    await selectFiles([makeForm('Characters_Bob.pdf', 'application/pdf')])
+    expect(errorTexts()).toEqual([unsupportedError('Characters_Bob.pdf')])
+
+    await selectFiles([makeForm('Characters_Alice.mov', 'video/quicktime')])
+    expect(errorTexts()).toEqual([])
+  })
+
+  it('forgets the refused files when it opens again', async () => {
+    await selectFiles([makeForm('Characters_Bob.7z', '')])
+    expect(errorTexts()).toEqual([unsupportedError('Characters_Bob.7z')])
+
+    await wrapper.setProps({ active: true })
+    expect(errorTexts()).toEqual([])
   })
 })

@@ -315,6 +315,8 @@ export default {
       'Revision {revision} already exists. Choose another number.',
     unknown_status_error:
       'The selected task status is not available anymore. Please reload the page and try again.',
+    unsupported_file_error:
+      '"{name}" cannot be added: its file format is not supported.',
     unreadable_picture_error: '"{name}" could not be read as a picture.',
     upload_in_progress: 'Upload in progress',
     no_attachments: 'There are no attachments for this comment.',
@@ -2087,6 +2089,8 @@ export default {
     identity_required: 'You need to enter your name before posting.',
     no_status_available: 'No task statuses are configured for this production.',
     logout: 'Leave review session',
+    attachments_error:
+      'The comment is posted, but its attachments could not be added. Edit the comment to add them again.',
     post_comment_error:
       'Could not post the comment. Please reload the page and try again.',
     kitsu_homepage: 'About Kitsu'

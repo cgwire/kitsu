@@ -155,6 +155,7 @@
       "mention_status_closed": "您可以回复评论，但不能提交新评论：此任务的状态未为您的角色启用。",
       "revision_taken_error": "修订 {revision} 已存在。请选择其他编号。",
       "unknown_status_error": "所选的任务状态已不可用。请重新加载页面并重试。",
+      "unsupported_file_error": "无法添加“{name}”：不支持该文件格式。",
       "unreadable_picture_error": "无法将“{name}”读取为图片。",
       "upload_in_progress": "正在上传",
       "previews": "要作为新修订版发布的预览文件",
@@ -3356,6 +3357,7 @@
       "no_comments_yet": "尚无评论。",
       "no_preview": "无预览",
       "no_status_available": "此制作未配置任何任务状态。",
+      "attachments_error": "评论已发布，但无法添加其附件。请编辑评论以重新添加。",
       "post_comment_error": "无法发布评论。请重新加载页面并重试。",
       "review_session": "审核会话",
       "your_name": "您的姓名"
