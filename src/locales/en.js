@@ -2089,6 +2089,8 @@ export default {
     identity_required: 'You need to enter your name before posting.',
     no_status_available: 'No task statuses are configured for this production.',
     logout: 'Leave review session',
+    attachments_error:
+      'The comment is posted, but its attachments could not be added. Edit the comment to add them again.',
     post_comment_error:
       'Could not post the comment. Please reload the page and try again.',
     kitsu_homepage: 'About Kitsu'

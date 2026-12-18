@@ -3084,6 +3084,7 @@
       "no_comments_yet": "Még nincsenek hozzászólások.",
       "no_preview": "Nincs előnézet",
       "no_status_available": "Ehhez a produkcióhoz nincs feladat állapot beállítva.",
+      "attachments_error": "A hozzászólás elküldve, de a csatolmányait nem sikerült hozzáadni. Szerkeszd a hozzászólást, hogy újra hozzáadd őket.",
       "post_comment_error": "Nem sikerült elküldeni a hozzászólást. Kérlek töltsd újra az oldalt és próbáld újra.",
       "review_session": "Értékelő munkamenet",
       "your_name": "A neved"

@@ -3357,6 +3357,7 @@
       "no_comments_yet": "Todavía no hay comentarios.",
       "no_preview": "Sin vista previa",
       "no_status_available": "No hay ningún estado de tarea configurado para esta producción.",
+      "attachments_error": "El comentario se ha publicado, pero no se han podido añadir sus archivos adjuntos. Modifique el comentario para volver a añadirlos.",
       "post_comment_error": "No se ha podido publicar el comentario. Por favor, recargue la página e inténtelo de nuevo.",
       "review_session": "Sesión de revisión",
       "your_name": "Su nombre"

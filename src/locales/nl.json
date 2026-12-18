@@ -3357,6 +3357,7 @@
       "no_comments_yet": "Nog geen opmerkingen.",
       "no_preview": "Geen preview",
       "no_status_available": "Er zijn geen taakstatussen geconfigureerd voor deze productie.",
+      "attachments_error": "De opmerking is geplaatst, maar de bijlagen konden niet worden toegevoegd. Bewerk de opmerking om ze opnieuw toe te voegen.",
       "post_comment_error": "Kon de opmerking niet plaatsen. Herlaad de pagina en probeer het opnieuw.",
       "review_session": "Reviewsessie",
       "your_name": "Je naam"

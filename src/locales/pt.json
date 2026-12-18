@@ -3357,6 +3357,7 @@
       "no_comments_yet": "Ainda não há comentários.",
       "no_preview": "Sem visualização",
       "no_status_available": "Nenhum status de tarefa está configurado para esta produção.",
+      "attachments_error": "O comentário foi publicado, mas não foi possível adicionar os anexos. Edite o comentário para adicioná-los novamente.",
       "post_comment_error": "Não foi possível publicar o comentário. Recarregue a página e tente novamente.",
       "review_session": "Sessão de revisão",
       "your_name": "Seu nome"

@@ -3357,6 +3357,7 @@
       "no_comments_yet": "Noch keine Kommentare.",
       "no_preview": "Keine Vorschau",
       "no_status_available": "Für diese Produktion sind keine Aufgabenstatus konfiguriert.",
+      "attachments_error": "Der Kommentar wurde gepostet, aber seine Anhänge konnten nicht hinzugefügt werden. Bearbeiten Sie den Kommentar, um sie erneut hinzuzufügen.",
       "post_comment_error": "Der Kommentar konnte nicht gepostet werden. Bitte laden Sie die Seite neu und versuchen Sie es erneut.",
       "review_session": "Review-Sitzung",
       "your_name": "Ihr Name"

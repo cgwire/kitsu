@@ -3357,6 +3357,7 @@
       "no_comments_yet": "尚無評論。",
       "no_preview": "無預覽",
       "no_status_available": "此製作項目尚未設定任何任務狀態。",
+      "attachments_error": "評論已發表，但無法新增其附件。請編輯評論以重新新增。",
       "post_comment_error": "無法發表評論。請重新載入頁面並再試一次。",
       "review_session": "審閱工作階段",
       "your_name": "您的名稱"

@@ -3357,6 +3357,7 @@
       "no_comments_yet": "尚无评论。",
       "no_preview": "无预览",
       "no_status_available": "此制作未配置任何任务状态。",
+      "attachments_error": "评论已发布，但无法添加其附件。请编辑评论以重新添加。",
       "post_comment_error": "无法发布评论。请重新加载页面并重试。",
       "review_session": "审核会话",
       "your_name": "您的姓名"

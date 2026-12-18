@@ -3357,6 +3357,7 @@
       "no_comments_yet": "Ingen kommentarer endnu.",
       "no_preview": "Intet preview",
       "no_status_available": "Der er ikke konfigureret nogen opgavestatusser for denne produktion.",
+      "attachments_error": "Kommentaren er sendt, men vedhæftningerne kunne ikke tilføjes. Rediger kommentaren for at tilføje dem igen.",
       "post_comment_error": "Kommentaren kunne ikke sendes. Genindlæs venligst siden og prøv igen.",
       "review_session": "Gennemgangssession",
       "your_name": "Dit navn"

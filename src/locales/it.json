@@ -3357,6 +3357,7 @@
       "no_comments_yet": "Ancora nessun commento.",
       "no_preview": "Nessuna anteprima",
       "no_status_available": "Nessuno stato dei task è configurato per questa produzione.",
+      "attachments_error": "Il commento è stato pubblicato, ma non è stato possibile aggiungere i suoi allegati. Modifica il commento per aggiungerli di nuovo.",
       "post_comment_error": "Impossibile pubblicare il commento. Ricarica la pagina e riprova.",
       "review_session": "Sessione di revisione",
       "your_name": "Il tuo nome"

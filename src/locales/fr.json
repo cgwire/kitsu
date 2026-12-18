@@ -3357,6 +3357,7 @@
       "no_comments_yet": "Aucun commentaire pour le moment.",
       "no_preview": "Aucune preview",
       "no_status_available": "Aucun statut de tâche n'est configuré pour cette production.",
+      "attachments_error": "Le commentaire est publié, mais ses pièces jointes n'ont pas pu être ajoutées. Modifiez le commentaire pour les ajouter à nouveau.",
       "post_comment_error": "Impossible de publier le commentaire. Veuillez recharger la page et réessayer.",
       "review_session": "Session de review",
       "your_name": "Votre nom"

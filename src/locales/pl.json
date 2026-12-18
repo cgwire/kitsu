@@ -2004,6 +2004,7 @@
       "identity_required": "Przed opublikowaniem musisz podać swoje imię.",
       "no_status_available": "Dla tej produkcji nie skonfigurowano żadnych statusów zadań.",
       "logout": "Opuść sesję przeglądu",
+      "attachments_error": "Komentarz został opublikowany, ale nie udało się dodać jego załączników. Edytuj komentarz, aby dodać je ponownie.",
       "post_comment_error": "Nie udało się opublikować komentarza. Odśwież stronę i spróbuj ponownie.",
       "kitsu_homepage": "O Kitsu"
     },
