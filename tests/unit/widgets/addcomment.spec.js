@@ -25,7 +25,6 @@ const makeDraftComment = () =>
     attachments: [],
     checklist: [],
     link: null,
-    mode: 'status',
     nextRevision: undefined,
     showCommentArea: false,
     showLinkField: false,
@@ -70,6 +69,14 @@ describe('AddComment', () => {
     task_status_id: 'task-status-1',
     project_id: 'production-1'
   }
+
+  const publishingProductions = () =>
+    new Map([
+      [
+        'production-1',
+        { id: 'production-1', is_publish_default_for_artists: true }
+      ]
+    ])
 
   const mountComment = async (
     getterOverrides = {},
@@ -124,13 +131,19 @@ describe('AddComment', () => {
     await router.push('/tasks/task-1')
     await router.isReady()
 
-    wrapper = shallowMountWithI18n(AddComment, {
+    wrapper = mountForm({ mountOptions, stubs })
+  }
+
+  // A form on the draft and the store of the last mountComment.
+  const mountForm = ({ mountOptions = {}, props = {}, stubs = {} } = {}) =>
+    shallowMountWithI18n(AddComment, {
       ...mountOptions,
       props: {
         task,
         taskStatus: taskStatusList,
         team: [],
-        taskTypes: []
+        taskTypes: [],
+        ...props
       },
       global: {
         plugins: [store, router],
@@ -150,7 +163,6 @@ describe('AddComment', () => {
         }
       }
     })
-  }
 
   beforeEach(() => mountComment())
 
@@ -406,14 +418,6 @@ describe('AddComment', () => {
       expect(draftComment.mode).toBe('status')
     })
 
-    const publishingProductions = () =>
-      new Map([
-        [
-          'production-1',
-          { id: 'production-1', is_publish_default_for_artists: true }
-        ]
-      ])
-
     it.each(['user', 'vendor'])(
       'opens in publish mode for an artist of a production that defaults to it: %s',
       async role => {
@@ -440,6 +444,49 @@ describe('AddComment', () => {
       expect(draftComment.mode).toBe('status')
 
       await wrapper.setProps({ task: { ...task, id: 'task-3' } })
+
+      expect(draftComment.mode).toBe('status')
+    })
+  })
+
+  // The player of the task panel holds a hidden form of its own, which
+  // shares the draft of the panel and mounts with the first revision shown.
+  describe('form mounted on a draft in use', () => {
+    it('keeps the panel on the publish tab', async () => {
+      await wrapper.findAll('.tab-row span')[1].trigger('click')
+
+      mountForm().unmount()
+      await nextTick()
+
+      expect(draftComment.mode).toBe('publish')
+      expect(wrapper.findAll('.tab-row span')[1].classes()).toContain('active')
+    })
+
+    it('keeps an artist on the status tab picked', async () => {
+      wrapper.unmount()
+      await mountComment({
+        currentUserRoleForProduction: () => () => 'user',
+        productionMap: publishingProductions
+      })
+      await wrapper.findAll('.tab-row span')[0].trigger('click')
+
+      mountForm().unmount()
+
+      expect(draftComment.mode).toBe('status')
+    })
+
+    it('moves a client off the publish tab', async () => {
+      const roles = { 'production-1': 'user', 'production-2': 'client' }
+      wrapper.unmount()
+      await mountComment({
+        currentUserRoleForProduction: () => productionId => roles[productionId]
+      })
+      await wrapper.findAll('.tab-row span')[1].trigger('click')
+      wrapper.unmount()
+
+      wrapper = mountForm({
+        props: { task: { ...task, id: 'task-2', project_id: 'production-2' } }
+      })
 
       expect(draftComment.mode).toBe('status')
     })
