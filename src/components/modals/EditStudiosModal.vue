@@ -13,7 +13,7 @@
         ref="nameField"
         :label="$t('studios.fields.name')"
         :maxlength="30"
-        v-model="form.name"
+        v-model.trim="form.name"
         v-focus
       />
       <color-field :label="$t('studios.fields.color')" v-model="form.color" />
@@ -81,6 +81,10 @@ const form = ref(defaultForm())
 const isEditing = computed(() => props.studioToEdit?.id)
 
 const runConfirmation = () => {
+  if (!form.value.name) {
+    nameField.value?.focus()
+    return
+  }
   emit('confirm', form.value)
 }
 

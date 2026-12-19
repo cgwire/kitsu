@@ -2505,12 +2505,16 @@ const onValidationStatusClicked = previewFile => {
   })
 }
 
+// A revision the trash emptied has no file: position 0 would read the file
+// before the first one once the player gets a file list again.
+const getLastPosition = () => Math.max(props.previews.length, 1)
+
 const onPreviousClicked = () => {
   finishStroke()
   if (currentIndex.value > 1) {
     currentIndex.value--
   } else {
-    currentIndex.value = props.previews.length
+    currentIndex.value = getLastPosition()
   }
 }
 
@@ -2528,7 +2532,7 @@ const displayFirst = () => {
 }
 
 const displayLast = () => {
-  currentIndex.value = props.previews.length
+  currentIndex.value = getLastPosition()
 }
 
 // Canvas events (Shift+drag anywhere in the player scrubs the movie

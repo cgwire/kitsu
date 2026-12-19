@@ -29,6 +29,7 @@
         :step="type === 'number' ? step || 'any' : undefined"
         :type="type"
         :value="getFieldValue()"
+        @change="trimField()"
         @input="updateValue()"
         @keydown.enter="onEnterDown"
         @keyup.enter="onEnterUp"
@@ -164,11 +165,17 @@ const getInputValue = () => {
 
 // A number field keeps the text typed while it reads as the model value,
 // as v-model does: written back from the number, "2.0" turned into "2", and
-// typing 5 next gave 25. A leading zero is still dropped.
+// typing 5 next gave 25. A leading zero is still dropped. A trimmed field
+// being typed in keeps the spaces at its ends, as v-model.trim does: written
+// back, "Layout 2D" with its "2D" deleted lost the space before it.
 const getFieldValue = () => {
   const input = inputRef.value
   const isTyped =
-    props.type === 'number' && input && isNumberTyped(input, props.modelValue)
+    props.type === 'number'
+      ? input && isNumberTyped(input, props.modelValue)
+      : props.modelModifiers.trim &&
+        input === document.activeElement &&
+        input.value.trim() === props.modelValue
   return isTyped ? input.value : props.modelValue
 }
 
@@ -186,6 +193,14 @@ const onEnterDown = event => {
 const onEnterUp = () => {
   if (isEnterPressed) emitEnter()
   isEnterPressed = false
+}
+
+// Leaving the field drops the spaces at its ends, as v-model.trim does: the
+// page holds the value without them, and nothing redraws the field.
+const trimField = () => {
+  if (props.modelModifiers.trim) {
+    inputRef.value.value = inputRef.value.value.trim()
+  }
 }
 
 const updateValue = () => {

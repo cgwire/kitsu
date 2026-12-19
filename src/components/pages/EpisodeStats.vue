@@ -175,6 +175,9 @@ const isLoading = ref(true)
 const isLoadingError = ref(false)
 const statusMode = ref('running')
 let isUnmounted = false
+// The load of a production left may end after the one shown, which alone
+// ends the loading and shows its error.
+let loadCount = 0
 
 const dataModeOptions = [
   { label: 'retakes', value: 'retakes' },
@@ -202,6 +205,7 @@ const episodeStatColumns = computed(() => store.getters.episodeStatColumns)
 const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
 const isEpisodeListLoaded = computed(() => store.getters.isEpisodeListLoaded)
 const isPaperProduction = computed(() => store.getters.isPaperProduction)
+const isTVShow = computed(() => store.getters.isTVShow)
 const taskStatusMap = computed(() => store.getters.taskStatusMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
 
@@ -314,18 +318,33 @@ const exportStatisticsToCsv = () => {
   )
 }
 
+// A page left keeps its loads running: the page opened next sends its own.
+const trackLoad = () => {
+  const count = ++loadCount
+  return () => count === loadCount && !isUnmounted
+}
+
+const loadStats = async isLastLoad => {
+  const productionId = currentProduction.value.id
+  await store.dispatch('loadEpisodeStats', productionId)
+  // A later load sends its own: this one would empty them.
+  if (isLastLoad()) {
+    await store.dispatch('loadEpisodeRetakeStats', productionId)
+  }
+}
+
 const reset = async () => {
+  const isLastLoad = trackLoad()
   isLoading.value = true
   isLoadingError.value = false
   countMode.value = 'count'
   try {
-    await store.dispatch('loadEpisodeStats', currentProduction.value.id)
-    await store.dispatch('loadEpisodeRetakeStats', currentProduction.value.id)
+    await loadStats(isLastLoad)
   } catch (err) {
-    isLoadingError.value = true
+    if (isLastLoad()) isLoadingError.value = true
     logRequestFailure(err)
   } finally {
-    isLoading.value = false
+    if (isLastLoad()) isLoading.value = false
   }
 }
 
@@ -361,17 +380,20 @@ watch(dataMode, () => {
 // Lifecycle
 // --------------------------------------------------------------------------
 onMounted(async () => {
+  const isLastLoad = trackLoad()
   setSearchFromUrl()
   try {
     await store.dispatch('initEpisodeStats')
+    // A reload or a production switch during the episode load sent its own.
+    if (isTVShow.value && isLastLoad()) await loadStats(isLastLoad)
     // The episode search and the URL belong to the next page once this one
     // is left.
     if (!isUnmounted) onSearchChange()
   } catch (err) {
-    isLoadingError.value = true
+    if (isLastLoad()) isLoadingError.value = true
     logRequestFailure(err)
   } finally {
-    isLoading.value = false
+    if (isLastLoad()) isLoading.value = false
   }
 })
 

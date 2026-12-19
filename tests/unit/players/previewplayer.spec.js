@@ -2443,6 +2443,38 @@ describe('PreviewPlayer.vue', () => {
     })
   })
 
+  // A revision can come to the player without a file: the trash took its
+  // last one. The file position must outlast it for the next list.
+  describe('file arrows on a revision without files', () => {
+    const newFile = { ...preview, id: 'preview-new', revision: 2 }
+    const browsingBar = () => wrapper.findComponent({ name: 'BrowsingBar' })
+
+    it('stays on the first file when the previous arrow wraps', async () => {
+      const errorHandler = vi.fn()
+      wrapper = mountPlayer({
+        props: { previews: [] },
+        config: { errorHandler }
+      })
+
+      browsingBar().vm.$emit('previous-clicked')
+      await nextTick()
+      expect(browsingBar().props('currentIndex')).toBe(1)
+
+      await wrapper.setProps({ previews: [newFile] })
+      expect(errorHandler).not.toHaveBeenCalled()
+      expect(wrapper.vm.currentPreview).toEqual(newFile)
+    })
+
+    it('stays on the first file when asked for the last one', async () => {
+      wrapper = mountPlayer({ props: { previews: [] } })
+
+      wrapper.vm.displayLast()
+      await nextTick()
+
+      expect(browsingBar().props('currentIndex')).toBe(1)
+    })
+  })
+
   describe('mounted hook', () => {
     // Vue mounts a comment node in place of a tree whose render threw and
     // still runs the mounted hook: every template ref is null in there.

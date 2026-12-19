@@ -1020,6 +1020,7 @@
       "new_playlist": "Adicionar playlist",
       "no_build": "Sem exportação",
       "no_playlist": "Atualmente não há playlists para esta produção ou episódio.",
+      "playlist_not_found": "Esta playlist não foi encontrada. Ela pode ter sido excluída.",
       "no_preview": "Sem visualização",
       "select_task_type": "Alterar o tipo de tarefa para todas as entidades",
       "title": "Playlists",
@@ -3075,6 +3076,7 @@
       "multiple_delete_error": "Ocorreu um erro ao excluir um conceito. Pode haver dados existentes vinculados a ele. Tem certeza de que não há nenhuma tarefa vinculada a um conceito selecionado?",
       "no_concept_selected": "Nenhum conceito selecionado",
       "title": "Conceitos",
+      "upload_cancelled": "Arquivo não enviado, o comentário dele foi excluído: | Arquivos não enviados, os comentários deles foram excluídos:",
       "uploading": "Enviando conceitos"
     },
     "intro": {

@@ -5,7 +5,7 @@
         ref="nameField"
         :label="$t('hardware_items.fields.name')"
         :maxlength="30"
-        v-model="form.name"
+        v-model.trim="form.name"
         @enter="runConfirmation"
         v-focus
       />
@@ -93,6 +93,10 @@ const modalTitle = computed(() =>
 // Functions
 
 const runConfirmation = () => {
+  if (!form.value.name) {
+    nameField.value?.focus()
+    return
+  }
   emit('confirm', form.value)
 }
 

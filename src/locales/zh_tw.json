@@ -1020,6 +1020,7 @@
       "new_playlist": "新增播放清單",
       "no_build": "沒有可用的版本",
       "no_playlist": "此製作項目或集數目前沒有播放清單。",
+      "playlist_not_found": "找不到此播放清單。它可能已被刪除。",
       "no_preview": "無預覽",
       "select_task_type": "更改所有實體的任務類型",
       "title": "播放清單",
@@ -3075,6 +3076,7 @@
       "multiple_delete_error": "刪除概念時發生錯誤。目前可能有現有資料與它連結。您確定沒有任務連結到選取的概念嗎？",
       "no_concept_selected": "未選擇概念",
       "title": "概念",
+      "upload_cancelled": "檔案未上傳，其評論已被刪除： | 檔案未上傳，其評論已被刪除：",
       "uploading": "正在上傳概念圖"
     },
     "intro": {

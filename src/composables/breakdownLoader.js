@@ -7,10 +7,12 @@ import { logRequestFailure } from '@/lib/errors'
  * and keeps it in line with the scope of the store: the topbar can move the
  * production or the episode at any time, including in the middle of a load.
  * onLoaded runs after each successful load, once the assets are there.
+ * isLoadingError tells that a part of the last load failed.
  */
 export const useBreakdownLoader = (store, onLoaded) => {
   const episodeId = ref('')
   const isLoading = ref(false)
+  const isLoadingError = ref(false)
 
   let hasScopeMoved = false
   // Scope served by the running load, then by the last one.
@@ -25,6 +27,7 @@ export const useBreakdownLoader = (store, onLoaded) => {
   const load = async () => {
     if (isDisposed) return
     isLoading.value = true
+    isLoadingError.value = false
     loadProductionId = currentProduction.value?.id
     loadEpisodeId = currentEpisode.value?.id
     hasScopeMoved = false
@@ -51,6 +54,8 @@ export const useBreakdownLoader = (store, onLoaded) => {
         // Leaving the page during a load must stop the chain: the
         // production-wide assets load would land under the page shown next.
         if (isDisposed) return
+        // The store catches a failed shot or asset load and flags it.
+        if (store.getters.isShotsLoadingError) isLoadingError.value = true
       }
       if (isTVShow.value) {
         if (currentEpisode.value) episodeId.value = currentEpisode.value.id
@@ -61,8 +66,10 @@ export const useBreakdownLoader = (store, onLoaded) => {
       }
       await store.dispatch('loadAssets', { all: true, withTasks: true })
       if (isDisposed) return
+      if (store.getters.isAssetsLoadingError) isLoadingError.value = true
       onLoaded()
     } catch (err) {
+      isLoadingError.value = true
       logRequestFailure(err)
     } finally {
       isLoading.value = false
@@ -96,7 +103,9 @@ export const useBreakdownLoader = (store, onLoaded) => {
     if (episode && episode.id !== loadEpisodeId) {
       if (isLoading.value) {
         hasScopeMoved = true
-      } else if (episode.id === 'all') {
+      } else if (episode.id === 'all' && !isLoadingError.value) {
+        // The castings of the production are already there. After a failed
+        // load, the assets may be missing: load again.
         episodeId.value = 'all'
         loadEpisodeId = 'all'
       } else {
@@ -109,5 +118,5 @@ export const useBreakdownLoader = (store, onLoaded) => {
     isDisposed = true
   })
 
-  return { episodeId, isLoading, load }
+  return { episodeId, isLoading, isLoadingError, load }
 }

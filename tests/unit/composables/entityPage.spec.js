@@ -655,4 +655,85 @@ describe('useEntityPage', () => {
       expect(page.importPastedData.value).toBe('')
     })
   })
+
+  describe('thumbnails', () => {
+    const buildForm = id => ({
+      task: { id: `task-${id}`, entity_id: id, task_status_id: 'wfa' }
+    })
+
+    const mountThumbnails = async publish => {
+      const thumbnailsModal = { markLoading: vi.fn(), markUploaded: vi.fn() }
+      const mounted = await mountPage({
+        options: { addThumbnailsModalRef: ref(thumbnailsModal) }
+      })
+      mounted.store.dispatch.mockImplementation((action, payload) =>
+        action === 'commentTaskWithPreview'
+          ? publish(payload)
+          : Promise.resolve()
+      )
+      mounted.page.showAddThumbnailsModal()
+      return { ...mounted, thumbnailsModal }
+    }
+
+    const cancelled = () =>
+      Object.assign(new Error('Publication cancelled'), {
+        isPublicationCancelled: true
+      })
+
+    it('sets each file as the thumbnail of its entity, then closes', async () => {
+      const { page, store, thumbnailsModal } = await mountThumbnails(
+        ({ taskId }) => Promise.resolve({ preview: { id: `preview-${taskId}` } })
+      )
+
+      await page.confirmAddThumbnails([buildForm('sh01'), buildForm('sh02')])
+
+      expect(dispatched(store, 'setPreview').map(([, data]) => data)).toEqual([
+        { taskId: 'task-sh01', entityId: 'sh01', previewId: 'preview-task-sh01' },
+        { taskId: 'task-sh02', entityId: 'sh02', previewId: 'preview-task-sh02' }
+      ])
+      expect(thumbnailsModal.markUploaded.mock.calls).toEqual([['sh01'], ['sh02']])
+      expect(page.modals.isAddThumbnailsDisplayed).toBe(false)
+      expect(page.errors.addThumbnails).toBe(false)
+    })
+
+    // Its comment was deleted during the upload: its line stays unchecked,
+    // to send it again.
+    it('sends the next files after a cancelled one and stays open', async () => {
+      const { page, store, thumbnailsModal } = await mountThumbnails(
+        ({ taskId }) =>
+          taskId === 'task-sh01'
+            ? Promise.reject(cancelled())
+            : Promise.resolve({ preview: { id: `preview-${taskId}` } })
+      )
+
+      await page.confirmAddThumbnails(
+        ['sh01', 'sh02', 'sh03'].map(buildForm)
+      )
+
+      expect(dispatched(store, 'commentTaskWithPreview')).toHaveLength(3)
+      expect(dispatched(store, 'setPreview')).toHaveLength(2)
+      expect(thumbnailsModal.markUploaded.mock.calls).toEqual([['sh02'], ['sh03']])
+      expect(page.modals.isAddThumbnailsDisplayed).toBe(true)
+      expect(page.errors.addThumbnails).toBe(false)
+      expect(page.loading.addThumbnails).toBe(false)
+    })
+
+    it('stops on a failed file and shows the error', async () => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const failure = new Error('refused')
+      const { page, store } = await mountThumbnails(({ taskId }) =>
+        taskId === 'task-sh01'
+          ? Promise.reject(failure)
+          : Promise.resolve({ preview: { id: `preview-${taskId}` } })
+      )
+
+      await page.confirmAddThumbnails([buildForm('sh01'), buildForm('sh02')])
+
+      expect(dispatched(store, 'commentTaskWithPreview')).toHaveLength(1)
+      expect(page.modals.isAddThumbnailsDisplayed).toBe(true)
+      expect(page.errors.addThumbnails).toBe(true)
+      expect(consoleError).toHaveBeenCalledExactlyOnceWith(failure)
+      consoleError.mockRestore()
+    })
+  })
 })

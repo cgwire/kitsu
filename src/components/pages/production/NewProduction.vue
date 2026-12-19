@@ -19,7 +19,7 @@
             ref="nameField"
             class="name-field"
             :placeholder="$t('productions.creation.placeholder_name')"
-            v-model="productionToCreate.name"
+            v-model.trim="productionToCreate.name"
           />
         </timeline-item>
         <timeline-item

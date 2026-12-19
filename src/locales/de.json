@@ -1020,6 +1020,7 @@
       "new_playlist": "Eine Playlist hinzufügen",
       "no_build": "Kein Build",
       "no_playlist": "Für diese Produktion oder Episode gibt es derzeit keine Playlists.",
+      "playlist_not_found": "Diese Playlist wurde nicht gefunden. Sie wurde möglicherweise gelöscht.",
       "no_preview": "Keine Vorschau",
       "select_task_type": "Ändern Sie den Aufgabentyp für alle Entitäten",
       "title": "Playlists",
@@ -3075,6 +3076,7 @@
       "multiple_delete_error": "Beim Löschen eines Konzepts ist ein Fehler aufgetreten. Möglicherweise sind bereits Daten mit diesem Konzept verknüpft. Sind Sie sicher, dass mit dem ausgewählten Konzept keine Aufgabe verknüpft ist?",
       "no_concept_selected": "Kein Konzept ausgewählt",
       "title": "Konzepte",
+      "upload_cancelled": "Datei nicht hochgeladen, ihr Kommentar wurde gelöscht: | Dateien nicht hochgeladen, ihre Kommentare wurden gelöscht:",
       "uploading": "Konzepte werden hochgeladen"
     },
     "intro": {

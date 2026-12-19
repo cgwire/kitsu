@@ -1020,6 +1020,7 @@
       "new_playlist": "添加播放列表",
       "no_build": "无生成版本",
       "no_playlist": "此制作或剧集当前没有播放列表。",
+      "playlist_not_found": "找不到此播放列表。它可能已被删除。",
       "no_preview": "无预览",
       "select_task_type": "更改所有实体的任务类型",
       "title": "播放列表",
@@ -3075,6 +3076,7 @@
       "multiple_delete_error": "删除概念时发生错误。当前可能有与之链接的现有数据。您确定没有任务链接到选定的概念吗？",
       "no_concept_selected": "未选择概念",
       "title": "概念",
+      "upload_cancelled": "文件未上传，其评论已被删除： | 文件未上传，其评论已被删除：",
       "uploading": "正在上传概念图"
     },
     "intro": {

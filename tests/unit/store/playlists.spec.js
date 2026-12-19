@@ -475,7 +475,7 @@ describe('Playlists store', () => {
 
     // The link of a deleted playlist, or of an internal one for a client.
     test.each([403, 404])(
-      'loadPlaylist quietly answers no playlist on a %s',
+      'loadPlaylist quietly answers null on a %s',
       async status => {
         vi.spyOn(playlistsApi, 'getPlaylist').mockRejectedValue({ status })
         const consoleError = vi
@@ -490,7 +490,7 @@ describe('Playlists store', () => {
           { id: 'playlist-gone' }
         )
 
-        expect(playlist).toEqual({})
+        expect(playlist).toBeNull()
         expect(consoleError).not.toHaveBeenCalled()
       }
     )

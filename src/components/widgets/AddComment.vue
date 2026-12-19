@@ -1177,11 +1177,17 @@ onMounted(() => {
       false
     )
   }
-  const production = productionMap.value.get(props.task.project_id)
-  mode.value =
-    production?.is_publish_default_for_artists && isCurrentUserArtist.value
-      ? 'publish'
-      : 'status'
+  // The player of the task panel holds a hidden form on the same draft,
+  // which mounts with the first revision shown: it keeps the tab in use.
+  if (isCurrentUserClient.value) {
+    mode.value = 'status'
+  } else if (mode.value === undefined) {
+    const production = productionMap.value.get(props.task.project_id)
+    mode.value =
+      production?.is_publish_default_for_artists && isCurrentUserArtist.value
+        ? 'publish'
+        : 'status'
+  }
 
   nextTick(() => {
     ;[

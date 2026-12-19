@@ -161,8 +161,10 @@ const actions = {
       })
       .catch(err => {
         // A deleted playlist, or an internal one read by a client: a link, the
-        // list, or a reload can still name it.
-        if (![403, 404].includes(err?.status)) console.error(err)
+        // list, or a reload can still name it. It answers null, any other
+        // failure an empty playlist.
+        if ([403, 404].includes(err?.status)) return null
+        console.error(err)
         return {}
       })
   },

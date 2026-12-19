@@ -14,6 +14,7 @@ import taskStatusStore from '@/store/modules/taskstatus'
 import taskTypeStore from '@/store/modules/tasktypes'
 
 import { removeMetadataField, renameMetadataField } from '@/lib/descriptors'
+import { markRequestFailure } from '@/lib/errors'
 
 import client from '@/store/api/client'
 import assetsApi from '@/store/api/assets'
@@ -3245,16 +3246,48 @@ describe('Productions store, new production shared with the user', () => {
 describe('Productions store, asset type workflow', () => {
   let vuexStore
   let scope
+  // A production per test: a save a failed test leaves running holds the
+  // next saves of its production.
+  let productionNumber = 0
+  let productionId
+
+  // The production as Zou sends it, with the given workflows.
+  const zouProduction = workflows => ({
+    id: productionId,
+    project_status_id: 'status-open',
+    asset_type_workflows: workflows
+  })
+
+  const getWorkflow = () => vuexStore.getters.getAssetTypeWorkflow('character')
+
+  const setWorkflow = taskTypeIds =>
+    vuexStore.dispatch('setAssetTypeWorkflow', {
+      assetTypeId: 'character',
+      taskTypeIds
+    })
 
   beforeEach(() => {
     assetTypeStore.cache.assetTypeMap.set('character', {
       id: 'character',
       task_types: ['modeling']
     })
+    productionId = `production-${++productionNumber}`
+    const production = {
+      ...zouProduction({}),
+      project_status_name: 'Open'
+    }
     vuexStore = createStore({
       modules: {
         productions: {
-          state: { currentProduction: { id: 'production-1' } },
+          state: {
+            currentProduction: production,
+            openProductions: [production],
+            productionMap: new Map([[production.id, production]]),
+            productions: [production],
+            productionStatusMap: new Map([
+              ['status-open', { id: 'status-open', name: 'Open' }]
+            ])
+          },
           getters: store.getters,
           mutations: store.mutations,
           actions: store.actions
@@ -3283,7 +3316,7 @@ describe('Productions store, asset type workflow', () => {
       assetTypeId: 'character',
       taskTypeIds: ['rigging']
     })
-    expect(api).toHaveBeenCalledWith('production-1', 'character', ['rigging'])
+    expect(api).toHaveBeenCalledWith(productionId, 'character', ['rigging'])
     expect(workflow.value).toEqual(['rigging'])
 
     await vuexStore.dispatch('setAssetTypeWorkflow', {
@@ -3293,18 +3326,351 @@ describe('Productions store, asset type workflow', () => {
     expect(workflow.value).toEqual(['modeling'])
   })
 
-  test('a failed save leaves the workflow unchanged', async () => {
+  // Fast picks: each one shows at once and builds on the previous one, and
+  // Zou gets them one after the other, ending with the last one. Crossing
+  // saves made Zou answer 500.
+  test('saves the picks one after the other, the last one winning', async () => {
+    let saveFirst
+    const api = vi
+      .spyOn(productionApi, 'setAssetTypeWorkflow')
+      .mockImplementationOnce(
+        () => new Promise(resolve => (saveFirst = resolve))
+      )
+      .mockResolvedValue({})
+    const workflow = scope.run(() => computed(getWorkflow))
+
+    const saves = [setWorkflow(['modeling', 'rigging'])]
+    expect(workflow.value).toEqual(['modeling', 'rigging'])
+    saves.push(setWorkflow(['modeling', 'rigging', 'shading']))
+    saves.push(setWorkflow(['rigging', 'shading']))
+    expect(workflow.value).toEqual(['rigging', 'shading'])
+
+    saveFirst({})
+    await Promise.all(saves)
+    expect(api.mock.calls).toEqual([
+      [productionId, 'character', ['modeling', 'rigging']],
+      [productionId, 'character', ['rigging', 'shading']]
+    ])
+  })
+
+  // Each save makes Zou announce a production update, which reloads it.
+  test('a production read during a save keeps the pick', async () => {
+    let save
+    vi.spyOn(productionApi, 'setAssetTypeWorkflow').mockImplementation(
+      () => new Promise(resolve => (save = resolve))
+    )
+    const getProduction = vi
+      .spyOn(productionApi, 'getProduction')
+      .mockResolvedValue(zouProduction({}))
+
+    const saving = setWorkflow(['rigging'])
+    await vuexStore.dispatch('loadProduction', productionId)
+    expect(getWorkflow()).toEqual(['rigging'])
+
+    save({})
+    await saving
+    getProduction.mockResolvedValue(zouProduction({ character: ['shading'] }))
+    await vuexStore.dispatch('loadProduction', productionId)
+    expect(getWorkflow()).toEqual(['shading'])
+  })
+
+  test('a production read sent before the end of a save keeps the pick', async () => {
+    let save
+    let answer
+    vi.spyOn(productionApi, 'setAssetTypeWorkflow').mockImplementation(
+      () => new Promise(resolve => (save = resolve))
+    )
+    vi.spyOn(productionApi, 'getProduction').mockImplementation(
+      () => new Promise(resolve => (answer = resolve))
+    )
+
+    const saving = setWorkflow(['rigging'])
+    const reading = vuexStore.dispatch('loadProduction', productionId)
+    save({})
+    await saving
+    answer(zouProduction({}))
+    await reading
+    expect(getWorkflow()).toEqual(['rigging'])
+  })
+
+  test('a refused pick gives way to the workflow of Zou', async () => {
     const failure = new Error('refused')
     vi.spyOn(productionApi, 'setAssetTypeWorkflow').mockRejectedValue(failure)
-    await expect(
+    const getProduction = vi
+      .spyOn(productionApi, 'getProduction')
+      .mockResolvedValue(zouProduction({ character: ['shading'] }))
+
+    await expect(setWorkflow(['rigging'])).rejects.toBe(failure)
+    expect(getProduction).toHaveBeenCalledWith(productionId)
+    expect(getWorkflow()).toEqual(['shading'])
+
+    getProduction.mockResolvedValue(zouProduction({}))
+    await vuexStore.dispatch('loadProduction', productionId)
+    expect(getWorkflow()).toEqual(['modeling'])
+  })
+
+  // The read of an earlier save answers after the read of the last one.
+  test('a late read from before the last save keeps the pick', async () => {
+    let saveFirst
+    vi.spyOn(productionApi, 'setAssetTypeWorkflow')
+      .mockImplementationOnce(
+        () => new Promise(resolve => (saveFirst = resolve))
+      )
+      .mockResolvedValue({})
+    const answers = []
+    vi.spyOn(productionApi, 'getProduction').mockImplementation(
+      () => new Promise(resolve => answers.push(resolve))
+    )
+
+    const picks = [
+      setWorkflow(['rigging']),
+      setWorkflow(['rigging', 'shading'])
+    ]
+    const earlyRead = vuexStore.dispatch('loadProduction', productionId)
+    saveFirst({})
+    await Promise.all(picks)
+    const lastRead = vuexStore.dispatch('loadProduction', productionId)
+    answers[1](zouProduction({ character: ['rigging', 'shading'] }))
+    await lastRead
+    answers[0](zouProduction({ character: ['rigging'] }))
+    await earlyRead
+    expect(getWorkflow()).toEqual(['rigging', 'shading'])
+  })
+
+  // A failed request is reported by the API client.
+  const requestFailure = () => {
+    const failure = new Error('offline')
+    markRequestFailure(failure)
+    return failure
+  }
+
+  test('a refused pick shows the workflow before it when the production cannot be read', async () => {
+    vi.spyOn(productionApi, 'setAssetTypeWorkflow').mockRejectedValue(
+      requestFailure()
+    )
+    vi.spyOn(productionApi, 'getProduction').mockRejectedValue(
+      requestFailure()
+    )
+
+    await expect(setWorkflow(['rigging'])).rejects.toThrow('offline')
+    expect(getWorkflow()).toEqual(['modeling'])
+  })
+
+  test('a refused pick shows the last saved one when the production cannot be read', async () => {
+    let saveFirst
+    vi.spyOn(productionApi, 'setAssetTypeWorkflow')
+      .mockImplementationOnce(
+        () => new Promise(resolve => (saveFirst = resolve))
+      )
+      .mockRejectedValueOnce(requestFailure())
+    vi.spyOn(productionApi, 'getProduction').mockRejectedValue(
+      requestFailure()
+    )
+
+    const saves = [
+      setWorkflow(['modeling', 'rigging']),
+      setWorkflow(['rigging'])
+    ]
+    saveFirst({})
+    await Promise.allSettled(saves)
+    expect(getWorkflow()).toEqual(['modeling', 'rigging'])
+  })
+
+  // A read sent before a saved pick answers after the refusal of the next.
+  test('a refused pick keeps the saved one against an older read', async () => {
+    vi.spyOn(productionApi, 'setAssetTypeWorkflow')
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce(new Error('refused'))
+    let answerOlder
+    vi.spyOn(productionApi, 'getProduction')
+      .mockImplementationOnce(
+        () => new Promise(resolve => (answerOlder = resolve))
+      )
+      .mockResolvedValue(zouProduction({ character: ['rigging'] }))
+
+    const olderRead = vuexStore.dispatch('loadProduction', productionId)
+    await setWorkflow(['rigging'])
+    await expect(setWorkflow(['rigging', 'shading'])).rejects.toThrow(
+      'refused'
+    )
+    answerOlder(zouProduction({}))
+    await olderRead
+    expect(getWorkflow()).toEqual(['rigging'])
+  })
+
+  test('a series whose last pick is saved ends on it, though an earlier one failed', async () => {
+    const failure = new Error('refused')
+    let refuseFirst
+    vi.spyOn(productionApi, 'setAssetTypeWorkflow')
+      .mockImplementationOnce(
+        () => new Promise((resolve, reject) => (refuseFirst = reject))
+      )
+      .mockResolvedValue({})
+    let answerOlder
+    vi.spyOn(productionApi, 'getProduction')
+      .mockImplementationOnce(
+        () => new Promise(resolve => (answerOlder = resolve))
+      )
+      .mockResolvedValue(zouProduction({ character: ['shading'] }))
+
+    const olderRead = vuexStore.dispatch('loadProduction', productionId)
+    const picks = [setWorkflow(['rigging']), setWorkflow(['shading'])]
+    refuseFirst(failure)
+    const results = await Promise.allSettled(picks)
+    expect(results.map(({ reason }) => reason)).toEqual([failure, failure])
+    expect(getWorkflow()).toEqual(['shading'])
+    answerOlder(zouProduction({}))
+    await olderRead
+    expect(getWorkflow()).toEqual(['shading'])
+  })
+
+  // Another user changed the workflow between two refused series.
+  test('a second refused series falls back on the workflow read since the first', async () => {
+    vi.spyOn(productionApi, 'setAssetTypeWorkflow').mockRejectedValue(
+      requestFailure()
+    )
+    const getProduction = vi
+      .spyOn(productionApi, 'getProduction')
+      .mockResolvedValue(zouProduction({}))
+
+    await expect(setWorkflow(['rigging'])).rejects.toThrow('offline')
+    getProduction.mockResolvedValue(zouProduction({ character: ['shading'] }))
+    await vuexStore.dispatch('loadProduction', productionId)
+    getProduction.mockRejectedValue(requestFailure())
+    await expect(setWorkflow(['shading', 'rigging'])).rejects.toThrow(
+      'offline'
+    )
+    expect(getWorkflow()).toEqual(['shading'])
+  })
+
+  test('picks on two asset types are saved side by side', async () => {
+    const saves = []
+    const api = vi
+      .spyOn(productionApi, 'setAssetTypeWorkflow')
+      .mockImplementation(() => new Promise(resolve => saves.push(resolve)))
+
+    vi.spyOn(productionApi, 'getProduction').mockResolvedValue(
+      zouProduction({})
+    )
+
+    const picks = [
+      setWorkflow(['rigging']),
       vuexStore.dispatch('setAssetTypeWorkflow', {
-        assetTypeId: 'character',
-        taskTypeIds: ['rigging']
+        assetTypeId: 'prop',
+        taskTypeIds: ['shading']
       })
-    ).rejects.toBe(failure)
-    expect(vuexStore.getters.getAssetTypeWorkflow('character')).toEqual([
-      'modeling'
+    ]
+    expect(api.mock.calls).toEqual([
+      [productionId, 'character', ['rigging']],
+      [productionId, 'prop', ['shading']]
     ])
+    await vuexStore.dispatch('loadProduction', productionId)
+    expect(getWorkflow()).toEqual(['rigging'])
+    expect(vuexStore.getters.getAssetTypeWorkflow('prop')).toEqual(['shading'])
+    saves.forEach(save => save({}))
+    await Promise.all(picks)
+  })
+
+  test('a return to the studio workflow is kept during its save', async () => {
+    let save
+    vi.spyOn(productionApi, 'setAssetTypeWorkflow')
+      .mockResolvedValueOnce({})
+      .mockImplementationOnce(() => new Promise(resolve => (save = resolve)))
+    vi.spyOn(productionApi, 'getProduction').mockResolvedValue(
+      zouProduction({ character: ['rigging'] })
+    )
+
+    await setWorkflow(['rigging'])
+    const restoring = setWorkflow([])
+    await vuexStore.dispatch('loadProduction', productionId)
+    expect(getWorkflow()).toEqual(['modeling'])
+    save({})
+    await restoring
+  })
+
+  test('a pick stays on its production', async () => {
+    let save
+    vi.spyOn(productionApi, 'setAssetTypeWorkflow').mockImplementation(
+      () => new Promise(resolve => (save = resolve))
+    )
+    const otherId = `${productionId}-other`
+    vi.spyOn(productionApi, 'getProduction').mockImplementation(id =>
+      Promise.resolve({ ...zouProduction({}), id })
+    )
+    const other = { ...zouProduction({}), id: otherId }
+    vuexStore.state.productions.productionMap.set(otherId, other)
+    vuexStore.state.productions.productions.push(other)
+
+    const saving = setWorkflow(['rigging'])
+    vuexStore.commit(SET_CURRENT_PRODUCTION, otherId)
+    await vuexStore.dispatch('loadProduction', otherId)
+    await vuexStore.dispatch('loadProduction', productionId)
+    expect(getWorkflow()).toEqual(['modeling'])
+    vuexStore.commit(SET_CURRENT_PRODUCTION, productionId)
+    expect(getWorkflow()).toEqual(['rigging'])
+
+    save({})
+    await saving
+  })
+
+  test('a pick refused after a production switch leaves the other one', async () => {
+    let refuse
+    vi.spyOn(productionApi, 'setAssetTypeWorkflow').mockImplementation(
+      () => new Promise((resolve, reject) => (refuse = reject))
+    )
+    const otherId = `${productionId}-other`
+    vi.spyOn(productionApi, 'getProduction').mockRejectedValue(
+      requestFailure()
+    )
+    const other = {
+      ...zouProduction({ character: ['shading'] }),
+      id: otherId
+    }
+    vuexStore.state.productions.productionMap.set(otherId, other)
+    vuexStore.state.productions.productions.push(other)
+
+    const saving = setWorkflow(['rigging'])
+    vuexStore.commit(SET_CURRENT_PRODUCTION, otherId)
+    refuse(new Error('refused'))
+    await expect(saving).rejects.toThrow('refused')
+    expect(getWorkflow()).toEqual(['shading'])
+    vuexStore.commit(SET_CURRENT_PRODUCTION, productionId)
+    expect(getWorkflow()).toEqual(['modeling'])
+  })
+
+  // Another user changed the workflow between two series of picks.
+  test('a refused pick falls back on the workflow read since the last save', async () => {
+    const api = vi
+      .spyOn(productionApi, 'setAssetTypeWorkflow')
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce(requestFailure())
+    const getProduction = vi
+      .spyOn(productionApi, 'getProduction')
+      .mockResolvedValue(zouProduction({ character: ['shading'] }))
+
+    await setWorkflow(['rigging'])
+    await vuexStore.dispatch('loadProduction', productionId)
+    getProduction.mockRejectedValue(requestFailure())
+    await expect(setWorkflow(['shading', 'rigging'])).rejects.toThrow(
+      'offline'
+    )
+    expect(api).toHaveBeenCalledTimes(2)
+    expect(getWorkflow()).toEqual(['shading'])
+  })
+
+  test('refused picks read the production once', async () => {
+    const failure = new Error('refused')
+    vi.spyOn(productionApi, 'setAssetTypeWorkflow').mockRejectedValue(failure)
+    const getProduction = vi
+      .spyOn(productionApi, 'getProduction')
+      .mockResolvedValue(zouProduction({}))
+
+    const results = await Promise.allSettled([
+      setWorkflow(['rigging']),
+      setWorkflow(['rigging', 'shading'])
+    ])
+    expect(results.map(({ reason }) => reason)).toEqual([failure, failure])
+    expect(getProduction).toHaveBeenCalledTimes(1)
   })
 
   test('an asset type with no workflow accepts everything', () => {

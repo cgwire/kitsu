@@ -5,7 +5,7 @@
         ref="nameField"
         :label="$t('asset_types.fields.name')"
         :maxlength="30"
-        v-model="form.name"
+        v-model.trim="form.name"
         @enter="runConfirmation"
         v-focus
       />
@@ -152,6 +152,10 @@ const removeTaskType = idToRemove => {
 }
 
 const runConfirmation = () => {
+  if (!form.value.name) {
+    nameField.value?.focus()
+    return
+  }
   emit('confirm', form.value)
 }
 

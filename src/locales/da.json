@@ -1020,6 +1020,7 @@
       "new_playlist": "Opret en playlist",
       "no_build": "Ingen build",
       "no_playlist": "Der er i øjeblikket ingen playlister for denne produktion eller denne episode.",
+      "playlist_not_found": "Denne playliste kan ikke findes. Den er muligvis blevet slettet.",
       "no_preview": "Intet preview",
       "select_task_type": "Skift opgavetype for alle enheder",
       "title": "Playlister",
@@ -3075,6 +3076,7 @@
       "multiple_delete_error": "Der opstod en fejl under sletning af et koncept. Der kan være eksisterende data knyttet til det. Er du sikker på, at der ikke er nogen opgaver knyttet til det valgte koncept?",
       "no_concept_selected": "Intet koncept valgt",
       "title": "Koncepter",
+      "upload_cancelled": "Fil ikke uploadet, dens kommentar blev slettet: | Filer ikke uploadet, deres kommentarer blev slettet:",
       "uploading": "Uploader koncepter"
     },
     "intro": {
