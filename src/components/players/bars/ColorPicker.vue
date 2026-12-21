@@ -99,9 +99,6 @@ const onColorPicked = shade => {
   background-color: transparent;
   cursor: pointer;
 }
-.preview .color-picker {
-  background-color: $dark-grey;
-}
 .color-picker::before,
 .color-palette label::before {
   display: block;
