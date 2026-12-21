@@ -5,8 +5,27 @@ import {
   isClientThread,
   isCommentReplyable,
   isLatestTaskComment,
-  isStatusChange
+  isStatusChange,
+  moveChecklistItem
 } from '@/lib/comments'
+
+describe('checklist order', () => {
+  const note = (text, frame = -1, revision = -1) => ({ text, frame, revision })
+
+  test('moves a note to another place, in a new list', () => {
+    const checklist = [note('a'), note('b'), note('c')]
+    const texts = list => list.map(item => item.text)
+    expect(texts(moveChecklistItem(checklist, 0, 2))).toEqual(['b', 'c', 'a'])
+    expect(texts(moveChecklistItem(checklist, 2, 1))).toEqual(['a', 'c', 'b'])
+    expect(texts(checklist)).toEqual(['a', 'b', 'c'])
+  })
+
+  test('leaves the list alone for a place out of it', () => {
+    const checklist = [note('a'), note('b')]
+    expect(moveChecklistItem(checklist, 0, -1)).toBe(checklist)
+    expect(moveChecklistItem(checklist, 1, 2)).toBe(checklist)
+  })
+})
 
 describe('getRevisionsByComment', () => {
   // A pinned comment goes first in the list, whatever its date.

@@ -4,11 +4,25 @@
       class="checklist-entry"
       :class="{
         checked: entry.checked,
-        disabled: !isEditable
+        disabled: !isEditable,
+        'is-drop-target': dropIndex === index
       }"
       :key="`comment-checklist-${index}`"
+      @dragover="onDragOver(index, $event)"
+      @drop="onDrop(index, $event)"
       v-for="(entry, index) in filteredChecklist"
     >
+      <span
+        class="checklist-handle"
+        draggable="true"
+        :title="$t('comments.move_checklist_item')"
+        @dragstart.stop="onDragStart(index, $event)"
+        @drag.stop
+        @dragend="stopDrag"
+        v-if="isSortable"
+      >
+        <grip-vertical-icon class="icon" />
+      </span>
       <span
         class="checklist-checkbox"
         role="checkbox"
@@ -68,6 +82,8 @@
         rows="1"
         :placeholder="$t('comments.task_placeholder')"
         @keydown.enter="onEnter(index, $event)"
+        @keydown.alt.up="moveEntry(index, index - 1, $event)"
+        @keydown.alt.down="moveEntry(index, index + 1, $event)"
         @keyup.backspace="removeChecklistEntry(index, $event)"
         @keyup.up="focusPrevious(index, $event)"
         @keyup.down="focusNext(index, $event)"
@@ -80,8 +96,13 @@
 </template>
 
 <script setup>
-import { CheckSquareIcon, ClockIcon, SquareIcon } from '@lucide/vue'
-import { computed, nextTick } from 'vue'
+import {
+  CheckSquareIcon,
+  ClockIcon,
+  GripVerticalIcon,
+  SquareIcon
+} from '@lucide/vue'
+import { computed, nextTick, ref } from 'vue'
 
 import { formatFrame } from '@/lib/video'
 
@@ -109,6 +130,11 @@ const props = defineProps({
   revision: {
     default: -1,
     type: Number
+  },
+  // The parent moves the entries on 'move-item'.
+  sortable: {
+    default: false,
+    type: Boolean
   }
 })
 
@@ -116,6 +142,7 @@ const emit = defineEmits([
   'add-item',
   'emit-change',
   'insert-item',
+  'move-item',
   'remove-task',
   'time-code-clicked'
 ])
@@ -131,6 +158,51 @@ const setChecklistEntryRef = (el, index) => {
 const filteredChecklist = computed(() => {
   return props.checklist.filter(Boolean)
 })
+
+const isSortable = computed(() => props.sortable && !props.disabled)
+
+// The entry dragged and the one under it. A file dragged over the list is
+// none of them: its drop goes to the form around. That form cancels the drag
+// events it sees, so the ones of an entry stop here.
+const dragIndex = ref(null)
+const dropIndex = ref(null)
+
+const onDragStart = (index, event) => {
+  dragIndex.value = index
+  event.dataTransfer.effectAllowed = 'move'
+  // Firefox starts no drag without data.
+  event.dataTransfer.setData('text/plain', '')
+  event.dataTransfer.setDragImage(event.target.parentElement, 0, 0)
+}
+
+const onDragOver = (index, event) => {
+  if (dragIndex.value === null) return
+  event.preventDefault()
+  event.stopPropagation()
+  dropIndex.value = index
+}
+
+const onDrop = (index, event) => {
+  if (dragIndex.value === null) return
+  event.preventDefault()
+  event.stopPropagation()
+  emit('move-item', { from: dragIndex.value, to: index })
+  stopDrag()
+}
+
+const stopDrag = () => {
+  dragIndex.value = null
+  dropIndex.value = null
+}
+
+// The text follows its entry: the focus goes with it.
+const moveEntry = (from, to, event) => {
+  if (!isSortable.value || isComposingEvent(event)) return
+  event.preventDefault()
+  if (to < 0 || to >= props.checklist.length) return
+  emit('move-item', { from, to })
+  nextTick(() => checklistEntryRefs[`checklist-entry-${to}`]?.focus())
+}
 
 // Keys pressed while an IME composes (e.g. Vietnamese Telex) must not
 // trigger entry edition or focus moves: Enter confirms the composition,
@@ -179,7 +251,7 @@ const removeChecklistEntry = (index, event) => {
 }
 
 const focusPrevious = (index, event) => {
-  if (isComposingEvent(event)) return
+  if (isComposingEvent(event) || event?.altKey) return
   if (props.checklist.length > 0) {
     if (index === 0) index = props.checklist.length
     index--
@@ -189,7 +261,7 @@ const focusPrevious = (index, event) => {
 }
 
 const focusNext = (index, event) => {
-  if (isComposingEvent(event)) return
+  if (isComposingEvent(event) || event?.altKey) return
   if (props.checklist.length > 0) {
     if (index === props.checklist.length - 1) index = -1
     index++
@@ -285,6 +357,24 @@ const toggleEntryChecked = entry => {
     .clock {
       width: 16px;
     }
+  }
+
+  .checklist-handle {
+    align-items: center;
+    color: var(--text-alt);
+    cursor: grab;
+    display: inline-flex;
+    min-height: 20px;
+
+    .icon {
+      width: 16px;
+    }
+  }
+
+  // The entry dragged takes the place of this one.
+  &.is-drop-target {
+    background: var(--background-selectable);
+    border-radius: var(--radius-sm);
   }
 
   .frame {

@@ -289,6 +289,29 @@ describe('players/SharedCommentsPanel', () => {
     expect(combobox.props('modelValue')).toBe('status-2')
   })
 
+  it('moves the notes of the checklist of the guest', async () => {
+    actions.loadSharedPlaylistContext.mockResolvedValue({
+      task_statuses: [{ id: 'status-1', is_client_allowed: true }]
+    })
+    const wrapper = await mountGuestPanel()
+    const addButton = wrapper
+      .findAll('button.tool-button')
+      .find(
+        button =>
+          button.attributes('title') === i18n.global.t('comments.add_checklist')
+      )
+    await addButton.trigger('click')
+    await addButton.trigger('click')
+    const list = wrapper.findComponent(Checklist)
+    const [first, second] = list.props('checklist')
+    expect(list.props('sortable')).toBe(true)
+
+    await list.vm.$emit('move-item', { from: 0, to: 1 })
+
+    expect(list.props('checklist')[0]).toBe(second)
+    expect(list.props('checklist')[1]).toBe(first)
+  })
+
   // A frame points at a movie: a picture has none.
   it('offers the frame of a movie only', async () => {
     actions.loadSharedPlaylistContext.mockResolvedValue({

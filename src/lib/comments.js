@@ -14,6 +14,13 @@ export const getRevisionsByComment = comments => {
   )
 }
 
+export const moveChecklistItem = (checklist, from, to) => {
+  if (to < 0 || to >= checklist.length) return checklist
+  const items = [...checklist]
+  items.splice(to, 0, ...items.splice(from, 1))
+  return items
+}
+
 // The client sees a comment flagged for it or written by a client, share
 // link guests included, with the name and avatar of whoever answers it.
 // As in zou, the author is a client through its role on the production of

@@ -17,8 +17,10 @@
         :frame="(currentFrame || 0) + 1"
         :revision="entity?.preview_file_revision || 1"
         :is-movie-preview="isMovie && currentFrame != null"
+        sortable
         @add-item="onAddChecklistItem"
         @insert-item="onInsertChecklistItem"
+        @move-item="onMoveChecklistItem"
         @remove-task="removeChecklistEntry"
         @time-code-clicked="onChecklistTimeCodeClicked"
         v-if="checklistItems.length > 0"
@@ -206,7 +208,11 @@ import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
 import { useFullScreenContainer } from '@/composables/fullScreen'
-import { getRevisionsByComment, isStatusChange } from '@/lib/comments'
+import {
+  getRevisionsByComment,
+  isStatusChange,
+  moveChecklistItem
+} from '@/lib/comments'
 import { isNotFound, isRequestFailure, logRequestFailure } from '@/lib/errors'
 import { replaceTimeWithTimecode } from '@/lib/render'
 import stringHelpers from '@/lib/string'
@@ -791,6 +797,10 @@ const onAddChecklistItem = item => {
 
 const onInsertChecklistItem = item => {
   checklistItems.value.splice(item.index, 0, item)
+}
+
+const onMoveChecklistItem = ({ from, to }) => {
+  checklistItems.value = moveChecklistItem(checklistItems.value, from, to)
 }
 
 const removeChecklistEntry = entry => {

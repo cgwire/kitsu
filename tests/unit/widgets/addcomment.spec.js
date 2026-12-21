@@ -11,6 +11,7 @@ import AddComment from '@/components/widgets/AddComment.vue'
 import CommentEditor from '@/components/widgets/CommentEditor.vue'
 import FormattingToolbar from '@/components/widgets/FormattingToolbar.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
+import Checklist from '@/components/widgets/Checklist.vue'
 
 import { shallowMountWithI18n } from '../fixtures/i18n'
 
@@ -1136,6 +1137,23 @@ describe('AddComment', () => {
       await publish()
       expect(wrapper.emitted('add-comment')).toHaveLength(1)
     })
+  })
+
+  it('moves the notes of its checklist', async () => {
+    draftComment.checklist = [
+      { text: 'Pose', checked: false },
+      { text: 'Blink', checked: false }
+    ]
+    await wrapper.vm.$nextTick()
+    const list = wrapper.findComponent(Checklist)
+    expect(list.props('sortable')).toBe(true)
+
+    await list.vm.$emit('move-item', { from: 0, to: 1 })
+
+    expect(draftComment.checklist.map(item => item.text)).toEqual([
+      'Blink',
+      'Pose'
+    ])
   })
 
   describe('mode switching', () => {

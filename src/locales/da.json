@@ -186,6 +186,7 @@
       "add_emoji": "Tilføj en emoji",
       "for_client_badge": "Tekst synlig for klienter",
       "for_client_off": "Tekst ikke synlig for klienter. Klik for at gøre teksten synlig for klienter",
+      "move_checklist_item": "Træk for at omarrangere, eller tryk Alt + en piletast",
       "for_client_on": "Tekst synlig for klienter. Klik for at skjule teksten for klienter",
       "move_modal": {
         "error": "Kommentaren kunne ikke flyttes. Kontakt venligst vores supportteam.",

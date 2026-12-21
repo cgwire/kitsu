@@ -111,8 +111,10 @@
             :frame="frame + 1"
             :revision="revision"
             :is-movie-preview="isMovie"
+            sortable
             @add-item="onAddChecklistItem"
             @insert-item="onInsertChecklistItem"
+            @move-item="onMoveChecklistItem"
             @remove-task="removeTask"
           />
           <label class="label">
@@ -207,6 +209,7 @@ import {
   useAtSuggestions
 } from '@/composables/atMentions'
 import { useModal } from '@/composables/modal'
+import { moveChecklistItem } from '@/lib/comments'
 import { isSendShortcut } from '@/lib/keyboard'
 import { remove } from '@/lib/models'
 import { wrapPastedPath } from '@/lib/paste'
@@ -393,6 +396,10 @@ const onInsertChecklistItem = item => {
   form.value.checklist.forEach((entry, i) => {
     entry.index = i
   })
+}
+
+const onMoveChecklistItem = ({ from, to }) => {
+  form.value.checklist = moveChecklistItem(form.value.checklist, from, to)
 }
 
 const onAtTextChanged = input => {

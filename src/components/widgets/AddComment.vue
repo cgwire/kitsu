@@ -126,8 +126,10 @@
           :frame="frame + 1"
           :revision="revision"
           :is-movie-preview="isMovie"
+          sortable
           @add-item="onAddChecklistItem"
           @insert-item="onInsertChecklistItem"
+          @move-item="onMoveChecklistItem"
           @remove-task="removeTask"
           v-if="checklistItems.length > 0"
         />
@@ -475,6 +477,7 @@ import AtTa from 'vue-at/dist/vue-at-textarea'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { moveChecklistItem } from '@/lib/comments'
 import drafts from '@/lib/drafts'
 import files, { matchesAccept } from '@/lib/files'
 import { formatSelection, formatShortcut } from '@/lib/formatting'
@@ -1052,6 +1055,10 @@ const onInsertChecklistItem = item => {
   for (let i = 0; i < checklistItems.value.length; i++) {
     checklistItems.value[i].index = i
   }
+}
+
+const onMoveChecklistItem = ({ from, to }) => {
+  checklistItems.value = moveChecklistItem(checklistItems.value, from, to)
 }
 
 const resetStatus = () => {

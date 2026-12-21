@@ -98,6 +98,23 @@ describe('modals/EditCommentModal', () => {
     })
   })
 
+  it('moves the notes of the checklist', async () => {
+    const checklist = [
+      { checked: false, text: 'Pose' },
+      { checked: false, text: 'Blink' }
+    ]
+    await openOn(wrapper, buildComment('comment-1', checklist))
+    const list = wrapper.findComponent(Checklist)
+    expect(list.props('sortable')).toBe(true)
+
+    await list.vm.$emit('move-item', { from: 1, to: 0 })
+
+    expect(confirmForm(wrapper).checklist.map(item => item.text)).toEqual([
+      'Blink',
+      'Pose'
+    ])
+  })
+
   // Without them the clock of each item stayed hidden: items added while
   // editing could get no timecode.
   it('lets the checklist set the frame of the movie', async () => {

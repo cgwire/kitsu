@@ -186,6 +186,7 @@
       "add_emoji": "Ajouter un emoji",
       "for_client_badge": "Texte visible par les clients",
       "for_client_off": "Texte non visible par les clients. Cliquez pour rendre le texte visible par les clients",
+      "move_checklist_item": "Glisser pour réordonner, ou Alt + une flèche",
       "for_client_on": "Texte visible par les clients. Cliquez pour rendre le texte non visible par les clients",
       "move_modal": {
         "error": "Impossible de déplacer le commentaire. Veuillez contacter notre support.",

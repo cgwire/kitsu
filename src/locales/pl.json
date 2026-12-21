@@ -287,6 +287,7 @@
       "comment_from_client": "Komentarz od klienta",
       "copy_to_new_comment": "Kopiuj do nowego komentarza",
       "for_client_off": "Tekst niewidoczny dla klientów. Kliknij, aby pokazać go klientom",
+      "move_checklist_item": "Przeciągnij, aby zmienić kolejność, lub naciśnij Alt + strzałkę",
       "for_client_on": "Tekst widoczny dla klientów. Kliknij, aby ukryć go przed klientami",
       "for_client_badge": "Tekst widoczny dla klientów",
       "toggle_for_client": "Widoczność dla klienta",

@@ -186,6 +186,7 @@
       "add_emoji": "添加表情符号",
       "for_client_badge": "客户可见的文本",
       "for_client_off": "文本对客户不可见。点击使文本对客户可见",
+      "move_checklist_item": "拖动以重新排序，或按 Alt + 方向键",
       "for_client_on": "文本对客户可见。点击使文本对客户不可见",
       "move_modal": {
         "error": "无法移动该评论。请联系我们的支持团队。",
