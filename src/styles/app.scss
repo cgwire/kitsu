@@ -1795,6 +1795,23 @@ textarea.input:focus {
     margin-bottom: 0;
   }
 
+  // its name alone made it taller than the controls beside it
+  // (.combobox-department: outweighs the padding the combobox gives itself)
+  .combobox-department .department-combo {
+    height: 32px;
+    padding: 0 2px;
+
+    > .flexrow {
+      height: 100%;
+    }
+  }
+
+  // a .button is a hair under 32px, off the pixels of a scaled screen
+  > .button,
+  .menu-toggle {
+    height: 32px;
+  }
+
   // its buttons are drawn like the comboboxes beside them
   > .button {
     color: var(--text);
