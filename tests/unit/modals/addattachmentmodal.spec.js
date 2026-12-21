@@ -23,6 +23,17 @@ describe('modals/AddAttachmentModal', () => {
     window.URL.createObjectURL = vi.fn(() => 'blob:fake')
   })
 
+  // Zou takes an attachment of any format, and a drop already brings any.
+  it('offers every file in its picker', () => {
+    const wrapper = mount(AddAttachmentModal, {
+      props: { active: true },
+      global: { stubs: { ...stubs, FileUploadZone: false } }
+    })
+    const input = wrapper.find('input[type=file]')
+    expect(input.exists()).toBe(true)
+    expect(input.attributes('accept') ?? '').toBe('')
+  })
+
   it('shows the two record buttons by default', () => {
     const wrapper = mountModal()
     expect(wrapper.find('.record-audio').exists()).toBe(true)

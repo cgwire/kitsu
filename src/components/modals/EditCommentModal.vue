@@ -166,9 +166,10 @@
         </div>
 
         <div>
+          <!-- Zou takes an attachment of any format. -->
           <file-upload
             class="flexrow-item"
-            :accept="extensions"
+            accept=""
             :is-primary="false"
             :label="$t('main.select_file')"
             :multiple="true"
@@ -206,7 +207,6 @@ import {
   useAtSuggestions
 } from '@/composables/atMentions'
 import { useModal } from '@/composables/modal'
-import files from '@/lib/files'
 import { isSendShortcut } from '@/lib/keyboard'
 import { remove } from '@/lib/models'
 import { wrapPastedPath } from '@/lib/paste'
@@ -261,8 +261,6 @@ const { members: mentionMembers } = useAtSuggestions(
     ...membersForAts['#']
   ]
 )
-
-const extensions = files.ALL_EXTENSIONS_STRING
 
 const attachmentFiles = ref([])
 const attachmentFilesToDelete = ref([])

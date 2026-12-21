@@ -27,10 +27,11 @@
           {{ $t('tasks.comment_image') }}
         </h2>
 
+        <!-- Zou takes an attachment of any format. -->
         <file-upload-zone
           ref="fileField"
           :label="$t('main.select_file')"
-          :accept="extensions"
+          accept=""
           :multiple="true"
           @fileselected="onFileSelected"
         />
@@ -149,7 +150,6 @@ import { MicIcon, VideoIcon } from '@lucide/vue'
 import { onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
 
 import { useModal } from '@/composables/modal'
-import files from '@/lib/files'
 
 import AttachmentAudioPlayer from '@/components/players/viewers/AttachmentAudioPlayer.vue'
 import AttachmentVideoPlayer from '@/components/players/viewers/AttachmentVideoPlayer.vue'
@@ -159,7 +159,6 @@ import MediaRecorderPanel from '@/components/widgets/MediaRecorderPanel.vue'
 const props = defineProps({
   active: { type: Boolean, default: false },
   allowRecording: { type: Boolean, default: true },
-  extensions: { type: String, default: files.ALL_EXTENSIONS_STRING },
   isLoading: { type: Boolean, default: false },
   isMovie: { type: Boolean, default: false },
   isPicture: { type: Boolean, default: false },

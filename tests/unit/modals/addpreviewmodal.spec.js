@@ -1,4 +1,5 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
+import { defineComponent, h } from 'vue'
 
 vi.mock('@/composables/modal', () => ({ useModal: () => {} }))
 
@@ -81,6 +82,108 @@ describe('modals/AddPreviewModal', () => {
     expect(wrapper.find('.error').text()).toBe(
       '"sh010-alt.png" could not be read as a picture.'
     )
+  })
+
+  // A drop or a paste skips the filter of the picker, and Zou refuses such a
+  // file only once the revision entry is out.
+  describe('file of a format Zou does not take', () => {
+    const fileForm = name => {
+      const form = new FormData()
+      form.append('file', new File(['x'], name))
+      return form
+    }
+
+    const unsupportedError = name =>
+      `"${name}" cannot be added: its file format is not supported.`
+
+    const pick = async (wrapper, forms) => {
+      wrapper.findComponent(FileUploadZone).vm.$emit('fileselected', forms)
+      await flushPromises()
+    }
+
+    const selectedNames = wrapper =>
+      wrapper
+        .findAll('.preview-name')
+        .map(p => p.text().replace(/x$/, '').trim())
+
+    const errorTexts = wrapper => wrapper.findAll('.error').map(e => e.text())
+
+    it('keeps it out of the selection and names it', async () => {
+      const wrapper = shallowMountWithI18n(AddPreviewModal, {
+        props: { active: true }
+      })
+
+      await pick(wrapper, [fileForm('sh010.PNG'), fileForm('SWT.tpl.7z')])
+
+      expect(selectedNames(wrapper)).toEqual(['sh010.PNG'])
+      const [forms] = wrapper.emitted('fileselected').at(-1)
+      expect(forms.map(form => form.get('file').name)).toEqual(['sh010.PNG'])
+      expect(errorTexts(wrapper)).toEqual([unsupportedError('SWT.tpl.7z')])
+    })
+
+    // The concept picker offers pictures only: a drop of a PSD, which Zou
+    // takes, made a concept before, and still does.
+    it('keeps the files Zou takes beyond the formats of its picker', async () => {
+      const wrapper = shallowMountWithI18n(AddPreviewModal, {
+        props: { active: true, isConcept: true, extensions: '.png,.jpg' }
+      })
+
+      await pick(wrapper, [fileForm('layout.psd'), fileForm('refs.7z')])
+
+      expect(selectedNames(wrapper)).toEqual(['layout.psd'])
+      expect(errorTexts(wrapper)).toEqual([unsupportedError('refs.7z')])
+    })
+
+    it('keeps the file picked before when it takes one file', async () => {
+      const wrapper = shallowMountWithI18n(AddPreviewModal, {
+        props: { active: true, isMultiple: false }
+      })
+
+      await pick(wrapper, fileForm('sh010.png'))
+      await pick(wrapper, fileForm('notes.txt'))
+      await wrapper.find('a.button').trigger('click')
+
+      const [forms] = wrapper.emitted('confirm')[0]
+      expect(forms.map(form => form.get('file').name)).toEqual(['sh010.png'])
+      expect(errorTexts(wrapper)).toEqual([unsupportedError('notes.txt')])
+    })
+
+    it('names only the files of the last pick', async () => {
+      const wrapper = shallowMountWithI18n(AddPreviewModal, {
+        props: { active: true }
+      })
+
+      await pick(wrapper, [fileForm('a.7z')])
+      expect(errorTexts(wrapper)).toEqual([unsupportedError('a.7z')])
+      await pick(wrapper, [fileForm('sh010.png')])
+
+      expect(errorTexts(wrapper)).toEqual([])
+    })
+
+    // Opening empties the zone, which the default stub cannot do.
+    it('forgets the refused files when it opens again', async () => {
+      const ZoneStub = defineComponent({
+        emits: ['fileselected'],
+        setup: (props, { expose }) => {
+          expose({ reset: () => {} })
+          return () => h('div')
+        }
+      })
+      const wrapper = shallowMountWithI18n(AddPreviewModal, {
+        props: { active: true },
+        global: { stubs: { FileUploadZone: ZoneStub } }
+      })
+
+      wrapper.findComponent(ZoneStub).vm.$emit('fileselected', [
+        fileForm('a.7z')
+      ])
+      await flushPromises()
+      expect(errorTexts(wrapper)).toEqual([unsupportedError('a.7z')])
+      await wrapper.setProps({ active: false })
+      await wrapper.setProps({ active: true })
+
+      expect(errorTexts(wrapper)).toEqual([])
+    })
   })
 
   // Zou refuses a second file in a revision of some productions.

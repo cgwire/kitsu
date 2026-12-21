@@ -155,6 +155,7 @@
       "mention_status_closed": "Sie können auf Kommentare antworten, aber keinen neuen posten: Der Status dieser Aufgabe ist für Ihre Rolle nicht aktiviert.",
       "revision_taken_error": "Revision {revision} existiert bereits. Wählen Sie eine andere Nummer.",
       "unknown_status_error": "Der ausgewählte Aufgabenstatus ist nicht mehr verfügbar. Bitte laden Sie die Seite neu und versuchen Sie es erneut.",
+      "unsupported_file_error": "„{name}“ kann nicht hinzugefügt werden: Das Dateiformat wird nicht unterstützt.",
       "unreadable_picture_error": "„{name}“ konnte nicht als Bild gelesen werden.",
       "upload_in_progress": "Wird hochgeladen",
       "previews": "Als neue Revision zu veröffentlichende Vorschaudateien",
@@ -3356,6 +3357,7 @@
       "no_comments_yet": "Noch keine Kommentare.",
       "no_preview": "Keine Vorschau",
       "no_status_available": "Für diese Produktion sind keine Aufgabenstatus konfiguriert.",
+      "attachments_error": "Der Kommentar wurde gepostet, aber seine Anhänge konnten nicht hinzugefügt werden. Bearbeiten Sie den Kommentar, um sie erneut hinzuzufügen.",
       "post_comment_error": "Der Kommentar konnte nicht gepostet werden. Bitte laden Sie die Seite neu und versuchen Sie es erneut.",
       "review_session": "Review-Sitzung",
       "your_name": "Ihr Name"

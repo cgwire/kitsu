@@ -155,6 +155,7 @@
       "mention_status_closed": "Je kunt op opmerkingen antwoorden, maar geen nieuwe plaatsen: de status van deze taak is niet ingeschakeld voor je rol.",
       "revision_taken_error": "Revisie {revision} bestaat al. Kies een ander nummer.",
       "unknown_status_error": "De geselecteerde taakstatus is niet meer beschikbaar. Herlaad de pagina en probeer het opnieuw.",
+      "unsupported_file_error": "\"{name}\" kan niet worden toegevoegd: de bestandsindeling wordt niet ondersteund.",
       "unreadable_picture_error": "\"{name}\" kon niet als afbeelding worden gelezen.",
       "upload_in_progress": "Bezig met uploaden",
       "previews": "Previewbestanden om te publiceren als een nieuwe revisie",
@@ -3356,6 +3357,7 @@
       "no_comments_yet": "Nog geen opmerkingen.",
       "no_preview": "Geen preview",
       "no_status_available": "Er zijn geen taakstatussen geconfigureerd voor deze productie.",
+      "attachments_error": "De opmerking is geplaatst, maar de bijlagen konden niet worden toegevoegd. Bewerk de opmerking om ze opnieuw toe te voegen.",
       "post_comment_error": "Kon de opmerking niet plaatsen. Herlaad de pagina en probeer het opnieuw.",
       "review_session": "Reviewsessie",
       "your_name": "Je naam"

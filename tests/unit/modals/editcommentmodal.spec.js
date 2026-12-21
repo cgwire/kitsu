@@ -79,6 +79,15 @@ describe('modals/EditCommentModal', () => {
     vi.useRealTimers()
   })
 
+  // Zou takes an attachment of any format, and a drop already brings any.
+  it('offers every file in its attachment picker', () => {
+    const modal = mountModal({ FileUpload: false })
+    const input = modal.find('input[type=file]')
+    expect(input.exists()).toBe(true)
+    expect(input.attributes('accept') ?? '').toBe('')
+    modal.unmount()
+  })
+
   it('loads the checklist of the comment to edit', async () => {
     const checklist = [{ checked: true, text: 'Fix the arm' }]
     await openOn(wrapper, buildComment('comment-1', checklist))

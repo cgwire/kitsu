@@ -56,6 +56,13 @@
             })
           }}
         </p>
+        <p
+          class="error"
+          :key="`unsupported-file-${index}`"
+          v-for="(name, index) in unsupportedFileNames"
+        >
+          {{ $t('comments.unsupported_file_error', { name }) }}
+        </p>
 
         <h3 class="subtitle has-text-centered" v-if="forms.length > 0">
           {{ $t('comments.selected_files') }}
@@ -153,7 +160,7 @@ import { AlertTriangleIcon } from '@lucide/vue'
 import { onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
 
 import { useModal } from '@/composables/modal'
-import files from '@/lib/files'
+import files, { matchesAccept } from '@/lib/files'
 
 import FileUploadZone from '@/components/widgets/FileUploadZone.vue'
 
@@ -187,11 +194,27 @@ const forms = ref([])
 const isDraggingFile = ref(false)
 const isWrongDuration = ref(false)
 const previewField = ref(null)
+const unsupportedFileNames = ref([])
 
 // Functions
 // --------------------------------------------------------------------------
+// The picker only suggests the formats Zou takes: its dialog offers all files
+// too, and a drop or a paste brings any. Zou would refuse such a file once the
+// revision entry is out. The concept picker offers pictures only, but a drop
+// of another format Zou takes still makes a concept.
 const onFileSelected = newForms => {
-  forms.value = props.isMultiple ? forms.value.concat(newForms) : [newForms]
+  const pickedForms = props.isMultiple ? newForms : [newForms]
+  const isSupported = form =>
+    matchesAccept(form.get('file'), files.ALL_EXTENSIONS_STRING)
+  const supportedForms = pickedForms.filter(isSupported)
+  unsupportedFileNames.value = pickedForms
+    .filter(form => !isSupported(form))
+    .map(form => form.get('file').name)
+  if (supportedForms.length > 0) {
+    forms.value = props.isMultiple
+      ? forms.value.concat(supportedForms)
+      : supportedForms
+  }
   emit('fileselected', forms.value)
 }
 
@@ -205,6 +228,7 @@ const reset = () => {
   previewField.value?.reset()
   forms.value = []
   isWrongDuration.value = false
+  unsupportedFileNames.value = []
 }
 
 const onPaste = event => {

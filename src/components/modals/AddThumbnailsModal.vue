@@ -29,7 +29,18 @@
       :accept="extensions"
       @fileselected="onFileSelected"
       :multiple="true"
+      hide-file-names
     />
+
+    <div class="mt1" v-if="unsupportedFileNames.length">
+      <p
+        class="error"
+        :key="`unsupported-file-${index}`"
+        v-for="(name, index) in unsupportedFileNames"
+      >
+        {{ $t('comments.unsupported_file_error', { name }) }}
+      </p>
+    </div>
 
     <div class="warning" v-if="invalidForms.length">
       <label class="label mt2">
@@ -93,6 +104,7 @@ import { CheckIcon } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 
+import files, { matchesAccept } from '@/lib/files'
 import stringHelpers from '@/lib/string'
 import assetStore from '@/store/modules/assets'
 import editStore from '@/store/modules/edits'
@@ -120,13 +132,14 @@ const props = defineProps({
 
 const emit = defineEmits(['cancel', 'confirm'])
 
-const extensions = '.png,.jpg,.jpeg,.mp4,.mov'
+const extensions = files.THUMBNAIL_EXTENSIONS_STRING
 
 const entityMap = ref({})
 const forms = ref([])
 const loading = ref({})
 const previewField = ref(null)
 const taskTypeId = ref(null)
+const unsupportedFileNames = ref([])
 const uploaded = ref({})
 
 const assetValidationColumns = computed(
@@ -196,6 +209,7 @@ const reset = () => {
   previewField.value?.reset()
   forms.value = []
   loading.value = {}
+  unsupportedFileNames.value = []
   uploaded.value = {}
 }
 
@@ -233,7 +247,11 @@ const addEntityToEntityMap = entity => {
   entityMap.value[fullName] = entity
 }
 
+// The picker only suggests pictures and movies: its dialog offers all files
+// too, and a drop brings any. Zou would refuse some, and turn the others (a
+// PDF, an archive) into an empty thumbnail.
 const onFileSelected = newForms => {
+  const isSupported = form => matchesAccept(form.get('file'), extensions)
   entityMap.value = {}
   uploaded.value = {}
   let cachedEntities = []
@@ -241,7 +259,10 @@ const onFileSelected = newForms => {
   else if (isEdits.value) cachedEntities = editStore.cache.edits
   else if (isShots.value) cachedEntities = shotStore.cache.shots
   cachedEntities.forEach(addEntityToEntityMap)
-  forms.value = newForms
+  forms.value = newForms.filter(isSupported)
+  unsupportedFileNames.value = newForms
+    .filter(form => !isSupported(form))
+    .map(form => form.get('file').name)
 }
 
 watch(
