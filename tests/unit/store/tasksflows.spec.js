@@ -1760,6 +1760,72 @@ describe('Publishing a revision', () => {
       expect(refusal.isPublicationCancelled).toBeUndefined()
       expect(client.pdel).toHaveBeenCalledOnce()
     })
+
+    // Zou deletes the comment before it announces it, and the announce never
+    // comes while the connection is down.
+    describe('with an upload refused before Zou announced the deletion', () => {
+      // As the API client does: the store reads its own copy of the module.
+      const refuse = async (message, status) => {
+        const { markRequestFailure } = await import('@/lib/errors')
+        const err = Object.assign(new Error(message), { status })
+        markRequestFailure(err)
+        return err
+      }
+
+      test('commentTaskWithPreview gives up when the comment is gone', async () => {
+        const uploadRefusal = await refuse('upload refused', 404)
+        client.pdel.mockRejectedValue(await refuse('comment gone', 404))
+        const outcome = outcomeOf(publish())
+        await settle()
+        // Listed by the event of its creation, with the revision of its file.
+        seedComments([
+          buildComment('comment-new', {
+            previews: [buildPreview('preview-main', 3, { status: 'processing' })]
+          }),
+          buildComment('comment-old', { previews: [buildPreview('preview-old', 2)] })
+        ])
+        expect(ids(getRevisions())).toEqual(['preview-main', 'preview-old'])
+
+        lastUpload().fail(uploadRefusal)
+
+        expect(await outcome).toBe(uploadRefusal)
+        expect(uploadRefusal.isPublicationCancelled).toBe(true)
+        expect(client.pdel).toHaveBeenCalledOnce()
+        expect(store.getters.uploadProgress).toEqual({})
+        expect(ids(getComments())).toEqual(['comment-old'])
+        expect(ids(getRevisions())).toEqual(['preview-old'])
+      })
+
+      test('commentTaskWithPreview still fails when the comment is still there', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        const uploadRefusal = await refuse('upload refused', 404)
+        const deletionRefusal = await refuse('refused', 403)
+        client.pdel.mockRejectedValue(deletionRefusal)
+        const outcome = outcomeOf(publish())
+        await settle()
+
+        lastUpload().fail(uploadRefusal)
+
+        expect(await outcome).toBe(uploadRefusal)
+        expect(uploadRefusal.isPublicationCancelled).toBeUndefined()
+        expect(console.error).toHaveBeenCalledExactlyOnceWith(deletionRefusal)
+      })
+
+      test('commentTaskWithPreview still fails on another refusal of its file', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        const uploadRefusal = await refuse('too big', 413)
+        const deletionRefusal = await refuse('comment gone', 404)
+        client.pdel.mockRejectedValue(deletionRefusal)
+        const outcome = outcomeOf(publish())
+        await settle()
+
+        lastUpload().fail(uploadRefusal)
+
+        expect(await outcome).toBe(uploadRefusal)
+        expect(uploadRefusal.isPublicationCancelled).toBeUndefined()
+        expect(console.error).toHaveBeenCalledExactlyOnceWith(deletionRefusal)
+      })
+    })
   })
 
   test('addCommentExtraPreview adds the files to the revision of the comment', async () => {

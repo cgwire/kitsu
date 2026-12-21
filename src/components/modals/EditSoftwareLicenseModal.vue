@@ -5,7 +5,7 @@
         ref="nameField"
         :label="$t('software_licenses.fields.name')"
         :maxlength="30"
-        v-model="form.name"
+        v-model.trim="form.name"
         @enter="runConfirmation"
         v-focus
       />
@@ -105,6 +105,10 @@ const modalTitle = computed(() =>
 // Functions
 
 const runConfirmation = () => {
+  if (!form.value.name) {
+    nameField.value?.focus()
+    return
+  }
   emit('confirm', form.value)
 }
 

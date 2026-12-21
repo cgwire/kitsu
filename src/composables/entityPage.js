@@ -958,26 +958,34 @@ export const useEntityPage = ({
   // --------------------------------------------------------------------------
 
   const confirmAddThumbnails = forms => {
+    let hasCancelledFile = false
     const addPreview = async form => {
       addThumbnailsModalRef.value?.markLoading(form.task.entity_id)
-      const { preview } = await store.dispatch('commentTaskWithPreview', {
-        taskId: form.task.id,
-        commentText: '',
-        taskStatusId: form.task.task_status_id,
-        forms: [form]
-      })
-      await store.dispatch('setPreview', {
-        taskId: form.task.id,
-        entityId: form.task.entity_id,
-        previewId: preview.id
-      })
-      addThumbnailsModalRef.value?.markUploaded(form.task.entity_id)
+      try {
+        const { preview } = await store.dispatch('commentTaskWithPreview', {
+          taskId: form.task.id,
+          commentText: '',
+          taskStatusId: form.task.task_status_id,
+          forms: [form]
+        })
+        await store.dispatch('setPreview', {
+          taskId: form.task.id,
+          entityId: form.task.entity_id,
+          previewId: preview.id
+        })
+        addThumbnailsModalRef.value?.markUploaded(form.task.entity_id)
+      } catch (err) {
+        // Its comment was deleted meanwhile: the next files still go, and its
+        // line stays unchecked, to send it again.
+        if (!err.isPublicationCancelled) throw err
+        hasCancelledFile = true
+      }
     }
     return runAction(
       'addThumbnails',
       () => func.runPromiseMapAsSeries(forms, addPreview),
       () => {
-        modals.isAddThumbnailsDisplayed = false
+        modals.isAddThumbnailsDisplayed = hasCancelledFile
       }
     )
   }

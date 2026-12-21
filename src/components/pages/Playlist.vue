@@ -52,6 +52,11 @@
           {{ $t('playlists.new_playlist') }}
         </button>
 
+        <error-text
+          class="playlist-not-found"
+          :text="$t('playlists.playlist_not_found')"
+          v-if="errors.playlistNotFound && isPhoneWidth"
+        />
         <div class="playlists" v-if="!loading.playlists">
           <router-link
             :key="playlist.id"
@@ -133,6 +138,11 @@
           !loading.playlist
         "
       >
+        <error-text
+          class="playlist-not-found"
+          :text="$t('playlists.playlist_not_found')"
+          v-if="errors.playlistNotFound && !isPhoneWidth"
+        />
         <div class="flexcolumn xyz-in" xyz="fade stagger" v-if="!isListLoading">
           <router-link
             class="recent-playlist flexrow-item flexrow"
@@ -198,6 +208,11 @@
           playlists.length === 0 && !currentPlaylist.id && !loading.playlist
         "
       >
+        <error-text
+          class="playlist-not-found"
+          :text="$t('playlists.playlist_not_found')"
+          v-if="errors.playlistNotFound && !isPhoneWidth"
+        />
         <template v-if="!errors.playlistLoading">
           <p class="empty-explanation">
             {{ $t('playlists.no_playlist') }}
@@ -656,7 +671,8 @@ const previewFileMap = ref(new Map())
 const entityLoading = reactive({})
 const errors = reactive({
   editPlaylist: false,
-  playlistLoading: false
+  playlistLoading: false,
+  playlistNotFound: false
 })
 const loading = reactive({
   addDaily: false,
@@ -1193,12 +1209,19 @@ const showNoPlaylist = () => {
 // Loads the playlist shown and shows the answer with its share links count,
 // unless another playlist opened or a later load of this one started
 // meanwhile. A load can answer after a later one, with an older state. An
-// answer isShown refuses shows no playlist.
+// answer isShown refuses shows no playlist. So does a null answer, a
+// playlist not found or refused, with a notice that says it.
 const showLoadedPlaylist = async (playlist, isShown = () => true) => {
   loading.playlist = true
+  errors.playlistNotFound = false
   const load = ++playlistLoadCount
   const loadedPlaylist = await store.dispatch('loadPlaylist', playlist)
   if (load !== playlistLoadCount || route.params.playlist_id !== playlist.id) {
+    return null
+  }
+  if (!loadedPlaylist) {
+    errors.playlistNotFound = true
+    showNoPlaylist()
     return null
   }
   if (!isShown(loadedPlaylist)) {
@@ -1225,6 +1248,7 @@ const setCurrentPlaylist = async () => {
       isPlaylistInScope(loadedPlaylist, listScope.value)
     )
   } else {
+    errors.playlistNotFound = false
     showNoPlaylist()
   }
 }
@@ -2229,6 +2253,12 @@ h2 {
     padding: 0;
     border: 0;
   }
+}
+
+.playlist-not-found {
+  max-width: 800px;
+  margin: 0 auto var(--space-4);
+  text-align: center;
 }
 
 .playlist-column.no-selection {

@@ -1021,6 +1021,7 @@
       "new_playlist": "Añadir una lista de reproducción",
       "no_build": "Ningún vídeo generado",
       "no_playlist": "Actualmente no hay ninguna lista de reproducción para esta producción o episodio.",
+      "playlist_not_found": "No se encuentra esta lista de reproducción. Es posible que se haya eliminado.",
       "no_preview": "Sin vista previa",
       "select_task_type": "Cambiar el tipo de tarea para todas las entidades",
       "title": "Listas de reproducción",
@@ -3076,6 +3077,7 @@
       "multiple_delete_error": "Se ha producido un error al eliminar un concepto. Es posible que existan datos vinculados a él. ¿Está seguro de que no hay ninguna tarea vinculada al concepto seleccionado?",
       "no_concept_selected": "No se ha seleccionado ningún concepto",
       "title": "Conceptos",
+      "upload_cancelled": "Archivo no subido, su comentario se ha eliminado: | Archivos no subidos, sus comentarios se han eliminado:",
       "uploading": "Subiendo conceptos"
     },
     "intro": {

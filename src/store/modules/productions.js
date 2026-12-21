@@ -1,5 +1,5 @@
 import { hasDataValue } from '@/lib/descriptors'
-import { isNotFound } from '@/lib/errors'
+import { captureBug, isNotFound } from '@/lib/errors'
 import func from '@/lib/func'
 import {
   addToIdList,
@@ -782,6 +782,31 @@ const getters = {
 
 const taskStatusesQueues = new Map()
 
+// The picks of an asset type workflow go to Zou one after the other, and the
+// last one wins. A read of the production that started before Zou saved the
+// last pick brings an older workflow, even when it answers after a later
+// read: the store keeps the pick. A refused pick falls back on the workflow
+// Zou holds: the one before the first pick, or the last pick it saved, which
+// the store keeps in turn.
+let lastWorkflowNumber = 0
+const assetTypeWorkflowQueues = new Map()
+const assetTypeWorkflowPicks = new Map()
+const savedAssetTypeWorkflows = new Map()
+
+const keepAssetTypeWorkflowPicks = (commit, productionId, readNumber) => {
+  assetTypeWorkflowPicks.forEach(pick => {
+    const isSavedBeforeRead =
+      pick.savedNumber !== null && pick.savedNumber < readNumber
+    if (pick.productionId === productionId && !isSavedBeforeRead) {
+      commit(PRODUCTION_SET_ASSET_TYPE_WORKFLOW, {
+        productionId,
+        assetTypeId: pick.assetTypeId,
+        taskTypeIds: pick.taskTypeIds
+      })
+    }
+  })
+}
+
 const actions = {
   // The client home: the entities with their tasks and the latest playlists
   // of a production, left out of the page caches.
@@ -856,6 +881,7 @@ const actions = {
   },
 
   loadProduction({ commit, state }, productionId) {
+    const readNumber = ++lastWorkflowNumber
     return productionsApi.getProduction(productionId).then(production => {
       productionAnswerNumbers.set(production.id, ++lastDescriptorNumber)
       if (state.productionMap.get(production.id)) {
@@ -863,6 +889,7 @@ const actions = {
       } else {
         commit(ADD_PRODUCTION, production)
       }
+      keepAssetTypeWorkflowPicks(commit, production.id, readNumber)
     })
   },
 
@@ -1044,13 +1071,70 @@ const actions = {
     )
   },
 
-  async setAssetTypeWorkflow({ commit, state }, { assetTypeId, taskTypeIds }) {
-    await productionsApi.setAssetTypeWorkflow(
-      state.currentProduction.id,
+  // Each pick builds the next list from the store: commit it first. A refused
+  // pick gives way to the workflow of Zou, read again.
+  async setAssetTypeWorkflow(
+    { commit, dispatch, state },
+    { assetTypeId, taskTypeIds }
+  ) {
+    const productionId = state.currentProduction.id
+    const key = `${productionId}-${assetTypeId}`
+    const pick = { productionId, assetTypeId, taskTypeIds, savedNumber: null }
+    if (!savedAssetTypeWorkflows.has(key)) {
+      savedAssetTypeWorkflows.set(key, {
+        taskTypeIds:
+          state.currentProduction.asset_type_workflows?.[assetTypeId] || [],
+        savedNumber: assetTypeWorkflowPicks.get(key)?.savedNumber ?? null
+      })
+    }
+    assetTypeWorkflowPicks.set(key, pick)
+    commit(PRODUCTION_SET_ASSET_TYPE_WORKFLOW, {
+      productionId,
       assetTypeId,
       taskTypeIds
-    )
-    commit(PRODUCTION_SET_ASSET_TYPE_WORKFLOW, { assetTypeId, taskTypeIds })
+    })
+    if (!assetTypeWorkflowQueues.has(key)) {
+      assetTypeWorkflowQueues.set(
+        key,
+        func.queueLatest(async ids => {
+          await productionsApi.setAssetTypeWorkflow(
+            productionId,
+            assetTypeId,
+            ids
+          )
+          savedAssetTypeWorkflows.set(key, {
+            taskTypeIds: ids,
+            savedNumber: ++lastWorkflowNumber
+          })
+        })
+      )
+    }
+    try {
+      await assetTypeWorkflowQueues.get(key)(taskTypeIds)
+      pick.savedNumber = ++lastWorkflowNumber
+      savedAssetTypeWorkflows.delete(key)
+    } catch (err) {
+      if (assetTypeWorkflowPicks.get(key) === pick) {
+        const saved = savedAssetTypeWorkflows.get(key)
+        savedAssetTypeWorkflows.delete(key)
+        if (saved.savedNumber === null) {
+          assetTypeWorkflowPicks.delete(key)
+        } else {
+          assetTypeWorkflowPicks.set(key, {
+            productionId,
+            assetTypeId,
+            ...saved
+          })
+        }
+        commit(PRODUCTION_SET_ASSET_TYPE_WORKFLOW, {
+          productionId,
+          assetTypeId,
+          taskTypeIds: saved.taskTypeIds
+        })
+        await dispatch('loadProduction', productionId).catch(captureBug)
+      }
+      throw err
+    }
   },
 
   setTaskTypeTaskStatuses({ commit, state }, { taskTypeId, taskStatusIds }) {
@@ -1793,14 +1877,20 @@ const mutations = {
     state.currentProduction.asset_type_workflows = workflows
   },
 
-  [PRODUCTION_SET_ASSET_TYPE_WORKFLOW](state, { assetTypeId, taskTypeIds }) {
-    const workflows = { ...state.currentProduction.asset_type_workflows }
-    if (taskTypeIds.length) {
-      workflows[assetTypeId] = taskTypeIds
-    } else {
-      delete workflows[assetTypeId]
+  [PRODUCTION_SET_ASSET_TYPE_WORKFLOW](
+    state,
+    { productionId, assetTypeId, taskTypeIds }
+  ) {
+    const production = state.productionMap.get(productionId)
+    if (production) {
+      const workflows = { ...production.asset_type_workflows }
+      if (taskTypeIds.length) {
+        workflows[assetTypeId] = taskTypeIds
+      } else {
+        delete workflows[assetTypeId]
+      }
+      production.asset_type_workflows = workflows
     }
-    state.currentProduction.asset_type_workflows = workflows
   },
 
   [PRODUCTION_ADD_BACKGROUND](state, backgroundId) {

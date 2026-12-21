@@ -164,6 +164,99 @@ describe('TextField', () => {
     })
   })
 
+  describe('trim', () => {
+    // A page holding the name with v-model.trim, the field focused.
+    const mountTrimField = modelValue => {
+      const wrapper = mount(TextField, {
+        attachTo: document.body,
+        props: {
+          modelValue,
+          modelModifiers: { trim: true },
+          'onUpdate:modelValue': value => wrapper.setProps({ modelValue: value })
+        }
+      })
+      wrapper.find('input').element.focus()
+      return wrapper
+    }
+
+    // Each text is what the field holds after a key, as a browser leaves it.
+    const editTo = async (wrapper, texts) => {
+      const field = wrapper.find('input').element
+      for (const text of texts) {
+        field.value = text
+        field.dispatchEvent(new Event('input'))
+        await nextTick()
+      }
+      return field.value
+    }
+
+    it('keeps the space left at the end by a deletion', async () => {
+      const wrapper = mountTrimField('Layout 2D')
+
+      expect(await editTo(wrapper, ['Layout 2', 'Layout '])).toBe('Layout ')
+      expect(wrapper.props('modelValue')).toBe('Layout')
+      expect(await editTo(wrapper, ['Layout 3', 'Layout 3D'])).toBe(
+        'Layout 3D'
+      )
+      wrapper.unmount()
+    })
+
+    it('keeps the space left at the start by a deletion', async () => {
+      const wrapper = mountTrimField('Layout 2D')
+
+      expect(await editTo(wrapper, [' 2D'])).toBe(' 2D')
+      expect(wrapper.props('modelValue')).toBe('2D')
+      wrapper.unmount()
+    })
+
+    it('shows the value the page sets in place of the one typed', async () => {
+      const wrapper = mountTrimField('Layout 2D')
+      await editTo(wrapper, ['Layout 2', 'Layout '])
+
+      await wrapper.setProps({ modelValue: 'Other' })
+
+      expect(wrapper.find('input').element.value).toBe('Other')
+      wrapper.unmount()
+    })
+
+    it('drops the spaces at the ends once the field is left', async () => {
+      const wrapper = mountTrimField('Layout 2D')
+      const field = wrapper.find('input').element
+      await editTo(wrapper, [' 2D'])
+
+      field.dispatchEvent(new Event('change'))
+
+      expect(field.value).toBe('2D')
+      expect(wrapper.props('modelValue')).toBe('2D')
+      wrapper.unmount()
+    })
+
+    // jsdom fires no change when the focus leaves: only the redraw can show
+    // the value of the page.
+    it('shows the value of the page in a field the focus has left', async () => {
+      const wrapper = mountTrimField('Layout 2D')
+      const field = wrapper.find('input').element
+      await editTo(wrapper, ['Layout 2', 'Layout '])
+      field.blur()
+
+      await wrapper.setProps({ errored: true })
+
+      expect(field.value).toBe('Layout')
+      wrapper.unmount()
+    })
+
+    it('keeps the spaces of a field that does not trim', async () => {
+      const wrapper = mount(TextField, { props: { modelValue: 'Layout' } })
+      const field = wrapper.find('input').element
+      field.value = ' Layout '
+
+      field.dispatchEvent(new Event('change'))
+
+      expect(field.value).toBe(' Layout ')
+      wrapper.unmount()
+    })
+  })
+
   describe('description', () => {
     it('shows the description under the field and reads it with the field', () => {
       const wrapper = mount(TextField, {

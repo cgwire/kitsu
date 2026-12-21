@@ -394,6 +394,52 @@ describe.each(modals.filter(({ name }) => name !== 'EditAssetModal'))(
   }
 )
 
+// Zou refuses an empty name on a creation and saves it on an edit: the form
+// keeps it and asks for one, as the asset form does.
+describe.each(
+  modals.filter(({ name }) => name !== 'EditAssetModal')
+)('modals/$name, empty name', ({ modal, entityProp }) => {
+  let wrapper
+
+  afterEach(() => wrapper.unmount())
+
+  const nameInput = () => wrapper.find('input').element
+
+  const clickButton = () => footerConfirm(wrapper)
+  const pressEnter = () =>
+    wrapper
+      .findAllComponents(TextField)
+      .find(field => field.props('label') === 'Name')
+      .vm.$emit('enter')
+  const creation = { name: '' }
+  const edit = { id: 'entity-1', name: 'Tree', data: {} }
+
+  test.each([
+    ['its button', 'a creation', clickButton, creation],
+    ['Enter in the name', 'a creation', pressEnter, creation],
+    ['its button', 'an edit', clickButton, edit],
+    ['Enter in the name', 'an edit', pressEnter, edit]
+  ])('sends nothing on %s in %s and focuses the name', async (_, __, confirm, entity) => {
+    wrapper = shallowMountWithI18n(modal, {
+      attachTo: document.body,
+      global: {
+        plugins: [store],
+        renderStubDefaultSlot: true,
+        stubs: { TextField: false }
+      },
+      props: { active: true, [entityProp]: entity }
+    })
+    await nextTick()
+    await wrapper.find('input').setValue('   ')
+    nameInput().blur()
+
+    confirm()
+
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+    expect(document.activeElement).toBe(nameInput())
+  })
+})
+
 // Someone else deletes or renames a column while the form is open: the store
 // changes the columns and the data of the entity in place, and the form keeps
 // its copy.

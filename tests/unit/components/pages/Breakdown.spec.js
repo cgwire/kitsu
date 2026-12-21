@@ -46,6 +46,7 @@ import BreakdownSkeleton from '@/components/pages/breakdown/BreakdownSkeleton.vu
 import ShotLine from '@/components/pages/breakdown/ShotLine.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
+import TableInfo from '@/components/widgets/TableInfo.vue'
 import TableMetadataSelectorMenu from '@/components/widgets/TableMetadataSelectorMenu.vue'
 
 import { BrokenFileReader, GoneFileReader } from '../../fixtures/file-reader'
@@ -284,6 +285,22 @@ describe('Breakdown page, loading', () => {
     expect(wrapper.findComponent(BreakdownSkeleton).exists()).toBe(false)
     expect(wrapper.find('.casting-list .shot-lines').exists()).toBe(true)
     wrapper.unmount()
+  })
+
+  test('shows an error in place of a casting Zou refuses', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const failure = buildRefusal(502)
+    const { wrapper } = mountPage({
+      actions: { loadSequences: vi.fn(() => Promise.reject(failure)) }
+    })
+    await flushPromises()
+
+    const info = wrapper.find('.casting-list').findComponent(TableInfo)
+    expect(info.props()).toMatchObject({ isError: true, isLoading: false })
+    expect(wrapper.find('.shot-lines').exists()).toBe(false)
+    expect(console.error.mock.calls).toEqual([[failure]])
+    wrapper.unmount()
+    vi.restoreAllMocks()
   })
 
   // The lines are known before their casting: shown at once, they came up

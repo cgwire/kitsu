@@ -155,6 +155,7 @@
           :text-mode="isTextMode"
           v-if="isListLoading"
         />
+        <table-info is-error v-else-if="isLoadingError" />
         <div class="shot-lines" data-tour="breakdown-list" v-else>
           <div class="casting-header flexrow">
             <div
@@ -505,6 +506,7 @@ import ErrorText from '@/components/widgets/ErrorText.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import ShowInfosButton from '@/components/widgets/ShowInfosButton.vue'
+import TableInfo from '@/components/widgets/TableInfo.vue'
 import TableMetadataSelectorMenu from '@/components/widgets/TableMetadataSelectorMenu.vue'
 
 const SHOT_DISPLAY_HEADERS = {
@@ -545,8 +547,9 @@ const route = useRoute()
 const router = useRouter()
 const store = useStore()
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
-const { episodeId, isLoading, load } = useBreakdownLoader(store, () =>
-  onEntitiesLoaded()
+const { episodeId, isLoading, isLoadingError, load } = useBreakdownLoader(
+  store,
+  () => onEntitiesLoaded()
 )
 const { cellSaveErrorText, saveCell } = useCellSave()
 const { isPhoneWidth, isTabletWidth } = usePhoneLayout()

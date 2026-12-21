@@ -5,7 +5,7 @@
         ref="nameField"
         :label="$t('departments.fields.name')"
         :maxlength="30"
-        v-model="form.name"
+        v-model.trim="form.name"
         v-focus
       />
       <color-field
@@ -73,6 +73,10 @@ const modalTitle = computed(() =>
 // Functions
 
 const runConfirmation = () => {
+  if (!form.value.name) {
+    nameField.value?.focus()
+    return
+  }
   emit('confirm', form.value)
 }
 

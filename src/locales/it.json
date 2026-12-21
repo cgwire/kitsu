@@ -1021,6 +1021,7 @@
       "new_playlist": "Aggiungi una playlist",
       "no_build": "Nessuna build",
       "no_playlist": "Al momento non ci sono playlist per questa produzione o questo episodio.",
+      "playlist_not_found": "Questa playlist non è stata trovata. Potrebbe essere stata eliminata.",
       "no_preview": "Nessuna anteprima",
       "select_task_type": "Cambia il tipo di task per tutte le entità",
       "title": "Playlist",
@@ -3076,6 +3077,7 @@
       "multiple_delete_error": "Si è verificato un errore durante l'eliminazione di un concept. Potrebbero esserci dati esistenti attualmente collegati. Sei sicuro che nessun task sia collegato a un concept selezionato?",
       "no_concept_selected": "Nessun concept selezionato",
       "title": "Concept",
+      "upload_cancelled": "File non caricato, il suo commento è stato eliminato: | File non caricati, i loro commenti sono stati eliminati:",
       "uploading": "Caricamento dei concept"
     },
     "intro": {

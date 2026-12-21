@@ -1021,6 +1021,7 @@
       "new_playlist": "Ajouter une playlist",
       "no_build": "Pas de build",
       "no_playlist": "Il n'y a actuellement aucune playlist pour cette production ou cet épisode.",
+      "playlist_not_found": "Cette playlist est introuvable. Elle a peut-être été supprimée.",
       "no_preview": "Aucune preview",
       "select_task_type": "Modifier le type de tâche pour toutes les entités",
       "title": "Playlists",
@@ -3076,6 +3077,7 @@
       "multiple_delete_error": "Une erreur s'est produite lors de la suppression d'un concept. Il se peut que des données existantes soient actuellement liées à ce concept. Êtes-vous sûr qu'aucune tâche n'est liée aux concepts sélectionnés ?",
       "no_concept_selected": "Aucun concept sélectionné",
       "title": "Concepts",
+      "upload_cancelled": "Fichier non envoyé, son commentaire a été supprimé : | Fichiers non envoyés, leurs commentaires ont été supprimés :",
       "uploading": "Envoi des concepts"
     },
     "intro": {

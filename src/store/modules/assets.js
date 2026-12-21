@@ -21,6 +21,7 @@ import {
   replayColumnChanges
 } from '@/lib/descriptors'
 import { isEpisodeInLoadedScope } from '@/lib/episodes'
+import { captureBug } from '@/lib/errors'
 import { getTaskTypePriorityOfProd } from '@/lib/productions'
 import { minutesToDays } from '@/lib/time'
 import { PAGE_SIZE } from '@/lib/pagination'
@@ -536,6 +537,7 @@ const actions = {
       })
       .catch(err => {
         console.error('an error occurred while loading assets', err)
+        captureBug(err)
         // Same guard as the success path: a rejection for a scope the user
         // already left would forget the scope of the load running now.
         if (state.assetsLoadingKey === loadingKey) {

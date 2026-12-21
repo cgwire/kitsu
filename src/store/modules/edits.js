@@ -18,6 +18,7 @@ import {
   replayColumnChanges
 } from '@/lib/descriptors'
 import { isEpisodeInLoadedScope } from '@/lib/episodes'
+import { captureBug } from '@/lib/errors'
 import { PAGE_SIZE } from '@/lib/pagination'
 import { getTaskTypePriorityOfProd } from '@/lib/productions'
 import {
@@ -354,6 +355,7 @@ const actions = {
       })
       .catch(err => {
         console.error('an error occurred while loading edits', err)
+        captureBug(err)
         // Same guard as the success path: a rejection for a scope the user
         // already left would forget the scope of the load running now.
         if (state.editsLoadingKey === loadingKey) {

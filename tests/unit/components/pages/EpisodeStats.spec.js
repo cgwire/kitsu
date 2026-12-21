@@ -55,6 +55,25 @@ const savedSearches = [
   { id: 'search-1', name: 'No E02', search_query: 'hiddenEpisodes=e02' }
 ]
 
+const buildProduction = fields => ({
+  id: 'production-1',
+  name: 'Wing It',
+  asset_types: [],
+  descriptors: [],
+  production_type: 'tvshow',
+  task_statuses: [],
+  task_types: [],
+  team: [],
+  ...fields
+})
+const buildEpisode = name => ({
+  id: name.toLowerCase(),
+  name,
+  data: {},
+  project_id: 'production-1',
+  status: 'running'
+})
+
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
@@ -633,24 +652,6 @@ describe('EpisodeStats page', () => {
   // load is over, then loads its episodes again: the URL still holds the
   // search.
   describe('search of a link', () => {
-    const buildProduction = fields => ({
-      id: 'production-1',
-      name: 'Wing It',
-      asset_types: [],
-      descriptors: [],
-      production_type: 'tvshow',
-      task_statuses: [],
-      task_types: [],
-      team: [],
-      ...fields
-    })
-    const buildEpisode = name => ({
-      id: name.toLowerCase(),
-      name,
-      data: {},
-      project_id: 'production-1',
-      status: 'running'
-    })
     const listedNames = () => listProps().entries.map(({ name }) => name)
 
     beforeEach(() => {
@@ -717,6 +718,380 @@ describe('EpisodeStats page', () => {
       expect(searchValue()).toBe('')
       expect(listedNames()).toEqual(['E01', 'E03'])
       expect(router.currentRoute.value.query).toEqual({})
+    })
+  })
+
+  // The real store, as the top bar leaves it: the production is set and
+  // listed before the page loads its stats.
+  describe('stats loads', () => {
+    const otherProduction = buildProduction({ id: 'production-2', name: 'Other' })
+
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      vi.spyOn(shotsApi, 'getEpisodes').mockResolvedValue([buildEpisode('E01')])
+      vi.spyOn(shotsApi, 'getEpisodeStats').mockResolvedValue({})
+      vi.spyOn(shotsApi, 'getEpisodeRetakeStats').mockResolvedValue({})
+    })
+
+    afterEach(() => {
+      wrapper.unmount()
+      wrapper = null
+      realStore.commit('CLEAR_EPISODES')
+      realStore.commit('SET_CURRENT_PRODUCTION', null)
+      vi.restoreAllMocks()
+    })
+
+    // The route shows production-1. On a cold link, the store may hold
+    // another production until the top bar sets the one of the route.
+    const mountWithStore = async ({
+      shownId = 'production-1',
+      isListed = false,
+      productionType = 'tvshow'
+    } = {}) => {
+      realStore.state.route = { params: { production_id: 'production-1' } }
+      realStore.commit('LOAD_OPEN_PRODUCTIONS_END', [
+        buildProduction({ production_type: productionType }),
+        otherProduction
+      ])
+      await realStore.dispatch('setProduction', shownId)
+      // As the Episodes page lists them with their tasks, then the top bar
+      if (isListed) {
+        vi.spyOn(shotsApi, 'getEpisodesWithTasks').mockResolvedValue([
+          { ...buildEpisode('E01'), tasks: [] }
+        ])
+        await realStore.dispatch('loadEpisodesWithTasks')
+        await realStore.dispatch('loadEpisodes')
+        vi.clearAllMocks()
+      }
+      await router.push('/productions/production-1/episode-stats')
+      wrapper = mountPage()
+      await flushPromises()
+    }
+    const mountPage = () =>
+      shallowMount(EpisodeStats, {
+        global: {
+          plugins: [realStore, router],
+          stubs: { PanelLayout: false, SearchField: false }
+        }
+      })
+    const switchTo = async productionId => {
+      await realStore.dispatch('setProduction', productionId)
+      await flushPromises()
+    }
+
+    test('sends no stats for a production without episodes', async () => {
+      await mountWithStore({ productionType: 'short' })
+
+      expect(shotsApi.getEpisodeStats).not.toHaveBeenCalled()
+      expect(shotsApi.getEpisodeRetakeStats).not.toHaveBeenCalled()
+      expect(wrapper.vm.isLoading).toBe(false)
+    })
+
+    // The Episodes page may have listed them, with their tasks.
+    test('loads the stats when the episodes are already listed', async () => {
+      shotsApi.getEpisodeStats.mockResolvedValue({ all: { all: status(2) } })
+
+      await mountWithStore({ isListed: true })
+
+      expect(shotsApi.getEpisodes).not.toHaveBeenCalled()
+      expect(shotsApi.getEpisodeStats).toHaveBeenCalledWith('production-1')
+      expect(realStore.getters.episodeStats).toEqual({
+        all: { all: status(2) }
+      })
+    })
+
+    // The page left keeps its load running: its retake stats would replace
+    // the ones of the page opened next.
+    test('sends no retake stats once the page is left', async () => {
+      const answers = {}
+      shotsApi.getEpisodeStats.mockImplementation(
+        id =>
+          new Promise(resolve => {
+            answers[id] = () => resolve({ all: { all: status(1) } })
+          })
+      )
+      shotsApi.getEpisodeRetakeStats.mockImplementation(async id => ({
+        [id]: {}
+      }))
+      await mountWithStore()
+      wrapper.unmount()
+      await switchTo('production-2')
+      wrapper = mountPage()
+      await flushPromises()
+
+      answers['production-2']()
+      await flushPromises()
+      answers['production-1']()
+      await flushPromises()
+
+      expect(shotsApi.getEpisodeRetakeStats.mock.calls).toEqual([
+        ['production-2']
+      ])
+      expect(realStore.getters.episodeRetakeStats).toEqual({
+        'production-2': {}
+      })
+    })
+
+    test.each(['getEpisodeStats', 'getEpisodeRetakeStats'])(
+      'shows the error of a first load whose %s Zou refuses',
+      async request => {
+        const failure = buildRefusal(502)
+        shotsApi[request].mockRejectedValue(failure)
+
+        await mountWithStore()
+
+        expect(listProps()).toMatchObject({ isError: true, isLoading: false })
+        expect(console.error.mock.calls).toEqual([[failure]])
+      }
+    )
+
+    test.each(['getEpisodeStats', 'getEpisodeRetakeStats'])(
+      'shows the error of a production load whose %s Zou refuses',
+      async request => {
+        await mountWithStore()
+        const failure = buildRefusal(502)
+        shotsApi[request].mockRejectedValue(failure)
+
+        await switchTo('production-2')
+
+        expect(listProps()).toMatchObject({ isError: true, isLoading: false })
+        expect(console.error.mock.calls).toEqual([[failure]])
+      }
+    )
+
+    // The load of the production left may answer after the one shown.
+    describe.each([
+      ['getEpisodeStats', 'episodeStats'],
+      ['getEpisodeRetakeStats', 'episodeRetakeStats']
+    ])('when %s of a production left answers late', (request, getter) => {
+      const statsOf = id => ({ all: { all: status(1) }, [id]: {} })
+      let answers
+
+      const holdAnswers = () => {
+        answers = {}
+        shotsApi[request].mockImplementation(
+          id =>
+            new Promise((resolve, reject) => {
+              answers[id] = { resolve, reject }
+            })
+        )
+      }
+      const answer = async (id, stats = statsOf(id)) => {
+        answers[id].resolve(stats)
+        await flushPromises()
+      }
+      // From production-1 to production-2 and back, both loads running
+      const switchTwice = async () => {
+        await mountWithStore()
+        holdAnswers()
+        await switchTo('production-2')
+        await switchTo('production-1')
+      }
+
+      test('keeps the stats of the production shown', async () => {
+        await switchTwice()
+        await answer('production-1')
+        await answer('production-2')
+
+        expect(realStore.getters[getter]).toEqual(statsOf('production-1'))
+        expect(listProps().isLoading).toBe(false)
+      })
+
+      test('keeps loading until the production shown answers', async () => {
+        await switchTwice()
+        await answer('production-2')
+
+        expect(realStore.getters[getter]).toEqual({})
+        expect(listProps().isLoading).toBe(true)
+
+        await answer('production-1')
+
+        expect(realStore.getters[getter]).toEqual(statsOf('production-1'))
+        expect(listProps().isLoading).toBe(false)
+      })
+
+      test('logs the refusal of the production left, without the error', async () => {
+        await switchTwice()
+        const failure = buildRefusal(502)
+        answers['production-2'].reject(failure)
+        await flushPromises()
+
+        expect(listProps()).toMatchObject({ isError: false, isLoading: true })
+        expect(console.error.mock.calls).toEqual([[failure]])
+
+        await answer('production-1')
+
+        expect(listProps()).toMatchObject({ isError: false, isLoading: false })
+      })
+    })
+
+    test('keeps loading until a switch during the first load answers', async () => {
+      let answerFirst
+      shotsApi.getEpisodes.mockImplementation(
+        () =>
+          new Promise(resolve => {
+            answerFirst = () => resolve([buildEpisode('E01')])
+          })
+      )
+      let answerSwitch
+      shotsApi.getEpisodeStats.mockImplementation(id =>
+        id === 'production-2'
+          ? new Promise(resolve => {
+              answerSwitch = () => resolve({})
+            })
+          : Promise.resolve({})
+      )
+      await mountWithStore()
+      await switchTo('production-2')
+
+      answerFirst()
+      await flushPromises()
+      expect(listProps().isLoading).toBe(true)
+
+      answerSwitch()
+      await flushPromises()
+      expect(listProps().isLoading).toBe(false)
+    })
+
+    // The first load reads the production of its start, then waits for the
+    // episodes before it asks for the stats.
+    describe('on a switch during the first load', () => {
+      const statsOf = id => ({ all: { all: status(1) }, [id]: {} })
+      const hold = () => {
+        const held = {}
+        held.promise = new Promise((resolve, reject) => {
+          held.resolve = resolve
+          held.reject = reject
+        })
+        return held
+      }
+
+      beforeEach(() => {
+        shotsApi.getEpisodeStats.mockImplementation(id =>
+          Promise.resolve(statsOf(id))
+        )
+        shotsApi.getEpisodeRetakeStats.mockImplementation(id =>
+          Promise.resolve(statsOf(id))
+        )
+      })
+
+      const expectStatsOf = id => {
+        expect(realStore.getters.episodeStats).toEqual(statsOf(id))
+        expect(realStore.getters.episodeRetakeStats).toEqual(statsOf(id))
+      }
+
+      test('keeps the stats of the production shown once the episodes come', async () => {
+        const episodes = hold()
+        shotsApi.getEpisodes.mockReturnValueOnce(episodes.promise)
+        await mountWithStore()
+        await switchTo('production-2')
+
+        episodes.resolve([buildEpisode('E01')])
+        await flushPromises()
+
+        expectStatsOf('production-2')
+        expect(listProps()).toMatchObject({ isError: false, isLoading: false })
+      })
+
+      test('keeps the retake stats of the production shown once the stats come', async () => {
+        const stats = hold()
+        shotsApi.getEpisodeStats.mockImplementation(id =>
+          id === 'production-1' ? stats.promise : Promise.resolve(statsOf(id))
+        )
+        await mountWithStore()
+        await switchTo('production-2')
+
+        stats.resolve(statsOf('production-1'))
+        await flushPromises()
+
+        expectStatsOf('production-2')
+      })
+
+      test('keeps the stats of a reload made meanwhile', async () => {
+        const episodes = hold()
+        shotsApi.getEpisodes.mockReturnValueOnce(episodes.promise)
+        await mountWithStore()
+        await findButton('refresh').vm.$emit('click')
+        await flushPromises()
+        shotsApi.getEpisodeStats.mockClear()
+        shotsApi.getEpisodeRetakeStats.mockClear()
+
+        episodes.resolve([buildEpisode('E01')])
+        await flushPromises()
+
+        expect(shotsApi.getEpisodeStats).not.toHaveBeenCalled()
+        expect(shotsApi.getEpisodeRetakeStats).not.toHaveBeenCalled()
+        expectStatsOf('production-1')
+        expect(listProps().isLoading).toBe(false)
+      })
+
+      test('keeps the stats of a switch away and back made meanwhile', async () => {
+        const episodes = hold()
+        shotsApi.getEpisodes.mockReturnValueOnce(episodes.promise)
+        await mountWithStore()
+        await switchTo('production-2')
+        await switchTo('production-1')
+        shotsApi.getEpisodeStats.mockClear()
+
+        episodes.resolve([buildEpisode('E01')])
+        await flushPromises()
+
+        expect(shotsApi.getEpisodeStats).not.toHaveBeenCalled()
+        expectStatsOf('production-1')
+      })
+
+      test('leaves the stats to the top bar on a cold link', async () => {
+        const episodes = hold()
+        shotsApi.getEpisodes.mockReturnValueOnce(episodes.promise)
+        await mountWithStore({ shownId: 'production-2' })
+        await switchTo('production-1')
+        shotsApi.getEpisodeStats.mockClear()
+
+        episodes.resolve([buildEpisode('E01')])
+        await flushPromises()
+
+        expect(shotsApi.getEpisodeStats).not.toHaveBeenCalled()
+        expectStatsOf('production-1')
+      })
+
+      test('sends no retake stats for a production switch it lost', async () => {
+        const answers = {}
+        shotsApi.getEpisodeStats.mockImplementation(
+          id =>
+            new Promise(resolve => {
+              answers[id] = () => resolve(statsOf(id))
+            })
+        )
+        await mountWithStore()
+        answers['production-1']()
+        await flushPromises()
+        await switchTo('production-2')
+        await switchTo('production-1')
+        answers['production-1']()
+        await flushPromises()
+        shotsApi.getEpisodeRetakeStats.mockClear()
+
+        answers['production-2']()
+        await flushPromises()
+
+        expect(shotsApi.getEpisodeRetakeStats).not.toHaveBeenCalled()
+        expectStatsOf('production-1')
+        expect(listProps().isLoading).toBe(false)
+      })
+
+      test('logs the refusal of the episodes, without the error', async () => {
+        const episodes = hold()
+        shotsApi.getEpisodes.mockReturnValueOnce(episodes.promise)
+        await mountWithStore()
+        await switchTo('production-2')
+
+        const failure = buildRefusal(502)
+        episodes.reject(failure)
+        await flushPromises()
+
+        expect(listProps()).toMatchObject({ isError: false, isLoading: false })
+        expect(console.error.mock.calls).toEqual([[failure]])
+      })
     })
   })
 })
