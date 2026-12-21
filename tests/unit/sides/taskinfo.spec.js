@@ -197,6 +197,11 @@ const mountPanel = async ({
 const dispatchedTypes = store => store.dispatch.mock.calls.map(([type]) => type)
 
 describe('TaskInfo.vue', () => {
+  // jsdom has no hit test: nothing is under the head of the panel.
+  beforeEach(() => {
+    document.elementFromPoint = () => null
+  })
+
   describe('socket subscriptions', () => {
     it('subscribes to every task event on mount', async () => {
       const { socket } = await mountPanel()
@@ -4323,6 +4328,109 @@ describe('TaskInfo.vue', () => {
     )
   })
 
+  describe('pinned head', () => {
+    let notifyResize
+    let observed
+
+    beforeEach(() => {
+      observed = []
+      // jsdom lays nothing out: the heights are the ones of the test.
+      vi.spyOn(
+        HTMLElement.prototype,
+        'getBoundingClientRect'
+      ).mockImplementation(function () {
+        return { height: this.matches('.task-head') ? 120.6 : 300 }
+      })
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback) {
+            notifyResize = callback
+          }
+          observe(element) {
+            observed.push(element)
+          }
+          disconnect() {
+            observed = []
+          }
+        }
+      )
+    })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
+    })
+
+    const panelStyle = (wrapper, name) =>
+      wrapper.find('.task-info').element.style.getPropertyValue(name)
+
+    // Both hold in the content that scrolls, or they would stick to nothing.
+    it('holds the title and the revisions, the player after it', async () => {
+      const { wrapper } = await mountPanel()
+      const head = wrapper.find('.task-content > .task-head')
+      expect(head.find('.panel-header').exists()).toBe(true)
+      expect(head.find('.revision-bar').exists()).toBe(true)
+      expect(head.find('.preview').exists()).toBe(false)
+      expect(
+        wrapper.find('.task-content > .preview-column .preview').exists()
+      ).toBe(true)
+      expect(wrapper.find('.task-info').classes('is-head-pinned')).toBe(true)
+    })
+
+    // The pinned player starts under the head, which covers a part of a pixel
+    // of it. What scrolls into view stops under the head.
+    it('tells its height to the panel that scrolls', async () => {
+      const { wrapper } = await mountPanel()
+      notifyResize()
+      await nextTick()
+      expect(panelStyle(wrapper, '--task-bar-height')).toBe('120px')
+      expect(panelStyle(wrapper, '--task-head-height')).toBe('120px')
+    })
+
+    it('counts the player pinned under it in its height', async () => {
+      const { wrapper } = await mountPanel({
+        comments: [
+          {
+            id: 'comment-1',
+            previews: [{ id: 'preview-1', revision: 1, extension: 'png' }],
+            replies: [],
+            task_status: {}
+          }
+        ],
+        previews: [{ id: 'preview-1', revision: 1, extension: 'png' }]
+      })
+      const panel = wrapper.find('.task-info')
+      panel.element.scrollTop = 10
+      await panel.trigger('scroll')
+      await wrapper.find('.pin-preview').trigger('click')
+      notifyResize()
+      await nextTick()
+      expect(panelStyle(wrapper, '--task-head-height')).toBe('420px')
+    })
+
+    // Beside a playlist, the player is not in the panel.
+    it('scrolls with the comments without a player', async () => {
+      const { wrapper } = await mountPanel({ props: { isPreview: false } })
+      expect(wrapper.find('.task-info').classes('is-head-pinned')).toBe(false)
+      expect(wrapper.find('.revision-bar').exists()).toBe(false)
+    })
+
+    it('is measured again for a task picked after the panel opened', async () => {
+      const { wrapper } = await mountPanel({
+        task: null,
+        getterOverrides: { taskMap: () => new Map() }
+      })
+      expect(observed).toEqual([])
+      await wrapper.setProps({ task: buildTask() })
+      await flushPromises()
+      expect(observed).toEqual([
+        wrapper.find('.task-head').element,
+        wrapper.find('.preview-column').element
+      ])
+    })
+  })
+
   describe('player requests', () => {
     const previews = [
       { id: 'preview-1', revision: 1, extension: 'mp4', previews: ['p-1'] }
@@ -4657,6 +4765,167 @@ describe('TaskInfo.vue', () => {
         status: 'ready'
       })
     }
+
+    const scrollTo = (wrapper, top) => {
+      const panel = wrapper.find('.task-info')
+      panel.element.scrollTop = top
+      return panel.trigger('scroll')
+    }
+
+    // The player follows the comments read: jsdom has no hit test.
+    describe('revision of the comments in sight', () => {
+      const scrollOnto = (wrapper, revision, top = 10) => {
+        document.elementFromPoint = vi.fn(
+          () => wrapper.find(`[data-revision="${revision}"]`).element
+        )
+        return scrollTo(wrapper, top)
+      }
+
+      afterEach(() => {
+        delete document.elementFromPoint
+      })
+
+      it('shows the revision of the comment that passes under the head', async () => {
+        const { wrapper } = await mountOnRevisions([2, 1])
+        await scrollOnto(wrapper, 1)
+        // 4px under the head: no height in jsdom.
+        expect(document.elementFromPoint).toHaveBeenCalledWith(0, 4)
+        expect(shownFiles(wrapper)).toEqual(['preview-1'])
+        expect(revisionTabs(wrapper).props('modelValue')).toBe('preview-1')
+        expect(wrapper.find('.preview-column').classes('is-pinned')).toBe(false)
+        await scrollOnto(wrapper, 2, 5)
+        expect(shownFiles(wrapper)).toEqual(['preview-2'])
+      })
+
+      it('keeps a revision picked until the next one passes', async () => {
+        const { wrapper } = await mountOnRevisions([3, 2, 1])
+        await pick(wrapper, 'preview-1')
+        await scrollOnto(wrapper, 3)
+        expect(shownFiles(wrapper)).toEqual(['preview-1'])
+        await scrollOnto(wrapper, 2, 20)
+        await pick(wrapper, 'preview-3')
+        await scrollOnto(wrapper, 2, 30)
+        expect(shownFiles(wrapper)).toEqual(['preview-3'])
+        await scrollOnto(wrapper, 1, 40)
+        expect(shownFiles(wrapper)).toEqual(['preview-1'])
+      })
+
+      it('keeps its revision between two comments', async () => {
+        const { wrapper } = await mountOnRevisions([2, 1])
+        await scrollOnto(wrapper, 1)
+        document.elementFromPoint = () => wrapper.find('.task-info').element
+        await scrollTo(wrapper, 20)
+        expect(shownFiles(wrapper)).toEqual(['preview-1'])
+      })
+
+      // They go first, whatever their revision.
+      it('leaves the pinned comments out', async () => {
+        const { wrapper, state } = await mountOnRevisions([2, 1])
+        state.taskComments[TASK_ID][1].pinned = true
+        await wrapper.setProps({ task: buildTask({ id: TASK_ID }) })
+        await flushPromises()
+        expect(wrapper.find('[data-revision="1"]').exists()).toBe(false)
+        expect(wrapper.find('[data-revision="2"]').exists()).toBe(true)
+      })
+    })
+
+    // The player scrolls away under the pinned head: its button pins it too.
+    describe('pinned player', () => {
+      const pinButton = wrapper => wrapper.find('.pin-preview')
+
+      const isPlayerPinned = wrapper =>
+        wrapper.find('.preview-column').classes('is-pinned')
+
+      const mountScrolled = async () => {
+        const mounted = await mountOnRevisions([2, 1])
+        await scrollTo(mounted.wrapper, 10)
+        return mounted
+      }
+
+      it('offers nothing at the top of the comments', async () => {
+        const { wrapper } = await mountOnRevisions([2, 1])
+        expect(pinButton(wrapper).exists()).toBe(false)
+        expect(isPlayerPinned(wrapper)).toBe(false)
+      })
+
+      it('lets the player scroll away with the comments', async () => {
+        const { wrapper } = await mountScrolled()
+        expect(isPlayerPinned(wrapper)).toBe(false)
+        expect(pinButton(wrapper).attributes('aria-expanded')).toBe('false')
+      })
+
+      it('pins the player on a click, and lets it go on the next', async () => {
+        const { wrapper } = await mountScrolled()
+        await pinButton(wrapper).trigger('click')
+        expect(isPlayerPinned(wrapper)).toBe(true)
+        expect(pinButton(wrapper).attributes('aria-expanded')).toBe('true')
+        await scrollTo(wrapper, 200)
+        expect(isPlayerPinned(wrapper)).toBe(true)
+        await pinButton(wrapper).trigger('click')
+        expect(isPlayerPinned(wrapper)).toBe(false)
+      })
+
+      it('lets the player go back at the top', async () => {
+        const { wrapper } = await mountScrolled()
+        await pinButton(wrapper).trigger('click')
+        await scrollTo(wrapper, 0)
+        expect(isPlayerPinned(wrapper)).toBe(false)
+        expect(pinButton(wrapper).exists()).toBe(false)
+      })
+
+      it('pins the player for a revision picked under it', async () => {
+        const { wrapper } = await mountScrolled()
+        await pick(wrapper, 'preview-1')
+        expect(isPlayerPinned(wrapper)).toBe(true)
+      })
+
+      it('lets the player go for the revision it shows, picked again', async () => {
+        const { wrapper } = await mountScrolled()
+        await pick(wrapper, 'preview-1')
+        await pick(wrapper, 'preview-1')
+        expect(isPlayerPinned(wrapper)).toBe(false)
+        await pick(wrapper, 'preview-1')
+        expect(isPlayerPinned(wrapper)).toBe(true)
+      })
+
+      // The player stub has no seek method: the fake clock drops the seek.
+      const clickInComment = (wrapper, payload) => {
+        vi.useFakeTimers()
+        wrapper.findComponent(Comment).vm.$emit('time-code-clicked', payload)
+        vi.useRealTimers()
+        return flushPromises()
+      }
+
+      it('lets the player go for the revision of a comment, clicked again', async () => {
+        const { wrapper } = await mountScrolled()
+        const revision = { versionRevision: 1, frame: 0, isRevision: true }
+        await clickInComment(wrapper, revision)
+        expect(isPlayerPinned(wrapper)).toBe(true)
+        await clickInComment(wrapper, revision)
+        expect(isPlayerPinned(wrapper)).toBe(false)
+      })
+
+      it('keeps the player for a time code of the revision it shows', async () => {
+        const { wrapper } = await mountScrolled()
+        await clickInComment(wrapper, { versionRevision: '1', frame: 10 })
+        await clickInComment(wrapper, { versionRevision: '1', frame: 20 })
+        expect(isPlayerPinned(wrapper)).toBe(true)
+      })
+
+      it('pins nothing for a revision picked at the top', async () => {
+        const { wrapper } = await mountOnRevisions([2, 1])
+        await pick(wrapper, 'preview-1')
+        expect(isPlayerPinned(wrapper)).toBe(false)
+      })
+
+      it('lets the player go for another task', async () => {
+        const { wrapper } = await mountScrolled()
+        await pinButton(wrapper).trigger('click')
+        await wrapper.setProps({ task: buildTask({ id: 'task-2' }) })
+        await flushPromises()
+        expect(isPlayerPinned(wrapper)).toBe(false)
+      })
+    })
 
     it('shows the first revision of the list', async () => {
       const { wrapper } = await mountOnRevisions([2, 1])
