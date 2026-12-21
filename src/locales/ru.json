@@ -175,6 +175,7 @@
         "ordered_list": "Нумерованный список",
         "source": "Исходный текст Markdown"
       },
+      "new_revision": "Новая ревизия",
       "pinned_revision": "Закреплённая ревизия",
       "show_less": "Свернуть",
       "show_more": "Показать полностью",

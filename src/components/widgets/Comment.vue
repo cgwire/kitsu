@@ -15,131 +15,157 @@
         :title="comment.task_status.name"
         v-else
       ></span>
-      <!-- Shared playlist guests can't open the studio preview page. -->
+      <!-- A shared playlist holds a single revision. -->
       <component
-        :is="urlPrefix ? 'span' : 'router-link'"
-        class="revision"
-        :aria-label="revisionTitle"
-        :title="revisionTitle"
-        :to="urlPrefix ? undefined : previewRoute"
-        v-if="mainPreview"
-      >
-        {{ formatTaskRevision(mainPreview.revision) }}
-      </component>
-      <span
+        :is="urlPrefix ? 'span' : 'button'"
         class="revision-reminder"
         :title="`${$t('comments.revision')} ${attachedRevision}`"
-        v-else-if="comment.text && attachedRevision !== null"
+        :type="urlPrefix ? undefined : 'button'"
+        @click="showRevision(attachedRevision)"
+        v-if="!mainPreview && comment.text && attachedRevision !== null"
       >
         {{ formatTaskRevision(attachedRevision) }}
-      </span>
+      </component>
     </div>
     <article
       class="comment"
       :class="{
+        'is-publication': mainPreview,
         pinned: comment.pinned
       }"
       v-if="!isEmpty"
     >
       <div class="content-wrapper">
-        <div class="flexrow comment-header">
-          <people-avatar
-            class="flexrow-item"
-            :size="28"
-            :person="comment.person"
-            :is-link="isAvatarLink"
-            v-if="comment.person?.id && !isAuthorHidden"
-          />
-          <div class="author">
-            <people-name
-              class="author-name"
+        <div class="card-head" :class="{ 'revision-banner': mainPreview }">
+          <div class="flexrow comment-header">
+            <people-avatar
+              class="flexrow-item"
+              :size="mainPreview ? 20 : 28"
               :person="comment.person"
+              :is-link="isAvatarLink"
               v-if="comment.person?.id && !isAuthorHidden"
             />
-            <span class="date" :title="fullDate">
-              {{ shortDate }}
-            </span>
-          </div>
-          <div
-            ref="menuWrapper"
-            class="flexrow-item menu-wrapper"
-            :class="{ 'is-waiting': isPending }"
-            v-if="
-              isPinnable || isEditable || canToggleForClient || canMoveComment
-            "
-          >
-            <button
-              type="button"
-              class="menu-icon-button"
-              aria-label="Comment options"
-              :aria-expanded="menuVisible"
-              @click="toggleCommentMenu"
+            <div class="author">
+              <people-name
+                class="author-name"
+                :person="comment.person"
+                v-if="comment.person?.id && !isAuthorHidden"
+              />
+              <span class="date" :title="fullDate">
+                {{ shortDate }}
+              </span>
+            </div>
+            <div
+              ref="menuWrapper"
+              class="flexrow-item menu-wrapper"
+              :class="{ 'is-waiting': isPending }"
+              v-if="
+                isPinnable || isEditable || canToggleForClient || canMoveComment
+              "
             >
-              <chevron-down-icon class="menu-icon" />
-            </button>
-            <comment-menu
-              :is-pinnable="isPinnable"
-              :is-pinned="comment.pinned"
-              :is-editable="isEditable"
-              :can-toggle-for-client="canToggleForClient"
-              :can-toggle-draft="canToggleDraft"
-              :is-draft="comment.is_draft"
-              :can-move="canMoveComment"
-              @pin-clicked="
-                () => {
-                  emit('pin-comment', comment)
-                  toggleCommentMenu()
-                }
-              "
-              @edit-clicked="
-                () => {
-                  emit('edit-comment', comment)
-                  toggleCommentMenu()
-                }
-              "
-              @delete-clicked="
-                () => {
-                  emit('delete-comment', comment)
-                  toggleCommentMenu()
-                }
-              "
-              @move-clicked="
-                () => {
-                  emit('move-comment', comment)
-                  toggleCommentMenu()
-                }
-              "
-              @toggle-for-client-clicked="
-                () => {
-                  emit('toggle-for-client', comment)
-                  toggleCommentMenu()
-                }
-              "
-              @toggle-draft-clicked="
-                () => {
-                  emit('toggle-draft', comment)
-                  toggleCommentMenu()
-                }
-              "
-              v-if="menuVisible"
-            />
+              <button
+                type="button"
+                class="menu-icon-button"
+                aria-label="Comment options"
+                :aria-expanded="menuVisible"
+                @click="toggleCommentMenu"
+              >
+                <chevron-down-icon class="menu-icon" />
+              </button>
+              <comment-menu
+                :is-pinnable="isPinnable"
+                :is-pinned="comment.pinned"
+                :is-editable="isEditable"
+                :can-toggle-for-client="canToggleForClient"
+                :can-toggle-draft="canToggleDraft"
+                :is-draft="comment.is_draft"
+                :can-move="canMoveComment"
+                @pin-clicked="
+                  () => {
+                    emit('pin-comment', comment)
+                    toggleCommentMenu()
+                  }
+                "
+                @edit-clicked="
+                  () => {
+                    emit('edit-comment', comment)
+                    toggleCommentMenu()
+                  }
+                "
+                @delete-clicked="
+                  () => {
+                    emit('delete-comment', comment)
+                    toggleCommentMenu()
+                  }
+                "
+                @move-clicked="
+                  () => {
+                    emit('move-comment', comment)
+                    toggleCommentMenu()
+                  }
+                "
+                @toggle-for-client-clicked="
+                  () => {
+                    emit('toggle-for-client', comment)
+                    toggleCommentMenu()
+                  }
+                "
+                @toggle-draft-clicked="
+                  () => {
+                    emit('toggle-draft', comment)
+                    toggleCommentMenu()
+                  }
+                "
+                v-if="menuVisible"
+              />
+            </div>
+          </div>
+          <div class="revision-frame" v-if="mainPreview">
+            <div class="preview" v-if="isThumbnailShown">
+              <button
+                type="button"
+                class="preview-thumbnail"
+                :aria-label="revisionTitle"
+                @click="store.commit('SHOW_PREVIEW_FILE', mainPreview.id)"
+              >
+                <light-entity-thumbnail
+                  height="100%"
+                  :preview-file-id="mainPreview.id"
+                  :preview-file-status="mainPreview.status"
+                  type="previews"
+                  width="100%"
+                />
+              </button>
+              <span
+                class="preview-status"
+                :class="{ pointer: canValidatePreviews }"
+                :title="revisionValidationStatus"
+                :data-status="revisionValidationStatus"
+                role="button"
+                tabindex="0"
+                @click="changePreviewValidationStatus(comment.previews)"
+                @keydown.enter.prevent="
+                  changePreviewValidationStatus(comment.previews)
+                "
+                @keydown.space.prevent="
+                  changePreviewValidationStatus(comment.previews)
+                "
+              ></span>
+            </div>
+            <component
+              :is="urlPrefix ? 'span' : 'button'"
+              class="revision"
+              :aria-label="urlPrefix ? undefined : revisionTitle"
+              :type="urlPrefix ? undefined : 'button'"
+              @click="showRevision(mainPreview.revision)"
+            >
+              <span class="revision-label">{{ revisionLabel }}</span>
+              <span class="revision-number">
+                {{ formatTaskRevision(mainPreview.revision) }}
+              </span>
+            </component>
           </div>
         </div>
-        <button
-          type="button"
-          class="preview-thumbnail"
-          :aria-label="revisionTitle"
-          @click="store.commit('SHOW_PREVIEW_FILE', mainPreview.id)"
-          v-if="isThumbnailShown"
-        >
-          <light-entity-thumbnail
-            height="100%"
-            :preview-file-id="mainPreview.id"
-            :preview-file-status="mainPreview.status"
-            type="previews"
-            width="100%"
-          />
-        </button>
         <div class="comment-content">
           <div class="comment-tags">
             <p class="pinned-tag" v-if="comment.pinned">
@@ -255,7 +281,7 @@
                   <template v-if="replyComment.person?.id">
                     <people-avatar
                       class="flexrow-item"
-                      :size="18"
+                      :size="20"
                       :person="replyComment.person"
                       :is-link="isAvatarLink"
                     />
@@ -473,7 +499,9 @@
                 v-if="isAcknowledgeable"
               >
                 <thumbs-up-icon class="icon-1x" />
-                <span>{{ comment.acknowledgements.length }}</span>
+                <span v-if="comment.acknowledgements.length > 0">
+                  {{ comment.acknowledgements.length }}
+                </span>
               </button>
               <span class="filler"></span>
               <template v-if="comment.previews.length > 0 && !isConcept">
@@ -500,6 +528,7 @@
                   @keydown.space.prevent="
                     changePreviewValidationStatus(comment.previews)
                   "
+                  v-if="!isThumbnailShown"
                 ></span>
               </template>
               <span
@@ -512,6 +541,7 @@
                 @keydown.space.prevent="showReplyWidget"
                 v-if="!showReply && isReplyable"
               >
+                <reply-icon :size="14" />
                 {{ $t('main.reply') }}
               </span>
             </div>
@@ -556,7 +586,7 @@
         <people-avatar
           class="flexrow-item"
           :person="comment.person"
-          :size="28"
+          :size="20"
           :is-link="isAvatarLink"
           v-if="!isAuthorHidden"
         />
@@ -568,6 +598,9 @@
           />
           <span class="date" :title="fullDate">
             {{ shortDate }}
+          </span>
+          <span class="tag-pill unpublished-tag" v-if="comment.is_draft">
+            {{ $t('comments.unpublished_badge') }}
           </span>
         </div>
         <div
@@ -631,6 +664,7 @@ import {
   DownloadIcon,
   LinkIcon,
   PaperclipIcon,
+  ReplyIcon,
   ThumbsUpIcon,
   XIcon
 } from '@lucide/vue'
@@ -655,11 +689,7 @@ import files from '@/lib/files'
 import { isSendShortcut } from '@/lib/keyboard'
 import { remove } from '@/lib/models'
 import { wrapPastedPath } from '@/lib/paste'
-import {
-  getDownloadAttachmentPath,
-  getTaskRouteEntity,
-  pluralizeEntityType
-} from '@/lib/path'
+import { getDownloadAttachmentPath } from '@/lib/path'
 import { formatRevision } from '@/lib/preview'
 import { renderComment, replaceTimeWithTimecode, safeUrl } from '@/lib/render'
 import { sortByName } from '@/lib/sorting'
@@ -882,12 +912,14 @@ const formatTaskRevision = revision =>
     store.getters.productionMap.get(props.task?.project_id)
   )
 
-const revisionTitle = computed(() => {
-  const label = props.comment.pinned
-    ? t('comments.pinned_revision')
-    : t('comments.revision')
-  return `${label} ${mainPreview.value?.revision}`
-})
+const revisionLabel = computed(() =>
+  t(props.comment.pinned ? 'comments.pinned_revision' : 'comments.new_revision')
+)
+
+const revisionTitle = computed(
+  () =>
+    `${revisionLabel.value} ${formatTaskRevision(mainPreview.value?.revision)}`
+)
 
 // Zou draws a picture of the movies and of the pictures only, and serves the
 // guests of a shared playlist none of that size.
@@ -951,36 +983,6 @@ const isEmpty = computed(() => {
     props.comment.previews.length === 0 &&
     uploadPercent.value === undefined
   )
-})
-
-const previewRoute = computed(() => {
-  let r = {
-    name: 'task',
-    params: {
-      task_id: props.comment.object_id,
-      production_id: props.task.project_id
-    }
-  }
-  if (props.comment.previews.length > 0) {
-    r = {
-      name: 'task-preview',
-      params: {
-        task_id: props.comment.object_id,
-        preview_id: props.comment.previews[0].id,
-        production_id: props.task.project_id
-      }
-    }
-  }
-  if (props.task.episode_id) {
-    r.name = `episode-${r.name}`
-    r.params.episode_id = props.task.episode_id
-  } else if (props.task.entity && props.task.entity.episode_id) {
-    r.name = `episode-${r.name}`
-    r.params.episode_id = props.task.entity.episode_id
-  }
-  const taskType = taskTypeMap.value.get(props.task.task_type_id)
-  r.params.type = pluralizeEntityType(getTaskRouteEntity(props.task, taskType))
-  return r
 })
 
 const isLikedBy = computed(() => {
@@ -1097,11 +1099,10 @@ const replyShortDate = date => {
 
 const renderDate = date => {
   date = moment(date)
-  if (moment().isSame(date, 'd')) {
-    return formatTimeOfDay(date.tz(timezone.value), use12HourClock.value)
-  } else {
-    return formatShortDate(date.tz(timezone.value), dateFormat.value)
-  }
+  const isToday = moment().isSame(date, 'd')
+  date = date.tz(timezone.value)
+  const time = formatTimeOfDay(date, use12HourClock.value)
+  return isToday ? time : `${formatShortDate(date, dateFormat.value)} ${time}`
 }
 
 const toggleCommentMenu = () => {
@@ -1141,6 +1142,16 @@ const onTextClicked = event => {
   data.frame = data.frame - 1
   pauseEvent(event)
   emit('time-code-clicked', data)
+}
+
+// The hosts already bring a time code to its revision in their player.
+const showRevision = revision => {
+  if (props.urlPrefix) return
+  emit('time-code-clicked', {
+    versionRevision: revision,
+    frame: 0,
+    isRevision: true
+  })
 }
 
 const onChecklistTimecodeClicked = data => {
@@ -1336,6 +1347,10 @@ watch(menuVisible, visible => {
   hyphens: auto;
   word-wrap: anywhere;
 
+  &.is-publication {
+    border-color: var(--background-selected);
+  }
+
   &.pinned {
     border-color: var(--text-selected);
   }
@@ -1379,19 +1394,34 @@ watch(menuVisible, visible => {
 
 .is-status-only {
   .timeline {
-    padding-top: var(--space-1);
+    padding-top: 2px;
   }
 
   &:first-child .timeline::before {
-    top: 14px;
+    top: 12px;
   }
 
   &:last-child .timeline::before {
-    height: calc(14px + var(--space-2));
+    height: calc(12px + var(--space-2));
+  }
+
+  // as high as the button of the menu, which not everyone has
+  .comment-header {
+    min-height: 24px;
+  }
+
+  .author {
+    align-items: baseline;
+    flex-direction: row;
+    gap: var(--space-2);
+  }
+
+  .author-name {
+    color: var(--text);
+    font-weight: 500;
   }
 }
 
-.revision,
 .revision-reminder,
 .timeline-dot,
 .timeline-status {
@@ -1418,45 +1448,110 @@ watch(menuVisible, visible => {
   }
 }
 
-// As high as the tag with its margins. The ring keeps the gray of a Todo
-// apart from the panel.
+// As high as the tag with its margins.
 .timeline-dot {
   border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--border-alt);
   height: 12px;
   margin: var(--space-1) 0;
   width: 12px;
 }
 
-.revision {
+// A publication has a card of its own: its head is a banner in the color of
+// the revisions, which holds who published it and when, then a frame around
+// a picture of it and its number. The picture is small: large, it read as a
+// second player.
+.revision-banner {
   background: var(--background-selectable);
-  border-radius: var(--radius-pill);
+  // inside the border of the card
+  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+  margin: calc(var(--space-3) * -1) calc(var(--space-3) * -1) 0;
+  padding: var(--space-3);
+
+  // as high as the button of the menu, which not everyone has
+  .comment-header {
+    min-height: 24px;
+  }
+
+  .author {
+    align-items: baseline;
+    flex-direction: row;
+    gap: var(--space-2);
+  }
+
+  .author-name {
+    font-weight: 500;
+  }
+
+  .date {
+    color: var(--text);
+  }
+}
+
+.revision-frame {
+  align-items: center;
+  border: 1px solid var(--background-selected);
+  border-radius: var(--radius-md);
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+}
+
+// The border of the card is lost on the dark banner.
+.dark .revision-frame {
+  border-color: var(--text-selected);
+}
+
+.revision {
+  background: none;
+  border: 0;
   color: var(--text-strong);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  text-align: left;
+}
+
+.revision-label {
   font-size: var(--font-size-2xs);
+  font-weight: 500;
+  letter-spacing: 1px;
+  line-height: 16px;
+  text-transform: uppercase;
+}
+
+.revision-number {
+  font-size: var(--font-size-2xl);
   font-weight: 600;
-  line-height: 24px;
-  min-width: 32px;
-  padding: 0 var(--space-1);
-  text-align: center;
-  white-space: nowrap;
+  line-height: 32px;
 }
 
 // The color of the card hides the line behind the number on every panel.
 .revision-reminder {
   background: var(--background-block);
   border-radius: var(--radius-pill);
+  border: 0;
   color: var(--text-alt);
   font-size: var(--font-size-2xs);
   line-height: 16px;
   padding: 0 var(--space-1);
 }
 
-a.revision {
-  transition: background-color var(--duration-fast) ease;
+button.revision,
+button.revision-reminder {
+  cursor: pointer;
+  font-family: inherit;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
 
-  &:hover {
-    background: var(--background-selected);
-  }
+button.revision:hover .revision-number {
+  text-decoration: underline;
+}
+
+button.revision-reminder:hover {
+  color: var(--text-strong);
 }
 
 // Header
@@ -1470,7 +1565,7 @@ a.revision {
 }
 
 .content-wrapper {
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-2);
 }
 
 .empty-comment {
@@ -1533,6 +1628,23 @@ a.revision {
 }
 
 // Thumbnail
+.preview {
+  flex: none;
+  position: relative;
+  width: 128px;
+
+  // white, to stand out of any picture
+  .preview-status {
+    border-color: $white;
+    box-shadow: var(--shadow-md);
+    height: 16px;
+    position: absolute;
+    right: var(--space-1);
+    top: var(--space-1);
+    width: 16px;
+  }
+}
+
 // 16/9 of its width, whatever the picture: the list does not move while the
 // pictures load. Safari 14 has no aspect-ratio.
 .preview-thumbnail {
@@ -1541,7 +1653,6 @@ a.revision {
   border-radius: var(--radius-md);
   cursor: zoom-in;
   display: block;
-  margin-top: var(--space-3);
   overflow: hidden;
   padding: 56.25% 0 0;
   position: relative;
@@ -1557,6 +1668,11 @@ a.revision {
 
   :deep(img.thumbnail-picture) {
     background: none;
+    transition: opacity var(--duration-fast) ease;
+  }
+
+  &:hover :deep(img.thumbnail-picture) {
+    opacity: 0.85;
   }
 }
 
@@ -1570,16 +1686,17 @@ a.revision {
   &:empty {
     display: none;
   }
+}
 
-  p {
-    align-items: center;
-    border-radius: var(--radius-pill);
-    display: inline-flex;
-    font-size: var(--font-size-2xs);
-    font-weight: 500;
-    line-height: 20px;
-    padding: 0 var(--space-2);
-  }
+.comment-tags p,
+.tag-pill {
+  align-items: center;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  font-size: var(--font-size-2xs);
+  font-weight: 500;
+  line-height: 20px;
+  padding: 0 var(--space-2);
 }
 
 .pinned-tag {
@@ -1590,6 +1707,8 @@ a.revision {
 .client-comment {
   background: rgba($red, 0.15);
   color: var(--text-strong);
+  justify-content: center;
+  width: 100%;
 }
 
 .for-client-tag {
@@ -1627,7 +1746,7 @@ p {
 .attachment-file-link {
   align-items: center;
   background: var(--background-page);
-  border: 1px solid var(--border-alt);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   color: var(--text);
   display: flex;
@@ -1708,6 +1827,7 @@ p {
   display: inline-flex;
   font-size: var(--font-size-xs);
   font-weight: 500;
+  gap: var(--space-1);
   height: 28px;
   padding: 0 var(--space-2);
 }
@@ -1738,7 +1858,6 @@ p {
 .like-button {
   background: none;
   border: 0;
-  gap: var(--space-1);
   margin: 0 0 0 calc(var(--space-2) * -1);
 }
 

@@ -1,5 +1,5 @@
 import { CopyIcon } from '@lucide/vue'
-import { RouterLink, createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import { createStore } from 'vuex'
 
 // The component imports bare `moment` without the timezone plugin loaded in
@@ -157,6 +157,16 @@ describe('Comment', () => {
   beforeAll(async () => {
     await router.push('/tasks/task-1')
     await router.isReady()
+  })
+
+  test('dates a comment of the day by its time alone', () => {
+    const getDate = created_at =>
+      mountComment({ comment: makeComment({ created_at }) })
+        .find('.date')
+        .text()
+    const today = new Date().toISOString().slice(0, 10)
+    expect(getDate(`${today}T12:00:00`)).toMatch(/^\d{2}:\d{2}$/)
+    expect(getDate('2026-06-06T10:00:00')).toMatch(/06.* \d{2}:\d{2}$/)
   })
 
   describe('attachments', () => {
@@ -332,6 +342,15 @@ describe('Comment', () => {
       expect(wrapper.emitted('toggle-draft')).toEqual([
         [wrapper.props('comment')]
       ])
+    })
+
+    test('is marked on a status change without a text too', () => {
+      const wrapper = mountComment({
+        comment: makeComment({ is_draft: true, text: '' })
+      })
+      expect(wrapper.find('.empty-comment .unpublished-tag').text()).toBe(
+        'Unpublished'
+      )
     })
 
     test('cannot be published by a supervisor', async () => {
@@ -677,30 +696,87 @@ describe('Comment', () => {
     })
   })
 
-  describe('revision badge', () => {
+  describe('revision label', () => {
     const comment = makeComment({
       previews: [{ id: 'preview-1', revision: 1 }]
     })
 
-    test('links to the preview of the revision', () => {
+    test('names its revision, and shows it in the player on a click', async () => {
       const wrapper = mountComment({ comment })
-      expect(wrapper.findComponent(RouterLink).exists()).toBe(true)
+      const label = wrapper.find('.comment .revision-banner button.revision')
+      expect(label.attributes('aria-label')).toBe('New revision v001')
+      expect(label.find('.revision-label').text()).toBe('New revision')
+      expect(label.find('.revision-number').text()).toBe('v001')
+      await label.trigger('click')
+      expect(wrapper.emitted('time-code-clicked')).toEqual([
+        [{ versionRevision: 1, frame: 0, isRevision: true }]
+      ])
     })
 
-    test('shows the revision without a link to shared playlist guests', () => {
+    // A publication is told from a comment at a glance.
+    test('opens the card of a publication, with its author', () => {
+      const card = mountComment({ comment }).find('.comment')
+      expect(card.classes('is-publication')).toBe(true)
+      const banner = card.find('.content-wrapper > :first-child')
+      expect(banner.classes('revision-banner')).toBe(true)
+      // Who published it and when, then the frame of the revision.
+      expect(
+        [...banner.element.children].map(child => [...child.classList].pop())
+      ).toEqual(['comment-header', 'revision-frame'])
+      expect(banner.find('.revision-frame > .revision').exists()).toBe(true)
+      expect(banner.find('.comment-header .author-name').exists()).toBe(true)
+      expect(banner.findAll('.comment-header .date')).toHaveLength(1)
+    })
+
+    test('keeps the card of a comment plain', () => {
+      const card = mountComment({ comment: makeComment() }).find('.comment')
+      expect(card.classes('is-publication')).toBe(false)
+      expect(card.find('.revision-banner').exists()).toBe(false)
+      expect(card.find('.comment-header .author-name').exists()).toBe(true)
+      expect(card.findAll('.comment-header .date')).toHaveLength(1)
+    })
+
+    test('names the revision of a pinned comment', () => {
+      const wrapper = mountComment({ comment: { ...comment, pinned: true } })
+      expect(wrapper.find('.comment .revision-label').text()).toBe(
+        'Pinned revision'
+      )
+    })
+
+    test('shows the revision of its time in the player on a click', async () => {
       const wrapper = mountComment({
-        comment,
-        urlPrefix: '/api/shared/playlists/token-1'
+        attachedRevision: 2,
+        comment: makeComment()
       })
-      expect(wrapper.findComponent(RouterLink).exists()).toBe(false)
-      expect(wrapper.find('.timeline .revision').text()).toBe('v001')
+      await wrapper.find('.timeline button.revision-reminder').trigger('click')
+      expect(wrapper.emitted('time-code-clicked')).toEqual([
+        [{ versionRevision: 2, frame: 0, isRevision: true }]
+      ])
     })
 
+    // A shared playlist holds a single revision.
+    test('shows the revisions without a button to shared playlist guests', () => {
+      const urlPrefix = '/api/shared/playlists/token-1'
+      const own = mountComment({ comment, urlPrefix })
+      expect(own.find('.comment span.revision .revision-number').text()).toBe(
+        'v001'
+      )
+      const recalled = mountComment({
+        attachedRevision: 2,
+        comment: makeComment(),
+        urlPrefix
+      })
+      expect(recalled.find('.timeline span.revision-reminder').text()).toBe(
+        'v002'
+      )
+    })
+
+    // The revision of a comment is in its card, with its picture.
     test.each([
       ['a comment with a revision', { previews: comment.previews }, true],
       ['a comment without one', {}, false],
       ['a status change alone', { text: '' }, false]
-    ])('follows the status on the timeline: %s', (_, overrides, hasRevision) => {
+    ])('leaves the timeline to the status: %s', (_, overrides, hasRevision) => {
       const wrapper = mountComment({
         comment: makeComment(overrides),
         isChange: true
@@ -710,7 +786,8 @@ describe('Comment', () => {
       expect(tags[0].props('task')).toEqual({ task_status_id: 'task-status-1' })
       const timeline = wrapper.find('.timeline')
       expect(timeline.element.contains(tags[0].element)).toBe(true)
-      expect(timeline.find('.revision').exists()).toBe(hasRevision)
+      expect(timeline.find('.revision').exists()).toBe(false)
+      expect(wrapper.find('.comment .revision').exists()).toBe(hasRevision)
     })
   })
 
@@ -743,7 +820,7 @@ describe('Comment', () => {
     const makePreviewComment = preview =>
       makeComment({ previews: [{ id: 'preview-1', revision: 1, ...preview }] })
 
-    test('shows large, and opens the picture on a click', async () => {
+    test('opens the picture on a click', async () => {
       const SHOW_PREVIEW_FILE = vi.fn()
       const wrapper = mountComment({
         comment: makePreviewComment({ extension: 'mp4', status: 'ready' }),
@@ -761,6 +838,42 @@ describe('Comment', () => {
         expect.anything(),
         'preview-1'
       )
+      expect(wrapper.emitted('time-code-clicked')).toBeUndefined()
+    })
+
+    // Small, beside its label: large, it reads as a second player.
+    test('sits on the row of its label', () => {
+      const wrapper = mountComment({
+        comment: makePreviewComment({ extension: 'mp4' })
+      })
+      const row = wrapper.find('.revision-banner')
+      expect(row.find('.preview-thumbnail').exists()).toBe(true)
+      // In one frame, under who published it.
+      expect(
+        [...row.find('.comment-header + .revision-frame').element.children].map(
+          child => [...child.classList].pop()
+        )
+      ).toEqual(['preview', 'revision'])
+    })
+
+    test.each([
+      ['on the thumbnail', 'mp4', true],
+      ['among the actions without one', 'pdf', false]
+    ])('shows the validation %s', (_, extension, isOnThumbnail) => {
+      const wrapper = mountComment({
+        comment: makePreviewComment({ extension })
+      })
+      expect(wrapper.findAll('.preview-status')).toHaveLength(1)
+      expect(wrapper.find('.preview .preview-status').exists()).toBe(
+        isOnThumbnail
+      )
+    })
+
+    test('leaves its label to a file without a picture', () => {
+      const wrapper = mountComment({
+        comment: makePreviewComment({ extension: 'pdf' })
+      })
+      expect(wrapper.find('.comment .revision-number').text()).toBe('v001')
     })
 
     // Zou serves the guests no picture of that size.
@@ -812,6 +925,10 @@ describe('Comment', () => {
         comment: makeComment({ acknowledgements: ['person-1', 'person-2'] })
       })
       expect(wrapper.find('.like-button').text()).toBe('2')
+    })
+
+    test('counts nothing before the first one', () => {
+      expect(mountComment().find('.like-button').text()).toBe('')
     })
 
     test('stays hidden when the comment cannot be acknowledged', () => {
