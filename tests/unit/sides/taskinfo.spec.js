@@ -544,7 +544,7 @@ describe('TaskInfo.vue', () => {
         getterOverrides: { nbSelectedValidations: () => 3 },
         mocks: { $t: (key, named) => i18n.global.t(key, named) }
       })
-      expect(wrapper.find('.mt2.selected-task-line').text()).toBe(
+      expect(wrapper.find('.selected-cells').text()).toBe(
         '빈 셀 3개 선택됨'
       )
     })
@@ -574,12 +574,37 @@ describe('TaskInfo.vue', () => {
         .findAll('.selected-task-line')
         .find(row => row.text().includes('SH02'))
 
-      await line.find('[role="button"]').trigger('click')
+      await line.find('button').trigger('click')
 
       expect(store.dispatch.mock.calls).toEqual([
         ['removeSelectedTask', { task: other }]
       ])
       expect(wrapper.emitted('task-removed')).toEqual([[other]])
+    })
+
+    // The names line up on the left, whatever the width of the task types.
+    it('shows a count, then a line for each task', async () => {
+      const { wrapper } = await mountPanel({
+        props: { withActions: true },
+        getterOverrides: {
+          nbSelectedTasks: () => 2,
+          selectedTasks: () =>
+            new Map([
+              [TASK_ID, buildTask()],
+              ['task-2', buildTask({ id: 'task-2', entity_name: 'SH02' })]
+            ])
+        }
+      })
+      expect(wrapper.find('.selection-count').text()).toBe('2')
+      const lines = wrapper.findAll('.selected-tasks .selected-task-line')
+      expect(lines).toHaveLength(2)
+      expect(
+        [...lines[1].element.children].map(child => child.classList[0])
+      ).toEqual(['selected-task-name', 'selected-task-type', 'navigation-button'])
+      expect(lines[1].find('.selected-task-name').text()).toBe('SH02')
+      expect(lines[1].find('button').attributes('aria-label')).toBe(
+        'main.remove'
+      )
     })
   })
 

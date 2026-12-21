@@ -42,41 +42,41 @@
           ((nbSelectedTasks || 0) > 1 || nbSelectedValidations > 0)
         "
       >
-        <h2 class="title">
+        <h2 class="selection-title">
           {{ $t('tasks.selected_tasks') }}
-          ({{ nbSelectedTasks }})
+          <span class="selection-count">{{ nbSelectedTasks }}</span>
         </h2>
-        <div class="task-list mt1">
+        <div class="selected-tasks" v-if="selectedTasksToDisplay.length > 0">
           <div
-            class="selected-task-line flexrow"
+            class="selected-task-line"
             :key="task.id"
             v-for="task in selectedTasksToDisplay"
           >
+            <span class="selected-task-name" :title="task.entity_name">
+              {{ task.entity_name }}
+            </span>
             <task-type-name
-              class="flexrow-item task-type"
+              class="selected-task-type"
               :task-type="taskTypeMap.get(task.task_type_id)"
               :production-id="task.project_id"
             />
-            <span class="flexrow-item">{{ task.entity_name }}</span>
-            <span
-              class="flexrow-item pointer"
+            <button
+              class="navigation-button"
+              type="button"
+              :aria-label="$t('main.remove')"
               :title="$t('main.remove')"
-              role="button"
-              tabindex="0"
               @click="removeTaskFromSelection(task)"
-              @keydown.enter.prevent="removeTaskFromSelection(task)"
-              @keydown.space.prevent="removeTaskFromSelection(task)"
             >
-              <x-icon :size="12" />
-            </span>
-          </div>
-          <div class="mt2 selected-task-line" v-if="nbSelectedValidations > 0">
-            <span v-if="nbSelectedTasks > 0">+</span>
-            {{
-              $t('tasks.empty_cells_selected', { count: nbSelectedValidations })
-            }}
+              <x-icon :size="14" />
+            </button>
           </div>
         </div>
+        <p class="selected-cells" v-if="nbSelectedValidations > 0">
+          <span v-if="nbSelectedTasks > 0">+</span>
+          {{
+            $t('tasks.empty_cells_selected', { count: nbSelectedValidations })
+          }}
+        </p>
       </div>
 
       <div class="task-content" v-else-if="task">
@@ -2557,7 +2557,71 @@ defineExpose({
   }
 }
 
-.selected-task-line,
+.selection-title {
+  align-items: center;
+  color: var(--text-strong);
+  display: flex;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  gap: var(--space-2);
+  line-height: 28px;
+  margin: 0 0 var(--space-3);
+}
+
+.selection-count {
+  background: var(--background-selectable);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
+  line-height: 20px;
+  min-width: 20px;
+  padding: 0 var(--space-2);
+  text-align: center;
+}
+
+// A card, as a comment.
+.selected-tasks {
+  background: var(--background-block);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-1);
+}
+
+.selected-task-line {
+  align-items: center;
+  border-radius: var(--radius-md);
+  display: flex;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  transition: background-color var(--duration-fast) ease;
+
+  &:hover {
+    background: var(--background-hover);
+  }
+}
+
+// First, so that the names line up whatever the width of the task types.
+.selected-task-name {
+  color: var(--text-strong);
+  flex: 1;
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selected-task-type {
+  flex-shrink: 0;
+}
+
+.selected-cells {
+  color: var(--text-alt);
+  font-size: var(--font-size-sm);
+  margin: var(--space-3) 0 0;
+}
+
 .entity-line {
   color: var(--text-alt);
   font-weight: 600;
@@ -2597,9 +2661,5 @@ defineExpose({
 .no-selection-separator {
   background-color: var(--border-alt);
   margin: var(--space-4) var(--space-3);
-}
-
-.task-type {
-  margin-right: var(--space-4);
 }
 </style>
