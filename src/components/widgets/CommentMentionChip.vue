@@ -39,38 +39,9 @@ defineProps(nodeViewProps)
 </script>
 
 <style lang="scss" scoped>
-.mention-chip {
-  align-items: center;
-  background: var(--background-tag);
-  border-radius: var(--radius-pill);
-  display: inline-flex;
-  gap: var(--space-1);
-  margin: 0 2px;
-  padding: 1px var(--space-2);
-  vertical-align: middle;
-  white-space: nowrap;
-
-  &.with-avatar {
-    padding-left: 2px;
-  }
-
-  // the look of the task type tags (TaskTypeName)
-  &.task-type {
-    border-left: 4px solid var(--chip-color);
-    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  }
-}
-
+// The chip itself is in app.scss: the posted comments draw it too.
 // PeopleAvatar keeps its initials at 10px or more: too big in an 18px chip
 .mention-chip :deep(.initials) {
   font-size: 8px;
-}
-
-// the color of a department
-.dot {
-  background: var(--chip-color);
-  border-radius: 50%;
-  height: 8px;
-  width: 8px;
 }
 </style>

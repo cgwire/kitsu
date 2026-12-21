@@ -43,7 +43,32 @@ describe('render', () => {
     ))
     const result = renderComment(input, mentions, [], personMap, {})
     expect(result.trim()).toEqual(
-      '<p>Text <a class="mention" href="/people/person-1">@Jhon Doe</a></p>'
+      '<p>Text <a class="mention mention-chip" href="/people/person-1">' +
+        '@Jhon Doe</a></p>'
+    )
+  })
+
+  // As the chips of the comment editor.
+  test('renderComment gives the chip of a person its avatar', () => {
+    const render = person =>
+      renderComment(
+        'Hi @Ann Lee',
+        ['person-1'],
+        [],
+        new Map([['person-1', { id: 'person-1', full_name: 'Ann Lee', ...person }]]),
+        new Map()
+      ).trim()
+    expect(
+      render({ has_avatar: true, avatarPath: '/api/pictures/p1.png?t=1&u=2' })
+    ).toEqual(
+      '<p>Hi <a class="mention mention-chip with-avatar" ' +
+        'href="/people/person-1"><img class="chip-avatar" alt="" ' +
+        'src="/api/pictures/p1.png?t=1&amp;u=2">@Ann Lee</a></p>'
+    )
+    expect(render({ color: '#123456', initials: 'A<' })).toEqual(
+      '<p>Hi <a class="mention mention-chip with-avatar" ' +
+        'href="/people/person-1"><span class="chip-avatar" ' +
+        'style="background: #123456">A&lt;</span>@Ann Lee</a></p>'
     )
   })
 
@@ -59,13 +84,18 @@ describe('render', () => {
     ))
     const result = renderComment(input, [], mentions, {}, departmentMap)
     expect(result.trim()).toEqual(
-      '<p>Text <span style="color: red">@Modeling</span></p>'
+      '<p>Text <span class="mention-chip" style="--chip-color: red">' +
+        '<span class="dot"></span>@Modeling</span></p>'
     )
   })
 
   test('renderComment links the task types with a safe URL, and #All', () => {
     const taskTypes = [
-      { name: 'Light & Render', url: '/productions/p1/tasks/tt1?a=1&b=2' },
+      {
+        name: 'Light & Render',
+        url: '/productions/p1/tasks/tt1?a=1&b=2',
+        color: '#ff0000'
+      },
       { name: 'Anim', url: 'javascript:alert(1)' }
     ]
     const result = renderComment(
@@ -77,9 +107,10 @@ describe('render', () => {
       taskTypes
     )
     expect(result.trim()).toEqual(
-      '<p><a class="mention mention-task" ' +
+      '<p><a class="mention mention-task mention-chip task-type" ' +
+        'style="--chip-color: #ff0000" ' +
         'href="/productions/p1/tasks/tt1?a=1&amp;b=2">#Light &amp; Render</a> ' +
-        '#Anim <a class="mention mention-task" href="#">#All</a></p>'
+        '#Anim <a class="mention mention-task mention-chip" href="#">#All</a></p>'
     )
   })
 
@@ -102,10 +133,12 @@ describe('render', () => {
       taskTypes
     )
     expect(result.trim()).toEqual(
-      '<p>Hi <a class="mention" href="/people/person-1">' +
+      '<p>Hi <a class="mention mention-chip" href="/people/person-1">' +
         '@Sean "Tom &amp; Jerry" O\'Brien</a>, ' +
-        '<span style="color: red">@Director\'s</span>, ' +
-        '<a class="mention mention-task" href="/tasks/tt1">#Artist\'s cut</a></p>'
+        '<span class="mention-chip" style="--chip-color: red">' +
+        '<span class="dot"></span>@Director\'s</span>, ' +
+        '<a class="mention mention-task mention-chip task-type" ' +
+        'href="/tasks/tt1">#Artist\'s cut</a></p>'
     )
   })
 
@@ -122,7 +155,7 @@ describe('render', () => {
     const timecode = result.match(/<span([^>]*)>([^<]*)<\/span>/)
     expect(timecode[2]).toBe('v3 00:01:02.04 (28)')
     expect(timecode[1].replace(/\s+/g, ' ').trim()).toBe(
-      'class="timecode clickable" data-version-revision="3" data-frame="28"'
+      'class="timecode mention-chip clickable" data-version-revision="3" data-frame="28"'
     )
   })
 

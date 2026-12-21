@@ -3016,6 +3016,54 @@ th.validation-cell {
   color: $blue;
 }
 
+// A mention, in the comment editor as in a posted comment.
+.mention-chip,
+.mention-chip:hover {
+  align-items: center;
+  background: var(--background-tag);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  display: inline-flex;
+  gap: var(--space-1);
+  margin: 0 2px;
+  padding: 1px var(--space-2);
+  vertical-align: middle;
+  white-space: nowrap;
+
+  &.with-avatar {
+    padding-left: 2px;
+  }
+
+  // the look of the task type tags (TaskTypeName)
+  &.task-type {
+    border-left: 4px solid var(--chip-color);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  }
+
+  // the color of a department
+  .dot {
+    background: var(--chip-color);
+    border-radius: 50%;
+    height: 8px;
+    width: 8px;
+  }
+
+  // The avatar of a posted comment, as PeopleAvatar draws the one of the
+  // editor.
+  .chip-avatar {
+    align-items: center;
+    border-radius: 50%;
+    color: $white;
+    display: inline-flex;
+    flex-shrink: 0;
+    font-size: 8px;
+    font-weight: 600;
+    height: 18px;
+    justify-content: center;
+    width: 18px;
+  }
+}
+
 .tags {
   .tag {
     background: var(--background-tag);
@@ -3041,17 +3089,14 @@ th.validation-cell {
   }
 }
 
+// The chip of a frame (.mention-chip), which brings the player to it.
 .timecode {
-  border: 1px solid $blue;
-  border-radius: var(--radius-sm);
-  color: $blue;
   cursor: pointer;
-  font-size: var(--font-size-sm);
-  padding: 3px 4px;
+  transition: background-color var(--duration-fast) ease;
 
   &:hover {
-    border-color: $blue-light;
-    color: $blue-light;
+    background: var(--background-hover);
+    color: var(--text-strong);
   }
 }
 

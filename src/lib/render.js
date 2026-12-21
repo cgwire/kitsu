@@ -45,6 +45,19 @@ export const sanitize = (html, options) => {
   })
 }
 
+// The picture or the initials PeopleAvatar shows, which a text cannot hold.
+const renderChipAvatar = person => {
+  if (person.has_avatar) {
+    const src = encodeHtmlEntities(person.avatarPath)
+    return `<img class="chip-avatar" alt="" src="${src}">`
+  }
+  if (!person.initials) return ''
+  const color = encodeHtmlEntities(person.color)
+  const initials = encodeHtmlText(person.initials)
+  return `<span class="chip-avatar" style="background: ${color}">${initials}</span>`
+}
+
+// The mentions show as the chips of the comment editor (.mention-chip).
 export const renderComment = (
   input,
   mentions,
@@ -63,9 +76,11 @@ export const renderComment = (
       const person = personMap.get(personId)
       if (!person) continue
       const fullName = encodeHtmlText(person.full_name)
+      const avatar = renderChipAvatar(person)
+      const classes = `mention mention-chip${avatar ? ' with-avatar' : ''}`
       replacements.set(
         `@${fullName}`,
-        `<a class="mention" href="/people/${person.id}">@${fullName}</a>`
+        `<a class="${classes}" href="/people/${person.id}">${avatar}@${fullName}</a>`
       )
     }
   }
@@ -78,7 +93,7 @@ export const renderComment = (
       const departmentColor = encodeHtmlEntities(department.color)
       replacements.set(
         `@${departmentName}`,
-        `<span style="color: ${departmentColor}">@${departmentName}</span>`
+        `<span class="mention-chip" style="--chip-color: ${departmentColor}"><span class="dot"></span>@${departmentName}</span>`
       )
     }
   }
@@ -87,15 +102,18 @@ export const renderComment = (
     taskTypes.forEach(taskType => {
       const task_name = encodeHtmlText(taskType.name)
       if (taskType.url && isSafeHref(taskType.url)) {
+        const style = taskType.color
+          ? ` style="--chip-color: ${encodeHtmlEntities(taskType.color)}"`
+          : ''
         replacements.set(
           `#${task_name}`,
-          `<a class="mention mention-task" href="${encodeHtmlEntities(taskType.url)}">#${task_name}</a>`
+          `<a class="mention mention-task mention-chip task-type"${style} href="${encodeHtmlEntities(taskType.url)}">#${task_name}</a>`
         )
       }
     })
     replacements.set(
       '#All',
-      `<a class="mention mention-task" href="#">#All</a>`
+      `<a class="mention mention-task mention-chip" href="#">#All</a>`
     )
   }
 
@@ -114,7 +132,7 @@ export const renderComment = (
     TIME_CODE_REGEX,
     (match, version, hours, minutes, seconds, sep, subframes, frame) => {
       return `<span
-        class="timecode ${className}"
+        class="timecode mention-chip ${className}"
         data-version-revision="${version}"
         data-frame="${frame}"
       >${match}</span>`
