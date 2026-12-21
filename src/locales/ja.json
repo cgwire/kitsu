@@ -172,9 +172,13 @@
         "code": "コード",
         "quote": "引用",
         "bulleted_list": "箇条書き",
-        "ordered_list": "番号付きリスト"
+        "ordered_list": "番号付きリスト",
+        "source": "Markdown ソース"
       },
+      "new_revision": "新しいリビジョン",
       "pinned_revision": "ピン留めされたリビジョン",
+      "show_less": "折りたたむ",
+      "show_more": "もっと見る",
       "edited_by": "{name} が編集",
       "add_attachment_to_reply": "返信に添付ファイルを追加",
       "add_frame_to_checklist": "現在のフレームを追加",
@@ -182,6 +186,8 @@
       "add_emoji": "絵文字を追加",
       "for_client_badge": "クライアントに表示されるテキスト",
       "for_client_off": "クライアントには表示されないテキストです。クリックするとクライアントに表示されます",
+      "frame_order": "フレーム順",
+      "move_checklist_item": "ドラッグで並べ替え、または Alt + 矢印キー",
       "for_client_on": "クライアントに表示されるテキストです。クリックするとクライアントに表示されなくなります",
       "move_modal": {
         "error": "コメントを移動できませんでした。サポートチームまでお問い合わせください。",

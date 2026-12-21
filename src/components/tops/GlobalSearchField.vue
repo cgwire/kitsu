@@ -273,7 +273,10 @@ const focusSearch = event => {
   } else if (
     !event.ctrlKey ||
     event.metaKey ||
-    !['INPUT', 'TEXTAREA'].includes(event.target?.tagName)
+    !(
+      ['INPUT', 'TEXTAREA'].includes(event.target?.tagName) ||
+      event.target?.isContentEditable
+    )
   ) {
     isFocusPending.value = true
     exitDocumentFullScreen()

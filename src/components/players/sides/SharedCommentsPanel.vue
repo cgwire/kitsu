@@ -17,8 +17,10 @@
         :frame="(currentFrame || 0) + 1"
         :revision="entity?.preview_file_revision || 1"
         :is-movie-preview="isMovie && currentFrame != null"
+        sortable
         @add-item="onAddChecklistItem"
         @insert-item="onInsertChecklistItem"
+        @move-item="onMoveChecklistItem"
         @remove-task="removeChecklistEntry"
         @time-code-clicked="onChecklistTimeCodeClicked"
         v-if="checklistItems.length > 0"
@@ -129,7 +131,8 @@
           :fps="fps"
           :frame="currentFrame || 0"
           :is-acknowledgeable="false"
-          :is-change="false"
+          :attached-revision="revisionsByComment.get(comment.id)"
+          :is-change="isStatusChange(taskComments, index)"
           :is-checkable="isOwnedByGuest(comment)"
           :is-editable="isOwnedByGuest(comment)"
           :is-pinnable="false"
@@ -205,6 +208,11 @@ import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
 import { useFullScreenContainer } from '@/composables/fullScreen'
+import {
+  getRevisionsByComment,
+  isStatusChange,
+  moveChecklistItem
+} from '@/lib/comments'
 import { isNotFound, isRequestFailure, logRequestFailure } from '@/lib/errors'
 import { replaceTimeWithTimecode } from '@/lib/render'
 import stringHelpers from '@/lib/string'
@@ -338,6 +346,10 @@ const taskComments = computed(() =>
     .filter(comment => comment.object_id === props.currentTaskId)
     .map(normalizeComment)
     .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))
+)
+
+const revisionsByComment = computed(() =>
+  getRevisionsByComment(taskComments.value)
 )
 
 // Functions: helpers
@@ -787,6 +799,10 @@ const onInsertChecklistItem = item => {
   checklistItems.value.splice(item.index, 0, item)
 }
 
+const onMoveChecklistItem = ({ from, to }) => {
+  checklistItems.value = moveChecklistItem(checklistItems.value, from, to)
+}
+
 const removeChecklistEntry = entry => {
   checklistItems.value = checklistItems.value.filter(e => e !== entry)
 }
@@ -1012,8 +1028,10 @@ onBeforeUnmount(() => {
   }
 }
 
+// Not "both": an animation that still applies once over would keep the menu of
+// a comment under the next one.
 .comment-wrapper {
-  animation: commentFadeIn 0.45s ease both;
+  animation: commentFadeIn 0.45s ease backwards;
   margin-bottom: 0;
 }
 
@@ -1032,8 +1050,6 @@ onBeforeUnmount(() => {
     border: 1px solid var(--border-soft);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-md);
-    margin: var(--space-2) 0;
-    overflow: hidden;
     transition:
       border-color var(--duration-fast) ease,
       box-shadow var(--duration-fast) ease;
@@ -1077,33 +1093,11 @@ onBeforeUnmount(() => {
 
   :deep(.comment-menu) {
     background: var(--surface-raised);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-lg);
-    color: var(--text);
-    overflow: hidden;
+    border-color: var(--border-strong);
 
-    div {
-      color: var(--text);
-      transition: background var(--duration-fast) ease;
-
-      &.error {
-        color: #ff578c;
-
-        &:hover {
-          background: rgba(255, 87, 140, 0.15);
-        }
-      }
-
-      &:hover {
-        background: var(--accent-soft);
-      }
+    button:not(.danger):hover {
+      background: var(--accent-soft);
     }
-  }
-
-  :deep(.comment-person strong) {
-    color: var(--text);
-    font-weight: 600;
   }
 
   :deep(.comment-text) {
@@ -1116,15 +1110,8 @@ onBeforeUnmount(() => {
     padding: var(--space-2) var(--space-3);
   }
 
-  :deep(.content-wrapper.full) {
-    border-left: 1px solid transparent;
-  }
-
   :deep(.date),
-  :deep(.comment-date),
-  :deep(.comment-footer),
   :deep(.edited-text),
-  :deep(.pinned-text),
   :deep(.reply-date) {
     color: var(--text-muted);
   }
@@ -1137,11 +1124,6 @@ onBeforeUnmount(() => {
     color: var(--accent);
     font-size: var(--font-size-3xs);
     font-weight: 600;
-    letter-spacing: 0.04em;
-    margin: var(--space-1) auto 0.1em;
-    padding: 0.2em var(--space-2);
-    text-transform: uppercase;
-    width: fit-content;
   }
 
   :deep(.menu-icon),
@@ -1154,17 +1136,6 @@ onBeforeUnmount(() => {
     }
   }
 
-  :deep(.preview-info) {
-    background: var(--surface-inset);
-    border-top: 1px solid var(--border-soft);
-    padding: var(--space-2) var(--space-3);
-  }
-
-  :deep(.preview-status) {
-    color: var(--text);
-    font-size: var(--font-size-2xs);
-  }
-
   :deep(.reply-comment) {
     background: var(--surface-inset);
     border: 1px solid var(--border-soft);
@@ -1173,10 +1144,15 @@ onBeforeUnmount(() => {
     padding: var(--space-2) var(--space-2);
   }
 
-  :deep(.round-name.revision) {
+  :deep(.revision) {
     background: var(--surface-inset);
-    border: 1px solid rgba(124, 92, 255, 0.4);
+    box-shadow: inset 0 0 0 1px rgba(124, 92, 255, 0.4);
     color: var(--accent);
+  }
+
+  :deep(.revision-reminder) {
+    background: var(--surface-raised);
+    color: var(--text-muted);
   }
 }
 
@@ -1755,22 +1731,6 @@ onBeforeUnmount(() => {
 
     :deep(.content-wrapper > .flexrow > .flexrow-item) {
       margin-right: 0;
-    }
-
-    :deep(.preview-info) {
-      padding: var(--space-1) var(--space-2);
-    }
-
-    :deep(article.comment) {
-      margin: var(--space-1) 0;
-    }
-
-    :deep(strong) {
-      flex: 1;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
   }
 

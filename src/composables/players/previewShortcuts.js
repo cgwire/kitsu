@@ -20,7 +20,9 @@ const pauseEvent = e => {
   e.preventDefault?.()
 }
 
-const isTypingTarget = target => ['INPUT', 'TEXTAREA'].includes(target?.tagName)
+const isTypingTarget = target =>
+  ['INPUT', 'TEXTAREA'].includes(target?.tagName) ||
+  Boolean(target?.isContentEditable)
 
 /**
  * Match an Alt+letter shortcut across keyboard layouts and OSes.

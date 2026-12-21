@@ -450,6 +450,16 @@ describe('composables/previewShortcuts', () => {
       wrapper.unmount()
     })
 
+    // The comment editor, which jsdom does not report as editable.
+    it('skips shortcuts when the event target is a rich text field', () => {
+      const { handlers, wrapper } = mountShortcuts()
+      const field = document.createElement('div')
+      Object.defineProperty(field, 'isContentEditable', { value: true })
+      dispatchKeydown({ key: ' ', target: field })
+      expect(handlers.onPlayPause).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
     it('still fires Alt+P from inside a <textarea> so users can pause while typing a comment', () => {
       const { handlers, wrapper } = mountShortcuts()
       const textarea = document.createElement('textarea')

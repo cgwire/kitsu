@@ -1155,7 +1155,12 @@ const updatePictureHeight = () => {
 // --------------------------------------------------------------------------
 
 const onKeyDown = event => {
-  if (['INPUT', 'TEXTAREA'].includes(event.target.tagName)) return
+  if (
+    ['INPUT', 'TEXTAREA'].includes(event.target.tagName) ||
+    event.target.isContentEditable
+  ) {
+    return
+  }
 
   const stop = () => {
     event.preventDefault()

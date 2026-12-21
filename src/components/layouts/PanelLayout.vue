@@ -577,9 +577,9 @@ const isUnfolded = ref(false)
       visibility: hidden;
     }
 
-    :deep(
-      .side-panel-close ~ .side-wrapper .task-info > :first-child .header-title
-    ) {
+    // Under a bar of actions too: once it scrolls out, the pinned title of
+    // the panel is beside the cross.
+    :deep(.side-panel-close ~ .side-wrapper .header-title) {
       padding-right: 40px;
     }
   }

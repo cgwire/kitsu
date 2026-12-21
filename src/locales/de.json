@@ -172,9 +172,13 @@
         "code": "Code",
         "quote": "Zitat",
         "bulleted_list": "Aufzählung",
-        "ordered_list": "Nummerierte Liste"
+        "ordered_list": "Nummerierte Liste",
+        "source": "Markdown-Quelltext"
       },
+      "new_revision": "Neue Revision",
       "pinned_revision": "Angeheftete Revision",
+      "show_less": "Weniger anzeigen",
+      "show_more": "Mehr anzeigen",
       "edited_by": "Bearbeitet von {name}",
       "add_attachment_to_reply": "Anhang zur Antwort hinzufügen",
       "add_frame_to_checklist": "Aktuelles Bild hinzufügen",
@@ -182,6 +186,8 @@
       "add_emoji": "Ein Emoji hinzufügen",
       "for_client_badge": "Für Kunden sichtbarer Text",
       "for_client_off": "Text für Kunden nicht sichtbar. Klicken, um den Text für Kunden sichtbar zu machen",
+      "frame_order": "Bildreihenfolge",
+      "move_checklist_item": "Zum Umsortieren ziehen oder Alt + Pfeiltaste drücken",
       "for_client_on": "Text für Kunden sichtbar. Klicken, um den Text für Kunden unsichtbar zu machen",
       "move_modal": {
         "error": "Der Kommentar konnte nicht verschoben werden. Bitte kontaktieren Sie unser Support-Team.",

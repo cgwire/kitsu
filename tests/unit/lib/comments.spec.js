@@ -1,10 +1,93 @@
 // @vitest-environment node
 
 import {
+  getRevisionsByComment,
+  hasFrameNotes,
   isClientThread,
   isCommentReplyable,
-  isLatestTaskComment
+  isLatestTaskComment,
+  isStatusChange,
+  moveChecklistItem,
+  sortChecklistByFrame
 } from '@/lib/comments'
+
+describe('checklist order', () => {
+  const note = (text, frame = -1, revision = -1) => ({ text, frame, revision })
+
+  test('sorts the notes by revision then by frame, the general ones first', () => {
+    const checklist = [
+      note('Blink', 40, 2),
+      note('Too slow overall'),
+      note('Pose', 12, 2),
+      note('Old arc', 90, 1),
+      note('Hand', 12, 2)
+    ]
+    expect(sortChecklistByFrame(checklist).map(item => item.text)).toEqual([
+      'Too slow overall',
+      'Old arc',
+      'Pose',
+      'Hand',
+      'Blink'
+    ])
+    expect(checklist[0].text).toBe('Blink')
+  })
+
+  test('moves a note to another place, in a new list', () => {
+    const checklist = [note('a'), note('b'), note('c')]
+    const texts = list => list.map(item => item.text)
+    expect(texts(moveChecklistItem(checklist, 0, 2))).toEqual(['b', 'c', 'a'])
+    expect(texts(moveChecklistItem(checklist, 2, 1))).toEqual(['a', 'c', 'b'])
+    expect(texts(checklist)).toEqual(['a', 'b', 'c'])
+  })
+
+  test('leaves the list alone for a place out of it', () => {
+    const checklist = [note('a'), note('b')]
+    expect(moveChecklistItem(checklist, 0, -1)).toBe(checklist)
+    expect(moveChecklistItem(checklist, 1, 2)).toBe(checklist)
+  })
+
+  // One note has no order, and notes without a frame keep theirs.
+  test('tells whether an order by frame would change a checklist', () => {
+    expect(hasFrameNotes([note('a', 4, 1), note('b')])).toBe(true)
+    expect(hasFrameNotes([note('a', 4, 1)])).toBe(false)
+    expect(hasFrameNotes([note('a'), note('b')])).toBe(false)
+    expect(hasFrameNotes([])).toBe(false)
+  })
+})
+
+describe('getRevisionsByComment', () => {
+  // A pinned comment goes first in the list, whatever its date.
+  test('gives each comment the revision of its time', () => {
+    const makeComment = (id, revision) => ({
+      id,
+      created_at: `2026-12-0${id}T10:00:00`,
+      previews: revision === undefined ? [] : [{ revision }]
+    })
+    const comments = [
+      makeComment(3),
+      makeComment(5),
+      makeComment(4, 2),
+      makeComment(2, 1),
+      makeComment(1)
+    ]
+    expect([...getRevisionsByComment(comments)].sort()).toEqual([
+      [1, undefined],
+      [2, 1],
+      [3, 1],
+      [4, 2],
+      [5, 2]
+    ])
+  })
+})
+
+describe('isStatusChange', () => {
+  test('compares a comment with the older one below it', () => {
+    const comments = ['wfa', 'wfa', 'wip'].map(id => ({ task_status_id: id }))
+    expect(comments.map((_, index) => isStatusChange(comments, index))).toEqual(
+      [false, true, true]
+    )
+  })
+})
 
 describe('isClientThread', () => {
   // Zou reads the role the author holds on the production of the task: both

@@ -950,7 +950,12 @@ describe('Task.vue task that fails to load', () => {
     )
 
     expect(wrapper.find('button.set-preview-button').exists()).toBe(true)
-    expect(wrapper.find('label.use-current-frame').exists()).toBe(true)
+
+    const frameSwitch = () => wrapper.findComponent({ name: 'ToggleButton' })
+    expect(frameSwitch().classes()).toContain('use-current-frame')
+    expect(frameSwitch().props('modelValue')).toBe(false)
+    await frameSwitch().vm.$emit('update:model-value', true)
+    expect(frameSwitch().props('modelValue')).toBe(true)
   })
 
   // the styles of a phone lay the header out again from these hooks

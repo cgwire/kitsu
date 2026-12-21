@@ -5,7 +5,8 @@
  */
 
 export const isFocusTextArea = () =>
-  document.activeElement.nodeName === 'TEXTAREA'
+  document.activeElement.nodeName === 'TEXTAREA' ||
+  document.activeElement.isContentEditable
 
 export const clearFocus = () => document.activeElement.blur()
 

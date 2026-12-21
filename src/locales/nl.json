@@ -172,9 +172,13 @@
         "code": "Code",
         "quote": "Citaat",
         "bulleted_list": "Lijst met opsommingstekens",
-        "ordered_list": "Genummerde lijst"
+        "ordered_list": "Genummerde lijst",
+        "source": "Markdown-bron"
       },
+      "new_revision": "Nieuwe revisie",
       "pinned_revision": "Vastgezette revisie",
+      "show_less": "Minder tonen",
+      "show_more": "Meer tonen",
       "edited_by": "Bewerkt door {name}",
       "add_attachment_to_reply": "Bijlage toevoegen aan antwoord",
       "add_frame_to_checklist": "Huidig frame toevoegen",
@@ -182,6 +186,8 @@
       "add_emoji": "Een emoji toevoegen",
       "for_client_badge": "Tekst zichtbaar voor klanten",
       "for_client_off": "Tekst niet zichtbaar voor klanten. Klik om de tekst zichtbaar te maken voor klanten",
+      "frame_order": "Framevolgorde",
+      "move_checklist_item": "Sleep om te herschikken, of druk op Alt + een pijltoets",
       "for_client_on": "Tekst zichtbaar voor klanten. Klik om de tekst onzichtbaar te maken voor klanten",
       "move_modal": {
         "error": "Kon de opmerking niet verplaatsen. Neem contact op met ons ondersteuningsteam.",

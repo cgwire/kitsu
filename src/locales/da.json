@@ -172,9 +172,13 @@
         "code": "Kode",
         "quote": "Citat",
         "bulleted_list": "Punktopstilling",
-        "ordered_list": "Nummereret liste"
+        "ordered_list": "Nummereret liste",
+        "source": "Markdown-kilde"
       },
+      "new_revision": "Ny revision",
       "pinned_revision": "Fastgjort revision",
+      "show_less": "Vis mindre",
+      "show_more": "Vis mere",
       "edited_by": "Redigeret af {name}",
       "add_attachment_to_reply": "Tilføj vedhæftning til svar",
       "add_frame_to_checklist": "Tilføj den aktuelle frame",
@@ -182,6 +186,8 @@
       "add_emoji": "Tilføj en emoji",
       "for_client_badge": "Tekst synlig for klienter",
       "for_client_off": "Tekst ikke synlig for klienter. Klik for at gøre teksten synlig for klienter",
+      "frame_order": "Frame-rækkefølge",
+      "move_checklist_item": "Træk for at omarrangere, eller tryk Alt + en piletast",
       "for_client_on": "Tekst synlig for klienter. Klik for at skjule teksten for klienter",
       "move_modal": {
         "error": "Kommentaren kunne ikke flyttes. Kontakt venligst vores supportteam.",

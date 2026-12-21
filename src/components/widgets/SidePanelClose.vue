@@ -39,7 +39,8 @@ import { XIcon } from '@lucide/vue'
   right: 8px;
   top: 10px;
   width: 36px;
-  z-index: 2;
+  // over the pinned head of the task panel, at 102
+  z-index: 103;
 
   &:hover {
     background: var(--background-hover);

@@ -274,7 +274,8 @@
         "code": "Kod",
         "quote": "Cytat",
         "bulleted_list": "Lista punktowana",
-        "ordered_list": "Lista numerowana"
+        "ordered_list": "Lista numerowana",
+        "source": "Źródło Markdown"
       },
       "add_preview": "Dodaj wersje podglądu do publikacji",
       "attachments": "Załączniki",
@@ -286,6 +287,8 @@
       "comment_from_client": "Komentarz od klienta",
       "copy_to_new_comment": "Kopiuj do nowego komentarza",
       "for_client_off": "Tekst niewidoczny dla klientów. Kliknij, aby pokazać go klientom",
+      "frame_order": "Kolejność klatek",
+      "move_checklist_item": "Przeciągnij, aby zmienić kolejność, lub naciśnij Alt + strzałkę",
       "for_client_on": "Tekst widoczny dla klientów. Kliknij, aby ukryć go przed klientami",
       "for_client_badge": "Tekst widoczny dla klientów",
       "toggle_for_client": "Widoczność dla klienta",
@@ -309,7 +312,10 @@
       "no_attachments": "Ten komentarz nie ma załączników.",
       "pin": "Przypnij",
       "pinned": "Przypięty",
+      "new_revision": "Nowa wersja",
       "pinned_revision": "Przypięta wersja",
+      "show_less": "Pokaż mniej",
+      "show_more": "Pokaż więcej",
       "player": {
         "audio_unavailable": "Dźwięk niedostępny",
         "image_unavailable": "Obraz niedostępny",

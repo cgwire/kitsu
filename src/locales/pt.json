@@ -172,9 +172,13 @@
         "code": "Código",
         "quote": "Citação",
         "bulleted_list": "Lista com marcadores",
-        "ordered_list": "Lista numerada"
+        "ordered_list": "Lista numerada",
+        "source": "Fonte Markdown"
       },
+      "new_revision": "Nova revisão",
       "pinned_revision": "Revisão fixada",
+      "show_less": "Mostrar menos",
+      "show_more": "Mostrar mais",
       "edited_by": "Editado por {name}",
       "add_attachment_to_reply": "Adicionar anexo à resposta",
       "add_frame_to_checklist": "Adicionar o quadro atual",
@@ -182,6 +186,8 @@
       "add_emoji": "Adicionar um emoji",
       "for_client_badge": "Texto visível para os clientes",
       "for_client_off": "Texto não visível para os clientes. Clique para tornar o texto visível para os clientes",
+      "frame_order": "Ordem dos quadros",
+      "move_checklist_item": "Arraste para reordenar, ou pressione Alt + uma seta",
       "for_client_on": "Texto visível para os clientes. Clique para tornar o texto não visível para os clientes",
       "move_modal": {
         "error": "Não foi possível mover o comentário. Entre em contato com nossa equipe de suporte.",

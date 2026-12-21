@@ -18,6 +18,18 @@
     >
       <component :is="icon" class="icon" />
     </button>
+    <button
+      class="button source-button"
+      :class="{ active: isSource }"
+      type="button"
+      :aria-label="$t('comments.formatting.source')"
+      :aria-pressed="isSource"
+      data-test="format-source"
+      :title="$t('comments.formatting.source')"
+      @click="$emit('toggle-source')"
+    >
+      <file-code-icon class="icon" />
+    </button>
   </div>
 </template>
 
@@ -25,6 +37,7 @@
 import {
   BoldIcon,
   CodeIcon,
+  FileCodeIcon,
   ItalicIcon,
   ListIcon,
   ListOrderedIcon,
@@ -42,7 +55,11 @@ const FORMATS = [
   { name: 'ordered_list', icon: ListOrderedIcon }
 ]
 
-defineEmits(['select'])
+defineProps({
+  isSource: { type: Boolean, default: false }
+})
+
+defineEmits(['select', 'toggle-source'])
 </script>
 
 <style lang="scss" scoped>
@@ -69,5 +86,13 @@ defineEmits(['select'])
     border: 0;
     color: var(--text);
   }
+
+  &.active {
+    color: var(--text-selected);
+  }
+}
+
+.source-button {
+  margin-left: auto;
 }
 </style>

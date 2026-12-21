@@ -46,49 +46,10 @@
         :limit="2"
         :filter-match="atOptionsFilter"
         @update:value="onAtTextChanged"
-        v-if="isCommentFieldShown"
+        v-if="isCommentFieldShown && isMarkdownSource"
       >
         <template #item="{ item }">
-          <template v-if="item.isTime"> ⏱️ frame </template>
-          <template v-else-if="item.isDepartment">
-            <span
-              class="mr05"
-              :style="{
-                background: item.color,
-                width: '10px',
-                height: '10px',
-                'border-radius': '50%',
-                'flex-shrink': 0
-              }"
-            >
-              &nbsp;
-            </span>
-            <span>{{ item.full_name }}</span>
-          </template>
-          <template v-else-if="item.isTaskType">
-            <task-type-name
-              :task-type="{
-                color: item.color,
-                name: item.full_name
-              }"
-              :is-link="false"
-              thin
-            />
-          </template>
-          <template v-else>
-            <div class="flexrow">
-              <people-avatar
-                class="flexrow-item"
-                :person="item"
-                :size="20"
-                :is-lazy="false"
-                :is-link="false"
-              />
-              <span class="flexrow-item">
-                {{ item.full_name }}
-              </span>
-            </div>
-          </template>
+          <comment-mention-item :item="item" />
         </template>
         <textarea
           ref="commentTextareaRef"
@@ -106,8 +67,29 @@
           v-model="text"
         ></textarea>
       </at-ta>
+      <comment-editor
+        ref="commentEditorRef"
+        autofocus
+        :disabled="isUploading"
+        :filter-match="atOptionsFilter"
+        :members="mentionMembers"
+        :mention-text="mentionText"
+        :placeholder="$t('comments.add_comment')"
+        :readonly="isLoading"
+        :style="{ '--focus-color': focusColor }"
+        @submit="postComment"
+        @unsupported="isMarkdownSource = true"
+        v-else-if="isCommentFieldShown"
+        v-model="text"
+      >
+        <template #item="{ item }">
+          <comment-mention-item :item="item" />
+        </template>
+      </comment-editor>
       <formatting-toolbar
+        :is-source="isMarkdownSource"
         @select="onSelectFormat"
+        @toggle-source="toggleMarkdownSource"
         v-if="isFormattingShown && isCommentFieldShown"
       />
       <div
@@ -144,8 +126,10 @@
           :frame="frame + 1"
           :revision="revision"
           :is-movie-preview="isMovie"
+          sortable
           @add-item="onAddChecklistItem"
           @insert-item="onInsertChecklistItem"
+          @move-item="onMoveChecklistItem"
           @remove-task="removeTask"
           v-if="checklistItems.length > 0"
         />
@@ -301,6 +285,14 @@
             v-if="mode === 'status'"
           />
           <button-simple
+            :active="isFrameAddition"
+            :aria-pressed="isFrameAddition"
+            icon="clock"
+            :title="$t('comments.add_frame_to_comment')"
+            @click="isFrameAddition = !isFrameAddition"
+            v-if="canAddFrame"
+          />
+          <button-simple
             :class="{
               active: showCommentArea
             }"
@@ -358,9 +350,9 @@
             />
             <button-simple
               class="post-button"
-              :aria-busy="isUploading"
+              :aria-busy="isLoading"
               :class="{
-                'is-sending': isUploading
+                'is-sending': isPlaneFlying
               }"
               icon="send"
               :disabled="!isValidForm"
@@ -372,6 +364,7 @@
                   ? $t('tasks.publish')
                   : $t('comments.post_status')
               "
+              @animationiteration="onPlaneLanded"
               @click="
                 runAddComment(
                   text,
@@ -385,13 +378,6 @@
             />
           </div>
         </div>
-
-        <toggle-button
-          class="mb05"
-          :label="$t('comments.add_frame_to_comment')"
-          v-model="isFrameAddition"
-          v-if="isCurrentUserClient && isMovie"
-        />
 
         <div class="error pull-right" v-if="isError">
           <em>{{ $t('comments.error') }}</em>
@@ -491,6 +477,7 @@ import AtTa from 'vue-at/dist/vue-at-textarea'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { moveChecklistItem } from '@/lib/comments'
 import drafts from '@/lib/drafts'
 import files, { matchesAccept } from '@/lib/files'
 import { formatSelection, formatShortcut } from '@/lib/formatting'
@@ -510,13 +497,12 @@ import {
 import AddAttachmentModal from '@/components/modals/AddAttachmentModal.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import Checklist from '@/components/widgets/Checklist.vue'
+import CommentEditor from '@/components/widgets/CommentEditor.vue'
+import CommentMentionItem from '@/components/widgets/CommentMentionItem.vue'
 import ComboboxStatus from '@/components/widgets/ComboboxStatus.vue'
 import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import EmojiButton from '@/components/widgets/EmojiButton.vue'
 import FormattingToolbar from '@/components/widgets/FormattingToolbar.vue'
-import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
-import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
-import ToggleButton from '@/components/widgets/ToggleButton.vue'
 
 const REVISION_NUMBER_REGEX = /v(\d+)/gi
 
@@ -601,6 +587,7 @@ const route = useRoute()
 const draftComment = inject('draftComment')
 
 const wrapperRef = ref(null)
+const commentEditorRef = ref(null)
 const commentTextareaRef = ref(null)
 const inputLinkRef = ref(null)
 const addAttachmentModalRef = ref(null)
@@ -625,6 +612,9 @@ const { members: mentionMembers } = useAtSuggestions(
 
 const isFormattingShown = ref(
   preferences.getBoolPreference('comments:show-formatting')
+)
+const isMarkdownSource = ref(
+  preferences.getBoolPreference('comments:markdown-source')
 )
 const isFrameAddition = ref(false)
 const isDragging = ref(false)
@@ -666,6 +656,7 @@ const isCurrentUserManager = computed(() =>
 )
 const forClient = ref(false)
 const isDraft = ref(false)
+const isPlaneFlying = ref(false)
 const productionMap = computed(() => store.getters.productionMap)
 const taskStatusMap = computed(() => store.getters.taskStatusMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
@@ -713,6 +704,9 @@ const link = computed({
     draftComment.link = value
   }
 })
+
+// The frame is one of the revision shown, not of the one to publish.
+const canAddFrame = computed(() => props.isMovie && mode.value === 'status')
 
 const mode = computed({
   get: () => draftComment.mode,
@@ -881,8 +875,8 @@ const runAddComment = (
     return
   }
 
-  // The toggle hides beside a picture, and stays on.
-  if (isFrameAddition.value && props.isMovie) {
+  // The button hides where it has no use, and stays on.
+  if (isFrameAddition.value && canAddFrame.value) {
     textVal = '@frame \n\n' + textVal
     textVal = replaceTimeWithTimecode(
       textVal,
@@ -931,23 +925,55 @@ const runAddComment = (
   )
 }
 
+const postComment = () => {
+  runAddComment(
+    text.value,
+    attachments.value,
+    checklistItems.value,
+    task_status_id.value,
+    nextRevision.value,
+    link.value
+  )
+}
+
 // Ctrl+Enter, or Cmd+Enter on a Mac. A single listener, so that a press with
 // both keys held posts the comment once.
+// A fast answer does not cut the flight: the plane stops once it is back.
+const onPlaneLanded = () => {
+  if (!props.isLoading) isPlaneFlying.value = false
+}
+
 const onTextareaEnter = event => {
-  if (isSendShortcut(event)) {
-    runAddComment(
-      text.value,
-      attachments.value,
-      checklistItems.value,
-      task_status_id.value,
-      nextRevision.value,
-      link.value
-    )
-  }
+  if (isSendShortcut(event)) postComment()
 }
 
 const onSelectFormat = format => {
-  formatSelection(commentTextareaRef.value, format)
+  if (isMarkdownSource.value) {
+    formatSelection(commentTextareaRef.value, format)
+  } else {
+    commentEditorRef.value?.format(format)
+  }
+}
+
+// The frame item of the editor goes in as its timecode, like the one of the
+// source once vue-at wrote it.
+const mentionText = (item, char) =>
+  item.isTime
+    ? replaceTimeWithTimecode(
+        '@frame',
+        props.revision,
+        props.frame + 1,
+        props.fps
+      )
+    : `${char}${item.full_name}`
+
+const toggleMarkdownSource = () => {
+  isMarkdownSource.value = !isMarkdownSource.value
+  preferences.setBoolPreference(
+    'comments:markdown-source',
+    isMarkdownSource.value
+  )
+  nextTick(focus)
 }
 
 const onTextareaKeydown = event => {
@@ -1000,6 +1026,7 @@ const putContentBack = content => {
 }
 
 const focus = () => {
+  commentEditorRef.value?.focus()
   const textarea = commentTextareaRef.value
   if (textarea) {
     textarea.focus()
@@ -1028,6 +1055,10 @@ const onInsertChecklistItem = item => {
   for (let i = 0; i < checklistItems.value.length; i++) {
     checklistItems.value[i].index = i
   }
+}
+
+const onMoveChecklistItem = ({ from, to }) => {
+  checklistItems.value = moveChecklistItem(checklistItems.value, from, to)
 }
 
 const resetStatus = () => {
@@ -1086,7 +1117,11 @@ const onDrop = event => {
  */
 const onPaste = event => {
   if (modals.addCommentAttachment) return
-  if (commentTextareaRef.value !== document.activeElement) return
+  const field = document.activeElement
+  const isInField =
+    field === commentTextareaRef.value ||
+    Boolean(commentEditorRef.value?.$el.contains(field))
+  if (!isInField) return
   const pastedFiles = event.clipboardData.files
   if (pastedFiles.length > 0) {
     const form = new FormData()
@@ -1177,8 +1212,11 @@ const hideAnnotationLoading = () => {
 }
 
 const onSelectEmoji = emoji => {
-  const textarea = commentTextareaRef.value
-  text.value = strings.insertInTextArea(textarea, emoji.i)
+  if (isMarkdownSource.value) {
+    text.value = strings.insertInTextArea(commentTextareaRef.value, emoji.i)
+  } else {
+    commentEditorRef.value?.insertText(emoji.i)
+  }
 }
 
 onBeforeMount(() => {
@@ -1191,14 +1229,10 @@ onBeforeMount(() => {
 })
 
 onMounted(() => {
-  if (!isCurrentUserClient.value) {
-    isFrameAddition.value = false
-  } else {
-    isFrameAddition.value = preferences.getBoolPreference(
-      'comments:add-frame-when-posting',
-      false
-    )
-  }
+  isFrameAddition.value = preferences.getBoolPreference(
+    'comments:add-frame-when-posting',
+    false
+  )
   // The player of the task panel holds a hidden form on the same draft,
   // which mounts with the first revision shown: it keeps the tab in use.
   if (isCurrentUserClient.value) {
@@ -1255,10 +1289,14 @@ watch(
 // productions. A client is moved off the publish tab. An artist of a
 // production that publishes by default is not moved onto it, unlike at
 // mount: that would empty the checklist of the draft.
+watch(
+  () => props.isLoading,
+  isLoading => {
+    if (isLoading) isPlaneFlying.value = true
+  }
+)
+
 watch(isCurrentUserClient, isClient => {
-  isFrameAddition.value =
-    isClient &&
-    preferences.getBoolPreference('comments:add-frame-when-posting', false)
   if (isClient && mode.value === 'publish') {
     mode.value = 'status'
   }
@@ -1281,9 +1319,7 @@ watch(mode, () => {
 })
 
 watch(isFrameAddition, value => {
-  if (isCurrentUserClient.value) {
-    preferences.setPreference('comments:add-frame-when-posting', value)
-  }
+  preferences.setPreference('comments:add-frame-when-posting', value)
 })
 
 watch(
@@ -1350,6 +1386,12 @@ article.add-comment {
   transition:
     background-color var(--duration-fast) ease,
     border-color var(--duration-fast) ease;
+
+  // vue-at opens its list upward, out of the task panel
+  :deep(.atwho-view) {
+    bottom: auto;
+    top: var(--space-1);
+  }
 
   textarea {
     background: none;
@@ -1448,19 +1490,17 @@ article.add-comment {
     box-shadow: none;
     color: var(--text-alt);
     margin: 0;
-    padding: 0 var(--space-2);
-    transition:
-      background-color var(--duration-fast) ease,
-      color var(--duration-fast) ease;
+    // tight: a manager has seven of them beside a movie
+    padding: 0 var(--space-1);
+    transition: color var(--duration-fast) ease;
 
     &:hover {
-      background: var(--background-hover);
       color: var(--text);
     }
 
+    // as in the formatting toolbar: a background would be a narrow strip
     &.active {
-      background: var(--background-selectable);
-      color: var(--text-strong);
+      color: var(--text-selected);
     }
   }
 
@@ -1490,19 +1530,25 @@ article.add-comment {
   }
 }
 
-// The paper plane of the button takes off, and comes back, until the files
-// are up.
+// The paper plane of the button takes off, and comes back, until the comment
+// is saved.
 .post-button.is-sending {
   overflow: hidden;
-  pointer-events: none;
 
   :deep(.icon) {
     animation: take-off 1.2s ease-in-out infinite;
+  }
+}
 
-    @media (prefers-reduced-motion: reduce) {
-      animation: none;
-      opacity: 0.5;
-    }
+// Without the animation nothing tells when the plane is back: only the time
+// of the save shows.
+@media (prefers-reduced-motion: reduce) {
+  .post-button.is-sending :deep(.icon) {
+    animation: none;
+  }
+
+  .post-button[aria-busy='true'] :deep(.icon) {
+    opacity: 0.5;
   }
 }
 

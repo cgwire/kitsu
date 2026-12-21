@@ -27,12 +27,14 @@ export const insertText = (textarea, text) => {
   }
 }
 
+export const isWindowsPath = text => WINDOWS_PATH_REGEX.test(text)
+
 export const wrapPastedPath = event => {
   const { clipboardData, target: textarea } = event
   if (!clipboardData || clipboardData.files.length > 0) return
   const text = clipboardData.getData('text/plain').trim()
   const textBefore = textarea.value.slice(0, textarea.selectionStart)
-  if (WINDOWS_PATH_REGEX.test(text) && !isInsideCode(textBefore)) {
+  if (isWindowsPath(text) && !isInsideCode(textBefore)) {
     event.preventDefault()
     insertText(textarea, `\`${text}\``)
   }

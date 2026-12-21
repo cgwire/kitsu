@@ -24,6 +24,76 @@ describe('Checklist', () => {
     wrapper = mountChecklist()
   })
 
+  describe('order of the entries', () => {
+    const dataTransfer = () => ({ setData: vi.fn(), setDragImage: vi.fn() })
+
+    it('shows a handle where the entries are written and can move', () => {
+      const handles = props =>
+        mountChecklist(props).findAll('.checklist-handle').length
+      expect(handles({ sortable: true })).toBe(3)
+      expect(handles()).toBe(0)
+      expect(handles({ sortable: true, disabled: true })).toBe(0)
+    })
+
+    it('moves the entry dragged to the place it is dropped on', async () => {
+      const list = mountChecklist({ sortable: true })
+      const entries = list.findAll('.checklist-entry')
+      await entries[0]
+        .find('.checklist-handle')
+        .trigger('dragstart', { dataTransfer: dataTransfer() })
+      await entries[2].trigger('dragover')
+      expect(entries[2].classes()).toContain('is-drop-target')
+      await entries[2].trigger('drop')
+
+      expect(list.emitted('move-item')).toEqual([[{ from: 0, to: 2 }]])
+      expect(entries[2].classes()).not.toContain('is-drop-target')
+    })
+
+    // The comment form cancels every drag event it sees, to take the files
+    // dropped on it: a drag canceled at its start never begins.
+    it('keeps the drag of an entry from its parents', async () => {
+      const list = mountChecklist({ sortable: true })
+      const seen = vi.fn()
+      list.element.addEventListener('dragstart', seen)
+      list.element.addEventListener('drag', seen)
+      const handle = list.find('.checklist-handle')
+
+      await handle.trigger('dragstart', { dataTransfer: dataTransfer() })
+      await handle.trigger('drag')
+
+      expect(seen).not.toHaveBeenCalled()
+    })
+
+    // The comment form around the list takes the files dropped on it.
+    it('leaves the drop of anything else to its parents', async () => {
+      const list = mountChecklist({ sortable: true })
+      const onDrop = vi.fn()
+      list.element.addEventListener('drop', onDrop)
+      await list.findAll('.checklist-entry')[1].trigger('drop')
+      expect(list.emitted('move-item')).toBeUndefined()
+      expect(onDrop).toHaveBeenCalledTimes(1)
+    })
+
+    it('moves an entry with Alt and an arrow', async () => {
+      const list = mountChecklist({ sortable: true })
+      const fields = list.findAll('.checklist-text')
+      await fields[1].trigger('keydown', { key: 'ArrowUp', altKey: true })
+      await fields[1].trigger('keydown', { key: 'ArrowDown', altKey: true })
+      await fields[1].trigger('keydown', { key: 'ArrowDown' })
+
+      expect(list.emitted('move-item')).toEqual([
+        [{ from: 1, to: 0 }],
+        [{ from: 1, to: 2 }]
+      ])
+    })
+
+    it('keeps the arrows for the writing where the entries stay put', async () => {
+      const fields = wrapper.findAll('.checklist-text')
+      await fields[1].trigger('keydown', { key: 'ArrowUp', altKey: true })
+      expect(wrapper.emitted('move-item')).toBeUndefined()
+    })
+  })
+
   it('renders all checklist entries', () => {
     const entries = wrapper.findAll('.checklist-entry')
     expect(entries).toHaveLength(3)

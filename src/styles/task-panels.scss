@@ -215,6 +215,11 @@
     }
   }
 
+  // the task panel scrolls what it holds, under its title and its player
+  .side-column:not(.productivity-side-column) :deep(.side-wrapper) {
+    height: 100%;
+  }
+
   @media screen and (max-width: 768px) {
     // The page grows with its cards: at a fixed height, the list panel
     // overflows it and its bottom margin never shows.

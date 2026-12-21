@@ -6,7 +6,15 @@
       @touchstart.prevent="onExtendDown"
       v-if="extendable"
     ></div>
-    <div class="side task-info">
+    <div
+      class="side task-info"
+      :class="{ 'is-head-pinned': isPreview }"
+      :style="{
+        '--task-bar-height': `${barHeight}px`,
+        '--task-head-height': `${headHeight}px`
+      }"
+      @scroll.passive="onScroll"
+    >
       <action-panel
         v-if="
           withActions &&
@@ -34,203 +42,224 @@
           ((nbSelectedTasks || 0) > 1 || nbSelectedValidations > 0)
         "
       >
-        <h2 class="title">
+        <h2 class="selection-title">
           {{ $t('tasks.selected_tasks') }}
-          ({{ nbSelectedTasks }})
+          <span class="selection-count">{{ nbSelectedTasks }}</span>
         </h2>
-        <div class="task-list mt1">
+        <div class="selected-tasks" v-if="selectedTasksToDisplay.length > 0">
           <div
-            class="selected-task-line flexrow"
+            class="selected-task-line"
             :key="task.id"
             v-for="task in selectedTasksToDisplay"
           >
+            <span class="selected-task-name" :title="task.entity_name">
+              {{ task.entity_name }}
+            </span>
             <task-type-name
-              class="flexrow-item task-type"
+              class="selected-task-type"
               :task-type="taskTypeMap.get(task.task_type_id)"
               :production-id="task.project_id"
             />
-            <span class="flexrow-item">{{ task.entity_name }}</span>
-            <span
-              class="flexrow-item pointer"
+            <button
+              class="navigation-button"
+              type="button"
+              :aria-label="$t('main.remove')"
               :title="$t('main.remove')"
-              role="button"
-              tabindex="0"
               @click="removeTaskFromSelection(task)"
-              @keydown.enter.prevent="removeTaskFromSelection(task)"
-              @keydown.space.prevent="removeTaskFromSelection(task)"
             >
-              <x-icon :size="12" />
-            </span>
-          </div>
-          <div class="mt2 selected-task-line" v-if="nbSelectedValidations > 0">
-            <span v-if="nbSelectedTasks > 0">+</span>
-            {{
-              $t('tasks.empty_cells_selected', { count: nbSelectedValidations })
-            }}
+              <x-icon :size="14" />
+            </button>
           </div>
         </div>
+        <p class="selected-cells" v-if="nbSelectedValidations > 0">
+          <span v-if="nbSelectedTasks > 0">+</span>
+          {{
+            $t('tasks.empty_cells_selected', { count: nbSelectedValidations })
+          }}
+        </p>
       </div>
 
       <div class="task-content" v-else-if="task">
-        <div
-          class="flexrow extra-buttons"
-          v-if="inPlaylist && exportActions.length > 0"
-        >
-          <div class="filler"></div>
-          <combobox-actions
-            class="flexrow-item export-combo"
-            align-right
-            thin
-            :title="$t('main.export')"
-            :actions="exportActions"
-          />
-        </div>
+        <div class="task-head" ref="task-head">
+          <div
+            class="flexrow extra-buttons"
+            v-if="inPlaylist && exportActions.length > 0"
+          >
+            <div class="filler"></div>
+            <combobox-actions
+              class="flexrow-item export-combo"
+              align-right
+              thin
+              :title="$t('main.export')"
+              :actions="exportActions"
+            />
+          </div>
 
-        <div class="panel-header">
-          <div class="header-title" v-if="!isConceptTask">
-            <div class="flexrow">
-              <div class="entity-parents" v-if="titleParts.parents">
-                {{ titleParts.parents }}
+          <div class="panel-header">
+            <div class="header-title" v-if="!isConceptTask">
+              <div class="flexrow">
+                <div class="entity-parents" v-if="titleParts.parents">
+                  {{ titleParts.parents }}
+                </div>
+                <div class="task-navigation" v-if="isPreview && taskNavigation">
+                  <button
+                    class="navigation-button"
+                    type="button"
+                    :aria-label="$t(label)"
+                    :key="direction"
+                    :title="$t(label)"
+                    @click="taskNavigation.move(direction)"
+                    v-for="{ direction, icon, label } in ROW_NAVIGATION"
+                  >
+                    <component :is="icon" :size="16" />
+                  </button>
+                </div>
+                <div class="task-navigation at-end" v-if="isPreview">
+                  <button
+                    class="navigation-button"
+                    type="button"
+                    :aria-label="$t(label)"
+                    :key="direction"
+                    :title="$t(label)"
+                    @click="taskNavigation.move(direction)"
+                    v-for="{ direction, icon, label } in columnNavigation"
+                  >
+                    <component :is="icon" :size="16" />
+                  </button>
+                  <router-link
+                    class="navigation-button history-button"
+                    :title="$t('tasks.open_page')"
+                    :to="taskPath"
+                  >
+                    <corner-right-up-icon :size="12" />
+                  </router-link>
+                </div>
               </div>
-              <div class="task-navigation" v-if="isPreview && taskNavigation">
-                <button
-                  class="navigation-button"
-                  type="button"
-                  :aria-label="$t(label)"
-                  :key="direction"
-                  :title="$t(label)"
-                  @click="taskNavigation.move(direction)"
-                  v-for="{ direction, icon, label } in ROW_NAVIGATION"
-                >
-                  <component :is="icon" :size="16" />
-                </button>
-              </div>
-              <div class="task-navigation at-end" v-if="isPreview">
-                <button
-                  class="navigation-button"
-                  type="button"
-                  :aria-label="$t(label)"
-                  :key="direction"
-                  :title="$t(label)"
-                  @click="taskNavigation.move(direction)"
-                  v-for="{ direction, icon, label } in columnNavigation"
-                >
-                  <component :is="icon" :size="16" />
-                </button>
-                <router-link
-                  class="navigation-button history-button"
-                  :title="$t('tasks.open_page')"
-                  :to="taskPath"
-                >
-                  <corner-right-up-icon :size="12" />
-                </router-link>
+              <div class="flexrow title-line">
+                <div class="title">
+                  <router-link
+                    :to="taskEntityPath"
+                    v-if="!isCurrentUserClient && taskEntityPath"
+                  >
+                    {{ titleParts.name }}
+                  </router-link>
+                  <template v-else>
+                    {{ titleParts.name }}
+                  </template>
+                </div>
+                <task-type-name
+                  :task-type="currentTaskType"
+                  :production-id="task.project_id"
+                  rounded
+                  v-if="currentTaskType"
+                />
               </div>
             </div>
-            <div class="flexrow title-line">
-              <div class="title">
-                <router-link
-                  :to="taskEntityPath"
-                  v-if="!isCurrentUserClient && taskEntityPath"
-                >
-                  {{ titleParts.name }}
-                </router-link>
-                <template v-else>
-                  {{ titleParts.name }}
-                </template>
-              </div>
-              <task-type-name
-                :task-type="currentTaskType"
-                :production-id="task.project_id"
-                rounded
-                v-if="currentTaskType"
+          </div>
+
+          <div
+            class="flexrow assignees"
+            v-if="showAssignees && task.assignees.length > 0"
+          >
+            <span class="flexrow-item">
+              {{ $t('tasks.fields.assignees') }}:
+            </span>
+            <people-avatar
+              :key="`assignee-${assigneeId}`"
+              class="flexrow-item"
+              :person="personMap.get(assigneeId)"
+              :size="24"
+              v-for="assigneeId in task.assignees"
+            />
+          </div>
+
+          <div class="flexrow revision-bar" v-if="isPreview && !isConceptTask">
+            <revision-tabs
+              class="filler"
+              :options="previewOptions"
+              :model-value="currentPreviewId"
+              @update:model-value="onPreviewChanged"
+              v-if="previewOptions.length > 0"
+            />
+            <em class="filler no-preview" v-else>
+              {{ $t('tasks.no_preview') }}
+            </em>
+            <button
+              class="navigation-button pin-preview"
+              type="button"
+              :aria-expanded="isPlayerPinned"
+              :aria-label="$t(isPlayerPinned ? 'main.collapse' : 'main.expand')"
+              :title="$t(isPlayerPinned ? 'main.collapse' : 'main.expand')"
+              @click="isPlayerPinned = !isPlayerPinned"
+              v-if="previewOptions.length > 0 && isScrolled"
+            >
+              <component
+                :is="isPlayerPinned ? ChevronsDownUpIcon : ChevronsUpDownIcon"
+                :size="16"
               />
+            </button>
+            <div class="assignee-avatars" v-if="assignees.length > 0">
+              <people-avatar
+                :key="person.id"
+                :person="person"
+                :size="24"
+                v-for="person in assignees.slice(0, MAX_AVATARS)"
+              />
+              <span
+                class="more-assignees"
+                :title="hiddenAssigneeNames"
+                v-if="hiddenAssigneeNames"
+              >
+                +{{ assignees.length - MAX_AVATARS }}
+              </span>
             </div>
           </div>
         </div>
 
         <div
-          class="flexrow assignees"
-          v-if="showAssignees && task.assignees.length > 0"
+          class="task-column preview-column"
+          :class="{ 'is-pinned': isPlayerPinned }"
+          ref="preview-column"
+          v-if="isPreview"
         >
-          <span class="flexrow-item">
-            {{ $t('tasks.fields.assignees') }}:
-          </span>
-          <people-avatar
-            :key="`assignee-${assigneeId}`"
-            class="flexrow-item"
-            :person="personMap.get(assigneeId)"
-            :size="24"
-            v-for="assigneeId in task.assignees"
-          />
+          <div class="preview-column-content">
+            <div class="preview">
+              <template v-if="taskPreviews && taskPreviews.length > 0">
+                <preview-player
+                  :can-comment="isCommentingAllowed"
+                  :entity-preview-files="taskEntityPreviews"
+                  :entity-type="entityType"
+                  :extra-wide="isExtraWide"
+                  :fps="currentFps"
+                  :is-assigned="isAssignedToPreviewsTask"
+                  :is-client="previewsTaskRole === 'client'"
+                  :last-preview-files="taskPreviews"
+                  :light="!isWide"
+                  :link="currentPreviewComment?.links?.[0]"
+                  :previews="currentPreview ? currentPreview.previews : []"
+                  :read-only="isPreviewPlayerReadOnly"
+                  :task="task"
+                  :task-type-map="taskTypeMap"
+                  @annotation-changed="onAnnotationChanged"
+                  @change-current-preview="changeCurrentPreview"
+                  @add-extra-preview="onAddExtraPreview"
+                  @remove-extra-preview="onRemoveExtraPreview"
+                  @previews-order-changed="onPreviewsOrderChanged"
+                  @comment-added="onCommentAdded"
+                  @frame-updated="onFrameUpdated"
+                  ref="preview-player"
+                />
+              </template>
+
+              <em class="no-preview" v-else-if="isConceptTask">
+                {{ $t('tasks.no_preview') }}
+              </em>
+            </div>
+          </div>
         </div>
 
         <div class="task-columns">
-          <div class="task-column preview-column" v-if="isPreview">
-            <div class="preview-column-content">
-              <div class="flexrow revision-bar" v-if="!isConceptTask">
-                <revision-tabs
-                  class="filler"
-                  :options="previewOptions"
-                  :model-value="currentPreviewId"
-                  @update:model-value="onPreviewChanged"
-                  v-if="previewOptions.length > 0"
-                />
-                <em class="filler no-preview" v-else>
-                  {{ $t('tasks.no_preview') }}
-                </em>
-                <div class="assignee-avatars" v-if="assignees.length > 0">
-                  <people-avatar
-                    :key="person.id"
-                    :person="person"
-                    :size="24"
-                    v-for="person in assignees.slice(0, MAX_AVATARS)"
-                  />
-                  <span
-                    class="more-assignees"
-                    :title="hiddenAssigneeNames"
-                    v-if="hiddenAssigneeNames"
-                  >
-                    +{{ assignees.length - MAX_AVATARS }}
-                  </span>
-                </div>
-              </div>
-
-              <div class="preview">
-                <template v-if="taskPreviews && taskPreviews.length > 0">
-                  <preview-player
-                    :can-comment="isCommentingAllowed"
-                    :entity-preview-files="taskEntityPreviews"
-                    :entity-type="entityType"
-                    :extra-wide="isExtraWide"
-                    :fps="currentFps"
-                    :is-assigned="isAssignedToPreviewsTask"
-                    :is-client="previewsTaskRole === 'client'"
-                    :last-preview-files="taskPreviews"
-                    :light="!isWide"
-                    :link="currentPreviewComment?.links?.[0]"
-                    :previews="currentPreview ? currentPreview.previews : []"
-                    :read-only="isPreviewPlayerReadOnly"
-                    :task="task"
-                    :task-type-map="taskTypeMap"
-                    @annotation-changed="onAnnotationChanged"
-                    @change-current-preview="changeCurrentPreview"
-                    @add-extra-preview="onAddExtraPreview"
-                    @remove-extra-preview="onRemoveExtraPreview"
-                    @previews-order-changed="onPreviewsOrderChanged"
-                    @comment-added="onCommentAdded"
-                    @frame-updated="onFrameUpdated"
-                    ref="preview-player"
-                  />
-                </template>
-
-                <em class="no-preview" v-else-if="isConceptTask">
-                  {{ $t('tasks.no_preview') }}
-                </em>
-              </div>
-            </div>
-          </div>
-
-          <div class="task-column comments-column mt1">
+          <div class="task-column comments-column">
             <div>
               <div>
                 <add-comment
@@ -287,7 +316,13 @@
                       :fps="currentFps"
                       :frame="displayedFrame"
                       :is-action-error="comment.id === failedActionCommentId"
-                      :is-change="isStatusChange(index)"
+                      :attached-revision="revisionsByComment.get(comment.id)"
+                      :data-revision="
+                        comment.pinned
+                          ? undefined
+                          : revisionsByComment.get(comment.id)
+                      "
+                      :is-change="isStatusChange(taskComments, index)"
                       :is-checkable="
                         (user && user.id === comment.person?.id) ||
                         (isCurrentUserArtist && isAssigned) ||
@@ -467,6 +502,8 @@ import {
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
   ChevronUpIcon,
   CornerRightUpIcon,
   XIcon
@@ -495,7 +532,11 @@ import { useFullScreenTarget } from '@/composables/fullScreen'
 import { taskNavigation } from '@/composables/taskNavigation'
 import { useTaskHelpers } from '@/composables/tasks'
 import { useTime } from '@/composables/time'
-import { isCommentReplyable } from '@/lib/comments'
+import {
+  getRevisionsByComment,
+  isCommentReplyable,
+  isStatusChange
+} from '@/lib/comments'
 import csv from '@/lib/csv'
 import { isSupervisorInDepartments } from '@/lib/descriptors'
 import drafts from '@/lib/drafts'
@@ -630,6 +671,12 @@ const commentToEdit = ref(null)
 const deletedCommentId = ref(null)
 const commentToMove = ref(null)
 const failedActionCommentId = ref(null)
+const barHeight = ref(0)
+const headHeight = ref(0)
+const isPlayerPinned = ref(false)
+const isScrolled = ref(false)
+// Not reactive: only the scroll reads it.
+let readRevision = null
 const isWide = ref(false)
 const isExtraWide = ref(false)
 const taskComments = ref([])
@@ -689,7 +736,9 @@ const addExtraPreviewModalRef = useTemplateRef('add-extra-preview-modal')
 const addPreviewModalRef = useTemplateRef('add-preview-modal')
 const previewPlayerRef = useTemplateRef('preview-player')
 const fullScreenPlayer = useFullScreenTarget(() => previewPlayerRef.value?.$el)
+const previewColumnRef = useTemplateRef('preview-column')
 const sideWrapperRef = useTemplateRef('side-wrapper')
+const taskHeadRef = useTemplateRef('task-head')
 
 // Computed
 // --------------------------------------------------------------------------
@@ -1097,6 +1146,10 @@ const taskEntityPath = computed(() => {
   return getTaskEntityPath(props.task, pageEpisodeId.value || ownEpisodeId)
 })
 
+const revisionsByComment = computed(() =>
+  getRevisionsByComment(taskComments.value)
+)
+
 const previewOptions = computed(() => {
   if (!taskPreviews.value) return []
   return [...taskPreviews.value]
@@ -1165,7 +1218,9 @@ const loadTaskData = () => {
 const openTask = () => {
   clearPreviewFiles()
   addCommentRef.value?.resetStatus()
+  isPlayerPinned.value = false
   pickedPreviewId.value = null
+  readRevision = null
   failedActionCommentId.value = null
   errors.addComment = false
   errors.addCommentMaxRetakes = false
@@ -1494,6 +1549,15 @@ const onCloseExtraPreview = () => {
 
 // Back on the first revision, the panel takes the next publications again.
 const onPreviewChanged = previewId => {
+  // The player may have scrolled away, under the head. A second click on the
+  // revision it shows lets it go.
+  isPlayerPinned.value =
+    isScrolled.value &&
+    !(isPlayerPinned.value && previewId === currentPreviewId.value)
+  pickPreview(previewId)
+}
+
+const pickPreview = previewId => {
   pickedPreviewId.value =
     previewId === taskPreviews.value[0]?.id ? null : previewId
 }
@@ -1793,29 +1857,47 @@ const onRemoteAcknowledge = (eventData, type) => {
   }
 }
 
-const isStatusChange = index => {
-  const comment = taskComments.value[index]
-  return (
-    index === taskComments.value.length - 1 ||
-    comment.task_status_id !== taskComments.value[index + 1].task_status_id
-  )
-}
-
 const timeCodeClicked = payload => {
   if (!props.isPreview) {
     emit('time-code-clicked', payload)
     return
   }
-  const { versionRevision, frame } = payload
+  const { versionRevision, frame, isRevision } = payload
   const preview = taskPreviews.value.find(
     p => p.revision === parseInt(versionRevision)
   )
   if (!preview) return
   changeCurrentPreview(preview)
+  // A time code of the revision shown is no second click on it.
+  if (!isRevision) isPlayerPinned.value = isScrolled.value
   setTimeout(() => {
     previewPlayerRef.value?.setCurrentFrame(frame)
     previewPlayerRef.value?.focus()
   }, 20)
+}
+
+// A pinned player stays so until the top, where it is in sight anyway.
+const onScroll = event => {
+  isScrolled.value = event.target.scrollTop > 0
+  if (!isScrolled.value) isPlayerPinned.value = false
+  if (props.isPreview) followComments(event.target)
+}
+
+// The player shows the revision of the comment read, the one that passes
+// under the head. A revision picked by hand stays until the next one passes.
+const followComments = panel => {
+  const { left, top, width } = panel.getBoundingClientRect()
+  const revision = document
+    .elementFromPoint(left + width / 2, top + headHeight.value + 4)
+    ?.closest('[data-revision]')?.dataset.revision
+  if (!revision) return
+  // At the top, the revision of the first comment is the one in sight.
+  const previous =
+    readRevision ?? panel.querySelector('[data-revision]')?.dataset.revision
+  readRevision = revision
+  if (revision === previous) return
+  const preview = taskPreviews.value.find(p => `${p.revision}` === revision)
+  if (preview) pickPreview(preview.id)
 }
 
 const onFrameUpdated = frame => {
@@ -1950,6 +2032,19 @@ const domEvents = [
   ['touchend', onExtendUp],
   ['touchcancel', onExtendUp]
 ]
+
+// The pinned player starts under the head: on a part of a pixel left between
+// them, the comments would show.
+const updateHead = () => {
+  const getHeight = element => element?.getBoundingClientRect().height ?? 0
+  barHeight.value = Math.floor(getHeight(taskHeadRef.value))
+  headHeight.value =
+    barHeight.value +
+    (isPlayerPinned.value ? Math.ceil(getHeight(previewColumnRef.value)) : 0)
+}
+
+const headObserver =
+  typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateHead)
 
 const setWidth = width => {
   if (!sideColumnParent.value) {
@@ -2187,6 +2282,21 @@ watch(
   }
 )
 
+watch(isPlayerPinned, updateHead, { flush: 'post' })
+
+// The head comes and goes with the task.
+watch(
+  taskHeadRef,
+  head => {
+    headObserver?.disconnect()
+    if (head) {
+      headObserver?.observe(head)
+      if (previewColumnRef.value) headObserver?.observe(previewColumnRef.value)
+    }
+  },
+  { flush: 'post', immediate: true }
+)
+
 // Lifecycle
 // --------------------------------------------------------------------------
 onMounted(() => {
@@ -2202,6 +2312,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  headObserver?.disconnect()
   removeEvents(domEvents)
   socketEvents.forEach(([event, handler]) => socket.off(event, handler))
 })
@@ -2250,8 +2361,43 @@ defineExpose({
   padding: var(--space-3);
 }
 
-.task-content {
+// The head takes the background of the panel, which depends on the page: the
+// comments and the player scroll under it.
+.task-content,
+.task-head,
+.preview-column {
+  background: inherit;
+}
+
+.task-head {
   padding-top: var(--space-3);
+}
+
+// A phone has no room for it.
+@media screen and (min-width: 769px) {
+  .is-head-pinned {
+    scroll-padding-top: var(--task-head-height);
+
+    // over the player, itself over the menu of a comment, at 100
+    .task-head {
+      position: sticky;
+      top: 0;
+      z-index: 102;
+    }
+
+    .preview-column.is-pinned {
+      position: sticky;
+      top: var(--task-bar-height);
+      z-index: 101;
+    }
+  }
+}
+
+// Under .revision-bar, to outweigh the display of .navigation-button.
+@media screen and (max-width: 768px) {
+  .revision-bar .pin-preview {
+    display: none;
+  }
 }
 
 .extra-buttons {
@@ -2259,12 +2405,15 @@ defineExpose({
 }
 
 .panel-header,
-.assignees {
+.assignees,
+.preview-column {
   padding: 0 var(--space-3);
 }
 
 .task-columns {
-  padding: 0 var(--space-3) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4) var(--space-3) var(--space-3);
 }
 
 .header-title {
@@ -2343,11 +2492,6 @@ defineExpose({
   margin-bottom: 0.5em;
 }
 
-.task-columns {
-  display: flex;
-  flex-direction: column;
-}
-
 .comments {
   padding-bottom: var(--space-4);
 }
@@ -2356,17 +2500,17 @@ defineExpose({
   position: relative;
 }
 
-.preview-column-content {
-  border-radius: var(--radius-sm);
-}
-
 .revision-bar {
   gap: var(--space-2);
-  padding-bottom: var(--space-2);
+  padding: 0 var(--space-3) var(--space-2);
 }
 
 .no-preview {
   color: var(--text-alt);
+}
+
+.pin-preview {
+  flex-shrink: 0;
 }
 
 .task-navigation {
@@ -2413,7 +2557,71 @@ defineExpose({
   }
 }
 
-.selected-task-line,
+.selection-title {
+  align-items: center;
+  color: var(--text-strong);
+  display: flex;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  gap: var(--space-2);
+  line-height: 28px;
+  margin: 0 0 var(--space-3);
+}
+
+.selection-count {
+  background: var(--background-selectable);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
+  line-height: 20px;
+  min-width: 20px;
+  padding: 0 var(--space-2);
+  text-align: center;
+}
+
+// A card, as a comment.
+.selected-tasks {
+  background: var(--background-block);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-1);
+}
+
+.selected-task-line {
+  align-items: center;
+  border-radius: var(--radius-md);
+  display: flex;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  transition: background-color var(--duration-fast) ease;
+
+  &:hover {
+    background: var(--background-hover);
+  }
+}
+
+// First, so that the names line up whatever the width of the task types.
+.selected-task-name {
+  color: var(--text-strong);
+  flex: 1;
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selected-task-type {
+  flex-shrink: 0;
+}
+
+.selected-cells {
+  color: var(--text-alt);
+  font-size: var(--font-size-sm);
+  margin: var(--space-3) 0 0;
+}
+
 .entity-line {
   color: var(--text-alt);
   font-weight: 600;
@@ -2453,9 +2661,5 @@ defineExpose({
 .no-selection-separator {
   background-color: var(--border-alt);
   margin: var(--space-4) var(--space-3);
-}
-
-.task-type {
-  margin-right: var(--space-4);
 }
 </style>

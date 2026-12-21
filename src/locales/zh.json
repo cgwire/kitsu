@@ -172,9 +172,13 @@
         "code": "代码",
         "quote": "引用",
         "bulleted_list": "项目符号列表",
-        "ordered_list": "编号列表"
+        "ordered_list": "编号列表",
+        "source": "Markdown 源码"
       },
+      "new_revision": "新修订",
       "pinned_revision": "已置顶的修订",
+      "show_less": "收起",
+      "show_more": "展开",
       "edited_by": "编辑：{name}",
       "add_attachment_to_reply": "在回复中添加附件",
       "add_frame_to_checklist": "添加当前帧",
@@ -182,6 +186,8 @@
       "add_emoji": "添加表情符号",
       "for_client_badge": "客户可见的文本",
       "for_client_off": "文本对客户不可见。点击使文本对客户可见",
+      "frame_order": "按帧排序",
+      "move_checklist_item": "拖动以重新排序，或按 Alt + 方向键",
       "for_client_on": "文本对客户可见。点击使文本对客户不可见",
       "move_modal": {
         "error": "无法移动该评论。请联系我们的支持团队。",

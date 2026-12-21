@@ -172,9 +172,13 @@
         "code": "Codice",
         "quote": "Citazione",
         "bulleted_list": "Elenco puntato",
-        "ordered_list": "Elenco numerato"
+        "ordered_list": "Elenco numerato",
+        "source": "Sorgente Markdown"
       },
+      "new_revision": "Nuova revisione",
       "pinned_revision": "Revisione fissata",
+      "show_less": "Mostra meno",
+      "show_more": "Mostra altro",
       "edited_by": "Modificato da {name}",
       "add_attachment_to_reply": "Aggiungi un allegato alla risposta",
       "add_frame_to_checklist": "Aggiungi il fotogramma corrente",
@@ -182,6 +186,8 @@
       "add_emoji": "Aggiungi un'emoji",
       "for_client_badge": "Testo visibile ai clienti",
       "for_client_off": "Testo non visibile ai clienti. Clicca per rendere il testo visibile ai clienti",
+      "frame_order": "Ordine dei fotogrammi",
+      "move_checklist_item": "Trascina per riordinare, oppure premi Alt + un tasto freccia",
       "for_client_on": "Testo visibile ai clienti. Clicca per rendere il testo non visibile ai clienti",
       "move_modal": {
         "error": "Impossibile spostare il commento. Contatta il nostro team di supporto.",

@@ -27,4 +27,15 @@ describe('FormattingToolbar', () => {
     wrapper.find('button').element.dispatchEvent(event)
     expect(event.defaultPrevented).toBe(true)
   })
+
+  it('switches between the rich text and its Markdown source', async () => {
+    const wrapper = mountWithI18n(FormattingToolbar, {
+      props: { isSource: true }
+    })
+    const button = wrapper.find('[data-test="format-source"]')
+    expect(button.attributes('aria-pressed')).toBe('true')
+    expect(button.attributes('title')).toBe('Markdown source')
+    await button.trigger('click')
+    expect(wrapper.emitted('toggle-source')).toHaveLength(1)
+  })
 })

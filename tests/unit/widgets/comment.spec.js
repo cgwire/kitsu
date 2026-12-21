@@ -1,5 +1,5 @@
 import { CopyIcon } from '@lucide/vue'
-import { RouterLink, createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import { createStore } from 'vuex'
 
 // The component imports bare `moment` without the timezone plugin loaded in
@@ -17,10 +17,14 @@ vi.mock('moment', async () => {
   return { default: wrapped, ...wrapped }
 })
 
+import { useChecklistOrder } from '@/composables/checklistOrder'
+
 import Comment from '@/components/widgets/Comment.vue'
+import LightEntityThumbnail from '@/components/widgets/LightEntityThumbnail.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import PeopleName from '@/components/widgets/PeopleName.vue'
 import ProgressBar from '@/components/widgets/ProgressBar.vue'
+import ValidationTag from '@/components/widgets/ValidationTag.vue'
 
 import { shallowMountWithI18n } from '../fixtures/i18n'
 
@@ -61,6 +65,7 @@ const task = {
 const makeStore = ({
   actions = {},
   getters = {},
+  mutations = {},
   isAdmin = false,
   isClient = false,
   persons = [],
@@ -69,6 +74,7 @@ const makeStore = ({
 } = {}) =>
   createStore({
     actions,
+    mutations,
     getters: {
       canValidatePreviewFiles: () => () => false,
       commentUploadProgress: () => ({}),
@@ -81,6 +87,8 @@ const makeStore = ({
       isCurrentUserManager: () => false,
       currentUserRoleForProduction: () => productionId =>
         isClient && productionId === task.project_id ? 'client' : null,
+      productionMap: () =>
+        new Map([['production-1', { id: 'production-1', revision_padding: 3 }]]),
       personMap: () =>
         new Map([
           ['person-1', { id: 'person-1' }],
@@ -97,9 +105,11 @@ const makeStore = ({
   })
 
 const mountComment = ({
+  attachedRevision,
   comment = makeComment(),
   isAcknowledgeable,
   isActionError = false,
+  isChange,
   isCheckable,
   isDuplicable,
   isEditable = true,
@@ -115,9 +125,11 @@ const mountComment = ({
   shallowMountWithI18n(Comment, {
     attachTo,
     props: {
+      attachedRevision,
       comment,
       isAcknowledgeable,
       isActionError,
+      isChange,
       isCheckable,
       isDuplicable,
       isEditable,
@@ -137,6 +149,7 @@ const mountComment = ({
         AttachmentVideoPlayer: true,
         AddAttachmentModal: true,
         'at-ta': true,
+        FoldableContent: false,
         ...stubs
       }
     }
@@ -146,6 +159,16 @@ describe('Comment', () => {
   beforeAll(async () => {
     await router.push('/tasks/task-1')
     await router.isReady()
+  })
+
+  test('dates a comment of the day by its time alone', () => {
+    const getDate = created_at =>
+      mountComment({ comment: makeComment({ created_at }) })
+        .find('.date')
+        .text()
+    const today = new Date().toISOString().slice(0, 10)
+    expect(getDate(`${today}T12:00:00`)).toMatch(/^\d{2}:\d{2}$/)
+    expect(getDate('2026-06-06T10:00:00')).toMatch(/06.* \d{2}:\d{2}$/)
   })
 
   describe('attachments', () => {
@@ -308,7 +331,7 @@ describe('Comment', () => {
     const openMenu = async wrapper => {
       await wrapper.find('.menu-icon-button').trigger('click')
       return wrapper
-        .findAll('[role="button"]')
+        .findAll('button')
         .find(entry => entry.text() === 'Publish')
     }
 
@@ -321,6 +344,15 @@ describe('Comment', () => {
       expect(wrapper.emitted('toggle-draft')).toEqual([
         [wrapper.props('comment')]
       ])
+    })
+
+    test('is marked on a status change without a text too', () => {
+      const wrapper = mountComment({
+        comment: makeComment({ is_draft: true, text: '' })
+      })
+      expect(wrapper.find('.empty-comment .unpublished-tag').text()).toBe(
+        'Unpublished'
+      )
     })
 
     test('cannot be published by a supervisor', async () => {
@@ -371,6 +403,41 @@ describe('Comment', () => {
 
       expect(first.find('comment-menu-stub').exists()).toBe(false)
       expect(second.find('comment-menu-stub').exists()).toBe(true)
+    })
+
+    test.each([
+      ['pin-clicked', 'pin-comment'],
+      ['edit-clicked', 'edit-comment'],
+      ['delete-clicked', 'delete-comment'],
+      ['move-clicked', 'move-comment'],
+      ['toggle-for-client-clicked', 'toggle-for-client'],
+      ['toggle-draft-clicked', 'toggle-draft']
+    ])('on %s, sends %s with the comment and closes', async (action, event) => {
+      const wrapper = mountComment({ isEditable: true })
+      await wrapper.find('.menu-icon-button').trigger('click')
+
+      await wrapper.findComponent({ name: 'CommentMenu' }).vm.$emit(action)
+
+      expect(wrapper.emitted(event)).toEqual([[wrapper.props('comment')]])
+      expect(wrapper.findComponent({ name: 'CommentMenu' }).exists()).toBe(
+        false
+      )
+    })
+
+    test('sends the actions of a status change without a text too', async () => {
+      const wrapper = mountComment({
+        comment: makeComment({ text: '' }),
+        isEditable: true
+      })
+      await wrapper.find('.menu-icon-button').trigger('click')
+
+      await wrapper
+        .findComponent({ name: 'CommentMenu' })
+        .vm.$emit('delete-clicked')
+
+      expect(wrapper.emitted('delete-comment')).toEqual([
+        [wrapper.props('comment')]
+      ])
     })
   })
 
@@ -469,6 +536,62 @@ describe('Comment', () => {
       await wrapper.vm.$nextTick()
       const checklist = wrapper.findComponent({ name: 'Checklist' })
       expect(checklist.props('isEditable')).toBe(false)
+    })
+  })
+
+  // The reader picks the order, the comment keeps the one of its author.
+  describe('checklist in frame order', () => {
+    const { isFrameOrder } = useChecklistOrder()
+    const checklist = [
+      { text: 'Blink', checked: false, frame: 40, revision: 1 },
+      { text: 'Pose', checked: false, frame: 12, revision: 1 }
+    ]
+    const shownTexts = wrapper =>
+      wrapper
+        .findComponent({ name: 'Checklist' })
+        .props('checklist')
+        .map(item => item.text)
+
+    afterEach(() => {
+      isFrameOrder.value = false
+    })
+
+    test('shows the notes as written, or by frame', async () => {
+      const wrapper = mountComment({ comment: makeComment({ checklist }) })
+      await wrapper.vm.$nextTick()
+      expect(shownTexts(wrapper)).toEqual(['Blink', 'Pose'])
+
+      isFrameOrder.value = true
+      await wrapper.vm.$nextTick()
+
+      expect(shownTexts(wrapper)).toEqual(['Pose', 'Blink'])
+    })
+
+    test('offers the order above the notes it sorts', async () => {
+      const wrapper = mountComment({ comment: makeComment({ checklist }) })
+      await wrapper.vm.$nextTick()
+      const toggle = wrapper.findComponent({ name: 'ChecklistOrderToggle' })
+      expect(toggle.props('checklist')).toEqual(checklist)
+      expect(
+        toggle.element.compareDocumentPosition(
+          wrapper.findComponent({ name: 'Checklist' }).element
+        ) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+    })
+
+    test('saves a note ticked in the order of the author', async () => {
+      isFrameOrder.value = true
+      const wrapper = mountComment({
+        comment: makeComment({ checklist }),
+        isCheckable: true
+      })
+      await wrapper.vm.$nextTick()
+
+      await wrapper.findComponent({ name: 'Checklist' }).vm.$emit('emit-change')
+
+      expect(
+        wrapper.emitted('checklist-updated')[0][0].checklist.map(i => i.text)
+      ).toEqual(['Blink', 'Pose'])
     })
   })
 
@@ -666,23 +789,200 @@ describe('Comment', () => {
     })
   })
 
-  describe('revision badge', () => {
+  describe('revision label', () => {
     const comment = makeComment({
       previews: [{ id: 'preview-1', revision: 1 }]
     })
 
-    test('links to the preview of the revision', () => {
+    test('names its revision, and shows it in the player on a click', async () => {
       const wrapper = mountComment({ comment })
-      expect(wrapper.findComponent(RouterLink).exists()).toBe(true)
+      const label = wrapper.find('.comment .revision-banner button.revision')
+      expect(label.attributes('aria-label')).toBe('New revision v001')
+      expect(label.find('.revision-label').text()).toBe('New revision')
+      expect(label.find('.revision-number').text()).toBe('v001')
+      await label.trigger('click')
+      expect(wrapper.emitted('time-code-clicked')).toEqual([
+        [{ versionRevision: 1, frame: 0, isRevision: true }]
+      ])
     })
 
-    test('shows the revision without a link to shared playlist guests', () => {
+    // A publication is told from a comment at a glance.
+    test('opens the card of a publication, with its author', () => {
+      const card = mountComment({ comment }).find('.comment')
+      expect(card.classes('is-publication')).toBe(true)
+      const banner = card.find('.content-wrapper > :first-child')
+      expect(banner.classes('revision-banner')).toBe(true)
+      // Who published it and when, then the frame of the revision.
+      expect(
+        [...banner.element.children].map(child => [...child.classList].pop())
+      ).toEqual(['comment-header', 'revision-frame'])
+      expect(banner.find('.revision-frame > .revision').exists()).toBe(true)
+      expect(banner.find('.comment-header .author-name').exists()).toBe(true)
+      expect(banner.findAll('.comment-header .date')).toHaveLength(1)
+    })
+
+    test('keeps the card of a comment plain', () => {
+      const card = mountComment({ comment: makeComment() }).find('.comment')
+      expect(card.classes('is-publication')).toBe(false)
+      expect(card.find('.revision-banner').exists()).toBe(false)
+      expect(card.find('.comment-header .author-name').exists()).toBe(true)
+      expect(card.findAll('.comment-header .date')).toHaveLength(1)
+    })
+
+    test('names the revision of a pinned comment', () => {
+      const wrapper = mountComment({ comment: { ...comment, pinned: true } })
+      expect(wrapper.find('.comment .revision-label').text()).toBe(
+        'Pinned revision'
+      )
+    })
+
+    test('shows the revision of its time in the player on a click', async () => {
       const wrapper = mountComment({
-        comment,
-        urlPrefix: '/api/shared/playlists/token-1'
+        attachedRevision: 2,
+        comment: makeComment()
       })
-      expect(wrapper.findComponent(RouterLink).exists()).toBe(false)
-      expect(wrapper.find('.round-name.revision').text()).toContain('1')
+      await wrapper.find('.timeline button.revision-reminder').trigger('click')
+      expect(wrapper.emitted('time-code-clicked')).toEqual([
+        [{ versionRevision: 2, frame: 0, isRevision: true }]
+      ])
+    })
+
+    // A shared playlist holds a single revision.
+    test('shows the revisions without a button to shared playlist guests', () => {
+      const urlPrefix = '/api/shared/playlists/token-1'
+      const own = mountComment({ comment, urlPrefix })
+      expect(own.find('.comment span.revision .revision-number').text()).toBe(
+        'v001'
+      )
+      const recalled = mountComment({
+        attachedRevision: 2,
+        comment: makeComment(),
+        urlPrefix
+      })
+      expect(recalled.find('.timeline span.revision-reminder').text()).toBe(
+        'v002'
+      )
+    })
+
+    // The revision of a comment is in its card, with its picture.
+    test.each([
+      ['a comment with a revision', { previews: comment.previews }, true],
+      ['a comment without one', {}, false],
+      ['a status change alone', { text: '' }, false]
+    ])('leaves the timeline to the status: %s', (_, overrides, hasRevision) => {
+      const wrapper = mountComment({
+        comment: makeComment(overrides),
+        isChange: true
+      })
+      const tags = wrapper.findAllComponents(ValidationTag)
+      expect(tags).toHaveLength(1)
+      expect(tags[0].props('task')).toEqual({ task_status_id: 'task-status-1' })
+      const timeline = wrapper.find('.timeline')
+      expect(timeline.element.contains(tags[0].element)).toBe(true)
+      expect(timeline.find('.revision').exists()).toBe(false)
+      expect(wrapper.find('.comment .revision').exists()).toBe(hasRevision)
+    })
+  })
+
+  test.each([
+    ['a text', {}, 'v002'],
+    ['no text', { text: '' }, null],
+    ['its own revision', { previews: [{ id: 'p', revision: 2 }] }, null]
+  ])('recalls the revision of its time beside %s', (_, overrides, label) => {
+    const wrapper = mountComment({
+      attachedRevision: 2,
+      comment: makeComment(overrides)
+    })
+    const reminder = wrapper.find('.timeline .revision-reminder')
+    expect(reminder.exists() ? reminder.text() : null).toBe(label)
+  })
+
+  test('draws a repeated status as a dot that tells its name', () => {
+    const wrapper = mountComment({
+      comment: makeComment({
+        task_status: { id: 'status-1', color: '#22D160', name: 'Approved' }
+      })
+    })
+    expect(wrapper.findComponent(ValidationTag).exists()).toBe(false)
+    const dot = wrapper.find('.timeline .timeline-dot')
+    expect(dot.attributes('title')).toBe('Approved')
+    expect(dot.attributes('style')).toContain('rgb(34, 209, 96)')
+  })
+
+  describe('thumbnail of the revision', () => {
+    const makePreviewComment = preview =>
+      makeComment({ previews: [{ id: 'preview-1', revision: 1, ...preview }] })
+
+    test('opens the picture on a click', async () => {
+      const SHOW_PREVIEW_FILE = vi.fn()
+      const wrapper = mountComment({
+        comment: makePreviewComment({ extension: 'mp4', status: 'ready' }),
+        storeOptions: { mutations: { SHOW_PREVIEW_FILE } }
+      })
+      expect(
+        wrapper.findComponent(LightEntityThumbnail).props()
+      ).toMatchObject({
+        previewFileId: 'preview-1',
+        previewFileStatus: 'ready',
+        type: 'previews'
+      })
+      await wrapper.find('.preview-thumbnail').trigger('click')
+      expect(SHOW_PREVIEW_FILE).toHaveBeenCalledWith(
+        expect.anything(),
+        'preview-1'
+      )
+      expect(wrapper.emitted('time-code-clicked')).toBeUndefined()
+    })
+
+    // Small, beside its label: large, it reads as a second player.
+    test('sits on the row of its label', () => {
+      const wrapper = mountComment({
+        comment: makePreviewComment({ extension: 'mp4' })
+      })
+      const row = wrapper.find('.revision-banner')
+      expect(row.find('.preview-thumbnail').exists()).toBe(true)
+      // In one frame, under who published it.
+      expect(
+        [...row.find('.comment-header + .revision-frame').element.children].map(
+          child => [...child.classList].pop()
+        )
+      ).toEqual(['preview', 'revision'])
+    })
+
+    test.each([
+      ['on the thumbnail', 'mp4', true],
+      ['among the actions without one', 'pdf', false]
+    ])('shows the validation %s', (_, extension, isOnThumbnail) => {
+      const wrapper = mountComment({
+        comment: makePreviewComment({ extension })
+      })
+      expect(wrapper.findAll('.preview-status')).toHaveLength(1)
+      expect(wrapper.find('.preview .preview-status').exists()).toBe(
+        isOnThumbnail
+      )
+    })
+
+    test('leaves its label to a file without a picture', () => {
+      const wrapper = mountComment({
+        comment: makePreviewComment({ extension: 'pdf' })
+      })
+      expect(wrapper.find('.comment .revision-number').text()).toBe('v001')
+    })
+
+    // Zou serves the guests no picture of that size.
+    test.each([
+      ['a file without a picture', { extension: 'pdf' }, ''],
+      [
+        'shared playlist guests',
+        { extension: 'mp4' },
+        '/api/shared/playlists/token-1'
+      ]
+    ])('stays out for %s', (_, preview, urlPrefix) => {
+      const wrapper = mountComment({
+        comment: makePreviewComment(preview),
+        urlPrefix
+      })
+      expect(wrapper.find('.preview-thumbnail').exists()).toBe(false)
     })
   })
 
@@ -718,6 +1018,10 @@ describe('Comment', () => {
         comment: makeComment({ acknowledgements: ['person-1', 'person-2'] })
       })
       expect(wrapper.find('.like-button').text()).toBe('2')
+    })
+
+    test('counts nothing before the first one', () => {
+      expect(mountComment().find('.like-button').text()).toBe('')
     })
 
     test('stays hidden when the comment cannot be acknowledged', () => {

@@ -172,9 +172,13 @@
         "code": "코드",
         "quote": "인용",
         "bulleted_list": "글머리 기호 목록",
-        "ordered_list": "번호 매기기 목록"
+        "ordered_list": "번호 매기기 목록",
+        "source": "Markdown 원본"
       },
+      "new_revision": "새 수정본",
       "pinned_revision": "고정된 수정본",
+      "show_less": "간략히 보기",
+      "show_more": "더 보기",
       "edited_by": "{name}님이 편집함",
       "add_attachment_to_reply": "답글에 첨부파일 추가",
       "add_frame_to_checklist": "현재 프레임 추가",
@@ -182,6 +186,8 @@
       "add_emoji": "이모티콘 추가",
       "for_client_badge": "클라이언트에게 표시되는 텍스트",
       "for_client_off": "클라이언트에게 표시되지 않는 텍스트입니다. 클릭하면 클라이언트에게 표시됩니다.",
+      "frame_order": "프레임 순서",
+      "move_checklist_item": "드래그하여 순서 변경, 또는 Alt + 화살표 키",
       "for_client_on": "클라이언트에게 표시되는 텍스트입니다. 클릭하면 클라이언트에게 표시되지 않습니다.",
       "move_modal": {
         "error": "댓글을 이동할 수 없습니다. 지원팀에 문의해 주세요.",

@@ -116,6 +116,24 @@ export const formatSelection = (textarea, format) => {
   }
 }
 
+const isWordCharacter = character => /[\p{L}\p{N}]/u.test(character || '')
+
+// Escapes the characters Markdown would read as marks in a typed text, and
+// only those: Zou sends the Markdown as written in its notifications. marked
+// reads an underscore inside a word, a backslash before a letter, a & or a <
+// before a space literally.
+export const escapeMarkdownText = text =>
+  text
+    .replace(/\\(?=[!-/:-@[-`{-~])/g, '\\\\')
+    .replace(/[*`~[\]]/g, '\\$&')
+    .replace(/_/g, (mark, index, value) =>
+      isWordCharacter(value[index - 1]) && isWordCharacter(value[index + 1])
+        ? mark
+        : '\\_'
+    )
+    .replace(/<(?=[a-z/!?])/gi, '\\<')
+    .replace(/&(?=#?\w+;)/g, '\\&')
+
 // The format of Ctrl+B or Ctrl+I, Cmd on macOS. The letter is read from the
 // typed key, or from the physical one on a layout that is not Latin.
 export const formatShortcut = event => {
