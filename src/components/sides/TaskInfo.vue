@@ -2393,8 +2393,9 @@ defineExpose({
   }
 }
 
+// Under .revision-bar, to outweigh the display of .navigation-button.
 @media screen and (max-width: 768px) {
-  .pin-preview {
+  .revision-bar .pin-preview {
     display: none;
   }
 }
