@@ -10,6 +10,7 @@ import taskStatusStore from '@/store/modules/taskstatus'
 import AddComment from '@/components/widgets/AddComment.vue'
 import CommentEditor from '@/components/widgets/CommentEditor.vue'
 import FormattingToolbar from '@/components/widgets/FormattingToolbar.vue'
+import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 
 import { shallowMountWithI18n } from '../fixtures/i18n'
 
@@ -589,11 +590,11 @@ describe('AddComment', () => {
 
   // A client turns the frame on once for every comment, and the toggle hides
   // beside a picture.
-  describe('frame toggle of a client', () => {
-    const postAsClient = async props => {
+  describe('frame toggle', () => {
+    const postAs = async (role, props) => {
       wrapper.unmount()
       await mountComment(
-        { currentUserRoleForProduction: () => () => 'client' },
+        { currentUserRoleForProduction: () => () => role },
         { AtTextarea: false }
       )
       await wrapper.setProps({ fps: 25, frame: 24, revision: 3, ...props })
@@ -612,55 +613,53 @@ describe('AddComment', () => {
       drafts.clearTaskDraft(task.id)
     })
 
-    it('puts the frame first beside a movie', async () => {
-      expect(await postAsClient({ isMovie: true })).toBe(
-        'v3 00:00:00:24 (25) \n\nNice'
-      )
-    })
+    it.each(['client', 'user', 'manager'])(
+      'puts the frame first beside a movie, for a %s',
+      async role => {
+        expect(await postAs(role, { isMovie: true })).toBe(
+          'v3 00:00:00:24 (25) \n\nNice'
+        )
+      }
+    )
 
     it('leaves the frame out beside a picture', async () => {
-      expect(await postAsClient({ isMovie: false })).toBe('Nice')
+      expect(await postAs('user', { isMovie: false })).toBe('Nice')
     })
 
-    // The task panel keeps the form from one task to the next, across
-    // productions, and the toggle shows to a client only.
-    describe('on the next task', () => {
-      const postOnTaskOf = async roles => {
-        wrapper.unmount()
-        await mountComment(
-          {
-            currentUserRoleForProduction: () => productionId =>
-              roles[productionId]
-          },
-          { AtTextarea: false }
-        )
-        await wrapper.setProps({
-          fps: 25,
-          frame: 24,
-          revision: 3,
-          isMovie: true,
-          task: { ...task, id: 'task-2', project_id: 'production-2' }
-        })
-        await wrapper.find('textarea').setValue('Nice')
-        await wrapper.find('.post-button').trigger('click')
-        return wrapper.emitted('add-comment')[0][0]
-      }
+    it('keeps the frame off for a user who turned it off', async () => {
+      localStorage.setItem('comments:add-frame-when-posting', 'false')
+      expect(await postAs('user', { isMovie: true })).toBe('Nice')
+    })
 
-      it('drops the frame where the user is not a client', async () => {
-        const roles = { 'production-1': 'client', 'production-2': 'user' }
-        expect(await postOnTaskOf(roles)).toBe('Nice')
-      })
+    // The frame is one of the revision shown, not of the one to publish.
+    const findToggle = () =>
+      wrapper
+        .findAllComponents(ButtonSimple)
+        .find(button => button.props('icon') === 'clock')
 
-      it('puts the frame first where the user is a client', async () => {
-        const roles = { 'production-1': 'user', 'production-2': 'client' }
-        expect(await postOnTaskOf(roles)).toBe('v3 00:00:00:24 (25) \n\nNice')
-      })
+    it('shows beside a movie, out of the publication of a revision', async () => {
+      expect(findToggle()).toBeUndefined()
+      await wrapper.setProps({ isMovie: true })
+      expect(findToggle().props('title')).toBe('Add current frame to comment')
+      draftComment.mode = 'publish'
+      await wrapper.vm.$nextTick()
+      expect(findToggle()).toBeUndefined()
+    })
 
-      it('keeps the frame off for a client who turned it off', async () => {
-        localStorage.setItem('comments:add-frame-when-posting', 'false')
-        const roles = { 'production-1': 'user', 'production-2': 'client' }
-        expect(await postOnTaskOf(roles)).toBe('Nice')
-      })
+    // A button of the row, lit while on, as the one of the formatting bar.
+    it('turns off on a click, and remembers it', async () => {
+      wrapper.unmount()
+      await mountComment()
+      await wrapper.setProps({ isMovie: true })
+      expect(findToggle().props('active')).toBe(true)
+      expect(findToggle().attributes('aria-pressed')).toBe('true')
+
+      await findToggle().vm.$emit('click')
+
+      expect(findToggle().props('active')).toBe(false)
+      expect(localStorage.getItem('comments:add-frame-when-posting')).toBe(
+        'false'
+      )
     })
   })
 

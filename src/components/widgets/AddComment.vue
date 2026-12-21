@@ -283,6 +283,14 @@
             v-if="mode === 'status'"
           />
           <button-simple
+            :active="isFrameAddition"
+            :aria-pressed="isFrameAddition"
+            icon="clock"
+            :title="$t('comments.add_frame_to_comment')"
+            @click="isFrameAddition = !isFrameAddition"
+            v-if="canAddFrame"
+          />
+          <button-simple
             :class="{
               active: showCommentArea
             }"
@@ -368,13 +376,6 @@
             />
           </div>
         </div>
-
-        <toggle-button
-          class="mb05"
-          :label="$t('comments.add_frame_to_comment')"
-          v-model="isFrameAddition"
-          v-if="isCurrentUserClient && isMovie"
-        />
 
         <div class="error pull-right" v-if="isError">
           <em>{{ $t('comments.error') }}</em>
@@ -499,7 +500,6 @@ import ComboboxStatus from '@/components/widgets/ComboboxStatus.vue'
 import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import EmojiButton from '@/components/widgets/EmojiButton.vue'
 import FormattingToolbar from '@/components/widgets/FormattingToolbar.vue'
-import ToggleButton from '@/components/widgets/ToggleButton.vue'
 
 const REVISION_NUMBER_REGEX = /v(\d+)/gi
 
@@ -702,6 +702,9 @@ const link = computed({
   }
 })
 
+// The frame is one of the revision shown, not of the one to publish.
+const canAddFrame = computed(() => props.isMovie && mode.value === 'status')
+
 const mode = computed({
   get: () => draftComment.mode,
   set: value => {
@@ -869,8 +872,8 @@ const runAddComment = (
     return
   }
 
-  // The toggle hides beside a picture, and stays on.
-  if (isFrameAddition.value && props.isMovie) {
+  // The button hides where it has no use, and stays on.
+  if (isFrameAddition.value && canAddFrame.value) {
     textVal = '@frame \n\n' + textVal
     textVal = replaceTimeWithTimecode(
       textVal,
@@ -1219,14 +1222,10 @@ onBeforeMount(() => {
 })
 
 onMounted(() => {
-  if (!isCurrentUserClient.value) {
-    isFrameAddition.value = false
-  } else {
-    isFrameAddition.value = preferences.getBoolPreference(
-      'comments:add-frame-when-posting',
-      false
-    )
-  }
+  isFrameAddition.value = preferences.getBoolPreference(
+    'comments:add-frame-when-posting',
+    false
+  )
   // The player of the task panel holds a hidden form on the same draft,
   // which mounts with the first revision shown: it keeps the tab in use.
   if (isCurrentUserClient.value) {
@@ -1291,9 +1290,6 @@ watch(
 )
 
 watch(isCurrentUserClient, isClient => {
-  isFrameAddition.value =
-    isClient &&
-    preferences.getBoolPreference('comments:add-frame-when-posting', false)
   if (isClient && mode.value === 'publish') {
     mode.value = 'status'
   }
@@ -1316,9 +1312,7 @@ watch(mode, () => {
 })
 
 watch(isFrameAddition, value => {
-  if (isCurrentUserClient.value) {
-    preferences.setPreference('comments:add-frame-when-posting', value)
-  }
+  preferences.setPreference('comments:add-frame-when-posting', value)
 })
 
 watch(
@@ -1489,19 +1483,17 @@ article.add-comment {
     box-shadow: none;
     color: var(--text-alt);
     margin: 0;
-    padding: 0 var(--space-2);
-    transition:
-      background-color var(--duration-fast) ease,
-      color var(--duration-fast) ease;
+    // tight: a manager has seven of them beside a movie
+    padding: 0 var(--space-1);
+    transition: color var(--duration-fast) ease;
 
     &:hover {
-      background: var(--background-hover);
       color: var(--text);
     }
 
+    // as in the formatting toolbar: a background would be a narrow strip
     &.active {
-      background: var(--background-selectable);
-      color: var(--text-strong);
+      color: var(--text-selected);
     }
   }
 
