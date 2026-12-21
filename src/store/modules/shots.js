@@ -589,10 +589,12 @@ const actions = {
       })
   },
 
-  newShot({ commit, dispatch, rootGetters }, shot) {
-    // Read before the request: the production may change until it answers
-    const taskTypeIds = rootGetters.productionShotTaskTypeIds
-    return shotsApi.newShot(shot).then(shot => {
+  newShot({ commit, dispatch, rootGetters }, data) {
+    // Read before the request: the production may change until it answers.
+    // The caller may pick the task types itself (schedule creation).
+    const taskTypeIds =
+      data.taskTypeIds || rootGetters.productionShotTaskTypeIds
+    return shotsApi.newShot(data).then(shot => {
       // An episode picked while the shot was created replaced the sequences
       // of the list: the shot belongs to another one.
       if (sequenceStore.cache.sequenceMap.has(shot.parent_id)) {

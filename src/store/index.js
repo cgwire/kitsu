@@ -34,6 +34,7 @@ import studios from '@/store/modules/studios'
 import taskStatus from '@/store/modules/taskstatus'
 import taskTypes from '@/store/modules/tasktypes'
 import tasks from '@/store/modules/tasks'
+import untracked from '@/store/modules/untracked'
 import user from '@/store/modules/user'
 
 const modules = {
@@ -69,6 +70,7 @@ const modules = {
   tasks,
   taskTypes,
   taskStatus,
+  untracked,
   user
 }
 export default createStore({
