@@ -297,6 +297,7 @@ export default {
       source: 'Markdown source'
     },
     for_client_off: 'Text not visible to clients. Click to make text visible to clients',
+    frame_order: 'Frame order',
     move_checklist_item: 'Drag to reorder, or press Alt + an arrow key',
     for_client_on: 'Text visible to clients. Click to hide text from clients',
     for_client_badge: 'Text visible to clients',

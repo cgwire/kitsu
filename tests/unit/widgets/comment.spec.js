@@ -17,6 +17,8 @@ vi.mock('moment', async () => {
   return { default: wrapped, ...wrapped }
 })
 
+import { useChecklistOrder } from '@/composables/checklistOrder'
+
 import Comment from '@/components/widgets/Comment.vue'
 import LightEntityThumbnail from '@/components/widgets/LightEntityThumbnail.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
@@ -534,6 +536,62 @@ describe('Comment', () => {
       await wrapper.vm.$nextTick()
       const checklist = wrapper.findComponent({ name: 'Checklist' })
       expect(checklist.props('isEditable')).toBe(false)
+    })
+  })
+
+  // The reader picks the order, the comment keeps the one of its author.
+  describe('checklist in frame order', () => {
+    const { isFrameOrder } = useChecklistOrder()
+    const checklist = [
+      { text: 'Blink', checked: false, frame: 40, revision: 1 },
+      { text: 'Pose', checked: false, frame: 12, revision: 1 }
+    ]
+    const shownTexts = wrapper =>
+      wrapper
+        .findComponent({ name: 'Checklist' })
+        .props('checklist')
+        .map(item => item.text)
+
+    afterEach(() => {
+      isFrameOrder.value = false
+    })
+
+    test('shows the notes as written, or by frame', async () => {
+      const wrapper = mountComment({ comment: makeComment({ checklist }) })
+      await wrapper.vm.$nextTick()
+      expect(shownTexts(wrapper)).toEqual(['Blink', 'Pose'])
+
+      isFrameOrder.value = true
+      await wrapper.vm.$nextTick()
+
+      expect(shownTexts(wrapper)).toEqual(['Pose', 'Blink'])
+    })
+
+    test('offers the order above the notes it sorts', async () => {
+      const wrapper = mountComment({ comment: makeComment({ checklist }) })
+      await wrapper.vm.$nextTick()
+      const toggle = wrapper.findComponent({ name: 'ChecklistOrderToggle' })
+      expect(toggle.props('checklist')).toEqual(checklist)
+      expect(
+        toggle.element.compareDocumentPosition(
+          wrapper.findComponent({ name: 'Checklist' }).element
+        ) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+    })
+
+    test('saves a note ticked in the order of the author', async () => {
+      isFrameOrder.value = true
+      const wrapper = mountComment({
+        comment: makeComment({ checklist }),
+        isCheckable: true
+      })
+      await wrapper.vm.$nextTick()
+
+      await wrapper.findComponent({ name: 'Checklist' }).vm.$emit('emit-change')
+
+      expect(
+        wrapper.emitted('checklist-updated')[0][0].checklist.map(i => i.text)
+      ).toEqual(['Blink', 'Pose'])
     })
   })
 

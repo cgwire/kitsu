@@ -10,6 +10,7 @@ vi.mock('@/composables/desktopNotifications', () => ({
 }))
 vi.mock('@/lib/preferences', () => ({
   default: {
+    getBoolPreference: vi.fn(() => false),
     getObjectPreference: vi.fn(() => null),
     setObjectPreference: vi.fn()
   }

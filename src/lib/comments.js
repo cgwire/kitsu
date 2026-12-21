@@ -14,6 +14,22 @@ export const getRevisionsByComment = comments => {
   )
 }
 
+const hasFrame = item => item.frame >= 0
+
+// The notes of a checklist as the movie plays: by revision, then by frame.
+// Those without a frame are about the whole, and read first. The order of
+// the author holds between two notes of the same frame.
+export const sortChecklistByFrame = checklist => [
+  ...checklist.filter(item => !hasFrame(item)),
+  ...checklist
+    .filter(hasFrame)
+    .sort((a, b) => a.revision - b.revision || a.frame - b.frame)
+]
+
+// An order by frame shows from two notes, one of them on a frame.
+export const hasFrameNotes = checklist =>
+  checklist.length > 1 && checklist.some(hasFrame)
+
 export const moveChecklistItem = (checklist, from, to) => {
   if (to < 0 || to >= checklist.length) return checklist
   const items = [...checklist]

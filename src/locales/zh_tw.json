@@ -186,6 +186,7 @@
       "add_emoji": "新增表情符號",
       "for_client_badge": "客戶可見的文字",
       "for_client_off": "客戶看不到的文字。按一下以讓客戶看到文字",
+      "frame_order": "依影格排序",
       "move_checklist_item": "拖曳以重新排序，或按 Alt + 方向鍵",
       "for_client_on": "客戶可見的文字。按一下以讓客戶看不到文字",
       "move_modal": {

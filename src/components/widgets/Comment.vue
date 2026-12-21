@@ -216,9 +216,10 @@
                 @click="onTextClicked"
               ></p>
             </foldable-content>
+            <checklist-order-toggle :checklist="checklistItems" />
             <checklist
               class="checklist"
-              :checklist="checklistItems"
+              :checklist="shownChecklist"
               :disabled="true"
               :is-editable="isCheckable && !isPending"
               @remove-task="removeTask"
@@ -687,10 +688,11 @@ import {
   useAtMentionsMembers,
   useAtSuggestions
 } from '@/composables/atMentions'
+import { useChecklistOrder } from '@/composables/checklistOrder'
 import { pauseEvent } from '@/composables/dom'
 import { useTaskStatusStyle } from '@/composables/taskStatus'
 import { useTime } from '@/composables/time'
-import { isClientThread } from '@/lib/comments'
+import { isClientThread, sortChecklistByFrame } from '@/lib/comments'
 import files from '@/lib/files'
 import { isSendShortcut } from '@/lib/keyboard'
 import { remove } from '@/lib/models'
@@ -713,6 +715,7 @@ import AttachmentImage from '@/components/players/viewers/AttachmentImage.vue'
 import AttachmentVideoPlayer from '@/components/players/viewers/AttachmentVideoPlayer.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import Checklist from '@/components/widgets/Checklist.vue'
+import ChecklistOrderToggle from '@/components/widgets/ChecklistOrderToggle.vue'
 import CommentMenu from '@/components/widgets/CommentMenu.vue'
 import EmojiButton from '@/components/widgets/EmojiButton.vue'
 import FoldableContent from '@/components/widgets/FoldableContent.vue'
@@ -728,6 +731,7 @@ const store = useStore()
 const route = useRoute()
 const { backgroundColor: statusColor } = useTaskStatusStyle()
 const { timezone } = useTime()
+const { isFrameOrder } = useChecklistOrder()
 
 const emit = defineEmits([
   'ack-comment',
@@ -981,6 +985,14 @@ const isEmpty = computed(() => {
     uploadPercent.value === undefined
   )
 })
+
+// The reader picks the order shown. The list saved keeps the one of the
+// author: both hold the same notes.
+const shownChecklist = computed(() =>
+  isFrameOrder.value
+    ? sortChecklistByFrame(checklistItems.value)
+    : checklistItems.value
+)
 
 const isLikedBy = computed(() => {
   const personList = props.comment.acknowledgements

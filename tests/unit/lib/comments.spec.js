@@ -2,15 +2,35 @@
 
 import {
   getRevisionsByComment,
+  hasFrameNotes,
   isClientThread,
   isCommentReplyable,
   isLatestTaskComment,
   isStatusChange,
-  moveChecklistItem
+  moveChecklistItem,
+  sortChecklistByFrame
 } from '@/lib/comments'
 
 describe('checklist order', () => {
   const note = (text, frame = -1, revision = -1) => ({ text, frame, revision })
+
+  test('sorts the notes by revision then by frame, the general ones first', () => {
+    const checklist = [
+      note('Blink', 40, 2),
+      note('Too slow overall'),
+      note('Pose', 12, 2),
+      note('Old arc', 90, 1),
+      note('Hand', 12, 2)
+    ]
+    expect(sortChecklistByFrame(checklist).map(item => item.text)).toEqual([
+      'Too slow overall',
+      'Old arc',
+      'Pose',
+      'Hand',
+      'Blink'
+    ])
+    expect(checklist[0].text).toBe('Blink')
+  })
 
   test('moves a note to another place, in a new list', () => {
     const checklist = [note('a'), note('b'), note('c')]
@@ -24,6 +44,14 @@ describe('checklist order', () => {
     const checklist = [note('a'), note('b')]
     expect(moveChecklistItem(checklist, 0, -1)).toBe(checklist)
     expect(moveChecklistItem(checklist, 1, 2)).toBe(checklist)
+  })
+
+  // One note has no order, and notes without a frame keep theirs.
+  test('tells whether an order by frame would change a checklist', () => {
+    expect(hasFrameNotes([note('a', 4, 1), note('b')])).toBe(true)
+    expect(hasFrameNotes([note('a', 4, 1)])).toBe(false)
+    expect(hasFrameNotes([note('a'), note('b')])).toBe(false)
+    expect(hasFrameNotes([])).toBe(false)
   })
 })
 

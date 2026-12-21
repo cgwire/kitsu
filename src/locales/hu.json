@@ -172,6 +172,7 @@
       "edited_by": "Szerkesztette: {name}",
       "for_client_badge": "Az ügyfelek számára látható szöveg",
       "for_client_off": "A szöveg nem látható az ügyfelek számára. Kattints, hogy láthatóvá tedd az ügyfelek számára",
+      "frame_order": "Képkocka-sorrend",
       "move_checklist_item": "Húzza az átrendezéshez, vagy nyomja meg az Alt + nyílbillentyűt",
       "for_client_on": "A szöveg látható az ügyfelek számára. Kattints, hogy elrejtsd az ügyfelek elől",
       "max_retakes_error": "Nem adhatsz több javítást ehhez a feladathoz.",
