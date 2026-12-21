@@ -402,6 +402,41 @@ describe('Comment', () => {
       expect(first.find('comment-menu-stub').exists()).toBe(false)
       expect(second.find('comment-menu-stub').exists()).toBe(true)
     })
+
+    test.each([
+      ['pin-clicked', 'pin-comment'],
+      ['edit-clicked', 'edit-comment'],
+      ['delete-clicked', 'delete-comment'],
+      ['move-clicked', 'move-comment'],
+      ['toggle-for-client-clicked', 'toggle-for-client'],
+      ['toggle-draft-clicked', 'toggle-draft']
+    ])('on %s, sends %s with the comment and closes', async (action, event) => {
+      const wrapper = mountComment({ isEditable: true })
+      await wrapper.find('.menu-icon-button').trigger('click')
+
+      await wrapper.findComponent({ name: 'CommentMenu' }).vm.$emit(action)
+
+      expect(wrapper.emitted(event)).toEqual([[wrapper.props('comment')]])
+      expect(wrapper.findComponent({ name: 'CommentMenu' }).exists()).toBe(
+        false
+      )
+    })
+
+    test('sends the actions of a status change without a text too', async () => {
+      const wrapper = mountComment({
+        comment: makeComment({ text: '' }),
+        isEditable: true
+      })
+      await wrapper.find('.menu-icon-button').trigger('click')
+
+      await wrapper
+        .findComponent({ name: 'CommentMenu' })
+        .vm.$emit('delete-clicked')
+
+      expect(wrapper.emitted('delete-comment')).toEqual([
+        [wrapper.props('comment')]
+      ])
+    })
   })
 
   // Zou tells the mentions of a comment once it is saved, and a reply comes

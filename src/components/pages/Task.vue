@@ -710,10 +710,6 @@ const addExtraPreviewModalRef = useTemplateRef('add-extra-preview-modal')
 
 // Computed (Vuex getters)
 // --------------------------------------------------------------------------
-const revisionsByComment = computed(() =>
-  getRevisionsByComment(taskComments.value)
-)
-
 const currentEpisode = computed(() => store.getters.currentEpisode)
 const currentProduction = computed(() => store.getters.currentProduction)
 const getTaskComments = computed(() => store.getters.getTaskComments)
@@ -793,6 +789,10 @@ const entityList = computed(() => {
 
 // Computed (task)
 // --------------------------------------------------------------------------
+const revisionsByComment = computed(() =>
+  getRevisionsByComment(taskComments.value)
+)
+
 // The title of the page while it shows no task.
 const loadTitle = computed(() => {
   if (loadError.value === 'missing') return t('not_found.title')

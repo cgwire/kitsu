@@ -2410,6 +2410,8 @@ defineExpose({
 }
 
 .task-columns {
+  display: flex;
+  flex-direction: column;
   padding: var(--space-4) var(--space-3) var(--space-3);
 }
 
@@ -2489,21 +2491,12 @@ defineExpose({
   margin-bottom: 0.5em;
 }
 
-.task-columns {
-  display: flex;
-  flex-direction: column;
-}
-
 .comments {
   padding-bottom: var(--space-4);
 }
 
 .preview {
   position: relative;
-}
-
-.preview-column-content {
-  border-radius: var(--radius-sm);
 }
 
 .revision-bar {

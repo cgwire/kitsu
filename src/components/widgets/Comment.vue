@@ -646,7 +646,6 @@
       </div>
     </div>
     <add-attachment-modal
-      ref="addAttachmentModalRef"
       :active="modals.addAttachment"
       :title="$t('comments.add_attachment_to_reply')"
       :name-prefix="attachmentNamePrefix"
@@ -684,6 +683,13 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
+import {
+  useAtMentionsMembers,
+  useAtSuggestions
+} from '@/composables/atMentions'
+import { pauseEvent } from '@/composables/dom'
+import { useTaskStatusStyle } from '@/composables/taskStatus'
+import { useTime } from '@/composables/time'
 import { isClientThread } from '@/lib/comments'
 import files from '@/lib/files'
 import { isSendShortcut } from '@/lib/keyboard'
@@ -693,29 +699,21 @@ import { getDownloadAttachmentPath } from '@/lib/path'
 import { formatRevision } from '@/lib/preview'
 import { renderComment, replaceTimeWithTimecode, safeUrl } from '@/lib/render'
 import { sortByName } from '@/lib/sorting'
+import stringHelpers from '@/lib/string'
 import {
   formatDisplayDate,
   formatShortDate,
   formatTimeOfDay,
   parseDate
 } from '@/lib/time'
-import stringHelpers from '@/lib/string'
-
-import {
-  useAtMentionsMembers,
-  useAtSuggestions
-} from '@/composables/atMentions'
-import { pauseEvent } from '@/composables/dom'
-import { useTaskStatusStyle } from '@/composables/taskStatus'
-import { useTime } from '@/composables/time'
 
 import AddAttachmentModal from '@/components/modals/AddAttachmentModal.vue'
 import AttachmentAudioPlayer from '@/components/players/viewers/AttachmentAudioPlayer.vue'
 import AttachmentImage from '@/components/players/viewers/AttachmentImage.vue'
 import AttachmentVideoPlayer from '@/components/players/viewers/AttachmentVideoPlayer.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
-import CommentMenu from '@/components/widgets/CommentMenu.vue'
 import Checklist from '@/components/widgets/Checklist.vue'
+import CommentMenu from '@/components/widgets/CommentMenu.vue'
 import EmojiButton from '@/components/widgets/EmojiButton.vue'
 import FoldableContent from '@/components/widgets/FoldableContent.vue'
 import LightEntityThumbnail from '@/components/widgets/LightEntityThumbnail.vue'
@@ -826,7 +824,6 @@ const props = defineProps({
 
 const replyRef = ref(null)
 const replySuggestionsRef = ref(null)
-const addAttachmentModalRef = ref(null)
 const menuWrapper = ref(null)
 
 // On My Tasks, the task is not always of the current production.
@@ -1405,6 +1402,15 @@ watch(menuVisible, visible => {
     height: calc(12px + var(--space-2));
   }
 
+  .author-name {
+    color: var(--text);
+  }
+}
+
+// Who and when on one line, for a status change as in the banner of a
+// publication.
+.is-status-only,
+.revision-banner {
   // as high as the button of the menu, which not everyone has
   .comment-header {
     min-height: 24px;
@@ -1417,7 +1423,6 @@ watch(menuVisible, visible => {
   }
 
   .author-name {
-    color: var(--text);
     font-weight: 500;
   }
 }
@@ -1466,21 +1471,6 @@ watch(menuVisible, visible => {
   border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
   margin: calc(var(--space-3) * -1) calc(var(--space-3) * -1) 0;
   padding: var(--space-3);
-
-  // as high as the button of the menu, which not everyone has
-  .comment-header {
-    min-height: 24px;
-  }
-
-  .author {
-    align-items: baseline;
-    flex-direction: row;
-    gap: var(--space-2);
-  }
-
-  .author-name {
-    font-weight: 500;
-  }
 
   .date {
     color: var(--text);
@@ -1541,17 +1531,18 @@ button.revision,
 button.revision-reminder {
   cursor: pointer;
   font-family: inherit;
-  transition:
-    background-color var(--duration-fast) ease,
-    color var(--duration-fast) ease;
 }
 
 button.revision:hover .revision-number {
   text-decoration: underline;
 }
 
-button.revision-reminder:hover {
-  color: var(--text-strong);
+button.revision-reminder {
+  transition: color var(--duration-fast) ease;
+
+  &:hover {
+    color: var(--text-strong);
+  }
 }
 
 // Header
@@ -1733,7 +1724,6 @@ p {
 
 .content .comment-text {
   hyphenate-limit-chars: 8 6 2;
-  hyphens: auto;
   line-height: 1.5;
   margin: var(--space-3) 0 0;
   word-break: break-word;
@@ -1907,7 +1897,6 @@ p {
   color: var(--text-alt);
   cursor: pointer;
   display: inline-flex;
-  margin-right: 0;
   opacity: 0;
 
   &:focus-visible {
