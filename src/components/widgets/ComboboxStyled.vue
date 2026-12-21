@@ -353,6 +353,8 @@ watch(
   max-height: 180px;
   overflow-x: hidden;
   overflow-y: auto;
+  // The wheel over the list does not scroll what is behind it.
+  overscroll-behavior: contain;
   position: absolute;
   width: inherit;
   // under the combo whatever its height: a fixed offset covered the bottom
