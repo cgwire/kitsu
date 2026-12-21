@@ -142,25 +142,19 @@
       >
         <div class="preview-column-content">
           <div class="flexrow preview-header">
-            <div class="flexrow-item" v-if="isPreviews">
-              <revision-tabs
-                :options="previewOptions"
-                :model-value="currentPreviewId"
-                @update:model-value="onRevisionPicked"
-              />
-            </div>
-            <div v-else>
-              <em>
-                {{ $t('tasks.no_preview') }}
-              </em>
-            </div>
+            <revision-tabs
+              :options="previewOptions"
+              :model-value="currentPreviewId"
+              @update:model-value="onRevisionPicked"
+              v-if="isPreviews"
+            />
+            <em class="no-preview" v-else>
+              {{ $t('tasks.no_preview') }}
+            </em>
 
-            <div
-              class="set-main-preview flexrow-item flexrow pull-right"
-              v-if="currentPreview"
-            >
+            <div class="set-main-preview flexrow" v-if="currentPreview">
               <button
-                class="button flexrow-item playlist-button"
+                class="button playlist-button"
                 @click="showHookupPlaylistModal"
                 v-if="isHookupButtonVisible"
               >
@@ -170,7 +164,7 @@
                 />
               </button>
               <button
-                class="button flexrow-item set-preview-button"
+                class="button set-preview-button"
                 :class="{
                   'is-loading': loading.setPreview
                 }"
@@ -182,14 +176,13 @@
                   {{ $t('tasks.set_preview') }}
                 </span>
               </button>
-              <label
-                class="flexrow-item pointer use-current-frame"
+              <toggle-button
+                class="use-current-frame"
+                :label="$t('tasks.use_current_frame')"
+                v-model="isUseCurrentFrame"
                 v-if="isMovie && isCurrentUserManager"
-              >
-                <input type="checkbox" v-model="isUseCurrentFrame" />
-                {{ $t('tasks.use_current_frame') }}
-              </label>
-              <span class="error flexrow-item" v-if="errors.setPreview">
+              />
+              <span class="error" v-if="errors.setPreview">
                 {{ $t('tasks.set_preview_error') }}
               </span>
             </div>
@@ -597,6 +590,7 @@ import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
 import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import SubscribeButton from '@/components/widgets/SubscribeButton.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
+import ToggleButton from '@/components/widgets/ToggleButton.vue'
 import ValidationTag from '@/components/widgets/ValidationTag.vue'
 
 const ViewPlaylistModal = defineAsyncComponent(
@@ -2370,28 +2364,32 @@ useIntroTour('task')
   margin-bottom: var(--space-5);
 }
 
-.preview-header .button {
-  // Bulma's near-black button text outweighs the text of the revisions
-  color: var(--text);
-  height: 32px;
-  padding: 0 12px;
+// The actions wrap under the revisions when the two do not fit side by side.
+.preview-header {
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-right: var(--space-3);
+
+  .button {
+    // Bulma's near-black button text outweighs the text of the revisions
+    color: var(--text);
+    height: 32px;
+    padding: 0 12px;
+  }
+}
+
+.no-preview {
+  color: var(--text-alt);
 }
 
 .set-main-preview {
-  margin-right: 0;
-
-  > :last-child {
-    margin-right: 0;
-  }
+  gap: var(--space-3);
+  margin-left: auto;
 }
 
 .use-current-frame {
-  align-items: center;
-  display: flex;
-
-  input {
-    margin-right: var(--space-2);
-  }
+  color: var(--text);
+  white-space: nowrap;
 }
 
 // as far from the bar as the bar is from the tabs
@@ -2484,10 +2482,6 @@ useIntroTour('task')
 
 .entity-thumbnail {
   margin-right: var(--space-1);
-}
-
-.pull-right {
-  margin-left: auto;
 }
 
 .title a {
@@ -2621,7 +2615,7 @@ useIntroTour('task')
   }
 
   .set-main-preview + .comments-button {
-    margin-left: var(--space-2);
+    margin-left: 0;
   }
 
   // room for the cross above the comment form
@@ -2685,9 +2679,15 @@ useIntroTour('task')
     padding: var(--space-2) var(--space-2) 0;
   }
 
+  // the button of the comments stays beside the revisions
+  .preview-header {
+    flex-wrap: nowrap;
+  }
+
   // read-only
+  // (.preview-header: outweighs the display ToggleButton gives itself)
   .set-preview-button,
-  .use-current-frame,
+  .preview-header .use-current-frame,
   .preview-column :deep(.add-preview-button) {
     display: none;
   }
