@@ -110,10 +110,14 @@
         :text="scheduleSaveErrorText"
         v-if="scheduleSaveErrorText"
       />
-      <div class="schedule-error" v-if="errors.schedule">
-        <table-info is-error />
+      <empty-section
+        class="schedule-error"
+        :icon="AlertTriangleIcon"
+        :text="$t('main.loading_error')"
+        v-if="errors.schedule"
+      >
         <button-simple :text="$t('main.reload')" @click="init" />
-      </div>
+      </empty-section>
       <schedule
         ref="schedule"
         :assign-rule="assignRule"
@@ -289,7 +293,7 @@
 /*
  * Page to manage the schedule of all the people in the studio
  */
-import { UserSearchIcon, XIcon } from '@lucide/vue'
+import { AlertTriangleIcon, UserSearchIcon, XIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import moment from 'moment-timezone'
 import { firstBy } from 'thenby'
@@ -1405,19 +1409,6 @@ useIntroTour('team-schedule')
 
 .people-filter {
   width: 230px;
-}
-
-.schedule-error {
-  align-items: center;
-  color: var(--text);
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--space-3);
-  justify-content: flex-start;
-  opacity: 0.55;
-  padding: var(--space-7) var(--space-4) 0;
-  text-align: center;
 }
 
 // the close button hangs in the corner of the task panel

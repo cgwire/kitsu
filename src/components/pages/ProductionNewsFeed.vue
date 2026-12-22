@@ -33,13 +33,14 @@
       />
       <div class="news page" ref="body" @scroll.passive="onBodyScroll">
         <div :class="{ timeline: true, 'timeline-blank': isTimelineBlank }">
-          <div class="empty-state" v-if="errors.news">
-            <alert-triangle-icon class="empty-icon" :size="48" />
-            <p class="empty-title">{{ $t('main.loading_error') }}</p>
-            <button class="empty-action" type="button" @click="init">
-              {{ $t('main.reload') }}
-            </button>
-          </div>
+          <empty-section
+            class="load-error"
+            :icon="AlertTriangleIcon"
+            :text="$t('main.loading_error')"
+            v-if="errors.news"
+          >
+            <button-simple :text="$t('main.reload')" @click="init" />
+          </empty-section>
 
           <news-skeleton v-else-if="loading.news" />
 
@@ -133,6 +134,7 @@ import NewsFilters from '@/components/pages/news/NewsFilters.vue'
 import NewsRow from '@/components/pages/news/NewsRow.vue'
 import NewsSkeleton from '@/components/pages/news/NewsSkeleton.vue'
 import TaskInfo from '@/components/sides/TaskInfo.vue'
+import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import EmptySection from '@/components/widgets/EmptySection.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
@@ -729,41 +731,6 @@ useIntroTour('news-feed')
   position: sticky;
   top: 0;
   z-index: 2;
-}
-
-.empty-state {
-  align-items: center;
-  color: var(--text-alt);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-10) var(--space-4);
-  text-align: center;
-}
-
-.empty-icon {
-  color: var(--text-alt);
-  opacity: 0.5;
-}
-
-.empty-title {
-  color: var(--text);
-  font-size: var(--font-size-lg);
-  font-weight: 600;
-  margin: 0;
-}
-
-.empty-action {
-  background: var(--background-alt);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text);
-  cursor: pointer;
-  padding: var(--space-1) var(--space-4);
-
-  &:hover {
-    background: var(--background-hover);
-  }
 }
 
 .load-more {
