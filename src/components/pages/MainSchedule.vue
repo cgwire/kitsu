@@ -648,17 +648,17 @@ useIntroTour('main-schedule')
   :deep(.combo) {
     align-items: center;
     display: inline-flex;
-    height: 42px;
+    height: var(--control-height);
     margin-top: 0;
   }
 
   :deep(.button) {
-    height: 42px;
+    height: var(--control-height);
   }
 
   .zoom-level :deep(.control),
   .zoom-level :deep(.select) {
-    height: 42px;
+    height: var(--control-height);
   }
 }
 
@@ -690,7 +690,7 @@ useIntroTour('main-schedule')
 
     :deep(select) {
       border-radius: 0;
-      height: 42px;
+      height: var(--control-height);
     }
   }
 
@@ -702,7 +702,7 @@ useIntroTour('main-schedule')
 
 // #app .dp--input sets the height globally; the id outranks the scope
 #app .schedule-toolbar :deep(.dp--input) {
-  height: 42px;
+  height: var(--control-height);
 }
 
 // the picker's dark input vanishes on the panel

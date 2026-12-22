@@ -480,7 +480,7 @@ onUnmounted(() => {
 @media screen and (min-width: 769px) and (max-width: 1024px) {
   .global-search-field {
     transition: width var(--duration-fast) ease;
-    width: 42px;
+    width: var(--control-height);
 
     &:focus-within {
       width: 180px;

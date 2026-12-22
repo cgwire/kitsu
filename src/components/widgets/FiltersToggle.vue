@@ -49,7 +49,7 @@ defineEmits(['reset'])
 .filters-toggle {
   // Bulma's near-black button text outweighs the grey of the filter labels
   color: var(--text);
-  height: 42px;
+  height: var(--control-height);
   padding: 0 14px;
 }
 

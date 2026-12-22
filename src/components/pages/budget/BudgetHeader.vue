@@ -160,12 +160,12 @@ defineEmits([
 
 .budget-actions .button {
   color: var(--text);
-  height: 42px;
+  height: var(--control-height);
 }
 
 // the controls of the row, at their size
 .budget-actions .skeleton-block {
-  height: 42px;
+  height: var(--control-height);
   margin-right: var(--space-2);
 
   &.version {
@@ -173,7 +173,7 @@ defineEmits([
   }
 
   &.icon {
-    width: 42px;
+    width: var(--control-height);
   }
 
   &.view {
@@ -193,7 +193,7 @@ defineEmits([
     :deep(.combo) {
       display: flex;
       flex-direction: column;
-      height: 42px;
+      height: var(--control-height);
       justify-content: center;
       margin-top: 0;
     }

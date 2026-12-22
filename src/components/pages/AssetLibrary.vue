@@ -359,7 +359,7 @@ useIntroTour('asset-library')
 
 .reset-filters {
   color: var(--text);
-  height: 42px;
+  height: var(--control-height);
   padding: 0 14px;
 }
 

@@ -77,11 +77,11 @@
     margin-bottom: var(--space-2);
   }
 
-  // The zoom box of the schedule section, 3em tall, hangs 0.5em under its
-  // 2.5em Bulma span: the Today button beside it takes the box metrics.
+  // The zoom box of the schedule section hangs 7px under its Bulma span:
+  // the Today button beside it takes the box metrics.
   .today-button {
-    height: 3em;
-    margin-top: 0.5em;
+    height: var(--control-height);
+    margin-top: 7px;
   }
 
   // a sheet of the page color, as the lists of the panel

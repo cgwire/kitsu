@@ -136,7 +136,7 @@ const shift = step => {
   }
 
   .button {
-    height: 42px;
+    height: var(--control-height);
   }
 
   .previous-period {
@@ -162,7 +162,7 @@ const shift = step => {
   // the dark one of the picker vanished on the panel: the one of the selects
   background: var(--background);
   border-radius: 0;
-  height: 42px;
+  height: var(--control-height);
   text-align: center;
   // the longest month of the locales, "2026. szeptember"
   width: 150px;

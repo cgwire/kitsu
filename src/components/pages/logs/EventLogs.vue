@@ -555,7 +555,7 @@ useHead({ title: computed(() => `${t('logs.audit.title')} - Kitsu`) })
 
   > .button {
     align-self: flex-end;
-    height: 42px;
+    height: var(--control-height);
   }
 
   // one label height and one control height for the whole row
@@ -565,12 +565,12 @@ useHead({ title: computed(() => `${t('logs.audit.title')} - Kitsu`) })
   }
 
   :deep(.production-combo) {
-    height: 42px;
+    height: var(--control-height);
   }
 
   // app.scss sizes the date input under #app
   :deep(.datepicker input) {
-    height: 42px !important;
+    height: var(--control-height) !important;
   }
 }
 
@@ -583,7 +583,7 @@ useHead({ title: computed(() => `${t('logs.audit.title')} - Kitsu`) })
   align-items: center;
   align-self: flex-end;
   display: flex;
-  height: 42px;
+  height: var(--control-height);
 }
 
 .event-count {

@@ -912,7 +912,7 @@ a {
   :deep(.combo) {
     display: inline-flex;
     flex-direction: column;
-    height: 42px;
+    height: var(--control-height);
     justify-content: center;
     margin: 0;
     vertical-align: top;
@@ -929,7 +929,7 @@ a {
   > .button {
     // Bulma's near-black button text outweighs the grey of the filter labels
     color: var(--text);
-    height: 42px;
+    height: var(--control-height);
     padding: 0 14px;
   }
 }

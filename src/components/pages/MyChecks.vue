@@ -524,8 +524,8 @@ useIntroTour('my-checks')
   :deep(.people-field),
   :deep(.multiselect),
   :deep(.multiselect__tags) {
-    height: 42px;
-    min-height: 42px;
+    height: var(--control-height);
+    min-height: var(--control-height);
   }
 }
 

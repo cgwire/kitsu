@@ -3458,30 +3458,30 @@ useIntroTour('production-schedule')
   :deep(.combo) {
     align-items: center;
     display: inline-flex;
-    height: 42px;
+    height: var(--control-height);
     margin-top: 0;
   }
 
   :deep(.button) {
-    height: 42px;
+    height: var(--control-height);
   }
 
   .zoom-level :deep(.control),
   .zoom-level :deep(.select) {
-    height: 42px;
+    height: var(--control-height);
   }
 
   // centered on the date inputs it follows
   .dates-help {
     align-items: center;
     display: flex;
-    height: 42px;
+    height: var(--control-height);
   }
 }
 
 // #app .dp--input sets the height globally; the id outranks the scope
 #app .schedule-toolbar :deep(.dp--input) {
-  height: 42px;
+  height: var(--control-height);
 }
 
 // the picker's dark input vanishes on the panel
@@ -3566,7 +3566,7 @@ useIntroTour('production-schedule')
     }
 
     :deep(.button) {
-      height: 42px;
+      height: var(--control-height);
     }
   }
 
@@ -3695,7 +3695,7 @@ useIntroTour('production-schedule')
   }
 
   .apply :deep(.button) {
-    height: 42px;
+    height: var(--control-height);
     justify-content: center;
     width: 100%;
   }

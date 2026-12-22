@@ -457,7 +457,7 @@ useIntroTour('entity-search')
 
   .input {
     border-radius: var(--radius-md);
-    height: 42px;
+    height: var(--control-height);
     padding-left: 40px;
   }
 
@@ -477,7 +477,7 @@ useIntroTour('entity-search')
   align-items: center;
   display: flex;
   gap: var(--space-2);
-  min-height: 42px;
+  min-height: var(--control-height);
 }
 
 .search-toggle {

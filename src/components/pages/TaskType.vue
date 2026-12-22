@@ -2650,7 +2650,7 @@ useIntroTour('task-type')
   :deep(.combo) {
     display: inline-flex;
     flex-direction: column;
-    height: 42px;
+    height: var(--control-height);
     justify-content: center;
     margin: 0;
     vertical-align: top;
@@ -2659,21 +2659,21 @@ useIntroTour('task-type')
   .button {
     // Bulma's near-black button text outweighs the grey of the filter labels
     color: var(--text);
-    height: 42px;
+    height: var(--control-height);
     padding: 0 14px;
   }
 }
 
 // #app .dp--input sets the height globally; the id outranks the scope
 #app .filters :deep(.dp--input) {
-  height: 42px;
+  height: var(--control-height);
 }
 
 .back-link,
 .task-type-name {
   align-items: center;
   display: flex;
-  height: 42px;
+  height: var(--control-height);
 }
 
 .task-type-name {

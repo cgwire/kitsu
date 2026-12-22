@@ -29,6 +29,10 @@
   // Distance between an icon and its label, in menus and dropdowns.
   --icon-gap: 8px;
 
+  // A select, a field or a button of a page header: the 3em of a Bulma
+  // select at the size of the text.
+  --control-height: 42px;
+
   // Margins, paddings and gaps: steps of 4px, which fall on whole screen
   // pixels at every display scale down to 125%. --space-N is N times 4px.
   --space-1: 4px;

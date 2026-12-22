@@ -362,7 +362,7 @@ useHead({ title: computed(() => `${t('logs.logins.title')} - Kitsu`) })
 
   > .button {
     align-self: flex-end;
-    height: 42px;
+    height: var(--control-height);
   }
 
   // one label height and one control height for the whole row
@@ -373,7 +373,7 @@ useHead({ title: computed(() => `${t('logs.logins.title')} - Kitsu`) })
 
   // app.scss sizes the date input under #app
   :deep(.datepicker input) {
-    height: 42px !important;
+    height: var(--control-height) !important;
   }
 }
 

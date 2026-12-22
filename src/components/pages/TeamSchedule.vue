@@ -1315,16 +1315,16 @@ useIntroTour('team-schedule')
   }
 
   :deep(.button) {
-    height: 42px;
+    height: var(--control-height);
   }
 
   .zoom-level :deep(.control),
   .zoom-level :deep(.select) {
-    height: 42px;
+    height: var(--control-height);
   }
 
   .inactive-toggle {
-    height: 42px;
+    height: var(--control-height);
   }
 
   :deep(.studio-combo),
@@ -1333,7 +1333,7 @@ useIntroTour('team-schedule')
     display: flex;
     flex-direction: column;
     justify-content: center;
-    height: 42px;
+    height: var(--control-height);
   }
 
   // the four filters of the second row hold on a line of a landscape tablet,
@@ -1346,13 +1346,13 @@ useIntroTour('team-schedule')
 
   :deep(.multiselect),
   :deep(.multiselect__tags) {
-    min-height: 42px;
+    min-height: var(--control-height);
   }
 }
 
 // #app .dp--input sets the height globally; the id outranks the scope
 #app .schedule-toolbar :deep(.dp--input) {
-  height: 42px;
+  height: var(--control-height);
 }
 
 // the picker's dark input vanishes on the panel
