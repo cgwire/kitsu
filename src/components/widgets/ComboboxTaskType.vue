@@ -265,7 +265,8 @@ watch(isDarkTheme, () => {
 .task-type-line {
   background: var(--background);
   cursor: pointer;
-  padding: var(--space-1);
+  // (6px: the height the lines had before the 4px grid)
+  padding: 6px var(--space-1);
   margin: 0;
 
   &:hover {
