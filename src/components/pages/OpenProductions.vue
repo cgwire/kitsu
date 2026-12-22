@@ -994,7 +994,7 @@ useOpenProductionsTour({ isAdmin: isCurrentUserAdmin })
   .welcome-title {
     border-bottom: 0;
     color: var(--text-strong);
-    font-size: 1.3em;
+    font-size: var(--font-size-xl);
     font-weight: 600;
     margin: 0 0 0.4em;
     text-transform: none;
@@ -1031,7 +1031,7 @@ useOpenProductionsTour({ isAdmin: isCurrentUserAdmin })
   background: var(--background-panel);
   color: var(--text);
   border-radius: 12px;
-  font-size: 1.1rem;
+  font-size: var(--font-size-lg);
   max-width: 1000px;
   margin: 0 auto 10px;
   padding: 2em;

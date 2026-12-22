@@ -2485,7 +2485,7 @@ defineExpose({
 }
 
 .status-closed {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .comments {

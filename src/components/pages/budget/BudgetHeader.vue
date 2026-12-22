@@ -150,7 +150,7 @@ defineEmits([
 // skeleton stays on one line: a phone header has only one.
 .budget-actions:not([aria-hidden]) {
   flex-wrap: wrap;
-  row-gap: 0.5em;
+  row-gap: var(--space-2);
 }
 
 // on the right of its line, wrapped or not

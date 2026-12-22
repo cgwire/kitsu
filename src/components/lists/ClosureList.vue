@@ -133,7 +133,7 @@ const rows = computed(() => {
 .dates {
   font-weight: 600;
   min-width: 260px;
-  padding: 1em;
+  padding: var(--space-4);
   white-space: nowrap;
 }
 

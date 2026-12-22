@@ -2428,12 +2428,9 @@ useIntroTour('task')
 }
 
 .status-closed {
-  padding: var(--space-4);
   border-radius: var(--radius-sm);
-}
-
-.status-closed {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
 }
 
 // the comments take a third of the page, and no less than a task panel
