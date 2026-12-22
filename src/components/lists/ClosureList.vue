@@ -1,6 +1,6 @@
 <template>
   <div class="data-list">
-    <div class="datatable-wrapper">
+    <div class="datatable-wrapper filler">
       <table class="datatable datatable--cards">
         <thead class="datatable-head">
           <tr>
@@ -36,19 +36,20 @@
           </tr>
         </tbody>
       </table>
+
+      <empty-section
+        :icon="CalendarOffIcon"
+        :text="emptyText"
+        v-if="rows.length === 0 && !isLoading && !isError"
+      />
+      <table-info
+        :is-loading="isLoading"
+        :is-error="isError"
+        :cells="1"
+        :with-thumbnail="false"
+      />
     </div>
-    <p
-      class="has-text-centered mt2 mb1 empty"
-      v-if="rows.length === 0 && !isLoading && !isError"
-    >
-      {{ emptyText }}
-    </p>
-    <table-info
-      :is-loading="isLoading"
-      :is-error="isError"
-      :cells="1"
-      :with-thumbnail="false"
-    />
+
     <p
       class="has-text-centered nb-closures"
       v-if="!isLoading && rows.length > 0"
@@ -59,6 +60,7 @@
 </template>
 
 <script setup>
+import { CalendarOffIcon } from '@lucide/vue'
 import moment from 'moment-timezone'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -68,6 +70,7 @@ import { localeCode } from '@/lib/lang'
 import { countWeekWorkingDays, formatDisplayDate } from '@/lib/time'
 
 import RowActionsCell from '@/components/cells/RowActionsCell.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 
 const { t } = useI18n()
@@ -142,10 +145,6 @@ const rows = computed(() => {
 .description {
   min-width: 240px;
   width: 100%;
-}
-
-.empty {
-  color: var(--text-alt);
 }
 
 @media screen and (max-width: 768px) {

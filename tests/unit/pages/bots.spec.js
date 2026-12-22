@@ -223,9 +223,9 @@ describe('Bots page', () => {
     it('keeps the text of its new bot button on narrow screens', async () => {
       wrapper = await mountPage(
         {},
-        { people: [], stubs: { ButtonSimple: false } }
+        { people: [], stubs: { ButtonSimple: false, EmptySection: false } }
       )
-      const button = wrapper.find('.has-text-centered .new-button')
+      const button = wrapper.find('.empty-placeholder .new-button')
 
       expect(button.text()).toBe('bots.new_bot')
       expect(button.find('span').classes()).not.toContain(

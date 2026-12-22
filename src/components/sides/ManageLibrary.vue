@@ -30,7 +30,7 @@
       <hr v-if="selectedEntities.length" />
 
       <h2 class="mt0">{{ $t('library.manage') }}</h2>
-      <div class="has-text-centered mt2" v-if="!openProductions.length">
+      <div class="empty-text" v-if="!openProductions.length">
         {{ $t('library.no_open_productions') }}
       </div>
 
@@ -79,7 +79,7 @@
           />
         </div>
         <div class="flexcolumn">
-          <div class="mt1" v-if="!productionUnsharedEntities.length">
+          <div class="empty-text" v-if="!productionUnsharedEntities.length">
             {{ $t('library.no_entities') }}
           </div>
           <div class="unshared-entities mt1" v-else>

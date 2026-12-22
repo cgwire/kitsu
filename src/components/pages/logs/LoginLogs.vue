@@ -60,9 +60,11 @@
         :with-thumbnail="false"
         v-if="loading.logs"
       />
-      <div class="empty" v-else-if="!logs.length">
-        {{ $t('logs.empty_list') }}
-      </div>
+      <empty-section
+        :icon="ScrollTextIcon"
+        :text="$t('logs.empty_list')"
+        v-else-if="!logs.length"
+      />
       <div class="data-list" v-else>
         <div class="datatable-wrapper">
           <table class="datatable datatable--cards">
@@ -140,6 +142,7 @@
 </template>
 
 <script setup>
+import { ScrollTextIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import moment from 'moment'
 import { computed, reactive, ref, watch } from 'vue'
@@ -157,6 +160,7 @@ import {
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import DateField from '@/components/widgets/DateField.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import ListLoadingSkeleton from '@/components/widgets/ListLoadingSkeleton.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
@@ -343,10 +347,6 @@ useHead({ title: computed(() => `${t('logs.logins.title')} - Kitsu`) })
 </script>
 
 <style lang="scss" scoped>
-.empty {
-  font-style: italic;
-}
-
 .filters {
   align-items: flex-start;
   flex-wrap: wrap;

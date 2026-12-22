@@ -284,12 +284,12 @@ describe('TaskInfo.vue', () => {
       await wrapper.setProps({ silent: false })
       await flushPromises()
       expect(consoleError).toHaveBeenCalledWith(failure)
-      expect(wrapper.find('.no-comment').text()).toBe('main.loading_error')
+      expect(wrapper.find('.empty-text').text()).toBe('main.loading_error')
 
       isServerDown = false
       wrapper.vm.$.exposed.openTask()
       await flushPromises()
-      expect(wrapper.find('.no-comment').text()).toBe('tasks.no_comment')
+      expect(wrapper.find('.empty-text').text()).toBe('tasks.no_comment')
       consoleError.mockRestore()
     })
 
@@ -343,7 +343,7 @@ describe('TaskInfo.vue', () => {
         expect(skeletonShown()).toBe(true)
 
         await settle(1, 'resolve')
-        expect(wrapper.find('.no-comment').text()).toBe('tasks.no_comment')
+        expect(wrapper.find('.empty-text').text()).toBe('tasks.no_comment')
       })
 
       it('shows no loading error of an earlier load of the task shown', async () => {
@@ -357,7 +357,7 @@ describe('TaskInfo.vue', () => {
 
         expect(consoleError).toHaveBeenCalledWith(failure)
         expect(skeletonShown()).toBe(false)
-        expect(wrapper.find('.no-comment').text()).toBe('tasks.no_comment')
+        expect(wrapper.find('.empty-text').text()).toBe('tasks.no_comment')
       })
     })
 
@@ -497,7 +497,7 @@ describe('TaskInfo.vue', () => {
       await flushPromises()
 
       expect(wrapper.findComponent(LinesLoadingSkeleton).exists()).toBe(false)
-      expect(wrapper.find('.no-comment').text()).toBe('main.loading_error')
+      expect(wrapper.find('.empty-text').text()).toBe('main.loading_error')
     })
   })
 

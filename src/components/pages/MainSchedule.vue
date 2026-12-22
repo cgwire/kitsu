@@ -122,6 +122,17 @@
         @add-closure="date => openClosureModal({ date })"
         @edit-closure="openClosureModal"
         @root-element-expanded="expandProductionElement"
+        v-if="!isScheduleEmpty"
+      />
+      <empty-section
+        :hint="openProductions.length ? $t('main.no_results_hint') : ''"
+        :icon="CalendarIcon"
+        :text="
+          openProductions.length
+            ? $t('main.no_results')
+            : $t('library.no_open_productions')
+        "
+        v-else
       />
       <edit-closure-modal
         :active="isClosureModalShown"
@@ -140,6 +151,7 @@
 
 <script setup>
 // Imports
+import { CalendarIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import moment from 'moment-timezone'
 import { computed, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
@@ -178,6 +190,7 @@ import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxNumber from '@/components/widgets/ComboboxNumber.vue'
 import ComboboxOptions from '@/components/widgets/ComboboxOptions.vue'
 import DateField from '@/components/widgets/DateField.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 
@@ -328,6 +341,13 @@ const filteredScheduleItems = computed(() =>
   scheduleItems.value.filter(
     item => !hiddenProductionIds.value.includes(item.id)
   )
+)
+
+// (the rows are built on mount: before that, the page is not empty yet)
+const isScheduleEmpty = computed(
+  () =>
+    !openProductions.value.length ||
+    (scheduleItems.value.length > 0 && !filteredScheduleItems.value.length)
 )
 
 // prefixed with their production: the studio schedule mixes them all
@@ -565,6 +585,15 @@ watch(zoomLevel, zoom => {
     navigate({ query })
   }
 })
+
+// the timeline comes back at its start
+watch(
+  isScheduleEmpty,
+  isEmpty => {
+    if (!isEmpty) scrollScheduleToToday()
+  },
+  { flush: 'post' }
+)
 
 // A saved search, or the back button, sets a query the page did not write.
 watch(

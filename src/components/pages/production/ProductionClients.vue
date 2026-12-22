@@ -128,7 +128,7 @@
       <p class="description">
         {{ $t('productions.clients.metadata_description') }}
       </p>
-      <p class="empty" v-if="!descriptors.length">
+      <p class="empty-text" v-if="!descriptors.length">
         {{ $t('productions.clients.metadata_empty') }}
       </p>
       <div
@@ -151,7 +151,7 @@
       <p class="description">
         {{ $t('productions.clients.team_description') }}
       </p>
-      <p class="empty" v-if="!teamClients.length">
+      <p class="empty-text" v-if="!teamClients.length">
         {{ $t('productions.clients.team_empty') }}
       </p>
       <ul class="client-list" v-else>
@@ -619,10 +619,6 @@ onBeforeUnmount(() => clearInterval(clock))
     margin-bottom: 0;
     margin-top: 0;
   }
-}
-
-.empty {
-  color: var(--text-alt);
 }
 
 .error {

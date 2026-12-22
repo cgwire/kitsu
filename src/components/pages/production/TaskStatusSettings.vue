@@ -13,9 +13,10 @@
         {{ $t('main.add') }}
       </button>
     </div>
-    <div class="box" v-if="taskStatuses.length === 0">
-      {{ $t('settings.production.empty_list') }}
-    </div>
+    <empty-section
+      :text="$t('settings.production.empty_list')"
+      v-if="taskStatuses.length === 0"
+    />
     <div class="datatable-wrapper" v-else>
       <table class="datatable">
         <thead>
@@ -111,6 +112,7 @@ import { sortByName } from '@/lib/sorting'
 
 import BooleanRep from '@/components/widgets/BooleanRep.vue'
 import ComboboxStatus from '@/components/widgets/ComboboxStatus.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import ValidationTag from '@/components/widgets/ValidationTag.vue'
 
 // Props / Emits

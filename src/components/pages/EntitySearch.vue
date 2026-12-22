@@ -55,12 +55,16 @@
     </template>
     <template #list>
       <div class="search-results">
-        <p class="search-message" v-if="searchQuery.length < 3">
-          {{ $t('main.search.type') }}
-        </p>
-        <p class="search-message" v-else-if="shownSections.length === 0">
-          {{ $t('main.search.no_filter') }}
-        </p>
+        <empty-section
+          :icon="SearchIcon"
+          :text="$t('main.search.type')"
+          v-if="searchQuery.length < 3"
+        />
+        <empty-section
+          :icon="ListFilterIcon"
+          :text="$t('main.search.no_filter')"
+          v-else-if="shownSections.length === 0"
+        />
         <cards-loading-skeleton
           :groups="2"
           :cards="3"
@@ -71,19 +75,22 @@
         <p class="search-message error" v-else-if="isError">
           {{ $t('main.loading_error') }}
         </p>
+        <empty-section
+          :hint="$t('main.no_results_hint')"
+          :icon="SearchXIcon"
+          :text="$t('main.no_results')"
+          v-else-if="flattenResults.length === 0"
+        />
         <template v-else>
           <section
             class="result-section"
             :key="section"
-            v-for="section in shownSections"
+            v-for="section in filledSections"
           >
             <h2 class="section-title">
               {{ $t(`${section}.title`) }} ({{ results[section].length }})
             </h2>
-            <p class="search-message" v-if="!results[section].length">
-              {{ $t('main.search.no_result') }}
-            </p>
-            <div class="result-list" v-else>
+            <div class="result-list">
               <div
                 class="result"
                 :class="{ 'selected-result': selectedResult === entity }"
@@ -140,7 +147,7 @@
 /*
  * Page to allow wide search on every entities stored in the open projects.
  */
-import { SearchIcon } from '@lucide/vue'
+import { ListFilterIcon, SearchIcon, SearchXIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -158,6 +165,7 @@ import CardsLoadingSkeleton from '@/components/widgets/CardsLoadingSkeleton.vue'
 import Checkbox from '@/components/widgets/Checkbox.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxProduction from '@/components/widgets/ComboboxProduction.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import EntityPreview from '@/components/widgets/EntityPreview.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
 
@@ -210,6 +218,10 @@ const productionMap = computed(() => store.getters.productionMap)
 
 const shownSections = computed(() =>
   SECTIONS.filter(section => searchFilter[section])
+)
+
+const filledSections = computed(() =>
+  shownSections.value.filter(section => results[section].length)
 )
 
 const flattenResults = computed(() =>

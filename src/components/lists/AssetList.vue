@@ -699,6 +699,8 @@
       />
 
       <table-info
+        :is-empty="!isEmptyList && !displayedAssetsCount"
+        is-search
         :is-loading="isLoading"
         :is-error="isError"
         :cells="validationColumns.length || undefined"

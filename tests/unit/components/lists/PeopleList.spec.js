@@ -1,6 +1,7 @@
 import { createStore } from 'vuex'
 
 import PeopleList from '@/components/lists/PeopleList.vue'
+import TableInfo from '@/components/widgets/TableInfo.vue'
 
 import { shallowMountWithI18n } from '../../fixtures/i18n'
 
@@ -39,4 +40,13 @@ describe('lists/PeopleList', () => {
       expect(wrapper.find('td.expiration').text()).toBe(text)
     }
   )
+
+  it('says when it has nobody to show', async () => {
+    const wrapper = mountList('DD/MM/YYYY')
+    const isEmpty = () => wrapper.findComponent(TableInfo).props('isEmpty')
+    expect(isEmpty()).toBe(false)
+
+    await wrapper.setProps({ entries: [] })
+    expect(isEmpty()).toBe(true)
+  })
 })

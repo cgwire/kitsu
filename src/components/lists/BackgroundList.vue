@@ -1,6 +1,6 @@
 <template>
   <div class="data-list">
-    <div class="datatable-wrapper">
+    <div class="datatable-wrapper filler">
       <table class="datatable datatable--cards datatable--tablet-name">
         <thead class="datatable-head">
           <tr>
@@ -45,16 +45,16 @@
           </tr>
         </tbody>
       </table>
+
+      <table-info
+        :is-empty="!entries.length"
+        :is-loading="isLoading"
+        :is-error="isError"
+        :cells="1"
+      />
     </div>
 
-    <table-info
-      :is-empty="!entries.length"
-      :is-loading="isLoading"
-      :is-error="isError"
-      :cells="1"
-    />
-
-    <p class="has-text-centered" v-if="!isLoading">
+    <p class="has-text-centered" v-if="!isLoading && entries.length > 0">
       {{ entries.length }}
       {{ $t('backgrounds.number', { count: entries.length }) }}
     </p>

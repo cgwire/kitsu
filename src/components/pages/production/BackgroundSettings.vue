@@ -10,9 +10,10 @@
         {{ $t('main.add') }}
       </button>
     </div>
-    <div class="box" v-if="linkedBackgrounds.length === 0">
-      {{ $t('settings.production.empty_backgrounds') }}
-    </div>
+    <empty-section
+      :text="$t('settings.production.empty_backgrounds')"
+      v-if="linkedBackgrounds.length === 0"
+    />
     <div class="datatable-wrapper" v-else>
       <table class="datatable">
         <thead class="datatable-head">
@@ -78,6 +79,7 @@ import { computed, ref, watch } from 'vue'
 
 import BooleanField from '@/components/widgets/BooleanField.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 
 // Props / Emits
 // --------------------------------------------------------------------------

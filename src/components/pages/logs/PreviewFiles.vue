@@ -21,9 +21,11 @@
         :with-actions="false"
         v-if="loading.previewFiles"
       />
-      <p class="empty" v-else-if="!previewFiles.length">
-        {{ $t('logs.preview_files.empty_list') }}
-      </p>
+      <empty-section
+        :icon="ImageIcon"
+        :text="$t('logs.preview_files.empty_list')"
+        v-else-if="!previewFiles.length"
+      />
       <template v-else>
         <preview-file-list
           :preview-files="previewFiles"
@@ -43,12 +45,14 @@
 </template>
 
 <script setup>
+import { ImageIcon } from '@lucide/vue'
 import { onMounted, reactive, ref } from 'vue'
 import { useStore } from 'vuex'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import PreviewFileList from '@/components/lists/PreviewFileList.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import ListLoadingSkeleton from '@/components/widgets/ListLoadingSkeleton.vue'
 
 const PAGE_SIZE = 100
@@ -119,22 +123,11 @@ onMounted(reload)
   overflow-y: auto;
 }
 
-.empty {
-  color: var(--text);
-  font-size: var(--font-size-lg);
-  font-weight: 500;
-  margin-top: var(--space-4);
-  text-align: center;
-}
-
 em {
   color: var(--text);
 }
 
 // on a phone the message has the size of the text
 @media screen and (max-width: 768px) {
-  .empty {
-    font-size: var(--font-size-md);
-  }
 }
 </style>

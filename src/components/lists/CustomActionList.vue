@@ -1,6 +1,6 @@
 <template>
   <div class="data-list">
-    <div class="datatable-wrapper">
+    <div class="datatable-wrapper filler">
       <table class="datatable datatable--cards">
         <thead class="datatable-head">
           <tr>
@@ -52,17 +52,20 @@
           </tr>
         </tbody>
       </table>
+
+      <table-info
+        :is-empty="!entries.length"
+        :is-loading="isLoading"
+        :is-error="isError"
+        :cells="3"
+        :with-thumbnail="false"
+      />
     </div>
 
-    <table-info
-      :is-empty="!entries.length"
-      :is-loading="isLoading"
-      :is-error="isError"
-      :cells="3"
-      :with-thumbnail="false"
-    />
-
-    <p class="has-text-centered nb-custom-actions" v-if="!isLoading">
+    <p
+      class="has-text-centered nb-custom-actions"
+      v-if="!isLoading && entries.length > 0"
+    >
       {{ entries.length }}
       {{ $t('custom_actions.number', { count: entries.length }) }}
     </p>

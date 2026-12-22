@@ -43,11 +43,12 @@
 
           <news-skeleton v-else-if="loading.news" />
 
-          <div class="empty-state" v-else-if="newsList.length === 0">
-            <newspaper-icon class="empty-icon" :size="48" />
-            <p class="empty-title">{{ $t('news.no_news') }}</p>
-            <p class="empty-hint">{{ $t('news.no_news_hint') }}</p>
-          </div>
+          <empty-section
+            :hint="$t('news.no_news_hint')"
+            :icon="NewspaperIcon"
+            :text="$t('news.no_news')"
+            v-else-if="newsList.length === 0"
+          />
 
           <template v-else>
             <div :key="key" v-for="{ dayList, key } in newsDays">
@@ -132,6 +133,7 @@ import NewsFilters from '@/components/pages/news/NewsFilters.vue'
 import NewsRow from '@/components/pages/news/NewsRow.vue'
 import NewsSkeleton from '@/components/pages/news/NewsSkeleton.vue'
 import TaskInfo from '@/components/sides/TaskInfo.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
 import SidePanelClose from '@/components/widgets/SidePanelClose.vue'
 import Spinner from '@/components/widgets/Spinner.vue'
@@ -749,11 +751,6 @@ useIntroTour('news-feed')
   font-size: var(--font-size-lg);
   font-weight: 600;
   margin: 0;
-}
-
-.empty-hint {
-  margin: 0;
-  max-width: 380px;
 }
 
 .empty-action {

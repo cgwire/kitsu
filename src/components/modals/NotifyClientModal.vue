@@ -23,9 +23,9 @@
     />
 
     <div class="mt2">
-      <em v-if="!clients.length">
+      <p class="empty-text" v-if="!clients.length">
         {{ $t('playlists.no_clients_to_notify') }}
-      </em>
+      </p>
       <template v-else>
         <label class="label mb1">
           {{ $t('playlists.clients_to_notify') }}

@@ -14,11 +14,11 @@
         {{ monthsBetweenProductionDates.length }} {{ $t('budget.months') }}
       </p>
     </div>
-    <div v-if="budgets.length === 0 || budgetDepartments.length === 0">
-      <p class="has-text-centered mt2">
-        {{ $t('budget.no_analytics_to_show') }}
-      </p>
-    </div>
+    <empty-section
+      :icon="ChartPieIcon"
+      :text="$t('budget.no_analytics_to_show')"
+      v-if="budgets.length === 0 || budgetDepartments.length === 0"
+    />
     <div class="mt1 flexcolumn" v-else>
       <h4>
         {{ $t('budget.cash_repartition') }}
@@ -43,7 +43,12 @@
 </template>
 
 <script setup>
+import { ChartPieIcon } from '@lucide/vue'
+
 import { localeCode } from '@/lib/lang'
+
+import EmptySection from '@/components/widgets/EmptySection.vue'
+
 defineProps({
   amount: {
     type: Number,

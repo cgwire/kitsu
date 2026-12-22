@@ -195,6 +195,17 @@
         @task-selected="selectTaskElement"
         @task-unselected="onTaskUnselected"
         @plan-entity="onPlanEntity"
+        v-if="!isScheduleEmpty"
+      />
+      <empty-section
+        :hint="scheduleItems.length ? $t('main.no_results_hint') : ''"
+        :icon="CalendarIcon"
+        :text="
+          scheduleItems.length
+            ? $t('main.no_results')
+            : $t('main.empty_schedule')
+        "
+        v-else
       />
     </template>
 
@@ -601,6 +612,7 @@
  */
 
 import {
+  CalendarIcon,
   ListRestartIcon,
   TrashIcon,
   UserCheckIcon,
@@ -701,6 +713,7 @@ import ComboboxNumber from '@/components/widgets/ComboboxNumber.vue'
 import ComboboxOptions from '@/components/widgets/ComboboxOptions.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import DateField from '@/components/widgets/DateField.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import InfoQuestionMark from '@/components/widgets/InfoQuestionMark.vue'
@@ -769,6 +782,8 @@ const hiddenTaskTypeIds = ref([])
 const isSidePanelOpen = ref(false)
 const resetTimeout = ref(null)
 const scheduleItems = ref([])
+// false after a failed load too: its missing rows say nothing
+const isScheduleLoaded = ref(false)
 const startDate = ref(getUserDay())
 const selectedStartDate = ref(null)
 const selectedEndDate = ref(null)
@@ -1135,6 +1150,10 @@ const filteredScheduleItems = computed(() => {
 })
 
 // the mode, the version and the zoom choose a view: they are no filters
+const isScheduleEmpty = computed(
+  () => isScheduleLoaded.value && !filteredScheduleItems.value.length
+)
+
 const hasFilters = computed(
   () => Boolean(entityType.value) || hiddenTaskTypeIds.value.length > 0
 )
@@ -1205,6 +1224,7 @@ const loadEpisodeItems = (production, items) =>
 const loadData = async () => {
   const production = currentProduction.value
   loading.value.schedule = true
+  isScheduleLoaded.value = false
   entityLoads.clear()
 
   try {
@@ -1276,6 +1296,7 @@ const loadData = async () => {
       currentProduction.value,
       taskTypeMap.value
     )
+    isScheduleLoaded.value = true
   } catch (err) {
     console.error(err)
   } finally {

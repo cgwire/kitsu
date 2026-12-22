@@ -11,6 +11,7 @@ import peopleStore from '@/store/modules/people'
 import ProductionList from '@/components/lists/ProductionList.vue'
 import ProductionStats from '@/components/pages/production/ProductionStats.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
+import TableInfo from '@/components/widgets/TableInfo.vue'
 import TableMetadataSelectorMenu from '@/components/widgets/TableMetadataSelectorMenu.vue'
 
 import { shallowMountWithI18n } from '../../fixtures/i18n'
@@ -101,6 +102,21 @@ describe('lists/ProductionList', () => {
     expect(wrapper.find('thead').exists()).toBe(true)
     expect(wrapper.find('tbody').exists()).toBe(false)
     expect(wrapper.find('.nb-productions').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  test('says that a search matches no production, closed ones included', async () => {
+    const closed = { ...production(2, 'Bravo'), project_status_name: 'Closed' }
+    const { wrapper } = mountList({
+      productions: [closed],
+      getters: { openProductions: () => [] }
+    })
+    const isEmpty = () => wrapper.findComponent(TableInfo).props('isEmpty')
+    expect(isEmpty()).toBe(false)
+
+    await wrapper.setProps({ search: 'zzzz' })
+    expect(isEmpty()).toBe(true)
+    expect(wrapper.find('tbody').exists()).toBe(false)
     wrapper.unmount()
   })
 

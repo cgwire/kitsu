@@ -271,6 +271,7 @@
       </div>
 
       <table-info
+        :is-empty="!tasks.length && (hideDone || !doneTasks.length)"
         :is-loading="isLoading"
         :is-error="isError"
         :cells="2"

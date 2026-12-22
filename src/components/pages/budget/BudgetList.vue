@@ -6,19 +6,18 @@
       </p>
     </div>
 
-    <div class="mt2" v-else-if="!isLoading && budgetDepartments.length === 0">
-      <p class="has-text-centered mt1">
-        {{ $t('budget.no_budget_entries_found') }}
-      </p>
-      <p class="has-text-centered mt1">
-        <button-simple
-          class="is-hidden-mobile"
-          data-tour="new-budget-entry"
-          :text="$t('budget.add_entry')"
-          @click="$emit('add-budget-entry')"
-        />
-      </p>
-    </div>
+    <empty-section
+      :icon="WalletIcon"
+      :text="$t('budget.no_budget_entries_found')"
+      v-else-if="!isLoading && budgetDepartments.length === 0"
+    >
+      <button-simple
+        class="is-hidden-mobile"
+        data-tour="new-budget-entry"
+        :text="$t('budget.add_entry')"
+        @click="$emit('add-budget-entry')"
+      />
+    </empty-section>
 
     <div class="data-list filler" v-else>
       <div ref="body" class="datatable-wrapper flexcolumn filler">
@@ -128,6 +127,7 @@
 </template>
 
 <script setup>
+import { WalletIcon } from '@lucide/vue'
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useStore } from 'vuex'
 
@@ -141,6 +141,7 @@ import BudgetPersonRow from '@/components/pages/budget/BudgetPersonRow.vue'
 import BudgetSoftwareLicenseRow from '@/components/pages/budget/BudgetSoftwareLicenseRow.vue'
 import BudgetTotalRow from '@/components/pages/budget/BudgetTotalRow.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 
 // Composables
 const store = useStore()

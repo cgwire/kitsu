@@ -476,7 +476,10 @@ describe('ProductionSchedule page', () => {
         query: { type: 'Asset', hiddenTypes: 'tt-modeling' }
       })
 
-      expect(rowNames(wrapper)).toEqual([])
+      expect(findSchedule(wrapper).exists()).toBe(false)
+      expect(
+        wrapper.findComponent({ name: 'EmptySection' }).props('text')
+      ).toBe('main.no_results')
       expect(wrapper.findComponent(ComboboxOptions).exists()).toBe(true)
     })
 

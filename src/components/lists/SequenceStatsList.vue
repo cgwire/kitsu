@@ -1,6 +1,6 @@
 <template>
   <div class="data-list">
-    <div class="datatable-wrapper">
+    <div class="datatable-wrapper filler">
       <table class="datatable datatable--cards">
         <thead class="datatable-head">
           <tr>
@@ -134,29 +134,35 @@
           </tr>
         </tbody>
       </table>
+
+      <table-info
+        :is-empty="!isEmptyList && !isAllHidden && !entries.length"
+        is-search
+        :is-loading="isLoading"
+        :is-error="isError"
+        :cells="validationColumns.length || 5"
+        extra-shape="stats"
+        :with-thumbnail="false"
+        :with-actions="false"
+      />
+
+      <empty-section
+        class="all-hidden"
+        :icon="EyeOffIcon"
+        :text="$t('sequences.all_hidden')"
+        v-if="isAllHidden"
+      />
+
+      <empty-list
+        :text="$t('sequences.empty_list')"
+        :read-only-text="$t('sequences.empty_list_read_only')"
+        v-if="isEmptyList"
+      />
     </div>
 
-    <table-info
-      :is-loading="isLoading"
-      :is-error="isError"
-      :cells="validationColumns.length || 5"
-      extra-shape="stats"
-      :with-thumbnail="false"
-      :with-actions="false"
-    />
-
-    <empty-list
-      :text="$t('sequences.empty_list')"
-      :read-only-text="$t('sequences.empty_list_read_only')"
-      v-if="isEmptyList"
-    />
-
-    <p class="has-text-centered all-hidden" v-if="isAllHidden">
-      {{ $t('sequences.all_hidden') }}
-    </p>
     <p
       class="has-text-centered nb-sequences"
-      v-else-if="!isEmptyList && !isLoading"
+      v-if="!isEmptyList && !isAllHidden && !isLoading"
     >
       {{ entryStats.length }}
       {{ $t('sequences.number', { count: entryStats.length }) }}
@@ -167,6 +173,7 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
+import { EyeOffIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useStore } from 'vuex'
 
@@ -177,6 +184,7 @@ import { getChartColors, getChartData } from '@/lib/stats'
 import StatsCell from '@/components/cells/StatsCell.vue'
 import DepartmentName from '@/components/widgets/DepartmentName.vue'
 import EmptyList from '@/components/widgets/EmptyList.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 
 const store = useStore()

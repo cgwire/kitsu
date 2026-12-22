@@ -418,11 +418,9 @@
                 />
               </XyzTransitionGroup>
             </div>
-            <div class="no-comment" v-else>
-              <em>
-                {{ $t('tasks.no_comment') }}
-              </em>
-            </div>
+            <p class="empty-text" v-else>
+              {{ $t('tasks.no_comment') }}
+            </p>
           </div>
         </div>
 
@@ -2418,7 +2416,6 @@ useIntroTour('task')
 
 // .comments-column outweighs the colors the comment box gives itself
 .comments-column .add-comment,
-.no-comment,
 .status-closed {
   background: var(--background-block);
   border-color: var(--border);
@@ -2430,7 +2427,6 @@ useIntroTour('task')
   padding: var(--space-4);
 }
 
-.no-comment,
 .status-closed {
   padding: var(--space-4);
   border-radius: var(--radius-sm);

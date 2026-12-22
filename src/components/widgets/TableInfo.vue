@@ -22,14 +22,20 @@
         {{ $t('main.loading_error') }}
       </span>
     </div>
-    <p class="has-text-centered table-info" v-else-if="isEmpty && !isLoading">
-      {{ $t('main.no_results') }}
-    </p>
+    <empty-section
+      :hint="isSearch ? $t('main.no_results_hint') : ''"
+      :icon="isSearch ? SearchXIcon : InboxIcon"
+      :text="isSearch ? $t('main.no_results') : $t('main.empty_list')"
+      v-else-if="isEmpty && !isLoading"
+    />
   </div>
 </template>
 
 <script setup>
+import { InboxIcon, SearchXIcon } from '@lucide/vue'
+
 import CardsLoadingSkeleton from '@/components/widgets/CardsLoadingSkeleton.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import GridLoadingSkeleton from '@/components/widgets/GridLoadingSkeleton.vue'
 import KanbanLoadingSkeleton from '@/components/widgets/KanbanLoadingSkeleton.vue'
 import ListLoadingSkeleton from '@/components/widgets/ListLoadingSkeleton.vue'
@@ -38,6 +44,8 @@ defineProps({
   isLoading: { type: Boolean, default: false },
   isEmpty: { type: Boolean, default: false },
   isError: { type: Boolean, default: false },
+  // the list has a search or filters, which the empty message points at
+  isSearch: { type: Boolean, default: false },
   variant: {
     type: String,
     default: 'list',

@@ -1,6 +1,6 @@
 <template>
   <div class="data-list">
-    <div class="datatable-wrapper">
+    <div class="datatable-wrapper filler">
       <table class="datatable datatable--cards">
         <thead class="datatable-head">
           <tr>
@@ -108,17 +108,20 @@
           </template>
         </draggable>
       </table>
+
+      <table-info
+        :is-empty="!entries.length"
+        :is-loading="isLoading"
+        :is-error="isError"
+        :cells="8"
+        :with-thumbnail="false"
+      />
     </div>
 
-    <table-info
-      :is-empty="!entries.length"
-      :is-loading="isLoading"
-      :is-error="isError"
-      :cells="8"
-      :with-thumbnail="false"
-    />
-
-    <p class="has-text-centered nb-task-status" v-if="!isLoading">
+    <p
+      class="has-text-centered nb-task-status"
+      v-if="!isLoading && entries.length > 0"
+    >
       {{ entries.length }}
       {{ $t('task_status.number', { count: entries.length }) }}
     </p>

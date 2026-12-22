@@ -105,9 +105,11 @@
         :with-thumbnail="false"
         v-if="loading.events"
       />
-      <div class="empty" v-else-if="!events.length">
-        {{ $t('logs.empty_list') }}
-      </div>
+      <empty-section
+        :icon="ScrollTextIcon"
+        :text="$t('logs.empty_list')"
+        v-else-if="!events.length"
+      />
       <div class="log-list" v-else>
         <div class="event-count">
           {{ $t('logs.nb_events', { count: events.length }) }}
@@ -170,6 +172,7 @@
 </template>
 
 <script setup>
+import { ScrollTextIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import moment from 'moment'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -192,6 +195,7 @@ import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import Checkbox from '@/components/widgets/Checkbox.vue'
 import ComboboxProduction from '@/components/widgets/ComboboxProduction.vue'
 import DateField from '@/components/widgets/DateField.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import ListLoadingSkeleton from '@/components/widgets/ListLoadingSkeleton.vue'
 import MultiselectField from '@/components/widgets/MultiselectField.vue'
@@ -534,10 +538,6 @@ useHead({ title: computed(() => `${t('logs.audit.title')} - Kitsu`) })
 .dark .tag {
   background: $dark-grey;
   color: $white;
-}
-
-.empty {
-  font-style: italic;
 }
 
 .filters {

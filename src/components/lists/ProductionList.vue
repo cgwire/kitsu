@@ -9,7 +9,7 @@
       @delete-clicked="onDeleteMetadataClicked"
       @edit-clicked="onEditMetadataClicked"
     />
-    <div class="datatable-wrapper">
+    <div class="datatable-wrapper filler">
       <table class="datatable datatable--cards multi-section">
         <thead
           class="datatable-head"
@@ -85,7 +85,7 @@
             </th>
           </tr>
         </thead>
-        <tbody class="datatable-body" v-if="!isLoading">
+        <tbody class="datatable-body" v-if="!isLoading && !isEmpty">
           <template :key="section.key" v-for="section in openSections">
             <tr class="datatable-type-header">
               <th
@@ -262,11 +262,16 @@
           </tr>
         </tbody>
       </table>
+
+      <table-info
+        :is-loading="isLoading"
+        :is-error="isError"
+        :is-empty="isEmpty"
+        :is-search="searchQuery.length > 0"
+      />
     </div>
 
-    <table-info :is-loading="isLoading" :is-error="isError"> </table-info>
-
-    <p class="has-text-centered nb-productions" v-if="!isLoading">
+    <p class="has-text-centered nb-productions" v-if="!isLoading && !isEmpty">
       {{ displayedCount }}
       {{ $t('productions.number', { count: displayedCount }) }}
     </p>
@@ -411,6 +416,11 @@ const displayedClosedProductions = computed(() =>
 
 const displayedCount = computed(
   () => openProductions.value.length + displayedClosedProductions.value.length
+)
+
+// A collapsed closed section still counts: its title says what it holds.
+const isEmpty = computed(
+  () => !openProductions.value.length && !closedProductions.value.length
 )
 
 const visibleProjectMetadataDescriptors = computed(() =>

@@ -217,9 +217,12 @@
         </tbody>
       </table>
 
-      <p class="empty" v-if="!isLoading && !isError && !people.length">
-        {{ $t('timesheets.empty') }}
-      </p>
+      <empty-section
+        class="empty"
+        :icon="ClockIcon"
+        :text="$t('timesheets.empty')"
+        v-if="!isLoading && !isError && !people.length"
+      />
 
       <table-info :is-loading="isLoading" :is-error="isError" variant="grid" />
     </div>
@@ -233,6 +236,7 @@
 
 <script setup>
 // Imports
+import { ClockIcon } from '@lucide/vue'
 import moment from 'moment-timezone'
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -256,6 +260,7 @@ import {
   timesheetColumnLabel
 } from '@/lib/timesheet'
 
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import PeopleName from '@/components/widgets/PeopleName.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
@@ -584,13 +589,8 @@ th.actions {
 // the admin lists' empty row, kept out of the table and held on the left so
 // the text stays centered in the viewport when the grid is wider than it
 .empty {
-  color: var(--text);
-  font-size: var(--font-size-lg);
-  font-style: italic;
   left: 0;
-  padding-top: 30px;
   position: sticky;
-  text-align: center;
 }
 
 a,
@@ -679,10 +679,6 @@ th.today {
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
   // the message has the size of the text
-  .empty {
-    font-size: var(--font-size-md);
-  }
-
   .datatable.datatable--cards {
     overflow: visible;
 

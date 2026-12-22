@@ -5,6 +5,7 @@ import { markRequestFailure } from '@/lib/errors'
 
 import EntitySearch from '@/components/pages/EntitySearch.vue'
 import CardsLoadingSkeleton from '@/components/widgets/CardsLoadingSkeleton.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
@@ -206,6 +207,31 @@ describe('pages/EntitySearch', () => {
       expect(wrapper.find('.search-results').text()).not.toContain(
         'main.loading_error'
       )
+    })
+  })
+
+  describe('without results', () => {
+    const messages = () =>
+      wrapper.findAllComponents(EmptySection).map(empty => empty.props('text'))
+    const titles = () =>
+      wrapper.findAll('.section-title').map(title => title.text())
+
+    test('says so once for all the sections', async () => {
+      expect(messages()).toEqual(['main.search.type'])
+
+      await type('zzzz')
+      await answer(searches[0], [])
+
+      expect(messages()).toEqual(['main.no_results'])
+      expect(titles()).toEqual([])
+    })
+
+    test('leaves out the section that found nothing', async () => {
+      await type('chair')
+      await answer(searches[0], [asset('Chair')])
+
+      expect(messages()).toEqual([])
+      expect(titles()).toEqual(['assets.title (1)'])
     })
   })
 

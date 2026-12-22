@@ -135,10 +135,11 @@
         @root-element-expanded="expandPersonElement"
         v-else-if="loading.schedule || scheduleItems.length > 0"
       />
-      <div class="empty-schedule" v-else>
-        <user-search-icon :size="40" />
-        <p>{{ $t('team_schedule.empty') }}</p>
-      </div>
+      <empty-section
+        :icon="UserSearchIcon"
+        :text="$t('team_schedule.empty')"
+        v-else
+      />
     </template>
     <template #side>
       <side-panel-close @click="toggleTaskSidePanel" />
@@ -269,20 +270,16 @@
             />
           </div>
         </div>
-        <div class="has-text-centered" v-else-if="taskTypeList.length === 0">
-          <em>
-            {{
-              $t(
-                isAssignmentForbidden
-                  ? 'team_schedule.no_assignment_role'
-                  : 'team_schedule.no_department_task_type'
-              )
-            }}
-          </em>
-        </div>
-        <div class="has-text-centered" v-else>
-          <em>{{ $t('main.no_results') }}</em>
-        </div>
+        <p class="empty-text" v-else-if="taskTypeList.length === 0">
+          {{
+            $t(
+              isAssignmentForbidden
+                ? 'team_schedule.no_assignment_role'
+                : 'team_schedule.no_department_task_type'
+            )
+          }}
+        </p>
+        <p class="empty-text" v-else>{{ $t('main.no_results') }}</p>
       </task-info>
     </template>
   </panel-layout>
@@ -337,6 +334,7 @@ import ComboboxStudio from '@/components/widgets/ComboboxStudio.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import DateField from '@/components/widgets/DateField.vue'
 import DepartmentName from '@/components/widgets/DepartmentName.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'

@@ -38,9 +38,10 @@
           >
             {{ $t('productions.edit_error') }}
           </p>
-          <div class="box" v-if="isEmpty(currentProduction.task_types)">
-            {{ $t('settings.production.empty_list') }}
-          </div>
+          <empty-section
+            :text="$t('settings.production.empty_list')"
+            v-if="isEmpty(currentProduction.task_types)"
+          />
 
           <div
             v-else
@@ -117,7 +118,7 @@
               </draggable>
             </table>
             <p
-              class="empty"
+              class="empty-text"
               v-if="
                 taskListObject.list.length === 0 &&
                 taskListObject.entity === activeTab
@@ -172,6 +173,7 @@ import { formatFullDate } from '@/lib/time'
 import RemoveTaskTypeModal from '@/components/modals/RemoveTaskTypeModal.vue'
 import ProductionTaskType from '@/components/pages/production/ProductionTaskType.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import InfoQuestionMark from '@/components/widgets/InfoQuestionMark.vue'
 import RouteSectionTabs from '@/components/widgets/RouteSectionTabs.vue'
 import SettingImporter from '@/components/widgets/SettingImporter.vue'
@@ -649,11 +651,6 @@ table {
 
 .field {
   margin-bottom: 0;
-}
-
-.empty {
-  color: var(--text);
-  font-style: italic;
 }
 
 .task-type {

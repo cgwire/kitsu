@@ -45,7 +45,7 @@ const mountList = (component, props = {}, getters = {}) => {
     props: { entries: [{ id: 'episode-1', name: 'E01' }], ...props },
     global: {
       plugins: [store],
-      stubs: { RouterLink: RouterLinkStub }
+      stubs: { EmptySection: false, RouterLink: RouterLinkStub }
     }
   })
 }

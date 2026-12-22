@@ -358,15 +358,13 @@
                     />
                   </transition-group>
                 </div>
-                <div class="no-comment" v-else-if="!loading.task">
-                  <em>
-                    {{
-                      errors.task
-                        ? $t('main.loading_error')
-                        : $t('tasks.no_comment')
-                    }}
-                  </em>
-                </div>
+                <p class="empty-text" v-else-if="!loading.task">
+                  {{
+                    errors.task
+                      ? $t('main.loading_error')
+                      : $t('tasks.no_comment')
+                  }}
+                </p>
               </div>
             </div>
 
@@ -2326,7 +2324,6 @@ defineExpose({
 <style lang="scss" scoped>
 .dark {
   .add-comment,
-  .no-comment,
   .status-closed {
     background: var(--background-alt);
     border-color: $dark-grey;
@@ -2480,7 +2477,6 @@ defineExpose({
   color: inherit;
 }
 
-.no-comment,
 .status-closed {
   background: var(--background-block);
   padding: var(--space-4);

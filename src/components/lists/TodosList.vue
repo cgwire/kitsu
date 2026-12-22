@@ -274,18 +274,14 @@
       :with-actions="false"
     />
 
-    <div
-      class="has-text-centered empty-list"
-      :class="{ 'empty-state': !withIllustration }"
-      v-if="tasks.length === 0 && !isLoading && !isError"
-    >
-      <p v-if="withIllustration">
-        <img src="../../assets/illustrations/empty_todo.png" alt="" />
-      </p>
-      <p>
-        {{ emptyText }}
-      </p>
-    </div>
+    <template v-if="tasks.length === 0 && !isLoading && !isError">
+      <empty-list
+        :illustration="emptyTodoIllustration"
+        :text="emptyText"
+        v-if="withIllustration"
+      />
+      <empty-section :icon="ListChecksIcon" :text="emptyText" v-else />
+    </template>
 
     <p class="has-text-centered footer-info" v-if="tasks.length && !isLoading">
       {{ tasks.length }}
@@ -312,6 +308,7 @@
 </template>
 
 <script setup>
+import { ListChecksIcon } from '@lucide/vue'
 import moment from 'moment-timezone'
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useStore } from 'vuex'
@@ -337,6 +334,8 @@ import {
   parseSimpleDate
 } from '@/lib/time'
 
+import emptyTodoIllustration from '@/assets/illustrations/empty_todo.png'
+
 import DescriptionCell from '@/components/cells/DescriptionCell.vue'
 import LastCommentCell from '@/components/cells/LastCommentCell.vue'
 import MetadataHeader from '@/components/cells/MetadataHeader.vue'
@@ -344,6 +343,8 @@ import ProductionNameCell from '@/components/cells/ProductionNameCell.vue'
 import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
 import ValidationCell from '@/components/cells/ValidationCell.vue'
 import DateField from '@/components/widgets/DateField.vue'
+import EmptyList from '@/components/widgets/EmptyList.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
@@ -752,18 +753,6 @@ td.end-date {
   color: var(--text-alt);
 }
 
-// the empty state of the admin pages: a plain message, without picture
-.empty-state {
-  color: var(--text-alt);
-  font-size: var(--font-size-lg);
-  margin-top: var(--space-12);
-}
-
-.empty-list img {
-  max-width: 80vh;
-  -webkit-filter: brightness(103%);
-}
-
 .entity-name {
   font-weight: 600;
 }
@@ -792,10 +781,6 @@ input[type='number'] {
   // little height for a single card
   .datatable-wrapper {
     overflow: visible;
-  }
-
-  .empty-state {
-    margin: var(--space-5) 0;
   }
 }
 

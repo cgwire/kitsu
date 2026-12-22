@@ -40,7 +40,8 @@ const mountList = (props, dateFormat = 'DD/MM/YYYY') =>
   shallowMountWithI18n(ClosureList, {
     props: { entries: [christmas], ...props },
     global: {
-      plugins: [createStore({ getters: { dateFormat: () => dateFormat } })]
+      plugins: [createStore({ getters: { dateFormat: () => dateFormat } })],
+      stubs: { EmptySection: false }
     }
   })
 
@@ -135,13 +136,13 @@ describe('ClosureList', () => {
     const wrapper = mountList({ entries: [christmas, summer] })
 
     expect(wrapper.find('.nb-closures').text()).toBe('2 closures')
-    expect(wrapper.find('.empty').exists()).toBe(false)
+    expect(wrapper.find('.empty-placeholder').exists()).toBe(false)
   })
 
   it('says why the list is empty', () => {
     const wrapper = mountList({ entries: [], emptyText: 'No past closure.' })
 
-    expect(wrapper.find('.empty').text()).toBe('No past closure.')
+    expect(wrapper.find('.empty-placeholder').text()).toBe('No past closure.')
     expect(wrapper.find('.nb-closures').exists()).toBe(false)
   })
 
@@ -149,12 +150,12 @@ describe('ClosureList', () => {
     const emptyText = 'No past closure.'
     expect(
       mountList({ entries: [], emptyText, isLoading: true })
-        .find('.empty')
+        .find('.empty-placeholder')
         .exists()
     ).toBe(false)
     expect(
       mountList({ entries: [], emptyText, isError: true })
-        .find('.empty')
+        .find('.empty-placeholder')
         .exists()
     ).toBe(false)
   })

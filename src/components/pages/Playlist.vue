@@ -214,21 +214,24 @@
           v-if="errors.playlistNotFound && !isPhoneWidth"
         />
         <template v-if="!errors.playlistLoading">
-          <p class="empty-explanation">
-            {{ $t('playlists.no_playlist') }}
-          </p>
-          <button
-            class="big button"
-            data-tour="new-playlist"
-            @click="showAddModal"
-            key="new-playlist-button"
-            v-if="
-              currentProduction &&
-              (isCurrentUserManager || isCurrentUserSupervisor)
-            "
+          <empty-section
+            class="empty-explanation"
+            :icon="ListVideoIcon"
+            :text="$t('playlists.no_playlist')"
           >
-            {{ $t('playlists.new_playlist') }}
-          </button>
+            <button
+              class="big button"
+              data-tour="new-playlist"
+              @click="showAddModal"
+              key="new-playlist-button"
+              v-if="
+                currentProduction &&
+                (isCurrentUserManager || isCurrentUserSupervisor)
+              "
+            >
+              {{ $t('playlists.new_playlist') }}
+            </button>
+          </empty-section>
         </template>
       </div>
 
@@ -576,7 +579,7 @@
   </div>
 </template>
 <script setup>
-import { ChevronLeftIcon, PlusIcon, XIcon } from '@lucide/vue'
+import { ChevronLeftIcon, ListVideoIcon, PlusIcon, XIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import moment from 'moment-timezone'
 import { firstBy } from 'thenby'
@@ -619,6 +622,7 @@ import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import CardsLoadingSkeleton from '@/components/widgets/CardsLoadingSkeleton.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import LightEntityThumbnail from '@/components/widgets/LightEntityThumbnail.vue'
 import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
@@ -2344,8 +2348,6 @@ h2 {
 
   .empty-explanation {
     color: $white;
-    margin-top: 4em;
-    font-size: var(--font-size-xl);
   }
 
   .big {
@@ -2414,11 +2416,6 @@ h2 {
 
   .playlist-column.no-selection {
     padding: var(--space-4) var(--space-2);
-
-    .empty-explanation {
-      font-size: var(--font-size-md);
-      margin-top: 0;
-    }
 
     .big {
       display: none;

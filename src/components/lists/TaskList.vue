@@ -467,6 +467,8 @@
         </tbody>
       </table>
       <table-info
+        :is-empty="!tasks.length"
+        is-search
         :is-loading="isLoading"
         :is-error="isError"
         :cells="9"

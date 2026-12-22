@@ -3212,9 +3212,11 @@ th.validation-cell {
   }
 }
 
-.empty-list {
-  margin-top: var(--space-10);
-  font-size: var(--font-size-xl);
+// An empty list without room for EmptySection: a side panel, a modal, a row
+.empty-text {
+  color: var(--text-alt);
+  padding: var(--space-3);
+  text-align: center;
 }
 
 .list-error {
@@ -3770,10 +3772,5 @@ th.validation-cell {
 
   .dark .datatable.datatable--chips .datatable-body td.weekend {
     background-color: rgba(0, 0, 0, 0.16) !important;
-  }
-
-  // the message of an empty list has the size of the text
-  .empty-list {
-    font-size: 1em;
   }
 }

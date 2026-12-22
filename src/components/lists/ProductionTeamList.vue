@@ -1,6 +1,6 @@
 <template>
   <div class="data-list">
-    <div class="datatable-wrapper">
+    <div class="datatable-wrapper filler">
       <table class="datatable datatable--cards">
         <thead class="datatable-head">
           <tr>
@@ -97,13 +97,15 @@
           </tr>
         </tbody>
       </table>
+
+      <empty-section
+        :icon="UsersIcon"
+        :text="$t('people.empty_team')"
+        v-if="isEmpty"
+      />
     </div>
 
-    <p class="has-text-centered mt2" v-if="isEmpty">
-      {{ $t('people.empty_team') }}
-    </p>
-
-    <p class="has-text-centered footer-info" v-else>
+    <p class="has-text-centered footer-info" v-if="!isEmpty">
       {{ entries.length }} {{ $t('people.persons', { count: entries.length }) }}
     </p>
   </div>
@@ -111,6 +113,7 @@
 
 <script setup>
 // Imports
+import { UsersIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
@@ -118,6 +121,7 @@ import { useStore } from 'vuex'
 import DepartmentNamesCell from '@/components/cells/DepartmentNamesCell.vue'
 import PeopleNameCell from '@/components/cells/PeopleNameCell.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 
 // Composables
 const { t } = useI18n()

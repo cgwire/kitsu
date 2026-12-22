@@ -67,9 +67,10 @@
             {{ $t('main.add') }}
           </button>
         </div>
-        <div class="box" v-if="isEmpty(currentProduction?.task_statuses)">
-          {{ $t('settings.production.empty_list') }}
-        </div>
+        <empty-section
+          :text="$t('settings.production.empty_list')"
+          v-if="isEmpty(currentProduction?.task_statuses)"
+        />
         <div class="datatable-wrapper" v-else>
           <table class="datatable">
             <thead>
@@ -192,6 +193,7 @@ import ProductionTaskTypes from '@/components/pages/production/ProductionTaskTyp
 import ProductionVideoSettings from '@/components/pages/production/ProductionVideoSettings.vue'
 import SettingsLayout from '@/components/pages/production/SettingsLayout.vue'
 import ComboboxStatus from '@/components/widgets/ComboboxStatus.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import ValidationTag from '@/components/widgets/ValidationTag.vue'
 
 const { t } = useI18n()

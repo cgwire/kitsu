@@ -90,7 +90,7 @@
       >
         {{ $t('productions.clients.statuses_use_studio_default') }}
       </button>
-      <p class="empty" v-if="!taskStatuses.length">
+      <p class="empty-text" v-if="!taskStatuses.length">
         {{ $t(copyKey('statuses_empty')) }}
       </p>
       <div class="status-list" v-else>
@@ -341,10 +341,6 @@ const setStatusClientAllowed = (status, value) =>
   align-items: center;
   display: flex;
   min-height: 2.5em;
-}
-
-.empty {
-  color: var(--text-alt);
 }
 
 @media screen and (max-width: 768px) {
