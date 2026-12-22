@@ -1344,7 +1344,7 @@ onBeforeUnmount(() => {
       border-radius: var(--radius-pill);
       font-size: var(--font-size-2xs);
       font-weight: 600;
-      letter-spacing: 0.02em;
+      letter-spacing: 0;
       padding: 0.2em var(--space-2);
     }
   }
@@ -1362,7 +1362,7 @@ onBeforeUnmount(() => {
       border-radius: var(--radius-pill);
       font-size: var(--font-size-2xs);
       font-weight: 600;
-      letter-spacing: 0.02em;
+      letter-spacing: 0;
       padding: 0.2em var(--space-2);
     }
   }
@@ -1603,7 +1603,7 @@ onBeforeUnmount(() => {
       border-radius: var(--radius-pill);
       font-size: var(--font-size-2xs);
       font-weight: 600;
-      letter-spacing: 0.02em;
+      letter-spacing: 0;
       padding: var(--space-1) var(--space-2);
     }
   }
@@ -1621,7 +1621,7 @@ onBeforeUnmount(() => {
       border-radius: var(--radius-pill);
       font-size: var(--font-size-2xs);
       font-weight: 600;
-      letter-spacing: 0.02em;
+      letter-spacing: 0;
       padding: var(--space-1) var(--space-2);
     }
   }

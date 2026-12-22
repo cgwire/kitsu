@@ -961,7 +961,7 @@ onBeforeUnmount(() => clearInterval(clock))
       content: attr(data-label);
       font-size: var(--font-size-2xs);
       font-weight: 400;
-      letter-spacing: 0.06em;
+      letter-spacing: 1px;
       text-transform: uppercase;
     }
   }

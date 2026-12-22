@@ -276,7 +276,7 @@ const getFactGroups = entry => [
   dt {
     color: var(--text-alt);
     font-size: var(--font-size-3xs);
-    letter-spacing: 0.04em;
+    letter-spacing: 1px;
     overflow: hidden;
     text-overflow: ellipsis;
     text-transform: uppercase;

@@ -71,7 +71,7 @@ defineEmits(['save'])
   color: var(--text);
   font-size: var(--font-size-lg);
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 1px;
   margin: 0 0 var(--space-8);
   text-transform: uppercase;
 }

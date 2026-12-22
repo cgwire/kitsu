@@ -262,7 +262,7 @@ const entityPath = (entity, section) => {
   color: var(--text-strong);
   font-size: var(--font-size-2xs);
   font-weight: 600;
-  letter-spacing: 0.5px;
+  letter-spacing: 1px;
   padding: 3px 8px 3px 12px;
   position: relative;
   text-transform: uppercase;

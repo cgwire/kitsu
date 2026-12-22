@@ -203,7 +203,7 @@ const shortcutGroups = computed(() => [
   color: var(--text);
   font-size: var(--font-size-md);
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 1px;
   margin: 0;
   text-transform: uppercase;
 }

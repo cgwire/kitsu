@@ -3689,7 +3689,7 @@ th.validation-cell {
         flex-shrink: 0;
         font-size: var(--font-size-2xs);
         font-weight: 400;
-        letter-spacing: 0.06em;
+        letter-spacing: 1px;
         text-transform: uppercase;
       }
     }
@@ -3763,7 +3763,7 @@ th.validation-cell {
 
       &::before {
         font-size: var(--font-size-2xs);
-        letter-spacing: 0.06em;
+        letter-spacing: 1px;
         margin-bottom: 0;
         text-transform: uppercase;
       }

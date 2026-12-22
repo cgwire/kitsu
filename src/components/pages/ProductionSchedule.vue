@@ -3541,7 +3541,6 @@ useIntroTour('production-schedule')
       color: var(--text-strong);
       font-size: var(--font-size-lg);
       font-weight: 600;
-      letter-spacing: 0.04em;
       margin: 0;
     }
   }
@@ -3599,7 +3598,7 @@ useIntroTour('production-schedule')
     color: var(--text);
     font-size: var(--font-size-2xs);
     font-weight: 600;
-    letter-spacing: 0.05em;
+    letter-spacing: 1px;
     margin: var(--space-3) 0 var(--space-1);
     text-transform: uppercase;
 

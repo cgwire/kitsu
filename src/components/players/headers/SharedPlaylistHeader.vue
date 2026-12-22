@@ -219,7 +219,7 @@ defineEmits(['logout', 'next-entity', 'previous-entity'])
   .project-name {
     color: rgba(244, 245, 250, 0.6);
     font-size: var(--font-size-2xs);
-    letter-spacing: 0.08em;
+    letter-spacing: 1px;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

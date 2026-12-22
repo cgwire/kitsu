@@ -352,7 +352,7 @@ const playlistPath = playlist =>
   color: var(--text-alt);
   font-size: var(--font-size-sm);
   font-weight: 500;
-  letter-spacing: 0.05em;
+  letter-spacing: 1px;
   margin: 0 0 var(--space-3) 0;
   text-transform: uppercase;
 

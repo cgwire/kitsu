@@ -615,7 +615,7 @@ useProfileTour({
 .profile-role {
   color: var(--text-alt);
   font-size: var(--font-size-sm);
-  letter-spacing: 0.02em;
+  letter-spacing: 1px;
   margin: 0;
   text-transform: uppercase;
 }

@@ -546,7 +546,7 @@ useIntroTour('entity-search')
   color: var(--text-alt);
   font-size: var(--font-size-2xs);
   font-weight: 500;
-  letter-spacing: 0.03em;
+  letter-spacing: 1px;
   text-transform: uppercase;
 }
 

@@ -796,7 +796,7 @@ onBeforeUnmount(() => {
     color: var(--text);
     font-size: var(--font-size-3xs);
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 1px;
     opacity: 0.6;
     text-decoration: none;
     text-transform: uppercase;
@@ -900,7 +900,6 @@ onBeforeUnmount(() => {
   color: var(--text-strong);
   font-size: var(--font-size-lg);
   font-weight: 600;
-  letter-spacing: 0.04em;
   margin: 0;
 }
 

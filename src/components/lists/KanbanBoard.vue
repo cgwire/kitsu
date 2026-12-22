@@ -849,7 +849,7 @@ onBeforeUnmount(() => {
     color: var(--text);
     font-size: var(--font-size-3xs);
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 1px;
     opacity: 0.65;
     text-transform: uppercase;
   }
