@@ -2989,6 +2989,7 @@
       "number": "배경 | 배경",
       "edit_background": "배경 편집",
       "new_background": "새 배경 추가",
+      "no_background": "스튜디오에 아직 3D 배경이 없습니다.",
       "production_description": "이 프로덕션의 3D 미리 보기를 위해 플레이어에서 제공되는 3D 배경입니다.",
       "save_error": "이 배경을 저장하는 동안 오류가 발생했습니다.",
       "title": "3D 배경",

@@ -11,9 +11,21 @@
       </button>
     </div>
     <empty-section
-      :text="$t('settings.production.empty_backgrounds')"
+      :text="
+        allBackgrounds.length
+          ? $t('settings.production.empty_backgrounds')
+          : $t('backgrounds.no_background')
+      "
       v-if="linkedBackgrounds.length === 0"
-    />
+    >
+      <router-link
+        class="button"
+        :to="{ name: 'backgrounds' }"
+        v-if="!allBackgrounds.length && isCurrentUserAdmin"
+      >
+        {{ $t('backgrounds.title') }}
+      </router-link>
+    </empty-section>
     <div class="datatable-wrapper" v-else>
       <table class="datatable">
         <thead class="datatable-head">
@@ -76,10 +88,15 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useStore } from 'vuex'
 
 import BooleanField from '@/components/widgets/BooleanField.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
 import EmptySection from '@/components/widgets/EmptySection.vue'
+
+// Composables
+// --------------------------------------------------------------------------
+const store = useStore()
 
 // Props / Emits
 // --------------------------------------------------------------------------
@@ -100,6 +117,9 @@ const backgroundToAdd = ref(null)
 const backgroundMap = computed(
   () => new Map(props.allBackgrounds.map(bg => [bg.id, bg]))
 )
+
+// only an admin reaches the page of the studio backgrounds
+const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
 
 const linkedBackgrounds = computed(() =>
   props.backgrounds.map(bg => ({ ...backgroundMap.value.get(bg.id), ...bg }))

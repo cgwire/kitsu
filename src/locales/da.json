@@ -2989,6 +2989,7 @@
       "number": "baggrund | baggrunde",
       "edit_background": "Rediger baggrund",
       "new_background": "Tilføj en ny baggrund",
+      "no_background": "Studiet har endnu ingen 3D-baggrunde.",
       "production_description": "3D-baggrunde, der tilbydes i afspilleren til denne produktions 3D-previews.",
       "save_error": "Der opstod en fejl under gemning af denne baggrund.",
       "title": "3D-baggrunde",

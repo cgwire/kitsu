@@ -2989,6 +2989,7 @@
       "number": "achtergrond | achtergronden",
       "edit_background": "Achtergrond bewerken",
       "new_background": "Een nieuwe achtergrond toevoegen",
+      "no_background": "De studio heeft nog geen 3D-achtergronden.",
       "production_description": "3D-achtergronden die in de speler worden aangeboden voor de 3D-previews van deze productie.",
       "save_error": "Er is een fout opgetreden tijdens het opslaan van deze achtergrond.",
       "title": "3D-achtergronden",

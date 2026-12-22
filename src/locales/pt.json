@@ -2989,6 +2989,7 @@
       "number": "plano de fundo | planos de fundo",
       "edit_background": "Editar plano de fundo",
       "new_background": "Adicionar um novo plano de fundo",
+      "no_background": "O estúdio ainda não tem fundos 3D.",
       "production_description": "Fundos 3D oferecidos no player para as visualizações 3D desta produção.",
       "save_error": "Ocorreu um erro ao salvar esse plano de fundo.",
       "title": "Fundos 3D",

@@ -88,6 +88,7 @@ export default {
     number: 'background | backgrounds',
     edit_background: 'Edit background',
     new_background: 'Add a new background',
+    no_background: 'The studio has no 3D background yet.',
     production_description: '3D backgrounds offered in the player for the 3D previews of this production.',
     save_error: 'An error occurred while saving this background.',
     title: '3D backgrounds',

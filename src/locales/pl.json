@@ -85,6 +85,7 @@
       "number": "tło | teł",
       "edit_background": "Edytuj tło",
       "new_background": "Dodaj nowe tło",
+      "no_background": "Studio nie ma jeszcze żadnego tła 3D.",
       "production_description": "Tła 3D dostępne w odtwarzaczu dla podglądów 3D tej produkcji.",
       "save_error": "Wystąpił błąd podczas zapisywania tego tła.",
       "title": "Tła 3D",

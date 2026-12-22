@@ -2989,6 +2989,7 @@
       "number": "sfondo | sfondi",
       "edit_background": "Modifica sfondo",
       "new_background": "Aggiungi un nuovo sfondo",
+      "no_background": "Lo studio non ha ancora sfondi 3D.",
       "production_description": "Sfondi 3D proposti nel player per le anteprime 3D di questa produzione.",
       "save_error": "Si è verificato un errore durante il salvataggio di questo sfondo.",
       "title": "Sfondi 3D",

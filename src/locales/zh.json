@@ -2989,6 +2989,7 @@
       "number": "背景 | 背景",
       "edit_background": "编辑背景",
       "new_background": "添加新背景",
+      "no_background": "工作室还没有 3D 背景。",
       "production_description": "播放器中为此制作的 3D 预览提供的 3D 背景。",
       "save_error": "保存此背景时发生错误。",
       "title": "3D 背景",

@@ -3114,6 +3114,7 @@
       "file_error": "A(z) \"{name}\" mentése nem sikerült. Biztos, hogy érvényes HDRi fájl?",
       "name": "háttér",
       "new_background": "Új háttér hozzáadása",
+      "no_background": "A stúdiónak még nincs 3D háttere.",
       "number": "háttér | háttér",
       "production_description": "A produkció 3D előnézeteihez a lejátszóban felkínált 3D hátterek.",
       "save_error": "Hiba történt a háttér mentésekor.",

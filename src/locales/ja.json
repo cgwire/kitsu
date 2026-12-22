@@ -2989,6 +2989,7 @@
       "number": "背景 | 背景",
       "edit_background": "背景を編集",
       "new_background": "新しい背景を追加",
+      "no_background": "スタジオにはまだ 3D 背景がありません。",
       "production_description": "このプロダクションの 3D プレビュー用にプレイヤーで選べる 3D 背景です。",
       "save_error": "背景の保存中にエラーが発生しました。",
       "title": "3D 背景",

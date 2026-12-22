@@ -2989,6 +2989,7 @@
       "number": "arrière-plan | arrière-plans",
       "edit_background": "Modifier l'arrière-plan",
       "new_background": "Ajouter un nouvel arrière-plan",
+      "no_background": "Le studio n'a pas encore d'arrière-plan 3D.",
       "production_description": "Arrière-plans 3D proposés dans le lecteur pour les previews 3D de cette production.",
       "save_error": "Une erreur est survenue en enregistrant l'arrière-plan.",
       "title": "Arrière-plans en 3D",

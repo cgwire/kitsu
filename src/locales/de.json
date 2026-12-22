@@ -2989,6 +2989,7 @@
       "number": "Hintergrund | Hintergründe",
       "edit_background": "Hintergrund bearbeiten",
       "new_background": "Einen neuen Hintergrund hinzufügen",
+      "no_background": "Das Studio hat noch keine 3D-Hintergründe.",
       "production_description": "3D-Hintergründe, die im Player für die 3D-Vorschauen dieser Produktion angeboten werden.",
       "save_error": "Beim Speichern dieses Hintergrunds ist ein Fehler aufgetreten.",
       "title": "3D-Hintergründe",
