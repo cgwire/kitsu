@@ -74,7 +74,8 @@
   --text-strong: #202225;
   --text-panel: #46494f;
   --text-placeholder: #8a8d95;
-  --text-selected: #8f91eb;
+  // The brand accent: a selected item, the current page, the focus ring.
+  --text-selected: #{$dark-purple};
   // State colors, dark enough for a text on the page.
   --danger: #{$dark-red};
   --info: #4a63c0;
