@@ -654,9 +654,10 @@ th.today {
   }
 }
 
+// halfway between $red, too loud as a fill, and $dark-red, too dull
 .selected .duration.warning {
-  background: $red;
-  color: $black;
+  background: #ed1c46;
+  color: $white;
 }
 
 // a tablet has no room for the first column of the desktop
