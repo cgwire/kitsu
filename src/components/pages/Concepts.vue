@@ -3,7 +3,6 @@
     class="concepts"
     :filters-shown="showExtraFilters"
     phone-fold
-    plain-side
     side
     side-drawer
     :side-focused="isDrawerOpen"
