@@ -80,6 +80,18 @@ describe('ShotHistoryModal', () => {
       const tableInfo = wrapper.findComponent(TableInfo)
       expect(tableInfo.props().isLoading).toBe(false)
       expect(wrapper.findAll('.shot-version')).toHaveLength(2)
+      expect(wrapper.find('.empty-text').exists()).toBe(false)
+    })
+
+    it('says when the shot has no history', async () => {
+      const wrapper = mountModal({ active: false })
+      await wrapper.setProps({ active: true })
+      await nextTick()
+      expect(wrapper.find('.empty-text').exists()).toBe(false)
+
+      resolveLoad([])
+      await flushPromises()
+      expect(wrapper.find('.empty-text').text()).toBe('main.empty_list')
     })
   })
 })

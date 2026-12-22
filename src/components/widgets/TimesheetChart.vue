@@ -233,8 +233,4 @@ const isCurrentColumn = index => index === timesheetColumns.value.currentColumn
   margin-top: var(--space-7);
   text-align: center;
 }
-
-// on a phone the message has the size of the text
-@media screen and (max-width: 768px) {
-}
 </style>

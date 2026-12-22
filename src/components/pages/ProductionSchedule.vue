@@ -1149,11 +1149,11 @@ const filteredScheduleItems = computed(() => {
   )
 })
 
-// the mode, the version and the zoom choose a view: they are no filters
 const isScheduleEmpty = computed(
   () => isScheduleLoaded.value && !filteredScheduleItems.value.length
 )
 
+// the mode, the version and the zoom choose a view: they are no filters
 const hasFilters = computed(
   () => Boolean(entityType.value) || hiddenTaskTypeIds.value.length > 0
 )

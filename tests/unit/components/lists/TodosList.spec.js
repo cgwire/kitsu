@@ -8,7 +8,6 @@ import { trackTaskSelection } from '../../fixtures/task-selection'
 
 import resizableColumn from '@/directives/resizable-column'
 
-import EmptyList from '@/components/widgets/EmptyList.vue'
 import TodosList from '@/components/lists/TodosList.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 
@@ -311,7 +310,7 @@ describe('lists/TodosList', () => {
 
   test('shows no empty message next to a load error', () => {
     const wrapper = mountList({ isError: true, isLoading: false, tasks: [] })
-    expect(wrapper.findComponent(EmptyList).exists()).toBe(false)
+    expect(wrapper.find('.empty-placeholder').exists()).toBe(false)
     wrapper.unmount()
   })
 

@@ -110,7 +110,7 @@
         :text="scheduleSaveErrorText"
         v-if="scheduleSaveErrorText"
       />
-      <div class="empty-schedule schedule-error" v-if="errors.schedule">
+      <div class="schedule-error" v-if="errors.schedule">
         <table-info is-error />
         <button-simple :text="$t('main.reload')" @click="init" />
       </div>
@@ -1407,8 +1407,7 @@ useIntroTour('team-schedule')
   width: 230px;
 }
 
-// same look as the kanban board empty state
-.empty-schedule {
+.schedule-error {
   align-items: center;
   color: var(--text);
   display: flex;
@@ -1419,11 +1418,6 @@ useIntroTour('team-schedule')
   opacity: 0.55;
   padding: var(--space-7) var(--space-4) 0;
   text-align: center;
-
-  p {
-    margin: 0;
-    max-width: 60ch;
-  }
 }
 
 // the close button hangs in the corner of the task panel

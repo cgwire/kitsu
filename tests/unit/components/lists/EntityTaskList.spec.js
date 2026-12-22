@@ -17,6 +17,7 @@ import { markRequestFailure } from '@/lib/errors'
 import EntityTaskList from '@/components/lists/EntityTaskList.vue'
 import DateField from '@/components/widgets/DateField.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
+import TableInfo from '@/components/widgets/TableInfo.vue'
 
 const task = {
   id: 'task-1',
@@ -88,6 +89,18 @@ describe('EntityTaskList, headers', () => {
 })
 
 // The header sits in its own table, so it follows the body scroll by hand.
+describe('EntityTaskList, empty', () => {
+  it('says when the entity has no task', async () => {
+    const wrapper = mountList()
+    const isEmpty = () => wrapper.findComponent(TableInfo).props('isEmpty')
+    expect(isEmpty()).toBe(false)
+
+    await wrapper.setProps({ entries: [] })
+    expect(isEmpty()).toBe(true)
+    wrapper.unmount()
+  })
+})
+
 describe('EntityTaskList, body scroll', () => {
   it('moves the header with the horizontal scroll of the body', () => {
     const errors = []

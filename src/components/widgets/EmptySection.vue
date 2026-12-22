@@ -41,6 +41,7 @@ defineProps({
   p {
     margin: 0;
     max-width: 44ch;
+    text-wrap: balance;
   }
 
   // the action stands apart from the message

@@ -185,7 +185,6 @@ defineEmits([
   }
 }
 
-// on a phone the message has the size of the text
 @media screen and (max-width: 768px) {
   // as tall as the funnel beside it, at the size of the text
   .selected-budget {

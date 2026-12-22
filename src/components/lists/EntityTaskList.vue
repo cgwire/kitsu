@@ -37,6 +37,7 @@
     </div>
 
     <table-info
+      :is-empty="!entries.length"
       :is-loading="isLoading"
       :is-error="isError"
       :with-thumbnail="false"

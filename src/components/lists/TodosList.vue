@@ -274,14 +274,12 @@
       :with-actions="false"
     />
 
-    <template v-if="tasks.length === 0 && !isLoading && !isError">
-      <empty-list
-        :illustration="emptyTodoIllustration"
-        :text="emptyText"
-        v-if="withIllustration"
-      />
-      <empty-section :icon="ListChecksIcon" :text="emptyText" v-else />
-    </template>
+    <empty-section
+      :icon="ListChecksIcon"
+      :illustration="withIllustration ? emptyTodoIllustration : ''"
+      :text="emptyText"
+      v-if="tasks.length === 0 && !isLoading && !isError"
+    />
 
     <p class="has-text-centered footer-info" v-if="tasks.length && !isLoading">
       {{ tasks.length }}
@@ -343,7 +341,6 @@ import ProductionNameCell from '@/components/cells/ProductionNameCell.vue'
 import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
 import ValidationCell from '@/components/cells/ValidationCell.vue'
 import DateField from '@/components/widgets/DateField.vue'
-import EmptyList from '@/components/widgets/EmptyList.vue'
 import EmptySection from '@/components/widgets/EmptySection.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'

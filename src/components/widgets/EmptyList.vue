@@ -39,6 +39,6 @@ const store = useStore()
 const isCurrentUserManager = computed(() => store.getters.isCurrentUserManager)
 
 const message = computed(() =>
-  isCurrentUserManager.value ? props.text : props.readOnlyText || props.text
+  isCurrentUserManager.value ? props.text : props.readOnlyText
 )
 </script>

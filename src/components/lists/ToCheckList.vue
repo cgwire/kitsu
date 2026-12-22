@@ -191,7 +191,7 @@
         :with-actions="false"
       />
 
-      <empty-list
+      <empty-section
         :illustration="emptyTodoIllustration"
         :text="$t('people.no_task_pending')"
         v-if="tasks.length === 0 && !isLoading && !isError"
@@ -253,7 +253,7 @@ import ProductionNameCell from '@/components/cells/ProductionNameCell.vue'
 import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
 import ValidationCell from '@/components/cells/ValidationCell.vue'
 import DateField from '@/components/widgets/DateField.vue'
-import EmptyList from '@/components/widgets/EmptyList.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'

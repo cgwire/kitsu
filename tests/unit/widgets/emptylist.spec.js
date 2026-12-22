@@ -39,11 +39,6 @@ describe('widgets/EmptyList', () => {
     expect(wrapper.find('button').exists()).toBe(false)
   })
 
-  test('one text serves everyone when there is no read-only version', () => {
-    const wrapper = mountList(false, { readOnlyText: '' })
-    expect(wrapper.text()).toContain('How about creating some?')
-  })
-
   test('lists without creation show no button, even to a manager', () => {
     const wrapper = mountList(true, { buttonText: '' })
     expect(wrapper.find('button').exists()).toBe(false)

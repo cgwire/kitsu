@@ -586,8 +586,8 @@ th.actions {
   padding-top: var(--space-4);
 }
 
-// the admin lists' empty row, kept out of the table and held on the left so
-// the text stays centered in the viewport when the grid is wider than it
+// held on the left: the message stays centered in the viewport when the grid
+// is wider than it
 .empty {
   left: 0;
   position: sticky;
@@ -678,7 +678,6 @@ th.today {
 // included)
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
-  // the message has the size of the text
   .datatable.datatable--cards {
     overflow: visible;
 

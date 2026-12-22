@@ -555,7 +555,6 @@ defineExpose({ quotaMap })
 // app.scss, which a phone held in landscape gets too.
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
-  // the message has the size of the text
   .datatable-wrapper {
     margin-bottom: 0;
   }
