@@ -52,6 +52,7 @@ describe('pages/EntitySearch', () => {
   const loadMoreButton = () => wrapper.find('button.is-link')
   const type = async query => {
     await wrapper.find('input').setValue(query)
+    vi.runAllTimers()
     await flushPromises()
   }
   const answer = async (search, assets, shots = []) => {
@@ -64,6 +65,7 @@ describe('pages/EntitySearch', () => {
   }
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     searches = []
     const store = createStore({
       getters: {
@@ -90,6 +92,7 @@ describe('pages/EntitySearch', () => {
 
   afterEach(() => {
     wrapper.unmount()
+    vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
@@ -118,6 +121,22 @@ describe('pages/EntitySearch', () => {
     expect(form.find(':scope > .search-limit-field .search-limit').exists()).toBe(
       true
     )
+  })
+
+  test('sends one search for a query typed in one go', async () => {
+    await wrapper.find('input').setValue('cha')
+    await wrapper.find('input').setValue('chai')
+    await type('chair')
+
+    expect(searches.map(search => search.query)).toEqual(['chair'])
+  })
+
+  test('sends no search for a query erased at once', async () => {
+    await wrapper.find('input').setValue('chair')
+    await type('')
+
+    expect(searches).toEqual([])
+    expect(isLoading()).toBe(false)
   })
 
   test('shows the results of the last search when an older one answers last', async () => {

@@ -179,12 +179,29 @@ describe('GlobalSearchField', () => {
       wrapper.findAll('.asset-type-name').map(line => line.text())
     const type = async query => {
       await wrapper.find('input').setValue(query)
+      vi.runAllTimers()
       await flushPromises()
     }
     const answer = async (search, result) => {
       search.resolve(result)
       await flushPromises()
     }
+
+    it('sends one search for a query typed in one go', async () => {
+      await wrapper.find('input').setValue('cha')
+      await wrapper.find('input').setValue('chai')
+      await type('chair')
+
+      expect(searches.map(search => search.query)).toEqual(['chair'])
+    })
+
+    it('sends no search for a query erased at once', async () => {
+      await wrapper.find('input').setValue('chair')
+      await type('')
+
+      expect(searches).toEqual([])
+      expect(wrapper.findComponent(LinesLoadingSkeleton).exists()).toBe(false)
+    })
 
     it('shows the results of the last query when an older one answers last', async () => {
       await type('cha')
