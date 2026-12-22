@@ -353,6 +353,7 @@ Sizes, spacings and motion come from shared scales, defined as custom properties
 | `z-index` | `$z-sticky`, `$z-mask`, `$z-topbar`, `$z-sidebar`, `$z-dropdown`, `$z-popover`, `$z-modal`, `$z-over-modal`, `$z-tooltip` (`src/variables.scss`) | For a layer of the page. A stacking order local to a component (a player, the schedule, a list cell) stays a number. |
 | Icon and its label | `--icon-gap` (8px) | In buttons, menus and dropdowns. |
 | Height of a header control | `--control-height` (42px) | A select, a field or a button of a page header. |
+| State colors | `--danger`, `--success`, `--warning`, `--info` | Dark enough for a text, in both themes. |
 
 - **Text colors**: `--text` for the content, `--text-alt` for secondary text (dates, subtitles, hints), `--text-placeholder` for placeholders. No `$grey` or hex grey on text: it reads on one theme only.
 - **Icons**: Lucide icons get a constant 1.5px line from `src/main.js`. Pass no `stroke-width`, except on a dense icon that reads heavy. `KitsuIcon` is a mask over `currentColor`: color it through the text color of its parent.

@@ -75,6 +75,11 @@
   --text-panel: #46494f;
   --text-placeholder: #8a8d95;
   --text-selected: #8f91eb;
+  // State colors, dark enough for a text on the page.
+  --danger: #{$dark-red};
+  --info: #4a63c0;
+  --success: #{$dark-green};
+  --warning: #a04b00;
   // Focus rings, hover borders, active icons, toggled icon buttons, and
   // translucent drop overlays. In the dark theme they need more light than
   // --background-selectable, which stays dark enough to carry text.
@@ -137,6 +142,10 @@
   --text-panel: #fefefe;
   --text-placeholder: #858796;
   --text-selected: #9ea0fa;
+  --danger: #ff6b88;
+  --info: #{$blue-light};
+  --success: #3ccf6e;
+  --warning: #f5a25d;
   --selectable-accent: #7375bc;
   --selectable-accent-rgb: 115, 117, 188;
   --purple: #5e60ba;

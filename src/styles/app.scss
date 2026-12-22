@@ -1989,11 +1989,11 @@ textarea.input:focus {
 }
 
 .error {
-  color: #ff1f4b;
+  color: var(--danger);
 }
 
 .success {
-  color: $green;
+  color: var(--success);
 }
 
 .strong {
@@ -2062,7 +2062,7 @@ textarea.input:focus {
 }
 
 .warning {
-  color: $orange;
+  color: var(--warning);
 }
 
 // Lucide Icons

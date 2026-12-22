@@ -283,7 +283,7 @@ onBeforeUnmount(() => {
   }
 
   .warning {
-    color: $red;
+    color: var(--danger);
   }
 }
 
