@@ -301,7 +301,7 @@ const getters = {
   episodeSelectionGrid: state => state.episodeSelectionGrid,
 
   runningEpisodes: state =>
-    state.displayedEpisodes.filter(episode => {
+    state.episodes.filter(episode => {
       return !episode.status || ['', 'running'].includes(episode.status)
     }),
   episodeOptionGroups: state => {
