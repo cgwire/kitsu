@@ -736,7 +736,11 @@ const taskTypeMap = computed(() => store.getters.taskTypeMap)
 const use12HourClock = computed(() => store.getters.use12HourClock)
 
 const isAdditionLoading = computed(
-  () => loading.addWeekly || loading.addDaily || loading.addEpisode
+  () =>
+    loading.addWeekly ||
+    loading.addDaily ||
+    loading.addEpisode ||
+    loading.addMovie
 )
 
 // The all pseudo-episode is split by entity type: "All assets" (default),
