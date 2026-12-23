@@ -5917,7 +5917,7 @@ const playerProxy = {
 
 .playlist-header {
   color: $white-grey;
-  background: $dark-grey-light;
+  background: $dark-grey;
 
   .playlist-name {
     font-size: var(--font-size-xl);
@@ -6015,9 +6015,10 @@ const playerProxy = {
   }
 }
 
+// the bars and the strip lie on the grey of the player
 .playlisted-entities,
 .playlist-footer {
-  background: $dark-grey-light;
+  background: $dark-grey;
   color: $white-grey;
 }
 
@@ -6054,14 +6055,89 @@ const playerProxy = {
   }
 }
 
+// The cards keep clear of their strip: on the left, the space the drop
+// areas leave between two of them, and half of it above. The height of the
+// strip is fixed, and a card takes the height of its drop area: the room
+// given above is taken from there.
 .playlisted-entities {
   border-top: 1px solid $dark-grey-strong;
-  padding: var(--space-1) 0 0 var(--space-1);
+  padding: var(--space-2) 0 0 var(--space-4);
   overflow-x: auto;
   min-height: 600px;
   align-items: flex-start;
   height: 240px;
   min-height: 240px;
+
+  :deep(.drop-area) {
+    height: 216px;
+  }
+}
+
+// An entity of the playlist is a card a shade above its strip, under a
+// hairline, lighter on hover.
+.playlisted-entities :deep(.playlisted-entity) {
+  background: $dark-grey-2;
+  border: 1px solid $dark-grey-light;
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  padding: var(--space-2);
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+
+  &:hover {
+    background: $dark-grey-light;
+    border: 1px solid $dark-grey-lightest;
+  }
+
+  // The entity played stands out in green over a tint of the accent; the
+  // shadow thickens its line without moving its content.
+  &.playing {
+    background: rgba(var(--selectable-accent-rgb), 0.2);
+    border: 1px solid $green;
+    box-shadow: 0 0 0 1px $green;
+  }
+
+  .thumbnail-picture {
+    border-radius: var(--radius-sm);
+  }
+
+  // the status is a dot before the title, as on the entities to add
+  .entity-title {
+    border-bottom: 0;
+    color: var(--text);
+    font-weight: 500;
+    margin-top: var(--space-1);
+    padding-bottom: 0;
+
+    &.with-status::before {
+      background: var(--status-color);
+      border-radius: 50%;
+      content: '';
+      display: inline-block;
+      height: 8px;
+      margin-right: var(--space-1);
+      width: 8px;
+    }
+  }
+
+  // Its two selects are set into the card: a darker fill without a frame,
+  // squarer than a form field at this height, with the accent on hover and
+  // focus.
+  .version-combo {
+    margin-top: var(--space-1);
+  }
+
+  .preview-choice select:not(:disabled) {
+    background-color: $dark-grey;
+    border-color: transparent;
+    border-radius: var(--radius-sm);
+
+    &:hover,
+    &:focus {
+      border-color: var(--selectable-accent);
+    }
+  }
 }
 
 #sound-container {
@@ -6091,10 +6167,16 @@ const playerProxy = {
   margin: auto;
 }
 
+// a line sets the comment panel off from the picture, nearly as dark
 .task-info-column {
+  border-left: 1px solid $dark-grey-light;
   min-width: 450px;
   max-width: 450px;
   overflow-y: auto;
+
+  :deep(.side.task-info) {
+    background: $dark-grey;
+  }
 }
 
 .icon {
@@ -6400,12 +6482,21 @@ const playerProxy = {
   }
 }
 
-// Same look as the drawing-option docks (PencilPicker/ColorPicker/…
-// .*-palette): $dark-grey-light fill, soft 5px radius, no border, padded,
-// stacked with a small gap, and above the annotation overlay
-// (.annotation-clip, z-index 500).
+// The option panels the bars open float over the picture: the grey of the
+// player under a hairline, above the annotation overlay (.annotation-clip,
+// z-index 500).
+.playlist-footer :deep(.color-palette),
+.playlist-footer :deep(.pencil-palette),
+.playlist-footer :deep(.shape-palette),
+.playlist-footer :deep(.onion-palette),
 .build-options {
-  background-color: $dark-grey-light;
+  background: $dark-grey;
+  border: 1px solid $dark-grey-light;
+}
+
+// (the list of builds under it draws the line between them)
+.build-options {
+  border-bottom: 0;
   border-top-right-radius: var(--radius-md);
   border-top-left-radius: var(--radius-md);
   display: flex;
