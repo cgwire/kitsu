@@ -260,7 +260,7 @@
             class="picture-preview"
             v-show="isComparing && !isPictureComparison && !isMovieComparison"
           >
-            It's not a picture preview
+            {{ $t('playlists.not_a_picture') }}
           </span>
         </div>
 

@@ -1176,6 +1176,17 @@ describe('Playlist page, addition buttons', () => {
 
 describe('Playlist page, search of the addition panel', () => {
   const searchText = wrapper => wrapper.find('.search-input').element.value
+
+  it.each(['shot', 'asset'])(
+    'translates the example of a search of %ss',
+    async forEntity => {
+      const { wrapper } = await openPlaylist({ for_entity: forEntity })
+      await flushPromises()
+      expect(wrapper.find('.search-input').attributes('placeholder')).toBe(
+        'main.search_example'
+      )
+    }
+  )
   const searches = {
     assetSearchText: () => 'asset search',
     editSearchText: () => 'edit search',

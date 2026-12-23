@@ -1031,6 +1031,7 @@
       "no_playlist": "此制作或剧集当前没有播放列表。",
       "playlist_not_found": "找不到此播放列表。它可能已被删除。",
       "no_preview": "无预览",
+      "not_a_picture": "此预览不是图片。",
       "select_task_type": "更改所有实体的任务类型",
       "title": "播放列表",
       "updated_at": "更新时间：",

@@ -1031,6 +1031,7 @@
       "no_playlist": "此製作項目或集數目前沒有播放清單。",
       "playlist_not_found": "找不到此播放清單。它可能已被刪除。",
       "no_preview": "無預覽",
+      "not_a_picture": "此預覽不是圖片。",
       "select_task_type": "更改所有實體的任務類型",
       "title": "播放清單",
       "updated_at": "更新時間：",

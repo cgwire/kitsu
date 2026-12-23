@@ -288,7 +288,11 @@
                 :can-save="false"
                 @change="onSearchChange"
                 :placeholder="
-                  isAssetPlaylist ? 'chars mode=wfa' : 'ex: seq01 anim=wfa'
+                  $t('main.search_example', {
+                    example: isAssetPlaylist
+                      ? 'chars mode=wfa'
+                      : 'seq01 anim=wfa'
+                  })
                 "
               />
               <button-simple

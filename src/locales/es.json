@@ -1031,6 +1031,7 @@
       "no_playlist": "Actualmente no hay ninguna lista de reproducción para esta producción o episodio.",
       "playlist_not_found": "No se encuentra esta lista de reproducción. Es posible que se haya eliminado.",
       "no_preview": "Sin vista previa",
+      "not_a_picture": "Esta vista previa no es una imagen.",
       "select_task_type": "Cambiar el tipo de tarea para todas las entidades",
       "title": "Listas de reproducción",
       "updated_at": "Actualizada el:",

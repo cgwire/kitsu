@@ -3311,6 +3311,13 @@ describe('PlaylistPlayer.vue', () => {
       expect(link.attributes('rel')).toBe('noopener noreferrer')
     })
 
+    it('translates the message of a revision that cannot be compared', () => {
+      wrapper = mountPlayer()
+      expect(wrapper.find('span.picture-preview').text()).toBe(
+        'playlists.not_a_picture'
+      )
+    })
+
     const footerButton = title =>
       wrapper
         .findAllComponents({ name: 'ButtonSimple' })
