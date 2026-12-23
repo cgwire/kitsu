@@ -19,6 +19,7 @@ vi.mock('vue-router', async importOriginal => ({
   useRoute: () => routeHolder.route
 }))
 
+import csv from '@/lib/csv'
 import { markRequestFailure } from '@/lib/errors'
 import i18n from '@/lib/i18n'
 import assetStore from '@/store/modules/assets'
@@ -1866,5 +1867,66 @@ describe('Asset page, casting', () => {
     expect(
       wrapper.find('.casting-title').findComponent(PageSubtitle).props('text')
     ).toBe(title)
+  })
+})
+
+describe('Shot page, casting', () => {
+  afterEach(() => {
+    shotStore.cache.shotMap.clear()
+    vi.restoreAllMocks()
+  })
+
+  const exportButton = wrapper =>
+    wrapper
+      .findAllComponents(ButtonSimple)
+      .find(button => button.props('icon') === 'export')
+  const openCasting = castingAssetsByType => {
+    shotStore.cache.shotMap.set('entity-1', {
+      id: 'entity-1',
+      name: 'SH01',
+      sequence_name: 'SQ01',
+      tasks: [],
+      castingAssetsByType
+    })
+    return mountPage(Shot, 'shot_id', { ...production, name: 'Big Movie' })
+  }
+
+  test('exports the casting to CSV', async () => {
+    const buildCsvFile = vi.spyOn(csv, 'buildCsvFile').mockReturnValue('')
+    const { wrapper } = await openCasting([
+      [
+        {
+          asset_id: 'a-1',
+          asset_name: 'Ana',
+          asset_type_name: 'Characters',
+          nb_occurences: 2,
+          label: 'fixed'
+        }
+      ],
+      [{ asset_id: 'a-2', asset_name: 'Lamp', asset_type_name: 'Props' }]
+    ])
+
+    await exportButton(wrapper).vm.$emit('click')
+
+    expect(buildCsvFile.mock.calls).toEqual([
+      [
+        'big_movie_sq01_sh01_casting',
+        [
+          [
+            'tasks.fields.asset_type',
+            'assets.fields.name',
+            'breakdown.occurrences',
+            'breakdown.label'
+          ],
+          ['Characters', 'Ana', 2, 'fixed'],
+          ['Props', 'Lamp', 1, 'breakdown.options.animate']
+        ]
+      ]
+    ])
+  })
+
+  test('offers no export of an empty casting', async () => {
+    const { wrapper } = await openCasting([[]])
+    expect(exportButton(wrapper)).toBeUndefined()
   })
 })

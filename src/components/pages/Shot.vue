@@ -209,6 +209,12 @@
                   :title="$t('playlists.view_as_playlist')"
                   @click="viewPlaylist(castAssets)"
                 />
+                <button-simple
+                  class="flexrow-item is-hidden-mobile"
+                  icon="export"
+                  :title="$t('main.csv.export_file')"
+                  @click="exportCasting"
+                />
               </div>
               <div
                 class="casting-group"
@@ -438,6 +444,7 @@ import { useCastingView } from '@/composables/castingView'
 import { isListOfPageLoaded, useEntity } from '@/composables/entity'
 import { useHelpPage } from '@/composables/helpPage'
 import { useIntroTour } from '@/composables/tours/intro'
+import csv from '@/lib/csv'
 import { isNotFound } from '@/lib/errors'
 import { episodifyRoute } from '@/lib/path'
 import shotStore from '@/store/modules/shots'
@@ -658,6 +665,27 @@ const closeTask = () => {
 
 const viewPlaylist = assets => {
   playlistEntityIds.value = assets.map(asset => asset.asset_id)
+}
+
+const exportCasting = () => {
+  const name = csv.generateName([
+    currentProduction.value.name,
+    title.value.replaceAll(' / ', ' '),
+    'casting'
+  ])
+  const headers = [
+    t('tasks.fields.asset_type'),
+    t('assets.fields.name'),
+    t('breakdown.occurrences'),
+    t('breakdown.label')
+  ]
+  const rows = castAssets.value.map(asset => [
+    asset.asset_type_name,
+    asset.asset_name,
+    asset.nb_occurences || 1,
+    asset.label || t('breakdown.options.animate')
+  ])
+  csv.buildCsvFile(name, [headers, ...rows])
 }
 
 const {
