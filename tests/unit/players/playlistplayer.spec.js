@@ -2899,6 +2899,23 @@ describe('PlaylistPlayer.vue', () => {
       expectClearedOnClose(pending)
     })
 
+    // One layout per change: the picture was laid out twice.
+    it('lays a picture out once after a full screen change', async () => {
+      await mountWithFakeTimers([picture])
+      const onResize = vi.fn()
+      window.addEventListener('resize', onResize)
+      Object.defineProperty(document, 'fullscreen', {
+        configurable: true,
+        value: true
+      })
+      wrapper.element.dispatchEvent(new Event('fullscreenchange'))
+      await flushPromises()
+      delete document.fullscreen
+      vi.advanceTimersByTime(300)
+      window.removeEventListener('resize', onResize)
+      expect(onResize).toHaveBeenCalledTimes(1)
+    })
+
     it('clears the layout after the shot list toggle', async () => {
       const pending = await mountWithFakeTimers()
       findButton('playlists.actions.entity_list').vm.$emit('click')

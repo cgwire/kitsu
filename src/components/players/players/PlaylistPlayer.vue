@@ -1961,19 +1961,7 @@ const {
   fullScreen,
   exit: exitFullScreen,
   toggle: toggleFullScreen
-} = useFullScreen({
-  container,
-  onChange: () => {
-    resetHeight()
-    setPlayerTimeout(() => {
-      if (isCurrentPreviewPicture.value) {
-        triggerResize()
-        resetHeight()
-        resetPictureCanvas()
-      }
-    }, 300)
-  }
-})
+} = useFullScreen({ container })
 
 // Parts a crowded bar hides change without resizing it: the duration comes
 // and goes with full screen, the position changes digits.
