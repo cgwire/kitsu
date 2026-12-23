@@ -65,7 +65,10 @@ const mountPage = async ({ getters = {}, query, options = {} } = {}) => {
   }
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/', component: { template: '<div />' } }]
+    routes: [
+      { path: '/', component: { template: '<div />' } },
+      { path: '/elsewhere', component: { template: '<p />' } }
+    ]
   })
   await router.push({ path: '/', query })
   const i18n = createI18n({
@@ -130,6 +133,23 @@ describe('useEntityPage', () => {
       const nbClears = dispatched(store, 'clearSelectedShots').length
       vi.advanceTimersByTime(10)
       expect(dispatched(store, 'clearSelectedShots')).toHaveLength(nbClears + 1)
+    })
+
+    // The page is still mounted when the route changes: applying the empty
+    // search of the next page would rebuild its whole list before leaving.
+    it('leaves its search alone when the route goes to another page', async () => {
+      const { router, searchField, store } = await mountPage({
+        query: { search: 'mood=happy' }
+      })
+      store.dispatch.mockClear()
+      searchField.setValue.mockClear()
+
+      await router.push('/elsewhere')
+      await flushPromises()
+
+      expect(dispatched(store, 'setShotSearch')).toEqual([])
+      expect(dispatched(store, 'clearSelectedShots')).toEqual([])
+      expect(searchField.setValue).not.toHaveBeenCalled()
     })
 
     it('focuses the search field', async () => {

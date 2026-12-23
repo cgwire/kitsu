@@ -1015,11 +1015,18 @@ export const useEntityPage = ({
     { deep: true }
   )
 
+  const getRouteComponent = () =>
+    route.matched[route.matched.length - 1]?.components?.default
+  const pageComponent = getRouteComponent()
+
   // The URL drives the selection and the search: a task id selects its
-  // cell, a search different from the applied one is applied.
+  // cell, a search different from the applied one is applied. The route of
+  // another page changes the query while this one is still mounted: applying
+  // its empty search would rebuild the whole list before leaving it.
   watch(
     () => route.query,
     (query, previousQuery) => {
+      if (getRouteComponent() !== pageComponent) return
       if (query.episode_id !== previousQuery.episode_id) {
         clearSelection()
       } else if (query.task_id !== previousQuery.task_id) {
