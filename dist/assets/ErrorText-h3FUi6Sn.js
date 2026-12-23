@@ -1,0 +1,2 @@
+import{Ft as e,M as t,Rt as n,d as r,rt as i}from"./vue-vendor-B4KmzkmN.js";r();var a={__name:`ErrorText`,props:{text:{default:``,type:String},hidden:{default:!1,type:Boolean},alignRight:{default:!1,type:Boolean}},setup(r){return(a,o)=>(i(),t(`p`,{class:e({error:!0,"has-text-right":r.alignRight,"is-hidden":r.hidden})},n(r.text),3))}};export{a as t};
+//# sourceMappingURL=ErrorText-h3FUi6Sn.js.map

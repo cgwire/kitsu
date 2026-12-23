@@ -1,0 +1,2 @@
+import{r as e}from"./sentry-CRDvNpyu.js";var t=new WeakSet,n=e=>{Object(e)===e&&t.add(e)},r=e=>t.has(e),i=e=>{if(!r(e))throw e;console.error(e)},a=t=>{r(t)||e(t)},o=e=>e?.status===404,s=e=>[400,403,404].includes(e?.status),c=e=>e?.status===400&&(e.body?.message?.includes(`not a readable picture`)??!1),l={backToLogin(){window.location.pathname!==`/login`&&window.location.replace(`/login`)},markRequestFailure:n,isRequestFailure:r,logRequestFailure:i};export{r as a,o as i,l as n,c as o,s as r,i as s,a as t};
+//# sourceMappingURL=errors-C7UJ_kK4.js.map

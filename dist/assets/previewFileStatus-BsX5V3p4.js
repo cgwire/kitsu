@@ -1,0 +1,2 @@
+import{Et as e,Mt as t,O as n,W as r,d as i,i as a,mt as o}from"./vue-vendor-B4KmzkmN.js";import{h as s}from"./preview-DY1q95ut.js";i();var c=(i,c)=>{let l=r(a,null),u=e(``),d=n(()=>l?.getters.previewFileStatusMap?.get(t(i))),f=n(()=>s(t(c),d.value)||`ready`),p=n(()=>f.value===`processing`),m=n(()=>[`broken`,`missing`].includes(f.value)),h=()=>{u.value=`?t=${Date.now()}`};return o(d,e=>{e===`ready`&&h()}),{isBroken:m,isProcessing:p,reload:h,reloadQuery:u}};export{c as t};
+//# sourceMappingURL=previewFileStatus-BsX5V3p4.js.map

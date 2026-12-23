@@ -1,0 +1,2 @@
+var e=e=>()=>document.querySelector(`${e} td.actions .button`)?.closest(`td`),t=e=>`${e}.is-active .modal-content`,n=e=>({id:`help`,element:`[data-tour="help"]`,title:e(`tours.back.title`),description:e(`tours.back.text`),align:`end`});export{e as n,t as r,n as t};
+//# sourceMappingURL=steps-DCrYo9aW.js.map

@@ -1,0 +1,2 @@
+import{Ft as e,M as t,Rt as n,d as r,rt as i}from"./vue-vendor-B4KmzkmN.js";import{t as a}from"./_plugin-vue_export-helper-BDNMzG2s.js";r();var o=a({__name:`PageTitle`,props:{text:{default:``,type:String},bold:{default:!1,type:Boolean}},setup(r){return(a,o)=>(i(),t(`h1`,{class:e({title:!0,"hide-small-screen":!0,bold:r.bold})},n(r.text),3))}},[[`__scopeId`,`data-v-afa8cf1e`]]);export{o as t};
+//# sourceMappingURL=PageTitle-3aLmOMQ4.js.map

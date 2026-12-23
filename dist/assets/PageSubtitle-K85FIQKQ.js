@@ -1,0 +1,2 @@
+import{M as e,Rt as t,d as n,rt as r}from"./vue-vendor-B4KmzkmN.js";import{t as i}from"./_plugin-vue_export-helper-BDNMzG2s.js";n();var a={class:`subtitle`},o=i({__name:`PageSubtitle`,props:{text:{default:``,type:String}},setup(n){return(i,o)=>(r(),e(`h2`,a,t(n.text),1))}},[[`__scopeId`,`data-v-4aae8c17`]]);export{o as t};
+//# sourceMappingURL=PageSubtitle-K85FIQKQ.js.map
