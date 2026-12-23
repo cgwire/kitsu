@@ -46,7 +46,7 @@
           v-if="taskTypeOptions.length > 0"
         >
           <combobox
-            :disabled="isCurrentUserClient"
+            :disabled="!canChangeVersion"
             :thin="true"
             :width="150"
             :with-margin="false"
@@ -55,7 +55,7 @@
           />
           <combobox
             class="version-combo"
-            :disabled="isCurrentUserClient"
+            :disabled="!canChangeVersion"
             :thin="true"
             :width="150"
             :with-margin="false"
@@ -150,7 +150,9 @@ const dropAreaRef = useTemplateRef('drop-area')
 const previewFileId = ref(props.entity.preview_file_id)
 const taskTypeId = ref(null)
 
-const isCurrentUserClient = computed(() => store.getters.isCurrentUserClient)
+const canChangeVersion = computed(
+  () => store.getters.clientAccess.isPlaylistVersionChangeAllowed
+)
 const isCurrentUserManager = computed(() => store.getters.isCurrentUserManager)
 const isCurrentUserSupervisor = computed(
   () => store.getters.isCurrentUserSupervisor

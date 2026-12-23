@@ -1167,6 +1167,8 @@
     "productions": {
       "clients": {
         "access_description": "這些設定決定此製作的客戶能看到什麼，包括預覽帳號。",
+        "access_playlist_version": "在播放清單中切換版本",
+        "access_playlist_version_description": "客戶可以將播放清單中的項目切換至其他版本。變更不會儲存：僅在其工作階段中有效。",
         "access_stats": "統計頁面",
         "access_stats_description": "客戶可以開啟此製作的統計頁面。",
         "access_task_list": "資產、鏡頭和剪輯清單",

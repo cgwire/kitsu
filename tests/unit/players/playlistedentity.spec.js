@@ -27,11 +27,13 @@ const entity = {
 }
 
 // Another entry of the shot holds its latest compositing revision.
-const mountEntity = ({ isClient = false } = {}) => {
+const mountEntity = ({ canChangeVersion = true } = {}) => {
   const store = createStore({
     getters: {
       currentProduction: () => ({ id: 'production-1' }),
-      isCurrentUserClient: () => isClient,
+      clientAccess: () => ({
+        isPlaylistVersionChangeAllowed: canChangeVersion
+      }),
       isCurrentUserManager: () => true,
       isCurrentUserSupervisor: () => false,
       playlistEntryMap: () => new Map([['s1-pf-compo-2', {}]]),
@@ -47,8 +49,8 @@ const mountEntity = ({ isClient = false } = {}) => {
 }
 
 describe('PlaylistedEntity.vue', () => {
-  it('locks the task type and revision combos for a client', async () => {
-    const wrapper = mountEntity({ isClient: true })
+  it('locks the task type and revision combos without the right to change versions', async () => {
+    const wrapper = mountEntity({ canChangeVersion: false })
     await nextTick()
     const combos = wrapper.findAllComponents(Combobox)
     expect(combos).toHaveLength(2)

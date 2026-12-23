@@ -24,6 +24,8 @@ export default {
       is_client_stats_visible: template.is_client_stats_visible,
       is_client_task_list_visible: template.is_client_task_list_visible,
       is_client_task_panel_visible: template.is_client_task_panel_visible,
+      is_client_playlist_version_change_allowed:
+        template.is_client_playlist_version_change_allowed,
       is_preview_download_allowed: template.is_preview_download_allowed,
       is_set_preview_automated: template.is_set_preview_automated,
       is_publish_default_for_artists: template.is_publish_default_for_artists,
@@ -48,6 +50,8 @@ export default {
       is_client_stats_visible: template.is_client_stats_visible,
       is_client_task_list_visible: template.is_client_task_list_visible,
       is_client_task_panel_visible: template.is_client_task_panel_visible,
+      is_client_playlist_version_change_allowed:
+        template.is_client_playlist_version_change_allowed,
       is_preview_download_allowed: template.is_preview_download_allowed,
       is_set_preview_automated: template.is_set_preview_automated,
       is_publish_default_for_artists: template.is_publish_default_for_artists,

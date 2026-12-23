@@ -1167,6 +1167,8 @@
     "productions": {
       "clients": {
         "access_description": "Queste impostazioni definiscono cosa vedono i clienti di questa produzione, account di anteprima incluso.",
+        "access_playlist_version": "Cambio di versione nelle playlist",
+        "access_playlist_version_description": "I clienti possono passare un elemento di una playlist a un'altra versione. La modifica non viene salvata: vale solo per la loro sessione.",
         "access_stats": "Pagine delle statistiche",
         "access_stats_description": "I clienti possono aprire le pagine delle statistiche di questa produzione.",
         "access_task_list": "Liste di asset, shot e montaggi",

@@ -1490,6 +1490,36 @@ describe('Playlist page, reorder', () => {
   })
 })
 
+describe('Playlist page, version changed by a client', () => {
+  // Zou saves a playlist for its managers only.
+  it.each([
+    [true, false],
+    [false, true]
+  ])('asks zou to save it for a non-client only (client: %s)', async (isClient, remote) => {
+    const changePlaylistPreview = vi.fn(() => Promise.resolve())
+    const { wrapper } = await openPlaylist(
+      { shots: [{ id: 's1' }] },
+      {
+        getters: { isCurrentUserClient: () => isClient },
+        actions: { changePlaylistPreview }
+      }
+    )
+    await flushPromises()
+
+    wrapper.findComponent(PlaylistPlayer).vm.$emit('preview-changed', {
+      entity: { id: 's1' },
+      previewFileId: 'pf-2',
+      previousPreviewFileId: 'pf-1'
+    })
+    await flushPromises()
+
+    expect(changePlaylistPreview.mock.calls[0][1]).toMatchObject({
+      previewFileId: 'pf-2',
+      remote
+    })
+  })
+})
+
 describe('Playlist page, silent lock', () => {
   // The playlist:update events are ignored while the page saves. A failed
   // save must release the lock, or the page stays deaf to every update.

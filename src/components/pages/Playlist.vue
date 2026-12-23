@@ -1436,7 +1436,10 @@ const onPreviewChanged = ({ entity, previewFileId, previousPreviewFileId }) =>
     playlist: currentPlaylist.value,
     entity,
     previewFileId,
-    previousPreviewFileId
+    previousPreviewFileId,
+    // Zou saves a playlist for its managers only: a client allowed to change
+    // a version changes it for their session.
+    remote: !isCurrentUserClient.value
   })
 
 // Puts the `after` entry right after the `before` one, as the store does

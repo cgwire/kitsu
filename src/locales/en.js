@@ -1683,6 +1683,8 @@ export default {
 
     clients: {
       access_description: 'These settings choose what clients of this production see, preview account included.',
+      access_playlist_version: 'Version change in playlists',
+      access_playlist_version_description: 'Clients can switch a playlist entry to another version. The change is not saved: it lasts for their session.',
       access_stats: 'Statistics pages',
       access_stats_description: 'Clients can open the statistics pages of this production.',
       access_task_list: 'Asset, shot, and edit lists',

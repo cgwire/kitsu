@@ -460,6 +460,7 @@ const params = ref({
   is_client_stats_visible: true,
   is_client_task_list_visible: true,
   is_client_task_panel_visible: true,
+  is_client_playlist_version_change_allowed: false,
   is_preview_download_allowed: false,
   is_set_preview_automated: false,
   is_single_preview_per_revision: false,
@@ -564,6 +565,8 @@ const loadTemplateData = async () => {
     is_client_stats_visible: tmpl.is_client_stats_visible !== false,
     is_client_task_list_visible: tmpl.is_client_task_list_visible !== false,
     is_client_task_panel_visible: tmpl.is_client_task_panel_visible !== false,
+    is_client_playlist_version_change_allowed:
+      !!tmpl.is_client_playlist_version_change_allowed,
     is_preview_download_allowed: !!tmpl.is_preview_download_allowed,
     is_set_preview_automated: !!tmpl.is_set_preview_automated,
     is_single_preview_per_revision: !!tmpl.is_single_preview_per_revision,

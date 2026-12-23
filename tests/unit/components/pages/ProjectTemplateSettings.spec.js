@@ -756,7 +756,8 @@ describe('ProjectTemplateSettings page, clients tab', () => {
         is_clients_isolated: true,
         is_client_stats_visible: true,
         is_client_task_list_visible: false,
-        is_client_task_panel_visible: true
+        is_client_task_panel_visible: true,
+        is_client_playlist_version_change_allowed: false
       },
       taskTypes,
       taskStatuses
