@@ -5724,8 +5724,6 @@ const warmMovies = () => {
 }
 
 onMounted(() => {
-  if (isMounted) return
-  isScrubbing.value = false
   if (isCurrentUserClient.value) isCommentsHidden.value = false
   if (isPhone.value) applyPhoneDefaults()
   entityList.value = props.entities ? props.entities : []
