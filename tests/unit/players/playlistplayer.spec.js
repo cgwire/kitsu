@@ -3291,6 +3291,26 @@ describe('PlaylistPlayer.vue', () => {
     const mountFooter = (props = {}) =>
       mountPlayer({ props, stubs: { PlayerPlaybackBar: PlaybackBarWithSlot } })
 
+    // A new tab that cannot reach the page it comes from.
+    it('opens the original file of an entity with several files in a new tab', async () => {
+      wrapper = mountPlayer({
+        entities: [
+          {
+            ...entity,
+            preview_file_extension: 'png',
+            preview_file_previews: [{ id: 'preview-1b', extension: 'png' }]
+          }
+        ],
+        stubs: { PlayerPlaybackBar: PlaybackBarWithSlot }
+      })
+      await flushPromises()
+      const link = wrapper.find(
+        'a[title="playlists.actions.see_original_file"]'
+      )
+      expect(link.attributes('target')).toBe('_blank')
+      expect(link.attributes('rel')).toBe('noopener noreferrer')
+    })
+
     const footerButton = title =>
       wrapper
         .findAllComponents({ name: 'ButtonSimple' })

@@ -620,7 +620,8 @@
               class="button playlist-button flexrow-item"
               :href="currentPreviewPath"
               :title="$t('playlists.actions.see_original_file')"
-              target="blank"
+              target="_blank"
+              rel="noopener noreferrer"
             >
               <arrow-up-right-icon class="icon is-small" />
             </a>
