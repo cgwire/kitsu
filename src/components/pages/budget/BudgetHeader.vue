@@ -17,22 +17,18 @@
       </p>
     </div>
 
-    <div
-      class="no-budget has-text-centered mt2"
+    <empty-section
+      :icon="WalletIcon"
+      :text="$t('budget.no_budget_found')"
       v-else-if="!budget || !budget.id"
     >
-      <p>
-        {{ $t('budget.no_budget_found') }}
-      </p>
-      <p class="mt1 has-text-centered create-budget-button is-hidden-mobile">
-        <button-simple
-          data-tour="new-budget"
-          :text="$t('budget.create_budget')"
-          is-big
-          @click="$emit('new-version')"
-        />
-      </p>
-    </div>
+      <button-simple
+        class="is-hidden-mobile"
+        data-tour="new-budget"
+        :text="$t('budget.create_budget')"
+        @click="$emit('new-version')"
+      />
+    </empty-section>
 
     <div
       class="flexrow budget-actions phone-row"
@@ -93,8 +89,11 @@
 </template>
 
 <script setup>
+import { WalletIcon } from '@lucide/vue'
+
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 
 defineProps({
   budgetOptions: {
@@ -142,20 +141,6 @@ defineEmits([
 </script>
 
 <style lang="scss" scoped>
-.no-budget {
-  p {
-    font-size: var(--font-size-xl);
-
-    .dark & {
-      color: $white;
-    }
-  }
-}
-
-.create-budget-button {
-  font-size: var(--font-size-2xl);
-}
-
 .selected-budget {
   font-size: var(--font-size-xl);
 }
@@ -165,7 +150,7 @@ defineEmits([
 // skeleton stays on one line: a phone header has only one.
 .budget-actions:not([aria-hidden]) {
   flex-wrap: wrap;
-  row-gap: 0.5em;
+  row-gap: var(--space-2);
 }
 
 // on the right of its line, wrapped or not
@@ -175,12 +160,12 @@ defineEmits([
 
 .budget-actions .button {
   color: var(--text);
-  height: 42px;
+  height: var(--control-height);
 }
 
 // the controls of the row, at their size
 .budget-actions .skeleton-block {
-  height: 42px;
+  height: var(--control-height);
   margin-right: var(--space-2);
 
   &.version {
@@ -188,7 +173,7 @@ defineEmits([
   }
 
   &.icon {
-    width: 42px;
+    width: var(--control-height);
   }
 
   &.view {
@@ -200,12 +185,7 @@ defineEmits([
   }
 }
 
-// on a phone the message has the size of the text
 @media screen and (max-width: 768px) {
-  .no-budget p {
-    font-size: var(--font-size-md);
-  }
-
   // as tall as the funnel beside it, at the size of the text
   .selected-budget {
     font-size: var(--font-size-md);
@@ -213,7 +193,7 @@ defineEmits([
     :deep(.combo) {
       display: flex;
       flex-direction: column;
-      height: 42px;
+      height: var(--control-height);
       justify-content: center;
       margin-top: 0;
     }

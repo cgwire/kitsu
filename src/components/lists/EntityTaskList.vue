@@ -37,6 +37,7 @@
     </div>
 
     <table-info
+      :is-empty="!entries.length"
       :is-loading="isLoading"
       :is-error="isError"
       :with-thumbnail="false"
@@ -489,8 +490,8 @@ const updateEstimation = (input, task) => {
       height: auto;
       line-height: 1.3;
       max-width: 100%;
-      padding-bottom: 0.35em;
-      padding-top: 0.35em;
+      padding-bottom: var(--space-1);
+      padding-top: var(--space-1);
       white-space: normal;
       width: max-content;
       word-break: break-word;

@@ -183,7 +183,7 @@
       align-self: flex-end;
       display: flex;
       flex: none;
-      height: 42px;
+      height: var(--control-height);
       margin-left: auto;
       margin-right: 0;
     }

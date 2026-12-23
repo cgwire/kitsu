@@ -252,7 +252,7 @@ input[type='number'] {
   color: var(--text-alt);
   font-size: var(--font-size-xs);
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 1px;
   margin: 0 0 var(--space-1);
   text-transform: uppercase;
 }

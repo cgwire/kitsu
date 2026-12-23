@@ -1,6 +1,6 @@
 <template>
   <div class="data-list">
-    <div class="datatable-wrapper">
+    <div class="datatable-wrapper filler">
       <table class="datatable datatable--cards">
         <thead class="datatable-head">
           <tr>
@@ -218,29 +218,35 @@
           </template>
         </tbody>
       </table>
+
+      <table-info
+        :is-empty="!isEmptyList && !isAllHidden && !entries.length"
+        is-search
+        :is-loading="isLoading"
+        :is-error="isError"
+        :cells="validationColumns.length || 5"
+        extra-shape="stats"
+        :with-thumbnail="false"
+        :with-actions="false"
+      />
+
+      <empty-section
+        class="all-hidden"
+        :icon="EyeOffIcon"
+        :text="$t('episodes.all_hidden')"
+        v-if="isAllHidden"
+      />
+
+      <empty-list
+        :text="$t('episodes.empty_list')"
+        :read-only-text="$t('episodes.empty_list_read_only')"
+        v-if="isEmptyList"
+      />
     </div>
 
-    <table-info
-      :is-loading="isLoading"
-      :is-error="isError"
-      :cells="validationColumns.length || 5"
-      extra-shape="stats"
-      :with-thumbnail="false"
-      :with-actions="false"
-    />
-
-    <empty-list
-      :text="$t('episodes.empty_list')"
-      :read-only-text="$t('episodes.empty_list_read_only')"
-      v-if="isEmptyList"
-    />
-
-    <p class="has-text-centered all-hidden" v-if="isAllHidden">
-      {{ $t('episodes.all_hidden') }}
-    </p>
     <p
       class="has-text-centered nb-episodes"
-      v-else-if="!isEmptyList && !isLoading"
+      v-if="!isEmptyList && !isAllHidden && !isLoading"
     >
       {{ entries.length }}
       {{ $t('episodes.number', { count: entries.length }) }}
@@ -251,7 +257,7 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
-import { ChevronDownIcon, ChevronRightIcon } from '@lucide/vue'
+import { ChevronDownIcon, ChevronRightIcon, EyeOffIcon } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 
@@ -267,6 +273,7 @@ import { range } from '@/lib/time'
 import StatsCell from '@/components/cells/StatsCell.vue'
 import DepartmentName from '@/components/widgets/DepartmentName.vue'
 import EmptyList from '@/components/widgets/EmptyList.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 
 const store = useStore()

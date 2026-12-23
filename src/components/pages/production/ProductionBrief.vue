@@ -11,9 +11,11 @@
         @click="openEditing"
         v-if="isCurrentUserProductionManager"
       />
-      <div v-if="!currentProduction?.description">
-        <p>{{ $t('productions.brief.empty') }}</p>
-      </div>
+      <empty-section
+        :icon="FileTextIcon"
+        :text="$t('productions.brief.empty')"
+        v-if="!currentProduction?.description"
+      />
       <div
         class="content"
         v-html="renderMarkdown(currentProduction.description)"
@@ -53,6 +55,7 @@
 </template>
 
 <script setup>
+import { FileTextIcon } from '@lucide/vue'
 import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useStore } from 'vuex'
 
@@ -60,6 +63,7 @@ import { isSendShortcut } from '@/lib/keyboard'
 import { renderMarkdown } from '@/lib/render'
 
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import TextareaField from '@/components/widgets/TextareaField.vue'
 
 const store = useStore()

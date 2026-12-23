@@ -64,16 +64,15 @@
         @refresh-clicked="onRefreshClicked"
         v-if="isPeopleLoading || hasBots"
       />
-      <div class="has-text-centered strong" v-else>
-        <p>{{ $t('bots.no_bot') }}</p>
+      <empty-section :icon="BotIcon" :text="$t('bots.no_bot')" v-else>
         <button-simple
-          class="mt1 new-button"
+          class="new-button"
           data-tour="new-bot"
           :text="$t('bots.new_bot')"
           @click="onNewClicked"
           v-if="isCurrentUserAdmin"
         />
-      </div>
+      </empty-section>
     </template>
 
     <edit-avatar-modal
@@ -127,6 +126,7 @@
 </template>
 
 <script setup>
+import { BotIcon } from '@lucide/vue'
 import { ref, computed, reactive, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useHead } from '@unhead/vue'
@@ -144,6 +144,7 @@ import NewTokenModal from '@/components/modals/NewTokenModal.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxDepartment from '@/components/widgets/ComboboxDepartment.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import RouteTabs from '@/components/widgets/RouteTabs.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
@@ -476,7 +477,7 @@ useBotsTour({
   }
 
   .button {
-    height: 42px;
+    height: var(--control-height);
   }
 }
 
@@ -504,7 +505,7 @@ useBotsTour({
 .filters :deep(.combo) {
   display: flex;
   flex-direction: column;
-  height: 42px;
+  height: var(--control-height);
   justify-content: center;
 }
 

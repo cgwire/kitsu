@@ -1,16 +1,16 @@
 <template>
   <div class="mt1 entity-chat">
-    <template v-if="!entity">
-      <p>
-        {{ $t('chats.no_chat') }}
-      </p>
-      <div class="has-text-centered" v-if="mainConfig.indexer_configured">
-        <button-simple
-          :text="$t('chats.search_entity')"
-          @click="$router.push('entity-search')"
-        />
-      </div>
-    </template>
+    <empty-section
+      :icon="MessagesSquareIcon"
+      :text="$t('chats.no_chat')"
+      v-if="!entity"
+    >
+      <button-simple
+        :text="$t('chats.search_entity')"
+        @click="$router.push('entity-search')"
+        v-if="mainConfig.indexer_configured"
+      />
+    </empty-section>
     <template v-else>
       <div class="participants flexrow">
         <people-avatar
@@ -126,7 +126,7 @@
 
 <script setup>
 // Imports
-import { XIcon } from '@lucide/vue'
+import { MessagesSquareIcon, XIcon } from '@lucide/vue'
 import {
   computed,
   getCurrentInstance,
@@ -149,6 +149,7 @@ import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import EntityChatDays from '@/components/pages/entities/EntityChatDays.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import EmojiButton from '@/components/widgets/EmojiButton.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'

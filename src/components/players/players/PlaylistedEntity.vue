@@ -28,13 +28,9 @@
 
       <div
         class="entity-title"
+        :class="{ 'with-status': taskStatus }"
+        :style="{ '--status-color': taskStatus?.color }"
         :title="taskStatus ? taskStatus.name : ''"
-        :style="{
-          'border-bottom': taskStatus
-            ? '2px solid ' + taskStatus.color
-            : 'none',
-          'padding-bottom': '5px'
-        }"
       >
         {{ entity.parent_name }} / {{ entity.name }}
       </div>
@@ -82,10 +78,10 @@
     <div
       :id="'drop-area-' + entity.id"
       class="drop-area"
+      :class="{ 'is-over': isDropTarget }"
       @dragover="onDragover"
       @dragleave="onDragleave"
       @drop="onDropped"
-      ref="drop-area"
       v-if="!readOnly"
     ></div>
   </div>
@@ -99,7 +95,7 @@
  */
 import { XIcon } from '@lucide/vue'
 import { firstBy } from 'thenby'
-import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 
 import { formatRevision } from '@/lib/preview'
@@ -107,6 +103,8 @@ import { formatRevision } from '@/lib/preview'
 import Combobox from '@/components/widgets/Combobox.vue'
 import LightEntityThumbnail from '@/components/widgets/LightEntityThumbnail.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
+
+const DRAG_ELSEWHERE_EVENTS = ['dragover', 'dragend', 'drop']
 
 // The strings a drag carries for an entry without preview.
 const UNSET_PREVIEW_FILE_IDS = new Map([
@@ -146,9 +144,11 @@ const emit = defineEmits([
   'remove-entity'
 ])
 
-const dropAreaRef = useTemplateRef('drop-area')
+const isDropTarget = ref(false)
 const previewFileId = ref(props.entity.preview_file_id)
 const taskTypeId = ref(null)
+
+let dropArea = null
 
 const canChangeVersion = computed(
   () => store.getters.clientAccess.isPlaylistVersionChangeAllowed
@@ -260,20 +260,35 @@ const onRemoveClick = event => {
   })
 }
 
+// A fast drag leaves an area without its dragleave, and its mark would stay:
+// a dragover anywhere else in the page, or the end of the drag, removes it.
+const onDragElsewhere = event => {
+  if (event.type !== 'dragover' || event.target !== dropArea) onDragleave()
+}
+
 const onDragleave = () => {
-  dropAreaRef.value.style.width = '15px'
+  isDropTarget.value = false
+  DRAG_ELSEWHERE_EVENTS.forEach(type =>
+    document.removeEventListener(type, onDragElsewhere, true)
+  )
 }
 
 const onDragover = event => {
   event.preventDefault()
-  dropAreaRef.value.style.width = '60px'
+  if (!isDropTarget.value) {
+    dropArea = event.currentTarget
+    isDropTarget.value = true
+    DRAG_ELSEWHERE_EVENTS.forEach(type =>
+      document.addEventListener(type, onDragElsewhere, true)
+    )
+  }
 }
 
 const onDropped = event => {
   // Cancel the drop so a foreign drag (OS file) can't trigger the
   // browser's default open-file action over the app.
   event.preventDefault()
-  dropAreaRef.value.style.width = '15px'
+  onDragleave()
   // An entry without preview drags its unset id as a string, while the
   // entities dragged from the addition panel carry none.
   const dragged = event.dataTransfer.getData('previewFileId')
@@ -332,6 +347,8 @@ watch(
   }
 )
 
+onBeforeUnmount(onDragleave)
+
 onMounted(() => {
   setCurrentParameters()
 })
@@ -346,7 +363,27 @@ onMounted(() => {
 .drop-area {
   width: 15px;
   height: 220px;
+  position: relative;
   transition: width var(--duration-slow) ease;
+
+  &.is-over {
+    width: 60px;
+  }
+
+  // Where the dragged entity will land. Drawn inside the area, not with
+  // margins around it: the pointer would leave the area as it opens.
+  // (the four sides: Safari 14.0 has no inset)
+  &.is-over::after {
+    background: rgba(var(--selectable-accent-rgb), 0.15);
+    border: 2px dashed var(--selectable-accent);
+    border-radius: var(--radius-md);
+    bottom: 0;
+    content: '';
+    left: var(--space-2);
+    position: absolute;
+    right: var(--space-2);
+    top: 0;
+  }
 }
 
 .playlisted-entity {
@@ -374,7 +411,13 @@ onMounted(() => {
   font-size: var(--font-size-sm);
   margin-bottom: var(--space-2);
   max-width: 150px;
+  padding-bottom: 5px;
   word-wrap: anywhere;
+
+  // the color of the task status, which a page may draw its own way
+  &.with-status {
+    border-bottom: 2px solid var(--status-color);
+  }
 }
 
 .thumbnail-wrapper {

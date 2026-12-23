@@ -120,7 +120,7 @@ defineEmits([
   }
 
   &:focus-visible {
-    outline: 2px solid $green;
+    outline: 2px solid var(--text-selected);
     outline-offset: -2px;
   }
 

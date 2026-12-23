@@ -578,7 +578,7 @@ useIntroTour('timesheets')
 
   > .button {
     align-self: flex-end;
-    height: 42px;
+    height: var(--control-height);
   }
 }
 
@@ -606,7 +606,7 @@ useIntroTour('timesheets')
 .filters :deep(.department-combo) {
   display: flex;
   flex-direction: column;
-  height: 42px;
+  height: var(--control-height);
   justify-content: center;
 }
 

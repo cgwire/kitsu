@@ -5950,13 +5950,15 @@ const playerProxy = {
     background: none;
     border: 0;
     border-radius: 0;
+    // dimmed at rest: bright buttons draw the eye off the picture
+    color: $light-grey-2;
     transition: var(--duration-slow) ease;
     transition-property: background-color, border-radius, color;
 
     &:hover {
       background: var(--background-tag-button);
       border-radius: var(--radius-sm);
-      // transform: scale(1.2);
+      color: $white-grey;
     }
 
     &.topbar-button {
@@ -6034,6 +6036,7 @@ const playerProxy = {
   background: none;
   border: 0;
   border-radius: 0;
+  color: $light-grey-2;
   // (no size here: useBarRoom would measure a button on its way)
   transition:
     background var(--duration-slow) ease,
@@ -6043,6 +6046,7 @@ const playerProxy = {
   &:hover {
     background: var(--background-tag-button);
     border-radius: var(--radius-sm);
+    color: $white-grey;
   }
 
   &.active {

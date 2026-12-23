@@ -8,8 +8,8 @@
       {{ $t('comments.move_modal.intro') }}
     </p>
 
-    <p class="no-target" v-if="targetTaskTypes.length === 0">
-      <em>{{ $t('comments.move_modal.no_target') }}</em>
+    <p class="empty-text" v-if="targetTaskTypes.length === 0">
+      {{ $t('comments.move_modal.no_target') }}
     </p>
 
     <form @submit.prevent v-else>
@@ -98,11 +98,5 @@ watch(
 .explanation {
   color: var(--text-alt);
   margin-bottom: var(--space-4);
-}
-
-.no-target {
-  color: var(--text-alt);
-  margin-bottom: var(--space-4);
-  text-align: center;
 }
 </style>

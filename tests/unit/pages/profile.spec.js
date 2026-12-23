@@ -78,6 +78,17 @@ describe('pages/Profile', () => {
       localStorage.removeItem('locale')
     })
 
+    test('lays its header and its cards in the panel of the layout', () => {
+      wrapper = mountProfile()
+
+      expect(wrapper.classes()).toContain('panel-layout')
+      expect(wrapper.find('.list-panel .profile-header').exists()).toBe(true)
+      expect(wrapper.findAll('.list-panel .card')).toHaveLength(
+        wrapper.findAll('.card').length
+      )
+      expect(wrapper.findAll('.card').length).toBeGreaterThan(0)
+    })
+
     test('shows a language tried in the list without remembering it', async () => {
       wrapper = mountProfile()
 
@@ -154,7 +165,11 @@ describe('pages/Profile', () => {
         actions: { saveProfile }
       })
       const wrapper = shallowMountWithI18n(Profile, {
-        global: { plugins: [store], renderStubDefaultSlot: true }
+        global: {
+          plugins: [store],
+          renderStubDefaultSlot: true,
+          stubs: { PanelLayout: false }
+        }
       })
       return { wrapper, saveProfile }
     }
@@ -517,7 +532,11 @@ describe('pages/Profile', () => {
         }
       })
       const wrapper = shallowMountWithI18n(Profile, {
-        global: { plugins: [store], renderStubDefaultSlot: true }
+        global: {
+          plugins: [store],
+          renderStubDefaultSlot: true,
+          stubs: { PanelLayout: false }
+        }
       })
       await type(wrapper, EMAIL, 'new@example.com')
 
@@ -555,7 +574,11 @@ describe('pages/Profile', () => {
         }
       })
       const wrapper = shallowMountWithI18n(Profile, {
-        global: { plugins: [store], renderStubDefaultSlot: true }
+        global: {
+          plugins: [store],
+          renderStubDefaultSlot: true,
+          stubs: { PanelLayout: false }
+        }
       })
 
       const card = wrapper.findAllComponents(Card)[PASSWORD_CARD]
@@ -589,7 +612,11 @@ describe('pages/Profile', () => {
         actions: { saveProfile }
       })
       const wrapper = shallowMountWithI18n(Profile, {
-        global: { plugins: [store], renderStubDefaultSlot: true }
+        global: {
+          plugins: [store],
+          renderStubDefaultSlot: true,
+          stubs: { PanelLayout: false }
+        }
       })
 
       wrapper.findAllComponents(Card)[INFO_CARD].vm.$emit('save')
@@ -654,7 +681,11 @@ describe('pages/Profile', () => {
         actions: { saveProfile }
       })
       const wrapper = shallowMountWithI18n(Profile, {
-        global: { plugins: [store], renderStubDefaultSlot: true }
+        global: {
+          plugins: [store],
+          renderStubDefaultSlot: true,
+          stubs: { PanelLayout: false }
+        }
       })
       return { store, wrapper, saveProfile }
     }

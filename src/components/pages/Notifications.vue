@@ -120,18 +120,14 @@
         </div>
       </div>
       <div ref="body" class="notifications" @scroll.passive="onBodyScroll">
-        <div
-          class="empty-state"
+        <empty-section
+          :icon="InboxIcon"
+          :text="$t('notifications.no_notifications')"
           v-if="
             !loading.notifications &&
             (!notifications || notifications.length === 0)
           "
-        >
-          <inbox-icon class="empty-state-icon" :size="48" :stroke-width="1.5" />
-          <p class="empty-state-text">
-            {{ $t('notifications.no_notifications') }}
-          </p>
-        </div>
+        />
         <div
           class="loading-skeleton"
           aria-hidden="true"
@@ -456,6 +452,7 @@ import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxStatus from '@/components/widgets/ComboboxStatus.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
@@ -915,7 +912,7 @@ a {
   :deep(.combo) {
     display: inline-flex;
     flex-direction: column;
-    height: 42px;
+    height: var(--control-height);
     justify-content: center;
     margin: 0;
     vertical-align: top;
@@ -932,7 +929,7 @@ a {
   > .button {
     // Bulma's near-black button text outweighs the grey of the filter labels
     color: var(--text);
-    height: 42px;
+    height: var(--control-height);
     padding: 0 14px;
   }
 }
@@ -1003,24 +1000,6 @@ a {
   .desktop-banner-action {
     flex: 1;
   }
-}
-
-.empty-state {
-  align-items: center;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-14) var(--space-4);
-}
-
-.empty-state-icon {
-  color: $grey;
-  opacity: 0.6;
-}
-
-.empty-state-text {
-  color: var(--text-alt);
-  margin: 0;
 }
 
 .loading-skeleton {

@@ -4,7 +4,11 @@
     <div class="loading-error" v-else-if="isError">
       {{ $t('main.loading_error') }}
     </div>
-    <p class="empty" v-else-if="!people.length">{{ $t('timesheets.empty') }}</p>
+    <empty-section
+      :icon="ClockIcon"
+      :text="$t('timesheets.empty')"
+      v-else-if="!people.length"
+    />
     <template v-else>
       <div class="flexrow chart-header">
         <span class="flexrow-item legend-item">
@@ -31,6 +35,7 @@
 
 <script setup>
 // Imports
+import { ClockIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
@@ -44,6 +49,7 @@ import {
 } from '@/lib/timesheet'
 
 import ChartLoadingSkeleton from '@/components/widgets/ChartLoadingSkeleton.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 
 // Composables
 const { t } = useI18n()
@@ -226,20 +232,5 @@ const isCurrentColumn = index => index === timesheetColumns.value.currentColumn
   color: $red;
   margin-top: var(--space-7);
   text-align: center;
-}
-
-.empty {
-  color: var(--text);
-  font-size: var(--font-size-lg);
-  font-style: italic;
-  padding-top: 30px;
-  text-align: center;
-}
-
-// on a phone the message has the size of the text
-@media screen and (max-width: 768px) {
-  .empty {
-    font-size: var(--font-size-md);
-  }
 }
 </style>

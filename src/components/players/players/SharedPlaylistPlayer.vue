@@ -1425,7 +1425,6 @@ onBeforeUnmount(() => {
     color: var(--text);
     font-size: var(--font-size-xs);
     font-weight: 500;
-    letter-spacing: 0.01em;
   }
 
   :deep(.playlisted-entity) {

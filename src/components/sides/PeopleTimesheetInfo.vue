@@ -283,7 +283,7 @@ onBeforeUnmount(() => {
   }
 
   .warning {
-    color: $red;
+    color: var(--danger);
   }
 }
 
@@ -298,7 +298,7 @@ onBeforeUnmount(() => {
 .info-stat-label {
   display: block;
   font-size: var(--font-size-2xs);
-  letter-spacing: 0.5px;
+  letter-spacing: 1px;
   margin-top: var(--space-1);
   text-transform: uppercase;
 }

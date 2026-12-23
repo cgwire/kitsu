@@ -1,8 +1,8 @@
 <template>
   <div class="data-list">
-    <div class="datatable-wrapper">
+    <div class="datatable-wrapper filler">
       <table class="datatable datatable--cards datatable--tablet-name">
-        <thead class="datatable-head" v-if="entries.length > 0">
+        <thead class="datatable-head">
           <tr>
             <th scope="col" class="grab"></th>
             <th scope="col" class="department">
@@ -86,25 +86,17 @@
               />
             </tr>
           </template>
-          <template #footer v-if="!entries.length">
-            <tr class="empty">
-              <th scope="rowgroup" colspan="7">
-                <span class="text">
-                  {{ $t('task_types.no_task_types') }}
-                </span>
-              </th>
-            </tr>
-          </template>
         </draggable>
       </table>
-    </div>
 
-    <table-info
-      :is-loading="isLoading"
-      :is-error="isError"
-      :cells="4"
-      :with-thumbnail="false"
-    />
+      <table-info
+        :is-empty="!entries.length"
+        :is-loading="isLoading"
+        :is-error="isError"
+        :cells="4"
+        :with-thumbnail="false"
+      />
+    </div>
 
     <p
       class="has-text-centered nb-task-types"
@@ -225,37 +217,12 @@ watch(() => props.entries, resetItems, { deep: true, immediate: true })
   width: 30px;
 }
 
-.empty {
-  th {
-    font-size: var(--font-size-lg);
-    padding-top: 30px;
-    text-align: center;
-  }
-  span {
-    color: var(--text);
-    font-weight: 400;
-    font-style: italic;
-  }
-}
-
 .data-list {
   margin-top: 0;
 }
 
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
-  // a header cell does not wrap: the message ran from edge to edge. As
-  // blocks, the row and its cell take the width of the cards.
-  .empty,
-  .empty th {
-    display: block;
-  }
-
-  .empty th {
-    font-size: var(--font-size-md);
-    white-space: normal;
-  }
-
   // Drag-and-drop is disabled on mobile, so reset the grab cursor.
   .tasktype-item,
   .tasktype-item[draggable='true'] {

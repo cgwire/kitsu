@@ -385,7 +385,7 @@ const sortStatuses = statuses =>
 .task-type-group-title {
   color: var(--text-alt);
   font-size: var(--font-size-2xs);
-  letter-spacing: 0.1em;
+  letter-spacing: 1px;
   text-transform: uppercase;
 }
 

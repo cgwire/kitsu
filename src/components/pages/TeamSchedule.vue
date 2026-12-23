@@ -110,10 +110,14 @@
         :text="scheduleSaveErrorText"
         v-if="scheduleSaveErrorText"
       />
-      <div class="empty-schedule schedule-error" v-if="errors.schedule">
-        <table-info is-error />
+      <empty-section
+        class="schedule-error"
+        :icon="AlertTriangleIcon"
+        :text="$t('main.loading_error')"
+        v-if="errors.schedule"
+      >
         <button-simple :text="$t('main.reload')" @click="init" />
-      </div>
+      </empty-section>
       <schedule
         ref="schedule"
         :assign-rule="assignRule"
@@ -135,10 +139,11 @@
         @root-element-expanded="expandPersonElement"
         v-else-if="loading.schedule || scheduleItems.length > 0"
       />
-      <div class="empty-schedule" v-else>
-        <user-search-icon :size="40" />
-        <p>{{ $t('team_schedule.empty') }}</p>
-      </div>
+      <empty-section
+        :icon="UserSearchIcon"
+        :text="$t('team_schedule.empty')"
+        v-else
+      />
     </template>
     <template #side>
       <side-panel-close @click="toggleTaskSidePanel" />
@@ -269,20 +274,16 @@
             />
           </div>
         </div>
-        <div class="has-text-centered" v-else-if="taskTypeList.length === 0">
-          <em>
-            {{
-              $t(
-                isAssignmentForbidden
-                  ? 'team_schedule.no_assignment_role'
-                  : 'team_schedule.no_department_task_type'
-              )
-            }}
-          </em>
-        </div>
-        <div class="has-text-centered" v-else>
-          <em>{{ $t('main.no_results') }}</em>
-        </div>
+        <p class="empty-text" v-else-if="taskTypeList.length === 0">
+          {{
+            $t(
+              isAssignmentForbidden
+                ? 'team_schedule.no_assignment_role'
+                : 'team_schedule.no_department_task_type'
+            )
+          }}
+        </p>
+        <p class="empty-text" v-else>{{ $t('main.no_results') }}</p>
       </task-info>
     </template>
   </panel-layout>
@@ -292,7 +293,7 @@
 /*
  * Page to manage the schedule of all the people in the studio
  */
-import { UserSearchIcon, XIcon } from '@lucide/vue'
+import { AlertTriangleIcon, UserSearchIcon, XIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import moment from 'moment-timezone'
 import { firstBy } from 'thenby'
@@ -337,6 +338,7 @@ import ComboboxStudio from '@/components/widgets/ComboboxStudio.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import DateField from '@/components/widgets/DateField.vue'
 import DepartmentName from '@/components/widgets/DepartmentName.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
@@ -1317,16 +1319,16 @@ useIntroTour('team-schedule')
   }
 
   :deep(.button) {
-    height: 42px;
+    height: var(--control-height);
   }
 
   .zoom-level :deep(.control),
   .zoom-level :deep(.select) {
-    height: 42px;
+    height: var(--control-height);
   }
 
   .inactive-toggle {
-    height: 42px;
+    height: var(--control-height);
   }
 
   :deep(.studio-combo),
@@ -1335,7 +1337,7 @@ useIntroTour('team-schedule')
     display: flex;
     flex-direction: column;
     justify-content: center;
-    height: 42px;
+    height: var(--control-height);
   }
 
   // the four filters of the second row hold on a line of a landscape tablet,
@@ -1348,13 +1350,13 @@ useIntroTour('team-schedule')
 
   :deep(.multiselect),
   :deep(.multiselect__tags) {
-    min-height: 42px;
+    min-height: var(--control-height);
   }
 }
 
 // #app .dp--input sets the height globally; the id outranks the scope
 #app .schedule-toolbar :deep(.dp--input) {
-  height: 42px;
+  height: var(--control-height);
 }
 
 // the picker's dark input vanishes on the panel
@@ -1407,25 +1409,6 @@ useIntroTour('team-schedule')
 
 .people-filter {
   width: 230px;
-}
-
-// same look as the kanban board empty state
-.empty-schedule {
-  align-items: center;
-  color: var(--text);
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--space-3);
-  justify-content: flex-start;
-  opacity: 0.55;
-  padding: var(--space-7) var(--space-4) 0;
-  text-align: center;
-
-  p {
-    margin: 0;
-    max-width: 60ch;
-  }
 }
 
 // the close button hangs in the corner of the task panel

@@ -156,7 +156,6 @@ onMounted(() => nameField.value?.focus())
   color: #f4f5fa;
   font-size: var(--font-size-xl);
   font-weight: 600;
-  letter-spacing: -0.01em;
   margin-bottom: var(--space-3);
 }
 

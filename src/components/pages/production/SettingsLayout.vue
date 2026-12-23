@@ -50,7 +50,7 @@ defineProps({
 .menu-label {
   color: var(--text);
   font-size: var(--font-size-2xs);
-  letter-spacing: 0.1em;
+  letter-spacing: 1px;
   text-transform: uppercase;
 
   &:not(:first-child) {
@@ -91,7 +91,7 @@ defineProps({
   .menu-label {
     color: var(--text-alt);
     font-size: var(--font-size-2xs);
-    letter-spacing: 0.1em;
+    letter-spacing: 1px;
     margin-bottom: var(--space-1);
     text-transform: uppercase;
   }

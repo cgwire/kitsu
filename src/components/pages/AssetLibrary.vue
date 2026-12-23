@@ -54,12 +54,11 @@
           v-if="loading.sharedAssets"
         />
         <table-info is-error v-else-if="errors.sharedAssets" />
-        <div
-          class="has-text-centered"
+        <empty-section
+          :icon="LibraryIcon"
+          :text="$t('library.no_shared_assets')"
           v-else-if="!displayedSharedAssets.length"
-        >
-          {{ $t('library.no_shared_assets') }}
-        </div>
+        />
         <template v-else>
           <div
             class="pb1"
@@ -119,6 +118,7 @@
 </template>
 
 <script setup>
+import { LibraryIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import { firstBy } from 'thenby'
 import {
@@ -142,6 +142,7 @@ import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import CardsLoadingSkeleton from '@/components/widgets/CardsLoadingSkeleton.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxProduction from '@/components/widgets/ComboboxProduction.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import EntityPreview from '@/components/widgets/EntityPreview.vue'
 import ProductionName from '@/components/widgets/ProductionName.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
@@ -358,7 +359,7 @@ useIntroTour('asset-library')
 
 .reset-filters {
   color: var(--text);
-  height: 42px;
+  height: var(--control-height);
   padding: 0 14px;
 }
 

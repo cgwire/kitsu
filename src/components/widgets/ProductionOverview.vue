@@ -70,7 +70,9 @@
             </div>
           </router-link>
         </div>
-        <p class="empty" v-else>{{ $t('productions.home.no_playlist') }}</p>
+        <p class="empty-text" v-else>
+          {{ $t('productions.home.no_playlist') }}
+        </p>
       </section>
 
       <section class="progress-section" v-if="clientAccess.isStatsVisible">
@@ -102,7 +104,9 @@
             <stats-bar :data="chartData(department.id)" />
           </div>
         </div>
-        <p class="empty" v-else>{{ $t('productions.home.no_progress') }}</p>
+        <p class="empty-text" v-else>
+          {{ $t('productions.home.no_progress') }}
+        </p>
       </section>
     </div>
   </div>
@@ -348,7 +352,7 @@ const playlistPath = playlist =>
   color: var(--text-alt);
   font-size: var(--font-size-sm);
   font-weight: 500;
-  letter-spacing: 0.05em;
+  letter-spacing: 1px;
   margin: 0 0 var(--space-3) 0;
   text-transform: uppercase;
 
@@ -438,10 +442,6 @@ const playlistPath = playlist =>
   display: block;
   font-weight: 500;
   margin-bottom: var(--space-1);
-}
-
-.empty {
-  color: var(--text-alt);
 }
 
 @media screen and (max-width: 768px) {

@@ -306,6 +306,23 @@ describe('MainSchedule filters', () => {
     expect(hierarchyOf(wrapper).map(item => item.id)).toEqual(['production-1'])
   })
 
+  it('says that the filters hide every production', async () => {
+    const wrapper = await mountFilteredPage()
+    const [productionCombo] = wrapper.findAllComponents({
+      name: 'ComboboxOptions'
+    })
+    const ids = hierarchyOf(wrapper).map(item => item.id)
+    ids.forEach(key =>
+      productionCombo.vm.$emit('change', { key, value: false })
+    )
+    await flushPromises()
+
+    expect(wrapper.findComponent(ScheduleStub).exists()).toBe(false)
+    expect(
+      wrapper.findComponent({ name: 'EmptySection' }).props('text')
+    ).toBe('main.no_results')
+  })
+
   it('hides the unchecked task types of the unfolded productions', async () => {
     const wrapper = await mountFilteredPage()
     const schedule = wrapper.findComponent(ScheduleStub)
@@ -648,7 +665,14 @@ describe('MainSchedule closures', () => {
         isCurrentUserAdmin: () => isAdmin,
         mainScheduleSearchFilterGroups: () => [],
         mainScheduleSearchQueries: () => [],
-        openProductions: () => [],
+        openProductions: () => [
+          {
+            id: 'production-1',
+            name: 'Alpha',
+            start_date: '2026-01-01',
+            end_date: '2026-12-31'
+          }
+        ],
         taskTypes: () => [],
         archivedTaskTypes: () => [],
         taskTypeMap: () => new Map()

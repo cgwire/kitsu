@@ -67,12 +67,11 @@
       </ul>
     </section>
 
-    <div
-      class="has-text-centered mt2 mb1 strong"
+    <empty-section
+      :icon="CalendarOffIcon"
+      :text="$t('days_off.no_days_off')"
       v-if="sortedDaysOff.length === 0 && !isLoading && !isError"
-    >
-      <p>{{ $t('days_off.no_days_off') }}</p>
-    </div>
+    />
 
     <table-info
       :is-loading="isLoading"
@@ -108,6 +107,7 @@
 </template>
 
 <script setup>
+import { CalendarOffIcon } from '@lucide/vue'
 import moment from 'moment-timezone'
 import { computed, reactive, ref } from 'vue'
 import { useStore } from 'vuex'
@@ -117,6 +117,7 @@ import { formatDisplayDate, getBusinessDays, getUserDay } from '@/lib/time'
 import DayOffModal from '@/components/modals/DayOffModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 
 const store = useStore()

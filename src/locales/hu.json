@@ -685,6 +685,7 @@
         "upload_edl": "EDL feltöltése",
         "upload_file": "Helyi fájlok tallózása"
       },
+      "empty_list": "Ez a lista üres",
       "empty_schedule": "Nincsenek feladatok, vagy nincs kezdő dátumuk.",
       "enable_desktop_notifications": "Asztali értesítések bekapcsolása",
       "entities": "Elemek",
@@ -730,6 +731,7 @@
       "nb_drawings": "rajz | rajz",
       "no_estimation": "Nincs becslés",
       "no_results": "Nincs találat",
+      "no_results_hint": "Próbálj meg egy másik keresést, vagy szélesítsd ki a szűrőket.",
       "on": "Be",
       "optional": "nem kötelező",
       "people": "Emberek",
@@ -3112,6 +3114,7 @@
       "file_error": "A(z) \"{name}\" mentése nem sikerült. Biztos, hogy érvényes HDRi fájl?",
       "name": "háttér",
       "new_background": "Új háttér hozzáadása",
+      "no_background": "A stúdiónak még nincs 3D háttere.",
       "number": "háttér | háttér",
       "production_description": "A produkció 3D előnézeteihez a lejátszóban felkínált 3D hátterek.",
       "save_error": "Hiba történt a háttér mentésekor.",

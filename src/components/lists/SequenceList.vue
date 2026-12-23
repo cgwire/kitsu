@@ -1,6 +1,10 @@
 <template>
   <div class="data-list">
-    <div class="datatable-wrapper" ref="body" @scroll.passive="onBodyScroll">
+    <div
+      class="datatable-wrapper filler"
+      ref="body"
+      @scroll.passive="onBodyScroll"
+    >
       <table-header-menu
         ref="headerMenu"
         :is-minimized="hiddenColumns[lastHeaderMenuDisplayed]"
@@ -458,22 +462,24 @@
           </template>
         </tbody>
       </table>
+
+      <table-info
+        :is-empty="!isEmptyList && !displayedSequencesLength"
+        is-search
+        :is-loading="isLoading"
+        :is-error="isError"
+        :cells="validationColumns.length || undefined"
+        big-cells
+      />
+
+      <empty-list
+        :text="$t('sequences.empty_list')"
+        :read-only-text="$t('sequences.empty_list_read_only')"
+        :button-text="$t('sequences.new_sequences')"
+        @create="$emit('add-sequences')"
+        v-if="isEmptyList && !isLoading"
+      />
     </div>
-
-    <table-info
-      :is-loading="isLoading"
-      :is-error="isError"
-      :cells="validationColumns.length || undefined"
-      big-cells
-    />
-
-    <empty-list
-      :text="$t('sequences.empty_list')"
-      :read-only-text="$t('sequences.empty_list_read_only')"
-      :button-text="$t('sequences.new_sequences')"
-      @create="$emit('add-sequences')"
-      v-if="isEmptyList && !isLoading"
-    />
 
     <p
       class="has-text-centered nb-sequences"

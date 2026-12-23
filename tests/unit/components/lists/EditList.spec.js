@@ -4,6 +4,7 @@ import { flushPromises } from '@vue/test-utils'
 
 import DescriptionCell from '@/components/cells/DescriptionCell.vue'
 import EditList from '@/components/lists/EditList.vue'
+import TableInfo from '@/components/widgets/TableInfo.vue'
 
 import {
   columnCounts,
@@ -43,6 +44,22 @@ describe('lists/EditList', () => {
 
     test('a search returning nothing keeps the empty state hidden', async () => {
       expect(await showsEmptyState({ editSearchText: 'unknown' })).toBe(false)
+    })
+
+    test('a search returning nothing says so', async () => {
+      const wrapper = await mountEntityList(EditList, {
+        getters: {
+          currentProduction: production,
+          displayedEditsLength: 0,
+          editSearchText: 'unknown'
+        },
+        props: { displayedEdits: [] }
+      })
+      expect(wrapper.findComponent(TableInfo).props()).toMatchObject({
+        isEmpty: true,
+        isSearch: true
+      })
+      wrapper.unmount()
     })
 
     test('the empty state waits for the loading to end', async () => {

@@ -1,6 +1,10 @@
 <template>
   <div class="data-list">
-    <div class="datatable-wrapper" ref="body" @scroll.passive="onBodyScroll">
+    <div
+      class="datatable-wrapper filler"
+      ref="body"
+      @scroll.passive="onBodyScroll"
+    >
       <table-header-menu
         ref="headerMenu"
         :is-minimized="hiddenColumns[lastHeaderMenuDisplayed]"
@@ -453,22 +457,24 @@
           </template>
         </tbody>
       </table>
+
+      <table-info
+        :is-empty="!isEmptyList && !displayedEditsLength"
+        is-search
+        :is-loading="isLoading"
+        :is-error="isError"
+        :cells="validationColumns.length || undefined"
+        big-cells
+      />
+
+      <empty-list
+        :text="$t('edits.empty_list')"
+        :read-only-text="$t('edits.empty_list_read_only')"
+        :button-text="$t('edits.new_edits')"
+        @create="$emit('add-edits')"
+        v-if="isEmptyList && !isLoading"
+      />
     </div>
-
-    <table-info
-      :is-loading="isLoading"
-      :is-error="isError"
-      :cells="validationColumns.length || undefined"
-      big-cells
-    />
-
-    <empty-list
-      :text="$t('edits.empty_list')"
-      :read-only-text="$t('edits.empty_list_read_only')"
-      :button-text="$t('edits.new_edits')"
-      @create="$emit('add-edits')"
-      v-if="isEmptyList && !isLoading"
-    />
 
     <p class="has-text-centered nb-edits" v-if="!isEmptyList && !isLoading">
       {{ displayedEditsLength }}

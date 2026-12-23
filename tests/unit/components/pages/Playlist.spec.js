@@ -146,7 +146,12 @@ const mountPage = async ({
       plugins: [store],
       config: { globalProperties: { $socket: socket } },
       directives: { focus: () => {} },
-      stubs: { RouterLink: true, SearchField: false, ...stubs }
+      stubs: {
+        EmptySection: false,
+        RouterLink: true,
+        SearchField: false,
+        ...stubs
+      }
     }
   })
   mountedWrapper = wrapper

@@ -1,6 +1,10 @@
 <template>
   <div class="data-list">
-    <div class="datatable-wrapper" ref="body" @scroll.passive="onBodyScroll">
+    <div
+      class="datatable-wrapper filler"
+      ref="body"
+      @scroll.passive="onBodyScroll"
+    >
       <table-header-menu
         ref="headerMenu"
         :is-minimized="hiddenColumns[lastHeaderMenuDisplayed]"
@@ -489,22 +493,24 @@
           </template>
         </tbody>
       </table>
+
+      <table-info
+        :is-empty="!isEmptyList && !displayedEpisodesLength"
+        is-search
+        :is-loading="isLoading"
+        :is-error="isError"
+        :cells="validationColumns.length || undefined"
+        big-cells
+      />
+
+      <empty-list
+        :text="$t('episodes.empty_list')"
+        :read-only-text="$t('episodes.empty_list_read_only')"
+        :button-text="$t('episodes.new_episodes')"
+        @create="$emit('add-episodes')"
+        v-if="isEmptyList && !isLoading"
+      />
     </div>
-
-    <table-info
-      :is-loading="isLoading"
-      :is-error="isError"
-      :cells="validationColumns.length || undefined"
-      big-cells
-    />
-
-    <empty-list
-      :text="$t('episodes.empty_list')"
-      :read-only-text="$t('episodes.empty_list_read_only')"
-      :button-text="$t('episodes.new_episodes')"
-      @create="$emit('add-episodes')"
-      v-if="isEmptyList && !isLoading"
-    />
 
     <p
       class="has-text-centered nb-episodes"

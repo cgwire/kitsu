@@ -3,24 +3,24 @@
     as="span"
     class="mention-chip"
     :class="{
-      'task-type': node.attrs.isTaskType,
-      'with-avatar': node.attrs.person
+      'task-type': props.node.attrs.isTaskType,
+      'with-avatar': props.node.attrs.person
     }"
     data-mention
-    :style="{ '--chip-color': node.attrs.color }"
+    :style="{ '--chip-color': props.node.attrs.color }"
   >
     <people-avatar
       :is-lazy="false"
       :is-link="false"
-      :person="node.attrs.person"
+      :person="props.node.attrs.person"
       :size="18"
-      v-if="node.attrs.person"
+      v-if="props.node.attrs.person"
     />
     <span
       class="dot"
-      v-else-if="node.attrs.color && !node.attrs.isTaskType"
+      v-else-if="props.node.attrs.color && !props.node.attrs.isTaskType"
     ></span>
-    {{ node.attrs.label }}
+    {{ props.node.attrs.label }}
   </node-view-wrapper>
 </template>
 
@@ -35,7 +35,9 @@ import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 // Props
 // --------------------------------------------------------------------------
 
-defineProps(nodeViewProps)
+// The compiler cannot list the props of an imported object, so the template
+// reads them through this binding.
+const props = defineProps(nodeViewProps)
 </script>
 
 <style lang="scss" scoped>

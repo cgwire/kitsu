@@ -27,7 +27,11 @@ const entity = {
 }
 
 // Another entry of the shot holds its latest compositing revision.
-const mountEntity = ({ canChangeVersion = true } = {}) => {
+const mountEntity = ({
+  attachTo,
+  canChangeVersion = true,
+  status = null
+} = {}) => {
   const store = createStore({
     getters: {
       currentProduction: () => ({ id: 'production-1' }),
@@ -37,13 +41,14 @@ const mountEntity = ({ canChangeVersion = true } = {}) => {
       isCurrentUserManager: () => true,
       isCurrentUserSupervisor: () => false,
       playlistEntryMap: () => new Map([['s1-pf-compo-2', {}]]),
-      taskMap: () => new Map(),
-      taskStatusMap: () => new Map(),
+      taskMap: () => new Map([['task-1', { task_status_id: 'status-1' }]]),
+      taskStatusMap: () => new Map(status ? [['status-1', status]] : []),
       taskTypeMap: () => new Map(taskTypes.map(t => [t.id, t]))
     }
   })
   return shallowMount(PlaylistedEntity, {
-    props: { entity },
+    attachTo,
+    props: { entity: { ...entity, preview_file_task_id: 'task-1' } },
     global: { plugins: [store] }
   })
 }
@@ -60,6 +65,63 @@ describe('PlaylistedEntity.vue', () => {
         .findAllComponents(Combobox)
         .map(combo => combo.props('disabled'))
     ).toEqual([false, false])
+  })
+
+  // The players draw the status their own way from its color.
+  it('hands the color of the task status to its title', () => {
+    const title = mountEntity({
+      status: { name: 'Retake', color: '#ff3860' }
+    }).find('.entity-title')
+    expect(title.classes()).toContain('with-status')
+    expect(title.element.style.getPropertyValue('--status-color')).toBe(
+      '#ff3860'
+    )
+    expect(title.attributes('title')).toBe('Retake')
+
+    expect(mountEntity().find('.entity-title').classes()).not.toContain(
+      'with-status'
+    )
+  })
+
+  // The area between two entities shows where the dragged one will land.
+  it('marks its drop area while an entity is dragged over it', async () => {
+    const wrapper = mountEntity()
+    const dropArea = wrapper.find('.drop-area')
+    expect(dropArea.classes()).not.toContain('is-over')
+
+    await dropArea.trigger('dragover')
+    expect(dropArea.classes()).toContain('is-over')
+
+    await dropArea.trigger('dragleave')
+    expect(dropArea.classes()).not.toContain('is-over')
+
+    await dropArea.trigger('dragover')
+    await dropArea.trigger('drop', { dataTransfer: { getData: () => 's2' } })
+    expect(dropArea.classes()).not.toContain('is-over')
+  })
+
+  // A fast drag leaves an area without its dragleave: the mark would stay.
+  it.each(['dragover', 'dragend', 'drop'])(
+    'unmarks its drop area on a %s elsewhere in the page',
+    async type => {
+      const wrapper = mountEntity()
+      const dropArea = wrapper.find('.drop-area')
+      await dropArea.trigger('dragover')
+
+      document.body.dispatchEvent(new Event(type, { bubbles: true }))
+      await nextTick()
+      expect(dropArea.classes()).not.toContain('is-over')
+      wrapper.unmount()
+    }
+  )
+
+  it('keeps its drop area marked while the drag stays over it', async () => {
+    const wrapper = mountEntity({ attachTo: document.body })
+    const dropArea = wrapper.find('.drop-area')
+    await dropArea.trigger('dragover')
+    await dropArea.trigger('dragover')
+    expect(dropArea.classes()).toContain('is-over')
+    wrapper.unmount()
   })
 
   // Like the revision files of the task panel, a sound shows its extension.

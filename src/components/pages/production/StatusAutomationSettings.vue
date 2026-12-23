@@ -17,9 +17,10 @@
           </button>
         </div>
 
-        <div class="box" v-if="statusAutomations.length === 0">
-          {{ $t('settings.production.empty_automation_list') }}
-        </div>
+        <empty-section
+          :text="$t('settings.production.empty_automation_list')"
+          v-if="statusAutomations.length === 0"
+        />
 
         <status-automation-list
           :entries="statusAutomations"
@@ -37,6 +38,7 @@ import { computed, ref, watch } from 'vue'
 
 import StatusAutomationList from '@/components/lists/StatusAutomationList.vue'
 import ComboboxStatusAutomation from '@/components/widgets/ComboboxStatusAutomation.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 
 // Props / Emits
 // --------------------------------------------------------------------------

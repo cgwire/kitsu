@@ -13,7 +13,7 @@
         :rows="2"
         v-if="loading.links && !shareLinks.length"
       />
-      <p class="empty-links" v-else-if="!shareLinks.length">
+      <p class="empty-text" v-else-if="!shareLinks.length">
         {{ $t('playlists.share_modal.no_links') }}
       </p>
       <div v-else class="existing-links">
@@ -619,13 +619,6 @@ onMounted(() => {
   color: $red;
   font-size: var(--font-size-sm);
   margin: 0;
-}
-
-.empty-links {
-  color: var(--text-alt);
-  font-size: var(--font-size-sm);
-  margin: 0 0 var(--space-4);
-  text-align: center;
 }
 
 .create-error {

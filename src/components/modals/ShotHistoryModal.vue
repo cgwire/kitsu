@@ -47,6 +47,9 @@
     </div>
 
     <table-info :is-loading="isLoading" :is-error="isError" />
+    <p class="empty-text" v-if="!isLoading && !isError && !versions.length">
+      {{ $t('main.empty_list') }}
+    </p>
 
     <div class="has-text-right modal-footer">
       <button @click="$emit('cancel')" class="button is-link">

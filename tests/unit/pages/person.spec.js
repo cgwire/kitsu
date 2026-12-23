@@ -143,6 +143,7 @@ const mountPage = async ({
         }
       ],
       stubs: {
+        EmptySection: false,
         SearchField: SearchFieldStub,
         TodosList: TodosListStub,
         ...stubs

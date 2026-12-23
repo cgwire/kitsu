@@ -640,7 +640,7 @@ useIntroTour('quota')
   }
 
   > .button {
-    height: 42px;
+    height: var(--control-height);
   }
 
   .field {
@@ -658,7 +658,7 @@ useIntroTour('quota')
   :deep(.combo) {
     display: flex;
     flex-direction: column;
-    height: 42px;
+    height: var(--control-height);
     justify-content: center;
   }
 }
@@ -671,7 +671,7 @@ useIntroTour('quota')
 .compute-help {
   align-items: center;
   display: flex;
-  height: 42px;
+  height: var(--control-height);
 }
 
 // The search field gives its width up before the row wraps.
@@ -687,7 +687,7 @@ useIntroTour('quota')
   }
 
   :deep(.input) {
-    height: 42px;
+    height: var(--control-height);
     width: 110px;
   }
 }

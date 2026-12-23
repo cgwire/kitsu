@@ -1,6 +1,6 @@
 <template>
   <div class="data-list">
-    <div class="datatable-wrapper">
+    <div class="datatable-wrapper filler">
       <table class="datatable datatable--cards">
         <thead class="datatable-head">
           <tr>
@@ -127,30 +127,36 @@
           </tr>
         </tbody>
       </table>
+
+      <table-info
+        :is-empty="!isEmptyList && !isAllHidden && !entries.length"
+        is-search
+        :is-loading="isLoading"
+        :is-error="isError"
+        :cells="validationColumns.length || 5"
+        extra-shape="stats"
+        :with-thumbnail="false"
+        :with-actions="false"
+      />
+
+      <empty-section
+        class="all-hidden"
+        :icon="EyeOffIcon"
+        :text="$t('asset_types.all_hidden')"
+        v-if="isAllHidden"
+      />
+
+      <empty-list
+        :text="$t('assets.empty_list')"
+        :read-only-text="$t('assets.empty_list_read_only')"
+        :illustration="emptyAssetIllustration"
+        v-if="isEmptyList"
+      />
     </div>
 
-    <table-info
-      :is-loading="isLoading"
-      :is-error="isError"
-      :cells="validationColumns.length || 5"
-      extra-shape="stats"
-      :with-thumbnail="false"
-      :with-actions="false"
-    />
-
-    <empty-list
-      :text="$t('assets.empty_list')"
-      :read-only-text="$t('assets.empty_list_read_only')"
-      :illustration="emptyAssetIllustration"
-      v-if="isEmptyList"
-    />
-
-    <p class="has-text-centered all-hidden" v-if="isAllHidden">
-      {{ $t('asset_types.all_hidden') }}
-    </p>
     <p
       class="has-text-centered nb-asset-types"
-      v-else-if="!isEmptyList && !isLoading"
+      v-if="!isEmptyList && !isAllHidden && !isLoading"
     >
       {{ entries.length }}
       {{ $t('asset_types.number', { count: entries.length }) }}
@@ -161,6 +167,7 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
+import { EyeOffIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { useStore } from 'vuex'
 
@@ -172,6 +179,7 @@ import { getChartColors, getChartData } from '@/lib/stats'
 import StatsCell from '@/components/cells/StatsCell.vue'
 import DepartmentName from '@/components/widgets/DepartmentName.vue'
 import EmptyList from '@/components/widgets/EmptyList.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 
 const store = useStore()

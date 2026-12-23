@@ -1,12 +1,11 @@
 <template>
   <div class="board" ref="board">
-    <div
+    <empty-section
       class="board-empty"
+      :icon="SquareDashedKanbanIcon"
+      :text="$t('board.empty')"
       v-if="!visibleColumns.length && !isLoading && !isError"
-    >
-      <square-dashed-kanban-icon :size="40" />
-      <p>{{ $t('board.empty') }}</p>
-    </div>
+    />
     <ol
       class="board-columns"
       @mousedown="onBoardScrollStart"
@@ -163,6 +162,7 @@ import { hasPreviewFilePicture } from '@/lib/preview'
 import { filterTaskStatusesForTask } from '@/lib/productions'
 
 import AddPreviewModal from '@/components/modals/AddPreviewModal.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
@@ -584,21 +584,7 @@ onBeforeUnmount(() => {
 }
 
 .board-empty {
-  align-items: center;
-  color: var(--text);
-  display: flex;
   flex: 1;
-  flex-direction: column;
-  gap: var(--space-3);
-  justify-content: flex-start;
-  opacity: 0.55;
-  padding: var(--space-7) var(--space-4) 0;
-  text-align: center;
-
-  p {
-    margin: 0;
-    max-width: 40ch;
-  }
 }
 
 .board-columns,
@@ -863,7 +849,7 @@ onBeforeUnmount(() => {
     color: var(--text);
     font-size: var(--font-size-3xs);
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 1px;
     opacity: 0.65;
     text-transform: uppercase;
   }

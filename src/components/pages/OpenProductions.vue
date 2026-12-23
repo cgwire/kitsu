@@ -217,9 +217,13 @@
           :class="`is-${panel.name}`"
           v-if="panel.productions.length || panel.isNoResult"
         >
-          <div class="no-result" v-if="panel.isNoResult">
-            {{ $t('main.search.no_result') }}
-          </div>
+          <empty-section
+            class="no-result"
+            :hint="$t('main.no_results_hint')"
+            :icon="SearchXIcon"
+            :text="$t('main.no_results')"
+            v-if="panel.isNoResult"
+          />
           <div
             class="open-production"
             :key="production.id"
@@ -293,7 +297,13 @@
 </template>
 
 <script setup>
-import { HandshakeIcon, MessageCircleIcon, StarIcon, XIcon } from '@lucide/vue'
+import {
+  HandshakeIcon,
+  MessageCircleIcon,
+  SearchXIcon,
+  StarIcon,
+  XIcon
+} from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -308,6 +318,7 @@ import { getProductionPath } from '@/lib/path'
 import preferences from '@/lib/preferences'
 
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import ProductionOverview from '@/components/widgets/ProductionOverview.vue'
 import SearchField from '@/components/widgets/SearchField.vue'
 
@@ -867,10 +878,7 @@ useOpenProductionsTour({ isAdmin: isCurrentUserAdmin })
 }
 
 .no-result {
-  color: var(--text-alt);
   grid-column: 1 / -1;
-  padding: 2em 0;
-  text-align: center;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -986,7 +994,7 @@ useOpenProductionsTour({ isAdmin: isCurrentUserAdmin })
   .welcome-title {
     border-bottom: 0;
     color: var(--text-strong);
-    font-size: 1.3em;
+    font-size: var(--font-size-xl);
     font-weight: 600;
     margin: 0 0 0.4em;
     text-transform: none;
@@ -1023,7 +1031,7 @@ useOpenProductionsTour({ isAdmin: isCurrentUserAdmin })
   background: var(--background-panel);
   color: var(--text);
   border-radius: 12px;
-  font-size: 1.1rem;
+  font-size: var(--font-size-lg);
   max-width: 1000px;
   margin: 0 auto 10px;
   padding: 2em;

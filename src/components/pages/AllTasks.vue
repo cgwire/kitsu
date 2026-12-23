@@ -455,7 +455,7 @@ useIntroTour('all-tasks')
 
 .burndown-button {
   align-self: flex-end;
-  height: 42px;
+  height: var(--control-height);
   padding: 0 14px;
   // Bulma's near-black button text outweighs the grey of the filter labels
   color: var(--text);
@@ -500,13 +500,13 @@ useIntroTour('all-tasks')
 .filters :deep(.department-combo) {
   display: flex;
   flex-direction: column;
-  height: 42px;
+  height: var(--control-height);
   justify-content: center;
 }
 
 // the date picker input ships its own 38px height, same story
 .filters :deep(.dp__input) {
-  height: 42px;
+  height: var(--control-height);
 }
 
 @media screen and (max-width: 768px) {

@@ -1,7 +1,7 @@
 <template>
   <div class="data-list task-list">
     <error-text :text="cellSaveErrorText" v-if="cellSaveErrorText" />
-    <div class="datatable-wrapper" ref="body">
+    <div class="datatable-wrapper filler" ref="body">
       <table class="datatable datatable--cards" v-if="!isLoading">
         <thead class="datatable-head">
           <tr>
@@ -191,14 +191,11 @@
         :with-actions="false"
       />
 
-      <div
-        class="has-text-centered empty-list"
+      <empty-section
+        :illustration="emptyTodoIllustration"
+        :text="$t('people.no_task_pending')"
         v-if="tasks.length === 0 && !isLoading && !isError"
-      >
-        <p>
-          <img src="../../assets/illustrations/empty_todo.png" alt="" />
-        </p>
-      </div>
+      />
     </div>
 
     <p class="has-text-centered footer-info" v-if="tasks.length && !isLoading">
@@ -250,10 +247,13 @@ import {
   parseSimpleDate
 } from '@/lib/time'
 
+import emptyTodoIllustration from '@/assets/illustrations/empty_todo.png'
+
 import ProductionNameCell from '@/components/cells/ProductionNameCell.vue'
 import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
 import ValidationCell from '@/components/cells/ValidationCell.vue'
 import DateField from '@/components/widgets/DateField.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import EntityThumbnail from '@/components/widgets/EntityThumbnail.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
@@ -578,11 +578,6 @@ input[type='number'] {
 
 .error {
   color: $red;
-}
-
-.empty-list img {
-  max-width: 80vh;
-  -webkit-filter: brightness(103%);
 }
 
 .footer-info {

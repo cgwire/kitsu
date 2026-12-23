@@ -49,7 +49,7 @@ const mountList = (props, dayOffMap = {}) =>
           }
         })
       ],
-      stubs: { RouterLink: true }
+      stubs: { EmptySection: false, RouterLink: true }
     },
     props: {
       people: [{ id: 'person-1', name: 'John Doe' }],

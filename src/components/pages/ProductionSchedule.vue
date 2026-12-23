@@ -195,6 +195,17 @@
         @task-selected="selectTaskElement"
         @task-unselected="onTaskUnselected"
         @plan-entity="onPlanEntity"
+        v-if="!isScheduleEmpty"
+      />
+      <empty-section
+        :hint="scheduleItems.length ? $t('main.no_results_hint') : ''"
+        :icon="CalendarIcon"
+        :text="
+          scheduleItems.length
+            ? $t('main.no_results')
+            : $t('main.empty_schedule')
+        "
+        v-else
       />
     </template>
 
@@ -601,6 +612,7 @@
  */
 
 import {
+  CalendarIcon,
   ListRestartIcon,
   TrashIcon,
   UserCheckIcon,
@@ -701,6 +713,7 @@ import ComboboxNumber from '@/components/widgets/ComboboxNumber.vue'
 import ComboboxOptions from '@/components/widgets/ComboboxOptions.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import DateField from '@/components/widgets/DateField.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import InfoQuestionMark from '@/components/widgets/InfoQuestionMark.vue'
@@ -769,6 +782,8 @@ const hiddenTaskTypeIds = ref([])
 const isSidePanelOpen = ref(false)
 const resetTimeout = ref(null)
 const scheduleItems = ref([])
+// false after a failed load too: its missing rows say nothing
+const isScheduleLoaded = ref(false)
 const startDate = ref(getUserDay())
 const selectedStartDate = ref(null)
 const selectedEndDate = ref(null)
@@ -1134,6 +1149,10 @@ const filteredScheduleItems = computed(() => {
   )
 })
 
+const isScheduleEmpty = computed(
+  () => isScheduleLoaded.value && !filteredScheduleItems.value.length
+)
+
 // the mode, the version and the zoom choose a view: they are no filters
 const hasFilters = computed(
   () => Boolean(entityType.value) || hiddenTaskTypeIds.value.length > 0
@@ -1205,6 +1224,7 @@ const loadEpisodeItems = (production, items) =>
 const loadData = async () => {
   const production = currentProduction.value
   loading.value.schedule = true
+  isScheduleLoaded.value = false
   entityLoads.clear()
 
   try {
@@ -1276,6 +1296,7 @@ const loadData = async () => {
       currentProduction.value,
       taskTypeMap.value
     )
+    isScheduleLoaded.value = true
   } catch (err) {
     console.error(err)
   } finally {
@@ -3437,30 +3458,30 @@ useIntroTour('production-schedule')
   :deep(.combo) {
     align-items: center;
     display: inline-flex;
-    height: 42px;
+    height: var(--control-height);
     margin-top: 0;
   }
 
   :deep(.button) {
-    height: 42px;
+    height: var(--control-height);
   }
 
   .zoom-level :deep(.control),
   .zoom-level :deep(.select) {
-    height: 42px;
+    height: var(--control-height);
   }
 
   // centered on the date inputs it follows
   .dates-help {
     align-items: center;
     display: flex;
-    height: 42px;
+    height: var(--control-height);
   }
 }
 
 // #app .dp--input sets the height globally; the id outranks the scope
 #app .schedule-toolbar :deep(.dp--input) {
-  height: 42px;
+  height: var(--control-height);
 }
 
 // the picker's dark input vanishes on the panel
@@ -3520,7 +3541,6 @@ useIntroTour('production-schedule')
       color: var(--text-strong);
       font-size: var(--font-size-lg);
       font-weight: 600;
-      letter-spacing: 0.04em;
       margin: 0;
     }
   }
@@ -3545,7 +3565,7 @@ useIntroTour('production-schedule')
     }
 
     :deep(.button) {
-      height: 42px;
+      height: var(--control-height);
     }
   }
 
@@ -3578,7 +3598,7 @@ useIntroTour('production-schedule')
     color: var(--text);
     font-size: var(--font-size-2xs);
     font-weight: 600;
-    letter-spacing: 0.05em;
+    letter-spacing: 1px;
     margin: var(--space-3) 0 var(--space-1);
     text-transform: uppercase;
 
@@ -3674,7 +3694,7 @@ useIntroTour('production-schedule')
   }
 
   .apply :deep(.button) {
-    height: 42px;
+    height: var(--control-height);
     justify-content: center;
     width: 100%;
   }

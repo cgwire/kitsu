@@ -3,7 +3,6 @@
     class="concepts"
     :filters-shown="showExtraFilters"
     phone-fold
-    plain-side
     side
     side-drawer
     :side-focused="isDrawerOpen"
@@ -217,15 +216,15 @@
           @keydown.enter.prevent="openAddConceptModal"
           v-else
         >
-          <image-icon :size="48" />
-          <strong>
-            {{
+          <empty-section
+            :hint="$t('concepts.drop_new_concepts')"
+            :icon="ImageIcon"
+            :text="
               currentFolder
                 ? $t('concepts.folders.empty')
                 : $t('concepts.empty')
-            }}
-          </strong>
-          <span>{{ $t('concepts.drop_new_concepts') }}</span>
+            "
+          />
         </div>
       </div>
     </template>
@@ -333,6 +332,7 @@ import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxStatus from '@/components/widgets/ComboboxStatus.vue'
 import ConceptCard from '@/components/widgets/ConceptCard.vue'
 import ConceptFolderTile from '@/components/widgets/ConceptFolderTile.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import FiltersToggle from '@/components/widgets/FiltersToggle.vue'
 import PeopleField from '@/components/widgets/PeopleField.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
@@ -1300,10 +1300,6 @@ useConceptsTour({
     background var(--duration-fast) ease-out,
     border-color var(--duration-fast) ease-out;
 
-  strong {
-    color: var(--text);
-  }
-
   // background-hover jumps too far from the panel in dark mode: a faint
   // border wash and the stronger dashes are enough
   &:hover,
@@ -1344,7 +1340,7 @@ useConceptsTour({
     cursor: default;
     pointer-events: none;
 
-    span {
+    :deep(.empty-placeholder-hint) {
       display: none;
     }
   }

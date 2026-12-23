@@ -337,7 +337,7 @@ useTeamTour({
   }
 
   .button {
-    height: 42px;
+    height: var(--control-height);
   }
 
   :deep(.label) {
@@ -349,7 +349,7 @@ useTeamTour({
   :deep(.combo) {
     display: flex;
     flex-direction: column;
-    height: 42px;
+    height: var(--control-height);
     justify-content: center;
   }
 }

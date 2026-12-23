@@ -251,7 +251,7 @@ defineExpose({ clear, focus })
     border: 1px solid var(--border);
     padding-left: var(--space-3);
     padding-right: var(--space-3);
-    min-height: 42px;
+    min-height: var(--control-height);
 
     &:active,
     &:hover,

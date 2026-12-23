@@ -271,6 +271,7 @@
       </div>
 
       <table-info
+        :is-empty="!tasks.length && (hideDone || !doneTasks.length)"
         :is-loading="isLoading"
         :is-error="isError"
         :cells="2"
@@ -738,13 +739,13 @@ onBeforeUnmount(() => clearInterval(clock))
 .closure-banner {
   align-items: center;
   background: var(--closure-header);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   color: var(--text-strong);
   display: flex;
   font-weight: 600;
-  gap: 0.6em;
-  margin-bottom: 1em;
-  padding: 0.75em 1em;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
 }
 
 .closure-icon {
@@ -755,7 +756,7 @@ onBeforeUnmount(() => clearInterval(clock))
 .closure-names {
   display: flex;
   flex-direction: column;
-  gap: 0.25em;
+  gap: var(--space-1);
 }
 
 .timesheet-panel {
@@ -960,7 +961,7 @@ onBeforeUnmount(() => clearInterval(clock))
       content: attr(data-label);
       font-size: var(--font-size-2xs);
       font-weight: 400;
-      letter-spacing: 0.06em;
+      letter-spacing: 1px;
       text-transform: uppercase;
     }
   }

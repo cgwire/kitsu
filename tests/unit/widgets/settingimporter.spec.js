@@ -124,7 +124,7 @@ describe('SettingImporter', () => {
     const wrapper = mountImporter({ items: [] })
 
     expect(wrapper.find('.import-list').exists()).toBe(false)
-    expect(wrapper.find('.infos').text()).toBe(
+    expect(wrapper.find('.empty-text').text()).toBe(
       'settings.no_more_available_items'
     )
     wrapper.unmount()

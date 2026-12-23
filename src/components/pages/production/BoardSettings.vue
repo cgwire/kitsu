@@ -1,8 +1,9 @@
 <template>
   <div class="board-settings">
-    <div class="box" v-if="!taskStatuses?.length">
-      {{ $t('settings.production.empty_board') }}
-    </div>
+    <empty-section
+      :text="$t('settings.production.empty_board')"
+      v-if="!taskStatuses?.length"
+    />
     <table class="datatable" v-else>
       <thead>
         <tr>
@@ -66,6 +67,7 @@
 
 <script setup>
 import BooleanField from '@/components/widgets/BooleanField.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import ValidationTag from '@/components/widgets/ValidationTag.vue'
 
 // Props / Emits

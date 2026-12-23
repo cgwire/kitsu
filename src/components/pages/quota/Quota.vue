@@ -188,12 +188,12 @@
         </tbody>
       </table>
     </div>
-    <div
-      class="has-text-centered empty-quota"
+    <empty-section
+      class="empty-quota"
+      :icon="GaugeIcon"
+      :text="$t('quota.no_quota')"
       v-if="quotaLength === 0 && !isLoading"
-    >
-      <p class="info">{{ $t('quota.no_quota') }}</p>
-    </div>
+    />
 
     <table-info :is-loading="isLoading" variant="grid" />
   </div>
@@ -202,6 +202,7 @@
 <script setup>
 // Imports
 // --------------------------------------------------------------------------
+import { GaugeIcon } from '@lucide/vue'
 import moment from 'moment-timezone'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -219,6 +220,7 @@ import {
   monthToString
 } from '@/lib/time'
 
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 
@@ -517,10 +519,6 @@ defineExpose({ quotaMap })
   }
 }
 
-.info {
-  color: var(--text);
-}
-
 .quota-low {
   color: $red;
 }
@@ -557,11 +555,6 @@ defineExpose({ quotaMap })
 // app.scss, which a phone held in landscape gets too.
 @media screen and (max-width: 768px),
   screen and (max-height: 500px) and (orientation: landscape) {
-  // the message has the size of the text
-  .empty-quota .info {
-    font-size: var(--font-size-md);
-  }
-
   .datatable-wrapper {
     margin-bottom: 0;
   }

@@ -215,7 +215,6 @@ const volume = defineModel('volume', { type: Number, default: 100 })
 .time-indicator {
   color: rgba(244, 245, 250, 0.6);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
 }
 
 .sub-preview-position {

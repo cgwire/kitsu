@@ -166,7 +166,7 @@ describe('pages/ProductionNewsFeed', () => {
     expect(pget).toHaveBeenCalledTimes(1)
     expect(store.getters.newsList).toHaveLength(2)
     expect(wrapper.findAllComponents(NewsRow)).toHaveLength(2)
-    expect(wrapper.find('.empty-state').exists()).toBe(false)
+    expect(wrapper.find('.load-error').exists()).toBe(false)
   })
 
   // Zou reads the page size from `limit` and ignores `page_size`.
@@ -471,12 +471,12 @@ describe('pages/ProductionNewsFeed', () => {
           .findComponent(NewsFilters)
           .vm.$emit('update:taskTypeId', 'type-1')
         await flushPromises()
-        expect(wrapper.find('.empty-state').exists()).toBe(true)
+        expect(wrapper.find('.load-error').exists()).toBe(true)
 
         await reconnect(socket)
 
         expect(consoleError.mock.calls).toEqual([[error]])
-        expect(wrapper.find('.empty-state').exists()).toBe(false)
+        expect(wrapper.find('.load-error').exists()).toBe(false)
         expect(newsIds(store)).toEqual(['news-2', 'news-1'])
       })
 

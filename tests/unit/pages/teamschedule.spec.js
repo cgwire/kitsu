@@ -118,7 +118,12 @@ const mountPage = async ({
         }
       ],
       renderStubDefaultSlot,
-      stubs: { PanelLayout: false, Schedule: ScheduleStub, ...stubs }
+      stubs: {
+        EmptySection: false,
+        PanelLayout: false,
+        Schedule: ScheduleStub,
+        ...stubs
+      }
     }
   })
   await nextTick()
@@ -824,7 +829,9 @@ describe('TeamSchedule page', () => {
       expect(wrapper.vm.errors.schedule).toBe(true)
       expect(wrapper.vm.loading.schedule).toBe(false)
       expect(wrapper.findComponent(ScheduleStub).exists()).toBe(false)
-      expect(wrapper.find('.schedule-error').exists()).toBe(true)
+      expect(wrapper.find('.schedule-error .empty-placeholder-text').text()).toBe(
+        'main.loading_error'
+      )
 
       await wrapper.find('.schedule-error button-simple-stub').trigger('click')
       await flushPromises()

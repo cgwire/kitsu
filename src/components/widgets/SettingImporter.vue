@@ -37,7 +37,7 @@
           <slot name="item-line" :item="item" />
         </transfer-list-item>
       </div>
-      <p class="infos mt05" v-else>
+      <p class="empty-text" v-else>
         {{ $t('settings.no_more_available_items') }}
       </p>
     </div>
@@ -125,15 +125,6 @@ watch(
   letter-spacing: 1px;
   text-transform: uppercase;
   margin-bottom: 0;
-
-  .dark & {
-    color: var(--text);
-  }
-}
-
-.infos {
-  font-style: italic;
-  color: var(--text-alt);
 
   .dark & {
     color: var(--text);

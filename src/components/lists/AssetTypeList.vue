@@ -1,6 +1,6 @@
 <template>
   <div class="data-list">
-    <div class="datatable-wrapper">
+    <div class="datatable-wrapper filler">
       <table class="datatable datatable--cards datatable--tablet-name">
         <thead class="datatable-head">
           <tr>
@@ -61,17 +61,20 @@
           </tr>
         </tbody>
       </table>
+
+      <table-info
+        :is-empty="!entries.length"
+        :is-loading="isLoading"
+        :is-error="isError"
+        :cells="2"
+        :with-thumbnail="false"
+      />
     </div>
 
-    <table-info
-      :is-empty="!entries.length"
-      :is-loading="isLoading"
-      :is-error="isError"
-      :cells="2"
-      :with-thumbnail="false"
-    />
-
-    <p class="has-text-centered nb-asset-types" v-if="!isLoading">
+    <p
+      class="has-text-centered nb-asset-types"
+      v-if="!isLoading && entries.length > 0"
+    >
       {{ entries.length }}
       {{ $t('asset_types.number', { count: entries.length }) }}
     </p>

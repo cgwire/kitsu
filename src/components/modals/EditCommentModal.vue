@@ -142,9 +142,9 @@
               </span>
             </div>
           </div>
-          <div v-else>
+          <p class="empty-text" v-else>
             {{ $t('comments.no_attachments') }}
-          </div>
+          </p>
         </form>
         <label class="label mt2">
           {{ $t('comments.attachments_to_add') }}

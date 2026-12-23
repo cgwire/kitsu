@@ -277,6 +277,7 @@ a.box:active {
 
 .button.is-medium {
   font-size: var(--font-size-lg);
+  height: 40px;
 }
 
 .button.is-medium .icon:first-child:not(:last-child) {
@@ -1988,11 +1989,11 @@ textarea.input:focus {
 }
 
 .error {
-  color: #ff1f4b;
+  color: var(--danger);
 }
 
 .success {
-  color: $green;
+  color: var(--success);
 }
 
 .strong {
@@ -2061,7 +2062,7 @@ textarea.input:focus {
 }
 
 .warning {
-  color: $orange;
+  color: var(--warning);
 }
 
 // Lucide Icons
@@ -3212,9 +3213,11 @@ th.validation-cell {
   }
 }
 
-.empty-list {
-  margin-top: var(--space-10);
-  font-size: var(--font-size-xl);
+// An empty list without room for EmptySection: a side panel, a modal, a row
+.empty-text {
+  color: var(--text-alt);
+  padding: var(--space-3);
+  text-align: center;
 }
 
 .list-error {
@@ -3687,7 +3690,7 @@ th.validation-cell {
         flex-shrink: 0;
         font-size: var(--font-size-2xs);
         font-weight: 400;
-        letter-spacing: 0.06em;
+        letter-spacing: 1px;
         text-transform: uppercase;
       }
     }
@@ -3761,7 +3764,7 @@ th.validation-cell {
 
       &::before {
         font-size: var(--font-size-2xs);
-        letter-spacing: 0.06em;
+        letter-spacing: 1px;
         margin-bottom: 0;
         text-transform: uppercase;
       }
@@ -3770,10 +3773,5 @@ th.validation-cell {
 
   .dark .datatable.datatable--chips .datatable-body td.weekend {
     background-color: rgba(0, 0, 0, 0.16) !important;
-  }
-
-  // the message of an empty list has the size of the text
-  .empty-list {
-    font-size: 1em;
   }
 }

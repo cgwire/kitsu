@@ -1,6 +1,10 @@
 <template>
   <div class="data-list">
-    <div class="datatable-wrapper" ref="body" @scroll.passive="onBodyScroll">
+    <div
+      class="datatable-wrapper filler"
+      ref="body"
+      @scroll.passive="onBodyScroll"
+    >
       <table-header-menu
         ref="headerMenu"
         :is-minimized="hiddenColumns[lastHeaderMenuDisplayed]"
@@ -849,21 +853,24 @@
           </tbody>
         </template>
       </table>
-    </div>
-    <table-info
-      :is-loading="isLoading"
-      :is-error="isError"
-      :cells="validationColumns.length || undefined"
-      big-cells
-    />
 
-    <empty-list
-      :text="$t('shots.empty_list')"
-      :read-only-text="$t('shots.empty_list_read_only')"
-      :button-text="isAllEpisodes ? '' : $t('shots.new_shots')"
-      @create="$emit('add-shots')"
-      v-if="isEmptyList && !isLoading"
-    />
+      <table-info
+        :is-empty="!isEmptyList && !displayedShotsLength"
+        is-search
+        :is-loading="isLoading"
+        :is-error="isError"
+        :cells="validationColumns.length || undefined"
+        big-cells
+      />
+
+      <empty-list
+        :text="$t('shots.empty_list')"
+        :read-only-text="$t('shots.empty_list_read_only')"
+        :button-text="isAllEpisodes ? '' : $t('shots.new_shots')"
+        @create="$emit('add-shots')"
+        v-if="isEmptyList && !isLoading"
+      />
+    </div>
 
     <p class="has-text-centered nb-shots" v-if="!isEmptyList && !isLoading">
       {{ displayedShotsLength }}

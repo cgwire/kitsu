@@ -513,7 +513,7 @@ useProductionsTour({
     :deep(.button),
     :deep(.select select),
     :deep(.search-field-wrapper) {
-      height: 42px;
+      height: var(--control-height);
     }
   }
 }

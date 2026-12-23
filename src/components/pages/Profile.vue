@@ -1,226 +1,233 @@
 <template>
-  <div class="profile page">
-    <div class="profile-content">
-      <header class="profile-header">
-        <people-avatar :is-lazy="false" :person="user" :size="120" />
-        <h1 class="profile-name">{{ user.full_name }}</h1>
-        <p class="profile-role" v-if="user.role">
-          {{ $t(`people.role.${user.role}`) }}
-        </p>
-        <div class="profile-avatar-actions">
-          <button
-            class="link-button"
-            data-tour="change-avatar"
-            @click="showAvatarModal"
-          >
-            {{ $t('profile.change_avatar') }}
-          </button>
-          <span class="dot">·</span>
-          <button class="link-button muted" @click="removeAvatar">
-            {{ $t('profile.clear_avatar') }}
-          </button>
-        </div>
-      </header>
+  <panel-layout class="profile" :max-width="748">
+    <template #list>
+      <div class="profile-content">
+        <header class="profile-header">
+          <people-avatar :is-lazy="false" :person="user" :size="120" />
+          <h1 class="profile-name">{{ user.full_name }}</h1>
+          <p class="profile-role" v-if="user.role">
+            {{ $t(`people.role.${user.role}`) }}
+          </p>
+          <div class="profile-avatar-actions">
+            <button
+              class="link-button"
+              data-tour="change-avatar"
+              @click="showAvatarModal"
+            >
+              {{ $t('profile.change_avatar') }}
+            </button>
+            <span class="dot">·</span>
+            <button class="link-button muted" @click="removeAvatar">
+              {{ $t('profile.clear_avatar') }}
+            </button>
+          </div>
+        </header>
 
-      <card
-        :title="$t('profile.info_title')"
-        :error="infoError"
-        :save-label="$t('profile.save.button')"
-        :loading="loading.info"
-        @save="saveInfo"
-      >
-        <div class="grid-two">
-          <text-field
-            :label="$t('people.fields.first_name')"
-            :disabled="user.is_generated_from_ldap"
-            v-model="form.first_name"
+        <card
+          :title="$t('profile.info_title')"
+          :error="infoError"
+          :save-label="$t('profile.save.button')"
+          :loading="loading.info"
+          @save="saveInfo"
+        >
+          <div class="grid-two">
+            <text-field
+              :label="$t('people.fields.first_name')"
+              :disabled="user.is_generated_from_ldap"
+              v-model="form.first_name"
+            />
+            <text-field
+              :label="$t('people.fields.last_name')"
+              :disabled="user.is_generated_from_ldap"
+              v-model="form.last_name"
+            />
+            <text-field
+              :label="$t('people.fields.email')"
+              :disabled="user.is_generated_from_ldap"
+              v-model="form.email"
+            />
+            <text-field
+              :label="$t('people.fields.phone')"
+              v-model="form.phone"
+            />
+            <text-field
+              autocomplete="current-password"
+              :label="$t('people.fields.old_password')"
+              type="password"
+              v-model="currentPassword"
+              v-if="isEmailChanged"
+            />
+          </div>
+          <template v-if="emailNeedTwoFA">
+            <two-factor-authentication
+              :preferred-two-fa="user.preferred_two_factor_authentication"
+              :two-fas-enabled="twoFAsEnabled"
+              :is-loading="loading.info"
+              :email="user.email"
+              :text-validate-button="$t('profile.save.button')"
+              :is-wrong-otp="isWrongOTP"
+              :is-profile="true"
+              @validate="saveInfo"
+              @changed-two-fa="isWrongOTP = false"
+            />
+            <div class="two-fa-actions">
+              <button
+                class="button cancel-button"
+                type="button"
+                :disabled="loading.info"
+                @click="closeEmailTwoFA"
+              >
+                {{ $t('main.cancel') }}
+              </button>
+            </div>
+          </template>
+          <div class="grid-two">
+            <combobox
+              :label="$t('profile.timezone')"
+              :options="timezoneOptions"
+              v-model="form.timezone"
+            />
+            <combobox
+              :label="$t('profile.language')"
+              :options="languages"
+              v-model="form.locale"
+              @update:model-value="localeChanged"
+            />
+            <combobox
+              :label="$t('people.fields.country')"
+              :options="countryOptions"
+              v-model="form.country"
+              v-if="user.role !== 'client' && !user.is_guest"
+            />
+            <combobox
+              :label="$t('profile.date_format')"
+              :options="dateFormatOptions"
+              v-model="form.display_date_format"
+            />
+            <combobox
+              :label="$t('profile.first_day_of_week')"
+              :options="firstDayOfWeekOptions"
+              v-model="form.first_day_of_week"
+            />
+          </div>
+          <div class="toggle-row">
+            <checkbox
+              :toggle="true"
+              :label="$t('profile.use_12_hour_clock')"
+              v-model="form.use_12_hour_clock"
+            />
+          </div>
+        </card>
+
+        <card
+          :title="$t('profile.notifications_title')"
+          :error="errors.notifications ? $t('profile.save.error') : ''"
+          :save-label="$t('profile.save.button')"
+          :loading="loading.notifications"
+          @save="saveNotifications"
+        >
+          <div class="toggle-row">
+            <checkbox
+              :toggle="true"
+              :label="$t('profile.notifications_enabled')"
+              v-model="form.notifications_enabled"
+            />
+          </div>
+
+          <div class="channel">
+            <checkbox
+              :toggle="true"
+              :label="$t('profile.notifications_slack_enabled')"
+              v-model="form.notifications_slack_enabled"
+            />
+            <text-field
+              :label="$t('profile.notifications_slack_user')"
+              v-model="form.notifications_slack_userid"
+              v-if="form.notifications_slack_enabled"
+            />
+          </div>
+
+          <div class="channel">
+            <checkbox
+              :toggle="true"
+              :label="$t('profile.notifications_mattermost_enabled')"
+              v-model="form.notifications_mattermost_enabled"
+            />
+            <text-field
+              :label="$t('profile.notifications_mattermost_user')"
+              v-model="form.notifications_mattermost_userid"
+              v-if="form.notifications_mattermost_enabled"
+            />
+          </div>
+
+          <div class="channel">
+            <checkbox
+              :toggle="true"
+              :label="$t('profile.notifications_discord_enabled')"
+              v-model="form.notifications_discord_enabled"
+            />
+            <text-field
+              :label="$t('profile.notifications_discord_user')"
+              v-model="form.notifications_discord_userid"
+              v-if="form.notifications_discord_enabled"
+            />
+          </div>
+        </card>
+
+        <card
+          data-tour="password"
+          :title="$t('profile.password_title')"
+          :error="
+            !changePassword.isValid
+              ? $t('profile.change_password.unvalid')
+              : changePassword.isError
+                ? $t('profile.change_password.error')
+                : ''
+          "
+          :success="
+            changePassword.isSuccess
+              ? $t('profile.change_password.success')
+              : ''
+          "
+          :save-label="$t('profile.change_password.button')"
+          :loading="changePassword.isLoading"
+          :disabled="user.is_generated_from_ldap"
+          @save="passwordChangeRequested"
+        >
+          <input
+            type="email"
+            autocomplete="username"
+            :value="user.email"
+            hidden
           />
-          <text-field
-            :label="$t('people.fields.last_name')"
-            :disabled="user.is_generated_from_ldap"
-            v-model="form.last_name"
-          />
-          <text-field
-            :label="$t('people.fields.email')"
-            :disabled="user.is_generated_from_ldap"
-            v-model="form.email"
-          />
-          <text-field :label="$t('people.fields.phone')" v-model="form.phone" />
           <text-field
             autocomplete="current-password"
             :label="$t('people.fields.old_password')"
+            :disabled="user.is_generated_from_ldap"
             type="password"
-            v-model="currentPassword"
-            v-if="isEmailChanged"
-          />
-        </div>
-        <template v-if="emailNeedTwoFA">
-          <two-factor-authentication
-            :preferred-two-fa="user.preferred_two_factor_authentication"
-            :two-fas-enabled="twoFAsEnabled"
-            :is-loading="loading.info"
-            :email="user.email"
-            :text-validate-button="$t('profile.save.button')"
-            :is-wrong-otp="isWrongOTP"
-            :is-profile="true"
-            @validate="saveInfo"
-            @changed-two-fa="isWrongOTP = false"
-          />
-          <div class="two-fa-actions">
-            <button
-              class="button cancel-button"
-              type="button"
-              :disabled="loading.info"
-              @click="closeEmailTwoFA"
-            >
-              {{ $t('main.cancel') }}
-            </button>
-          </div>
-        </template>
-        <div class="grid-two">
-          <combobox
-            :label="$t('profile.timezone')"
-            :options="timezoneOptions"
-            v-model="form.timezone"
-          />
-          <combobox
-            :label="$t('profile.language')"
-            :options="languages"
-            v-model="form.locale"
-            @update:model-value="localeChanged"
-          />
-          <combobox
-            :label="$t('people.fields.country')"
-            :options="countryOptions"
-            v-model="form.country"
-            v-if="user.role !== 'client' && !user.is_guest"
-          />
-          <combobox
-            :label="$t('profile.date_format')"
-            :options="dateFormatOptions"
-            v-model="form.display_date_format"
-          />
-          <combobox
-            :label="$t('profile.first_day_of_week')"
-            :options="firstDayOfWeekOptions"
-            v-model="form.first_day_of_week"
-          />
-        </div>
-        <div class="toggle-row">
-          <checkbox
-            :toggle="true"
-            :label="$t('profile.use_12_hour_clock')"
-            v-model="form.use_12_hour_clock"
-          />
-        </div>
-      </card>
-
-      <card
-        :title="$t('profile.notifications_title')"
-        :error="errors.notifications ? $t('profile.save.error') : ''"
-        :save-label="$t('profile.save.button')"
-        :loading="loading.notifications"
-        @save="saveNotifications"
-      >
-        <div class="toggle-row">
-          <checkbox
-            :toggle="true"
-            :label="$t('profile.notifications_enabled')"
-            v-model="form.notifications_enabled"
-          />
-        </div>
-
-        <div class="channel">
-          <checkbox
-            :toggle="true"
-            :label="$t('profile.notifications_slack_enabled')"
-            v-model="form.notifications_slack_enabled"
+            v-model="passwordForm.oldPassword"
           />
           <text-field
-            :label="$t('profile.notifications_slack_user')"
-            v-model="form.notifications_slack_userid"
-            v-if="form.notifications_slack_enabled"
-          />
-        </div>
-
-        <div class="channel">
-          <checkbox
-            :toggle="true"
-            :label="$t('profile.notifications_mattermost_enabled')"
-            v-model="form.notifications_mattermost_enabled"
+            autocomplete="new-password"
+            :label="$t('people.fields.password')"
+            :disabled="user.is_generated_from_ldap"
+            type="password"
+            v-model="passwordForm.password"
           />
           <text-field
-            :label="$t('profile.notifications_mattermost_user')"
-            v-model="form.notifications_mattermost_userid"
-            v-if="form.notifications_mattermost_enabled"
+            autocomplete="new-password"
+            :label="$t('people.fields.password_2')"
+            :disabled="user.is_generated_from_ldap"
+            type="password"
+            v-model="passwordForm.password2"
           />
-        </div>
+        </card>
 
-        <div class="channel">
-          <checkbox
-            :toggle="true"
-            :label="$t('profile.notifications_discord_enabled')"
-            v-model="form.notifications_discord_enabled"
-          />
-          <text-field
-            :label="$t('profile.notifications_discord_user')"
-            v-model="form.notifications_discord_userid"
-            v-if="form.notifications_discord_enabled"
-          />
-        </div>
-      </card>
-
-      <card
-        data-tour="password"
-        :title="$t('profile.password_title')"
-        :error="
-          !changePassword.isValid
-            ? $t('profile.change_password.unvalid')
-            : changePassword.isError
-              ? $t('profile.change_password.error')
-              : ''
-        "
-        :success="
-          changePassword.isSuccess ? $t('profile.change_password.success') : ''
-        "
-        :save-label="$t('profile.change_password.button')"
-        :loading="changePassword.isLoading"
-        :disabled="user.is_generated_from_ldap"
-        @save="passwordChangeRequested"
-      >
-        <input
-          type="email"
-          autocomplete="username"
-          :value="user.email"
-          hidden
-        />
-        <text-field
-          autocomplete="current-password"
-          :label="$t('people.fields.old_password')"
-          :disabled="user.is_generated_from_ldap"
-          type="password"
-          v-model="passwordForm.oldPassword"
-        />
-        <text-field
-          autocomplete="new-password"
-          :label="$t('people.fields.password')"
-          :disabled="user.is_generated_from_ldap"
-          type="password"
-          v-model="passwordForm.password"
-        />
-        <text-field
-          autocomplete="new-password"
-          :label="$t('people.fields.password_2')"
-          :disabled="user.is_generated_from_ldap"
-          type="password"
-          v-model="passwordForm.password2"
-        />
-      </card>
-
-      <card :title="$t('profile.two_factor_authentication.title')">
-        <two-factor-authentication-setup />
-      </card>
-    </div>
+        <card :title="$t('profile.two_factor_authentication.title')">
+          <two-factor-authentication-setup />
+        </card>
+      </div>
+    </template>
 
     <change-avatar-modal
       data-tour="avatar-form"
@@ -232,7 +239,7 @@
       @confirm="uploadAvatarFile"
       @cancel="hideAvatarModal"
     />
-  </div>
+  </panel-layout>
 </template>
 
 <script setup>
@@ -251,6 +258,7 @@ import stringHelpers from '@/lib/string'
 import { DATE_DISPLAY_FORMATS } from '@/lib/time'
 import { getFirstDayOfWeek } from '@/lib/week'
 
+import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import ChangeAvatarModal from '@/components/modals/ChangeAvatarModal.vue'
 import Card from '@/components/widgets/Card.vue'
 import Checkbox from '@/components/widgets/Checkbox.vue'
@@ -579,22 +587,15 @@ useProfileTour({
 </script>
 
 <style lang="scss" scoped>
-.profile {
-  background: var(--background-page);
-  color: var(--text);
-  flex: 1 1 auto;
-  height: 100%;
-  width: 100%;
-  overflow-y: auto;
-}
-
+// the panel keeps its height: the header and the cards scroll in it
 .profile-content {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-5);
-  margin: var(--space-10) auto;
-  max-width: 720px;
-  padding: 0 var(--space-5);
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--space-5) var(--space-5);
 }
 
 .profile-header {
@@ -615,7 +616,7 @@ useProfileTour({
 .profile-role {
   color: var(--text-alt);
   font-size: var(--font-size-sm);
-  letter-spacing: 0.02em;
+  letter-spacing: 1px;
   margin: 0;
   text-transform: uppercase;
 }
@@ -697,7 +698,6 @@ useProfileTour({
 @media screen and (max-width: 768px) {
   // the page already keeps the margins of a phone
   .profile-content {
-    margin: 0 auto;
     padding: 0;
   }
 

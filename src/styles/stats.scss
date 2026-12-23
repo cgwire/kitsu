@@ -13,7 +13,7 @@
   }
 
   .button {
-    height: 42px;
+    height: var(--control-height);
   }
 
   // measured: the option combos stop at 39px and pad their label 1px more
@@ -27,7 +27,7 @@
   :deep(.department-combo) {
     display: flex;
     flex-direction: column;
-    height: 42px;
+    height: var(--control-height);
     justify-content: center;
   }
 
@@ -94,6 +94,7 @@
   // A task type keeps the case its studio gave it, as in the entity lists.
   .datatable-head .validation-content {
     font-size: var(--font-size-xs);
+    letter-spacing: 0;
     text-transform: none;
   }
 

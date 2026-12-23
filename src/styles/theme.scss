@@ -29,6 +29,10 @@
   // Distance between an icon and its label, in menus and dropdowns.
   --icon-gap: 8px;
 
+  // A select, a field or a button of a page header: the 3em of a Bulma
+  // select at the size of the text.
+  --control-height: 42px;
+
   // Margins, paddings and gaps: steps of 4px, which fall on whole screen
   // pixels at every display scale down to 125%. --space-N is N times 4px.
   --space-1: 4px;
@@ -70,7 +74,13 @@
   --text-strong: #202225;
   --text-panel: #46494f;
   --text-placeholder: #8a8d95;
-  --text-selected: #8f91eb;
+  // The brand accent: a selected item, the current page, the focus ring.
+  --text-selected: #{$dark-purple};
+  // State colors, dark enough for a text on the page.
+  --danger: #{$dark-red};
+  --info: #4a63c0;
+  --success: #{$dark-green};
+  --warning: #a04b00;
   // Focus rings, hover borders, active icons, toggled icon buttons, and
   // translucent drop overlays. In the dark theme they need more light than
   // --background-selectable, which stays dark enough to carry text.
@@ -133,6 +143,10 @@
   --text-panel: #fefefe;
   --text-placeholder: #858796;
   --text-selected: #9ea0fa;
+  --danger: #ff6b88;
+  --info: #{$blue-light};
+  --success: #3ccf6e;
+  --warning: #f5a25d;
   --selectable-accent: #7375bc;
   --selectable-accent-rgb: 115, 117, 188;
   --purple: #5e60ba;

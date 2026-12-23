@@ -146,9 +146,10 @@
             {{ $t('project_templates.add_metadata') }}
           </button>
         </div>
-        <div class="box" v-if="descriptorsForEntity.length === 0">
-          {{ $t('settings.production.empty_metadata') }}
-        </div>
+        <empty-section
+          :text="$t('settings.production.empty_metadata')"
+          v-if="descriptorsForEntity.length === 0"
+        />
         <div class="datatable-wrapper" v-else>
           <table class="datatable descriptors-table">
             <thead class="datatable-head">
@@ -367,6 +368,7 @@ import TaskTypeSettings from '@/components/pages/production/TaskTypeSettings.vue
 import VideoSettingsForm from '@/components/pages/production/VideoSettingsForm.vue'
 import Checkbox from '@/components/widgets/Checkbox.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import LinesLoadingSkeleton from '@/components/widgets/LinesLoadingSkeleton.vue'
 import TextareaField from '@/components/widgets/TextareaField.vue'
 import TextField from '@/components/widgets/TextField.vue'

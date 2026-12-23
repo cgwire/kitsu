@@ -111,7 +111,7 @@ describe('ClientAccessSettings', () => {
       taskStatuses: [{ id: 's1', is_client_allowed: true }]
     })
     expect(wrapper.find('.statuses-reset').exists()).toBe(false)
-    expect(wrapper.find('.empty').exists()).toBe(false)
+    expect(wrapper.find('.empty-text').exists()).toBe(false)
     await wrapper.setProps({
       isSaving: true,
       taskStatuses: [
@@ -123,7 +123,7 @@ describe('ClientAccessSettings', () => {
 
   it('says when there is no status', () => {
     const wrapper = mountSettings()
-    expect(wrapper.find('.statuses .empty').exists()).toBe(true)
+    expect(wrapper.find('.statuses .empty-text').exists()).toBe(true)
   })
 
   // The production wording reads wrong on a template page.
@@ -143,7 +143,7 @@ describe('ClientAccessSettings', () => {
     expect(wrapper.findAll('.access-option .hint')[0].text()).toBe(
       `${prefix}.access_stats_description`
     )
-    expect(wrapper.find('.statuses .empty').text()).toBe(
+    expect(wrapper.find('.statuses .empty-text').text()).toBe(
       `${prefix}.statuses_empty`
     )
     expect(overridden.find('.status-origin').text()).toBe(

@@ -247,9 +247,11 @@
               v-if="scheduleItems.length > 0"
             />
             <schedule-loading-skeleton v-else-if="isTasksLoading" />
-            <div class="has-text-centered" v-else-if="!isAllTasksLoadingError">
-              {{ $t('main.empty_schedule') }}
-            </div>
+            <empty-section
+              :icon="CalendarIcon"
+              :text="$t('main.empty_schedule')"
+              v-else-if="!isAllTasksLoadingError"
+            />
           </div>
         </template>
       </div>
@@ -295,6 +297,7 @@
 </template>
 
 <script setup>
+import { CalendarIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import moment from 'moment-timezone'
 import {
@@ -345,6 +348,7 @@ import ComboboxNumber from '@/components/widgets/ComboboxNumber.vue'
 import ComboboxProduction from '@/components/widgets/ComboboxProduction.vue'
 import ComboboxStyled from '@/components/widgets/ComboboxStyled.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import ProductivityChart from '@/components/widgets/ProductivityChart.vue'

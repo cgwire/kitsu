@@ -482,8 +482,6 @@ p:hover {
   cursor: pointer;
   background: var(--background-hover);
   border-radius: var(--radius-sm);
-  transform: scale(1.05);
-  transition: var(--duration-fast) ease transform;
 }
 
 .nav-icon {

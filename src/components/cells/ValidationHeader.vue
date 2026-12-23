@@ -120,6 +120,7 @@ th.metadata-descriptor {
 
 .task-type-name {
   font-size: var(--font-size-xs);
+  letter-spacing: 0;
   max-width: 95%;
   text-transform: none;
   margin-right: 0;

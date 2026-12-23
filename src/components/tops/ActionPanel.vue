@@ -2292,8 +2292,8 @@ onBeforeUnmount(() => {
 .comment-text {
   border-radius: var(--radius-md);
   box-shadow: none;
-  height: 42px;
-  min-height: 42px;
+  height: var(--control-height);
+  min-height: var(--control-height);
   // one line of text centered in the 42px
   padding: 9px var(--space-3);
 

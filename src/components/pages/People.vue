@@ -932,7 +932,7 @@ usePeopleTour({
   }
 
   .button {
-    height: 42px;
+    height: var(--control-height);
   }
 }
 
@@ -963,7 +963,7 @@ usePeopleTour({
 .filters :deep(.combo) {
   display: flex;
   flex-direction: column;
-  height: 42px;
+  height: var(--control-height);
   justify-content: center;
 }
 

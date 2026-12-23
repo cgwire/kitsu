@@ -21,9 +21,10 @@
 
     <div class="columns">
       <div class="column">
-        <div class="box" v-if="taskTypesForEntity.length === 0">
-          {{ $t('settings.production.empty_list') }}
-        </div>
+        <empty-section
+          :text="$t('settings.production.empty_list')"
+          v-if="taskTypesForEntity.length === 0"
+        />
         <table class="datatable list" v-else>
           <thead>
             <tr>
@@ -139,6 +140,7 @@ import { sortByName } from '@/lib/sorting'
 
 import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
 import ComboboxStatusMultiple from '@/components/widgets/ComboboxStatusMultiple.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import InfoQuestionMark from '@/components/widgets/InfoQuestionMark.vue'
 import SettingImporter from '@/components/widgets/SettingImporter.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'

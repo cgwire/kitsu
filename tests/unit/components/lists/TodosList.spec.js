@@ -77,7 +77,7 @@ const mountList = (
         }),
         resizableColumn
       ],
-      stubs: { RouterLink: true }
+      stubs: { EmptySection: false, RouterLink: true }
     },
     props
   })
@@ -303,14 +303,14 @@ describe('lists/TodosList', () => {
       tasks: [],
       withIllustration: false
     })
-    expect(wrapper.find('.empty-list').text()).toBe('Nothing waiting')
-    expect(wrapper.find('.empty-list img').exists()).toBe(false)
+    expect(wrapper.find('.empty-placeholder').text()).toBe('Nothing waiting')
+    expect(wrapper.find('img').exists()).toBe(false)
     wrapper.unmount()
   })
 
   test('shows no empty message next to a load error', () => {
     const wrapper = mountList({ isError: true, isLoading: false, tasks: [] })
-    expect(wrapper.find('.empty-list').exists()).toBe(false)
+    expect(wrapper.find('.empty-placeholder').exists()).toBe(false)
     wrapper.unmount()
   })
 

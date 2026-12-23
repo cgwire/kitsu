@@ -2,9 +2,10 @@
   <div class="asset-type-settings">
     <div class="columns">
       <div class="column">
-        <div class="box" v-if="assetTypes.length === 0">
-          {{ $t('settings.production.empty_list') }}
-        </div>
+        <empty-section
+          :text="$t('settings.production.empty_list')"
+          v-if="assetTypes.length === 0"
+        />
         <table class="datatable list" v-else>
           <thead class="datatable-head">
             <tr class="datatable-row-header">
@@ -97,6 +98,7 @@ import { useStore } from 'vuex'
 import { sortByName } from '@/lib/sorting'
 
 import ComboboxTaskTypeOptions from '@/components/widgets/ComboboxTaskTypeOptions.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import SettingImporter from '@/components/widgets/SettingImporter.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
 

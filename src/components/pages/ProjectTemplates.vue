@@ -30,18 +30,17 @@
         v-if="loading.list || projectTemplates.length > 0"
       />
 
-      <div
-        class="empty-state has-text-centered"
-        v-else-if="!loading.list && projectTemplates.length === 0"
+      <empty-section
+        :icon="LayoutTemplateIcon"
+        :text="$t('project_templates.empty')"
+        v-else
       >
-        <p class="empty-text">{{ $t('project_templates.empty') }}</p>
         <button-simple
-          class="mt1"
           :text="$t('project_templates.new_project_template')"
           icon="plus"
           @click="onNewClicked"
         />
-      </div>
+      </empty-section>
     </template>
 
     <edit-project-template-modal
@@ -68,6 +67,7 @@
 </template>
 
 <script setup>
+import { LayoutTemplateIcon } from '@lucide/vue'
 import { useHead } from '@unhead/vue'
 import { ref, computed, reactive, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -81,6 +81,7 @@ import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditProjectTemplateModal from '@/components/modals/EditProjectTemplateModal.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 import ListPageHeader from '@/components/widgets/ListPageHeader.vue'
 import ProjectTemplateList from '@/components/lists/ProjectTemplateList.vue'
 
@@ -219,15 +220,6 @@ onMounted(async () => {
 
 .project-templates :deep(.list-panel) {
   padding: 0;
-}
-
-.empty-state {
-  margin-top: var(--space-10);
-}
-
-.empty-text {
-  color: var(--text-alt);
-  font-size: var(--font-size-lg);
 }
 
 @media screen and (max-width: 768px) {

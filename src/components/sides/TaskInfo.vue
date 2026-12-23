@@ -81,20 +81,6 @@
 
       <div class="task-content" v-else-if="task">
         <div class="task-head" ref="task-head">
-          <div
-            class="flexrow extra-buttons"
-            v-if="inPlaylist && exportActions.length > 0"
-          >
-            <div class="filler"></div>
-            <combobox-actions
-              class="flexrow-item export-combo"
-              align-right
-              thin
-              :title="$t('main.export')"
-              :actions="exportActions"
-            />
-          </div>
-
           <div class="panel-header">
             <div class="header-title" v-if="!isConceptTask">
               <div class="flexrow">
@@ -157,19 +143,27 @@
             </div>
           </div>
 
-          <div
-            class="flexrow assignees"
-            v-if="showAssignees && task.assignees.length > 0"
-          >
-            <span class="flexrow-item">
-              {{ $t('tasks.fields.assignees') }}:
-            </span>
-            <people-avatar
-              :key="`assignee-${assigneeId}`"
-              class="flexrow-item"
-              :person="personMap.get(assigneeId)"
-              :size="24"
-              v-for="assigneeId in task.assignees"
+          <div class="flexrow assignees" v-if="hasAssigneeLine || hasExport">
+            <template v-if="hasAssigneeLine">
+              <span class="flexrow-item">
+                {{ $t('tasks.fields.assignees') }}:
+              </span>
+              <people-avatar
+                :key="`assignee-${assigneeId}`"
+                class="flexrow-item"
+                :person="personMap.get(assigneeId)"
+                :size="24"
+                v-for="assigneeId in task.assignees"
+              />
+            </template>
+            <div class="filler"></div>
+            <combobox-actions
+              class="flexrow-item export-combo"
+              align-right
+              thin
+              :title="$t('main.export')"
+              :actions="exportActions"
+              v-if="hasExport"
             />
           </div>
 
@@ -358,15 +352,13 @@
                     />
                   </transition-group>
                 </div>
-                <div class="no-comment" v-else-if="!loading.task">
-                  <em>
-                    {{
-                      errors.task
-                        ? $t('main.loading_error')
-                        : $t('tasks.no_comment')
-                    }}
-                  </em>
-                </div>
+                <p class="empty-text" v-else-if="!loading.task">
+                  {{
+                    errors.task
+                      ? $t('main.loading_error')
+                      : $t('tasks.no_comment')
+                  }}
+                </p>
               </div>
             </div>
 
@@ -1057,6 +1049,16 @@ const exportActions = computed(() =>
       visible: !props.withActions && !isCurrentUserClient.value
     }
   ].filter(action => action.visible !== false)
+)
+
+// The line of the head a playlist names the assignees on, which its export
+// menu ends.
+const hasAssigneeLine = computed(
+  () => props.showAssignees && props.task.assignees.length > 0
+)
+
+const hasExport = computed(
+  () => props.inPlaylist && exportActions.value.length > 0
 )
 
 const currentRevision = computed(
@@ -2326,7 +2328,6 @@ defineExpose({
 <style lang="scss" scoped>
 .dark {
   .add-comment,
-  .no-comment,
   .status-closed {
     background: var(--background-alt);
     border-color: $dark-grey;
@@ -2398,10 +2399,6 @@ defineExpose({
   .revision-bar .pin-preview {
     display: none;
   }
-}
-
-.extra-buttons {
-  padding: 0 var(--space-3) var(--space-2);
 }
 
 .panel-header,
@@ -2480,7 +2477,6 @@ defineExpose({
   color: inherit;
 }
 
-.no-comment,
 .status-closed {
   background: var(--background-block);
   padding: var(--space-4);
@@ -2489,7 +2485,7 @@ defineExpose({
 }
 
 .status-closed {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .comments {

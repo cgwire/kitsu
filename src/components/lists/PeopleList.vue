@@ -1,6 +1,6 @@
 <template>
   <div class="data-list">
-    <div ref="body" class="datatable-wrapper">
+    <div ref="body" class="datatable-wrapper filler">
       <table class="datatable datatable--cards" v-if="!isLoading">
         <thead class="datatable-head">
           <tr>
@@ -134,11 +134,20 @@
           </tr>
         </tbody>
       </table>
+
+      <table-info
+        :is-loading="isLoading"
+        :is-error="isError"
+        :is-empty="!entries.length"
+        is-search
+        :cells="9"
+      />
     </div>
 
-    <table-info :is-loading="isLoading" :is-error="isError" :cells="9" />
-
-    <p class="has-text-centered footer-info" v-if="!isLoading">
+    <p
+      class="has-text-centered footer-info"
+      v-if="!isLoading && entries.length > 0"
+    >
       {{ nbUsersDetails }}
     </p>
   </div>

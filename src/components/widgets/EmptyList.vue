@@ -1,16 +1,11 @@
 <template>
-  <div class="has-text-centered">
-    <p class="info">
-      <img :src="illustration" alt="" />
-    </p>
-    <p class="info">{{ message }}</p>
+  <empty-section :illustration="illustration" :text="message">
     <button-simple
-      class="level-item big-button"
       :text="buttonText"
       @click="$emit('create')"
       v-if="isCurrentUserManager && buttonText"
     />
-  </div>
+  </empty-section>
 </template>
 
 <script setup>
@@ -20,6 +15,7 @@ import { useStore } from 'vuex'
 import emptyListIllustration from '@/assets/illustrations/empty_list.png'
 
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
+import EmptySection from '@/components/widgets/EmptySection.vue'
 
 // Props / Emits
 
@@ -46,31 +42,3 @@ const message = computed(() =>
   isCurrentUserManager.value ? props.text : props.readOnlyText
 )
 </script>
-
-<style lang="scss" scoped>
-.level-item {
-  align-items: center;
-  display: flex;
-  flex-basis: auto;
-  flex-grow: 0;
-  flex-shrink: 0;
-  justify-content: center;
-
-  @media screen and (max-width: 768px) {
-    &:not(:last-child) {
-      margin-bottom: var(--space-3);
-    }
-  }
-}
-
-.info img {
-  max-width: 80vh;
-}
-
-// on a phone the message has the size of the text
-@media screen and (max-width: 768px) {
-  .info {
-    font-size: 1em;
-  }
-}
-</style>
