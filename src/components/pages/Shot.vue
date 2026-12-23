@@ -667,26 +667,13 @@ const viewPlaylist = assets => {
   playlistEntityIds.value = assets.map(asset => asset.asset_id)
 }
 
-const exportCasting = () => {
-  const name = csv.generateName([
+const exportCasting = () =>
+  csv.generateCasting(
+    t,
     currentProduction.value.name,
-    title.value.replaceAll(' / ', ' '),
-    'casting'
-  ])
-  const headers = [
-    t('tasks.fields.asset_type'),
-    t('assets.fields.name'),
-    t('breakdown.occurrences'),
-    t('breakdown.label')
-  ]
-  const rows = castAssets.value.map(asset => [
-    asset.asset_type_name,
-    asset.asset_name,
-    asset.nb_occurences || 1,
-    asset.label || t('breakdown.options.animate')
-  ])
-  csv.buildCsvFile(name, [headers, ...rows])
-}
+    title.value,
+    castAssets.value
+  )
 
 const {
   init,
