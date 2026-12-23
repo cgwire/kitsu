@@ -2,10 +2,7 @@
   <div
     ref="container"
     class="preview-player dark"
-    :class="{
-      'is-full-screen': fullScreen,
-      'keeps-comment-modal': !fullScreen && isCommentsShown
-    }"
+    :class="{ 'keeps-comment-modal': !fullScreen && isCommentsShown }"
     tabindex="-1"
   >
     <div class="preview filler">
@@ -3159,7 +3156,6 @@ defineExpose({
 
 .buttons {
   background: $dark-grey-2;
-  border-radius: 0 0 var(--player-radius) var(--player-radius);
   font-variant-numeric: tabular-nums;
   height: 32px;
   padding: 0 var(--space-1);
@@ -3280,15 +3276,8 @@ defineExpose({
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  --player-radius: var(--radius-md);
-  border-radius: var(--player-radius);
   box-shadow: var(--shadow-md);
   min-height: 200px;
-
-  // Square on the whole screen: its corners would show what is behind.
-  &.is-full-screen {
-    --player-radius: 0;
-  }
 
   // Code alone focuses the whole player, for its shortcuts: a ring around it
   // would flash after each comment posted from the keyboard.
@@ -3325,7 +3314,6 @@ defineExpose({
   height: 140px;
   padding-left: 10px;
   padding-top: 10px;
-  border-radius: 0 0 var(--player-radius) var(--player-radius);
   box-shadow: inset 0 0 10px 1px #0008;
   align-items: flex-start;
 
@@ -3412,7 +3400,6 @@ defineExpose({
 }
 
 .preview-container {
-  border-radius: var(--player-radius) var(--player-radius) 0 0;
   position: relative;
   overflow: hidden;
   // Horizontal drags inside the player (Shift+drag scrub, Alt+drag pan)
