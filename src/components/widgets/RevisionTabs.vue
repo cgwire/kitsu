@@ -61,13 +61,15 @@ const emit = defineEmits(['update:model-value'])
 
 // Computed
 // --------------------------------------------------------------------------
-// The latest revisions, and the one shown when it is older. The "…" menu
-// lists them all.
-const tabs = computed(() =>
-  props.options.filter(
-    ({ value }, index) => index < MAX_TABS || value === props.modelValue
-  )
-)
+// The latest revisions. An older one takes the last tab when it is shown: a
+// tab more would wrap in the task panel. The "…" menu lists them all.
+const tabs = computed(() => {
+  const latest = props.options.slice(0, MAX_TABS)
+  const shown = props.options.find(({ value }) => value === props.modelValue)
+  return !shown || latest.includes(shown)
+    ? latest
+    : [...latest.slice(0, -1), shown]
+})
 </script>
 
 <style lang="scss" scoped>

@@ -52,9 +52,9 @@ describe('RevisionTabs', () => {
     expect(wrapper.emitted('update:model-value')).toEqual([['preview-1']])
   })
 
-  it('gives a tab to the older revision it shows', () => {
+  it('gives the last tab to the older revision it shows', () => {
     const wrapper = mountTabs([6, 5, 4, 3, 2, 1], 'preview-1')
-    expect(labels(wrapper)).toEqual(['v6', 'v5', 'v4', 'v3', 'v1'])
+    expect(labels(wrapper)).toEqual(['v6', 'v5', 'v4', 'v1'])
     expect(labels(wrapper, '[aria-pressed="true"]')).toEqual(['v1'])
   })
 })
