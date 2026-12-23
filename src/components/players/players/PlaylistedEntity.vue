@@ -1,10 +1,8 @@
 <template>
   <div class="flexrow wrapper">
     <div
-      :class="{
-        'playlisted-entity': true,
-        playing: isPlaying
-      }"
+      class="playlisted-entity"
+      :class="{ playing: isPlaying }"
       @click.prevent="onPlayClick"
     >
       <div class="thumbnail-wrapper">
@@ -43,7 +41,7 @@
         >
           <combobox
             :disabled="!canChangeVersion"
-            :thin="true"
+            thin
             :width="150"
             :with-margin="false"
             :options="taskTypeOptions"
@@ -52,7 +50,7 @@
           <combobox
             class="version-combo"
             :disabled="!canChangeVersion"
-            :thin="true"
+            thin
             :width="150"
             :with-margin="false"
             :options="previewFileOptions"
@@ -64,11 +62,7 @@
         </div>
       </template>
       <div class="preview-meta" v-else-if="readOnlyTaskType">
-        <task-type-name
-          :task-type="readOnlyTaskType"
-          :is-link="false"
-          :thin="true"
-        />
+        <task-type-name :task-type="readOnlyTaskType" :is-link="false" thin />
         <span class="revision" v-if="entity.preview_file_revision">
           v{{ entity.preview_file_revision }}
         </span>
@@ -76,7 +70,6 @@
     </div>
 
     <div
-      :id="'drop-area-' + entity.id"
       class="drop-area"
       :class="{ 'is-over': isDropTarget }"
       @dragover="onDragover"
@@ -90,9 +83,13 @@
 <script setup>
 /*
  * Widget to describe an entity listed in a playlist. It allows to select a
- * given prevision for a given task type for current entity.
+ * given revision for a given task type for current entity.
  * It fires events about drag'n'drop reordering too.
  */
+
+// Imports
+// --------------------------------------------------------------------------
+
 import { XIcon } from '@lucide/vue'
 import { firstBy } from 'thenby'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -113,6 +110,9 @@ const UNSET_PREVIEW_FILE_IDS = new Map([
 ])
 
 const store = useStore()
+
+// Props / Emits
+// --------------------------------------------------------------------------
 
 const props = defineProps({
   entity: {
@@ -144,15 +144,22 @@ const emit = defineEmits([
   'remove-entity'
 ])
 
+// State
+// --------------------------------------------------------------------------
+
 const isDropTarget = ref(false)
 const previewFileId = ref(props.entity.preview_file_id)
 const taskTypeId = ref(null)
 
 let dropArea = null
 
+// Computed
+// --------------------------------------------------------------------------
+
 const canChangeVersion = computed(
   () => store.getters.clientAccess.isPlaylistVersionChangeAllowed
 )
+const currentProduction = computed(() => store.getters.currentProduction)
 const isCurrentUserManager = computed(() => store.getters.isCurrentUserManager)
 const isCurrentUserSupervisor = computed(
   () => store.getters.isCurrentUserSupervisor
@@ -161,7 +168,6 @@ const playlistEntryMap = computed(() => store.getters.playlistEntryMap)
 const taskMap = computed(() => store.getters.taskMap)
 const taskStatusMap = computed(() => store.getters.taskStatusMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
-const currentProduction = computed(() => store.getters.currentProduction)
 
 const previewFileOptions = computed(() => {
   if (props.readOnly) return []
@@ -171,12 +177,6 @@ const previewFileOptions = computed(() => {
     value: previewFile.id
   }))
 })
-
-// A revision another entry of the entity holds is left out: the playlist
-// would hold the same revision of the entity twice.
-const isFreePreviewFile = previewFile =>
-  !playlistEntryMap.value?.has(`${props.entity.id}-${previewFile.id}`) ||
-  previewFile.id === props.entity.preview_file_id
 
 const previewFiles = computed(() => {
   if (props.readOnly) return {}
@@ -200,65 +200,38 @@ const readOnlyTaskType = computed(() => {
 
 const taskStatus = computed(() => {
   if (props.readOnly) return null
-  const taskId = props.entity.preview_file_task_id
-  if (taskId) {
-    const task = taskMap.value?.get(taskId)
-    if (!task) return null
-    return taskStatusMap.value?.get(task.task_status_id) || null
-  }
-  return null
+  const task = taskMap.value?.get(props.entity.preview_file_task_id)
+  return (task && taskStatusMap.value?.get(task.task_status_id)) || null
 })
 
 const taskTypeOptions = computed(() => {
   if (props.readOnly) return []
-  return previewFiles.value
-    ? Object.keys(previewFiles.value)
-        .filter(id => previewFiles.value[id].length > 0)
-        .map(id => taskTypeMap.value?.get(id))
-        .filter(Boolean)
-        .sort(firstBy('priority', 1).thenBy('name'))
-        .map(taskType => ({
-          label: taskType.name,
-          value: taskType.id
-        }))
-    : []
+  return Object.keys(previewFiles.value)
+    .filter(id => previewFiles.value[id].length > 0)
+    .map(id => taskTypeMap.value?.get(id))
+    .filter(Boolean)
+    .sort(firstBy('priority', 1).thenBy('name'))
+    .map(taskType => ({
+      label: taskType.name,
+      value: taskType.id
+    }))
 })
 
-const getTaskTypeIdForPreviewFile = (taskTypeIds, previewFileId) => {
-  return taskTypeIds.find(taskTypeId => {
-    const files = props.entity.preview_files[taskTypeId]
-    return files.some(previewFile => previewFile.id === previewFileId)
-  })
-}
+// Functions
+// --------------------------------------------------------------------------
 
-const setCurrentParameters = () => {
-  // Find task type matching current preview.
-  const taskTypeIds = Object.keys(props.entity.preview_files)
-  if (taskTypeIds.length > 0) {
-    if (props.entity.preview_file_id) {
-      taskTypeId.value = getTaskTypeIdForPreviewFile(
-        taskTypeIds,
-        props.entity.preview_file_id
-      )
-    }
-    if (!taskTypeId.value) {
-      taskTypeId.value = taskTypeIds[0]
-    }
-  }
-}
+const getTaskTypeIdForPreviewFile = (taskTypeIds, previewFileId) =>
+  taskTypeIds.find(taskTypeId =>
+    props.entity.preview_files[taskTypeId].some(
+      previewFile => previewFile.id === previewFileId
+    )
+  )
 
-const onPlayClick = () => {
-  emit('play-click', props.index)
-}
-
-const onRemoveClick = event => {
-  event.preventDefault()
-  event.stopPropagation()
-  emit('remove-entity', {
-    entity: props.entity,
-    previewFileId: previewFileId.value
-  })
-}
+// A revision another entry of the entity holds is left out: the playlist
+// would hold the same revision of the entity twice.
+const isFreePreviewFile = previewFile =>
+  !playlistEntryMap.value?.has(`${props.entity.id}-${previewFile.id}`) ||
+  previewFile.id === props.entity.preview_file_id
 
 // A fast drag leaves an area without its dragleave, and its mark would stay:
 // a dragover anywhere else in the page, or the end of the drag, removes it.
@@ -306,22 +279,53 @@ const onDropped = event => {
   })
 }
 
+const onPlayClick = () => {
+  emit('play-click', props.index)
+}
+
+// (the template stops the click before the card plays the entity)
+const onRemoveClick = () => {
+  emit('remove-entity', {
+    entity: props.entity,
+    previewFileId: previewFileId.value
+  })
+}
+
+// The task type of the revision the entry holds, else the first one.
+const setCurrentParameters = () => {
+  const taskTypeIds = Object.keys(props.entity.preview_files)
+  if (taskTypeIds.length > 0) {
+    if (props.entity.preview_file_id) {
+      taskTypeId.value = getTaskTypeIdForPreviewFile(
+        taskTypeIds,
+        props.entity.preview_file_id
+      )
+    }
+    if (!taskTypeId.value) {
+      taskTypeId.value = taskTypeIds[0]
+    }
+  }
+}
+
+// Watchers
+// --------------------------------------------------------------------------
+
+// (not in alphabetical order: the watcher of the task type sets the revision
+// before the one of the revision emits it)
+
+// The task type keeps the revision of the entry when it holds one of its
+// revisions, else it takes its first free one.
 watch(taskTypeId, () => {
-  // Set current preview was last preview selected. If there is no preview
-  // matching this task type, it selects the first preview available for
-  // this task type.
   const files = (props.entity.preview_files[taskTypeId.value] || []).filter(
     isFreePreviewFile
   )
   if (files.length > 0) {
-    const isPreviewFile = files.some(previewFile => {
-      return previewFile.id === props.entity.preview_file_id
-    })
-    if (isPreviewFile) {
-      previewFileId.value = props.entity.preview_file_id
-    } else {
-      previewFileId.value = files[0].id
-    }
+    const isPreviewFile = files.some(
+      previewFile => previewFile.id === props.entity.preview_file_id
+    )
+    previewFileId.value = isPreviewFile
+      ? props.entity.preview_file_id
+      : files[0].id
   }
 })
 
@@ -347,11 +351,12 @@ watch(
   }
 )
 
+// Lifecycle
+// --------------------------------------------------------------------------
+
 onBeforeUnmount(onDragleave)
 
-onMounted(() => {
-  setCurrentParameters()
-})
+onMounted(setCurrentParameters)
 </script>
 
 <style lang="scss" scoped>

@@ -2899,6 +2899,23 @@ describe('PlaylistPlayer.vue', () => {
       expectClearedOnClose(pending)
     })
 
+    // One layout per change: the picture was laid out twice.
+    it('lays a picture out once after a full screen change', async () => {
+      await mountWithFakeTimers([picture])
+      const onResize = vi.fn()
+      window.addEventListener('resize', onResize)
+      Object.defineProperty(document, 'fullscreen', {
+        configurable: true,
+        value: true
+      })
+      wrapper.element.dispatchEvent(new Event('fullscreenchange'))
+      await flushPromises()
+      delete document.fullscreen
+      vi.advanceTimersByTime(300)
+      window.removeEventListener('resize', onResize)
+      expect(onResize).toHaveBeenCalledTimes(1)
+    })
+
     it('clears the layout after the shot list toggle', async () => {
       const pending = await mountWithFakeTimers()
       findButton('playlists.actions.entity_list').vm.$emit('click')
@@ -3290,6 +3307,33 @@ describe('PlaylistPlayer.vue', () => {
   describe('footer actions', () => {
     const mountFooter = (props = {}) =>
       mountPlayer({ props, stubs: { PlayerPlaybackBar: PlaybackBarWithSlot } })
+
+    // A new tab that cannot reach the page it comes from.
+    it('opens the original file of an entity with several files in a new tab', async () => {
+      wrapper = mountPlayer({
+        entities: [
+          {
+            ...entity,
+            preview_file_extension: 'png',
+            preview_file_previews: [{ id: 'preview-1b', extension: 'png' }]
+          }
+        ],
+        stubs: { PlayerPlaybackBar: PlaybackBarWithSlot }
+      })
+      await flushPromises()
+      const link = wrapper.find(
+        'a[title="playlists.actions.see_original_file"]'
+      )
+      expect(link.attributes('target')).toBe('_blank')
+      expect(link.attributes('rel')).toBe('noopener noreferrer')
+    })
+
+    it('translates the message of a revision that cannot be compared', () => {
+      wrapper = mountPlayer()
+      expect(wrapper.find('span.picture-preview').text()).toBe(
+        'playlists.not_a_picture'
+      )
+    })
 
     const footerButton = title =>
       wrapper

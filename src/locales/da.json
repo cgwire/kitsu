@@ -1031,6 +1031,7 @@
       "no_playlist": "Der er i øjeblikket ingen playlister for denne produktion eller denne episode.",
       "playlist_not_found": "Denne playliste kan ikke findes. Den er muligvis blevet slettet.",
       "no_preview": "Intet preview",
+      "not_a_picture": "Denne preview er ikke et billede.",
       "select_task_type": "Skift opgavetype for alle enheder",
       "title": "Playlister",
       "updated_at": "Opdateret den:",

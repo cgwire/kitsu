@@ -1523,6 +1523,7 @@
       "no_playlist": "Obecnie nie ma playlist dla tej produkcji ani tego odcinka.",
       "playlist_not_found": "Nie znaleziono tej playlisty. Mogła zostać usunięta.",
       "no_preview": "Brak podglądu",
+      "not_a_picture": "Ten podgląd nie jest obrazem.",
       "notify_clients_success": "Powiadomienie zostało wysłane pomyślnie.",
       "select_task_type": "Zmień typ zadania dla wszystkich obiektów",
       "title": "Playlisty",

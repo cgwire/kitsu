@@ -1031,6 +1031,7 @@
       "no_playlist": "Er zijn momenteel geen afspeellijsten voor deze productie of aflevering.",
       "playlist_not_found": "Deze afspeellijst is niet gevonden. Mogelijk is deze verwijderd.",
       "no_preview": "Geen preview",
+      "not_a_picture": "Deze preview is geen afbeelding.",
       "select_task_type": "Wijzig taaktype voor alle entiteiten",
       "title": "Afspeellijsten",
       "updated_at": "Bijgewerkt op:",

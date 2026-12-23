@@ -1581,6 +1581,7 @@ export default {
     no_playlist: 'There are currently no playlists for this production or episode.',
     playlist_not_found: 'This playlist cannot be found. It may have been deleted.',
     no_preview: 'No preview',
+    not_a_picture: 'This preview is not a picture.',
     notify_clients_success: 'The notification has been sent successfully.',
     select_task_type: 'Change task type for all entities',
     title: 'Playlists',

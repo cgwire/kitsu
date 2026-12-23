@@ -1,14 +1,13 @@
 <template>
   <div
     ref="container"
+    class="playlist-player dark"
     :class="{
-      dark: true,
       'full-height': !isAddingEntity || isLoading,
       'movie-full-screen': isMediaFullScreen,
       phone: isPhone,
       'phone-full-screen': isPhoneFullScreen,
-      'phone-landscape': isPhoneLandscape,
-      'playlist-player': true
+      'phone-landscape': isPhoneLandscape
     }"
     tabindex="-1"
   >
@@ -130,10 +129,8 @@
 
     <div class="flexrow filler" v-show="!isAddingEntity || isLoading">
       <div
+        class="video-container flexrow filler"
         :class="{
-          filler: true,
-          flexrow: true,
-          'video-container': true,
           'flexrow-reverse': !isComparisonOverlay,
           'touch-navigation': isTouchNavigationEnabled
         }"
@@ -249,7 +246,6 @@
             ref="picture-video-player-comparison"
             class="picture-preview"
             :src="currentComparisonPreviewPath"
-            @panzoom-changed="onComparisonPanZoomChanged"
             controls
             loop
             muted
@@ -264,7 +260,7 @@
             class="picture-preview"
             v-show="isComparing && !isPictureComparison && !isMovieComparison"
           >
-            It's not a picture preview
+            {{ $t('playlists.not_a_picture') }}
           </span>
         </div>
 
@@ -328,7 +324,6 @@
         />
 
         <pdf-viewer
-          ref="pdf-player"
           :preview="currentPreview"
           :default-height="mediaHeight"
           v-if="isCurrentPreviewPdf && !isLoading"
@@ -353,7 +348,6 @@
         >
           <a
             class="button"
-            ref="preview-file"
             :href="currentPreviewDlPath"
             download
             v-if="extension && extension.length > 0"
@@ -367,7 +361,6 @@
 
         <div
           class="picture-preview-wrapper flexrow"
-          ref="picture-player-wrapper"
           :style="{
             position: isComparisonOverlay ? 'absolute' : 'static',
             opacity: overlayOpacity,
@@ -627,7 +620,8 @@
               class="button playlist-button flexrow-item"
               :href="currentPreviewPath"
               :title="$t('playlists.actions.see_original_file')"
-              target="blank"
+              target="_blank"
+              rel="noopener noreferrer"
             >
               <arrow-up-right-icon class="icon is-small" />
             </a>
@@ -755,7 +749,7 @@
         @change-text-color="onChangeTextColor"
         @change-text-size="onChangeTextSize"
         @comment-clicked="onCommentClicked"
-        @delete-clicked="onDeleteClicked"
+        @delete-clicked="deleteSelection"
         @erase-clicked="pickTool(onEraseClicked)"
         @object-background-selected="onObjectBackgroundSelected"
         @pencil-annotate-clicked="pickTool(onAnnotateClicked)"
@@ -778,12 +772,7 @@
         style="position: relative"
         v-if="!tempMode && !isPhone"
       >
-        <div
-          :class="{
-            'build-options': true,
-            hidden: isDlButtonsHidden
-          }"
-        >
+        <div class="build-options" :class="{ hidden: isDlButtonsHidden }">
           <!-- Zou builds the zip while it answers: a new tab shows the wait
                and keeps the player tab out of the navigation. -->
           <a
@@ -798,9 +787,8 @@
             {{ $t('playlists.download_csv') }}
           </a>
           <span
+            class="dl-button mp4-button"
             :class="{
-              'dl-button': true,
-              'mp4-button': true,
               disabled: isBuildDisabled,
               hidden: isDlButtonsHidden
             }"
@@ -809,12 +797,7 @@
             {{ $t('playlists.build_mp4') }}
           </span>
         </div>
-        <div
-          :class="{
-            'build-list': true,
-            hidden: isDlButtonsHidden
-          }"
-        >
+        <div class="build-list" :class="{ hidden: isDlButtonsHidden }">
           <span v-if="!playlist.build_jobs || playlist.build_jobs.length === 0">
             {{ $t('playlists.no_build') }}
           </span>
@@ -895,12 +878,9 @@
     />
 
     <div
-      :class="{
-        'playlisted-entities': true,
-        flexrow: true,
-        hidden: isEntitiesHidden
-      }"
       ref="playlisted-entities"
+      class="playlisted-entities flexrow"
+      :class="{ hidden: isEntitiesHidden }"
       @wheel="onEntitiesWheel"
       v-if="playlist.id"
     >
@@ -965,8 +945,7 @@
     />
 
     <!-- used only for picture saving purpose, it is not displayed -->
-    <canvas id="annotation-snapshot" ref="annotation-snapshot"> </canvas>
-    <!-- end -->
+    <canvas id="annotation-snapshot"> </canvas>
   </div>
 </template>
 
@@ -1135,7 +1114,7 @@ const emit = defineEmits([
 
 // State
 
-// — Template refs
+// Template refs
 const container = useTemplateRef('container')
 const header = useTemplateRef('header')
 const buttonBar = useTemplateRef('button-bar')
@@ -1164,12 +1143,11 @@ const comparisonAnnotationCanvas = useTemplateRef(
 )
 const comparisonContentAnchor = useTemplateRef('comparison-content-anchor')
 
-// — Non-reactive (instance state)
+// Non-reactive (instance state)
 let isMounted = false
 let scrubStartX = 0
 let scrubStartFrame = 0
 let scrubWidth = 0
-let isRoomSilent = false
 let silentMode = false
 let fullPlayingPath = ''
 let playLoop = null
@@ -1186,7 +1164,7 @@ let pendingSoundFrame = null
 let lastShownWhilePlaying = null
 let lastWaveformSeek = 0
 
-// — Reactive
+// Reactive
 const annotations = ref([])
 const entityList = ref([])
 // Progressive mounting of the entity strip: only `renderedEntityCount`
@@ -1328,7 +1306,7 @@ const taskTypeMap = computed(() => store.getters.taskTypeMap)
 const user = computed(() => store.getters.user)
 const userId = computed(() => store.getters.user?.id)
 
-// Computed — file type helpers
+// Computed: file type helpers
 
 const extension = computed(() => currentPreview.value?.extension || '')
 const {
@@ -1360,7 +1338,7 @@ const isWaveformShown = computed(
     !isFullMode.value
 )
 
-// Computed — entity & preview state
+// Computed: entity & preview state
 
 const currentEntity = computed(() => entityList.value[playingEntityIndex.value])
 
@@ -1373,9 +1351,8 @@ const renderedEntities = computed(() =>
 // Derived from currentEntity + the store's taskMap so the right panel
 // fills in as soon as both are available, no matter the order in
 // which they arrive (entity-list watcher / mount / async task fetch).
-// Replaces the previous imperative updateTaskPanel() calls — on
-// Firefox those callers were racing the taskMap fetch and leaving
-// the TaskInfo panel stuck on "no task selected".
+// On Firefox, imperative updates raced the taskMap fetch and left the
+// TaskInfo panel stuck on "no task selected".
 const task = computed(() => {
   const entity = currentEntity.value
   if (!entity) return null
@@ -1582,7 +1559,7 @@ const currentPreviewDlPath = computed(() => {
   return `/api/pictures/originals/preview-files/${previewId}/download`
 })
 
-// Computed — frames
+// Computed: frames
 
 const fps = computed(
   () =>
@@ -1633,7 +1610,7 @@ const frameNumber = computed(() => {
 })
 
 // Production start frame of the playing shot (data.frame_in, e.g. 1001).
-// Forwarded to the playback bar / progress bar as a display-only offset —
+// Forwarded to the playback bar / progress bar as a display-only offset:
 // currentFrame stays 1-based.
 // Opt-in through the production option; a missing field means disabled.
 const frameStart = computed(() =>
@@ -1665,7 +1642,7 @@ watch(
   { immediate: true }
 )
 
-// Computed — comparison
+// Computed: comparison
 
 const isMovieComparison = computed(
   () => currentPreviewToCompare.value?.extension === 'mp4'
@@ -1709,7 +1686,7 @@ const mainContentAnchorEl = computed(() => mainContentAnchor.value || null)
 // the main viewer through the overlay. For movies that's the inner
 // <video>; for pictures it's the visible <img> resolved by
 // MultiPictureViewer's getPictureElement() (a plain function, not an
-// exposed ref — Vue's auto-unwrap was handing back the wrong slot).
+// exposed ref: Vue's auto-unwrap was handing back the wrong slot).
 // `currentPreview` is read so the computed re-runs whenever the
 // active picture switches (entity change, revision change, …).
 const mainMediaElement = computed(() => {
@@ -1731,7 +1708,7 @@ const mainMediaElement = computed(() => {
 // comparison side just follows.
 const panzoomTransform = ref({ x: 0, y: 0, scale: 1 })
 
-// Computed — playlist meta
+// Computed: playlist meta
 
 const isAssetPlaylist = computed(() => props.currentEntityType === 'asset')
 const isSequencePlaylist = computed(
@@ -1984,19 +1961,7 @@ const {
   fullScreen,
   exit: exitFullScreen,
   toggle: toggleFullScreen
-} = useFullScreen({
-  container,
-  onChange: () => {
-    resetHeight()
-    setPlayerTimeout(() => {
-      if (isCurrentPreviewPicture.value) {
-        triggerResize()
-        resetHeight()
-        resetPictureCanvas()
-      }
-    }, 300)
-  }
-})
+} = useFullScreen({ container })
 
 // Parts a crowded bar hides change without resizing it: the duration comes
 // and goes with full screen, the position changes digits.
@@ -2015,14 +1980,6 @@ const isMovieFullScreen = computed(
 const isMediaFullScreen = computed(
   () => isMovieFullScreen.value && isBarsHidden.value
 )
-
-// Computed — joinedRoom (needed before usePreviewRoom binds it)
-
-const joinedRoom = computed(() => {
-  const r = room.value
-  if (!r?.people) return undefined
-  return r.people.find(id => id === user.value?.id)
-})
 
 // PreviewRoom composable
 
@@ -2071,7 +2028,6 @@ const previewRoom = usePreviewRoom({
     currentPreviewIndex.value = index
   },
   setCurrentTimeRaw: t => setCurrentTimeRaw(t),
-  exists: v => v !== null && v !== undefined,
   frameDuration,
   taskMap,
   isCurrentPreviewPicture,
@@ -2093,6 +2049,7 @@ const {
   closeRoom,
   joinRoom,
   leaveRoom,
+  joinedRoom,
   updateRoomStatus,
   postPanZoomChanged,
   postComparisonPanZoomChanged
@@ -2135,8 +2092,8 @@ const { isAltHeld } = usePreviewShortcuts({
 })
 
 // True while a Shift+drag scrub is in progress. Used to make the
-// annotation overlay non-interactive so fabric (v6, mouse events on its
-// upper-canvas) never sees the gesture — otherwise its per-move hover
+// annotation overlay non-interactive so fabric (mouse events on its
+// upper-canvas) never sees the gesture: otherwise its per-move hover
 // re-render fights the video seek (jerky scrub) and a stray click lands
 // on the canvas.
 const isScrubbing = ref(false)
@@ -2217,7 +2174,7 @@ const { cursor: annotationCursor } = useAnnotationCursor({
   pencilWidth
 })
 
-// DOM utility helpers (inlined from domMixin)
+// DOM utility helpers
 
 const clearFocus = () => {
   document.activeElement?.blur()
@@ -2372,7 +2329,7 @@ const findEntityIndex = entityInfo => {
   )
 }
 
-// — Progressive mounting of the entity strip
+// Progressive mounting of the entity strip
 const RENDER_BATCH_SIZE = 40
 let renderHandle = null
 let renderHandleIsIdle = false
@@ -2493,7 +2450,7 @@ const pauseClicked = () => {
 
 const play = () => {
   finishStroke()
-  if (playingPictureTimeout) clearTimeout(playingPictureTimeout)
+  clearTimeout(playingPictureTimeout)
   if (isFullMode.value) {
     if (
       fullPlaylistPlayer.value.currentTime >=
@@ -2857,7 +2814,7 @@ const goNextDrawing = () => {
     const next = getNextAnnotationTime(currentTimeRaw.value)
     if (!next) return
     leaveFrame()
-    // Seek by time, not the stale .frame — see goPreviousDrawing.
+    // Seek by time, not the stale .frame: see goPreviousDrawing.
     const annotationTime = Math.round(next.time / frameDuration.value)
     if (isFullMode.value) {
       setFullPlayerTime(annotationTime / fps.value)
@@ -3288,7 +3245,7 @@ const getHeldFrames = entityIndex =>
 
 // Play goes on from the frame shown, like a movie, unless it is the last.
 const playPicture = () => {
-  if (playingPictureTimeout) clearTimeout(playingPictureTimeout)
+  clearTimeout(playingPictureTimeout)
   if (framesSeenOfPicture.value >= getHeldFrames(playingEntityIndex.value)) {
     framesSeenOfPicture.value = 1
   }
@@ -3304,7 +3261,7 @@ const playPicture = () => {
 // After a move to a sound, the viewer shows up, or gets the new file, on the
 // next render.
 const playSound = () => {
-  if (playingPictureTimeout) clearTimeout(playingPictureTimeout)
+  clearTimeout(playingPictureTimeout)
   isPlaying.value = true
   nextTick(() => {
     if (isPlaying.value && isCurrentPreviewSound.value) {
@@ -3372,7 +3329,7 @@ const onSoundTimeUpdate = time => {
 }
 
 const playModel = () => {
-  if (playingPictureTimeout) clearTimeout(playingPictureTimeout)
+  clearTimeout(playingPictureTimeout)
   isPlaying.value = true
   modelPlayer.value?.play(objectModel.value.currentAnimation)
 }
@@ -3478,10 +3435,6 @@ const showCanvas = () => {
   if (canvasWrapper.value) canvasWrapper.value.style.display = 'block'
 }
 
-const hideCanvas = () => {
-  if (canvasWrapper.value) canvasWrapper.value.style.display = 'none'
-}
-
 const loadAnnotation = ann => {
   if (!ann) return
   pause()
@@ -3540,14 +3493,14 @@ const ensureComparisonAnnotations = () => {
 // match the comparison video bounds. We re-load the annotation here so
 // the scale multipliers in addObjectToCanvas are computed against the
 // final canvas width (otherwise paths and PSStrokes land at stale
-// coordinates — same pattern as PreviewPlayer.onMainCanvasResized).
+// coordinates: same pattern as PreviewPlayer.onMainCanvasResized).
 const onComparisonCanvasResized = () => {
   if (isComparing.value && !isComparisonOverlay.value) {
     loadComparisonAnnotation(currentTimeRaw.value)
   }
 }
 
-// — Lazy annotation loading
+// Lazy annotation loading
 // Annotations are no longer shipped in the playlist payload; they are fetched
 // for the current preview and a small sliding window around it.
 const ANNOTATION_PREFETCH_RADIUS = 2
@@ -3613,7 +3566,7 @@ const prefetchAnnotationsAround = index => {
 // Store copies of the current preview kept under entity.preview_files (one
 // group per task type in the playlist payload). The annotation composable
 // hands them to the updatePreviewAnnotations action so its store write also
-// refreshes the revision copies — saveAnnotations no longer commits itself.
+// refreshes the revision copies: saveAnnotations no longer commits itself.
 const getAdditionalPreviews = () => {
   if (readOnly.value) return []
   const entity = entityList.value[playingEntityIndex.value]
@@ -3681,10 +3634,6 @@ const saveAnnotations = () => {
   }
 }
 
-const onDeleteClicked = () => {
-  deleteSelection()
-}
-
 const getAnnotation = time => {
   if (!annotations.value) {
     annotations.value = currentEntity.value?.preview_file_annotations || []
@@ -3717,7 +3666,7 @@ const getAnnotation = time => {
 
 // frameNumber is round(currentTimeRaw / frameDuration) - 1, but the
 // annotation lookup (getAnnotation(frame * frameDuration)) works on the raw
-// frame index — so the onion must be centred one frame higher, matching the
+// frame index, so the onion must be centred one frame higher, matching the
 // frame the current annotation actually sits on.
 const onionCurrentFrame = computed(() => frameNumber.value + 1)
 
@@ -3758,14 +3707,14 @@ const resetPictureCanvas = async () => {
 
 // Shift+drag scrub. We listen on *pointer* events, not mouse events:
 // fabric runs with enablePointerEvents (for stylus pressure), so it
-// reacts to pointerdown — which the browser dispatches before mousedown.
+// reacts to pointerdown: which the browser dispatches before mousedown.
 // Intercepting pointerdown in the capture phase on the video-container
 // lets stopPropagation actually reach fabric before it starts a marquee
 // / selection. Move / up listen on the document so the drag survives a
 // cursor that leaves the player area. Positional-relative mapping: the
 // full video width spans the whole clip, anchored on the frame where the
 // drag started (see scrubFrame), so the gesture means the same thing on
-// a 24-frame and a 2000-frame clip — no more "too fast / too slow".
+// a 24-frame and a 2000-frame clip: no more "too fast / too slow".
 const onShiftScrubMove = event => {
   if (!isScrubbing.value) return
   const newFrame = scrubFrame({
@@ -3790,7 +3739,7 @@ const onContainerPointerDown = event => {
   // A click anywhere in the player area pulls focus to the root
   // (tabindex=-1). Canvas / video aren't focusable by default, so
   // without this nudge the activeElement stays on the previously
-  // focused textarea — Shift+Tab then thinks the user is "in the
+  // focused textarea: Shift+Tab then thinks the user is "in the
   // comment block" and ping-pongs them back to the player.
   if (event.button === 0) container.value?.focus()
   const isDrawingTool =
@@ -3821,7 +3770,7 @@ const onFocusToggle = event => {
   // When this PlaylistPlayer is shown inside a ViewPlaylistModal on
   // top of a task page, the page's PreviewPlayer also registers this
   // listener on document. Skip if the event's closest player
-  // ancestor isn't us — the innermost player wins.
+  // ancestor isn't us: the innermost player wins.
   const closestPlayer = event.target?.closest?.(
     '.preview-player, .playlist-player'
   )
@@ -3830,7 +3779,7 @@ const onFocusToggle = event => {
   // the temporary playlist one.
   if (isBehindModal(container.value)) return
   const active = document.activeElement
-  // Walk up from active to find an .add-comment ancestor — handles
+  // Walk up from active to find an .add-comment ancestor: handles
   // multiple AddComment instances cleanly. If active is inside any
   // add-comment, jump back to the player; otherwise focus the
   // first add-comment textarea.
@@ -3841,7 +3790,7 @@ const onFocusToggle = event => {
   }
   // Multiple AddComment instances can co-exist in the DOM (a hidden
   // one in a collapsed side panel, another in the visible one). Pick
-  // the first visible & enabled textarea — focus on a hidden one is a
+  // the first visible & enabled textarea: focus on a hidden one is a
   // no-op and leaves the user stuck where they were.
   // The browser shows the element in full screen alone: a box of the page
   // behind it would take the keys out of sight.
@@ -4252,7 +4201,7 @@ const continuePlayingPlaylist = (entityIndex, startMs) => {
   // forever and playback stalls on the empty entity.
   if (!previews || previews.length === currentPreviewIndex.value) {
     nextTick(() => {
-      onPlayNextEntity(true)
+      onPlayNextEntity()
       framesSeenOfPicture.value = 1
     })
   } else {
@@ -4870,7 +4819,7 @@ const getTrimSource = entity => {
   return entityMapByType[props.playlist.for_entity]?.get(entity?.id) || null
 }
 
-// Handles straight from the entity's source data — the handleIn /
+// Handles straight from the entity's source data: the handleIn /
 // handleOut refs and the global nbFrames may still reflect the previous
 // entity right after a switch.
 const getEntityHandles = entity => {
@@ -4979,7 +4928,7 @@ const onResetZoomClicked = () => {
 }
 
 // Wheel-zoom and Alt+drag pan are always active on the main viewer,
-// mirroring PreviewPlayer. The button only resets the transform —
+// mirroring PreviewPlayer. The button only resets the transform:
 // it does not toggle a mode any more.
 const resumePanZoom = () => {
   rawPlayer.value?.resumePanZoom()
@@ -5119,7 +5068,6 @@ const resizeAnnotations = () => {
   if (isTypingNote()) return
   resetCanvas().then(() => {
     reloadAnnotations()
-    loadAnnotation()
   })
 }
 
@@ -5245,7 +5193,7 @@ const onWindowResize = () => {
   }
 }
 
-// Socket handler for annotation refresh (was in playerMixin)
+// Socket handler for annotation refresh
 
 const onPreviewFileAnnotationUpdate = eventData => {
   if (
@@ -5273,7 +5221,7 @@ const onPreviewFileAnnotationUpdate = eventData => {
         // changes: adding or moving a stroke on a frame that is already
         // annotated leaves the entry count unchanged, so gating on it dropped
         // those updates outside a review room (the "syncs once then stops"
-        // bug). In a live room the boolean skips the canvas reload — the live
+        // bug). In a live room the boolean skips the canvas reload: the live
         // broadcast already painted it.
         const isLiveRoom = !room.value?.people?.length
         reloadAnnotations(isLiveRoom)
@@ -5284,15 +5232,13 @@ const onPreviewFileAnnotationUpdate = eventData => {
 // Watchers
 
 watch(isAnnotationsDisplayed, () => {
-  isRoomSilent = true
   if (!isAnnotationsDisplayed.value) {
     if (isDrawing.value) onAnnotateClicked()
     else if (isTyping.value) onTypeClicked()
     else if (isEraserModeOn.value) onEraseClicked()
   }
-  isRoomSilent = false
   resetCanvasVisibility()
-  if (!isRoomSilent) updateRoomStatus()
+  updateRoomStatus()
 })
 
 // A tool left on by a movie would draw over a sound or a document, where
@@ -5503,7 +5449,7 @@ watch(panzoomTransform, ({ x, y, scale }) => {
 // Preserve the current entity across an entities rebuild. A task-type
 // change rebuilds the list with the same entities (the parent does it via
 // a transient empty array), which would otherwise reset the player to the
-// first entity — and in a review room that reset is broadcast, yanking
+// first entity, and in a review room that reset is broadcast, yanking
 // every other screen back to the first element. Remember the last real
 // entity and re-select it when it survives the rebuild; only the genuine
 // case of a different playlist (entity gone) falls back to the first one.
@@ -5778,8 +5724,6 @@ const warmMovies = () => {
 }
 
 onMounted(() => {
-  if (isMounted) return
-  isScrubbing.value = false
   if (isCurrentUserClient.value) isCommentsHidden.value = false
   if (isPhone.value) applyPhoneDefaults()
   entityList.value = props.entities ? props.entities : []
@@ -5837,8 +5781,6 @@ onMounted(() => {
     rawPlayer.value?.setVolume(volume.value)
   })
 
-  // Socket handler for annotation refresh (was top-level
-  // socket.events['preview-file:annotation-update'] in playerMixin).
   $socket.on('preview-file:annotation-update', onPreviewFileAnnotationUpdate)
 })
 
@@ -5849,7 +5791,7 @@ onBeforeUnmount(() => {
   endAnnotationSaving()
   cancelProgressiveRender()
   _stopPlaylistProgressUpdateLoop()
-  if (playingPictureTimeout) clearTimeout(playingPictureTimeout)
+  clearTimeout(playingPictureTimeout)
   playerTimeouts.forEach(clearTimeout)
   window.removeEventListener('keydown', onKeyDown)
   window.removeEventListener('resize', onWindowResize)
@@ -5882,7 +5824,7 @@ onBeforeUnmount(() => {
 
 // Public API for the parent's `$refs['playlist-player']` and for the
 // `playerProxy` passed to TaskInfo. We can't bind `:player="this"` from
-// <script setup> — the public proxy is restricted and TaskInfo's internal
+// <script setup>: the public proxy is restricted and TaskInfo's internal
 // access patterns trigger enumeration warnings and a recursive update
 // cycle. The plain-object proxy below mirrors only what TaskInfo
 // actually calls on the player.
@@ -5891,18 +5833,12 @@ defineExpose({
   clearCanvas,
   confirmAnnotationsSaved,
   extractAnnotationSnapshots,
-  fullScreen,
-  hideCanvas,
   isFullMode,
-  joinedRoom,
   onEntityDropped,
   onWindowResize,
   pause,
-  resetHeight,
-  resetPlaylist,
   restoreFailedAnnotations,
-  scrollToRight,
-  showCanvas
+  scrollToRight
 })
 
 const playerProxy = {
@@ -5917,7 +5853,7 @@ const playerProxy = {
 
 .playlist-header {
   color: $white-grey;
-  background: $dark-grey-light;
+  background: $dark-grey;
 
   .playlist-name {
     font-size: var(--font-size-xl);
@@ -6015,17 +5951,18 @@ const playerProxy = {
   }
 }
 
+// the bars and the strip lie on the grey of the player
 .playlisted-entities,
 .playlist-footer {
-  background: $dark-grey-light;
+  background: $dark-grey;
   color: $white-grey;
 }
 
 .playlist-footer {
-  width: 100%;
+  font-variant-numeric: tabular-nums;
   height: 32px;
   padding-right: 5px;
-  font-variant-numeric: tabular-nums;
+  width: 100%;
 }
 
 // Match .playlist-button look on bar buttons that come from child
@@ -6054,14 +5991,88 @@ const playerProxy = {
   }
 }
 
+// The cards keep clear of their strip: on the left, the space the drop
+// areas leave between two of them, and half of it above. The height of the
+// strip is fixed, and a card takes the height of its drop area: the room
+// given above is taken from there.
 .playlisted-entities {
   border-top: 1px solid $dark-grey-strong;
-  padding: var(--space-1) 0 0 var(--space-1);
+  padding: var(--space-2) 0 0 var(--space-4);
   overflow-x: auto;
-  min-height: 600px;
   align-items: flex-start;
   height: 240px;
   min-height: 240px;
+
+  :deep(.drop-area) {
+    height: 216px;
+  }
+}
+
+// An entity of the playlist is a card a shade above its strip, under a
+// hairline, lighter on hover.
+.playlisted-entities :deep(.playlisted-entity) {
+  background: $dark-grey-2;
+  border: 1px solid $dark-grey-light;
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  padding: var(--space-2);
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+
+  &:hover {
+    background: $dark-grey-light;
+    border: 1px solid $dark-grey-lightest;
+  }
+
+  // The entity played stands out in green over a tint of the accent; the
+  // shadow thickens its line without moving its content.
+  &.playing {
+    background: rgba(var(--selectable-accent-rgb), 0.2);
+    border: 1px solid $green;
+    box-shadow: 0 0 0 1px $green;
+  }
+
+  .thumbnail-picture {
+    border-radius: var(--radius-sm);
+  }
+
+  // the status is a dot before the title, as on the entities to add
+  .entity-title {
+    border-bottom: 0;
+    color: var(--text);
+    font-weight: 500;
+    margin-top: var(--space-1);
+    padding-bottom: 0;
+
+    &.with-status::before {
+      background: var(--status-color);
+      border-radius: 50%;
+      content: '';
+      display: inline-block;
+      height: 8px;
+      margin-right: var(--space-1);
+      width: 8px;
+    }
+  }
+
+  // Its two selects are set into the card: a darker fill without a frame,
+  // squarer than a form field at this height, with the accent on hover and
+  // focus.
+  .version-combo {
+    margin-top: var(--space-1);
+  }
+
+  .preview-choice select:not(:disabled) {
+    background-color: $dark-grey;
+    border-color: transparent;
+    border-radius: var(--radius-sm);
+
+    &:hover,
+    &:focus {
+      border-color: var(--selectable-accent);
+    }
+  }
 }
 
 #sound-container {
@@ -6077,40 +6088,25 @@ const playerProxy = {
   z-index: 1;
 }
 
-.loading-background {
-  width: 100%;
-  height: 100%;
-  background: black;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
-
 .spinner {
   margin: auto;
 }
 
+// a line sets the comment panel off from the picture, nearly as dark
 .task-info-column {
+  border-left: 1px solid $dark-grey-light;
   min-width: 450px;
   max-width: 450px;
   overflow-y: auto;
+
+  :deep(.side.task-info) {
+    background: $dark-grey;
+  }
 }
 
 .icon {
   margin-top: -4px;
   height: 20px;
-}
-
-.right {
-  margin-left: auto;
-}
-
-.video-player {
-  display: flex;
-  flex-direction: column;
-  align-content: flex-end;
-  height: 100%;
 }
 
 .video-wrapper {
@@ -6120,11 +6116,6 @@ const playerProxy = {
   align-items: center;
   justify-content: center;
   text-align: center;
-  margin: auto;
-  width: 100%;
-}
-
-.annotation-movie {
   margin: auto;
   width: 100%;
 }
@@ -6165,7 +6156,7 @@ const playerProxy = {
   position: relative;
   // Horizontal drags inside the player (Shift+drag scrub, Alt+drag pan)
   // would otherwise let Chrome's two-finger swipe navigate back / forward
-  // and drop any unsaved comment — issue #1700.
+  // and drop any unsaved comment (issue #1700).
   overscroll-behavior-x: contain;
 
   // The fingers navigate the media there: the page must not scroll or zoom
@@ -6190,14 +6181,14 @@ const playerProxy = {
 
 // Per-viewer annotation slot. The annotation canvases used to sit
 // directly under .video-container, so a panned overlay could only be
-// clipped at the outermost container — in side-by-side comparison
+// clipped at the outermost container: in side-by-side comparison
 // that meant it spilled into the other viewer. Each slot now covers
 // just its viewer's screen area and clips at that edge.
 // pointer-events: none lets clicks fall through to whatever is
 // underneath; the canvas inside keeps its own pointer-events: auto
 // for drawing. .video-container is flexrow-reverse in side-by-side
 // mode, so the main viewer sits on the LEFT and the comparison on the
-// RIGHT — the slot positions match.
+// RIGHT: the slot positions match.
 .annotation-slot {
   position: absolute;
   top: 0;
@@ -6226,7 +6217,6 @@ const playerProxy = {
 }
 
 .playlist-header,
-.playlist-progress,
 .video-progress {
   transition: opacity 0.5s ease;
 }
@@ -6400,12 +6390,21 @@ const playerProxy = {
   }
 }
 
-// Same look as the drawing-option docks (PencilPicker/ColorPicker/…
-// .*-palette): $dark-grey-light fill, soft 5px radius, no border, padded,
-// stacked with a small gap, and above the annotation overlay
-// (.annotation-clip, z-index 500).
+// The option panels the bars open float over the picture: the grey of the
+// player under a hairline, above the annotation overlay (.annotation-clip,
+// z-index 500).
+.playlist-footer :deep(.color-palette),
+.playlist-footer :deep(.pencil-palette),
+.playlist-footer :deep(.shape-palette),
+.playlist-footer :deep(.onion-palette),
 .build-options {
-  background-color: $dark-grey-light;
+  background: $dark-grey;
+  border: 1px solid $dark-grey-light;
+}
+
+// (the list of builds under it draws the line between them)
+.build-options {
+  border-bottom: 0;
   border-top-right-radius: var(--radius-md);
   border-top-left-radius: var(--radius-md);
   display: flex;
@@ -6465,17 +6464,6 @@ const playerProxy = {
   margin-left: var(--space-4);
 }
 
-.slide-enter-active {
-  transition: transform var(--duration-slow) ease;
-}
-.slide-leave-active {
-  transition: transform var(--duration-slow) ease;
-}
-.slide-enter,
-.slide-leave-to {
-  transform: translateX(100%);
-}
-
 .for-client {
   background: $dark-purple-strong;
   border: 2px solid $dark-purple-strong;
@@ -6516,10 +6504,6 @@ const playerProxy = {
 
 .raw-player {
   margin: auto;
-}
-
-.disabled {
-  color: $grey-strong;
 }
 
 .loading-wrapper {

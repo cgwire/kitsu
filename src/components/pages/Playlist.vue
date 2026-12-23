@@ -2,7 +2,7 @@
   <div class="playlists page fixed-page dark">
     <div class="columns">
       <div
-        ref="playlistList"
+        ref="playlist-list"
         class="playlist-list-column column"
         :class="{ toggled: isListToggled, 'playlist-open': isPlaylistOpen }"
         @scroll.passive="onPlaylistListScroll"
@@ -26,15 +26,14 @@
         </div>
 
         <div class="flexrow">
-          <template v-if="!isListToggled && !isCurrentUserClient">
-            <combobox
-              class="flexrow-item mb2"
-              :label="$t('main.sorted_by')"
-              :options="sortOptions"
-              locale-key-prefix="playlists.fields."
-              v-model="currentSort"
-            />
-          </template>
+          <combobox
+            class="flexrow-item mb2"
+            :label="$t('main.sorted_by')"
+            :options="sortOptions"
+            locale-key-prefix="playlists.fields."
+            v-model="currentSort"
+            v-if="!isListToggled && !isCurrentUserClient"
+          />
         </div>
 
         <button
@@ -59,13 +58,13 @@
         />
         <div class="playlists" v-if="!loading.playlists">
           <router-link
-            :key="playlist.id"
-            :to="getPlaylistPath(playlist.id)"
+            class="playlist-item"
             :class="{
-              'playlist-item': true,
-              'for-client': playlist.for_client || false,
+              'for-client': playlist.for_client,
               selected: playlist.id === currentPlaylist.id
             }"
+            :key="playlist.id"
+            :to="getPlaylistPath(playlist.id)"
             v-for="playlist in playlists"
           >
             <div
@@ -116,10 +115,7 @@
           v-if="playlists.length >= 20 && !loading.playlists && isMorePlaylists"
         >
           <button-simple
-            :class="{
-              button: true,
-              'is-loading': loading.morePlaylists
-            }"
+            :is-loading="loading.morePlaylists"
             :text="$t('main.load_more')"
             @click="onLoadMoreClicked"
           />
@@ -132,11 +128,7 @@
 
       <div
         class="playlist-column no-selection recent-playlists"
-        v-if="
-          (playlists.length > 0 || isListLoading) &&
-          !currentPlaylist.id &&
-          !loading.playlist
-        "
+        v-if="(playlists.length > 0 || isListLoading) && !isPlaylistOpen"
       >
         <error-text
           class="playlist-not-found"
@@ -204,35 +196,32 @@
 
       <div
         class="playlist-column no-selection has-text-centered"
-        v-else-if="
-          playlists.length === 0 && !currentPlaylist.id && !loading.playlist
-        "
+        v-else-if="playlists.length === 0 && !isPlaylistOpen"
       >
         <error-text
           class="playlist-not-found"
           :text="$t('playlists.playlist_not_found')"
           v-if="errors.playlistNotFound && !isPhoneWidth"
         />
-        <template v-if="!errors.playlistLoading">
-          <empty-section
-            class="empty-explanation"
-            :icon="ListVideoIcon"
-            :text="$t('playlists.no_playlist')"
+        <empty-section
+          class="empty-explanation"
+          :icon="ListVideoIcon"
+          :text="$t('playlists.no_playlist')"
+          v-if="!errors.playlistLoading"
+        >
+          <button
+            class="big button"
+            data-tour="new-playlist"
+            @click="showAddModal"
+            key="new-playlist-button"
+            v-if="
+              currentProduction &&
+              (isCurrentUserManager || isCurrentUserSupervisor)
+            "
           >
-            <button
-              class="big button"
-              data-tour="new-playlist"
-              @click="showAddModal"
-              key="new-playlist-button"
-              v-if="
-                currentProduction &&
-                (isCurrentUserManager || isCurrentUserSupervisor)
-              "
-            >
-              {{ $t('playlists.new_playlist') }}
-            </button>
-          </empty-section>
-        </template>
+            {{ $t('playlists.new_playlist') }}
+          </button>
+        </empty-section>
       </div>
 
       <div class="playlist-column column" v-else>
@@ -299,7 +288,11 @@
                 :can-save="false"
                 @change="onSearchChange"
                 :placeholder="
-                  isAssetPlaylist ? 'chars mode=wfa' : 'ex: seq01 anim=wfa'
+                  $t('main.search_example', {
+                    example: isAssetPlaylist
+                      ? 'chars mode=wfa'
+                      : 'seq01 anim=wfa'
+                  })
                 "
               />
               <button-simple
@@ -319,22 +312,16 @@
               <span class="filler"></span>
               <template v-if="!isEpisodePlaylist">
                 <button
-                  :class="{
-                    button: true,
-                    'add-sequence': true,
-                    'is-loading': loading.addDaily
-                  }"
+                  class="button add-sequence"
+                  :class="{ 'is-loading': loading.addDaily }"
                   :disabled="isAdditionLoading"
                   @click="addDailyPending"
                 >
                   {{ $t('playlists.build_daily') }}
                 </button>
                 <button
-                  :class="{
-                    button: true,
-                    'add-sequence': true,
-                    'is-loading': loading.addWeekly
-                  }"
+                  class="button add-sequence"
+                  :class="{ 'is-loading': loading.addWeekly }"
                   :disabled="isAdditionLoading"
                   @click="addAllPending"
                 >
@@ -343,11 +330,8 @@
               </template>
               <template v-if="isEntireAdditionOffered">
                 <button
-                  :class="{
-                    button: true,
-                    'add-sequence': true,
-                    'is-loading': loading.addEpisode
-                  }"
+                  class="button add-sequence"
+                  :class="{ 'is-loading': loading.addEpisode }"
                   :disabled="isAdditionLoading"
                   @click="addEpisodePending"
                   v-if="
@@ -361,11 +345,8 @@
                   {{ $t('playlists.add_episode') }}
                 </button>
                 <button
-                  :class="{
-                    button: true,
-                    'add-sequence': true,
-                    'is-loading': loading.addMovie
-                  }"
+                  class="button add-sequence"
+                  :class="{ 'is-loading': loading.addMovie }"
                   :disabled="isAdditionLoading"
                   @click="addMovie"
                   v-else-if="
@@ -402,7 +383,7 @@
               isEpisodesLoading
             "
           />
-          <div ref="entityListContent" v-else>
+          <div ref="entity-list-content" v-else>
             <div v-if="isAssetPlaylist">
               <div
                 :key="'asset-type-' + i"
@@ -414,8 +395,8 @@
                 <div class="addition-entities">
                   <div
                     :key="asset.id"
+                    class="addition-shot"
                     :class="{
-                      'addition-shot': true,
                       playlisted: currentEntitiesMap[asset.id] !== undefined
                     }"
                     draggable="true"
@@ -447,8 +428,8 @@
               <div class="addition-entities">
                 <div
                   :key="entity.id"
+                  class="addition-shot"
                   :class="{
-                    'addition-shot': true,
                     playlisted: currentEntitiesMap[entity.id] !== undefined
                   }"
                   draggable="true"
@@ -497,7 +478,6 @@
                     class="button"
                     @click="addSequence(sequenceShots)"
                     :key="'add-sequence-button-' + sequenceShots[0].sequence_id"
-                    v-if="isCurrentUserManager || isCurrentUserSupervisor"
                   >
                     {{ $t('playlists.add_sequence') }}
                   </button>
@@ -508,8 +488,8 @@
                     v-for="shot in sequenceShots.filter(s => !s.canceled)"
                   >
                     <div
+                      class="addition-shot"
                       :class="{
-                        'addition-shot': true,
                         playlisted: currentEntitiesMap[shot.id] !== undefined
                       }"
                       draggable="true"
@@ -651,8 +631,8 @@ const newPlaylistForm = () => ({
 // State
 // --------------------------------------------------------------------------
 
-const entityListContentRef = useTemplateRef('entityListContent')
-const playlistListRef = useTemplateRef('playlistList')
+const entityListContentRef = useTemplateRef('entity-list-content')
+const playlistListRef = useTemplateRef('playlist-list')
 const playlistPlayerRef = useTemplateRef('playlist-player')
 const fullScreenPlayer = useFullScreenTarget(() => playlistPlayerRef.value?.$el)
 const searchFieldRef = useTemplateRef('search-field')
@@ -756,7 +736,11 @@ const taskTypeMap = computed(() => store.getters.taskTypeMap)
 const use12HourClock = computed(() => store.getters.use12HourClock)
 
 const isAdditionLoading = computed(
-  () => loading.addWeekly || loading.addDaily || loading.addEpisode
+  () =>
+    loading.addWeekly ||
+    loading.addDaily ||
+    loading.addEpisode ||
+    loading.addMovie
 )
 
 // The all pseudo-episode is split by entity type: "All assets" (default),
@@ -774,9 +758,9 @@ const allEntityQuery = computed(() =>
     : {}
 )
 
-// a phone then shows the playlist in place of the list
 const isListLoading = computed(() => loading.playlists || loading.playlistsInit)
 
+// a phone then shows the playlist in place of the list
 const isPlaylistOpen = computed(
   () => Boolean(currentPlaylist.value.id) || loading.playlist
 )
@@ -921,14 +905,13 @@ const freezePlaylistPath = () => {
   const productionId = currentProduction.value.id
   const episodeId = currentEpisode.value ? currentEpisode.value.id : null
   const query = allEntityQuery.value
-  return (playlistId, section) => ({
-    ...buildPlaylistPath(productionId, episodeId, playlistId, section),
+  return playlistId => ({
+    ...buildPlaylistPath(productionId, episodeId, playlistId),
     query
   })
 }
 
-const getPlaylistPath = (playlistId, section) =>
-  freezePlaylistPath()(playlistId, section)
+const getPlaylistPath = playlistId => freezePlaylistPath()(playlistId)
 
 const playlistElementStyle = playlist => {
   if (isListToggled.value) return
@@ -1092,7 +1075,7 @@ const onLoadMoreClicked = async () => {
 // the latest preview of that type, as for an added entity; another one, the
 // main preview first.
 const pinEntriesWithoutPreview = entries => {
-  const taskTypeId = currentPlaylist.value?.task_type_id
+  const playlistTaskTypeId = currentPlaylist.value?.task_type_id
   const isHeld = (entityId, previewFileId) =>
     entries.some(
       e =>
@@ -1104,10 +1087,10 @@ const pinEntriesWithoutPreview = entries => {
     .forEach(entry => {
       const entityId = entry.entity_id || entry.id
       const previewFiles = entry.preview_files || {}
-      const files = taskTypeId
-        ? previewFiles[taskTypeId] || []
+      const files = playlistTaskTypeId
+        ? previewFiles[playlistTaskTypeId] || []
         : Object.values(previewFiles).flat()
-      const mainId = taskTypeId
+      const mainId = playlistTaskTypeId
         ? null
         : getCachedEntity(entityId)?.preview_file_id
       const previewFile = [files.find(f => f.id === mainId), ...files].find(
@@ -1156,7 +1139,7 @@ const convertEntityToPlaylistFormat = entityInfo => {
   if (!entityInfo) return null
   const entity = getCachedEntity(entityInfo.id)
   if (!entity) return null
-  const episodeName =
+  const parentEpisodeName =
     isSequencePlaylist.value && currentEpisode.value
       ? currentEpisode.value.name
       : entity.episode_name
@@ -1164,7 +1147,7 @@ const convertEntityToPlaylistFormat = entityInfo => {
     id: entityInfo.id,
     name: entity.name,
     parent_name:
-      getSequenceName(entity) || episodeName || entity.asset_type_name,
+      getSequenceName(entity) || parentEpisodeName || entity.asset_type_name,
     // Per-entity fps: an entity can override the production fps via
     // data.fps. Carried here so the player uses the right rate for
     // whichever entity is playing (a playlist can mix fps).
@@ -1588,7 +1571,7 @@ const runEditPlaylist = async form => {
     if (currentPlaylist.value.id === form.id) {
       Object.assign(currentPlaylist.value, playlist)
     }
-  } catch (err) {
+  } catch {
     errors.editPlaylist = true
   } finally {
     loading.editPlaylist = false
@@ -1803,12 +1786,7 @@ const refreshUnlistedPlaylist = eventData =>
   store.dispatch('refreshPlaylist', {
     id: eventData.playlist_id,
     forClient: eventData.for_client,
-    scope: {
-      productionId: currentProduction.value.id,
-      episodeId: isTVShow.value ? currentEpisode.value?.id : undefined,
-      forEntity: allForEntity.value,
-      taskTypeId: taskTypeId.value
-    }
+    scope: { ...listScope.value, taskTypeId: taskTypeId.value }
   })
 
 const SOCKET_EVENTS = {
@@ -2213,17 +2191,14 @@ span.thumbnail-picture {
   background: $dark-grey-2;
   border: 1px solid $dark-grey-light;
   border-radius: var(--radius-md);
-  color: var(--text);
   font-weight: 500;
   transition:
     background-color var(--duration-fast) ease,
-    border-color var(--duration-fast) ease,
-    color var(--duration-fast) ease;
+    border-color var(--duration-fast) ease;
 
   &:hover:not([disabled]) {
     background: $dark-grey-light;
     border-color: $dark-grey-lightest;
-    color: var(--text-strong);
   }
 }
 
@@ -2239,120 +2214,11 @@ span.thumbnail-picture {
   }
 }
 
-// The player lies on the grey of the panels: its bars and its comment
-// panel take it too.
-.playlist-column,
-.playlist-column :deep(.playlist-header),
-.playlist-column :deep(.playlisted-entities),
-.playlist-column :deep(.playlist-footer),
-.playlist-column :deep(.task-info-column .side.task-info) {
-  background: var(--background-panel);
-}
-
-// The option panels the bars open float over the picture: the same grey,
-// under a hairline.
-.playlist-column :deep(.color-palette),
-.playlist-column :deep(.pencil-palette),
-.playlist-column :deep(.shape-palette),
-.playlist-column :deep(.onion-palette),
-.playlist-column :deep(.build-options) {
-  background: var(--background-panel);
-  border: 1px solid $dark-grey-light;
-}
-
-// (the list of builds under it draws the line between them)
-.playlist-column :deep(.build-options) {
-  border-bottom: 0;
-}
-
-// a line sets the comment panel off from the picture, nearly as dark
-.playlist-column :deep(.task-info-column) {
-  border-left: 1px solid $dark-grey-light;
-}
-
+// The player lies on the grey of the panels, which is its own.
 .playlist-column {
-  overflow: hidden;
+  background: var(--background-panel);
   flex: 1;
-}
-
-// The cards keep clear of their strip: on the left, the space the drop
-// areas leave between two of them, and half of it above. The height of the
-// strip is fixed, and a card takes the height of its drop area: the room
-// given above is taken from there.
-.playlist-column :deep(.playlisted-entities) {
-  padding-left: var(--space-4);
-  padding-top: var(--space-2);
-
-  .drop-area {
-    height: 216px;
-  }
-}
-
-// An entity of the playlist is a card a shade above its strip, under a
-// hairline: lighter on hover, with the selection mark for the one played.
-.playlist-column :deep(.playlisted-entity) {
-  background: $dark-grey-2;
-  border: 1px solid $dark-grey-light;
-  border-radius: var(--radius-md);
-  box-shadow: none;
-  padding: var(--space-2);
-  transition:
-    background-color var(--duration-fast) ease,
-    border-color var(--duration-fast) ease;
-
-  &:hover {
-    background: $dark-grey-light;
-    border: 1px solid $dark-grey-lightest;
-  }
-
-  // The entity played stands out in green; the shadow thickens its line
-  // without moving its content.
-  &.playing {
-    @include selected;
-    border: 1px solid $green;
-    box-shadow: 0 0 0 1px $green;
-  }
-
-  .thumbnail-picture {
-    border-radius: var(--radius-sm);
-  }
-
-  // the status is a dot before the title, as on the entities to add
-  .entity-title {
-    border-bottom: 0;
-    color: var(--text);
-    font-weight: 500;
-    margin-top: var(--space-1);
-    padding-bottom: 0;
-
-    &.with-status::before {
-      background: var(--status-color);
-      border-radius: 50%;
-      content: '';
-      display: inline-block;
-      height: 8px;
-      margin-right: var(--space-1);
-      width: 8px;
-    }
-  }
-
-  // Its two selects are set into the card: a darker fill without a frame,
-  // squarer than a form field at this height, with the accent on hover and
-  // focus.
-  .version-combo {
-    margin-top: var(--space-1);
-  }
-
-  .preview-choice select:not(:disabled) {
-    background-color: $dark-grey;
-    border-color: transparent;
-    border-radius: var(--radius-sm);
-
-    &:hover,
-    &:focus {
-      border-color: var(--selectable-accent);
-    }
-  }
+  overflow: hidden;
 }
 
 // The .page prefix outweighs the global button colors.

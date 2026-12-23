@@ -1031,6 +1031,7 @@
       "no_playlist": "Il n'y a actuellement aucune playlist pour cette production ou cet épisode.",
       "playlist_not_found": "Cette playlist est introuvable. Elle a peut-être été supprimée.",
       "no_preview": "Aucune preview",
+      "not_a_picture": "Cette preview n'est pas une image.",
       "select_task_type": "Modifier le type de tâche pour toutes les entités",
       "title": "Playlists",
       "updated_at": "Mise à jour le :",
