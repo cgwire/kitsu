@@ -5453,22 +5453,29 @@ watch(panzoomTransform, ({ x, y, scale }) => {
 // every other screen back to the first element. Remember the last real
 // entity and re-select it when it survives the rebuild; only the genuine
 // case of a different playlist (entity gone) falls back to the first one.
-let entityIdBeforeRebuild = null
+let entityBeforeRebuild = null
 watch(
   () => props.entities,
   newEntities => {
-    const currentId = currentEntity.value?.id
-    if (currentId) entityIdBeforeRebuild = currentId
+    if (currentEntity.value) entityBeforeRebuild = currentEntity.value
     resetPlaylist()
+    let index = -1
     if (newEntities?.length) {
-      const index = newEntities.findIndex(
-        entity => entity.id === entityIdBeforeRebuild
+      const { id, preview_file_id: previewFileId } = entityBeforeRebuild ?? {}
+      // An entity can be listed once per version.
+      index = newEntities.findIndex(
+        entity => entity.id === id && entity.preview_file_id === previewFileId
       )
-      if (index > 0) playEntity(index)
-      entityIdBeforeRebuild = null
+      if (index < 0) index = newEntities.findIndex(entity => entity.id === id)
+      entityBeforeRebuild = null
     }
-    // The warm-ups start from the entity kept on screen.
-    warmMovies()
+    // The video viewer goes back to its first entry on a new list, and says
+    // so: the entity is selected again after that.
+    nextTick(() => {
+      if (index > 0) playEntity(index)
+      // The warm-ups start from the entity kept on screen.
+      warmMovies()
+    })
   }
 )
 
