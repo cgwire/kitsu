@@ -259,7 +259,8 @@ describe('Task types store', () => {
       const taskType = { id: 'task-type-9', name: 'Rigging' }
       vi.spyOn(taskTypesApi, 'newTaskType').mockResolvedValue(taskType)
       const commit = vi.fn()
-      await store.actions.newTaskType({ commit }, data)
+      const created = await store.actions.newTaskType({ commit }, data)
+      expect(created).toEqual(taskType)
       expect(commit).toHaveBeenCalledWith('EDIT_TASK_TYPE_START', data)
       expect(commit).toHaveBeenCalledWith('EDIT_TASK_TYPE_END', taskType)
     })

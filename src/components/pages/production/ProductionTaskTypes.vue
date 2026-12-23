@@ -12,11 +12,11 @@
       />
       <div class="columns">
         <div class="column">
-          <template v-if="remainingTaskTypes.length > 0">
-            <div
-              class="flexrow mt1 mb1 add-task-type"
-              v-if="remainingTaskTypesForEntity.length"
-            >
+          <div
+            class="flexrow mt1 mb1 add-task-type"
+            v-if="remainingTaskTypesForEntity.length || isCurrentUserAdmin"
+          >
+            <template v-if="remainingTaskTypesForEntity.length">
               <combobox-task-type
                 class="flexrow-item selector"
                 :task-type-list="remainingTaskTypesForEntity"
@@ -29,8 +29,15 @@
               >
                 {{ $t('main.add') }}
               </button>
-            </div>
-          </template>
+            </template>
+            <button
+              class="button flexrow-item"
+              @click="openCreation"
+              v-if="isCurrentUserAdmin"
+            >
+              {{ $t('task_types.new_task_type') }}
+            </button>
+          </div>
 
           <p
             v-if="errors.delete || errors.scheduleTimeUpdate"
@@ -143,6 +150,17 @@
       </div>
     </div>
 
+    <edit-task-type-modal
+      :active="creation.isOpen"
+      :for-entity="forEntity"
+      is-entity-fixed
+      :is-error="creation.isError"
+      :is-loading="creation.isLoading"
+      @cancel="creation.isOpen = false"
+      @confirm="confirmCreation"
+      v-if="isCurrentUserAdmin"
+    />
+
     <remove-task-type-modal
       active
       :is-error="taskTypeRemoval.isError"
@@ -165,11 +183,14 @@ import draggable from 'vuedraggable'
 import { useStore } from 'vuex'
 
 import { useDraggableRebuild } from '@/composables/draggableRebuild'
+import { useTaskTypeCreation } from '@/composables/taskTypeCreation'
 import { logRequestFailure } from '@/lib/errors'
 import func from '@/lib/func'
 import { sortByName, sortTaskTypes } from '@/lib/sorting'
+import stringHelpers from '@/lib/string'
 import { formatFullDate } from '@/lib/time'
 
+import EditTaskTypeModal from '@/components/modals/EditTaskTypeModal.vue'
 import RemoveTaskTypeModal from '@/components/modals/RemoveTaskTypeModal.vue'
 import ProductionTaskType from '@/components/pages/production/ProductionTaskType.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
@@ -218,6 +239,7 @@ const currentScheduleItems = computed(() => store.getters.currentScheduleItems)
 const getProductionTaskTypes = computed(
   () => store.getters.getProductionTaskTypes
 )
+const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
 const productionAssetTaskTypes = computed(
   () => store.getters.productionAssetTaskTypes
 )
@@ -281,6 +303,10 @@ const remainingTaskTypesForEntity = computed(() =>
       tt => `${tt.for_entity.toLowerCase()}s` === activeTab.value
     )
   )
+)
+
+const forEntity = computed(() =>
+  stringHelpers.capitalize(activeTab.value.slice(0, -1))
 )
 
 const isAssetsOnly = computed(
@@ -371,6 +397,18 @@ const addTaskType = async taskType => {
   }
   resetDisplayedTaskTypes()
 }
+
+const { confirmCreation, creation, openCreation } = useTaskTypeCreation(
+  async taskType => {
+    errors.delete = false
+    try {
+      await addTaskType(taskType)
+    } catch (err) {
+      console.error(err)
+      errors.delete = true
+    }
+  }
+)
 
 // The store adds the task type before Zou answers, and the next one is then
 // selected: a second click would add it too. Disabling the button would drop

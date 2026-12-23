@@ -24,6 +24,14 @@
               :with-margin="false"
               v-model="selectionOnly"
             />
+            <button
+              class="button"
+              type="button"
+              @click="openCreation"
+              v-if="isCurrentUserAdmin"
+            >
+              {{ $t('task_types.new_task_type') }}
+            </button>
           </div>
           <div class="disclaimer">
             <router-link
@@ -107,8 +115,22 @@
         <p class="error has-text-right info-message" v-if="isError">
           {{ errorText }}
         </p>
+        <p class="error has-text-right info-message" v-if="isLinkError">
+          {{ $t('productions.edit_error') }}
+        </p>
       </div>
     </div>
+
+    <edit-task-type-modal
+      :active="creation.isOpen"
+      :for-entity="entityType"
+      is-entity-fixed
+      :is-error="creation.isError"
+      :is-loading="creation.isLoading"
+      @cancel="creation.isOpen = false"
+      @confirm="confirmCreation"
+      v-if="isCurrentUserAdmin"
+    />
   </div>
 </template>
 
@@ -119,7 +141,10 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useModal } from '@/composables/modal'
+import { useTaskTypeCreation } from '@/composables/taskTypeCreation'
+import stringHelpers from '@/lib/string'
 
+import EditTaskTypeModal from '@/components/modals/EditTaskTypeModal.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import PageTitle from '@/components/widgets/PageTitle.vue'
@@ -149,9 +174,11 @@ const emit = defineEmits([
 useModal(toRef(props, 'active'), emit)
 
 const form = ref({ task_type_id: '' })
+const isLinkError = ref(false)
 const selectionOnly = ref('true')
 
 const currentProduction = computed(() => store.getters.currentProduction)
+const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
 const productionAssetTaskTypes = computed(
   () => store.getters.productionAssetTaskTypes
 )
@@ -182,6 +209,16 @@ const sequenceValidationColumns = computed(
 )
 const shotValidationColumns = computed(
   () => store.getters.shotValidationColumns
+)
+
+// Same order as getApplicableTaskTypes: the assets page of an episode has
+// both words in its path.
+const entityType = computed(() =>
+  stringHelpers.capitalize(
+    ['asset', 'shot', 'sequence', 'edit', 'episode'].find(type =>
+      route.path.includes(`${type}s`)
+    ) || 'asset'
+  )
 )
 
 const missingTaskTypes = computed(() => {
@@ -222,6 +259,22 @@ const getApplicableValidationColumns = () => {
   return []
 }
 
+const { confirmCreation, creation, openCreation } = useTaskTypeCreation(
+  async ({ id }) => {
+    isLinkError.value = false
+    try {
+      await store.dispatch('addTaskTypeToProduction', {
+        taskTypeId: id,
+        priority: getApplicableTaskTypes().length + 1
+      })
+      form.value.task_type_id = id
+    } catch (err) {
+      console.error(err)
+      isLinkError.value = true
+    }
+  }
+)
+
 const buildPayload = () => ({
   form: form.value,
   selectionOnly: selectionOnly.value === 'true'
@@ -248,6 +301,13 @@ const confirmAllMissingClicked = () => {
     selectionOnly: selectionOnly.value === 'true'
   })
 }
+
+watch(
+  () => props.active,
+  () => {
+    isLinkError.value = false
+  }
+)
 
 // The page keeps its modal across a production change: a task type of the
 // previous production would be sent with the new one.

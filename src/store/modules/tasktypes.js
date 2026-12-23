@@ -166,7 +166,7 @@ const actions = {
     commit(EDIT_TASK_TYPE_START, data)
     return taskTypesApi.newTaskType(data).then(taskType => {
       commit(EDIT_TASK_TYPE_END, taskType)
-      Promise.resolve(taskType)
+      return taskType
     })
   },
 

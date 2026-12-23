@@ -3,12 +3,13 @@ vi.mock('vue-router', () => ({
   useRoute: () => ({ path: '/productions/p1/shots', params: {} })
 }))
 
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createStore } from 'vuex'
 
 import CreateTasksModal from '@/components/modals/CreateTasksModal.vue'
+import EditTaskTypeModal from '@/components/modals/EditTaskTypeModal.vue'
 import Combobox from '@/components/widgets/Combobox.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 
@@ -25,9 +26,14 @@ const shotTaskTypes = [
   { id: 'tt-comp', name: 'Compositing' }
 ]
 
-const buildStore = (shownColumns, taskTypes = shotTaskTypes) =>
+const buildStore = (
+  shownColumns,
+  taskTypes = shotTaskTypes,
+  { actions = {}, isAdmin = false } = {}
+) =>
   createStore({
     state: { taskTypes },
+    actions,
     mutations: {
       setShotTaskTypes: (state, taskTypes) => {
         state.taskTypes = taskTypes
@@ -35,6 +41,7 @@ const buildStore = (shownColumns, taskTypes = shotTaskTypes) =>
     },
     getters: {
       currentProduction: () => ({ id: 'p1' }),
+      isCurrentUserAdmin: () => isAdmin,
       productionAssetTaskTypes: () => [],
       productionEditTaskTypes: () => [],
       productionEpisodeTaskTypes: () => [],
@@ -56,6 +63,7 @@ const mountModal = ({ props = {}, shownColumns = [], store } = {}) =>
       stubs: {
         Combobox: true,
         ComboboxTaskType: true,
+        EditTaskTypeModal: true,
         PageTitle: true,
         RouterLink: true
       }
@@ -230,5 +238,64 @@ describe('modals/CreateTasksModal', () => {
     expect(wrapper.emitted('confirm')).toEqual([
       [{ form: { task_type_id: 'tt-comp' }, selectionOnly: true }]
     ])
+  })
+
+  describe('creation of a task type', () => {
+    const newButton = wrapper =>
+      wrapper
+        .findAll('button')
+        .find(button => button.text() === 'task_types.new_task_type')
+    const layout = { id: 'tt-layout', name: 'Layout' }
+    const createLayout = async (link = () => {}) => {
+      const actions = {
+        newTaskType: vi.fn(() => Promise.resolve(layout)),
+        addTaskTypeToProduction: vi.fn(async ({ commit }) => {
+          await link()
+          commit('setShotTaskTypes', [...shotTaskTypes, layout])
+        })
+      }
+      const store = buildStore([], shotTaskTypes, { actions, isAdmin: true })
+      const wrapper = mountModal({ store })
+      await newButton(wrapper).trigger('click')
+      const form = wrapper.findComponent(EditTaskTypeModal)
+      expect(form.props()).toMatchObject({
+        active: true,
+        forEntity: 'Shot',
+        isEntityFixed: true
+      })
+      form.vm.$emit('confirm', { name: 'Layout' })
+      await flushPromises()
+      expect(form.props('active')).toBe(false)
+      return { actions, wrapper }
+    }
+    const selected = wrapper =>
+      wrapper.findComponent(ComboboxTaskType).props('modelValue')
+
+    // Zou lets the admins only create a task type.
+    it('is offered to the admins only', () => {
+      expect(newButton(mountModal())).toBeUndefined()
+    })
+
+    it('adds the task type to the production and selects it', async () => {
+      const { actions, wrapper } = await createLayout()
+
+      expect(actions.addTaskTypeToProduction.mock.calls[0][1]).toEqual({
+        taskTypeId: 'tt-layout',
+        priority: 3
+      })
+      expect(selected(wrapper)).toBe('tt-layout')
+    })
+
+    it('shows an error when the task type is not added', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { wrapper } = await createLayout(() =>
+        Promise.reject(new Error('refused'))
+      )
+
+      expect(wrapper.find('.error').text()).toBe('productions.edit_error')
+      expect(selected(wrapper)).toBe('tt-anim')
+      expect(console.error).toHaveBeenCalled()
+      console.error.mockRestore()
+    })
   })
 })

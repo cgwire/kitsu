@@ -7,6 +7,7 @@ import { shallowMountWithI18n } from '../fixtures/i18n'
 
 import EditTaskTypeModal from '@/components/modals/EditTaskTypeModal.vue'
 import ModalFooter from '@/components/modals/ModalFooter.vue'
+import ComboboxSimple from '@/components/widgets/ComboboxSimple.vue'
 import TextField from '@/components/widgets/TextField.vue'
 
 const taskType = (id, name, forEntity, archived = false) => ({
@@ -77,6 +78,19 @@ const typeName = async (wrapper, name) => {
 }
 
 describe('EditTaskTypeModal', () => {
+  it.each([
+    [false, true],
+    [true, false]
+  ])('with a fixed entity: %s, asks for it: %s', async (isEntityFixed, isAsked) => {
+    const wrapper = mountModal({ forEntity: 'Shot', isEntityFixed })
+    await open(wrapper)
+    expect(wrapper.findComponent(ComboboxSimple).exists()).toBe(isAsked)
+
+    await typeName(wrapper, 'Layout')
+    footer(wrapper).vm.$emit('confirm')
+    expect(wrapper.emitted('confirm')[0][0].for_entity).toBe('Shot')
+  })
+
   // Zou refuses a name any other task type holds, whatever its entity,
   // archived ones included, compared regardless of case.
   describe('on a name another task type holds', () => {
