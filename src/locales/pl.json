@@ -1609,6 +1609,8 @@
     "productions": {
       "clients": {
         "access_description": "Te ustawienia określają, co widzą klienci tej produkcji, w tym konto podglądu.",
+        "access_playlist_version": "Zmiana wersji w playlistach",
+        "access_playlist_version_description": "Klienci mogą przełączyć element playlisty na inną wersję. Zmiana nie jest zapisywana: obowiązuje tylko w ich sesji.",
         "access_stats": "Strony statystyk",
         "access_stats_description": "Klienci mogą otwierać strony statystyk tej produkcji.",
         "access_task_list": "Listy assetów, ujęć i montaży",

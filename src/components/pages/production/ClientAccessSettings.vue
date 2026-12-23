@@ -28,7 +28,7 @@
           :class="`access-${option.name}`"
           :toggle="true"
           :label="$t(`productions.clients.access_${option.label}`)"
-          :model-value="settings[option.flag] !== false"
+          :model-value="settings[option.flag] ?? !option.isOptIn"
           @change="value => emit('update-setting', option.flag, value)"
         />
         <p class="hint">
@@ -134,7 +134,7 @@ import ValidationTag from '@/components/widgets/ValidationTag.vue'
 // Props / Emits
 // --------------------------------------------------------------------------
 const props = defineProps({
-  // is_clients_isolated and the three is_client_*_visible flags
+  // is_clients_isolated and the client access flags
   settings: { type: Object, default: () => ({}) },
   // Task types in display order, each with its raw is_client_visible
   taskTypes: { type: Array, default: () => [] },
@@ -171,6 +171,12 @@ const accessOptions = [
     name: 'task-panel',
     label: 'task_panel',
     flag: 'is_client_task_panel_visible'
+  },
+  {
+    name: 'playlist-version',
+    label: 'playlist_version',
+    flag: 'is_client_playlist_version_change_allowed',
+    isOptIn: true
   }
 ]
 

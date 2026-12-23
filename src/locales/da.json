@@ -1167,6 +1167,8 @@
     "productions": {
       "clients": {
         "access_description": "Disse indstillinger bestemmer, hvad klienterne i denne produktion ser, inklusive forhåndsvisningskontoen.",
+        "access_playlist_version": "Versionsskift i playlister",
+        "access_playlist_version_description": "Klienter kan skifte et playlisteelement til en anden version. Ændringen gemmes ikke: den gælder kun deres session.",
         "access_stats": "Statistiksider",
         "access_stats_description": "Klienter kan åbne statistiksiderne for denne produktion.",
         "access_task_list": "Lister over assets, shots og montager",

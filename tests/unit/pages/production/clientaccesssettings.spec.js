@@ -16,9 +16,11 @@ describe('ClientAccessSettings', () => {
     expect(isolation.props('modelValue')).toBe(true)
     isolation.vm.$emit('change', false)
     wrapper.findComponent('.access-task-panel').vm.$emit('change', false)
+    wrapper.findComponent('.access-playlist-version').vm.$emit('change', true)
     expect(wrapper.emitted('update-setting')).toEqual([
       ['is_clients_isolated', false],
-      ['is_client_task_panel_visible', false]
+      ['is_client_task_panel_visible', false],
+      ['is_client_playlist_version_change_allowed', true]
     ])
   })
 
@@ -35,6 +37,14 @@ describe('ClientAccessSettings', () => {
     expect(value('task-list')).toBe(false)
     expect(value('task-panel')).toBe(true)
     expect(wrapper.find('.access-task-list-hint').exists()).toBe(true)
+  })
+
+  it('checks the playlist version change only when it is true', () => {
+    const toggle = settings =>
+      mountSettings({ settings }).findComponent('.access-playlist-version')
+    expect(toggle({}).props('modelValue')).toBe(false)
+    const allowed = toggle({ is_client_playlist_version_change_allowed: true })
+    expect(allowed.props('modelValue')).toBe(true)
   })
 
   it('groups the task types by entity without the concept ones', () => {

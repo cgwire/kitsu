@@ -1167,6 +1167,8 @@
     "productions": {
       "clients": {
         "access_description": "この設定は、プレビューアカウントを含め、このプロダクションのクライアントに何を見せるかを決めます。",
+        "access_playlist_version": "プレイリストでのバージョン変更",
+        "access_playlist_version_description": "クライアントはプレイリストの項目を別のバージョンに切り替えられます。変更は保存されず、そのセッションにのみ適用されます。",
         "access_stats": "統計ページ",
         "access_stats_description": "クライアントはこのプロダクションの統計ページを開けます。",
         "access_task_list": "アセット、ショット、エディットのリスト",

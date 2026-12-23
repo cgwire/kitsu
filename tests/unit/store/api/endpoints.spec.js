@@ -654,7 +654,8 @@ describe('store/api endpoints', () => {
         is_clients_isolated: true,
         is_client_stats_visible: false,
         is_client_task_list_visible: true,
-        is_client_task_panel_visible: false
+        is_client_task_panel_visible: false,
+        is_client_playlist_version_change_allowed: true
       })
 
       expect(client.pput).toHaveBeenCalledWith(
@@ -663,7 +664,8 @@ describe('store/api endpoints', () => {
           is_clients_isolated: true,
           is_client_stats_visible: false,
           is_client_task_list_visible: true,
-          is_client_task_panel_visible: false
+          is_client_task_panel_visible: false,
+          is_client_playlist_version_change_allowed: true
         })
       )
     })

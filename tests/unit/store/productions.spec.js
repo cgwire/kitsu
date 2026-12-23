@@ -349,6 +349,16 @@ describe('Productions store', () => {
         expect(access({}, true, 'unknown').isTaskPanelVisible).toBe(true)
       })
 
+      test('a client changes playlist versions only when allowed', () => {
+        const flag = 'is_client_playlist_version_change_allowed'
+        const isAllowed = (production, isClient) =>
+          access(production, isClient).isPlaylistVersionChangeAllowed
+        expect(isAllowed({ [flag]: true }, true)).toBe(true)
+        expect(isAllowed({ [flag]: null }, true)).toBe(false)
+        expect(isAllowed({}, true)).toBe(false)
+        expect(isAllowed({}, false)).toBe(true)
+      })
+
       test('clientAccess reads the current production', () => {
         const getClientAccess = vi.fn(() => 'x')
         expect(

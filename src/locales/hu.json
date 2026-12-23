@@ -1167,6 +1167,8 @@
     "productions": {
       "clients": {
         "access_description": "Ezek a beállítások döntik el, mit látnak az ügyfelek ebben a produkcióban, az előnézeti fiókot is beleértve.",
+        "access_playlist_version": "Verzióváltás a lejátszási listákban",
+        "access_playlist_version_description": "Az ügyfelek a lejátszási lista egy elemét másik verzióra válthatják. A módosítás nem kerül mentésre: csak a saját munkamenetükre érvényes.",
         "access_stats": "Statisztikai oldalak",
         "access_stats_description": "Az ügyfelek megnyithatják a produkció statisztikai oldalait.",
         "access_task_list": "Asset-, shot- és vágáslisták",

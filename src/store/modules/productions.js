@@ -719,6 +719,10 @@ const getters = {
       isStatsVisible: isOn('is_client_stats_visible'),
       isTaskListVisible: isOn('is_client_task_list_visible'),
       isTaskPanelVisible: isOn('is_client_task_panel_visible'),
+      // An authorization, not a visibility: only an explicit true grants it.
+      isPlaylistVersionChangeAllowed:
+        !isClient ||
+        production?.is_client_playlist_version_change_allowed === true,
       isTaskTypeVisible: taskTypeId =>
         !isClient ||
         production?.task_type_links?.[taskTypeId]?.is_client_visible !== false

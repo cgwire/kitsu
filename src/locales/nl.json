@@ -1167,6 +1167,8 @@
     "productions": {
       "clients": {
         "access_description": "Deze instellingen bepalen wat klanten van deze productie zien, inclusief het voorbeeldaccount.",
+        "access_playlist_version": "Versie wisselen in afspeellijsten",
+        "access_playlist_version_description": "Klanten kunnen een item van een afspeellijst naar een andere versie omschakelen. De wijziging wordt niet opgeslagen: ze geldt alleen voor hun sessie.",
         "access_stats": "Statistiekpagina's",
         "access_stats_description": "Klanten kunnen de statistiekpagina's van deze productie openen.",
         "access_task_list": "Lijsten met assets, opnamen en montages",
