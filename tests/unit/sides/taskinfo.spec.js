@@ -826,6 +826,39 @@ describe('TaskInfo.vue', () => {
       const { wrapper } = await mountPanel()
       expect(wrapper.find('.assignee-avatars').exists()).toBe(false)
     })
+
+    // The player of a playlist names them on a line of the head, which
+    // the export menu ends.
+    describe('in a playlist', () => {
+      const mountInPlaylist = task =>
+        mountPanel({
+          task,
+          props: { inPlaylist: true, isPreview: false, showAssignees: true },
+          getterOverrides: { personMap: () => new Map([[USER_ID, person]]) }
+        })
+
+      it('share their line with the export menu', async () => {
+        const { wrapper } = await mountInPlaylist(
+          buildTask({ assignees: [USER_ID] })
+        )
+        const line = wrapper.find('.task-head .assignees')
+        expect(
+          line
+            .findAllComponents('people-avatar-stub')
+            .map(avatar => avatar.props('person'))
+        ).toEqual([person])
+        expect(line.find('.export-combo').exists()).toBe(true)
+        expect(wrapper.findAll('.export-combo')).toHaveLength(1)
+      })
+
+      it('leave their line to the export menu on a task without any', async () => {
+        const { wrapper } = await mountInPlaylist(buildTask())
+        const line = wrapper.find('.task-head .assignees')
+        expect(line.find('.export-combo').exists()).toBe(true)
+        expect(line.findAllComponents('people-avatar-stub')).toHaveLength(0)
+        expect(line.text()).toBe('')
+      })
+    })
   })
 
   describe('title', () => {
