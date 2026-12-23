@@ -545,8 +545,12 @@ const mutations = {
     let sequenceCasting = []
     Object.keys(casting).forEach(shotId => {
       casting[shotId].forEach(asset => {
-        if (!presenceMap[asset.asset_id]) {
-          presenceMap[asset.asset_id] = true
+        const nbOccurences = asset.nb_occurences || 1
+        if (presenceMap[asset.asset_id]) {
+          presenceMap[asset.asset_id].nb_occurences += nbOccurences
+        } else {
+          presenceMap[asset.asset_id] = asset
+          asset.nb_occurences = nbOccurences
           asset.name = asset.asset_name || asset.name
           asset.shared =
             asset.is_shared && asset.project_id !== sequence.production_id
