@@ -1005,6 +1005,8 @@
       "add_sequence": "新增整個序列",
       "add_episode": "新增整集",
       "add_movie": "新增整部影片",
+      "add_all_assets": "新增所有資產",
+      "add_asset_type": "新增整個資產類型",
       "apply_task_type_change": "這將為所有實體設定指定任務類型的最新修訂版。",
       "change_task_type_error": "更改任務類型時發生錯誤。",
       "available_build": "可用的版本",

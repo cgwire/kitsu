@@ -1005,6 +1005,8 @@
       "add_sequence": "Añadir secuencia completa",
       "add_episode": "Añadir episodio completo",
       "add_movie": "Añadir película completa",
+      "add_all_assets": "Añadir todos los recursos",
+      "add_asset_type": "Añadir tipo de recurso completo",
       "apply_task_type_change": "Esto establecerá la última revisión para el tipo de tarea dado en todas las entidades.",
       "change_task_type_error": "Se ha producido un error al cambiar el tipo de tarea.",
       "available_build": "Vídeos generados disponibles",

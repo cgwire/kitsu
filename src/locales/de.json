@@ -1005,6 +1005,8 @@
       "add_sequence": "Ganze Sequenz hinzufügen",
       "add_episode": "Ganze Episode hinzufügen",
       "add_movie": "Ganzen Film hinzufügen",
+      "add_all_assets": "Alle Assets hinzufügen",
+      "add_asset_type": "Ganzen Asset-Typ hinzufügen",
       "apply_task_type_change": "Dadurch wird die letzte Revision für den angegebenen Aufgabentyp für alle Entitäten festgelegt.",
       "change_task_type_error": "Beim Ändern des Aufgabentyps ist ein Fehler aufgetreten.",
       "available_build": "Verfügbare Builds",

@@ -1005,6 +1005,8 @@
       "add_sequence": "シーケンス全体を追加",
       "add_episode": "エピソード全体を追加",
       "add_movie": "ムービー全体を追加",
+      "add_all_assets": "すべてのアセットを追加",
+      "add_asset_type": "アセットタイプ全体を追加",
       "apply_task_type_change": "すべてのエンティティについて、指定したタスクタイプの最新リビジョンを設定します。",
       "change_task_type_error": "タスクタイプの変更中にエラーが発生しました。",
       "available_build": "利用可能なビルド",

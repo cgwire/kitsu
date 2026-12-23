@@ -17,6 +17,7 @@ import '@/lib/auth'
 import errors from '@/lib/errors'
 import { getPlaylistListKey } from '@/lib/playlist'
 import playlistsApi from '@/store/api/playlists'
+import assetStore from '@/store/modules/assets'
 import editStore from '@/store/modules/edits'
 import episodeStore from '@/store/modules/episodes'
 import playlistStore from '@/store/modules/playlists'
@@ -1170,6 +1171,79 @@ describe('Playlist page, addition buttons', () => {
       await click()
 
       expect(addedIds()).toEqual([['s-10', 's-20']])
+    })
+  })
+
+  describe('loaded assets', () => {
+    const asset = (id, name, type, fields) => ({
+      id,
+      name,
+      asset_type_id: `type-${type}`,
+      asset_type_name: type,
+      ...fields
+    })
+    const assets = [
+      asset('p-1', 'Lamp', 'Props'),
+      asset('c-2', 'Zoe', 'Characters'),
+      asset('c-3', 'Old', 'Characters', { canceled: true }),
+      asset('c-1', 'Ana', 'Characters')
+    ]
+    // The page displays a part of the assets only: one of each type here.
+    const openAssets = async (state = {}, query = {}) => {
+      assets.forEach(entry => assetStore.cache.assetMap.set(entry.id, entry))
+      const { wrapper, actions } = await openPlaylist(
+        { for_entity: 'asset' },
+        {
+          state,
+          query,
+          getters: { displayedAssetsByType: () => [[assets[1]], [assets[0]]] },
+          stubs: {
+            PlaylistPlayer: {
+              template: '<div />',
+              methods: { scrollToRight: () => {} }
+            }
+          }
+        }
+      )
+      await flushPromises()
+      const buttons = label =>
+        wrapper.findAll('button').filter(b => b.text() === label)
+      const addedIds = () =>
+        lastPayload(actions.addEntitiesToPlaylist).entityIds
+      return { buttons, addedIds }
+    }
+
+    afterEach(() => assetStore.cache.assetMap.clear())
+
+    it.each([
+      ['a movie', { isTVShow: false }, {}],
+      ['an episode', { isTVShow: true }, {}],
+      ['the main pack', { isTVShow: true, currentEpisode: { id: 'main' } }, {}],
+      ['all assets', { isTVShow: true, currentEpisode: { id: 'all' } }, {}]
+    ])('adds every kept asset of %s', async (_, state, query) => {
+      const { buttons, addedIds } = await openAssets(state, query)
+
+      await buttons('playlists.add_all_assets')[0].trigger('click')
+      await flushPromises()
+
+      expect(addedIds()).toEqual(['c-1', 'c-2', 'p-1'])
+    })
+
+    it('adds every kept asset of a type', async () => {
+      const { buttons, addedIds } = await openAssets()
+      expect(buttons('playlists.add_asset_type')).toHaveLength(2)
+
+      await buttons('playlists.add_asset_type')[0].trigger('click')
+      await flushPromises()
+
+      expect(addedIds()).toEqual(['c-1', 'c-2'])
+    })
+
+    it('offers no asset addition for a shot playlist', async () => {
+      const { wrapper } = await openPlaylist({ for_entity: 'shot' })
+      await flushPromises()
+
+      expect(wrapper.text()).not.toContain('playlists.add_all_assets')
     })
   })
 })

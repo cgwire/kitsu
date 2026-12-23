@@ -1005,6 +1005,8 @@
       "add_sequence": "Teljes szekvencia hozzáadása",
       "add_episode": "Teljes epizód hozzáadása",
       "add_movie": "Teljes film hozzáadása",
+      "add_all_assets": "Minden asset hozzáadása",
+      "add_asset_type": "Teljes asset típus hozzáadása",
       "apply_task_type_change": "A művelet az összes elemen beállítja az adott feladattípus utolsó revízióját.",
       "change_task_type_error": "Hiba történt a feladattípus módosításakor.",
       "available_build": "Rendelkezésre álló build-ek",

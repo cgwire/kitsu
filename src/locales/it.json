@@ -1005,6 +1005,8 @@
       "add_sequence": "Aggiungi l'intera sequenza",
       "add_episode": "Aggiungi l'intero episodio",
       "add_movie": "Aggiungi l'intero film",
+      "add_all_assets": "Aggiungi tutti gli asset",
+      "add_asset_type": "Aggiungi l'intero tipo di asset",
       "apply_task_type_change": "Questa operazione imposta l'ultima revisione per il tipo di task indicato su tutte le entità.",
       "change_task_type_error": "Si è verificato un errore durante la modifica del tipo di task.",
       "available_build": "Build disponibili",

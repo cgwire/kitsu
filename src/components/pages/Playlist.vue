@@ -328,6 +328,15 @@
                   {{ $t('playlists.build_weekly') }}
                 </button>
               </template>
+              <button
+                class="button add-sequence"
+                :class="{ 'is-loading': loading.addAllAssets }"
+                :disabled="isAdditionLoading"
+                @click="addAllAssets"
+                v-if="isAssetPlaylist"
+              >
+                {{ $t('playlists.add_all_assets') }}
+              </button>
               <template v-if="isEntireAdditionOffered">
                 <button
                   class="button add-sequence"
@@ -391,6 +400,9 @@
               >
                 <h2 class="entity-group-title" v-if="typeAssets.length > 0">
                   {{ typeAssets[0].asset_type_name }}
+                  <button class="button" @click="addAssetType(typeAssets)">
+                    {{ $t('playlists.add_asset_type') }}
+                  </button>
                 </h2>
                 <div class="addition-entities">
                   <div
@@ -659,6 +671,7 @@ const errors = reactive({
   playlistNotFound: false
 })
 const loading = reactive({
+  addAllAssets: false,
   addDaily: false,
   addEpisode: false,
   addMovie: false,
@@ -737,6 +750,7 @@ const use12HourClock = computed(() => store.getters.use12HourClock)
 
 const isAdditionLoading = computed(
   () =>
+    loading.addAllAssets ||
     loading.addWeekly ||
     loading.addDaily ||
     loading.addEpisode ||
@@ -1401,6 +1415,23 @@ const addSequence = sequenceShots => {
     .sort(firstBy('name'))
   return withSilent(() => addEntities(shots))
 }
+
+// The asset map is not reactive: it is read on each click.
+const getLoadedAssets = () =>
+  sortAssets(
+    Array.from(assetStore.cache.assetMap.values()).filter(
+      asset => !asset.canceled
+    )
+  )
+
+const addAssetType = ([{ asset_type_id: assetTypeId }]) =>
+  withSilent(() =>
+    addEntities(
+      getLoadedAssets().filter(asset => asset.asset_type_id === assetTypeId)
+    )
+  )
+
+const addAllAssets = () => addWithLoading('addAllAssets', getLoadedAssets)
 
 const addAllPending = () =>
   addWithLoading('addWeekly', () => getPendingEntities(false))

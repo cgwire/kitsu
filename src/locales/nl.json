@@ -1005,6 +1005,8 @@
       "add_sequence": "Hele sequentie toevoegen",
       "add_episode": "Hele aflevering toevoegen",
       "add_movie": "Hele film toevoegen",
+      "add_all_assets": "Alle assets toevoegen",
+      "add_asset_type": "Hele assettype toevoegen",
       "apply_task_type_change": "Dit stelt de laatste revisie in voor het gekozen taaktype voor alle entiteiten.",
       "change_task_type_error": "Er is een fout opgetreden tijdens het wijzigen van het taaktype.",
       "available_build": "Beschikbare builds",

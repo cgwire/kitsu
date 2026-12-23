@@ -1005,6 +1005,8 @@
       "add_sequence": "Tilføj hele sequencen",
       "add_episode": "Tilføj hele episoden",
       "add_movie": "Tilføj hele filmen",
+      "add_all_assets": "Tilføj alle assets",
+      "add_asset_type": "Tilføj hele asset-typen",
       "apply_task_type_change": "Dette vil sætte den seneste revision for den givne opgavetype på alle enheder.",
       "change_task_type_error": "Der opstod en fejl under ændring af opgavetypen.",
       "available_build": "Tilgængelige builds",

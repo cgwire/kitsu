@@ -1005,6 +1005,8 @@
       "add_sequence": "添加整个序列",
       "add_episode": "添加整集",
       "add_movie": "添加整部影片",
+      "add_all_assets": "添加所有资产",
+      "add_asset_type": "添加整个资产类型",
       "apply_task_type_change": "这将为所有实体设置给定任务类型的最新修订版。",
       "change_task_type_error": "更改任务类型时发生错误。",
       "available_build": "可用的生成版本",

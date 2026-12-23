@@ -1508,6 +1508,8 @@ export default {
     add_sequence: 'Add entire sequence',
     add_episode: 'Add entire episode',
     add_movie: 'Add entire movie',
+    add_all_assets: 'Add all assets',
+    add_asset_type: 'Add entire asset type',
     apply_task_type_change: 'This will set the last revision for the given task type on all entities.',
     change_task_type_error: 'An error occurred while changing the task type.',
     update_versions_title: 'Update selected versions',

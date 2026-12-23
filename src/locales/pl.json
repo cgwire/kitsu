@@ -1451,6 +1451,8 @@
       "add_sequence": "Dodaj całą sekwencję",
       "add_episode": "Dodaj cały odcinek",
       "add_movie": "Dodaj cały film",
+      "add_all_assets": "Dodaj wszystkie assety",
+      "add_asset_type": "Dodaj cały typ assetu",
       "apply_task_type_change": "Spowoduje to ustawienie ostatniej wersji danego typu zadania dla wszystkich obiektów.",
       "change_task_type_error": "Wystąpił błąd podczas zmiany typu zadania.",
       "update_versions_title": "Zaktualizuj wybrane wersje",

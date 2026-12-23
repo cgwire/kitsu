@@ -1005,6 +1005,8 @@
       "add_sequence": "Adicionar sequência inteira",
       "add_episode": "Adicionar episódio inteiro",
       "add_movie": "Adicionar filme inteiro",
+      "add_all_assets": "Adicionar todos os assets",
+      "add_asset_type": "Adicionar tipo de asset inteiro",
       "apply_task_type_change": "Isso definirá a última revisão para o tipo de tarefa indicado em todas as entidades.",
       "change_task_type_error": "Um erro ocorreu ao alterar o tipo de tarefa.",
       "available_build": "Exportações disponíveis",

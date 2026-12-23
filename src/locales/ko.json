@@ -1005,6 +1005,8 @@
       "add_sequence": "전체 시퀀스 추가",
       "add_episode": "전체 에피소드 추가",
       "add_movie": "전체 영화 추가",
+      "add_all_assets": "모든 어셋 추가",
+      "add_asset_type": "전체 어셋 종류 추가",
       "apply_task_type_change": "이렇게 하면 모든 엔티티에 대해 주어진 작업 유형의 마지막 수정본이 설정됩니다.",
       "change_task_type_error": "작업 유형을 변경하는 도중에 오류가 발생했습니다.",
       "available_build": "사용할 수 있는 빌드",
