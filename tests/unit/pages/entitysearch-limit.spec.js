@@ -26,6 +26,7 @@ describe('pages/EntitySearch number of results', () => {
   }
 
   beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     searches = []
     const store = createStore({
       getters: {
@@ -50,11 +51,13 @@ describe('pages/EntitySearch number of results', () => {
       }
     })
     await wrapper.find('.search-field input').setValue('chair')
+    vi.runAllTimers()
     await flushPromises()
   })
 
   afterEach(() => {
     wrapper.unmount()
+    vi.useRealTimers()
   })
 
   test('searches again with the number just chosen', async () => {

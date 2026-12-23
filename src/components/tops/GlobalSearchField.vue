@@ -174,6 +174,7 @@ import {
   useFullScreenElement
 } from '@/composables/fullScreen'
 import { logRequestFailure } from '@/lib/errors'
+import func from '@/lib/func'
 import { isSearchShortcut } from '@/lib/keyboard'
 import { getEntityPath, getPersonPath } from '@/lib/path'
 import peopleStore from '@/store/modules/people'
@@ -283,6 +284,35 @@ const focusSearch = event => {
   }
 }
 
+// One search per pause in the typing, not one per key.
+const sendSearch = func.debounce(async () => {
+  const search = lastSearch
+  try {
+    const results = await store.dispatch('searchData', {
+      query: searchQuery.value
+    })
+    if (search === lastSearch) {
+      assets.value = results.assets
+      persons.value = results.persons.map(
+        peopleStore.helpers.addAdditionalInformation
+      )
+      shots.value = results.shots
+    }
+  } catch (error) {
+    if (search === lastSearch) {
+      assets.value = []
+      persons.value = []
+      shots.value = []
+      isError.value = true
+    }
+    logRequestFailure(error)
+  } finally {
+    if (search === lastSearch) {
+      isLoading.value = false
+    }
+  }
+}, 250)
+
 const onKeyDown = event => {
   if (isSearchShortcut(event)) {
     focusSearch(event)
@@ -296,8 +326,8 @@ const onKeyDown = event => {
 // Watchers
 // --------------------------------------------------------------------------
 
-watch(searchQuery, async () => {
-  const search = ++lastSearch
+watch(searchQuery, () => {
+  lastSearch++
   if (searchQuery.value.length > 0) {
     isSearchActive.value = true
   }
@@ -305,31 +335,9 @@ watch(searchQuery, async () => {
   if (searchQuery.value.length > 2) {
     isLoading.value = true
     isError.value = false
-    try {
-      const results = await store.dispatch('searchData', {
-        query: searchQuery.value
-      })
-      if (search === lastSearch) {
-        assets.value = results.assets
-        persons.value = results.persons.map(
-          peopleStore.helpers.addAdditionalInformation
-        )
-        shots.value = results.shots
-      }
-    } catch (error) {
-      if (search === lastSearch) {
-        assets.value = []
-        persons.value = []
-        shots.value = []
-        isError.value = true
-      }
-      logRequestFailure(error)
-    } finally {
-      if (search === lastSearch) {
-        isLoading.value = false
-      }
-    }
+    sendSearch()
   } else {
+    sendSearch.cancel()
     isLoading.value = false
     assets.value = []
     persons.value = []
@@ -361,6 +369,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  sendSearch.cancel()
   window.removeEventListener('keydown', onKeyDown)
 })
 </script>

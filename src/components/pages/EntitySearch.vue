@@ -149,6 +149,7 @@ import { useStore } from 'vuex'
 
 import { useIntroTour } from '@/composables/tours/intro'
 import { logRequestFailure } from '@/lib/errors'
+import func from '@/lib/func'
 import { isSearchShortcut } from '@/lib/keyboard'
 import { getEntityPath } from '@/lib/path'
 
@@ -234,6 +235,7 @@ const productionList = computed(() => [
 // --------------------------------------------------------------------------
 
 const search = () => {
+  searchAfterTyping.cancel()
   const searchId = ++lastSearch
   isLoading.value = true
   isError.value = false
@@ -263,6 +265,9 @@ const search = () => {
       if (searchId === lastSearch) isLoading.value = false
     })
 }
+
+// One search per pause in the typing, not one per key.
+const searchAfterTyping = func.debounce(search, 250)
 
 const clearSearchResult = () => {
   results.assets = []
@@ -364,9 +369,14 @@ watch(searchQuery, () => {
     query: searchQuery.value.length ? { search: searchQuery.value } : {}
   })
 
+  // The answers to the previous query no longer count.
+  lastSearch++
   if (searchQuery.value.length > 2) {
-    search()
+    isLoading.value = true
+    searchAfterTyping()
   } else {
+    searchAfterTyping.cancel()
+    isLoading.value = false
     clearSearchResult()
   }
 
@@ -387,6 +397,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  searchAfterTyping.cancel()
   window.removeEventListener('keydown', onKeyDown)
 })
 
