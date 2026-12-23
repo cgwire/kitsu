@@ -85,7 +85,7 @@
                   empty-height="35px"
                   :title="playlist.name"
                 />
-                <div class="ml05">
+                <div class="playlist-name ml05">
                   {{ playlist.name }}
                   <span class="playlist-date">
                     {{ $t('playlists.updated_at') }}
@@ -309,7 +309,7 @@
                 @click="modals.isBuildFilterDisplayed = true"
               />
               <button
-                class="button flexrow-item add-sequence"
+                class="button flexrow-item add-sequence add-selection"
                 :disabled="isAdditionLoading"
                 @click="addCurrentSelection"
                 v-if="isAddSearchVisible"
@@ -2084,8 +2084,11 @@ usePlaylistsTour({
 </script>
 
 <style lang="scss" scoped>
-// The page is always dark, whatever the theme: see the root class.
+// The page is always dark, whatever the theme: see the root class. The list
+// is a panel on the page background, with the margins of the panel layout;
+// the player fills the rest of the page, edge to edge.
 .page {
+  background: var(--background-page);
   display: flex;
   padding-left: 0;
   padding-right: 0;
@@ -2101,43 +2104,57 @@ usePlaylistsTour({
 
 .playlist-list-column {
   max-width: 300px;
-  background: $dark-grey-light;
+  background: var(--background-panel);
+  border-radius: var(--radius-lg);
+  margin: 10px var(--space-2);
   overflow-y: auto;
-  padding: var(--space-4);
-  border-right: 1px solid $dark-grey;
-  box-shadow: var(--shadow-md);
+  padding: 14px;
   z-index: 201;
 }
 
+// The mark of what is selected on this page: the playlist open, the entity
+// played, an entity already in the playlist. A tint of the accent under a
+// thin line of it.
+@mixin selected {
+  background: rgba(var(--selectable-accent-rgb), 0.2);
+  border-color: var(--selectable-accent);
+}
+
+// A row of the list lies flat on the panel, like the entry of a menu.
 .playlist-item {
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--text);
   display: block;
-  background: $dark-grey-lightmore;
-  border: 2px solid $dark-grey;
-  border-radius: var(--radius-xs);
-  box-shadow: var(--shadow-md);
-  color: $white-grey;
-  margin: var(--space-1);
-  padding: var(--space-1);
-  transition: var(--duration-fast) ease;
-  transition-property: border-color, transform;
+  margin-bottom: var(--space-1);
+  padding: var(--space-2);
+  transition: background-color var(--duration-fast) ease;
 
   &.for-client {
     background: $purple-grey;
   }
 
   &:hover {
-    transform: scale(1.02);
-    border: 2px solid var(--selectable-accent);
+    background: var(--background-hover);
+  }
+
+  &.selected,
+  &.selected:hover {
+    @include selected;
+    color: var(--text-strong);
   }
 }
 
-.playlist-item.selected {
-  border: 2px solid var(--background-selected);
-  transform: scale(1.02);
+.playlist-name {
+  font-weight: 500;
 }
 
 .playlist-list-column .button {
   width: 100%;
+}
+
+.new-playlist-button {
+  margin-bottom: var(--space-3);
 }
 
 .addition-entities {
@@ -2146,32 +2163,37 @@ usePlaylistsTour({
   align-items: flex-start;
   flex-direction: row;
   max-width: 100%;
-  padding-left: var(--space-4);
+  padding-left: var(--space-2);
 }
 
+// An entity to add lies flat on the panel, like the entities of the
+// playlist: dimmed until it is in, on the selection color once it is.
 .addition-shot {
-  padding: 0;
+  border-radius: var(--radius-md);
   cursor: pointer;
-  text-align: center;
-  margin: 0;
-  opacity: 0.5;
-  position: relative;
-  width: 170px;
   display: flex;
   flex-direction: column;
+  // (a margin: Safari 14.0 has no flex gap)
+  margin: 0 var(--space-1) var(--space-1) 0;
+  opacity: 0.6;
+  padding: var(--space-2);
+  position: relative;
+  text-align: center;
+  transition:
+    background-color var(--duration-fast) ease,
+    opacity var(--duration-fast) ease;
+  border: 1px solid transparent;
+  // the 150px thumbnail, the padding and the border
+  width: 168px;
 
   &:hover {
-    opacity: 0.75;
+    background: var(--background-hover);
+    opacity: 1;
   }
 
   &.playlisted {
+    @include selected;
     opacity: 1;
-
-    img,
-    span.thumbnail-picture {
-      border: 2px solid $purple;
-      border-radius: var(--radius-sm);
-    }
   }
 }
 
@@ -2181,13 +2203,156 @@ span.thumbnail-picture {
 }
 
 .add-sequence {
-  margin-bottom: var(--space-1);
+  margin: 0 0 var(--space-1) var(--space-2);
+}
+
+// The buttons of the addition panel lie flat on it, like the entities they
+// add.
+.addition-header .button,
+.entity-group-title .button {
+  background: $dark-grey-2;
+  border: 1px solid $dark-grey-light;
+  border-radius: var(--radius-md);
+  color: var(--text);
+  font-weight: 500;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+
+  &:hover:not([disabled]) {
+    background: $dark-grey-light;
+    border-color: $dark-grey-lightest;
+    color: var(--text-strong);
+  }
+}
+
+// the addition the search asks for is the action of the moment
+.addition-header .button.add-selection {
+  @include selected;
+  color: var(--text-strong);
+  margin-left: 0;
+
+  &:hover:not([disabled]) {
+    background: rgba(var(--selectable-accent-rgb), 0.35);
+    border-color: var(--selectable-accent);
+  }
+}
+
+// The player lies on the grey of the panels: its bars and its comment
+// panel take it too.
+.playlist-column,
+.playlist-column :deep(.playlist-header),
+.playlist-column :deep(.playlisted-entities),
+.playlist-column :deep(.playlist-footer),
+.playlist-column :deep(.task-info-column .side.task-info) {
+  background: var(--background-panel);
+}
+
+// The option panels the bars open float over the picture: the same grey,
+// under a hairline.
+.playlist-column :deep(.color-palette),
+.playlist-column :deep(.pencil-palette),
+.playlist-column :deep(.shape-palette),
+.playlist-column :deep(.onion-palette),
+.playlist-column :deep(.build-options) {
+  background: var(--background-panel);
+  border: 1px solid $dark-grey-light;
+}
+
+// (the list of builds under it draws the line between them)
+.playlist-column :deep(.build-options) {
+  border-bottom: 0;
+}
+
+// a line sets the comment panel off from the picture, nearly as dark
+.playlist-column :deep(.task-info-column) {
+  border-left: 1px solid $dark-grey-light;
 }
 
 .playlist-column {
   overflow: hidden;
   flex: 1;
+}
+
+// The cards keep clear of their strip: on the left, the space the drop
+// areas leave between two of them, and half of it above. The height of the
+// strip is fixed, and a card takes the height of its drop area: the room
+// given above is taken from there.
+.playlist-column :deep(.playlisted-entities) {
+  padding-left: var(--space-4);
+  padding-top: var(--space-2);
+
+  .drop-area {
+    height: 216px;
+  }
+}
+
+// An entity of the playlist is a card a shade above its strip, under a
+// hairline: lighter on hover, with the selection mark for the one played.
+.playlist-column :deep(.playlisted-entity) {
   background: $dark-grey-2;
+  border: 1px solid $dark-grey-light;
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  padding: var(--space-2);
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+
+  &:hover {
+    background: $dark-grey-light;
+    border: 1px solid $dark-grey-lightest;
+  }
+
+  // The entity played stands out in green; the shadow thickens its line
+  // without moving its content.
+  &.playing {
+    @include selected;
+    border: 1px solid $green;
+    box-shadow: 0 0 0 1px $green;
+  }
+
+  .thumbnail-picture {
+    border-radius: var(--radius-sm);
+  }
+
+  // the status is a dot before the title, as on the entities to add
+  .entity-title {
+    border-bottom: 0;
+    color: var(--text);
+    font-weight: 500;
+    margin-top: var(--space-1);
+    padding-bottom: 0;
+
+    &.with-status::before {
+      background: var(--status-color);
+      border-radius: 50%;
+      content: '';
+      display: inline-block;
+      height: 8px;
+      margin-right: var(--space-1);
+      width: 8px;
+    }
+  }
+
+  // Its two selects are set into the card: a darker fill without a frame,
+  // squarer than a form field at this height, with the accent on hover and
+  // focus.
+  .version-combo {
+    margin-top: var(--space-1);
+  }
+
+  .preview-choice select:not(:disabled) {
+    background-color: $dark-grey;
+    border-color: transparent;
+    border-radius: var(--radius-sm);
+
+    &:hover,
+    &:focus {
+      border-color: var(--selectable-accent);
+    }
+  }
 }
 
 // The .page prefix outweighs the global button colors.
@@ -2199,30 +2364,36 @@ span.thumbnail-picture {
 }
 
 .playlisted-shot-name {
-  padding-right: 20px;
   color: var(--text);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
 }
 
 .playlist-date {
   display: block;
   color: var(--text-alt);
   font-size: var(--font-size-2xs);
+  font-weight: 400;
 }
 
 .entity-group-title {
-  border-bottom: 1px solid $light-grey-light;
+  border-bottom: 1px solid $dark-grey-light;
+  font-size: var(--font-size-md);
   margin: var(--space-4);
-  padding-bottom: var(--space-1);
+  padding-bottom: var(--space-2);
 
   button {
+    font-size: var(--font-size-2xs);
+    height: auto;
+    margin-left: var(--space-2);
     padding: var(--space-1) var(--space-2);
-    font-size: var(--font-size-3xs);
+    vertical-align: middle;
   }
 }
 
 .addition-header {
-  background: var(--background);
-  border-top: 3px solid $dark-grey;
+  background: var(--background-panel);
+  border-top: 1px solid $dark-grey-light;
   height: 110px;
   padding: 0 var(--space-4);
 
@@ -2232,7 +2403,7 @@ span.thumbnail-picture {
 }
 
 .addition-section {
-  background: var(--background);
+  background: var(--background-panel);
   overflow-y: auto;
   height: calc(100% - 420px);
 }
@@ -2252,8 +2423,9 @@ h2 {
     margin-bottom: var(--space-4);
   }
 
+  // the frame of the row left around the thumbnail tells the selection
   .playlist-item {
-    padding: 0;
+    padding: 3px;
   }
   .playlist-item-content {
     height: 30px;
@@ -2271,7 +2443,6 @@ h2 {
 .playlist-column.no-selection {
   padding: var(--space-7);
   overflow: auto;
-  background: $dark-grey-light;
 
   .recent-playlist {
     position: relative;
@@ -2394,8 +2565,9 @@ h2 {
   }
 
   .playlist-list-column {
-    border-right: 0;
+    border-radius: 0;
     flex: 1 1 auto;
+    margin: 0;
     max-width: none;
     padding: var(--space-2);
 
@@ -2431,16 +2603,17 @@ h2 {
   }
 }
 
+// over the thumbnail, inside the padding of the card and above its name
 .entity-loading-spinner {
   align-items: center;
   background: rgba(0, 0, 0, 0.5);
   border-radius: var(--radius-sm);
-  bottom: 22px;
+  bottom: 30px;
   display: flex;
   justify-content: center;
-  left: 0;
-  right: 20px;
+  left: var(--space-2);
+  right: var(--space-2);
   position: absolute;
-  top: 0;
+  top: var(--space-2);
 }
 </style>

@@ -28,13 +28,9 @@
 
       <div
         class="entity-title"
+        :class="{ 'with-status': taskStatus }"
+        :style="{ '--status-color': taskStatus?.color }"
         :title="taskStatus ? taskStatus.name : ''"
-        :style="{
-          'border-bottom': taskStatus
-            ? '2px solid ' + taskStatus.color
-            : 'none',
-          'padding-bottom': '5px'
-        }"
       >
         {{ entity.parent_name }} / {{ entity.name }}
       </div>
@@ -374,7 +370,13 @@ onMounted(() => {
   font-size: var(--font-size-sm);
   margin-bottom: var(--space-2);
   max-width: 150px;
+  padding-bottom: 5px;
   word-wrap: anywhere;
+
+  // the color of the task status, which a page may draw its own way
+  &.with-status {
+    border-bottom: 2px solid var(--status-color);
+  }
 }
 
 .thumbnail-wrapper {
