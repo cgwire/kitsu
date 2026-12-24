@@ -19,6 +19,7 @@ vi.mock('vue-i18n', () => ({
   })
 }))
 
+import EditTaskTypeModal from '@/components/modals/EditTaskTypeModal.vue'
 import RemoveTaskTypeModal from '@/components/modals/RemoveTaskTypeModal.vue'
 import ProductionTaskType from '@/components/pages/production/ProductionTaskType.vue'
 import ProductionTaskTypes from '@/components/pages/production/ProductionTaskTypes.vue'
@@ -65,7 +66,8 @@ const mountComponent = async (
   productionType = 'short',
   scheduleItems = [],
   stubs = { draggable: DraggableStub },
-  errorHandler = undefined
+  errorHandler = undefined,
+  isAdmin = false
 ) => {
   const currentProduction = {
     id: 'production-1',
@@ -78,6 +80,7 @@ const mountComponent = async (
       currentProduction: state => state.currentProduction,
       currentScheduleItems: () => scheduleItems,
       getProductionTaskTypes: () => () => [],
+      isCurrentUserAdmin: () => isAdmin,
       isTVShow: state => state.currentProduction.production_type === 'tvshow',
       // An instance whose MOVIE_HIGHDEF_BITRATE is above the usual 28.
       movieBitrateDefaults: () => ({
@@ -191,6 +194,83 @@ const mountWorkflow = async ({ errorHandler, ...options } = {}) => {
 describe('ProductionTaskTypes', () => {
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  describe('creation of a task type', () => {
+    const newButton = wrapper =>
+      wrapper
+        .findAll('button')
+        .find(button => button.text() === 'task_types.create')
+    const mountAs = isAdmin =>
+      mountComponent('short', [], undefined, undefined, isAdmin)
+    const openForm = async () => {
+      const page = await mountAs(true)
+      await newButton(page.wrapper).trigger('click')
+      page.store.dispatch.mockClear()
+      return { ...page, form: page.wrapper.findComponent(EditTaskTypeModal) }
+    }
+
+    // Zou lets the admins only create a task type.
+    it('is offered to the admins only', async () => {
+      const { wrapper } = await mountAs(false)
+      expect(newButton(wrapper)).toBeUndefined()
+      expect(wrapper.findComponent(EditTaskTypeModal).exists()).toBe(false)
+    })
+
+    it('adds the created task type to the production', async () => {
+      const { form, store } = await openForm()
+      expect(form.props()).toMatchObject({
+        active: true,
+        forEntity: 'Shot',
+        isEntityFixed: true
+      })
+      store.dispatch.mockImplementation(async action =>
+        action === 'newTaskType' ? newShotTaskType : undefined
+      )
+
+      form.vm.$emit('confirm', { name: 'Client Review' })
+      await flushPromises()
+
+      expect(store.dispatch.mock.calls.slice(0, 2)).toEqual([
+        ['newTaskType', { name: 'Client Review' }],
+        ['addTaskTypeToProduction', { taskTypeId: 'shot-3', priority: 3 }]
+      ])
+      expect(form.props('active')).toBe(false)
+    })
+
+    it('keeps the form open when the creation fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { form, store } = await openForm()
+      store.dispatch.mockRejectedValueOnce(new Error('refused'))
+
+      form.vm.$emit('confirm', { name: 'Client Review' })
+      await flushPromises()
+
+      expect(form.props()).toMatchObject({
+        active: true,
+        isError: true,
+        isLoading: false
+      })
+      expect(store.dispatch).toHaveBeenCalledTimes(1)
+      expect(console.error).toHaveBeenCalled()
+      console.error.mockRestore()
+    })
+
+    it('shows an error when the created task type is not added', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { form, store, wrapper } = await openForm()
+      store.dispatch
+        .mockResolvedValueOnce(newShotTaskType)
+        .mockRejectedValueOnce(new Error('refused'))
+
+      form.vm.$emit('confirm', { name: 'Client Review' })
+      await flushPromises()
+
+      expect(form.props('active')).toBe(false)
+      expect(wrapper.find('.error').text()).toBe('productions.edit_error')
+      expect(console.error).toHaveBeenCalled()
+      console.error.mockRestore()
+    })
   })
 
   it('hides the entity tabs the production type does not use', async () => {

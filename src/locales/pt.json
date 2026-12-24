@@ -1005,6 +1005,8 @@
       "add_sequence": "Adicionar sequência inteira",
       "add_episode": "Adicionar episódio inteiro",
       "add_movie": "Adicionar filme inteiro",
+      "add_all_assets": "Adicionar todos os assets",
+      "add_asset_type": "Adicionar tipo de asset inteiro",
       "apply_task_type_change": "Isso definirá a última revisão para o tipo de tarefa indicado em todas as entidades.",
       "change_task_type_error": "Um erro ocorreu ao alterar o tipo de tarefa.",
       "available_build": "Exportações disponíveis",
@@ -1592,7 +1594,7 @@
       "remove_status": "Remover o status {name}"
     },
     "task_types": {
-      "create": "Criar um tipo de tarefa",
+      "create": "Criar um novo tipo de tarefa",
       "delete_text": "Tem certeza de que deseja remover {name} de seu banco de dados?",
       "delete_error": "Ocorreu um erro ao excluir este tipo de tarefa. Pode haver dados vinculados a ele. Tem certeza de que este tipo de tarefa não possui nenhuma tarefa vinculada a ele?",
       "delete_blocked_by_automations": "Ainda há automações de status que usam este tipo de tarefa, incluindo as arquivadas. Edite-as ou exclua-as primeiro.",

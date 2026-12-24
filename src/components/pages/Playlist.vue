@@ -67,29 +67,49 @@
             :to="getPlaylistPath(playlist.id)"
             v-for="playlist in playlists"
           >
-            <div
-              class="playlist-item-content"
-              :style="playlistElementStyle(playlist)"
-            >
+            <div class="playlist-item-content">
               <div class="flexrow" v-if="!isListToggled">
                 <light-entity-thumbnail
                   class="playlist-thumbnail"
                   :preview-file-id="playlist.first_preview_file_id"
                   type="previews"
-                  width="53px"
-                  height="35px"
-                  max-width="53px"
-                  max-height="35px"
-                  empty-width="53px"
-                  empty-height="35px"
-                  :title="playlist.name"
+                  width="64px"
+                  height="36px"
+                  max-width="64px"
+                  max-height="36px"
                 />
-                <div class="playlist-name ml05">
-                  {{ playlist.name }}
-                  <span class="playlist-date">
-                    {{ $t('playlists.updated_at') }}
-                    {{ formatDate(playlist.updated_at) }}
-                  </span>
+                <div class="playlist-infos-text">
+                  <div class="playlist-name" :title="playlist.name">
+                    {{ playlist.name }}
+                  </div>
+                  <div class="playlist-details">
+                    <template v-if="taskTypeMap.get(playlist.task_type_id)">
+                      <span
+                        class="task-type-dot"
+                        :style="{
+                          background: taskTypeMap.get(playlist.task_type_id)
+                            .color
+                        }"
+                      ></span>
+                      <span
+                        class="playlist-task-type"
+                        :title="taskTypeMap.get(playlist.task_type_id).name"
+                      >
+                        {{ taskTypeMap.get(playlist.task_type_id).name }}
+                      </span>
+                      <span class="separator">&middot;</span>
+                    </template>
+                    <span class="playlist-date">
+                      {{ formatDate(getSortDate(playlist)) }}
+                    </span>
+                    <span
+                      class="tag client-tag"
+                      :title="$t('playlists.client_playlist')"
+                      v-if="playlist.for_client"
+                    >
+                      {{ $t('people.role.client') }}
+                    </span>
+                  </div>
                 </div>
               </div>
               <div class="has-text-centered" v-else>
@@ -231,6 +251,7 @@
           :entities="currentEntitiesList"
           :is-loading="loading.playlist"
           :is-adding-entity="isAddingEntity"
+          :is-adding-in-bulk="isAddingInBulk"
           :initial-share-links-count="currentShareLinksCount"
           :current-entity-type="currentEntityType"
           @edit-clicked="showEditModal"
@@ -262,7 +283,7 @@
           v-if="
             (isCurrentUserManager || isCurrentUserSupervisor) &&
             isAddingEntity &&
-            !loading.playlist
+            (!loading.playlist || isAddingInBulk)
           "
         >
           <div class="addition-header">
@@ -328,6 +349,15 @@
                   {{ $t('playlists.build_weekly') }}
                 </button>
               </template>
+              <button
+                class="button add-sequence"
+                :class="{ 'is-loading': loading.addAllAssets }"
+                :disabled="isAdditionLoading"
+                @click="addAllAssets"
+                v-if="isAssetPlaylist"
+              >
+                {{ $t('playlists.add_all_assets') }}
+              </button>
               <template v-if="isEntireAdditionOffered">
                 <button
                   class="button add-sequence"
@@ -365,7 +395,7 @@
           v-if="
             (isCurrentUserManager || isCurrentUserSupervisor) &&
             isAddingEntity &&
-            !loading.playlist
+            (!loading.playlist || isAddingInBulk)
           "
           @scroll.passive="onBodyScroll"
         >
@@ -391,6 +421,13 @@
               >
                 <h2 class="entity-group-title" v-if="typeAssets.length > 0">
                   {{ typeAssets[0].asset_type_name }}
+                  <button
+                    class="button"
+                    :disabled="isAdditionLoading"
+                    @click="addAssetType(typeAssets)"
+                  >
+                    {{ $t('playlists.add_asset_type') }}
+                  </button>
                 </h2>
                 <div class="addition-entities">
                   <div
@@ -476,6 +513,7 @@
                   {{ getSequenceName(sequenceShots[0]) }}
                   <button
                     class="button"
+                    :disabled="isAdditionLoading"
                     @click="addSequence(sequenceShots)"
                     :key="'add-sequence-button-' + sequenceShots[0].sequence_id"
                   >
@@ -578,6 +616,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { isListOfPageLoaded } from '@/composables/entity'
 import { useFullScreenTarget } from '@/composables/fullScreen'
 import { useHelpPage } from '@/composables/helpPage'
 import { usePhoneLayout } from '@/composables/phoneLayout'
@@ -618,6 +657,9 @@ const store = useStore()
 const { isPhoneWidth, isTabletWidth } = usePhoneLayout()
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
 
+const ADDITION_STEP_DELAY = 60
+const MAX_ADDITION_STEPS = 25
+
 const sortOptions = ['updated_at', 'created_at', 'name'].map(name => ({
   label: name,
   value: name
@@ -643,6 +685,7 @@ const currentPlaylist = ref({ name: '' })
 const currentShareLinksCount = ref(0)
 const currentSort = ref(localStorage.getItem('playlist-sort') || 'updated_at')
 const isAddingEntity = ref(false)
+const bulkAdditionPlaylistId = ref(null)
 const isListToggled = ref(false)
 const isMorePlaylists = ref(true)
 const playlistToEdit = ref(newPlaylistForm())
@@ -659,6 +702,7 @@ const errors = reactive({
   playlistNotFound: false
 })
 const loading = reactive({
+  addAllAssets: false,
   addDaily: false,
   addEpisode: false,
   addMovie: false,
@@ -735,8 +779,18 @@ const taskStatusMap = computed(() => store.getters.taskStatusMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
 const use12HourClock = computed(() => store.getters.use12HourClock)
 
+// The addition panel stays on screen while a bulk addition saves and reloads
+// the playlist.
+const isAddingInBulk = computed(
+  () =>
+    Boolean(bulkAdditionPlaylistId.value) &&
+    bulkAdditionPlaylistId.value === currentPlaylist.value.id
+)
+
 const isAdditionLoading = computed(
   () =>
+    loading.playlist ||
+    loading.addAllAssets ||
     loading.addWeekly ||
     loading.addDaily ||
     loading.addEpisode ||
@@ -894,6 +948,9 @@ const saveSilently = (action, payload) =>
 const formatDate = dateString =>
   formatDateBase(dateString, dateFormat.value, use12HourClock.value)
 
+const getSortDate = ({ created_at: createdAt, updated_at: updatedAt }) =>
+  currentSort.value === 'created_at' ? createdAt : updatedAt
+
 const isCurrentProjectEvent = eventData =>
   currentProduction.value?.id != null &&
   eventData?.project_id != null &&
@@ -912,12 +969,6 @@ const freezePlaylistPath = () => {
 }
 
 const getPlaylistPath = playlistId => freezePlaylistPath()(playlistId)
-
-const playlistElementStyle = playlist => {
-  if (isListToggled.value) return
-  const color = taskTypeMap.value.get(playlist.task_type_id)?.color
-  return { 'border-left': `4px solid ${color || 'transparent'}` }
-}
 
 const getTaskStatus = entity => {
   if (!getCachedEntity(entity.id)) return {}
@@ -972,7 +1023,9 @@ const loadShotsData = async () => {
 }
 
 const loadAssetsData = async () => {
-  if (isTVShow.value || displayedAssets.value.length === 0) {
+  // A list loaded by another page can hold the shared assets of every
+  // production.
+  if (isTVShow.value || !isListOfPageLoaded(store.getters, 'asset')) {
     return store.dispatch('loadAssets')
   }
 }
@@ -1111,17 +1164,50 @@ const rebuildCurrentEntities = () => {
   const entities = (currentPlaylist.value?.shots || [])
     .map(entity => convertEntityToPlaylistFormat(entity))
     .filter(Boolean)
-  entities.forEach(playlistEntity => {
-    currentEntitiesMap.value[playlistEntity.id] = playlistEntity
-    Object.values(playlistEntity.preview_files)
-      .flat()
-      .forEach(previewFile => {
-        previewFileMap.value.set(previewFile.id, previewFile)
-      })
-  })
+  entities.forEach(registerPlaylistEntity)
   nextTick(() => {
     currentEntitiesList.value = entities
   })
+}
+
+const registerPlaylistEntity = playlistEntity => {
+  currentEntitiesMap.value[playlistEntity.id] = playlistEntity
+  Object.values(playlistEntity.preview_files)
+    .flat()
+    .forEach(previewFile => {
+      previewFileMap.value.set(previewFile.id, previewFile)
+    })
+}
+
+// Shows the entries a bulk addition put at the end of the playlist one after
+// the other, by groups past MAX_ADDITION_STEPS. Any other change of the
+// playlist rebuilds the strip.
+const appendNewEntities = async () => {
+  const playlist = currentPlaylist.value
+  pinEntriesWithoutPreview(playlist.shots)
+  const rows = playlist.shots.filter(({ id }) => getCachedEntity(id))
+  const isSameStart = currentEntitiesList.value.every(
+    ({ id, preview_file_id: previewFileId }, index) =>
+      rows[index]?.id === id && rows[index].preview_file_id === previewFileId
+  )
+  if (!isSameStart) {
+    rebuildCurrentEntities()
+    return
+  }
+  const newRows = rows.slice(currentEntitiesList.value.length)
+  const size = Math.ceil(newRows.length / MAX_ADDITION_STEPS)
+  for (let start = 0; start < newRows.length; start += size) {
+    if (start > 0) {
+      await new Promise(resolve => setTimeout(resolve, ADDITION_STEP_DELAY))
+      if (isUnmounted || currentPlaylist.value !== playlist) return
+    }
+    const entities = newRows
+      .slice(start, start + size)
+      .map(convertEntityToPlaylistFormat)
+    entities.forEach(registerPlaylistEntity)
+    currentEntitiesList.value.push(...entities)
+    scrollPlayerToRight()
+  }
 }
 
 const onAnnotationsRefreshed = preview => {
@@ -1215,8 +1301,17 @@ const showLoadedPlaylist = async (playlist, isShown = () => true) => {
     showNoPlaylist()
     return null
   }
+  const isSamePlaylist = currentPlaylist.value.id === loadedPlaylist.id
   currentPlaylist.value = loadedPlaylist
-  rebuildCurrentEntities()
+  if (isSamePlaylist && isAddingInBulk.value) {
+    const shownPlaylist = currentPlaylist.value
+    await appendNewEntities()
+    if (load !== playlistLoadCount || currentPlaylist.value !== shownPlaylist) {
+      return null
+    }
+  } else {
+    rebuildCurrentEntities()
+  }
   loading.playlist = false
   loadShareLinksCount(loadedPlaylist.id)
   return loadedPlaylist
@@ -1282,6 +1377,9 @@ const addToPlayerPlaylist = (entity, playlist) => {
 }
 
 const addEntityToPlaylist = async entity => {
+  // The playlist shown lacks the entries of a running bulk addition: its save
+  // would erase them.
+  if (loading.playlist) return
   setSilent()
   entitiesAddedWhilePanelOpen = true
   await addEntity(entity, currentPlaylist.value)
@@ -1337,9 +1435,7 @@ const addEntities = async entities => {
   const playlist = currentPlaylist.value
   if (!entities?.length) return
   entitiesAddedWhilePanelOpen = true
-  entities.forEach(entity => {
-    entityLoading[entity.id] = true
-  })
+  bulkAdditionPlaylistId.value = playlist.id
   // The playlist shown lacks the entries until it loads again: a change
   // saved meanwhile would erase them.
   loading.playlist = true
@@ -1359,9 +1455,9 @@ const addEntities = async entities => {
     // A load started meanwhile ends the loading state once it answers.
     if (load === playlistLoadCount) loading.playlist = false
   } finally {
-    entities.forEach(entity => {
-      entityLoading[entity.id] = false
-    })
+    if (bulkAdditionPlaylistId.value === playlist.id) {
+      bulkAdditionPlaylistId.value = null
+    }
   }
 }
 
@@ -1401,6 +1497,23 @@ const addSequence = sequenceShots => {
     .sort(firstBy('name'))
   return withSilent(() => addEntities(shots))
 }
+
+// The asset map is not reactive: it is read on each click.
+const getLoadedAssets = () =>
+  sortAssets(
+    Array.from(assetStore.cache.assetMap.values()).filter(
+      asset => !asset.canceled
+    )
+  )
+
+const addAssetType = ([{ asset_type_id: assetTypeId }]) =>
+  withSilent(() =>
+    addEntities(
+      getLoadedAssets().filter(asset => asset.asset_type_id === assetTypeId)
+    )
+  )
+
+const addAllAssets = () => addWithLoading('addAllAssets', getLoadedAssets)
 
 const addAllPending = () =>
   addWithLoading('addWeekly', () => getPendingEntities(false))
@@ -1612,6 +1725,7 @@ const toggleAddEntities = () => {
     entitiesAddedWhilePanelOpen = false
   }
   heldUpdatePlaylistId = null
+  bulkAdditionPlaylistId.value = null
   isAddingEntity.value = !isAddingEntity.value
   closedPanelPlaylistId = isAddingEntity.value ? null : playlistId
 }
@@ -1972,6 +2086,7 @@ watch(
   () => {
     if (modals.isEditDisplayed && playlistToEdit.value.id) hideEditModal()
     closedPanelPlaylistId = null
+    bulkAdditionPlaylistId.value = null
   }
 )
 
@@ -1991,13 +2106,14 @@ watch(searchFieldRef, field => {
 // An empty playlist opens the addition panel, unless its user closed it on
 // that playlist since its address opened: its live changes and the reloads
 // that answer keep the panel closed. A playlist not loaded yet, or whose
-// load failed, opens it.
+// load failed, opens it. The reload of a bulk addition keeps it open.
 watch(currentPlaylist, () => {
   if (currentPlaylist.value.shots) {
     isSilentMore = false
     const isClosedHere = currentPlaylist.value.id === closedPanelPlaylistId
     isAddingEntity.value =
-      Object.keys(currentPlaylist.value.shots).length === 0 && !isClosedHere
+      isAddingInBulk.value ||
+      (Object.keys(currentPlaylist.value.shots).length === 0 && !isClosedHere)
   } else {
     isAddingEntity.value = true
   }
@@ -2090,9 +2206,8 @@ usePlaylistsTour({
   z-index: 201;
 }
 
-// The mark of what is selected on this page: the playlist open, the entity
-// played, an entity already in the playlist. A tint of the accent under a
-// thin line of it.
+// The mark of an entity already in the playlist, and of the addition of the
+// search: a tint of the accent under a thin line of it.
 @mixin selected {
   background: rgba(var(--selectable-accent-rgb), 0.2);
   border-color: var(--selectable-accent);
@@ -2109,22 +2224,54 @@ usePlaylistsTour({
   transition: background-color var(--duration-fast) ease;
 
   &.for-client {
-    background: $purple-grey;
+    background: rgba($purple-grey, 0.35);
   }
 
   &:hover {
-    background: var(--background-hover);
+    background: rgba(var(--selectable-accent-rgb), 0.3);
   }
 
   &.selected,
   &.selected:hover {
-    @include selected;
+    background: rgba(var(--selectable-accent-rgb), 0.55);
+    border-color: var(--selectable-accent);
     color: var(--text-strong);
   }
 }
 
+.playlist-infos-text {
+  flex: 1;
+  margin-left: var(--space-2);
+  min-width: 0;
+}
+
+.playlist-name,
+.playlist-task-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .playlist-name {
   font-weight: 500;
+}
+
+.client-tag {
+  background: rgba(255, 255, 255, 0.15);
+  color: $white;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.playlist-details {
+  align-items: center;
+  color: var(--text-alt);
+  display: flex;
+  font-size: var(--font-size-2xs);
+
+  .separator {
+    margin: 0 var(--space-1);
+  }
 }
 
 .playlist-list-column .button {
@@ -2176,7 +2323,6 @@ usePlaylistsTour({
 }
 
 span.thumbnail-picture {
-  box-shadow: var(--shadow-md);
   margin-bottom: 2px;
 }
 
@@ -2197,8 +2343,7 @@ span.thumbnail-picture {
     border-color var(--duration-fast) ease;
 
   &:hover:not([disabled]) {
-    background: $dark-grey-light;
-    border-color: $dark-grey-lightest;
+    background: var(--background-hover);
   }
 }
 
@@ -2236,24 +2381,20 @@ span.thumbnail-picture {
 }
 
 .playlist-date {
-  display: block;
-  color: var(--text-alt);
-  font-size: var(--font-size-2xs);
-  font-weight: 400;
+  white-space: nowrap;
 }
 
 .entity-group-title {
+  align-items: center;
   border-bottom: 1px solid $dark-grey-light;
+  display: flex;
   font-size: var(--font-size-md);
+  justify-content: space-between;
   margin: var(--space-4);
   padding-bottom: var(--space-2);
 
-  button {
-    font-size: var(--font-size-2xs);
-    height: auto;
+  .button {
     margin-left: var(--space-2);
-    padding: var(--space-1) var(--space-2);
-    vertical-align: middle;
   }
 }
 
@@ -2295,8 +2436,6 @@ h2 {
   }
   .playlist-item-content {
     height: 30px;
-    padding: 0;
-    border: 0;
   }
 }
 
@@ -2404,16 +2543,18 @@ h2 {
   border-radius: var(--radius-sm);
 }
 
-.playlist-item-content {
-  padding-left: var(--space-2);
-  overflow-wrap: anywhere;
+.task-type-dot {
+  border-radius: 50%;
+  flex-shrink: 0;
+  height: 8px;
+  margin-right: var(--space-1);
+  width: 8px;
+}
 
-  .flexrow {
-    align-items: flex-start;
-    .thumbnail-picture {
-      margin-top: 1px;
-    }
-  }
+.playlist-item-content .thumbnail-picture {
+  flex-shrink: 0;
+  margin-bottom: 0;
+  object-fit: cover;
 }
 
 // the way back to the list, for the phones that show one column at a time

@@ -1907,7 +1907,6 @@ describe('Episodes store, through a store', () => {
     ])
 
     expect(store.getters.isEpisodeListLoaded).toBe(true)
-    expect(names(store.getters.runningEpisodes)).toEqual(['E02', 'E03'])
     expect(store.getters.episodeOptionGroups).toEqual([
       {
         name: 'running',

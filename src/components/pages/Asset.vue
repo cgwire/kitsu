@@ -190,6 +190,12 @@
                   :title="$t('playlists.view_as_playlist')"
                   @click="viewPlaylist(castInShots, 'shot')"
                 />
+                <button-simple
+                  class="flexrow-item is-hidden-mobile"
+                  icon="export"
+                  :title="$t('main.csv.export_file')"
+                  @click="exportCastIn"
+                />
               </div>
               <template
                 v-if="
@@ -315,6 +321,12 @@
                 icon="film"
                 :title="$t('playlists.view_as_playlist')"
                 @click="viewPlaylist(linkedAssets, 'asset')"
+              />
+              <button-simple
+                class="flexrow-item is-hidden-mobile"
+                icon="export"
+                :title="$t('main.csv.export_file')"
+                @click="exportCasting"
               />
             </div>
             <div
@@ -545,6 +557,7 @@ import { useCastingView } from '@/composables/castingView'
 import { isListOfPageLoaded, useEntity } from '@/composables/entity'
 import { useHelpPage } from '@/composables/helpPage'
 import { useIntroTour } from '@/composables/tours/intro'
+import csv from '@/lib/csv'
 import { isNotFound } from '@/lib/errors'
 import { sortByName } from '@/lib/sorting'
 import assetStore from '@/store/modules/assets'
@@ -824,6 +837,34 @@ const viewPlaylist = (entities, entityType) => {
     entityType,
     entityIds: entities.map(entity => entity[`${entityType}_id`])
   }
+}
+
+const exportCasting = () =>
+  csv.generateCasting(
+    t,
+    currentProduction.value.name,
+    title.value,
+    linkedAssets.value
+  )
+
+// zou gives no label with the shots an asset is cast in.
+const exportCastIn = () => {
+  const name = csv.generateName([
+    currentProduction.value.name,
+    ...title.value.split(' / '),
+    'cast_in'
+  ])
+  const headers = [
+    t('shots.fields.sequence'),
+    t('shots.fields.name'),
+    t('breakdown.occurrences')
+  ]
+  const rows = castInShots.value.map(shot => [
+    shot.sequence_name,
+    shot.shot_name,
+    shot.nb_occurences || 1
+  ])
+  csv.buildCsvFile(name, [headers, ...rows])
 }
 
 const closeDrawer = () =>

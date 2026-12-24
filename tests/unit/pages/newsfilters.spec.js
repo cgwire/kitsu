@@ -21,11 +21,9 @@ const mountFilters = (props = {}) =>
           getters: {
             currentProduction: () => ({ id: 'production-1', team: [] }),
             displayedPeople: () => [],
-            isTVShow: () => false,
             personMap: () => new Map(),
             productionTaskStatuses: () => [],
             productionTaskTypes: () => [],
-            runningEpisodes: () => [],
             user: () => ({ timezone: 'Europe/Paris' })
           }
         })
@@ -96,7 +94,7 @@ describe('NewsFilters', () => {
   })
 
   it('offers no reset without a filter', () => {
-    const wrapper = mountFilters({ episodeId: 'all' })
+    const wrapper = mountFilters()
 
     expect(toggleOf(wrapper).props('resettable')).toBe(false)
   })

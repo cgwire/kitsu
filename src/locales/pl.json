@@ -1451,6 +1451,8 @@
       "add_sequence": "Dodaj całą sekwencję",
       "add_episode": "Dodaj cały odcinek",
       "add_movie": "Dodaj cały film",
+      "add_all_assets": "Dodaj wszystkie assety",
+      "add_asset_type": "Dodaj cały typ assetu",
       "apply_task_type_change": "Spowoduje to ustawienie ostatniej wersji danego typu zadania dla wszystkich obiektów.",
       "change_task_type_error": "Wystąpił błąd podczas zmiany typu zadania.",
       "update_versions_title": "Zaktualizuj wybrane wersje",
@@ -2058,7 +2060,7 @@
     "task_types": {
       "add_task_type_placeholder": "+ Dodaj typ zadania",
       "add_task_type_to_library": "Dodaj typ zadania do biblioteki",
-      "create": "Utwórz typ zadania",
+      "create": "Utwórz nowy typ zadania",
       "delete_text": "Czy na pewno chcesz usunąć {name} z bazy danych?",
       "delete_error": "Wystąpił błąd podczas usuwania tego typu zadania. Mogą istnieć dane, które są obecnie z nim powiązane. Czy na pewno żadne zadanie nie jest powiązane z tym typem zadania?",
       "delete_blocked_by_automations": "Nadal istnieją automatyzacje statusu używające tego typu zadania, w tym zarchiwizowane. Najpierw je edytuj lub usuń.",

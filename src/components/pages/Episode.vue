@@ -181,6 +181,12 @@
                   :title="$t('playlists.view_as_playlist')"
                   @click="viewPlaylist(castAssets)"
                 />
+                <button-simple
+                  class="flexrow-item is-hidden-mobile"
+                  icon="export"
+                  :title="$t('main.csv.export_file')"
+                  @click="exportCasting"
+                />
               </div>
               <div
                 class="casting-group"
@@ -398,6 +404,7 @@ import { useCastingView } from '@/composables/castingView'
 import { useEntity } from '@/composables/entity'
 import { useHelpPage } from '@/composables/helpPage'
 import { useIntroTour } from '@/composables/tours/intro'
+import csv from '@/lib/csv'
 import { isNotFound } from '@/lib/errors'
 import { episodifyRoute } from '@/lib/path'
 import episodeStore from '@/store/modules/episodes'
@@ -582,6 +589,14 @@ const closeTask = () => {
 const viewPlaylist = assets => {
   playlistEntityIds.value = assets.map(asset => asset.asset_id)
 }
+
+const exportCasting = () =>
+  csv.generateCasting(
+    t,
+    currentProduction.value.name,
+    title.value,
+    castAssets.value
+  )
 
 const {
   init,

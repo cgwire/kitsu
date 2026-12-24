@@ -5,6 +5,7 @@ import {
   getAttachmentThumbnailPath,
   getEntityPath,
   getPlaylistPath,
+  getProductionPath,
   getProductionSchedulePath,
   getTaskEntityPath,
   getTaskPath,
@@ -274,6 +275,25 @@ describe('path', () => {
       }
     })
   })
+  test('getProductionPath opens the news feed on an episode of a TV show', () => {
+    const newsFeedPath = (productionType, episodeId) =>
+      getProductionPath(
+        { id: 'production-id', production_type: productionType },
+        'newsFeed',
+        episodeId
+      )
+
+    expect(newsFeedPath('tvshow', 'episode-id')).toEqual({
+      name: 'episode-news-feed',
+      params: { production_id: 'production-id', episode_id: 'episode-id' }
+    })
+    expect(newsFeedPath('tvshow').params.episode_id).toBe('all')
+    expect(newsFeedPath('short')).toEqual({
+      name: 'news-feed',
+      params: { production_id: 'production-id' }
+    })
+  })
+
   test('getPlaylistPath', () => {
     expect(getPlaylistPath(1, null, 2, 'section')).toEqual({
       name: 'section-playlist',

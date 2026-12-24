@@ -178,7 +178,6 @@ const SECTION_NAME_MAP = {
 }
 
 const TVSHOW_NON_EPISODIC_SECTIONS = [
-  'news-feed',
   'production-settings',
   'quota',
   'budget',

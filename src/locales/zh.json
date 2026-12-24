@@ -1005,6 +1005,8 @@
       "add_sequence": "添加整个序列",
       "add_episode": "添加整集",
       "add_movie": "添加整部影片",
+      "add_all_assets": "添加所有资产",
+      "add_asset_type": "添加整个资产类型",
       "apply_task_type_change": "这将为所有实体设置给定任务类型的最新修订版。",
       "change_task_type_error": "更改任务类型时发生错误。",
       "available_build": "可用的生成版本",
@@ -1592,7 +1594,7 @@
       "remove_status": "移除状态 {name}"
     },
     "task_types": {
-      "create": "创建任务类型",
+      "create": "创建新的任务类型",
       "delete_text": "您确定要从您的数据库移除 {name} 吗？",
       "delete_error": "删除此任务类型时出现错误。很可能存在有链接至此的数据。您确定没有任务链接至此任务类型吗？",
       "delete_blocked_by_automations": "仍有状态自动化（包括已归档的）在使用此任务类型。请先编辑或删除这些自动化。",

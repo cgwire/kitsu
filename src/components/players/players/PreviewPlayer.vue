@@ -3401,6 +3401,8 @@ defineExpose({
 
 .preview-container {
   position: relative;
+  // Keeps the annotations (z-index 500) under the pinned head of the task panel
+  isolation: isolate;
   overflow: hidden;
   // Horizontal drags inside the player (Shift+drag scrub, Alt+drag pan)
   // would otherwise let Chrome's two-finger swipe navigate back / forward

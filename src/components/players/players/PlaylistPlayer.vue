@@ -3,7 +3,7 @@
     ref="container"
     class="playlist-player dark"
     :class="{
-      'full-height': !isAddingEntity || isLoading,
+      'full-height': isMediaShown,
       'movie-full-screen': isMediaFullScreen,
       phone: isPhone,
       'phone-full-screen': isPhoneFullScreen,
@@ -106,7 +106,9 @@
           icon="plus"
           :text="addEntitiesText"
           @click="onAddEntitiesClicked"
-          :active="!isLoading && (isAddingEntity || isFullMode)"
+          :active="
+            (!isLoading || isAddingInBulk) && (isAddingEntity || isFullMode)
+          "
           :disabled="isLoading"
         />
         <button-simple
@@ -127,7 +129,7 @@
       </template>
     </div>
 
-    <div class="flexrow filler" v-show="!isAddingEntity || isLoading">
+    <div class="flexrow filler" v-show="isMediaShown">
       <div
         class="video-container flexrow filler"
         :class="{
@@ -884,7 +886,7 @@
       @wheel="onEntitiesWheel"
       v-if="playlist.id"
     >
-      <spinner class="spinner" v-if="isLoading" />
+      <spinner class="spinner" v-if="isLoading && !isAddingInBulk" />
       <template v-else>
         <div
           class="flexrow-item has-text-centered playlisted-wrapper"
@@ -1073,6 +1075,11 @@ const props = defineProps({
     default: 0
   },
   isAddingEntity: {
+    type: Boolean,
+    default: false
+  },
+  // its load keeps the addition panel and the strip on screen
+  isAddingInBulk: {
     type: Boolean,
     default: false
   },
@@ -1724,6 +1731,9 @@ const hasTrimHandles = computed(() =>
   ['asset', 'shot'].includes(props.playlist?.for_entity)
 )
 
+const isMediaShown = computed(
+  () => !props.isAddingEntity || (props.isLoading && !props.isAddingInBulk)
+)
 const isAllowToEdit = computed(() => {
   if (isCurrentUserManager.value) return true
   if (isCurrentUserSupervisor.value) {
@@ -2432,7 +2442,10 @@ const entityListClicked = entityIndex => {
   updateRoomStatus()
 }
 
+// The strip stays on screen during a bulk addition, whose load would lose the
+// changes made meanwhile.
 const removeEntity = ({ entity, previewFileId }) => {
+  if (props.isLoading) return
   emit('remove-entity', { entity, previewFileId })
 }
 
@@ -4272,7 +4285,7 @@ const onAnimationSelected = animation => {
 }
 
 const onPreviewChanged = ({ entity, previewFile, previousPreviewFileId }) => {
-  if (!previewFile) return
+  if (!previewFile || props.isLoading) return
   if (silentMode) return
   finishStroke()
   currentPreviewIndex.value = 0
@@ -4321,6 +4334,7 @@ const changePreviewFile = (
 }
 
 const onEntityDropped = info => {
+  if (props.isLoading) return
   const playlistEl = playlistedEntities.value
   const scrollLeft = playlistEl.scrollLeft
   const entityToMove = findEntity(info.after)
@@ -5453,22 +5467,30 @@ watch(panzoomTransform, ({ x, y, scale }) => {
 // every other screen back to the first element. Remember the last real
 // entity and re-select it when it survives the rebuild; only the genuine
 // case of a different playlist (entity gone) falls back to the first one.
-let entityIdBeforeRebuild = null
+let entityBeforeRebuild = null
 watch(
   () => props.entities,
   newEntities => {
-    const currentId = currentEntity.value?.id
-    if (currentId) entityIdBeforeRebuild = currentId
+    if (currentEntity.value) entityBeforeRebuild = currentEntity.value
     resetPlaylist()
+    let index = -1
     if (newEntities?.length) {
-      const index = newEntities.findIndex(
-        entity => entity.id === entityIdBeforeRebuild
+      const { id, preview_file_id: previewFileId } = entityBeforeRebuild ?? {}
+      // An entity can be listed once per version.
+      index = newEntities.findIndex(
+        entity => entity.id === id && entity.preview_file_id === previewFileId
       )
-      if (index > 0) playEntity(index)
-      entityIdBeforeRebuild = null
+      if (index < 0) index = newEntities.findIndex(entity => entity.id === id)
+      entityBeforeRebuild = null
     }
-    // The warm-ups start from the entity kept on screen.
-    warmMovies()
+    // The video viewer goes back to its first entry on a new list, and says
+    // so: the entity is selected again after that.
+    nextTick(() => {
+      if (!isMounted) return
+      if (index > 0) playEntity(index)
+      // The warm-ups start from the entity kept on screen.
+      warmMovies()
+    })
   }
 )
 
@@ -5991,20 +6013,28 @@ const playerProxy = {
   }
 }
 
-// The cards keep clear of their strip: on the left, the space the drop
-// areas leave between two of them, and half of it above. The height of the
-// strip is fixed, and a card takes the height of its drop area: the room
-// given above is taken from there.
+// The cards keep clear of their strip, on the left, above and below, by the
+// space the drop areas leave between two of them. The height of the strip is
+// fixed: a card (221px with a title on one line), the two spaces and the
+// border. The scrollbar fits in the space below.
 .playlisted-entities {
   border-top: 1px solid $dark-grey-strong;
-  padding: var(--space-2) 0 0 var(--space-4);
+  padding: var(--space-3) 0 0 var(--space-3);
   overflow-x: auto;
   align-items: flex-start;
-  height: 240px;
-  min-height: 240px;
+  height: 246px;
+  min-height: 246px;
+
+  &::-webkit-scrollbar {
+    height: var(--space-3);
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-width: 2px;
+  }
 
   :deep(.drop-area) {
-    height: 216px;
+    height: 221px;
   }
 }
 
@@ -6320,7 +6350,7 @@ const playerProxy = {
     height: auto;
     min-height: 0;
     order: -1;
-    padding-bottom: var(--space-1);
+    padding: var(--space-2) 0 var(--space-1) var(--space-2);
 
     // one size for every card, whatever the title or the picture ratio
     // the hidden drop areas used to space the cards

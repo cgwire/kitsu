@@ -1,13 +1,6 @@
 <template>
   <div>
     <div class="filters flexrow phone-row">
-      <combobox
-        class="flexrow-item selector"
-        :label="$t('shots.fields.episode')"
-        :options="runningEpisodeOptions"
-        v-model="episodeId"
-        v-if="!isStudio && isTVShow"
-      />
       <combobox-status
         class="flexrow-item selector nowrap phone-keep"
         :label="$t('news.task_status')"
@@ -90,7 +83,6 @@ defineProps({
   isStudio: { type: Boolean, default: false }
 })
 
-const episodeId = defineModel('episodeId', { type: String, default: '' })
 const taskStatusId = defineModel('taskStatusId', { type: String, default: '' })
 const taskTypeId = defineModel('taskTypeId', { type: String, default: '' })
 const person = defineModel('person', { type: Object, default: null })
@@ -111,23 +103,17 @@ const isFiltersDisplayed = defineModel('filtersDisplayed', {
 
 const currentProduction = computed(() => store.getters.currentProduction)
 const displayedPeople = computed(() => store.getters.displayedPeople)
-const isTVShow = computed(() => store.getters.isTVShow)
 const personMap = computed(() => store.getters.personMap)
 const productionTaskStatuses = computed(
   () => store.getters.productionTaskStatuses
 )
 const productionTaskTypes = computed(() => store.getters.productionTaskTypes)
-const runningEpisodes = computed(() => store.getters.runningEpisodes)
-
-// an episode filter is either unset or on its "all" entry
-const hasEpisode = computed(() => !['', 'all'].includes(episodeId.value))
 
 // The toggle shows how many filters it folds: its second row and, on a
-// phone, the episode and the person.
+// phone, the person.
 const secondRowFilterCount = computed(
   () =>
     [
-      isPhoneWidth.value && hasEpisode.value,
       isPhoneWidth.value && person.value,
       after.value,
       before.value,
@@ -143,9 +129,7 @@ const hasFilters = computed(
       person.value ||
       after.value ||
       before.value
-    ) ||
-    previewMode.value !== 'comments' ||
-    hasEpisode.value
+    ) || previewMode.value !== 'comments'
 )
 
 const previewOptions = computed(() => [
@@ -163,14 +147,6 @@ const taskTypeList = computed(() => [
   ...sortByName([...productionTaskTypes.value])
 ])
 
-const runningEpisodeOptions = computed(() => [
-  { value: 'all', label: t('news.all') },
-  ...runningEpisodes.value.map(episode => ({
-    label: episode.name,
-    value: episode.id
-  }))
-])
-
 const team = computed(() =>
   sortPeople(
     currentProduction.value?.team
@@ -184,7 +160,6 @@ const team = computed(() =>
 const resetFilters = () => {
   after.value = null
   before.value = null
-  episodeId.value = ''
   person.value = null
   previewMode.value = 'comments'
   taskStatusId.value = ''

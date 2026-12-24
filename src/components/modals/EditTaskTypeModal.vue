@@ -31,7 +31,7 @@
         :options="dedicatedToOptions"
         @enter="confirmClicked"
         v-model="form.for_entity"
-        v-if="!isEditing"
+        v-if="!isEditing && !isEntityFixed"
       />
       <combobox-department
         :label="$t('task_types.fields.department')"
@@ -90,6 +90,8 @@ const store = useStore()
 const props = defineProps({
   active: { type: Boolean, default: false },
   forEntity: { type: String, default: 'Asset' },
+  // The page needs a task type of forEntity: the form does not ask for it.
+  isEntityFixed: { type: Boolean, default: false },
   isError: { type: Boolean, default: false },
   isLoading: { type: Boolean, default: false },
   taskTypeToEdit: { type: Object, default: () => ({}) }

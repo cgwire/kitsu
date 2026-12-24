@@ -741,6 +741,27 @@ describe('Breakdown store, through a store', () => {
       ])
     })
 
+    test('adds up the occurrences of an asset in the shots of a sequence', async () => {
+      const store = buildStore()
+      const sequence = { id: 'seq-1', production_id: 'p1' }
+      const tree = {
+        asset_id: 'a1',
+        asset_name: 'Tree',
+        asset_type_name: 'Props'
+      }
+      client.pgetNdjson.mockResolvedValueOnce({
+        sh1: [{ ...tree, nb_occurences: 2 }],
+        sh2: [{ ...tree, nb_occurences: 3 }],
+        sh3: [tree]
+      })
+
+      await store.dispatch('loadSequenceCasting', sequence)
+
+      expect(
+        sequence.casting.map(({ nb_occurences }) => nb_occurences)
+      ).toEqual([6])
+    })
+
     test('groups the shots an asset is cast in by sequence', async () => {
       const store = buildStore()
       const asset = { id: 'a1' }

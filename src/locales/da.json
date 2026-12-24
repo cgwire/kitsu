@@ -1005,6 +1005,8 @@
       "add_sequence": "Tilføj hele sequencen",
       "add_episode": "Tilføj hele episoden",
       "add_movie": "Tilføj hele filmen",
+      "add_all_assets": "Tilføj alle assets",
+      "add_asset_type": "Tilføj hele asset-typen",
       "apply_task_type_change": "Dette vil sætte den seneste revision for den givne opgavetype på alle enheder.",
       "change_task_type_error": "Der opstod en fejl under ændring af opgavetypen.",
       "available_build": "Tilgængelige builds",
@@ -1592,7 +1594,7 @@
       "remove_status": "Fjern status {name}"
     },
     "task_types": {
-      "create": "Opret en opgavetype",
+      "create": "Opret en ny opgavetype",
       "delete_text": "Er du sikker på, at du vil fjerne {name} fra din database?",
       "delete_error": "Der opstod en fejl under sletning af denne opgavetype. Der kan være eksisterende data knyttet til den. Er du sikker på, at denne opgavetype ikke har nogen opgave knyttet til sig?",
       "delete_blocked_by_automations": "Der er stadig statusautomatiseringer, der bruger denne opgavetype, også arkiverede. Rediger eller slet dem først.",

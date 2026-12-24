@@ -1005,6 +1005,8 @@
       "add_sequence": "Aggiungi l'intera sequenza",
       "add_episode": "Aggiungi l'intero episodio",
       "add_movie": "Aggiungi l'intero film",
+      "add_all_assets": "Aggiungi tutti gli asset",
+      "add_asset_type": "Aggiungi l'intero tipo di asset",
       "apply_task_type_change": "Questa operazione imposta l'ultima revisione per il tipo di task indicato su tutte le entità.",
       "change_task_type_error": "Si è verificato un errore durante la modifica del tipo di task.",
       "available_build": "Build disponibili",
@@ -1592,7 +1594,7 @@
       "remove_status": "Rimuovi lo stato {name}"
     },
     "task_types": {
-      "create": "Crea un tipo di task",
+      "create": "Crea un nuovo tipo di task",
       "delete_text": "Sei sicuro di voler rimuovere {name} dal database?",
       "delete_error": "Si è verificato un errore durante l'eliminazione di questo tipo di task. Potrebbero esserci dei dati ancora collegati. Sei sicuro che nessun task sia collegato a questo tipo di task?",
       "delete_blocked_by_automations": "Alcune automazioni di stato usano ancora questo tipo di task, comprese quelle archiviate. Modificale o eliminale prima.",

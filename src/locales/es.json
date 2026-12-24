@@ -1005,6 +1005,8 @@
       "add_sequence": "Añadir secuencia completa",
       "add_episode": "Añadir episodio completo",
       "add_movie": "Añadir película completa",
+      "add_all_assets": "Añadir todos los recursos",
+      "add_asset_type": "Añadir tipo de recurso completo",
       "apply_task_type_change": "Esto establecerá la última revisión para el tipo de tarea dado en todas las entidades.",
       "change_task_type_error": "Se ha producido un error al cambiar el tipo de tarea.",
       "available_build": "Vídeos generados disponibles",
@@ -1592,7 +1594,7 @@
       "remove_status": "Quitar el estado {name}"
     },
     "task_types": {
-      "create": "Crear un tipo de tarea",
+      "create": "Crear un nuevo tipo de tarea",
       "delete_text": "¿Está seguro de que desea eliminar {name} de su base de datos?",
       "delete_error": "Se ha producido un error al eliminar este tipo de tarea. Es probable que haya datos asociados. ¿Está seguro de que este tipo de tarea no tiene ninguna tarea asociada?",
       "delete_blocked_by_automations": "Todavía hay automatizaciones de estado que usan este tipo de tarea, incluidas las archivadas. Modifíquelas o bórrelas primero.",

@@ -13,7 +13,6 @@
       <news-filters
         :is-studio="isStudio"
         v-model:filters-displayed="showFilters"
-        v-model:episode-id="episodeId"
         v-model:task-status-id="taskStatusId"
         v-model:task-type-id="taskTypeId"
         v-model:person="person"
@@ -162,7 +161,7 @@ const taskInfoRef = useTemplateRef('task-info')
 const currentNewsId = ref(null)
 const currentPage = ref(1)
 const currentTask = ref(null)
-const episodeId = ref('')
+const episodeId = ref('all')
 const person = ref(null)
 const previewMode = ref('comments')
 const recentNewsIds = ref(new Set())
@@ -188,6 +187,7 @@ const setNewsRef = (id, el) => {
 // Computed
 
 const currentProduction = computed(() => store.getters.currentProduction)
+const isTVShow = computed(() => store.getters.isTVShow)
 const personMap = computed(() => store.getters.personMap)
 const newsList = computed(() => store.getters.newsList)
 const newsListByDay = computed(() => store.getters.newsListByDay)
@@ -239,7 +239,10 @@ const params = computed(() => ({
   task_status_id: taskStatusId.value !== '' ? taskStatusId.value : undefined,
   person_id: person.value ? person.value.id : undefined,
   page: currentPage.value,
-  episode_id: episodeId.value !== 'all' ? episodeId.value : undefined,
+  // the topbar moves the main pack, which has no news of its own, to an episode
+  episode_id: ['all', 'main'].includes(episodeId.value)
+    ? undefined
+    : episodeId.value,
   before: formatFullDateWithRevertedTimezone(
     dayAfter(before.value),
     timezone.value
@@ -250,7 +253,6 @@ const params = computed(() => ({
 const filterQuery = computed(() => ({
   after: formatSimpleDate(after.value) || undefined,
   before: formatSimpleDate(before.value) || undefined,
-  episode_id: episodeId.value || undefined,
   person_id: person.value?.id,
   preview_mode:
     previewMode.value !== 'comments' ? previewMode.value : undefined,
@@ -259,6 +261,19 @@ const filterQuery = computed(() => ({
 }))
 
 // Functions
+
+// The path of a TV show names the episode of its feed, which the topbar shows.
+// On a switch of production, the store may still hold the one left.
+const episodeLocation = () =>
+  isTVShow.value && currentProduction.value?.id === route.params.production_id
+    ? {
+        name: 'episode-news-feed',
+        params: {
+          production_id: route.params.production_id,
+          episode_id: episodeId.value
+        }
+      }
+    : {}
 
 // Without its unset filters, as the router keeps it.
 const isPageQuery = query =>
@@ -276,7 +291,8 @@ const applyRouteQuery = query => {
   previewMode.value = query.preview_mode || 'comments'
   taskTypeId.value = query.task_type_id || ''
   taskStatusId.value = query.task_status_id || ''
-  episodeId.value = query.episode_id || ''
+  // links and saved searches held the episode when it was a filter
+  episodeId.value = query.episode_id || route.params.episode_id || 'all'
   person.value = query.person_id
     ? (personMap.value.get(query.person_id) ?? null)
     : null
@@ -367,7 +383,7 @@ const init = () => {
     closeTask()
     // replace, not push: filter changes must not stack history entries the
     // back button then has to walk through.
-    router.replace({ query: filterQuery.value })
+    router.replace({ ...episodeLocation(), query: filterQuery.value })
     const loadedParams = JSON.stringify(params.value)
     store
       .dispatch('loadNews', params.value)
@@ -596,6 +612,13 @@ watch(taskStatusId, value => {
   localStorage.setItem('news:task-status-id', value)
   init()
 })
+
+watch(
+  () => route.params.episode_id,
+  routeEpisodeId => {
+    episodeId.value = routeEpisodeId || 'all'
+  }
+)
 
 // A saved search, or the back button, sets a query the page did not write.
 // The feed of another production keeps the filters instead: its path differs.

@@ -3302,6 +3302,22 @@ describe('PlaylistPlayer.vue', () => {
       await flushPromises()
       expect(isAddPressed()).toBe(true)
     })
+
+    // The media would take the room of the panel, then give it back.
+    it('leaves its room to the addition panel during a bulk addition', async () => {
+      wrapper = mountPlayer({
+        props: { isAddingEntity: true, isAddingInBulk: true, isLoading: true }
+      })
+      await flushPromises()
+      expect(wrapper.classes()).not.toContain('full-height')
+      expect(isAddPressed()).toBe(true)
+      const [entry] = wrapper.findAllComponents({ name: 'PlaylistedEntity' })
+      entry.vm.$emit('remove-entity', { entity: entry.props('entity') })
+      expect(wrapper.emitted('remove-entity')).toBeUndefined()
+
+      await wrapper.setProps({ isAddingInBulk: false })
+      expect(wrapper.classes()).toContain('full-height')
+    })
   })
 
   describe('footer actions', () => {
@@ -3585,6 +3601,59 @@ describe('PlaylistPlayer.vue', () => {
 
   // Ctrl or Cmd+Shift+Left/Right moves the entry played. A drop puts the
   // dragged entry right after the one it lands on.
+  describe('removal of another entry', () => {
+    const entry = (id, extension, previewId = `preview-${id}`) => ({
+      id,
+      preview_file_id: previewId,
+      preview_file_extension: extension
+    })
+    const strip = () => wrapper.findAllComponents({ name: 'PlaylistedEntity' })
+    const playingPreviewId = () =>
+      strip()
+        .find(item => item.props('isPlaying'))
+        ?.props('entity').preview_file_id
+    // The page answers a removal with a new list.
+    const selectThenRemove = async (entities, selected, removed) => {
+      wrapper = mountPlayer({ entities })
+      await flushPromises()
+      resetOnNewList(wrapper, 'raw-player')
+      strip()[selected].vm.$emit('play-click', selected)
+      await flushPromises()
+      await wrapper.setProps({
+        entities: entities.filter((_, index) => index !== removed)
+      })
+      await flushPromises()
+    }
+
+    it.each([
+      ['png', 'after', 3, 'preview-c'],
+      ['png', 'before', 0, 'preview-c'],
+      ['mp4', 'after', 3, 'preview-c'],
+      ['blend', 'after', 3, 'preview-c']
+    ])('keeps a selected %s when the entry %s it goes', async (extension, _, removed, kept) => {
+      await selectThenRemove(
+        ['a', 'b', 'c', 'd'].map(id => entry(id, extension)),
+        2,
+        removed
+      )
+      expect(playingPreviewId()).toBe(kept)
+    })
+
+    it('keeps the selected version of an entity listed twice', async () => {
+      await selectThenRemove(
+        [
+          entry('a', 'png', 'a-v1'),
+          entry('b', 'png'),
+          entry('a', 'png', 'a-v2'),
+          entry('c', 'png')
+        ],
+        2,
+        3
+      )
+      expect(playingPreviewId()).toBe('a-v2')
+    })
+  })
+
   describe('reorder', () => {
     const entities = ['shot-1', 'shot-2', 'shot-3'].map((id, index) => ({
       ...entity,

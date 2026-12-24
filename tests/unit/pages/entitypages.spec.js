@@ -19,6 +19,7 @@ vi.mock('vue-router', async importOriginal => ({
   useRoute: () => routeHolder.route
 }))
 
+import csv from '@/lib/csv'
 import { markRequestFailure } from '@/lib/errors'
 import i18n from '@/lib/i18n'
 import assetStore from '@/store/modules/assets'
@@ -1867,4 +1868,141 @@ describe('Asset page, casting', () => {
       wrapper.find('.casting-title').findComponent(PageSubtitle).props('text')
     ).toBe(title)
   })
+})
+
+describe.each([
+  {
+    name: 'Asset',
+    page: Asset,
+    param: 'asset_id',
+    entityMap: assetStore.cache.assetMap,
+    entity: { name: 'Tree', asset_type_name: 'Props' },
+    fileName: 'big_movie_props_tree_casting'
+  },
+  {
+    name: 'Episode',
+    page: Episode,
+    param: 'episode_id',
+    entityMap: episodeStore.cache.episodeMap,
+    entity: { name: 'E01' },
+    fileName: 'big_movie_e01_casting'
+  },
+  {
+    name: 'Sequence',
+    page: Sequence,
+    param: 'sequence_id',
+    entityMap: sequenceStore.cache.sequenceMap,
+    entity: { name: 'SQ01' },
+    fileName: 'big_movie_sq01_casting'
+  },
+  {
+    name: 'Shot',
+    page: Shot,
+    param: 'shot_id',
+    entityMap: shotStore.cache.shotMap,
+    entity: { name: 'SH01', sequence_name: 'SQ01' },
+    fileName: 'big_movie_sq01_sh01_casting'
+  }
+])('$name page, casting export', data => {
+  afterEach(() => {
+    data.entityMap.clear()
+    vi.restoreAllMocks()
+  })
+
+  const exportButtons = wrapper =>
+    wrapper
+      .findAllComponents(ButtonSimple)
+      .filter(button => button.props('icon') === 'export')
+  const openCasting = casting => {
+    data.entityMap.set('entity-1', {
+      id: 'entity-1',
+      tasks: [],
+      ...data.entity,
+      ...casting
+    })
+    return mountPage(data.page, data.param, {
+      ...production,
+      name: 'Big Movie'
+    })
+  }
+
+  test('exports the casting to CSV', async () => {
+    const buildCsvFile = vi.spyOn(csv, 'buildCsvFile').mockReturnValue('')
+    const { wrapper } = await openCasting({
+      castingAssetsByType: [
+        [
+          {
+            asset_id: 'a-1',
+            asset_name: 'Ana',
+            asset_type_name: 'Characters',
+            nb_occurences: 2,
+            label: 'fixed'
+          }
+        ],
+        [{ asset_id: 'a-2', asset_name: 'Lamp', asset_type_name: 'Props' }]
+      ]
+    })
+
+    expect(exportButtons(wrapper)).toHaveLength(1)
+    await exportButtons(wrapper)[0].vm.$emit('click')
+
+    expect(buildCsvFile.mock.calls).toEqual([
+      [
+        data.fileName,
+        [
+          [
+            'tasks.fields.asset_type',
+            'assets.fields.name',
+            'breakdown.occurrences',
+            'breakdown.label'
+          ],
+          ['Characters', 'Ana', 2, 'fixed'],
+          ['Props', 'Lamp', 1, 'breakdown.options.animate']
+        ]
+      ]
+    ])
+  })
+
+  test('offers no export of an empty casting', async () => {
+    const { wrapper } = await openCasting({ castingAssetsByType: [[]] })
+    expect(exportButtons(wrapper)).toHaveLength(0)
+  })
+
+  test.runIf(data.name === 'Asset')(
+    'exports the shots the asset is cast in to CSV',
+    async () => {
+      const buildCsvFile = vi.spyOn(csv, 'buildCsvFile').mockReturnValue('')
+      const { wrapper } = await openCasting({
+        castInShotsBySequence: [
+          [
+            {
+              shot_id: 's-1',
+              shot_name: 'SH01',
+              sequence_name: 'E01 / SQ01',
+              nb_occurences: 3
+            }
+          ],
+          [{ shot_id: 's-2', shot_name: 'SH02', sequence_name: 'E01 / SQ02' }]
+        ]
+      })
+
+      expect(exportButtons(wrapper)).toHaveLength(1)
+      await exportButtons(wrapper)[0].vm.$emit('click')
+
+      expect(buildCsvFile.mock.calls).toEqual([
+        [
+          'big_movie_props_tree_cast_in',
+          [
+            [
+              'shots.fields.sequence',
+              'shots.fields.name',
+              'breakdown.occurrences'
+            ],
+            ['E01 / SQ01', 'SH01', 3],
+            ['E01 / SQ02', 'SH02', 1]
+          ]
+        ]
+      ])
+    }
+  )
 })

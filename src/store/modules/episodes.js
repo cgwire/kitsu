@@ -300,10 +300,6 @@ const getters = {
   episodeValidationColumns: state => state.episodeValidationColumns,
   episodeSelectionGrid: state => state.episodeSelectionGrid,
 
-  runningEpisodes: state =>
-    state.displayedEpisodes.filter(episode => {
-      return !episode.status || ['', 'running'].includes(episode.status)
-    }),
   episodeOptionGroups: state => {
     const groups = []
     const runnings = state.episodes.filter(e => e.status === 'running')

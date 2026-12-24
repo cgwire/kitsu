@@ -418,6 +418,28 @@ const csv = {
     return csv.buildCsvFile(name, lines)
   },
 
+  // `title` is the one of the entity page ("SQ01 / SH01").
+  generateCasting(t, productionName, title, assets) {
+    const name = csv.generateName([
+      productionName,
+      ...title.split(' / '),
+      'casting'
+    ])
+    const headers = [
+      t('tasks.fields.asset_type'),
+      t('assets.fields.name'),
+      t('breakdown.occurrences'),
+      t('breakdown.label')
+    ]
+    const rows = assets.map(asset => [
+      asset.asset_type_name,
+      asset.asset_name,
+      asset.nb_occurences || 1,
+      asset.label || t('breakdown.options.animate')
+    ])
+    return csv.buildCsvFile(name, [headers, ...rows])
+  },
+
   generateName(nameData) {
     return stringHelpers.slugify(nameData.join('_'))
   },

@@ -1005,6 +1005,8 @@
       "add_sequence": "Teljes szekvencia hozzáadása",
       "add_episode": "Teljes epizód hozzáadása",
       "add_movie": "Teljes film hozzáadása",
+      "add_all_assets": "Minden asset hozzáadása",
+      "add_asset_type": "Teljes asset típus hozzáadása",
       "apply_task_type_change": "A művelet az összes elemen beállítja az adott feladattípus utolsó revízióját.",
       "change_task_type_error": "Hiba történt a feladattípus módosításakor.",
       "available_build": "Rendelkezésre álló build-ek",
@@ -1592,7 +1594,7 @@
       "remove_status": "{name} állapot eltávolítása"
     },
     "task_types": {
-      "create": "Feladat típus létrehozása",
+      "create": "Új feladat típus létrehozása",
       "delete_text": "Biztosan törölni akarod ezt az adatbázisból: {name}?",
       "delete_error": "Hiba történt a feladat típus törlésekor. Valószínűleg adat hivatkozik rá. Biztosan nem tartozik feladat ehhez a feladat típushoz?",
       "delete_blocked_by_automations": "Még vannak állapot-automatizálások, amelyek ezt a feladat típust használják, az archiváltakat is beleértve. Előbb szerkeszd vagy töröld őket.",

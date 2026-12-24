@@ -588,6 +588,13 @@ export const routes = [
       },
 
       {
+        path: 'productions/:production_id/episodes/:episode_id/news-feed',
+        component: ProductionNewsFeed,
+        name: 'episode-news-feed',
+        meta: { forbiddenForClient: true }
+      },
+
+      {
         path: 'productions/:production_id/schedule',
         component: ProductionSchedule,
         name: 'schedule',

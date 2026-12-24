@@ -350,6 +350,7 @@ const EPISODE_PAGE_ROUTES = [
 const ASSET_SECTIONS = ['assets', 'assetTypes', 'playlists']
 const BREAKDOWN_SECTIONS = ['breakdown']
 const EDIT_SECTIONS = ['edits']
+const NEWS_SECTIONS = ['newsFeed']
 const SCHEDULE_SECTIONS = ['schedule']
 const SHOT_SECTIONS = ['shots']
 
@@ -473,6 +474,12 @@ const currentEpisodeOptionGroups = computed(() => {
     // No main pack for shots: every shot of a TV show belongs to an
     // episode, so the only pseudo-episode is "all".
     return withPseudoEpisodes([{ label: t('main.all_shots'), value: 'all' }])
+  }
+  if (NEWS_SECTIONS.includes(section)) {
+    // No main pack: the news of an episode are those of its shots.
+    return withPseudoEpisodes([
+      { label: t('episodes.all_episodes'), value: 'all' }
+    ])
   }
   if (SCHEDULE_SECTIONS.includes(section)) {
     return withPseudoEpisodes(getBaseEpisodeOptions('episodes.all_episodes'))
@@ -978,12 +985,13 @@ const offersAllEpisodes = (section, pluginId) =>
     ...ASSET_SECTIONS,
     ...EDIT_SECTIONS,
     ...BREAKDOWN_SECTIONS,
+    ...NEWS_SECTIONS,
     ...SCHEDULE_SECTIONS,
     ...SHOT_SECTIONS
   ].includes(section)
 
-// Sections whose episode selector offers the main pack: the Edits and
-// Shots pages list episode-bound entities only.
+// Sections whose episode selector offers the main pack: the Edits, News Feed
+// and Shots pages list episode-bound entities only.
 const offersMainPack = (section, pluginId) =>
   hasMainPack.value &&
   (pluginId !== undefined ||
