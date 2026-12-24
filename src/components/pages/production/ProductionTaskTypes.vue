@@ -35,7 +35,7 @@
               @click="openCreation"
               v-if="isCurrentUserAdmin"
             >
-              {{ $t('task_types.new_task_type') }}
+              {{ $t('task_types.create') }}
             </button>
           </div>
 

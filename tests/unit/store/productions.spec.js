@@ -1200,6 +1200,28 @@ describe('Productions store', () => {
       expect(nextProduction.task_type_links).toEqual({})
     })
 
+    test.each([
+      ['takes back the task type Zou refused', [], []],
+      ['keeps a task type already linked', ['456'], ['456']]
+    ])('addTaskTypeToProduction %s', async (_, taskTypes, expected) => {
+      const failure = new Error('refused')
+      productionApi.addTaskTypeToProduction = vi.fn(() =>
+        Promise.reject(failure)
+      )
+      const production = { id: 'a', task_types: taskTypes }
+      const state = { currentProduction: production }
+      const commit = (type, payload) => store.mutations[type](state, payload)
+
+      await expect(
+        store.actions.addTaskTypeToProduction(
+          { commit, state },
+          { taskTypeId: '456' }
+        )
+      ).rejects.toBe(failure)
+
+      expect(production.task_types).toEqual(expected)
+    })
+
     test('setTaskTypeClientVisibility sends the flag and updates the link', async () => {
       const production = {
         id: '123',

@@ -29,7 +29,7 @@ const shotTaskTypes = [
 const buildStore = (
   shownColumns,
   taskTypes = shotTaskTypes,
-  { actions = {}, isAdmin = false } = {}
+  { actions = {}, isAdmin = false, linkedIds = ['tt-anim', 'tt-comp'] } = {}
 ) =>
   createStore({
     state: { taskTypes },
@@ -40,7 +40,7 @@ const buildStore = (
       }
     },
     getters: {
-      currentProduction: () => ({ id: 'p1' }),
+      currentProduction: () => ({ id: 'p1', task_types: linkedIds }),
       isCurrentUserAdmin: () => isAdmin,
       productionAssetTaskTypes: () => [],
       productionEditTaskTypes: () => [],
@@ -244,9 +244,9 @@ describe('modals/CreateTasksModal', () => {
     const newButton = wrapper =>
       wrapper
         .findAll('button')
-        .find(button => button.text() === 'task_types.new_task_type')
+        .find(button => button.text() === 'task_types.create')
     const layout = { id: 'tt-layout', name: 'Layout' }
-    const createLayout = async (link = () => {}) => {
+    const createLayout = async (link = () => {}, linkedIds) => {
       const actions = {
         newTaskType: vi.fn(() => Promise.resolve(layout)),
         addTaskTypeToProduction: vi.fn(async ({ commit }) => {
@@ -254,7 +254,11 @@ describe('modals/CreateTasksModal', () => {
           commit('setShotTaskTypes', [...shotTaskTypes, layout])
         })
       }
-      const store = buildStore([], shotTaskTypes, { actions, isAdmin: true })
+      const store = buildStore([], shotTaskTypes, {
+        actions,
+        isAdmin: true,
+        linkedIds
+      })
       const wrapper = mountModal({ store })
       await newButton(wrapper).trigger('click')
       const form = wrapper.findComponent(EditTaskTypeModal)
@@ -283,6 +287,15 @@ describe('modals/CreateTasksModal', () => {
         taskTypeId: 'tt-layout',
         priority: 3
       })
+      expect(selected(wrapper)).toBe('tt-layout')
+    })
+
+    // Such a production offers every task type: a first link would leave it
+    // with that one only.
+    it('links nothing to a production without a task type of its own', async () => {
+      const { actions, wrapper } = await createLayout(undefined, [])
+
+      expect(actions.addTaskTypeToProduction).not.toHaveBeenCalled()
       expect(selected(wrapper)).toBe('tt-layout')
     })
 

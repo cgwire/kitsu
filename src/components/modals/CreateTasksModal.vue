@@ -30,7 +30,7 @@
               @click="openCreation"
               v-if="isCurrentUserAdmin"
             >
-              {{ $t('task_types.new_task_type') }}
+              {{ $t('task_types.create') }}
             </button>
           </div>
           <div class="disclaimer">
@@ -263,10 +263,14 @@ const { confirmCreation, creation, openCreation } = useTaskTypeCreation(
   async ({ id }) => {
     isLinkError.value = false
     try {
-      await store.dispatch('addTaskTypeToProduction', {
-        taskTypeId: id,
-        priority: getApplicableTaskTypes().length + 1
-      })
+      // A production without a task type of its own offers them all: a first
+      // link would leave it with that one only.
+      if (currentProduction.value.task_types?.length) {
+        await store.dispatch('addTaskTypeToProduction', {
+          taskTypeId: id,
+          priority: getApplicableTaskTypes().length + 1
+        })
+      }
       form.value.task_type_id = id
     } catch (err) {
       console.error(err)

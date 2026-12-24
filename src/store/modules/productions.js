@@ -1169,6 +1169,7 @@ const actions = {
     // A settings field saves on its way out of the page: the next production
     // is current by the time the answer comes back.
     const production = state.currentProduction
+    const isNew = !production.task_types?.includes(taskTypeId)
     commit(PRODUCTION_ADD_TASK_TYPE, taskTypeId)
     return productionsApi
       .addTaskTypeToProduction(production.id, taskTypeId, priority, bitrates)
@@ -1178,6 +1179,12 @@ const actions = {
           taskTypeId,
           ...bitrates
         })
+      })
+      .catch(err => {
+        if (isNew && state.currentProduction?.id === production.id) {
+          commit(PRODUCTION_REMOVE_TASK_TYPE, taskTypeId)
+        }
+        throw err
       })
   },
 

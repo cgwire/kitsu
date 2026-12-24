@@ -200,7 +200,7 @@ describe('ProductionTaskTypes', () => {
     const newButton = wrapper =>
       wrapper
         .findAll('button')
-        .find(button => button.text() === 'task_types.new_task_type')
+        .find(button => button.text() === 'task_types.create')
     const mountAs = isAdmin =>
       mountComponent('short', [], undefined, undefined, isAdmin)
     const openForm = async () => {
