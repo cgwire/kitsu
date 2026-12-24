@@ -1,0 +1,2 @@
+import{n as e}from"./vue-vendor-B4KmzkmN.js";import{r as t}from"./index-BKrnenSq.js";import{t as n}from"./steps-DCrYo9aW.js";var r=({t:e,id:t})=>{let r=`tours.${t.replaceAll(`-`,`_`)}.intro`;return[{id:`intro`,title:e(`${r}.title`),description:e(`${r}.text`)},n(e)]},i=n=>{let{t:i}=e();t({id:n,steps:()=>r({t:i,id:n})})};export{i as t};
+//# sourceMappingURL=intro-BLbECXza.js.map

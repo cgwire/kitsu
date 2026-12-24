@@ -1,0 +1,2 @@
+import{a as e,d as t,wt as n}from"./vue-vendor-B4KmzkmN.js";t();var r=t=>{let r=e(),i=n({isError:!1,isLoading:!1,isOpen:!1});return{confirmCreation:async e=>{if(i.isLoading)return;i.isError=!1,i.isLoading=!0;let n;try{n=await r.dispatch(`newTaskType`,e),i.isOpen=!1}catch(e){console.error(e),i.isError=!0}finally{i.isLoading=!1}n&&await t(n)},creation:i,openCreation:()=>{i.isError=!1,i.isOpen=!0}}};export{r as t};
+//# sourceMappingURL=taskTypeCreation-DaEWIvyi.js.map
