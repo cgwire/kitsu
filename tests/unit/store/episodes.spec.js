@@ -1390,27 +1390,6 @@ describe('Episodes store, through a store', () => {
       expect(selectorLabels(store)).toEqual(['E01', 'E02', 'E03'])
     })
 
-    // The episode filter of the news lists the running episodes.
-    test('keeps the running episodes by name, and whole during a search', async () => {
-      const { store } = await buildStore()
-      loadEpisodes(store, buildEpisodes())
-
-      await store.dispatch('changeEpisodeSort', sortInfo)
-      expect(names(store.getters.runningEpisodes)).toEqual([
-        'E01',
-        'E02',
-        'E03'
-      ])
-
-      await store.dispatch('setEpisodeSearch', 'E02')
-      expect(names(store.getters.displayedEpisodes)).toEqual(['E02'])
-      expect(names(store.getters.runningEpisodes)).toEqual([
-        'E01',
-        'E02',
-        'E03'
-      ])
-    })
-
     // The arrows of the episode and task pages walk the cached list.
     test.each([
       ['a plain list', loadEpisodes],
@@ -1928,7 +1907,6 @@ describe('Episodes store, through a store', () => {
     ])
 
     expect(store.getters.isEpisodeListLoaded).toBe(true)
-    expect(names(store.getters.runningEpisodes)).toEqual(['E02', 'E03'])
     expect(store.getters.episodeOptionGroups).toEqual([
       {
         name: 'running',

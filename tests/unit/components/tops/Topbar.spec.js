@@ -468,6 +468,31 @@ describe('Topbar.vue', () => {
     })
   })
 
+  it('offers all the episodes on the news feed, without the main pack', async () => {
+    const { store: newsStore } = makeStore({
+      currentProduction: () => ({ id: 'production-1' }),
+      isTVShow: () => true,
+      productionEditTaskTypes: () => []
+    })
+    const topbar = shallowMount(Topbar, {
+      global: {
+        config: { globalProperties: { $socket: socketMock } },
+        plugins: [newsStore, makeRouter()],
+        mocks: { $route: mockRoute({ path: '/', name: 'open-productions', params: {}, query: {}, fullPath: '/' }) }
+      }
+    })
+    topbar.vm.currentProjectSection = 'newsFeed'
+    await nextTick()
+
+    expect(topbar.vm.currentEpisodeOptionGroups).toEqual([
+      {
+        name: '',
+        episodeList: [{ label: 'episodes.all_episodes', value: 'all' }]
+      }
+    ])
+    topbar.unmount()
+  })
+
   describe('shots episode selector', () => {
     // The Shots page offers 'all' (every shot of the production) on top of
     // the real episodes. There is no main pack for shots, so 'main' is still
@@ -846,6 +871,7 @@ describe('Topbar.vue', () => {
         ['breakdown', 'all'],
         ['breakdown', 'main'],
         ['asset-types', 'main'],
+        ['news-feed', 'all'],
         ['shots', 'all']
       ])('keeps %s on %s', async (section, episodeId) => {
         expect(await pushedEpisodeId(section, episodeId)).toBe(episodeId)
@@ -853,6 +879,7 @@ describe('Topbar.vue', () => {
 
       it.each([
         ['edits', 'main'],
+        ['news-feed', 'main'],
         ['shots', 'main'],
         ['sequences', 'all']
       ])(

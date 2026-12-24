@@ -79,6 +79,12 @@ const mountPage = async (
     routes: [
       {
         path: '/productions/:production_id/news-feed',
+        name: 'news-feed',
+        component: { template: '<div />' }
+      },
+      {
+        path: '/productions/:production_id/episodes/:episode_id/news-feed',
+        name: 'episode-news-feed',
         component: { template: '<div />' }
       },
       { path: '/news-feed', component: { template: '<div />' } }
@@ -104,6 +110,7 @@ const mountPage = async (
     getters: {
       currentProduction: () => production,
       dateFormat: () => 'YYYY-MM-DD',
+      isTVShow: () => false,
       newsFeedSearchFilterGroups: () => [],
       newsFeedSearchQueries: () => [studioSearch],
       openProductions: () => [production],
@@ -508,6 +515,93 @@ describe('pages/ProductionNewsFeed', () => {
 
         expect(socket.off).toHaveBeenCalledWith('connect', onSocketConnect)
       })
+    })
+  })
+
+  // The topbar holds the episode of the feed, in the path of the page.
+  describe('episode', () => {
+    const feedPath = `/productions/${production.id}/news-feed`
+    const episodePath = episodeId =>
+      `/productions/${production.id}/episodes/${episodeId}/news-feed`
+    const getters = { isTVShow: () => true }
+    const askedEpisode = () =>
+      new URL(pget.mock.lastCall[0], 'http://kitsu').searchParams.get(
+        'episode_id'
+      )
+
+    it('loads the news of the episode of its path', async () => {
+      const { router } = await mountPage(episodePath('episode-1'), { getters })
+
+      expect(pget).toHaveBeenCalledTimes(1)
+      expect(askedEpisode()).toBe('episode-1')
+      expect(router.currentRoute.value.fullPath).toBe(episodePath('episode-1'))
+    })
+
+    it('loads the news of all the episodes', async () => {
+      await mountPage(episodePath('all'), { getters })
+
+      expect(pget).toHaveBeenCalledTimes(1)
+      expect(askedEpisode()).toBeNull()
+    })
+
+    it('follows the episode of the topbar and keeps its filters', async () => {
+      const { router } = await mountPage(
+        `${episodePath('episode-1')}?task_type_id=type-2`,
+        { getters }
+      )
+
+      await router.push(episodePath('episode-2'))
+      await flushPromises()
+
+      expect(pget).toHaveBeenCalledTimes(2)
+      expect(askedEpisode()).toBe('episode-2')
+      expect(router.currentRoute.value.fullPath).toBe(
+        `${episodePath('episode-2')}?task_type_id=type-2`
+      )
+    })
+
+    it('opens a link without episode on all of them', async () => {
+      const { router } = await mountPage(`${feedPath}?task_type_id=type-2`, {
+        getters
+      })
+
+      expect(pget).toHaveBeenCalledTimes(1)
+      expect(router.currentRoute.value.fullPath).toBe(
+        `${episodePath('all')}?task_type_id=type-2`
+      )
+    })
+
+    // The searches saved and the links shared when it was a filter.
+    it.each([
+      ['a link', feedPath],
+      ['a link to another episode', episodePath('all')]
+    ])('opens the episode of the query of %s', async (_, path) => {
+      const { router } = await mountPage(`${path}?episode_id=episode-1`, {
+        getters
+      })
+
+      expect(askedEpisode()).toBe('episode-1')
+      expect(router.currentRoute.value.fullPath).toBe(episodePath('episode-1'))
+    })
+
+    it('opens the episode of a saved search', async () => {
+      const { router } = await mountPage(episodePath('all'), { getters })
+
+      await router.push(
+        `${episodePath('all')}?episode_id=episode-1&task_type_id=type-2`
+      )
+      await flushPromises()
+
+      expect(askedEpisode()).toBe('episode-1')
+      expect(router.currentRoute.value.fullPath).toBe(
+        `${episodePath('episode-1')}?task_type_id=type-2`
+      )
+    })
+
+    it('leaves the path of a production without episodes alone', async () => {
+      const { router } = await mountPage(feedPath)
+
+      expect(router.currentRoute.value.fullPath).toBe(feedPath)
     })
   })
 
