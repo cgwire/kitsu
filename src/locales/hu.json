@@ -1594,7 +1594,7 @@
       "remove_status": "{name} állapot eltávolítása"
     },
     "task_types": {
-      "create": "Feladat típus létrehozása",
+      "create": "Új feladat típus létrehozása",
       "delete_text": "Biztosan törölni akarod ezt az adatbázisból: {name}?",
       "delete_error": "Hiba történt a feladat típus törlésekor. Valószínűleg adat hivatkozik rá. Biztosan nem tartozik feladat ehhez a feladat típushoz?",
       "delete_blocked_by_automations": "Még vannak állapot-automatizálások, amelyek ezt a feladat típust használják, az archiváltakat is beleértve. Előbb szerkeszd vagy töröld őket.",

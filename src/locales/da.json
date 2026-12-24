@@ -1594,7 +1594,7 @@
       "remove_status": "Fjern status {name}"
     },
     "task_types": {
-      "create": "Opret en opgavetype",
+      "create": "Opret en ny opgavetype",
       "delete_text": "Er du sikker på, at du vil fjerne {name} fra din database?",
       "delete_error": "Der opstod en fejl under sletning af denne opgavetype. Der kan være eksisterende data knyttet til den. Er du sikker på, at denne opgavetype ikke har nogen opgave knyttet til sig?",
       "delete_blocked_by_automations": "Der er stadig statusautomatiseringer, der bruger denne opgavetype, også arkiverede. Rediger eller slet dem først.",

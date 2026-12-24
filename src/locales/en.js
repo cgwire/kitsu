@@ -2150,7 +2150,7 @@ export default {
   task_types: {
     add_task_type_placeholder: '+ Add task type',
     add_task_type_to_library: 'Add a task type to the library',
-    create: 'Create a task type',
+    create: 'Create a new task type',
     delete_text: 'Are you sure you want to remove {name} from your database?',
     delete_error: 'An error occurred while deleting this task type. There may be existing data currently linked to it. Are you sure this task type has no task linked to it?',
     delete_blocked_by_automations: 'Status automations still use this task type, archived ones included. Edit or delete them first.',

@@ -63,7 +63,7 @@ describe('composables/tours/taskTypes', () => {
       'Click "Add a task type".'
     )
     expect(findStep(steps, 'form').instruction).toBe(
-      'Click "Create a task type".'
+      'Click "Create a new task type".'
     )
   })
 

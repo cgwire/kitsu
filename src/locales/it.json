@@ -1594,7 +1594,7 @@
       "remove_status": "Rimuovi lo stato {name}"
     },
     "task_types": {
-      "create": "Crea un tipo di task",
+      "create": "Crea un nuovo tipo di task",
       "delete_text": "Sei sicuro di voler rimuovere {name} dal database?",
       "delete_error": "Si è verificato un errore durante l'eliminazione di questo tipo di task. Potrebbero esserci dei dati ancora collegati. Sei sicuro che nessun task sia collegato a questo tipo di task?",
       "delete_blocked_by_automations": "Alcune automazioni di stato usano ancora questo tipo di task, comprese quelle archiviate. Modificale o eliminale prima.",

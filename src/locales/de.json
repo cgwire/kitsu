@@ -1594,7 +1594,7 @@
       "remove_status": "Status {name} entfernen"
     },
     "task_types": {
-      "create": "Aufgabentyp erstellen",
+      "create": "Neuen Aufgabentyp erstellen",
       "delete_text": "Sind Sie sicher, dass Sie {name} aus Ihrer Datenbank entfernen möchten?",
       "delete_error": "Beim Löschen dieses Aufgabentyps ist ein Fehler aufgetreten. Möglicherweise sind bereits Daten damit verknüpft. Sind Sie sicher, dass mit diesem Aufgabentyp keine Aufgabe verknüpft ist?",
       "delete_blocked_by_automations": "Es gibt noch Statusautomatisierungen mit diesem Aufgabentyp, auch archivierte. Bearbeiten oder löschen Sie sie zuerst.",

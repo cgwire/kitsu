@@ -1594,7 +1594,7 @@
       "remove_status": "Retirer le statut {name}"
     },
     "task_types": {
-      "create": "Créer un type de tâche",
+      "create": "Créer un nouveau type de tâche",
       "delete_text": "Êtes-vous sûr de vouloir supprimer {name} de la base de données ?",
       "delete_error": "Une erreur s'est produite lors de la suppression de ce type de tâche. Il se peut que des données existantes soient actuellement liées à ce type de tâche. Êtes-vous sûr qu'aucune tâche n'est liée à ce type de tâche ?",
       "delete_blocked_by_automations": "Des automatisations utilisent encore ce type de tâche, archivées comprises. Modifiez-les ou supprimez-les d'abord.",

@@ -1594,7 +1594,7 @@
       "remove_status": "移除狀態 {name}"
     },
     "task_types": {
-      "create": "建立任務類型",
+      "create": "建立新的任務類型",
       "delete_text": "您確定要從您的資料庫移除{name}嗎？",
       "delete_error": "刪除此任務類型時發生錯誤。目前可能有資料連結至此任務類型。您確定沒有任務連結至此任務類型嗎？",
       "delete_blocked_by_automations": "仍有狀態自動化（包括已封存的）在使用此任務類型。請先編輯或刪除這些自動化。",

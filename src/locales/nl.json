@@ -1594,7 +1594,7 @@
       "remove_status": "Status {name} verwijderen"
     },
     "task_types": {
-      "create": "Taaktype maken",
+      "create": "Nieuw taaktype maken",
       "delete_text": "Weet je zeker dat je {name} uit de database wilt verwijderen?",
       "delete_error": "Er is een fout opgetreden bij het verwijderen van dit taaktype. Mogelijk zijn er gegevens aan gekoppeld. Weet je zeker dat er geen taak aan dit taaktype is gekoppeld?",
       "delete_blocked_by_automations": "Er zijn nog statusautomatiseringen die dit taaktype gebruiken, ook gearchiveerde. Pas ze aan of verwijder ze eerst.",
