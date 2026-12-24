@@ -365,11 +365,24 @@ onMounted(setCurrentParameters)
   position: relative;
 }
 
+// The space between two entities, the same as before the first one: a wide
+// entity does not shrink it.
 .drop-area {
-  width: 15px;
+  flex-shrink: 0;
+  width: var(--space-3);
   height: 220px;
   position: relative;
   transition: width var(--duration-slow) ease;
+
+  // Too narrow to aim at: it takes a drop on the padding of its entity too.
+  &::before {
+    bottom: 0;
+    content: '';
+    left: calc(var(--space-1) * -1);
+    position: absolute;
+    right: 0;
+    top: 0;
+  }
 
   &.is-over {
     width: 60px;

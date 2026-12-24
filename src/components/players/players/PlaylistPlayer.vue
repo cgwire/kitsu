@@ -6013,20 +6013,28 @@ const playerProxy = {
   }
 }
 
-// The cards keep clear of their strip: on the left, the space the drop
-// areas leave between two of them, and half of it above. The height of the
-// strip is fixed, and a card takes the height of its drop area: the room
-// given above is taken from there.
+// The cards keep clear of their strip, on the left, above and below, by the
+// space the drop areas leave between two of them. The height of the strip is
+// fixed: a card (221px with a title on one line), the two spaces and the
+// border. The scrollbar fits in the space below.
 .playlisted-entities {
   border-top: 1px solid $dark-grey-strong;
-  padding: var(--space-2) 0 0 var(--space-4);
+  padding: var(--space-3) 0 0 var(--space-3);
   overflow-x: auto;
   align-items: flex-start;
-  height: 240px;
-  min-height: 240px;
+  height: 246px;
+  min-height: 246px;
+
+  &::-webkit-scrollbar {
+    height: var(--space-3);
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-width: 2px;
+  }
 
   :deep(.drop-area) {
-    height: 216px;
+    height: 221px;
   }
 }
 
@@ -6342,7 +6350,7 @@ const playerProxy = {
     height: auto;
     min-height: 0;
     order: -1;
-    padding-bottom: var(--space-1);
+    padding: var(--space-2) 0 var(--space-1) var(--space-2);
 
     // one size for every card, whatever the title or the picture ratio
     // the hidden drop areas used to space the cards
