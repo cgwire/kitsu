@@ -2017,8 +2017,7 @@ describe('Playlist page, modals and navigation', () => {
     expect(page.modal('BuildFilterModal').props('active')).toBe(false)
   })
 
-  // The bulk addition reloads the playlist, whose entries close the panel.
-  it('closes the build filter when a bulk addition closes the panel', async () => {
+  it('keeps the build filter open when a bulk addition reloads the playlist', async () => {
     const pending = gatedAction()
     const page = await openFirstPlaylist({ getPendingShots: pending.fn })
     page.player.vm.$emit('show-add-entities')
@@ -2032,8 +2031,8 @@ describe('Playlist page, modals and navigation', () => {
     pending.release([{ id: 's9', name: 'SH900' }])
     await flushPromises()
 
-    expect(page.wrapper.find('.addition-header').exists()).toBe(false)
-    expect(page.modal('BuildFilterModal').props('active')).toBe(false)
+    expect(page.wrapper.find('.addition-header').exists()).toBe(true)
+    expect(page.modal('BuildFilterModal').props('active')).toBe(true)
   })
 
   // A new playlist does not depend on the playlist shown.
@@ -2656,7 +2655,13 @@ describe('Playlist page, addition during a reload', () => {
       stubs: {
         PlaylistPlayer: {
           name: 'PlaylistPlayer',
-          props: ['playlist', 'entities', 'isLoading', 'initialShareLinksCount'],
+          props: [
+            'playlist',
+            'entities',
+            'isAddingInBulk',
+            'isLoading',
+            'initialShareLinksCount'
+          ],
           template: '<div />',
           methods: { onEntityDropped: () => {}, scrollToRight: () => {} }
         }
@@ -2689,7 +2694,13 @@ describe('Playlist page, addition during a reload', () => {
       fullPath: `/${id}`
     })
 
+  // The entries of a bulk addition show one after the other.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  })
+
   afterEach(() => {
+    vi.useRealTimers()
     shots.forEach(entity => shotStore.cache.shotMap.delete(entity.id))
   })
 
@@ -2780,20 +2791,105 @@ describe('Playlist page, addition during a reload', () => {
   // The playlist shown lacks the new entries until it loads again: a change
   // saved meanwhile, such as a removal, would save it without them.
   it('disables the playlist changes during a bulk addition', async () => {
-    const { wrapper, actions, zou, player, savedNext, addSequence } =
-      await openWithZou()
+    const page = await openWithZou()
+    const { actions, zou, player, savedNext, addSequence, addShot } = page
     const releaseBulk = gateNextCall(actions.addEntitiesToPlaylist)
 
     await addSequence()
     await flushPromises()
-    expect(wrapper.findAll('.addition-shot')).toHaveLength(0)
+    await addShot('SH300')
+    await addSequence()
+    await flushPromises()
+    expect(actions.pushEntityToPlaylist).not.toHaveBeenCalled()
+    expect(actions.addEntitiesToPlaylist).toHaveBeenCalledTimes(1)
     expect(player.props('isLoading')).toBe(true)
     zou.get('pl-1').shots.push(entry('s3'), entry('s4'))
     releaseBulk()
     await flushPromises()
 
     expect(savedNext()).toEqual(['s1', 's3', 's4'])
+    vi.runAllTimers()
+    await flushPromises()
     expect(player.props('isLoading')).toBe(false)
+  })
+
+  it('shows the entries of a bulk addition one by one, the panel open', async () => {
+    const page = await openWithZou({
+      addEntitiesToPlaylist: vi.fn((context, { entityIds }) => {
+        page.zou.get('pl-1').shots = entityIds.map(entry)
+        return Promise.resolve()
+      })
+    })
+    const { wrapper, player, savedNext, addSequence, closePanel } = page
+    const shownIds = () => player.props('entities').map(({ id }) => id)
+    const [firstEntry] = player.props('entities')
+
+    await addSequence()
+    await flushPromises()
+    expect(savedNext()).toEqual(['s1', 's3', 's4'])
+    expect(shownIds()).toEqual(['s1', 's3'])
+    expect(player.props('isLoading')).toBe(true)
+    vi.runAllTimers()
+    await flushPromises()
+    expect(shownIds()).toEqual(['s1', 's3', 's4'])
+    expect(player.props('entities')[0]).toBe(firstEntry)
+    expect(player.props('isLoading')).toBe(false)
+    expect(player.props('isAddingInBulk')).toBe(false)
+    expect(wrapper.findAll('.addition-shot')).toHaveLength(2)
+
+    await closePanel()
+    await flushPromises()
+    expect(wrapper.findAll('.addition-shot')).toHaveLength(0)
+  })
+
+  it('stops showing the entries of a bulk addition once another playlist opens', async () => {
+    const page = await openWithZou()
+    const { actions, zou, player, addSequence } = page
+    const releaseBulk = gateNextCall(actions.addEntitiesToPlaylist)
+    await addSequence()
+    zou.get('pl-1').shots.push(entry('s3'), entry('s4'))
+    releaseBulk()
+    await flushPromises()
+
+    openPlaylistOf('pl-2')
+    await flushPromises()
+    vi.runAllTimers()
+    await flushPromises()
+
+    expect(player.props('playlist').id).toBe('pl-2')
+    expect(player.props('entities')).toEqual([])
+    expect(player.props('isLoading')).toBe(false)
+  })
+
+  it('closes the panel at once during a bulk addition', async () => {
+    const page = await openWithZou()
+    const { wrapper, actions, zou, savedNext, addSequence, closePanel } = page
+    const releaseBulk = gateNextCall(actions.addEntitiesToPlaylist)
+    await addSequence()
+
+    await closePanel()
+    expect(wrapper.findAll('.addition-shot')).toHaveLength(0)
+    zou.get('pl-1').shots.push(entry('s3'), entry('s4'))
+    releaseBulk()
+    await flushPromises()
+
+    expect(wrapper.findAll('.addition-shot')).toHaveLength(0)
+    expect(savedNext()).toEqual(['s1', 's3', 's4'])
+  })
+
+  it('leaves the panel closed on the way back to a playlist added to in bulk', async () => {
+    const { wrapper, actions, addSequence } = await openWithZou()
+    const releaseBulk = gateNextCall(actions.addEntitiesToPlaylist)
+    await addSequence()
+    openPlaylistOf('pl-2')
+    await flushPromises()
+    openPlaylistOf('pl-1')
+    await flushPromises()
+
+    releaseBulk()
+    await flushPromises()
+
+    expect(wrapper.findAll('.addition-shot')).toHaveLength(0)
   })
 
   it('gives the playlist back after a bulk addition that failed', async () => {
@@ -2845,20 +2941,27 @@ describe('Playlist page, addition during a reload', () => {
 
   // The playlist shown lacks the new entries until that reload answers: an
   // entity added meanwhile would save it without them.
-  it('hides the entities to add while a bulk addition reloads the playlist', async () => {
-    const { wrapper, actions, zou, player, savedNext, addSequence } =
-      await openWithZou()
+  it('adds no entity while a bulk addition reloads the playlist', async () => {
+    const page = await openWithZou()
+    const { wrapper, actions, zou, player, savedNext, addSequence, addShot } =
+      page
     const releaseReload = gateNextCall(actions.loadPlaylist)
 
     await addSequence()
     await flushPromises()
-    expect(wrapper.findAll('.addition-shot')).toHaveLength(0)
+    // The panel stays on screen: hidden for the reload, it would blink.
+    expect(wrapper.findAll('.addition-shot')).toHaveLength(2)
+    expect(player.props('isAddingInBulk')).toBe(true)
+    await addShot('SH300')
+    expect(actions.pushEntityToPlaylist).not.toHaveBeenCalled()
     expect(player.props('isLoading')).toBe(true)
     zou.get('pl-1').shots.push(entry('s3'), entry('s4'))
     releaseReload(copy(zou.get('pl-1')))
     await flushPromises()
 
     expect(savedNext()).toEqual(['s1', 's3', 's4'])
+    vi.runAllTimers()
+    await flushPromises()
     expect(player.props('isLoading')).toBe(false)
   })
 

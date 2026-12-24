@@ -3,7 +3,7 @@
     ref="container"
     class="playlist-player dark"
     :class="{
-      'full-height': !isAddingEntity || isLoading,
+      'full-height': isMediaShown,
       'movie-full-screen': isMediaFullScreen,
       phone: isPhone,
       'phone-full-screen': isPhoneFullScreen,
@@ -106,7 +106,9 @@
           icon="plus"
           :text="addEntitiesText"
           @click="onAddEntitiesClicked"
-          :active="!isLoading && (isAddingEntity || isFullMode)"
+          :active="
+            (!isLoading || isAddingInBulk) && (isAddingEntity || isFullMode)
+          "
           :disabled="isLoading"
         />
         <button-simple
@@ -127,7 +129,7 @@
       </template>
     </div>
 
-    <div class="flexrow filler" v-show="!isAddingEntity || isLoading">
+    <div class="flexrow filler" v-show="isMediaShown">
       <div
         class="video-container flexrow filler"
         :class="{
@@ -884,7 +886,7 @@
       @wheel="onEntitiesWheel"
       v-if="playlist.id"
     >
-      <spinner class="spinner" v-if="isLoading" />
+      <spinner class="spinner" v-if="isLoading && !isAddingInBulk" />
       <template v-else>
         <div
           class="flexrow-item has-text-centered playlisted-wrapper"
@@ -1073,6 +1075,11 @@ const props = defineProps({
     default: 0
   },
   isAddingEntity: {
+    type: Boolean,
+    default: false
+  },
+  // its load keeps the addition panel and the strip on screen
+  isAddingInBulk: {
     type: Boolean,
     default: false
   },
@@ -1724,6 +1731,9 @@ const hasTrimHandles = computed(() =>
   ['asset', 'shot'].includes(props.playlist?.for_entity)
 )
 
+const isMediaShown = computed(
+  () => !props.isAddingEntity || (props.isLoading && !props.isAddingInBulk)
+)
 const isAllowToEdit = computed(() => {
   if (isCurrentUserManager.value) return true
   if (isCurrentUserSupervisor.value) {
@@ -2432,7 +2442,10 @@ const entityListClicked = entityIndex => {
   updateRoomStatus()
 }
 
+// The strip stays on screen during a bulk addition, whose load would lose the
+// changes made meanwhile.
 const removeEntity = ({ entity, previewFileId }) => {
+  if (props.isLoading) return
   emit('remove-entity', { entity, previewFileId })
 }
 
@@ -4272,7 +4285,7 @@ const onAnimationSelected = animation => {
 }
 
 const onPreviewChanged = ({ entity, previewFile, previousPreviewFileId }) => {
-  if (!previewFile) return
+  if (!previewFile || props.isLoading) return
   if (silentMode) return
   finishStroke()
   currentPreviewIndex.value = 0
@@ -4321,6 +4334,7 @@ const changePreviewFile = (
 }
 
 const onEntityDropped = info => {
+  if (props.isLoading) return
   const playlistEl = playlistedEntities.value
   const scrollLeft = playlistEl.scrollLeft
   const entityToMove = findEntity(info.after)
@@ -5472,6 +5486,7 @@ watch(
     // The video viewer goes back to its first entry on a new list, and says
     // so: the entity is selected again after that.
     nextTick(() => {
+      if (!isMounted) return
       if (index > 0) playEntity(index)
       // The warm-ups start from the entity kept on screen.
       warmMovies()

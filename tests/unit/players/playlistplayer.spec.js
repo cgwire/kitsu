@@ -3302,6 +3302,22 @@ describe('PlaylistPlayer.vue', () => {
       await flushPromises()
       expect(isAddPressed()).toBe(true)
     })
+
+    // The media would take the room of the panel, then give it back.
+    it('leaves its room to the addition panel during a bulk addition', async () => {
+      wrapper = mountPlayer({
+        props: { isAddingEntity: true, isAddingInBulk: true, isLoading: true }
+      })
+      await flushPromises()
+      expect(wrapper.classes()).not.toContain('full-height')
+      expect(isAddPressed()).toBe(true)
+      const [entry] = wrapper.findAllComponents({ name: 'PlaylistedEntity' })
+      entry.vm.$emit('remove-entity', { entity: entry.props('entity') })
+      expect(wrapper.emitted('remove-entity')).toBeUndefined()
+
+      await wrapper.setProps({ isAddingInBulk: false })
+      expect(wrapper.classes()).toContain('full-height')
+    })
   })
 
   describe('footer actions', () => {

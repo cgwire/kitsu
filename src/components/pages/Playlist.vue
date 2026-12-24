@@ -231,6 +231,7 @@
           :entities="currentEntitiesList"
           :is-loading="loading.playlist"
           :is-adding-entity="isAddingEntity"
+          :is-adding-in-bulk="isAddingInBulk"
           :initial-share-links-count="currentShareLinksCount"
           :current-entity-type="currentEntityType"
           @edit-clicked="showEditModal"
@@ -262,7 +263,7 @@
           v-if="
             (isCurrentUserManager || isCurrentUserSupervisor) &&
             isAddingEntity &&
-            !loading.playlist
+            (!loading.playlist || isAddingInBulk)
           "
         >
           <div class="addition-header">
@@ -374,7 +375,7 @@
           v-if="
             (isCurrentUserManager || isCurrentUserSupervisor) &&
             isAddingEntity &&
-            !loading.playlist
+            (!loading.playlist || isAddingInBulk)
           "
           @scroll.passive="onBodyScroll"
         >
@@ -400,7 +401,11 @@
               >
                 <h2 class="entity-group-title" v-if="typeAssets.length > 0">
                   {{ typeAssets[0].asset_type_name }}
-                  <button class="button" @click="addAssetType(typeAssets)">
+                  <button
+                    class="button"
+                    :disabled="isAdditionLoading"
+                    @click="addAssetType(typeAssets)"
+                  >
                     {{ $t('playlists.add_asset_type') }}
                   </button>
                 </h2>
@@ -488,6 +493,7 @@
                   {{ getSequenceName(sequenceShots[0]) }}
                   <button
                     class="button"
+                    :disabled="isAdditionLoading"
                     @click="addSequence(sequenceShots)"
                     :key="'add-sequence-button-' + sequenceShots[0].sequence_id"
                   >
@@ -631,6 +637,9 @@ const store = useStore()
 const { isPhoneWidth, isTabletWidth } = usePhoneLayout()
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
 
+const ADDITION_STEP_DELAY = 60
+const MAX_ADDITION_STEPS = 25
+
 const sortOptions = ['updated_at', 'created_at', 'name'].map(name => ({
   label: name,
   value: name
@@ -656,6 +665,7 @@ const currentPlaylist = ref({ name: '' })
 const currentShareLinksCount = ref(0)
 const currentSort = ref(localStorage.getItem('playlist-sort') || 'updated_at')
 const isAddingEntity = ref(false)
+const bulkAdditionPlaylistId = ref(null)
 const isListToggled = ref(false)
 const isMorePlaylists = ref(true)
 const playlistToEdit = ref(newPlaylistForm())
@@ -749,8 +759,17 @@ const taskStatusMap = computed(() => store.getters.taskStatusMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
 const use12HourClock = computed(() => store.getters.use12HourClock)
 
+// The addition panel stays on screen while a bulk addition saves and reloads
+// the playlist.
+const isAddingInBulk = computed(
+  () =>
+    Boolean(bulkAdditionPlaylistId.value) &&
+    bulkAdditionPlaylistId.value === currentPlaylist.value.id
+)
+
 const isAdditionLoading = computed(
   () =>
+    loading.playlist ||
     loading.addAllAssets ||
     loading.addWeekly ||
     loading.addDaily ||
@@ -1128,17 +1147,50 @@ const rebuildCurrentEntities = () => {
   const entities = (currentPlaylist.value?.shots || [])
     .map(entity => convertEntityToPlaylistFormat(entity))
     .filter(Boolean)
-  entities.forEach(playlistEntity => {
-    currentEntitiesMap.value[playlistEntity.id] = playlistEntity
-    Object.values(playlistEntity.preview_files)
-      .flat()
-      .forEach(previewFile => {
-        previewFileMap.value.set(previewFile.id, previewFile)
-      })
-  })
+  entities.forEach(registerPlaylistEntity)
   nextTick(() => {
     currentEntitiesList.value = entities
   })
+}
+
+const registerPlaylistEntity = playlistEntity => {
+  currentEntitiesMap.value[playlistEntity.id] = playlistEntity
+  Object.values(playlistEntity.preview_files)
+    .flat()
+    .forEach(previewFile => {
+      previewFileMap.value.set(previewFile.id, previewFile)
+    })
+}
+
+// Shows the entries a bulk addition put at the end of the playlist one after
+// the other, by groups past MAX_ADDITION_STEPS. Any other change of the
+// playlist rebuilds the strip.
+const appendNewEntities = async () => {
+  const playlist = currentPlaylist.value
+  pinEntriesWithoutPreview(playlist.shots)
+  const rows = playlist.shots.filter(({ id }) => getCachedEntity(id))
+  const isSameStart = currentEntitiesList.value.every(
+    ({ id, preview_file_id: previewFileId }, index) =>
+      rows[index]?.id === id && rows[index].preview_file_id === previewFileId
+  )
+  if (!isSameStart) {
+    rebuildCurrentEntities()
+    return
+  }
+  const newRows = rows.slice(currentEntitiesList.value.length)
+  const size = Math.ceil(newRows.length / MAX_ADDITION_STEPS)
+  for (let start = 0; start < newRows.length; start += size) {
+    if (start > 0) {
+      await new Promise(resolve => setTimeout(resolve, ADDITION_STEP_DELAY))
+      if (isUnmounted || currentPlaylist.value !== playlist) return
+    }
+    const entities = newRows
+      .slice(start, start + size)
+      .map(convertEntityToPlaylistFormat)
+    entities.forEach(registerPlaylistEntity)
+    currentEntitiesList.value.push(...entities)
+    scrollPlayerToRight()
+  }
 }
 
 const onAnnotationsRefreshed = preview => {
@@ -1232,8 +1284,17 @@ const showLoadedPlaylist = async (playlist, isShown = () => true) => {
     showNoPlaylist()
     return null
   }
+  const isSamePlaylist = currentPlaylist.value.id === loadedPlaylist.id
   currentPlaylist.value = loadedPlaylist
-  rebuildCurrentEntities()
+  if (isSamePlaylist && isAddingInBulk.value) {
+    const shownPlaylist = currentPlaylist.value
+    await appendNewEntities()
+    if (load !== playlistLoadCount || currentPlaylist.value !== shownPlaylist) {
+      return null
+    }
+  } else {
+    rebuildCurrentEntities()
+  }
   loading.playlist = false
   loadShareLinksCount(loadedPlaylist.id)
   return loadedPlaylist
@@ -1299,6 +1360,9 @@ const addToPlayerPlaylist = (entity, playlist) => {
 }
 
 const addEntityToPlaylist = async entity => {
+  // The playlist shown lacks the entries of a running bulk addition: its save
+  // would erase them.
+  if (loading.playlist) return
   setSilent()
   entitiesAddedWhilePanelOpen = true
   await addEntity(entity, currentPlaylist.value)
@@ -1354,9 +1418,7 @@ const addEntities = async entities => {
   const playlist = currentPlaylist.value
   if (!entities?.length) return
   entitiesAddedWhilePanelOpen = true
-  entities.forEach(entity => {
-    entityLoading[entity.id] = true
-  })
+  bulkAdditionPlaylistId.value = playlist.id
   // The playlist shown lacks the entries until it loads again: a change
   // saved meanwhile would erase them.
   loading.playlist = true
@@ -1376,9 +1438,9 @@ const addEntities = async entities => {
     // A load started meanwhile ends the loading state once it answers.
     if (load === playlistLoadCount) loading.playlist = false
   } finally {
-    entities.forEach(entity => {
-      entityLoading[entity.id] = false
-    })
+    if (bulkAdditionPlaylistId.value === playlist.id) {
+      bulkAdditionPlaylistId.value = null
+    }
   }
 }
 
@@ -1646,6 +1708,7 @@ const toggleAddEntities = () => {
     entitiesAddedWhilePanelOpen = false
   }
   heldUpdatePlaylistId = null
+  bulkAdditionPlaylistId.value = null
   isAddingEntity.value = !isAddingEntity.value
   closedPanelPlaylistId = isAddingEntity.value ? null : playlistId
 }
@@ -2006,6 +2069,7 @@ watch(
   () => {
     if (modals.isEditDisplayed && playlistToEdit.value.id) hideEditModal()
     closedPanelPlaylistId = null
+    bulkAdditionPlaylistId.value = null
   }
 )
 
@@ -2025,13 +2089,14 @@ watch(searchFieldRef, field => {
 // An empty playlist opens the addition panel, unless its user closed it on
 // that playlist since its address opened: its live changes and the reloads
 // that answer keep the panel closed. A playlist not loaded yet, or whose
-// load failed, opens it.
+// load failed, opens it. The reload of a bulk addition keeps it open.
 watch(currentPlaylist, () => {
   if (currentPlaylist.value.shots) {
     isSilentMore = false
     const isClosedHere = currentPlaylist.value.id === closedPanelPlaylistId
     isAddingEntity.value =
-      Object.keys(currentPlaylist.value.shots).length === 0 && !isClosedHere
+      isAddingInBulk.value ||
+      (Object.keys(currentPlaylist.value.shots).length === 0 && !isClosedHere)
   } else {
     isAddingEntity.value = true
   }
