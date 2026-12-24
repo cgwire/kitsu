@@ -1046,6 +1046,60 @@ describe('Playlist page, tablet view', () => {
   })
 })
 
+describe('Playlist page, rows of the list', () => {
+  const openList = playlist =>
+    mountPage({
+      state: {
+        playlists: [
+          {
+            id: 'pl-1',
+            name: 'Dailies',
+            created_at: '2026-01-02T00:00:00',
+            updated_at: '2026-03-04T00:00:00',
+            ...playlist
+          }
+        ]
+      },
+      getters: {
+        taskTypeMap: () =>
+          new Map([['tt-1', { id: 'tt-1', name: 'Animation', color: '#fff' }]])
+      },
+      stubs: { RouterLink: { template: '<a><slot /></a>' } }
+    })
+  const row = wrapper => wrapper.find('.playlist-item')
+
+  it('names the task type and the client playlists', async () => {
+    const { wrapper } = await openList({
+      for_client: true,
+      task_type_id: 'tt-1'
+    })
+    await flushPromises()
+
+    expect(row(wrapper).find('.playlist-task-type').text()).toBe('Animation')
+    expect(row(wrapper).find('.client-tag').exists()).toBe(true)
+  })
+
+  it('shows neither on a plain playlist', async () => {
+    const { wrapper } = await openList()
+    await flushPromises()
+
+    expect(row(wrapper).find('.playlist-task-type').exists()).toBe(false)
+    expect(row(wrapper).find('.client-tag').exists()).toBe(false)
+  })
+
+  it('shows the date the list is sorted by', async () => {
+    const { wrapper } = await openList()
+    await flushPromises()
+    const date = () => row(wrapper).find('.playlist-date').text()
+    expect(date()).toContain('2026-03-04')
+
+    changeSort(wrapper, 'created_at')
+    await flushPromises()
+
+    expect(date()).toContain('2026-01-02')
+  })
+})
+
 describe('Playlist page, addition buttons', () => {
   it('does not offer shot builds for an episode playlist', async () => {
     const { wrapper } = await openPlaylist({ for_entity: 'episode' })

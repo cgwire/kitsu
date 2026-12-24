@@ -67,29 +67,49 @@
             :to="getPlaylistPath(playlist.id)"
             v-for="playlist in playlists"
           >
-            <div
-              class="playlist-item-content"
-              :style="playlistElementStyle(playlist)"
-            >
+            <div class="playlist-item-content">
               <div class="flexrow" v-if="!isListToggled">
                 <light-entity-thumbnail
                   class="playlist-thumbnail"
                   :preview-file-id="playlist.first_preview_file_id"
                   type="previews"
-                  width="53px"
-                  height="35px"
-                  max-width="53px"
-                  max-height="35px"
-                  empty-width="53px"
-                  empty-height="35px"
-                  :title="playlist.name"
+                  width="64px"
+                  height="36px"
+                  max-width="64px"
+                  max-height="36px"
                 />
-                <div class="playlist-name ml05">
-                  {{ playlist.name }}
-                  <span class="playlist-date">
-                    {{ $t('playlists.updated_at') }}
-                    {{ formatDate(playlist.updated_at) }}
-                  </span>
+                <div class="playlist-infos-text">
+                  <div class="playlist-name" :title="playlist.name">
+                    {{ playlist.name }}
+                  </div>
+                  <div class="playlist-details">
+                    <template v-if="taskTypeMap.get(playlist.task_type_id)">
+                      <span
+                        class="task-type-dot"
+                        :style="{
+                          background: taskTypeMap.get(playlist.task_type_id)
+                            .color
+                        }"
+                      ></span>
+                      <span
+                        class="playlist-task-type"
+                        :title="taskTypeMap.get(playlist.task_type_id).name"
+                      >
+                        {{ taskTypeMap.get(playlist.task_type_id).name }}
+                      </span>
+                      <span class="separator">&middot;</span>
+                    </template>
+                    <span class="playlist-date">
+                      {{ formatDate(getSortDate(playlist)) }}
+                    </span>
+                    <span
+                      class="tag client-tag"
+                      :title="$t('playlists.client_playlist')"
+                      v-if="playlist.for_client"
+                    >
+                      {{ $t('people.role.client') }}
+                    </span>
+                  </div>
                 </div>
               </div>
               <div class="has-text-centered" v-else>
@@ -928,6 +948,9 @@ const saveSilently = (action, payload) =>
 const formatDate = dateString =>
   formatDateBase(dateString, dateFormat.value, use12HourClock.value)
 
+const getSortDate = ({ created_at: createdAt, updated_at: updatedAt }) =>
+  currentSort.value === 'created_at' ? createdAt : updatedAt
+
 const isCurrentProjectEvent = eventData =>
   currentProduction.value?.id != null &&
   eventData?.project_id != null &&
@@ -946,12 +969,6 @@ const freezePlaylistPath = () => {
 }
 
 const getPlaylistPath = playlistId => freezePlaylistPath()(playlistId)
-
-const playlistElementStyle = playlist => {
-  if (isListToggled.value) return
-  const color = taskTypeMap.value.get(playlist.task_type_id)?.color
-  return { 'border-left': `4px solid ${color || 'transparent'}` }
-}
 
 const getTaskStatus = entity => {
   if (!getCachedEntity(entity.id)) return {}
@@ -2189,9 +2206,8 @@ usePlaylistsTour({
   z-index: 201;
 }
 
-// The mark of what is selected on this page: the playlist open, the entity
-// played, an entity already in the playlist. A tint of the accent under a
-// thin line of it.
+// The mark of an entity already in the playlist, and of the addition of the
+// search: a tint of the accent under a thin line of it.
 @mixin selected {
   background: rgba(var(--selectable-accent-rgb), 0.2);
   border-color: var(--selectable-accent);
@@ -2208,22 +2224,54 @@ usePlaylistsTour({
   transition: background-color var(--duration-fast) ease;
 
   &.for-client {
-    background: $purple-grey;
+    background: rgba($purple-grey, 0.35);
   }
 
   &:hover {
-    background: var(--background-hover);
+    background: rgba(var(--selectable-accent-rgb), 0.3);
   }
 
   &.selected,
   &.selected:hover {
-    @include selected;
+    background: rgba(var(--selectable-accent-rgb), 0.55);
+    border-color: var(--selectable-accent);
     color: var(--text-strong);
   }
 }
 
+.playlist-infos-text {
+  flex: 1;
+  margin-left: var(--space-2);
+  min-width: 0;
+}
+
+.playlist-name,
+.playlist-task-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .playlist-name {
   font-weight: 500;
+}
+
+.client-tag {
+  background: rgba(255, 255, 255, 0.15);
+  color: $white;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.playlist-details {
+  align-items: center;
+  color: var(--text-alt);
+  display: flex;
+  font-size: var(--font-size-2xs);
+
+  .separator {
+    margin: 0 var(--space-1);
+  }
 }
 
 .playlist-list-column .button {
@@ -2275,7 +2323,6 @@ usePlaylistsTour({
 }
 
 span.thumbnail-picture {
-  box-shadow: var(--shadow-md);
   margin-bottom: 2px;
 }
 
@@ -2296,8 +2343,7 @@ span.thumbnail-picture {
     border-color var(--duration-fast) ease;
 
   &:hover:not([disabled]) {
-    background: $dark-grey-light;
-    border-color: $dark-grey-lightest;
+    background: var(--background-hover);
   }
 }
 
@@ -2335,24 +2381,20 @@ span.thumbnail-picture {
 }
 
 .playlist-date {
-  display: block;
-  color: var(--text-alt);
-  font-size: var(--font-size-2xs);
-  font-weight: 400;
+  white-space: nowrap;
 }
 
 .entity-group-title {
+  align-items: center;
   border-bottom: 1px solid $dark-grey-light;
+  display: flex;
   font-size: var(--font-size-md);
+  justify-content: space-between;
   margin: var(--space-4);
   padding-bottom: var(--space-2);
 
-  button {
-    font-size: var(--font-size-2xs);
-    height: auto;
+  .button {
     margin-left: var(--space-2);
-    padding: var(--space-1) var(--space-2);
-    vertical-align: middle;
   }
 }
 
@@ -2394,8 +2436,6 @@ h2 {
   }
   .playlist-item-content {
     height: 30px;
-    padding: 0;
-    border: 0;
   }
 }
 
@@ -2503,16 +2543,18 @@ h2 {
   border-radius: var(--radius-sm);
 }
 
-.playlist-item-content {
-  padding-left: var(--space-2);
-  overflow-wrap: anywhere;
+.task-type-dot {
+  border-radius: 50%;
+  flex-shrink: 0;
+  height: 8px;
+  margin-right: var(--space-1);
+  width: 8px;
+}
 
-  .flexrow {
-    align-items: flex-start;
-    .thumbnail-picture {
-      margin-top: 1px;
-    }
-  }
+.playlist-item-content .thumbnail-picture {
+  flex-shrink: 0;
+  margin-bottom: 0;
+  object-fit: cover;
 }
 
 // the way back to the list, for the phones that show one column at a time
