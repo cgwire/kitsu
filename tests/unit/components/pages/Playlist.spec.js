@@ -1239,6 +1239,26 @@ describe('Playlist page, addition buttons', () => {
       expect(addedIds()).toEqual(['c-1', 'c-2'])
     })
 
+    // The breakdown and the concepts load the shared assets of every
+    // production.
+    it.each([
+      ['p1/', 0],
+      ['p1/all#shared', 1]
+    ])('loads the assets of the movie over the list %s', async (key, calls) => {
+      const { actions } = await openPlaylist(
+        { for_entity: 'asset' },
+        {
+          getters: {
+            assetsLoadingKey: () => key,
+            displayedAssets: () => assets
+          }
+        }
+      )
+      await flushPromises()
+
+      expect(actions.loadAssets).toHaveBeenCalledTimes(calls)
+    })
+
     it('offers no asset addition for a shot playlist', async () => {
       const { wrapper } = await openPlaylist({ for_entity: 'shot' })
       await flushPromises()

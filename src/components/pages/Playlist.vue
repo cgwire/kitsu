@@ -590,6 +590,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
+import { isListOfPageLoaded } from '@/composables/entity'
 import { useFullScreenTarget } from '@/composables/fullScreen'
 import { useHelpPage } from '@/composables/helpPage'
 import { usePhoneLayout } from '@/composables/phoneLayout'
@@ -986,7 +987,9 @@ const loadShotsData = async () => {
 }
 
 const loadAssetsData = async () => {
-  if (isTVShow.value || displayedAssets.value.length === 0) {
+  // A list loaded by another page can hold the shared assets of every
+  // production.
+  if (isTVShow.value || !isListOfPageLoaded(store.getters, 'asset')) {
     return store.dispatch('loadAssets')
   }
 }
