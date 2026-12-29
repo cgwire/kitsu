@@ -1,4 +1,4 @@
-import { enableAutoUnmount, flushPromises, shallowMount } from '@vue/test-utils'
+import { flushPromises, shallowMount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createStore } from 'vuex'
@@ -58,10 +58,6 @@ const mountPanel = () =>
 
 const sharedAvatarPath = personId =>
   `/api/shared/playlists/token/pictures/thumbnails/persons/${personId}.png`
-
-// The panel listens to the tab: one left mounted would reload in the next
-// tests.
-enableAutoUnmount(afterEach)
 
 describe('players/SharedCommentsPanel', () => {
   beforeEach(() => {

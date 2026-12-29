@@ -1,4 +1,3 @@
-import { enableAutoUnmount } from '@vue/test-utils'
 import { createStore } from 'vuex'
 
 import StatusAutomationConditions from '@/components/widgets/StatusAutomationConditions.vue'
@@ -30,8 +29,6 @@ const fxDoneOrNa = {
   task_type_id: 'task-type-fx',
   task_status_ids: ['task-status-done', 'task-status-na']
 }
-
-enableAutoUnmount(afterEach)
 
 describe('StatusAutomationConditions', () => {
   const mountConditions = props => {

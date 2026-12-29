@@ -1,11 +1,9 @@
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, ref, shallowReactive } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { useEntityPage } from '@/composables/entityPage'
-
-enableAutoUnmount(afterEach)
 
 const departments = [
   { id: 'anim', name: 'Animation' },

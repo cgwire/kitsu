@@ -1,5 +1,4 @@
 import {
-  enableAutoUnmount,
   flushPromises,
   shallowMount
 } from '@vue/test-utils'
@@ -119,10 +118,6 @@ const mountPage = async ({
   await flushPromises()
   return { dispatch, handlers, socket, store, wrapper }
 }
-
-// The page follows the query and writes to it: pages left mounted by the
-// previous tests would fight the one under test over the shared router.
-enableAutoUnmount(afterEach)
 
 describe('Concepts page', () => {
   // The concepts route carries no episode: moving the store to the all

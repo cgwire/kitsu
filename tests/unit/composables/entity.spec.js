@@ -1,4 +1,4 @@
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { computed, defineComponent, nextTick, onMounted, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createStore } from 'vuex'
@@ -20,8 +20,6 @@ vi.mock('vue-i18n', async importOriginal => ({
     t: (key, params) => (params ? `${key} ${JSON.stringify(params)}` : key)
   })
 }))
-
-enableAutoUnmount(afterEach)
 
 const entities = [{ id: 'entity-0' }, { id: 'entity-1' }, { id: 'entity-2' }]
 

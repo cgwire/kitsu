@@ -1,6 +1,6 @@
 vi.mock('@/store', () => ({ default: {} }))
 
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { computed, defineComponent, inject, nextTick, ref } from 'vue'
 import { createMemoryHistory, createRouter, useRoute } from 'vue-router'
 
@@ -25,8 +25,6 @@ import {
 } from '../fixtures/entity-list'
 import { openModalHost } from '../fixtures/modal-host'
 import { addTextField, onPlatform, pressAltArrow } from '../fixtures/platform'
-
-enableAutoUnmount(afterEach)
 
 // A bare host: the composable only needs the list props and emit.
 const Host = defineComponent({

@@ -1,12 +1,8 @@
-import { enableAutoUnmount } from '@vue/test-utils'
-
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
 import Budget from '@/components/pages/budget/Budget.vue'
 
 import { mountEntityPage } from '../../../fixtures/entity-page'
-
-enableAutoUnmount(afterEach)
 
 const mountBudget = (budgets = []) =>
   mountEntityPage(Budget, {

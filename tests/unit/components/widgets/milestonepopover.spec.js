@@ -1,4 +1,4 @@
-import { DOMWrapper, enableAutoUnmount, mount } from '@vue/test-utils'
+import { DOMWrapper, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
 vi.mock('vuex', () => ({
@@ -14,10 +14,6 @@ vi.mock('vuex', () => ({
 }))
 
 import MilestonePopover from '@/components/widgets/MilestonePopover.vue'
-
-// A failed assertion skips the end of its test: a popover left on the body
-// would fail the next tests too.
-enableAutoUnmount(afterEach)
 
 const group = {
   date: '2026-11-02',

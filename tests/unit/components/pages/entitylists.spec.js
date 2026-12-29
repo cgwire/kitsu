@@ -1,4 +1,4 @@
-import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 
 vi.mock('@/store', () => ({ default: {} }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
@@ -37,10 +37,6 @@ import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ErrorText from '@/components/widgets/ErrorText.vue'
 import ImportExportMenu from '@/components/widgets/ImportExportMenu.vue'
 import SearchQueryList from '@/components/widgets/SearchQueryList.vue'
-
-// A page left mounted renders again with the stubs of the next mount: once
-// its first load settles, its list lacks the methods the page calls.
-enableAutoUnmount(afterEach)
 
 const pages = [
   {

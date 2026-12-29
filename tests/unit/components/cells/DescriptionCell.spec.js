@@ -1,15 +1,10 @@
-import { DOMWrapper, enableAutoUnmount, mount } from '@vue/test-utils'
+import { DOMWrapper, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { createStore } from 'vuex'
 
 import { isFreeEscape } from '@/lib/keyboard'
 
 import DescriptionCell from '@/components/cells/DescriptionCell.vue'
-
-// Ctrl+Enter keeps the tooltip open, so a test can end with it open, and a
-// failed test can too: a cell left mounted would hand the next test its
-// tooltip and a click mask that isFreeEscape takes for an open layer.
-enableAutoUnmount(afterEach)
 
 describe('DescriptionCell', () => {
   const store = createStore({

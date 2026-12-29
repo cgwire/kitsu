@@ -1,5 +1,4 @@
 import { AlertTriangleIcon } from '@lucide/vue'
-import { enableAutoUnmount } from '@vue/test-utils'
 import { createStore } from 'vuex'
 
 import LinkedProductionsCell from '@/components/cells/LinkedProductionsCell.vue'
@@ -24,8 +23,6 @@ const statusAutomation = {
   import_last_revision: false,
   archived: false
 }
-
-enableAutoUnmount(afterEach)
 
 describe('StatusAutomationList', () => {
   const mountList = (props, getters = {}) => {
