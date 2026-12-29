@@ -1,3 +1,4 @@
+import VueAnimXYZ from '@animxyz/vue3'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createStore } from 'vuex'
 
@@ -30,7 +31,7 @@ const mountMain = (user, socket = { connect: vi.fn() }, component = Main) =>
     global: {
       plugins: [createStore({ getters: { user: () => user } })],
       config: { globalProperties: { $socket: socket } },
-      stubs: { XyzTransition: { template: '<div><slot /></div>' }, 'router-view': true }
+      stubs: { 'router-view': true }
     }
   })
 
@@ -62,6 +63,24 @@ describe('Main', () => {
     const socket = { connect: vi.fn() }
     mountMain({ preview_project_id: null }, socket)
     expect(socket.connect).toHaveBeenCalledOnce()
+  })
+
+  // An animated transform makes .main, which has no height, the box of the
+  // fixed pages: they collapse under the topbar until it ends.
+  it('comes in without an animation that moves the fixed pages', () => {
+    const wrapper = mount(Main, {
+      global: {
+        plugins: [
+          createStore({ getters: { user: () => ({}) } }),
+          VueAnimXYZ
+        ],
+        config: { globalProperties: { $socket: { connect: vi.fn() } } },
+        stubs: { 'router-view': true, transition: false }
+      }
+    })
+    const classes = wrapper.find('.main').classes()
+    expect(classes).toContain('main-fade-enter-active')
+    expect(classes.filter(name => name.startsWith('xyz'))).toEqual([])
   })
 
   it('shows read-only banner for preview account', () => {

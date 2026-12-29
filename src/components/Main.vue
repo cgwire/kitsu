@@ -1,5 +1,5 @@
 <template>
-  <XyzTransition appear xyz="fade">
+  <transition name="main-fade" appear>
     <div class="main">
       <a class="skip-link" href="#main-content">{{
         $t('main.skip_to_content')
@@ -14,7 +14,7 @@
         <router-view />
       </main>
     </div>
-  </XyzTransition>
+  </transition>
 </template>
 
 <script setup>
@@ -62,6 +62,22 @@ onBeforeUnmount(() => {
   height: 100%;
   display: flex;
   flex-direction: column;
+}
+
+/* Opacity alone: an animated transform makes .main, which has no height, the
+   box of the fixed pages, and they collapse under the topbar until it ends. */
+.main-fade-enter-active {
+  transition: opacity var(--duration-slow) ease;
+}
+
+.main-fade-enter-from {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-fade-enter-active {
+    transition: none;
+  }
 }
 
 .preview-banner {
