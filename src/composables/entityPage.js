@@ -14,7 +14,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { getEntityName, useCellSave } from '@/composables/cellSave'
-import csv from '@/lib/csv'
+import csv, { getTaskCsvHeaders } from '@/lib/csv'
 import {
   getExportDescriptors,
   isBuiltInDescriptorNameError,
@@ -644,12 +644,10 @@ export const useEntityPage = ({
         ...(store.getters[`is${entityTypeName}Estimation`]
           ? [t('main.estimation_short')]
           : []),
-        // Qualified by the task type so a re-import can tell the columns
-        // apart: bare duplicated headers collapse in the server's reader.
-        ...store.getters[`${type}ValidationColumns`].flatMap(taskTypeId => {
-          const taskTypeName = taskTypeMap.value.get(taskTypeId)?.name || ''
-          return [taskTypeName, `${taskTypeName} assignations`]
-        })
+        ...getTaskCsvHeaders(
+          store.getters[`${type}ValidationColumns`],
+          taskTypeMap.value
+        )
       ],
       entityCsv.hasEpisode ? episodeName : null,
       {

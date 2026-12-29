@@ -324,6 +324,7 @@ import {
 } from '@/composables/entityPage'
 import { useHelpPage } from '@/composables/helpPage'
 import { useShotsTour } from '@/composables/tours/shots'
+import { getTaskCsvHeaders } from '@/lib/csv'
 import { getExportDescriptors } from '@/lib/descriptors'
 import { isNotFound } from '@/lib/errors'
 import { splitDeletedEntities } from '@/lib/models'
@@ -562,12 +563,7 @@ const onExportClick = () =>
       ...(isFps.value ? [csvLabel('FPS')] : []),
       ...(isResolution.value ? [csvLabel('Resolution')] : []),
       ...(isMaxRetakes.value ? [t('shots.fields.max_retakes')] : []),
-      // Qualified by the task type so a re-import can tell the columns
-      // apart: bare duplicated headers collapse in the server's reader.
-      ...shotValidationColumns.value.flatMap(taskTypeId => {
-        const taskTypeName = taskTypeMap.value.get(taskTypeId)?.name || ''
-        return [taskTypeName, `${taskTypeName} assignations`]
-      })
+      ...getTaskCsvHeaders(shotValidationColumns.value, taskTypeMap.value)
     ],
     currentEpisode.value &&
       (isAllEpisodes.value ? t('main.all_shots') : currentEpisode.value.name)

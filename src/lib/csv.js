@@ -126,12 +126,34 @@ const getDescriptorCsvValue = (entity, descriptor, personMap) => {
   return value
 }
 
+// The task columns of an entity export. Qualified by the task type so a
+// re-import can tell the columns apart: bare duplicated headers collapse in
+// the server's reader.
+export const getTaskCsvHeaders = (taskTypeIds, taskTypeMap) =>
+  taskTypeIds.flatMap(taskTypeId => {
+    const taskTypeName = taskTypeMap.get(taskTypeId)?.name || ''
+    return [taskTypeName, `${taskTypeName} assignations`]
+  })
+
+// The cells under these headers. A row received live may have no task yet.
+export const getTaskCsvCells = (entity, taskTypeIds, { personMap, taskMap }) =>
+  taskTypeIds.flatMap(taskTypeId => {
+    const task = taskMap.get(entity.validations?.get(taskTypeId))
+    if (!task) return ['', '']
+    return [
+      task.task_status_short_name,
+      task.assignees
+        .map(personId => personMap.get(personId)?.full_name)
+        .filter(Boolean)
+        .join(',')
+    ]
+  })
+
 /*
  * The lines of the export of an edit, sequence, or episode list: the
  * episode in a TV show, the name, the description, the values only the
  * entity type has, the metadata, the time spent and the estimation in days,
- * then the status and the assignees of each task type. A row received live
- * may have no task yet.
+ * then the columns of each task type.
  */
 export const getEntityCsvLines = (
   entities,
@@ -161,17 +183,7 @@ export const getEntityCsvLines = (
     ...(isEstimation
       ? [minutesToDays(organisation, entity.estimation).toFixed(2)]
       : []),
-    ...validationColumns.flatMap(taskTypeId => {
-      const task = taskMap.get(entity.validations?.get(taskTypeId))
-      if (!task) return ['', '']
-      return [
-        task.task_status_short_name,
-        task.assignees
-          .map(personId => personMap.get(personId)?.full_name)
-          .filter(Boolean)
-          .join(',')
-      ]
-    })
+    ...getTaskCsvCells(entity, validationColumns, { personMap, taskMap })
   ])
 
 const csv = {
