@@ -559,6 +559,7 @@ const actions = {
       organisation: rootGetters.organisation,
       personMap: rootGetters.personMap,
       taskMap: rootGetters.taskMap,
+      taskTypeMap: rootGetters.taskTypeMap,
       validationColumns: state.editValidationColumns
     })
   },

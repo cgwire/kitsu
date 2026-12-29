@@ -869,8 +869,10 @@ const actions = {
       if (state.isAssetResolution) assetLine.push(asset.data.resolution)
       return assetLine.concat(
         getTaskCsvCells(asset, state.assetValidationColumns, {
+          descriptors: sortedDescriptors,
           personMap,
-          taskMap: rootGetters.taskMap
+          taskMap: rootGetters.taskMap,
+          taskTypeMap
         })
       )
     })

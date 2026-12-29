@@ -842,8 +842,10 @@ const actions = {
       if (state.isMaxRetakes) shotLine.push(shot.data.max_retakes)
       return shotLine.concat(
         getTaskCsvCells(shot, state.shotValidationColumns, {
+          descriptors: sortedDescriptors,
           personMap,
-          taskMap: rootGetters.taskMap
+          taskMap: rootGetters.taskMap,
+          taskTypeMap: rootGetters.taskTypeMap
         })
       )
     })

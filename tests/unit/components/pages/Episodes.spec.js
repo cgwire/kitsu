@@ -685,7 +685,8 @@ describe('Episodes page, CSV', () => {
       episodes.fields.time_spent,
       main.estimation_short,
       'Script',
-      'Script assignations'
+      'Script assignations',
+      'Script priority'
     ])
     expect(lines).toEqual([[episodes.status.running]])
   })

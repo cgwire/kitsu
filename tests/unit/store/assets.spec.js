@@ -3040,7 +3040,7 @@ describe('Assets store, list workflow', () => {
   })
 
   describe('import, export, and descriptors', () => {
-    test('exports the status and the assignees of each task column', async () => {
+    test('exports the status, the assignees, and the priority of each task column', async () => {
       episodeStore.cache.episodeMap.set('ep-1', { id: 'ep-1', name: 'E01' })
       const store = buildStore({ isTVShow: true })
       load(store, [
@@ -3048,7 +3048,8 @@ describe('Assets store, list workflow', () => {
           episode_id: 'ep-1',
           tasks: [
             buildTask('t1', 'tt-model', {
-              assignees: ['person-1', 'person-gone']
+              assignees: ['person-1', 'person-gone'],
+              priority: 2
             })
           ]
         }),
@@ -3058,8 +3059,8 @@ describe('Assets store, list workflow', () => {
       const lines = await store.dispatch('getAssetsCsvLines')
 
       expect(lines).toEqual([
-        ['E01', 'Characters', 'Rock', '', '', 'todo', 'John Doe', '', ''],
-        ['MP', 'Characters', 'Tree', '', '', '', '', 'todo', '']
+        ['E01', 'Characters', 'Rock', '', '', 'todo', 'John Doe', 2, '', '', ''],
+        ['MP', 'Characters', 'Tree', '', '', '', '', '', 'todo', '', 0]
       ])
     })
 

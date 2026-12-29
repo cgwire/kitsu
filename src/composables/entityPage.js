@@ -27,7 +27,8 @@ import stringHelpers from '@/lib/string'
 export const GENERIC_IMPORT_COLUMNS = [
   'Metadata column name (text value)',
   'Task type name (task status name value)',
-  'Task type name + comment (text value)'
+  'Task type name + comment (text value)',
+  'Task type name + priority (0 normal, 1 high, 2 very high, 3 emergency)'
 ]
 
 // The columns the export writes under a translated label, by the name Zou
@@ -168,8 +169,8 @@ const ERRORS = {
  * - dataMatchers: ref of the CSV columns identifying an entity (the pages
  *   of ENTITY_CSV get theirs)
  * - optionalColumns: ref of the other CSV columns (same)
- * - hasAssignationColumns: the CSV import takes the assignations too (the
- *   pages of ENTITY_CSV do)
+ * - hasAssignationColumns: the CSV import takes the assignations and the
+ *   priorities too (the pages of ENTITY_CSV do)
  * - canCancel: deleting an entity with tasks cancels it instead
  * - displaySettings, modals, loading, errors: extra keys of the page
  */
@@ -354,7 +355,9 @@ export const useEntityPage = ({
     ...productionTaskTypes.value.flatMap(taskType => [
       taskType.name,
       `${taskType.name} comment`,
-      ...(hasAssignations ? [`${taskType.name} assignations`] : [])
+      ...(hasAssignations
+        ? [`${taskType.name} assignations`, `${taskType.name} priority`]
+        : [])
     ])
   ])
 
@@ -629,25 +632,27 @@ export const useEntityPage = ({
       isAllEpisodes && entityCsv.allEpisodesKey
         ? t(entityCsv.allEpisodesKey)
         : currentEpisode.value?.name
+    const descriptors = getExportDescriptors(
+      currentProduction.value,
+      entityTypeName
+    )
     return exportCsv(
       [
         ...(isCsvEpisode.value ? ['Episode'] : []),
         csvLabel('Name'),
         csvLabel('Description'),
         ...Object.keys(valueColumns).map(csvLabel),
-        ...getExportDescriptors(currentProduction.value, entityTypeName).map(
-          descriptor => descriptor.name
-        ),
+        ...descriptors.map(descriptor => descriptor.name),
         ...(store.getters[`is${entityTypeName}Time`]
           ? [t(`${type}s.fields.time_spent`)]
           : []),
         ...(store.getters[`is${entityTypeName}Estimation`]
           ? [t('main.estimation_short')]
           : []),
-        ...getTaskCsvHeaders(
-          store.getters[`${type}ValidationColumns`],
-          taskTypeMap.value
-        )
+        ...getTaskCsvHeaders(store.getters[`${type}ValidationColumns`], {
+          descriptors,
+          taskTypeMap: taskTypeMap.value
+        })
       ],
       entityCsv.hasEpisode ? episodeName : null,
       {

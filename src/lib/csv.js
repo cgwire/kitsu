@@ -126,26 +126,45 @@ const getDescriptorCsvValue = (entity, descriptor, personMap) => {
   return value
 }
 
+// A metadata column named like the priority of a task type wins: a file
+// cannot hold both columns.
+const hasPriorityColumn = (taskType, descriptors) =>
+  !descriptors.some(({ name }) => name === `${taskType?.name} priority`)
+
 // The task columns of an entity export. Qualified by the task type so a
 // re-import can tell the columns apart: bare duplicated headers collapse in
 // the server's reader.
-export const getTaskCsvHeaders = (taskTypeIds, taskTypeMap) =>
+export const getTaskCsvHeaders = (taskTypeIds, { descriptors, taskTypeMap }) =>
   taskTypeIds.flatMap(taskTypeId => {
-    const taskTypeName = taskTypeMap.get(taskTypeId)?.name || ''
-    return [taskTypeName, `${taskTypeName} assignations`]
+    const taskType = taskTypeMap.get(taskTypeId)
+    const name = taskType?.name || ''
+    return [
+      name,
+      `${name} assignations`,
+      ...(hasPriorityColumn(taskType, descriptors) ? [`${name} priority`] : [])
+    ]
   })
 
 // The cells under these headers. A row received live may have no task yet.
-export const getTaskCsvCells = (entity, taskTypeIds, { personMap, taskMap }) =>
+export const getTaskCsvCells = (
+  entity,
+  taskTypeIds,
+  { descriptors, personMap, taskMap, taskTypeMap }
+) =>
   taskTypeIds.flatMap(taskTypeId => {
+    const hasPriority = hasPriorityColumn(
+      taskTypeMap.get(taskTypeId),
+      descriptors
+    )
     const task = taskMap.get(entity.validations?.get(taskTypeId))
-    if (!task) return ['', '']
+    if (!task) return ['', '', ...(hasPriority ? [''] : [])]
     return [
       task.task_status_short_name,
       task.assignees
         .map(personId => personMap.get(personId)?.full_name)
         .filter(Boolean)
-        .join(',')
+        .join(','),
+      ...(hasPriority ? [task.priority || 0] : [])
     ]
   })
 
@@ -166,6 +185,7 @@ export const getEntityCsvLines = (
     organisation,
     personMap,
     taskMap,
+    taskTypeMap,
     validationColumns = []
   }
 ) =>
@@ -183,7 +203,12 @@ export const getEntityCsvLines = (
     ...(isEstimation
       ? [minutesToDays(organisation, entity.estimation).toFixed(2)]
       : []),
-    ...getTaskCsvCells(entity, validationColumns, { personMap, taskMap })
+    ...getTaskCsvCells(entity, validationColumns, {
+      descriptors,
+      personMap,
+      taskMap,
+      taskTypeMap
+    })
   ])
 
 const csv = {

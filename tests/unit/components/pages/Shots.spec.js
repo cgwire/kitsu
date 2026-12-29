@@ -360,7 +360,8 @@ describe('Shots page, CSV import', () => {
       'Name',
       'Description',
       taskType.name,
-      `${taskType.name} assignations`
+      `${taskType.name} assignations`,
+      `${taskType.name} priority`
     ])
   })
 

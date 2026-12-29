@@ -510,24 +510,27 @@ const reloadEpisodeAssetsIfNeeded = () => {
   loadAssets()
 }
 
-const onExportClick = () =>
-  exportCsv(
+const onExportClick = () => {
+  const descriptors = getExportDescriptors(currentProduction.value, 'Asset')
+  return exportCsv(
     [
       ...(isTVShow.value ? ['Episode'] : []),
       csvLabel('Type'),
       csvLabel('Name'),
       csvLabel('Description'),
       csvLabel('Ready for'),
-      ...getExportDescriptors(currentProduction.value, 'Asset').map(
-        descriptor => descriptor.name
-      ),
+      ...descriptors.map(descriptor => descriptor.name),
       ...(isAssetTime.value ? [t('assets.fields.time_spent')] : []),
       ...(isAssetEstimation.value ? [t('main.estimation_short')] : []),
       ...(isAssetResolution.value ? [csvLabel('Resolution')] : []),
-      ...getTaskCsvHeaders(assetValidationColumns.value, taskTypeMap.value)
+      ...getTaskCsvHeaders(assetValidationColumns.value, {
+        descriptors,
+        taskTypeMap: taskTypeMap.value
+      })
     ],
     currentEpisode.value?.name
   )
+}
 
 const saveAsset = async (form, { stay = false } = {}) => {
   const loadingKey = stay ? 'stay' : 'edit'

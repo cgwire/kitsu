@@ -545,16 +545,15 @@ const {
   errors: { getFrames: false }
 })
 
-const onExportClick = () =>
-  exportCsv(
+const onExportClick = () => {
+  const descriptors = getExportDescriptors(currentProduction.value, 'Shot')
+  return exportCsv(
     [
       ...(currentEpisode.value ? ['Episode'] : []),
       csvLabel('Sequence'),
       csvLabel('Name'),
       csvLabel('Description'),
-      ...getExportDescriptors(currentProduction.value, 'Shot').map(
-        descriptor => descriptor.name
-      ),
+      ...descriptors.map(descriptor => descriptor.name),
       ...(isShotTime.value ? [t('shots.fields.time_spent')] : []),
       ...(isShotEstimation.value ? [t('main.estimation_short')] : []),
       ...(isFrames.value ? [csvLabel('Frames')] : []),
@@ -563,11 +562,15 @@ const onExportClick = () =>
       ...(isFps.value ? [csvLabel('FPS')] : []),
       ...(isResolution.value ? [csvLabel('Resolution')] : []),
       ...(isMaxRetakes.value ? [t('shots.fields.max_retakes')] : []),
-      ...getTaskCsvHeaders(shotValidationColumns.value, taskTypeMap.value)
+      ...getTaskCsvHeaders(shotValidationColumns.value, {
+        descriptors,
+        taskTypeMap: taskTypeMap.value
+      })
     ],
     currentEpisode.value &&
       (isAllEpisodes.value ? t('main.all_shots') : currentEpisode.value.name)
   )
+}
 
 const reloadShots = async () => {
   initialLoading.value = true

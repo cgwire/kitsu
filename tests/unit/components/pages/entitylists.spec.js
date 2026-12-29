@@ -3,9 +3,20 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 vi.mock('@/store', () => ({ default: {} }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
-import { mountEntityPage, production } from '../../fixtures/entity-page'
+import { exportFile } from '../../fixtures/csv-export'
+import {
+  mountEntityPage,
+  production,
+  reimportExport
+} from '../../fixtures/entity-page'
 import { buildRefusal } from '../../fixtures/refusal'
 
+import en from '@/locales/en'
+import fr from '@/locales/fr.json'
+import assetStore from '@/store/modules/assets'
+import editStore from '@/store/modules/edits'
+import episodeStore from '@/store/modules/episodes'
+import sequenceStore from '@/store/modules/sequences'
 import shotStore from '@/store/modules/shots'
 
 import AddMetadataModal from '@/components/modals/AddMetadataModal.vue'
@@ -14,6 +25,8 @@ import EditEditModal from '@/components/modals/EditEditModal.vue'
 import EditEpisodeModal from '@/components/modals/EditEpisodeModal.vue'
 import EditSequenceModal from '@/components/modals/EditSequenceModal.vue'
 import EditShotModal from '@/components/modals/EditShotModal.vue'
+import ImportModal from '@/components/modals/ImportModal.vue'
+import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import Assets from '@/components/pages/Assets.vue'
 import Edits from '@/components/pages/Edits.vue'
 import Episodes from '@/components/pages/Episodes.vue'
@@ -35,35 +48,45 @@ const pages = [
     page: Assets,
     listName: 'AssetList',
     editModal: EditAssetModal,
-    editAction: 'editAsset'
+    editAction: 'editAsset',
+    type: 'Asset',
+    store: assetStore
   },
   {
     name: 'Edits',
     page: Edits,
     listName: 'EditList',
     editModal: EditEditModal,
-    editAction: 'editEdit'
+    editAction: 'editEdit',
+    type: 'Edit',
+    store: editStore
   },
   {
     name: 'Episodes',
     page: Episodes,
     listName: 'EpisodeList',
     editModal: EditEpisodeModal,
-    editAction: 'editEpisode'
+    editAction: 'editEpisode',
+    type: 'Episode',
+    store: episodeStore
   },
   {
     name: 'Sequences',
     page: Sequences,
     listName: 'SequenceList',
     editModal: EditSequenceModal,
-    editAction: 'editSequence'
+    editAction: 'editSequence',
+    type: 'Sequence',
+    store: sequenceStore
   },
   {
     name: 'Shots',
     page: Shots,
     listName: 'ShotList',
     editModal: EditShotModal,
-    editAction: 'editShot'
+    editAction: 'editShot',
+    type: 'Shot',
+    store: shotStore
   }
 ]
 
@@ -361,6 +384,184 @@ describe.each(pages)(
       expect(
         wrapper.findComponent(AddMetadataModal).props('descriptors')
       ).toEqual([descriptor])
+    })
+  }
+)
+
+// The page writes the headers of the export and the store writes its lines.
+describe.each(pages)(
+  '$name page, task priority in the CSV files',
+  ({ listName, page, store, type }) => {
+    const entities = `${type.toLowerCase()}s`
+    const validationColumns = {
+      [`${type.toLowerCase()}ValidationColumns`]: ['tt-1', 'tt-2']
+    }
+    const taskTypes = [
+      { id: 'tt-1', name: 'Rigging' },
+      { id: 'tt-2', name: 'Shading' }
+    ]
+    const priorityDescriptor = {
+      id: 'descriptor-1',
+      name: 'Rigging priority',
+      field_name: 'rigging_priority',
+      data_type: 'string',
+      departments: []
+    }
+
+    const mount = ({ descriptors = [], ...options } = {}) => {
+      const getters = {
+        ...validationColumns,
+        currentProduction: { ...production, descriptors },
+        isCurrentUserProductionManager: true,
+        organisation: { hours_by_day: 8 },
+        personMap: new Map(),
+        [`production${type}TaskTypes`]: taskTypes,
+        taskMap: new Map([
+          [
+            'task-1',
+            { assignees: [], priority: 3, task_status_short_name: 'wip' }
+          ],
+          [
+            'task-2',
+            { assignees: [], priority: 0, task_status_short_name: 'todo' }
+          ]
+        ]),
+        taskTypeMap: new Map(taskTypes.map(taskType => [taskType.id, taskType]))
+      }
+      return mountEntityPage(page, {
+        listName,
+        getters,
+        actions: {
+          [`get${type}sCsvLines`]: payload =>
+            store.actions[`get${type}sCsvLines`](
+              { state: validationColumns, rootGetters: getters },
+              payload
+            )
+        },
+        messages: en,
+        ...options
+      })
+    }
+
+    const exportRows = async options => {
+      const { wrapper } = await mount(options)
+      const { entries } = await exportFile(wrapper)
+      const [headers, ...lines] = entries
+      lines.forEach(line => expect(line).toHaveLength(headers.length))
+      return lines.map(line =>
+        Object.fromEntries(headers.map((header, index) => [header, line[index]]))
+      )
+    }
+
+    beforeEach(() => {
+      store.cache.result = []
+      store.cache[entities] = [
+        {
+          id: 'entity-1',
+          name: 'E01',
+          data: { rigging_priority: 'Low' },
+          validations: new Map([['tt-1', 'task-1']])
+        },
+        {
+          id: 'entity-2',
+          name: 'E02',
+          data: { rigging_priority: 'High' },
+          validations: new Map([['tt-2', 'task-2']])
+        }
+      ]
+    })
+
+    afterEach(() => {
+      store.cache[entities] = []
+    })
+
+    test('exports the priority of each task under its header', async () => {
+      expect(await exportRows()).toEqual([
+        expect.objectContaining({
+          Rigging: 'wip',
+          'Rigging assignations': '',
+          'Rigging priority': 3,
+          Shading: '',
+          'Shading assignations': '',
+          'Shading priority': ''
+        }),
+        expect.objectContaining({
+          Rigging: '',
+          'Rigging assignations': '',
+          'Rigging priority': '',
+          Shading: 'todo',
+          'Shading assignations': '',
+          'Shading priority': 0
+        })
+      ])
+    })
+
+    test('keeps a metadata column named like a priority', async () => {
+      const descriptors = [{ ...priorityDescriptor, entity_type: type }]
+
+      expect(await exportRows({ descriptors })).toEqual([
+        expect.objectContaining({
+          Rigging: 'wip',
+          'Rigging priority': 'Low',
+          Shading: '',
+          'Shading priority': ''
+        }),
+        expect.objectContaining({
+          Rigging: '',
+          'Rigging priority': 'High',
+          Shading: 'todo',
+          'Shading priority': 0
+        })
+      ])
+    })
+
+    test('exports the priority next to a column of another entity type', async () => {
+      const descriptors = [{ ...priorityDescriptor, entity_type: 'Task' }]
+
+      expect(await exportRows({ descriptors })).toEqual([
+        expect.objectContaining({ 'Rigging priority': 3 }),
+        expect.objectContaining({ 'Rigging priority': '' })
+      ])
+    })
+
+    test.each([
+      ['English', 'en', en],
+      ['French', 'fr', fr.default]
+    ])(
+      'recognizes the priority of a file exported in %s',
+      async (_, locale, messages) => {
+        const { wrapper } = await mount({
+          locale,
+          messages,
+          stubs: { BaseModal: false, ImportRenderModal: false }
+        })
+
+        const { exported, imported } = await reimportExport(wrapper)
+
+        expect(exported).toContain('Rigging priority')
+        expect(imported).toContain('Rigging priority')
+        const preview = wrapper.findComponent(ImportRenderModal)
+        const [, ...lines] = preview.props('parsedCsv')
+        const getValues = name =>
+          lines.map(line => line[imported.indexOf(name)])
+        expect(getValues('Rigging priority')).toEqual(['3', ''])
+        expect(getValues('Shading priority')).toEqual(['', '0'])
+        const newColumns = preview.findAll('.new-column checkbox-stub')
+        expect(newColumns.map(column => column.attributes('label'))).toEqual([])
+        const columns = preview.findAll('col:not(.missing-optional)')
+        expect(columns).toHaveLength(exported.length)
+        expect(columns.filter(col => col.classes('ignored'))).toEqual([])
+      }
+    )
+
+    test('explains the priority column in the import modal', async () => {
+      const { wrapper } = await mount()
+
+      expect(
+        wrapper.findComponent(ImportModal).props('genericColumns')
+      ).toContain(
+        'Task type name + priority (0 normal, 1 high, 2 very high, 3 emergency)'
+      )
     })
   }
 )

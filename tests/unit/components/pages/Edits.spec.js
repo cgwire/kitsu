@@ -221,7 +221,7 @@ describe('Edits page, CSV import', () => {
     }
   )
 
-  test('offers the assignations of each task type', async () => {
+  test('offers the assignations and the priority of each task type', async () => {
     const { wrapper } = await mountPage({
       getters: { productionEditTaskTypes: [{ name: 'Edit' }] }
     })
@@ -231,7 +231,8 @@ describe('Edits page, CSV import', () => {
       'Description',
       'Edit',
       'Edit comment',
-      'Edit assignations'
+      'Edit assignations',
+      'Edit priority'
     ])
   })
 
@@ -373,8 +374,10 @@ describe('Edits page, CSV export', () => {
       en.main.estimation_short,
       'Edit',
       'Edit assignations',
+      'Edit priority',
       'Compositing',
-      'Compositing assignations'
+      'Compositing assignations',
+      'Compositing priority'
     ])
     expect(lines).toEqual([['line']])
   })
