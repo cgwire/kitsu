@@ -440,7 +440,12 @@ const socketEvents = {
 
   'project:update': eventData => onProductionUpdate(eventData.project_id),
 
+  // Sent once the production is gone: its deletion modal may still wait.
   'project:delete': eventData => {
+    store.commit('SET_PRODUCTION_DELETION', {
+      productionId: eventData.project_id,
+      status: 'deleted'
+    })
     if (productionMap.value.get(eventData.project_id)) {
       store.commit('REMOVE_PRODUCTION', { id: eventData.project_id })
     }

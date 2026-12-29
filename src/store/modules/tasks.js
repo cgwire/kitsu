@@ -17,7 +17,7 @@ import {
   trackEdit
 } from '@/lib/models'
 import { isLatestTaskComment } from '@/lib/comments'
-import errors, { isNotFound } from '@/lib/errors'
+import errors, { hasFailedForGood, isNotFound } from '@/lib/errors'
 import func from '@/lib/func'
 import { latestPreviewFileStatus } from '@/lib/preview'
 
@@ -326,13 +326,6 @@ const helpers = {
     comment.replies?.forEach(reply => {
       reply.person = helpers.resolveAuthor(reply.person_id, reply.person)
     })
-  },
-
-  // Zou or the proxy refused the request (4xx, 500), or never got its whole
-  // file: nothing of it goes on. After a proxy error (502 and up) or a
-  // connection lost once the file left, Zou may still process the file.
-  hasFailedForGood(err) {
-    return err?.status ? err.status <= 500 : err?.isBodySent === false
   },
 
   // Zou names no file in its refusal, and a publication may hold several.
@@ -1208,7 +1201,7 @@ const actions = {
           }
           if (publication.isCancelled) {
             cancel()
-          } else if (newComment && helpers.hasFailedForGood(err)) {
+          } else if (newComment && hasFailedForGood(err)) {
             // Zou keeps the comment, its status change and its notifications,
             // while the comment box keeps everything to publish again.
             await tasksApi
@@ -1261,7 +1254,7 @@ const actions = {
             // Left without its file, the preview shows as processing for good.
             // Zou deletes it on its own when it refuses the file (400). Zou
             // 1.1.7 and older keep the preview of a picture they cannot read.
-            if (helpers.hasFailedForGood(err) && err.status !== 400) {
+            if (hasFailedForGood(err) && err.status !== 400) {
               await tasksApi
                 .deletePreview(taskId, commentId, preview.id)
                 .catch(errors.logRequestFailure)

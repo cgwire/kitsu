@@ -599,12 +599,57 @@ describe('App', () => {
         expect(loadProduction).toHaveBeenCalledTimes(3)
       })
 
-      // Deleted, or no longer shared with the user.
+      it('removes a production Zou tells the deletion of', async () => {
+        const removeProduction = vi.fn()
+        const setDeletion = vi.fn()
+        const { socket } = await mountApp({
+          getters,
+          mutations: {
+            REMOVE_PRODUCTION: removeProduction,
+            SET_PRODUCTION_DELETION: setDeletion
+          }
+        })
+
+        emitSocketEvent(socket, 'project:delete', { project_id: 'prod-1' })
+
+        expect(setDeletion).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+          productionId: 'prod-1',
+          status: 'deleted'
+        })
+        expect(removeProduction).toHaveBeenCalledExactlyOnceWith(
+          expect.anything(),
+          { id: 'prod-1' }
+        )
+      })
+
+      it('tells the end of the deletion of a production missing from the store', async () => {
+        const removeProduction = vi.fn()
+        const setDeletion = vi.fn()
+        const { socket } = await mountApp({
+          getters,
+          mutations: {
+            REMOVE_PRODUCTION: removeProduction,
+            SET_PRODUCTION_DELETION: setDeletion
+          }
+        })
+
+        emitSocketEvent(socket, 'project:delete', { project_id: 'prod-2' })
+
+        expect(setDeletion).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+          productionId: 'prod-2',
+          status: 'deleted'
+        })
+        expect(removeProduction).not.toHaveBeenCalled()
+      })
+
+      // Deleted, or no longer shared with the user: a refused reload cannot
+      // tell the end of a deletion.
       it.each([403, 404])(
         'removes a production its reload gets a %i for, roles untouched',
         async status => {
           const reloadTeamRoles = vi.fn(() => Promise.resolve())
           const removeProduction = vi.fn()
+          const setDeletion = vi.fn()
           const refusal = Object.assign(new Error(`HTTP ${status}`), { status })
           errors.markRequestFailure(refusal)
           const { socket } = await mountApp({
@@ -613,7 +658,10 @@ describe('App', () => {
               reloadTeamRoles
             },
             getters,
-            mutations: { REMOVE_PRODUCTION: removeProduction }
+            mutations: {
+              REMOVE_PRODUCTION: removeProduction,
+              SET_PRODUCTION_DELETION: setDeletion
+            }
           })
 
           emitSocketEvent(socket, 'project:update', { project_id: 'prod-1' })
@@ -622,6 +670,7 @@ describe('App', () => {
           expect(removeProduction).toHaveBeenCalledWith(expect.anything(), {
             id: 'prod-1'
           })
+          expect(setDeletion).not.toHaveBeenCalled()
           expect(reloadTeamRoles).not.toHaveBeenCalled()
         }
       )
