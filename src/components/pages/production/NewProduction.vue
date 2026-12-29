@@ -349,9 +349,7 @@
         <timeline-item
           :title="$t('productions.creation.add_shots')"
           :subtitle="$t('productions.creation.add_shots_description')"
-          :step="
-            productionToCreate.project_template_id ? 4 : isShotsOnly ? 6 : 9
-          "
+          :step="shotsImportStep"
           :is-completed="hasValidShots"
           :optional="true"
           is-last
@@ -523,6 +521,7 @@ import { useStore } from 'vuex'
 
 import { useIntroTour } from '@/composables/tours/intro'
 import csv from '@/lib/csv'
+import { isBuiltInDescriptorName } from '@/lib/descriptors'
 import { logRequestFailure } from '@/lib/errors'
 import { removeModelFromList } from '@/lib/models'
 import { formatDisplayDate } from '@/lib/time'
@@ -656,11 +655,26 @@ const assetTypeMap = computed(() => assetTypeStore.cache.assetTypeMap)
 const taskStatusMap = computed(() => taskStatusStore.cache.taskStatusMap)
 const taskTypeMap = computed(() => taskTypeStore.cache.taskTypeMap)
 
-const isTVShow = computed(() => productionToCreate.settings.type === 'tvshow')
-const isAssetsOnly = computed(
-  () => productionToCreate.settings.type === 'assets'
+// A template hides the settings steps: the production takes its type, its task
+// types, and its metadata columns from it, whatever these steps hold.
+const pickedTemplate = computed(() =>
+  projectTemplates.value.find(
+    ({ id }) => id === productionToCreate.project_template_id
+  )
 )
-const isShotsOnly = computed(() => productionToCreate.settings.type === 'shots')
+const productionType = computed(() =>
+  pickedTemplate.value
+    ? pickedTemplate.value.production_type
+    : productionToCreate.settings.type
+)
+const isTVShow = computed(() => productionType.value === 'tvshow')
+const isAssetsOnly = computed(() => productionType.value === 'assets')
+const isShotsOnly = computed(() => productionType.value === 'shots')
+
+const shotsImportStep = computed(() => {
+  if (productionToCreate.project_template_id) return isShotsOnly.value ? 3 : 4
+  return isShotsOnly.value ? 6 : 9
+})
 
 const assetsDataMatchers = computed(() =>
   isTVShow.value ? ['Episode', 'Type', 'Name'] : ['Type', 'Name']
@@ -677,16 +691,45 @@ const getTaskTypeColumns = ({ name }) => [
   `${name} priority`
 ]
 
+// A template just created has no task types in the store until this page
+// reloads the list. Zou does not create a metadata column without a name, or
+// with the name of a built-in field, but a template can hold one.
+const getTemplateColumns = (entityType, taskTypes) => {
+  const { metadata_descriptors, task_types } = pickedTemplate.value
+  return [
+    ...(metadata_descriptors ?? [])
+      .filter(
+        ({ entity_type, name }) =>
+          entity_type === entityType &&
+          name &&
+          !isBuiltInDescriptorName(entityType, name)
+      )
+      .map(({ name }) => name),
+    ...taskTypes
+      .filter(({ id }) => task_types?.includes(id))
+      .flatMap(getTaskTypeColumns)
+  ]
+}
+
+// A metadata column of a template can have the name of another column.
 const assetsRenderColumns = computed(() => [
-  ...assetsDataMatchers.value,
-  ...assetsOptionalColumns,
-  ...productionToCreate.assetTaskTypes.flatMap(getTaskTypeColumns)
+  ...new Set([
+    ...assetsDataMatchers.value,
+    ...assetsOptionalColumns,
+    ...(pickedTemplate.value
+      ? getTemplateColumns('Asset', assetTaskTypes.value)
+      : productionToCreate.assetTaskTypes.flatMap(getTaskTypeColumns))
+  ])
 ])
 
 const shotsRenderColumns = computed(() => [
-  ...shotsDataMatchers.value,
-  ...shotsOptionalColumns,
-  ...productionToCreate.shotTaskTypes.flatMap(getTaskTypeColumns)
+  ...new Set([
+    ...shotsDataMatchers.value,
+    ...shotsOptionalColumns,
+    ...(pickedTemplate.value
+      ? getTemplateColumns('Shot', shotTaskTypes.value)
+      : productionToCreate.shotTaskTypes.flatMap(getTaskTypeColumns))
+  ])
 ])
 
 const allowedProductionTypes = computed(() =>
@@ -997,11 +1040,13 @@ const createProduction = async () => {
     if (!hasTemplate) {
       await createProductionSettings()
     }
-    // What was imported in a step the production type now hides stays out.
-    if (!isShotsOnly.value) {
+    // What was imported in a step that the type hides stays out. The form
+    // stays editable meanwhile: Zou tells the type of the production.
+    const { production_type } = createdProduction.value
+    if (production_type !== 'shots') {
       await createAssets()
     }
-    if (!isAssetsOnly.value) {
+    if (production_type !== 'assets') {
       await createShots()
     }
     await store.dispatch('loadContext')

@@ -21,6 +21,15 @@ import DateField from '@/components/widgets/DateField.vue'
 import { BrokenFileReader, GoneFileReader } from '../fixtures/file-reader'
 import { importModalStub } from '../fixtures/import-modal'
 
+const buildTemplate = (fields = {}) => ({
+  id: 'template-1',
+  name: 'Film',
+  metadata_descriptors: [],
+  production_type: 'short',
+  task_types: [],
+  ...fields
+})
+
 const mountPage = async ({
   config = {},
   actions = {},
@@ -35,7 +44,7 @@ const mountPage = async ({
       assetTaskTypes: [],
       assetTypes: [],
       productionStatus: [{ id: 'status-open' }],
-      projectTemplates: [],
+      projectTemplates: [buildTemplate()],
       shotsCsvFormData: {},
       shotTaskTypes: [],
       taskStatus: [],
@@ -79,11 +88,14 @@ const buildRequestFailure = fields => {
   return err
 }
 
+const pickTemplate = (wrapper, templateId) =>
+  wrapper
+    .findComponent({ name: 'ComboboxStyled' })
+    .vm.$emit('update:modelValue', templateId)
+
 // A template only asks for a name.
 const fillForm = async wrapper => {
-  await wrapper
-    .findComponent({ name: 'ComboboxStyled' })
-    .vm.$emit('update:modelValue', 'template-1')
+  await pickTemplate(wrapper, 'template-1')
   await wrapper
     .findComponent({ name: 'TextField' })
     .vm.$emit('update:modelValue', 'Movie')
@@ -270,17 +282,16 @@ describe('New production page, creation', () => {
       const upload = vi.fn()
       const wrapper = await mountPage({
         actions: {
-          newProduction: () => ({ id: 'production-1' }),
+          newProduction: () => ({ id: 'production-1', production_type: type }),
           [uploadAction]: upload
+        },
+        getters: {
+          projectTemplates: [buildTemplate({ production_type: type })]
         }
       })
       await wrapper
         .findAllComponents(ImportRenderModal)
         [renderIndex].vm.$emit('confirm', lines)
-      await wrapper
-        .findAllComponents({ name: 'ComboboxStyled' })
-        .find(combo => combo.props('localeKeyPrefix') === 'productions.type.')
-        .vm.$emit('update:modelValue', type)
       await fillForm(wrapper)
 
       await wrapper.find('.big-button').trigger('click')
@@ -290,6 +301,72 @@ describe('New production page, creation', () => {
       expect(push).toHaveBeenCalled()
     }
   )
+})
+
+describe('New production page, import steps', () => {
+  const buildSteps = steps =>
+    steps.map(([kind, step], index) => ({
+      button: `productions.creation.import_${kind}_button`,
+      step,
+      isLast: index === steps.length - 1
+    }))
+
+  const mountWithTemplate = fields =>
+    mountPage({
+      getters: { projectTemplates: [buildTemplate(fields)] },
+      stubs: {
+        TimelineItem: {
+          name: 'TimelineItem',
+          props: { isLast: Boolean, step: Number },
+          template: '<div><slot /></div>'
+        }
+      }
+    })
+
+  const pickType = (wrapper, type) =>
+    wrapper
+      .findAllComponents({ name: 'ComboboxStyled' })
+      .find(combo => combo.props('localeKeyPrefix') === 'productions.type.')
+      .vm.$emit('update:modelValue', type)
+
+  const getSteps = wrapper =>
+    wrapper
+      .findAllComponents({ name: 'TimelineItem' })
+      .filter(item => item.find('.import-button').exists())
+      .map(item => ({ button: item.text(), ...item.props() }))
+
+  test.each([
+    ['short', [['assets', 8], ['shots', 9]], [['assets', 3], ['shots', 4]]],
+    ['assets', [['assets', 7]], [['assets', 3]]],
+    ['shots', [['shots', 6]], [['shots', 3]]]
+  ])(
+    'follow the %s type, from the form then from a template',
+    async (type, formSteps, templateSteps) => {
+      const wrapper = await mountWithTemplate({ production_type: type })
+
+      await pickType(wrapper, type)
+      expect(getSteps(wrapper)).toEqual(buildSteps(formSteps))
+
+      await pickType(wrapper, type === 'shots' ? 'assets' : 'shots')
+      await pickTemplate(wrapper, 'template-1')
+      expect(getSteps(wrapper)).toEqual(buildSteps(templateSteps))
+    }
+  )
+
+  // Zou then creates a short film.
+  test('show both imports for a template that has no type', async () => {
+    const wrapper = await mountWithTemplate({ production_type: null })
+    await pickType(wrapper, 'shots')
+
+    await pickTemplate(wrapper, 'template-1')
+
+    expect(getSteps(wrapper)).toEqual(
+      buildSteps([
+        ['assets', 3],
+        ['shots', 4]
+      ])
+    )
+  })
 })
 
 describe('New production page, CSV import', () => {
@@ -381,6 +458,108 @@ describe('New production page, CSV import', () => {
         'Rigging assignations',
         'Rigging priority'
       ])
+    })
+
+    describe('with a template', () => {
+      const { entityType, others, parent, requiredValues, taskTypes } = {
+        assets: {
+          entityType: 'Asset',
+          others: 'shotTaskTypes',
+          parent: 'Type',
+          requiredValues: [],
+          taskTypes: 'assetTaskTypes'
+        },
+        shots: {
+          entityType: 'Shot',
+          others: 'assetTaskTypes',
+          parent: 'Sequence',
+          requiredValues: ['Episode', 'Sequence', 'Name'],
+          taskTypes: 'shotTaskTypes'
+        }
+      }[kind]
+      const rigging = { id: 'task-type-1', name: 'Rigging' }
+
+      const mountWithTemplates = projectTemplates =>
+        mountPage({
+          getters: {
+            [others]: [{ id: 'task-type-3', name: 'Layout' }],
+            // Zou imports the archived task types of a template too.
+            [taskTypes]: [
+              rigging,
+              { id: 'task-type-2', name: 'Modeling', archived: true }
+            ],
+            projectTemplates
+          },
+          stubs: { draggable: { template: '<div><slot name="header" /></div>' } }
+        })
+
+      const getPreviewProps = wrapper =>
+        wrapper.findAllComponents(ImportRenderModal)[buttonIndex].props()
+
+      test('offers its columns, not the task types picked before', async () => {
+        taskTypeStore.cache.taskTypeMap.set(rigging.id, rigging)
+        const wrapper = await mountWithTemplates([
+          buildTemplate({
+            metadata_descriptors: [
+              { entity_type: entityType, name: 'Difficulty' },
+              // The name of a column that every production has.
+              { entity_type: entityType, name: 'Description' },
+              // Zou drops a column without a name, or with the name of a
+              // built-in field.
+              { entity_type: entityType, name: null },
+              { entity_type: entityType, name: 'Handle In' },
+              { entity_type: 'Edit', name: 'Reel' }
+            ],
+            task_types: ['task-type-2', 'task-type-3']
+          })
+        ])
+        const { columns } = getPreviewProps(wrapper)
+        await wrapper
+          .findAllComponents(ComboboxTaskType)
+          [buttonIndex].vm.$emit('update:modelValue', rigging.id)
+        const { columns: pickedColumns } = getPreviewProps(wrapper)
+
+        await pickTemplate(wrapper, 'template-1')
+        expect(getPreviewProps(wrapper).columns).toEqual([
+          ...columns,
+          'Difficulty',
+          'Modeling',
+          'Modeling comment',
+          'Modeling assignations',
+          'Modeling priority'
+        ])
+
+        await pickTemplate(wrapper, null)
+        expect(getPreviewProps(wrapper).columns).toEqual(pickedColumns)
+      })
+
+      test('asks for the episode in a TV show only', async () => {
+        const wrapper = await mountWithTemplates([
+          buildTemplate(),
+          buildTemplate({ id: 'template-2', production_type: 'tvshow' })
+        ])
+
+        await pickTemplate(wrapper, 'template-2')
+        expect(getPreviewProps(wrapper)).toMatchObject({
+          columns: expect.arrayContaining(['Episode']),
+          dataMatchers: ['Episode', parent, 'Name'],
+          requiredValues
+        })
+
+        await pickTemplate(wrapper, 'template-1')
+        expect(getPreviewProps(wrapper).dataMatchers).toEqual([parent, 'Name'])
+      })
+
+      test('goes on with a template that Zou sent without its content', async () => {
+        const wrapper = await mountWithTemplates([
+          buildTemplate({ metadata_descriptors: null, task_types: undefined })
+        ])
+        const { columns } = getPreviewProps(wrapper)
+
+        await pickTemplate(wrapper, 'template-1')
+
+        expect(getPreviewProps(wrapper).columns).toEqual(columns)
+      })
     })
 
     test('names every task column among the columns to import', async () => {
@@ -531,6 +710,33 @@ describe('New production page, CSV import', () => {
         name: 'assets',
         params: { production_id: 'production-1' }
       })
+    })
+
+    // The form stays editable while Zou creates the production.
+    test('uploads the import whatever template the form picks since', async () => {
+      const upload = vi.fn()
+      const wrapper = await mountPage({
+        actions: {
+          newProduction: async () => {
+            await pickTemplate(wrapper, 'template-2')
+            return { id: 'production-1', production_type: 'short' }
+          },
+          [uploadAction]: upload
+        },
+        getters: {
+          projectTemplates: [
+            buildTemplate(),
+            buildTemplate({
+              id: 'template-2',
+              production_type: kind === 'assets' ? 'shots' : 'assets'
+            })
+          ]
+        }
+      })
+
+      await createWithImport(wrapper)
+
+      expect(upload).toHaveBeenCalledOnce()
     })
 
     // The form stays editable once the production exists.
