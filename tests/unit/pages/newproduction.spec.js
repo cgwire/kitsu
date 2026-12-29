@@ -7,12 +7,15 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 
 import errors from '@/lib/errors'
+import taskTypeStore from '@/store/modules/tasktypes'
 
 import EditAssetTypeModal from '@/components/modals/EditAssetTypeModal.vue'
 import EditTaskStatusModal from '@/components/modals/EditTaskStatusModal.vue'
 import EditTaskTypeModal from '@/components/modals/EditTaskTypeModal.vue'
+import ImportModal from '@/components/modals/ImportModal.vue'
 import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import NewProduction from '@/components/pages/production/NewProduction.vue'
+import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import DateField from '@/components/widgets/DateField.vue'
 
 import { BrokenFileReader, GoneFileReader } from '../fixtures/file-reader'
@@ -22,6 +25,7 @@ const mountPage = async ({
   config = {},
   actions = {},
   dateFormat,
+  getters = {},
   stubs = {}
 } = {}) => {
   const store = {
@@ -34,7 +38,8 @@ const mountPage = async ({
       projectTemplates: [],
       shotsCsvFormData: {},
       shotTaskTypes: [],
-      taskStatus: []
+      taskStatus: [],
+      ...getters
     },
     commit: vi.fn(),
     dispatch: vi.fn((name, payload) =>
@@ -289,6 +294,7 @@ describe('New production page, creation', () => {
 
 describe('New production page, CSV import', () => {
   afterEach(() => {
+    taskTypeStore.cache.taskTypeMap.clear()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
     push.mockClear()
@@ -351,6 +357,45 @@ describe('New production page, CSV import', () => {
       await openImportModal(wrapper)
 
       expect(modal().props()).toMatchObject({ active: true, isError: false })
+    })
+
+    test('offers every column Zou reads for the task types picked', async () => {
+      const taskType = { id: 'task-type-1', name: 'Rigging' }
+      taskTypeStore.cache.taskTypeMap.set(taskType.id, taskType)
+      const wrapper = await mountPage({
+        getters: { assetTaskTypes: [taskType], shotTaskTypes: [taskType] },
+        stubs: { draggable: { template: '<div><slot name="header" /></div>' } }
+      })
+      const getColumns = () =>
+        wrapper.findAllComponents(ImportRenderModal)[buttonIndex].props('columns')
+      const columns = getColumns()
+
+      await wrapper
+        .findAllComponents(ComboboxTaskType)
+        [buttonIndex].vm.$emit('update:modelValue', taskType.id)
+
+      expect(getColumns()).toEqual([
+        ...columns,
+        'Rigging',
+        'Rigging comment',
+        'Rigging assignations',
+        'Rigging priority'
+      ])
+    })
+
+    test('names every task column among the columns to import', async () => {
+      const wrapper = await mountPage()
+      expect(
+        wrapper
+          .findAllComponents(ImportModal)
+          [buttonIndex].props('genericColumns')
+      ).toEqual([
+        'metadata_column_name => text value',
+        'task_type_name => task_status_name',
+        'task_type_name comment => comment text',
+        'task_type_name assignations => full names or emails, separated by commas',
+        'task_type_name priority => 0 (normal) to 3 (emergency)'
+      ])
     })
 
     // The import modal opens on them to edit them; a new import starts

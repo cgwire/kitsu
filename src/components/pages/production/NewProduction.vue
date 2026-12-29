@@ -630,7 +630,9 @@ const taskTypeForEntity = ref('Asset')
 const genericColumns = [
   'metadata_column_name => text value',
   'task_type_name => task_status_name',
-  'task_type_name comment => comment text'
+  'task_type_name comment => comment text',
+  'task_type_name assignations => full names or emails, separated by commas',
+  'task_type_name priority => 0 (normal) to 3 (emergency)'
 ]
 const productionStyleOptions = PRODUCTION_STYLE_OPTIONS
 const productionTypeOptions = PRODUCTION_TYPE_OPTIONS
@@ -668,23 +670,24 @@ const shotsDataMatchers = computed(() =>
   isTVShow.value ? ['Episode', 'Sequence', 'Name'] : ['Sequence', 'Name']
 )
 
-const assetsRenderColumns = computed(() => {
-  const collection = [...assetsDataMatchers.value, ...assetsOptionalColumns]
-  productionToCreate.assetTaskTypes.forEach(item => {
-    collection.push(item.name)
-    collection.push(item.name + ' comment')
-  })
-  return collection
-})
+const getTaskTypeColumns = ({ name }) => [
+  name,
+  `${name} comment`,
+  `${name} assignations`,
+  `${name} priority`
+]
 
-const shotsRenderColumns = computed(() => {
-  const collection = [...shotsDataMatchers.value, ...shotsOptionalColumns]
-  productionToCreate.shotTaskTypes.forEach(item => {
-    collection.push(item.name)
-    collection.push(item.name + ' comment')
-  })
-  return collection
-})
+const assetsRenderColumns = computed(() => [
+  ...assetsDataMatchers.value,
+  ...assetsOptionalColumns,
+  ...productionToCreate.assetTaskTypes.flatMap(getTaskTypeColumns)
+])
+
+const shotsRenderColumns = computed(() => [
+  ...shotsDataMatchers.value,
+  ...shotsOptionalColumns,
+  ...productionToCreate.shotTaskTypes.flatMap(getTaskTypeColumns)
+])
 
 const allowedProductionTypes = computed(() =>
   PRODUCTION_TYPE_OPTIONS.map(option => option.value)

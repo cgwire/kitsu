@@ -554,14 +554,18 @@ describe.each(pages)(
       }
     )
 
-    test('explains the priority column in the import modal', async () => {
+    test('names every task column in the import modal', async () => {
       const { wrapper } = await mount()
 
       expect(
         wrapper.findComponent(ImportModal).props('genericColumns')
-      ).toContain(
+      ).toEqual([
+        'Metadata column name (text value)',
+        'Task type name (task status name value)',
+        'Task type name + comment (text value)',
+        'Task type name + assignations (full names or emails, separated by commas)',
         'Task type name + priority (0 normal, 1 high, 2 very high, 3 emergency)'
-      )
+      ])
     })
   }
 )
