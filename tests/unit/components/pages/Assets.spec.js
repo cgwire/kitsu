@@ -8,6 +8,7 @@ import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditAssetModal from '@/components/modals/EditAssetModal.vue'
 import ImportModal from '@/components/modals/ImportModal.vue'
+import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import Assets from '@/components/pages/Assets.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxDepartment from '@/components/widgets/ComboboxDepartment.vue'
@@ -136,6 +137,40 @@ describe('Assets page, CSV import', () => {
       isOpen: true,
       pastedData: 'Type;Name\nProps;Hammer'
     })
+  })
+
+  // The rows of the real preview: a grayed one is an asset the import leaves
+  // alone.
+  const previewGrayedLines = async (getters, data) => {
+    const { wrapper } = await mountEntityPage(Assets, {
+      listName: 'AssetList',
+      getters,
+      stubs: { BaseModal: false, ImportRenderModal: false }
+    })
+    await wrapper.findComponent(ImportModal).vm.$emit('confirm', data, 'text')
+    await flushPromises()
+    return wrapper
+      .findComponent(ImportRenderModal)
+      .findAll('tbody tr')
+      .map(row => row.classes('disabled'))
+  }
+
+  // Zou looks for the assets of the production only: it creates this one.
+  test('previews a line that names a library asset as a new asset', async () => {
+    const assetMap = new Map([
+      ['a1', { id: 'a1', asset_type_name: 'Props', name: 'Table' }],
+      [
+        'a2',
+        { id: 'a2', asset_type_name: 'Props', name: 'Chair', shared: true }
+      ]
+    ])
+
+    expect(
+      await previewGrayedLines(
+        { assetMap },
+        'Type;Name;Description\nProps;Table;\nProps;Chair;'
+      )
+    ).toEqual([true, false])
   })
 
   test('creates the columns the preview ticks before the upload', async () => {

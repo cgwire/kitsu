@@ -388,14 +388,17 @@ const optionalColumns = computed(() => [
 // Built from the full asset cache, not the paginated display list, so the
 // import duplicate check sees every asset. The cache Map is not reactive:
 // depend on displayedAssets (updated by the same mutations) to invalidate.
+// The library is left out: Zou creates the assets the production lacks.
 const filteredAssets = computed(() => {
   displayedAssets.value // eslint-disable-line no-unused-expressions
   return Object.fromEntries(
-    Array.from(assetMap.value.values()).map(asset => {
-      const episode = isTVShow.value && episodeMap.value.get(asset.episode_id)
-      const episodeName = episode ? episode.name : ''
-      return [`${episodeName}${asset.asset_type_name}${asset.name}`, true]
-    })
+    Array.from(assetMap.value.values())
+      .filter(asset => !asset.shared)
+      .map(asset => {
+        const episode = isTVShow.value && episodeMap.value.get(asset.episode_id)
+        const episodeName = episode ? episode.name : ''
+        return [`${episodeName}${asset.asset_type_name}${asset.name}`, true]
+      })
   )
 })
 
