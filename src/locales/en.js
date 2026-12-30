@@ -2659,6 +2659,7 @@ export default {
     show_contact_sheet: 'Display as a contact sheet',
     subscribe_notifications: 'Subscribe to notifications',
     subscribe_to_tasks: 'Subscribe to notifications of the selected task | Subscribe to notifications of the {nbSelectedTasks} selected tasks',
+    subscribed_to_notifications: 'Subscribed to notifications',
     unsubscribe_notifications: 'Unsubscribe from notifications',
     tasks: 'Tasks',
     use_current_frame: 'Use current frame',

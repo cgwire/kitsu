@@ -2079,6 +2079,7 @@
       "selected_tasks": "选定任务",
       "show_contact_sheet": "以缩略图样张形式显示",
       "subscribe_to_tasks": "订阅所选任务的通知 | 订阅所选 {nbSelectedTasks} 个任务的通知",
+      "subscribed_to_notifications": "已订阅通知",
       "use_current_frame": "使用当前帧",
       "build_playlist": "从列表生成播放列表",
       "calendar": "日历",

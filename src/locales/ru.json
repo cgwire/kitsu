@@ -2079,6 +2079,7 @@
       "selected_tasks": "Выбранные задачи",
       "show_contact_sheet": "Отобразить как контактный лист",
       "subscribe_to_tasks": "Подписаться на уведомления выбранной задачи | Подписаться на уведомления выбранных задач ({nbSelectedTasks})",
+      "subscribed_to_notifications": "Вы подписаны на уведомления",
       "use_current_frame": "Использовать текущий кадр",
       "build_playlist": "Создать плейлист из списка",
       "calendar": "Календарь",

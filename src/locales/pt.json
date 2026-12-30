@@ -2079,6 +2079,7 @@
       "selected_tasks": "Tarefas selecionadas",
       "show_contact_sheet": "Exibir tarefas como uma folha de contato",
       "subscribe_to_tasks": "Assinar as notificações da tarefa selecionada | Assinar as notificações das {nbSelectedTasks} tarefas selecionadas",
+      "subscribed_to_notifications": "Assinatura ativa das notificações",
       "use_current_frame": "Usar o quadro atual",
       "build_playlist": "Criar playlist a partir da lista",
       "calendar": "Calendário",

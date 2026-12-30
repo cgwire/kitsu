@@ -2079,6 +2079,7 @@
       "selected_tasks": "Ausgewählte Aufgaben",
       "show_contact_sheet": "Aufgaben als Kontaktbogen anzeigen",
       "subscribe_to_tasks": "Benachrichtigungen zur ausgewählten Aufgabe abonnieren | Benachrichtigungen zu den {nbSelectedTasks} ausgewählten Aufgaben abonnieren",
+      "subscribed_to_notifications": "Benachrichtigungen abonniert",
       "use_current_frame": "Aktuelles Bild verwenden",
       "build_playlist": "Playlist aus Liste erstellen",
       "calendar": "Kalender",

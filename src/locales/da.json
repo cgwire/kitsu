@@ -2079,6 +2079,7 @@
       "selected_tasks": "Markerede opgaver",
       "show_contact_sheet": "Vis som kontaktark",
       "subscribe_to_tasks": "Tilmeld dig notifikationer for den valgte opgave | Tilmeld dig notifikationer for de {nbSelectedTasks} valgte opgaver",
+      "subscribed_to_notifications": "Tilmeldt notifikationer",
       "use_current_frame": "Brug den aktuelle frame",
       "build_playlist": "Lav playlist fra liste",
       "calendar": "Kalender",

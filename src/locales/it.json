@@ -2079,6 +2079,7 @@
       "selected_tasks": "Task selezionati",
       "show_contact_sheet": "Visualizza come provino a contatto",
       "subscribe_to_tasks": "Iscriviti alle notifiche del task selezionato | Iscriviti alle notifiche dei {nbSelectedTasks} task selezionati",
+      "subscribed_to_notifications": "Iscrizione attiva alle notifiche",
       "use_current_frame": "Usa il fotogramma corrente",
       "build_playlist": "Crea una playlist dalla lista",
       "calendar": "Calendario",

@@ -2100,6 +2100,7 @@
       "show_contact_sheet": "Megjelenítés kontaktlapként",
       "smaller": "Feladat panel szűkítése",
       "subscribe_to_tasks": "Feliratkozás a kijelölt feladat értesítéseire | Feliratkozás a(z) {nbSelectedTasks} kijelölt feladat értesítéseire",
+      "subscribed_to_notifications": "Feliratkozva értesítésekre",
       "unassigned_tasks": "Ki nem osztott feladatok",
       "use_current_frame": "Jelenlegi kocka használata",
       "validated": "Jóváhagyva"

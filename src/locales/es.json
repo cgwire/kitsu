@@ -2079,6 +2079,7 @@
       "selected_tasks": "Tareas seleccionadas",
       "show_contact_sheet": "Mostrar tareas como una hoja de contactos",
       "subscribe_to_tasks": "Suscribirse a las notificaciones de la tarea seleccionada | Suscribirse a las notificaciones de las {nbSelectedTasks} tareas seleccionadas",
+      "subscribed_to_notifications": "Suscripción activa a las notificaciones",
       "use_current_frame": "Utilizar fotograma actual",
       "build_playlist": "Crear lista de reproducción a partir de la lista",
       "calendar": "Calendario",

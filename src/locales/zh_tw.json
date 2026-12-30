@@ -2079,6 +2079,7 @@
       "selected_tasks": "選定任務",
       "show_contact_sheet": "顯示為縮圖樣張",
       "subscribe_to_tasks": "訂閱選取任務的通知 | 訂閱選取的 {nbSelectedTasks} 個任務的通知",
+      "subscribed_to_notifications": "已訂閱通知",
       "use_current_frame": "使用目前的影格",
       "build_playlist": "從清單建立播放清單",
       "calendar": "行事曆",

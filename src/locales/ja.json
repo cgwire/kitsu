@@ -2079,6 +2079,7 @@
       "selected_tasks": "選択中のタスク",
       "show_contact_sheet": "コンタクトシートとして表示",
       "subscribe_to_tasks": "選択したタスクの通知を購読 | {nbSelectedTasks} 件のタスクの通知を購読",
+      "subscribed_to_notifications": "通知を購読中",
       "use_current_frame": "現在のフレームを使用",
       "build_playlist": "リストのタスクからプレイリストを作成",
       "calendar": "カレンダー",

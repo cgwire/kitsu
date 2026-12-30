@@ -82,7 +82,11 @@
               <span class="initials" v-else>{{ person.initials }}</span>
             </span>
           </template>
-          <span class="subscribed" v-if="task?.is_subscribed">
+          <span
+            class="subscribed"
+            :title="$t('tasks.subscribed_to_notifications')"
+            v-if="task?.is_subscribed"
+          >
             <eye-icon :size="12" />
           </span>
         </div>
