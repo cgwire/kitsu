@@ -51,9 +51,15 @@ import { XIcon } from '@lucide/vue'
 // button. Browsers older than :has() (Safari 15.3, Firefox 120) keep the disc.
 .side-panel-close:has(~ .side-wrapper .action-topbar) {
   background: transparent;
+  border-radius: var(--radius-md);
   box-shadow: none;
-  right: 0;
+  right: var(--space-1);
   top: 4px;
+  transition: background-color var(--duration-fast) ease;
+
+  &:hover {
+    background: var(--background-hover);
+  }
 
   svg {
     height: 24px;
