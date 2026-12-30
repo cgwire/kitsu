@@ -722,7 +722,7 @@ const existingData = lineNumber => {
   const line = props.parsedCsv[lineNumber - 1]
   let itemName = ''
   indexMatchers.value.forEach(col => {
-    itemName += line[col]
+    itemName += line[col] || ''
   })
   return props.database[itemName]
 }

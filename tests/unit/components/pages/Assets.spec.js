@@ -173,6 +173,59 @@ describe('Assets page, CSV import', () => {
     ).toEqual([true, false])
   })
 
+  describe('of a TV show', () => {
+    const buildAsset = (id, name, episode_id) => [
+      id,
+      { id, asset_type_name: 'Props', episode_id, name }
+    ]
+    const getters = {
+      assetMap: new Map([
+        buildAsset('a1', 'Sword', 'ep1'),
+        buildAsset('a2', 'Table', ''),
+        // Its episode is not loaded.
+        buildAsset('a3', 'Lamp', 'ep2')
+      ]),
+      episodeMap: new Map([['ep1', { id: 'ep1', name: 'E01' }]]),
+      isTVShow: true
+    }
+
+    // The export writes MP for the main pack, and Zou reads a blank cell the
+    // same way.
+    test.each([
+      ['E01;Props;Sword', true],
+      ['MP;Props;Table', true],
+      [';Props;Table', true],
+      ['E01;Props;Table', false],
+      ['MP;Props;Sword', false],
+      [';Props;Sword', false],
+      ['MP;Props;Lamp', false],
+      ['ep2;Props;Lamp', false]
+    ])('tells whether the asset of %s exists', async (line, exists) => {
+      expect(
+        await previewGrayedLines(getters, `Episode;Type;Name\n${line}`)
+      ).toEqual([exists])
+    })
+
+    test('reads a line that stops before its episode as a blank cell', async () => {
+      expect(
+        await previewGrayedLines(
+          getters,
+          'Type;Name;Episode\nProps;Table\nProps;Sword\nProps;Sword;E01'
+        )
+      ).toEqual([true, false, true])
+    })
+
+    // Zou then looks for the asset in every episode.
+    test('finds the assets of a file without episodes', async () => {
+      expect(
+        await previewGrayedLines(
+          getters,
+          'Type;Name\nProps;Sword\nProps;Table\nProps;Chair'
+        )
+      ).toEqual([true, true, false])
+    })
+  })
+
   test('creates the columns the preview ticks before the upload', async () => {
     const { wrapper, dispatched } = await mountEntityPage(Assets, {
       listName: 'AssetList',
