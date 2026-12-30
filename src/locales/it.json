@@ -557,6 +557,8 @@
         "column_type": "Tipo della colonna {name}",
         "create_column_error": "Impossibile creare la colonna {name}, quindi non è stato importato nulla.",
         "duplicate_column": "Una colonna precedente del file ha lo stesso nome.",
+        "duplicate_entries": "{count} voce compare su più righe. Controlla queste righe: alcuni dei loro valori potrebbero andare persi. | {count} voci compaiono su più righe. Controlla queste righe: alcuni dei loro valori potrebbero andare persi.",
+        "duplicate_entry_lines": "{name}: righe {lines}",
         "empty_column": "vuota",
         "error_empty": "Il file è vuoto.",
         "error_imported_rows": "{count} riga è stata importata prima dell'errore. | {count} righe sono state importate prima dell'errore.",

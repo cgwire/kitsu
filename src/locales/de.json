@@ -555,6 +555,8 @@
         "column_type": "Typ der Spalte {name}",
         "create_column_error": "Die Spalte {name} konnte nicht erstellt werden, daher wurde nichts importiert.",
         "duplicate_column": "Eine vorherige Spalte der Datei hat denselben Namen.",
+        "duplicate_entries": "{count} Eintrag kommt in mehreren Zeilen vor. Überprüfen Sie diese Zeilen: Einige ihrer Werte könnten verloren gehen. | {count} Einträge kommen in mehreren Zeilen vor. Überprüfen Sie diese Zeilen: Einige ihrer Werte könnten verloren gehen.",
+        "duplicate_entry_lines": "{name}: Zeilen {lines}",
         "empty_column": "leer",
         "error_empty": "Die Datei ist leer.",
         "error_imported_rows": "{count} Zeile wurde vor dem Fehler importiert. | {count} Zeilen wurden vor dem Fehler importiert.",

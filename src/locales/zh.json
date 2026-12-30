@@ -555,6 +555,8 @@
         "column_type": "列 {name} 的类型",
         "create_column_error": "无法创建列 {name}，因此未导入任何内容。",
         "duplicate_column": "文件中前面的列已使用相同名称。",
+        "duplicate_entries": "{count} 个条目出现在多行中。请检查这些行：部分值可能会丢失。 | {count} 个条目出现在多行中。请检查这些行：部分值可能会丢失。",
+        "duplicate_entry_lines": "{name}：第 {lines} 行",
         "empty_column": "空",
         "error_empty": "文件为空。",
         "error_imported_rows": "错误发生前已导入 {count} 行。 | 错误发生前已导入 {count} 行。",

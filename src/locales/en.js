@@ -1192,6 +1192,8 @@ export default {
       column_type: 'Type of the column {name}',
       create_column_error: 'The column {name} could not be created, so nothing was imported.',
       duplicate_column: 'An earlier column of the file has the same name.',
+      duplicate_entries: '{count} entry appears on several lines. Check these lines: some of their values may be lost. | {count} entries appear on several lines. Check these lines: some of their values may be lost.',
+      duplicate_entry_lines: '{name}: lines {lines}',
       empty_column: 'empty',
       error_empty: 'The file is empty.',
       error_imported_rows: '{count} row was imported before the error. | {count} rows were imported before the error.',

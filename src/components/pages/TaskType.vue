@@ -384,6 +384,7 @@
       :file-headers="importFileHeaders"
       :columns="[...dataMatchers, ...optionalColumns]"
       :data-matchers="dataMatchers"
+      :optional-matchers="optionalMatchers"
       :required-values="dataMatchers"
       block-missing-columns
       :database="{}"
@@ -962,6 +963,11 @@ const optionalColumns = computed(() => {
   }
   return columns
 })
+
+// Two episodes can each have a sequence or an edit of the same name.
+const optionalMatchers = computed(() =>
+  optionalColumns.value.filter(column => column === 'Parent')
+)
 
 const productionStartDate = computed(() =>
   parseDate(currentProduction.value.start_date)

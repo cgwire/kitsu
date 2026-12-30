@@ -1145,6 +1145,8 @@
         "column_type": "Typ kolumny {name}",
         "create_column_error": "Nie udało się utworzyć kolumny {name}, więc nic nie zostało zaimportowane.",
         "duplicate_column": "Wcześniejsza kolumna pliku ma tę samą nazwę.",
+        "duplicate_entries": "{count} wpis występuje w kilku wierszach. Sprawdź te wiersze: niektóre z ich wartości mogą zostać utracone. | Wpisy występujące w kilku wierszach: {count}. Sprawdź te wiersze: niektóre z ich wartości mogą zostać utracone.",
+        "duplicate_entry_lines": "{name}: wiersze {lines}",
         "empty_column": "pusta",
         "error_empty": "Plik jest pusty.",
         "error_imported_rows": "Przed błędem zaimportowano {count} wiersz. | Liczba wierszy zaimportowanych przed błędem: {count}.",

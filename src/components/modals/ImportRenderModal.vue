@@ -154,6 +154,24 @@
       </table>
     </div>
 
+    <div class="import-error is-warning" v-if="duplicateEntries.length > 0">
+      <p class="import-error-title">
+        {{
+          $t('main.csv.duplicate_entries', { count: duplicateEntries.length })
+        }}
+      </p>
+      <ul class="duplicate-entries">
+        <li :key="lines[0]" v-for="{ lines, name } in duplicateEntries">
+          {{
+            $t('main.csv.duplicate_entry_lines', {
+              lines: lines.join(', '),
+              name
+            })
+          }}
+        </li>
+      </ul>
+    </div>
+
     <div class="new-entities" v-if="updateData && newEntityNames.length > 0">
       <p class="new-entities-text">
         {{
@@ -208,7 +226,7 @@
       <p v-if="columnErrorReason">{{ columnErrorReason }}</p>
     </div>
 
-    <div class="import-error is-timeout" v-if="isError && isTimeout">
+    <div class="import-error is-warning" v-if="isError && isTimeout">
       <p class="import-error-title">{{ $t('main.csv.error_timeout') }}</p>
       <p>{{ $t('main.csv.error_timeout_hint') }}</p>
     </div>
@@ -317,6 +335,8 @@ const props = defineProps({
   isLoading: { type: Boolean, default: false },
   // The data come from a paste, edited on the way back, not from a file.
   isPasted: { type: Boolean, default: false },
+  // The columns that tell two entries apart too, when the file has them.
+  optionalMatchers: { type: Array, default: () => [] },
   parsedCsv: { type: Array, default: () => [] },
   // Columns that must hold a value on every line: Zou rejects a line
   // missing one of them.
@@ -588,6 +608,40 @@ const incompleteLines = computed(() =>
 )
 
 const incompleteLineSet = computed(() => new Set(incompleteLines.value))
+
+// The entries the file holds on several lines, with these lines: Zou skips the
+// next ones, or they overwrite the first one. A line names an entry once every
+// data matcher has a value, except the episode when the page does not require
+// it: Zou takes an asset or an edit without one.
+const duplicateEntries = computed(() => {
+  if (props.parsedCsv.length === 0) return []
+  const getIndexes = columns =>
+    columns.map(column => props.parsedCsv[0].indexOf(column))
+  const matcherIndexes = getIndexes([
+    ...props.optionalMatchers,
+    ...props.dataMatchers
+  ])
+  const requiredMatcherIndexes = getIndexes(
+    props.dataMatchers.filter(
+      column => column !== 'Episode' || props.requiredValues.includes(column)
+    )
+  )
+  const entries = new Map()
+  displayedLines.value
+    .filter(({ line }) => requiredMatcherIndexes.every(index => line[index]))
+    .forEach(({ line, lineNumber }) => {
+      const values = matcherIndexes.map(index => line[index] || '')
+      // Joined as they are, 1 and 11 would read like 11 and 1.
+      const key = JSON.stringify(values)
+      const entry = entries.get(key) ?? {
+        lines: [],
+        name: values.filter(value => value).join(' / ')
+      }
+      entry.lines.push(lineNumber)
+      entries.set(key, entry)
+    })
+  return [...entries.values()].filter(({ lines }) => lines.length > 1)
+})
 
 const newEntityNames = computed(() => {
   if (props.parsedCsv.length === 0) return []
@@ -891,7 +945,7 @@ watch(
     margin-bottom: var(--space-2);
   }
 
-  &.is-timeout {
+  &.is-warning {
     background: rgba($orange-carrot, 0.08);
     border-color: $orange-carrot;
   }
@@ -901,6 +955,13 @@ watch(
     font-size: var(--font-size-sm);
     margin-top: var(--space-2);
   }
+}
+
+.duplicate-entries {
+  list-style: none;
+  margin-left: 0;
+  max-height: 100px;
+  overflow: auto;
 }
 
 .import-success {

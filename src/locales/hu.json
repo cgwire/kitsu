@@ -555,6 +555,8 @@
         "column_type": "Oszlop típusa: {name}",
         "create_column_error": "A(z) {name} oszlopot nem sikerült létrehozni, ezért semmi sem lett importálva.",
         "duplicate_column": "A fájl egy korábbi oszlopának ugyanez a neve.",
+        "duplicate_entries": "{count} bejegyzés több sorban is szerepel. Ellenőrizd ezeket a sorokat: egyes értékeik elveszhetnek. | {count} bejegyzés több sorban is szerepel. Ellenőrizd ezeket a sorokat: egyes értékeik elveszhetnek.",
+        "duplicate_entry_lines": "{name} (sorok: {lines})",
         "empty_column": "üres",
         "error_empty": "A fájl üres.",
         "error_imported_rows": "A hiba előtt {count} sor lett importálva. | A hiba előtt {count} sor lett importálva.",

@@ -160,6 +160,168 @@ describe('ImportRenderModal', () => {
     })
   })
 
+  // Zou imports these lines in turn: it skips the next ones, or they overwrite
+  // the first one.
+  describe('entries on several lines', () => {
+    const mountLines = (parsedCsv, props = {}) =>
+      mount(ImportRenderModal, {
+        props: {
+          active: true,
+          columns: ['Sequence', 'Name', 'Frames'],
+          dataMatchers: ['Sequence', 'Name'],
+          parsedCsv,
+          ...props
+        },
+        global: { plugins: [store, i18n], mocks: { $t } }
+      })
+    const warning = wrapper => wrapper.find('.import-error.is-warning')
+    const listed = wrapper =>
+      wrapper
+        .findAll('.duplicate-entries li')
+        .map(item =>
+          JSON.parse(item.text().replace('main.csv.duplicate_entry_lines ', ''))
+        )
+
+    // The user reads the lines of their own file, empty ones included.
+    test('are named with their lines, and the import stays possible', () => {
+      const wrapper = mountLines([
+        ['Sequence', 'Name', 'Frames'],
+        ['SQ01', 'SH01', '198'],
+        [''],
+        ['SQ01', 'SH02', '24'],
+        ['SQ01', 'SH03', '12'],
+        ['SQ01', 'SH02', '48'],
+        ['SQ01', 'SH01', ''],
+        ['SQ01', 'SH01', '99']
+      ])
+
+      expect(warning(wrapper).text()).toContain(
+        'main.csv.duplicate_entries {"count":2}'
+      )
+      expect(listed(wrapper)).toEqual([
+        { name: 'SQ01 / SH01', lines: '2, 7, 8' },
+        { name: 'SQ01 / SH02', lines: '4, 6' }
+      ])
+      expect(isConfirmDisabled(wrapper)).toBe(false)
+    })
+
+    // The last two pairs read the same once joined, without or with a space.
+    test('leave out the lines that differ by one of their columns', () => {
+      const wrapper = mountLines([
+        ['Sequence', 'Name'],
+        ['SQ01', 'SH01'],
+        ['SQ02', 'SH01'],
+        ['1', '11'],
+        ['11', '1'],
+        ['SQ 1', '2'],
+        ['SQ', '1 2']
+      ])
+
+      expect(warning(wrapper).exists()).toBe(false)
+    })
+
+    test('leave out the lines that name no entry', () => {
+      const wrapper = mountLines([
+        ['Sequence', 'Name', 'Frames'],
+        ['0040', '', ''],
+        ['0040', '', ''],
+        ['', '', '113443'],
+        ['', '', '113443'],
+        ['Total'],
+        ['Total']
+      ])
+
+      expect(warning(wrapper).exists()).toBe(false)
+    })
+
+    // Without its sequences, a file seems to hold the same shot many times.
+    test('wait for the columns that name them', async () => {
+      const wrapper = mountLines([
+        ['Séquence', 'Name'],
+        ['SQ01', 'SH01'],
+        ['SQ02', 'SH01'],
+        ['SQ01', 'SH01']
+      ])
+      expect(warning(wrapper).exists()).toBe(false)
+
+      await wrapper.findAll('thead select')[0].setValue('Sequence')
+
+      expect(listed(wrapper)).toEqual([
+        { name: 'SQ01 / SH01', lines: '2, 4' }
+      ])
+    })
+
+    // Zou then takes both lines for the same asset.
+    test.each([
+      [
+        'a blank episode',
+        ['Episode', 'Type', 'Name'],
+        ['', 'Props', 'Gun'],
+        ['', 'Props', 'Gun']
+      ],
+      [
+        'a line that ends before its episode',
+        ['Type', 'Name', 'Episode'],
+        ['Props', 'Gun', ''],
+        ['Props', 'Gun']
+      ],
+      [
+        'no episode column',
+        ['Type', 'Name'],
+        ['Props', 'Gun'],
+        ['Props', 'Gun']
+      ]
+    ])('include those with %s', (label, ...parsedCsv) => {
+      const wrapper = mountLines(parsedCsv, {
+        columns: ['Episode', 'Type', 'Name'],
+        dataMatchers: ['Episode', 'Type', 'Name']
+      })
+
+      expect(listed(wrapper)).toEqual([{ name: 'Props / Gun', lines: '2, 3' }])
+    })
+
+    test('wait for the episode the page requires', () => {
+      const wrapper = mountLines(
+        [
+          ['Sequence', 'Name'],
+          ['SQ01', 'SH01'],
+          ['SQ01', 'SH01']
+        ],
+        {
+          columns: ['Episode', 'Sequence', 'Name'],
+          dataMatchers: ['Episode', 'Sequence', 'Name'],
+          requiredValues: ['Episode', 'Sequence', 'Name']
+        }
+      )
+
+      expect(warning(wrapper).exists()).toBe(false)
+    })
+
+    test('are told apart by an optional matcher of the file', () => {
+      const props = {
+        columns: ['Parent', 'Entity'],
+        dataMatchers: ['Entity'],
+        optionalMatchers: ['Parent'],
+        requiredValues: ['Entity']
+      }
+      const withParent = mountLines(
+        [
+          ['Entity', 'Parent'],
+          ['SQ01', 'E01'],
+          ['SQ01', 'E02'],
+          ['SQ01', 'E01']
+        ],
+        props
+      )
+      const withoutParent = mountLines([['Entity'], ['SQ01'], ['SQ01']], props)
+
+      expect(listed(withParent)).toEqual([
+        { name: 'E01 / SQ01', lines: '2, 4' }
+      ])
+      expect(listed(withoutParent)).toEqual([{ name: 'SQ01', lines: '2, 3' }])
+    })
+  })
+
   describe('missing required columns', () => {
     const withoutName = () => [
       ['Sequence', 'Frames'],

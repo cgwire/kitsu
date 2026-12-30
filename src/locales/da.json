@@ -555,6 +555,8 @@
         "column_type": "Type for kolonnen {name}",
         "create_column_error": "Kolonnen {name} kunne ikke oprettes, så intet blev importeret.",
         "duplicate_column": "En tidligere kolonne i filen har samme navn.",
+        "duplicate_entries": "{count} post står på flere linjer. Kontrollér disse linjer: nogle af deres værdier kan gå tabt. | {count} poster står på flere linjer. Kontrollér disse linjer: nogle af deres værdier kan gå tabt.",
+        "duplicate_entry_lines": "{name}: linje {lines}",
         "empty_column": "tom",
         "error_empty": "Filen er tom.",
         "error_imported_rows": "{count} linje blev importeret før fejlen. | {count} linjer blev importeret før fejlen.",
