@@ -309,7 +309,7 @@ const CREATED_TYPES = DESCRIPTOR_TYPES.filter(
 
 const props = defineProps({
   active: { type: Boolean, default: false },
-  // Most pages let Zou answer a file missing a data matcher column.
+  // Most pages let Zou answer a file missing a required column.
   blockMissingColumns: { type: Boolean, default: false },
   // The columns of the file the production lacks can become metadata
   // columns of the entity type, which the page creates before the upload.
@@ -338,6 +338,8 @@ const props = defineProps({
   // The columns that tell two entries apart too, when the file has them.
   optionalMatchers: { type: Array, default: () => [] },
   parsedCsv: { type: Array, default: () => [] },
+  // The columns Zou refuses a file without, besides the data matchers.
+  requiredColumns: { type: Array, default: () => [] },
   // Columns that must hold a value on every line: Zou rejects a line
   // missing one of them.
   requiredValues: { type: Array, default: () => [] },
@@ -371,19 +373,20 @@ const taskMetadataDescriptors = computed(
   () => store.getters.taskMetadataDescriptors
 )
 
+const isRequired = column =>
+  [...props.dataMatchers, ...props.requiredColumns].includes(column)
+
 const columnsRequired = computed(() => {
   if (props.parsedCsv.length === 0) return []
   return props.columns.filter(
-    item =>
-      !props.parsedCsv[0].includes(item) && props.dataMatchers.includes(item)
+    item => !props.parsedCsv[0].includes(item) && isRequired(item)
   )
 })
 
 const columnsOptional = computed(() => {
   if (props.parsedCsv.length === 0) return []
   return props.columns.filter(
-    item =>
-      !props.parsedCsv[0].includes(item) && !props.dataMatchers.includes(item)
+    item => !props.parsedCsv[0].includes(item) && !isRequired(item)
   )
 })
 

@@ -395,6 +395,7 @@
       :parsed-csv="parsedCSV"
       :columns="renderColumns"
       :data-matchers="dataMatchers"
+      :required-columns="csvColumns"
       :database="filteredCasting"
       :disable-update="true"
       :is-pasted="Boolean(importPastedData)"

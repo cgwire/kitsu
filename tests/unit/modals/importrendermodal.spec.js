@@ -336,6 +336,21 @@ describe('ImportRenderModal', () => {
       expect(isConfirmDisabled(wrapper)).toBe(false)
     })
 
+    // Zou refuses a file without the occurrences of a casting, a column that
+    // names no entry.
+    test('come with the other ones the page requires', () => {
+      const wrapper = mountModal({
+        columns: ['Sequence', 'Name', 'Frames', 'FPS'],
+        parsedCsv: [['Sequence'], ['0010']],
+        requiredColumns: ['Frames']
+      })
+      const headers = type =>
+        wrapper.findAll(`th.${type}-header`).map(header => header.text())
+
+      expect(headers('required')).toEqual(['Name', 'Frames'])
+      expect(headers('optional')).toEqual(['FPS'])
+    })
+
     test('block the import when the page asks for it', () => {
       const wrapper = mountModal({
         blockMissingColumns: true,
