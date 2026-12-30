@@ -7,7 +7,11 @@ vi.mock('@/lib/download', () => ({ downloadBlob: vi.fn() }))
 
 import moment from 'moment'
 
-import csv, { getEntityCsvLines } from '@/lib/csv'
+import csv, {
+  getEntityCsvLines,
+  getTaskCsvCells,
+  getTaskCsvHeaders
+} from '@/lib/csv'
 import { downloadBlob } from '@/lib/download'
 
 import {
@@ -888,9 +892,14 @@ describe('getEntityCsvLines', () => {
       'task-1',
       {
         task_status_short_name: 'wip',
-        assignees: ['person-1', 'person-2', 'person-gone']
+        assignees: ['person-1', 'person-2', 'person-gone'],
+        priority: 3
       }
     ]
+  ])
+  const taskTypeMap = new Map([
+    ['tt-1', { name: 'Storyboard' }],
+    ['tt-2', { name: 'Color' }]
   ])
 
   test('writes the name and the description of each row', () => {
@@ -930,6 +939,7 @@ describe('getEntityCsvLines', () => {
         organisation: { hours_by_day: 8 },
         personMap,
         taskMap,
+        taskTypeMap,
         validationColumns: ['tt-1', 'tt-2']
       })
     ).toEqual([
@@ -945,6 +955,8 @@ describe('getEntityCsvLines', () => {
         '1.00',
         'wip',
         'Jane Doe,John Doe',
+        3,
+        '',
         '',
         ''
       ]
@@ -958,9 +970,85 @@ describe('getEntityCsvLines', () => {
         descriptors: [],
         personMap,
         taskMap,
+        taskTypeMap,
         validationColumns: ['tt-1']
       })
-    ).toEqual([['E02', '', '', '']])
+    ).toEqual([['E02', '', '', '', '']])
+  })
+})
+
+describe('the task columns of an entity export', () => {
+  const taskTypeIds = ['tt-1', 'tt-2']
+  const taskTypeMap = new Map([
+    ['tt-1', { name: 'Rigging' }],
+    ['tt-2', { name: 'Shading' }]
+  ])
+  const getHeaders = descriptors =>
+    getTaskCsvHeaders(taskTypeIds, { descriptors, taskTypeMap })
+  const getCells = (priorities, descriptors = []) =>
+    getTaskCsvCells(
+      {
+        validations: new Map(
+          priorities.map((_, index) => [taskTypeIds[index], `task-${index}`])
+        )
+      },
+      taskTypeIds,
+      {
+        descriptors,
+        personMap: new Map(),
+        taskMap: new Map(
+          priorities.map((priority, index) => [
+            `task-${index}`,
+            { assignees: [], priority, task_status_short_name: 'wip' }
+          ])
+        ),
+        taskTypeMap
+      }
+    )
+
+  test('names the priority of each task type after its assignations', () => {
+    expect(getHeaders([])).toEqual([
+      'Rigging',
+      'Rigging assignations',
+      'Rigging priority',
+      'Shading',
+      'Shading assignations',
+      'Shading priority'
+    ])
+  })
+
+  test('writes the priority of a task as its number', () => {
+    expect(getCells([3, 0])).toEqual(['wip', '', 3, 'wip', '', 0])
+  })
+
+  test('writes a missing priority as a normal one', () => {
+    expect(getCells([null, undefined])).toEqual(['wip', '', 0, 'wip', '', 0])
+  })
+
+  test('leaves the priority blank without a task', () => {
+    expect(getCells([1])).toEqual(['wip', '', 1, '', '', ''])
+  })
+
+  // The import would read a second column of that name as metadata.
+  test('leaves the priority out when a metadata column has its name', () => {
+    const descriptors = [{ name: 'Rigging priority' }]
+
+    expect(getHeaders(descriptors)).toEqual([
+      'Rigging',
+      'Rigging assignations',
+      'Shading',
+      'Shading assignations',
+      'Shading priority'
+    ])
+    expect(getCells([3, 2], descriptors)).toEqual(['wip', '', 'wip', '', 2])
+    expect(getCells([], descriptors)).toEqual(['', '', '', '', ''])
+  })
+
+  test('keeps the priority next to a metadata column named otherwise', () => {
+    const descriptors = [{ name: 'Priority' }, { name: 'rigging priority' }]
+
+    expect(getHeaders(descriptors)).toEqual(getHeaders([]))
+    expect(getCells([3, 2], descriptors)).toEqual(getCells([3, 2]))
   })
 })
 

@@ -555,6 +555,8 @@
         "column_type": "Tipo da coluna {name}",
         "create_column_error": "Não foi possível criar a coluna {name}, por isso nada foi importado.",
         "duplicate_column": "Uma coluna anterior do arquivo tem o mesmo nome.",
+        "duplicate_entries": "{count} entrada aparece em várias linhas. Verifique essas linhas: alguns de seus valores podem se perder. | {count} entradas aparecem em várias linhas. Verifique essas linhas: alguns de seus valores podem se perder.",
+        "duplicate_entry_lines": "{name}: linhas {lines}",
         "empty_column": "vazia",
         "error_empty": "O arquivo está vazio.",
         "error_imported_rows": "{count} linha foi importada antes do erro. | {count} linhas foram importadas antes do erro.",

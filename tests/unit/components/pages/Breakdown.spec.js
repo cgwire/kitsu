@@ -564,6 +564,21 @@ describe('Breakdown page, removeOneAssetFromSelection', () => {
 })
 
 describe('Breakdown page, CSV import', () => {
+  // A shot name comes back from one sequence to the next: without the parent,
+  // the preview would take their lines for the same one. Zou refuses a file
+  // without it.
+  test.each([
+    ['a TV show', true, ['Episode', 'Parent', 'Name', 'Asset Type', 'Asset']],
+    ['a film', false, ['Parent', 'Name', 'Asset Type', 'Asset']]
+  ])('matches the lines of %s on their parent too', async (label, isTVShow, expected) => {
+    const { wrapper } = mountPage({ state: { isTVShow } })
+    await flushPromises()
+
+    expect(wrapper.findComponent(ImportRenderModal).props('dataMatchers')).toEqual(
+      expected
+    )
+  })
+
   // Close keeps the error of a failed upload: the next import opens without
   // it.
   // The import modal opens on them to edit them; a new import starts empty.

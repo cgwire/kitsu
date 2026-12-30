@@ -283,6 +283,7 @@ import {
 } from '@/composables/entityPage'
 import { useHelpPage } from '@/composables/helpPage'
 import { useAssetsTour } from '@/composables/tours/assets'
+import { getTaskCsvHeaders } from '@/lib/csv'
 import { getExportDescriptors } from '@/lib/descriptors'
 import { isNotFound } from '@/lib/errors'
 import { splitDeletedEntities } from '@/lib/models'
@@ -509,29 +510,27 @@ const reloadEpisodeAssetsIfNeeded = () => {
   loadAssets()
 }
 
-const onExportClick = () =>
-  exportCsv(
+const onExportClick = () => {
+  const descriptors = getExportDescriptors(currentProduction.value, 'Asset')
+  return exportCsv(
     [
       ...(isTVShow.value ? ['Episode'] : []),
       csvLabel('Type'),
       csvLabel('Name'),
       csvLabel('Description'),
       csvLabel('Ready for'),
-      ...getExportDescriptors(currentProduction.value, 'Asset').map(
-        descriptor => descriptor.name
-      ),
+      ...descriptors.map(descriptor => descriptor.name),
       ...(isAssetTime.value ? [t('assets.fields.time_spent')] : []),
       ...(isAssetEstimation.value ? [t('main.estimation_short')] : []),
       ...(isAssetResolution.value ? [csvLabel('Resolution')] : []),
-      // Qualified by the task type so a re-import can tell the columns
-      // apart: bare duplicated headers collapse in the server's reader.
-      ...assetValidationColumns.value.flatMap(taskTypeId => {
-        const taskTypeName = taskTypeMap.value.get(taskTypeId)?.name || ''
-        return [taskTypeName, `${taskTypeName} assignations`]
+      ...getTaskCsvHeaders(assetValidationColumns.value, {
+        descriptors,
+        taskTypeMap: taskTypeMap.value
       })
     ],
     currentEpisode.value?.name
   )
+}
 
 const saveAsset = async (form, { stay = false } = {}) => {
   const loadingKey = stay ? 'stay' : 'edit'

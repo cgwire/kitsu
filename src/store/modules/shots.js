@@ -11,6 +11,7 @@ import tasksStore from '@/store/modules/tasks'
 import taskStatusStore from '@/store/modules/taskstatus'
 import taskTypesStore from '@/store/modules/tasktypes'
 
+import { getTaskCsvCells } from '@/lib/csv'
 import {
   createColumnChangeLog,
   getEntityDescriptors,
@@ -839,24 +840,14 @@ const actions = {
       if (state.isFps) shotLine.push(shot.data.fps)
       if (state.isResolution) shotLine.push(shot.data.resolution)
       if (state.isMaxRetakes) shotLine.push(shot.data.max_retakes)
-      state.shotValidationColumns.forEach(validationColumn => {
-        const task = rootGetters.taskMap.get(
-          shot.validations.get(validationColumn)
-        )
-        if (task) {
-          shotLine.push(task.task_status_short_name)
-          shotLine.push(
-            task.assignees
-              .map(id => personMap.get(id)?.full_name)
-              .filter(Boolean)
-              .join(',')
-          )
-        } else {
-          shotLine.push('') // Status
-          shotLine.push('') // Assignations
-        }
-      })
-      return shotLine
+      return shotLine.concat(
+        getTaskCsvCells(shot, state.shotValidationColumns, {
+          descriptors: sortedDescriptors,
+          personMap,
+          taskMap: rootGetters.taskMap,
+          taskTypeMap: rootGetters.taskTypeMap
+        })
+      )
     })
     return lines
   },

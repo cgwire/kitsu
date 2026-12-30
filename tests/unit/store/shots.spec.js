@@ -1730,6 +1730,46 @@ describe('Shots store, getShotsCsvLines', () => {
     expect(lines).toEqual([['SEQ01', 'SH01', '']])
   })
 
+  test('exports the status, the assignees, and the priority of each task column', () => {
+    shotsStore.cache.shots = [
+      {
+        id: 's1',
+        sequence_name: 'SEQ01',
+        name: 'SH01',
+        description: '',
+        validations: new Map([['tt-anim', 't1']])
+      }
+    ]
+    shotsStore.cache.result = []
+    const rootGetters = {
+      currentProduction: { id: 'p1' },
+      isTVShow: false,
+      organisation: { hours_by_day: 8 },
+      personMap: new Map([['person-1', { full_name: 'John Doe' }]]),
+      taskMap: new Map([
+        [
+          't1',
+          {
+            assignees: ['person-1', 'person-gone'],
+            priority: 3,
+            task_status_short_name: 'wip'
+          }
+        ]
+      ]),
+      taskTypeMap: new Map([
+        ['tt-anim', { name: 'Animation' }],
+        ['tt-light', { name: 'Lighting' }]
+      ])
+    }
+    const state = { shotValidationColumns: ['tt-anim', 'tt-light'] }
+
+    const lines = shotsStore.actions.getShotsCsvLines({ state, rootGetters })
+
+    expect(lines).toEqual([
+      ['SEQ01', 'SH01', '', 'wip', 'John Doe', 3, '', '', '']
+    ])
+  })
+
   test('orders the descriptor columns by name and skips the other entity types', () => {
     const shot = {
       id: 's1',

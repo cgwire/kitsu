@@ -557,6 +557,8 @@
         "column_type": "Type de la colonne {name}",
         "create_column_error": "La colonne {name} n'a pas pu être créée : rien n'a été importé.",
         "duplicate_column": "Une colonne précédente du fichier porte le même nom.",
+        "duplicate_entries": "{count} entrée apparaît sur plusieurs lignes. Vérifiez ces lignes : certaines de leurs valeurs risquent d'être perdues. | {count} entrées apparaissent sur plusieurs lignes. Vérifiez ces lignes : certaines de leurs valeurs risquent d'être perdues.",
+        "duplicate_entry_lines": "{name} : lignes {lines}",
         "empty_column": "vide",
         "error_empty": "Le fichier est vide.",
         "error_imported_rows": "{count} ligne a été importée avant l'erreur. | {count} lignes ont été importées avant l'erreur.",

@@ -324,6 +324,7 @@ import {
 } from '@/composables/entityPage'
 import { useHelpPage } from '@/composables/helpPage'
 import { useShotsTour } from '@/composables/tours/shots'
+import { getTaskCsvHeaders } from '@/lib/csv'
 import { getExportDescriptors } from '@/lib/descriptors'
 import { isNotFound } from '@/lib/errors'
 import { splitDeletedEntities } from '@/lib/models'
@@ -425,7 +426,7 @@ const isAllEpisodes = computed(
 const dataMatchers = computed(() =>
   isTVShow.value ? ['Episode', 'Sequence', 'Name'] : ['Sequence', 'Name']
 )
-// Zou reads these names only, whatever the language: it drops a translated
+// Zou reads these names, whatever the language: it drops a translated
 // column without a word.
 const optionalColumns = computed(() => [
   'Description',
@@ -544,16 +545,15 @@ const {
   errors: { getFrames: false }
 })
 
-const onExportClick = () =>
-  exportCsv(
+const onExportClick = () => {
+  const descriptors = getExportDescriptors(currentProduction.value, 'Shot')
+  return exportCsv(
     [
       ...(currentEpisode.value ? ['Episode'] : []),
       csvLabel('Sequence'),
       csvLabel('Name'),
       csvLabel('Description'),
-      ...getExportDescriptors(currentProduction.value, 'Shot').map(
-        descriptor => descriptor.name
-      ),
+      ...descriptors.map(descriptor => descriptor.name),
       ...(isShotTime.value ? [t('shots.fields.time_spent')] : []),
       ...(isShotEstimation.value ? [t('main.estimation_short')] : []),
       ...(isFrames.value ? [csvLabel('Frames')] : []),
@@ -562,16 +562,15 @@ const onExportClick = () =>
       ...(isFps.value ? [csvLabel('FPS')] : []),
       ...(isResolution.value ? [csvLabel('Resolution')] : []),
       ...(isMaxRetakes.value ? [t('shots.fields.max_retakes')] : []),
-      // Qualified by the task type so a re-import can tell the columns
-      // apart: bare duplicated headers collapse in the server's reader.
-      ...shotValidationColumns.value.flatMap(taskTypeId => {
-        const taskTypeName = taskTypeMap.value.get(taskTypeId)?.name || ''
-        return [taskTypeName, `${taskTypeName} assignations`]
+      ...getTaskCsvHeaders(shotValidationColumns.value, {
+        descriptors,
+        taskTypeMap: taskTypeMap.value
       })
     ],
     currentEpisode.value &&
       (isAllEpisodes.value ? t('main.all_shots') : currentEpisode.value.name)
   )
+}
 
 const reloadShots = async () => {
   initialLoading.value = true

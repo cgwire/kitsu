@@ -2627,6 +2627,7 @@ describe('TaskType page', () => {
         dataMatchers: renderModal.props('dataMatchers'),
         listedColumns: importModal.props('columns'),
         listedOptionalColumns: importModal.props('optionalColumns'),
+        optionalMatchers: renderModal.props('optionalMatchers'),
         requiredValues: renderModal.props('requiredValues')
       }
     }
@@ -2642,6 +2643,7 @@ describe('TaskType page', () => {
           dataMatchers: ['Parent', 'Entity'],
           listedColumns: ['Parent', 'Entity'],
           listedOptionalColumns: optionalColumns,
+          optionalMatchers: [],
           requiredValues: ['Parent', 'Entity']
         })
       }
@@ -2654,6 +2656,7 @@ describe('TaskType page', () => {
         dataMatchers: ['Entity'],
         listedColumns: ['Entity'],
         listedOptionalColumns: optionalColumns,
+        optionalMatchers: [],
         requiredValues: ['Entity']
       })
     })
@@ -2667,6 +2670,7 @@ describe('TaskType page', () => {
           dataMatchers: ['Entity'],
           listedColumns: ['Entity'],
           listedOptionalColumns: ['Parent', ...optionalColumns],
+          optionalMatchers: ['Parent'],
           requiredValues: ['Entity']
         })
       }

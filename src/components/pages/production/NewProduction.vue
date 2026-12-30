@@ -349,9 +349,7 @@
         <timeline-item
           :title="$t('productions.creation.add_shots')"
           :subtitle="$t('productions.creation.add_shots_description')"
-          :step="
-            productionToCreate.project_template_id ? 4 : isShotsOnly ? 6 : 9
-          "
+          :step="shotsImportStep"
           :is-completed="hasValidShots"
           :optional="true"
           is-last
@@ -523,6 +521,7 @@ import { useStore } from 'vuex'
 
 import { useIntroTour } from '@/composables/tours/intro'
 import csv from '@/lib/csv'
+import { isBuiltInDescriptorName } from '@/lib/descriptors'
 import { logRequestFailure } from '@/lib/errors'
 import { removeModelFromList } from '@/lib/models'
 import { formatDisplayDate } from '@/lib/time'
@@ -620,7 +619,7 @@ const productionToCreate = reactive({
 const assetsOptionalColumns = ['Description', 'Ready for', 'Resolution']
 const shotsOptionalColumns = [
   'Description',
-  'Nb Frames',
+  'Frames',
   'Frame In',
   'Frame Out',
   'FPS',
@@ -630,7 +629,9 @@ const taskTypeForEntity = ref('Asset')
 const genericColumns = [
   'metadata_column_name => text value',
   'task_type_name => task_status_name',
-  'task_type_name comment => comment text'
+  'task_type_name comment => comment text',
+  'task_type_name assignations => full names or emails, separated by commas',
+  'task_type_name priority => 0 (normal) to 3 (emergency)'
 ]
 const productionStyleOptions = PRODUCTION_STYLE_OPTIONS
 const productionTypeOptions = PRODUCTION_TYPE_OPTIONS
@@ -654,11 +655,26 @@ const assetTypeMap = computed(() => assetTypeStore.cache.assetTypeMap)
 const taskStatusMap = computed(() => taskStatusStore.cache.taskStatusMap)
 const taskTypeMap = computed(() => taskTypeStore.cache.taskTypeMap)
 
-const isTVShow = computed(() => productionToCreate.settings.type === 'tvshow')
-const isAssetsOnly = computed(
-  () => productionToCreate.settings.type === 'assets'
+// A template hides the settings steps: the production takes its type, its task
+// types, and its metadata columns from it, whatever these steps hold.
+const pickedTemplate = computed(() =>
+  projectTemplates.value.find(
+    ({ id }) => id === productionToCreate.project_template_id
+  )
 )
-const isShotsOnly = computed(() => productionToCreate.settings.type === 'shots')
+const productionType = computed(() =>
+  pickedTemplate.value
+    ? pickedTemplate.value.production_type
+    : productionToCreate.settings.type
+)
+const isTVShow = computed(() => productionType.value === 'tvshow')
+const isAssetsOnly = computed(() => productionType.value === 'assets')
+const isShotsOnly = computed(() => productionType.value === 'shots')
+
+const shotsImportStep = computed(() => {
+  if (productionToCreate.project_template_id) return isShotsOnly.value ? 3 : 4
+  return isShotsOnly.value ? 6 : 9
+})
 
 const assetsDataMatchers = computed(() =>
   isTVShow.value ? ['Episode', 'Type', 'Name'] : ['Type', 'Name']
@@ -668,23 +684,62 @@ const shotsDataMatchers = computed(() =>
   isTVShow.value ? ['Episode', 'Sequence', 'Name'] : ['Sequence', 'Name']
 )
 
-const assetsRenderColumns = computed(() => {
-  const collection = [...assetsDataMatchers.value, ...assetsOptionalColumns]
-  productionToCreate.assetTaskTypes.forEach(item => {
-    collection.push(item.name)
-    collection.push(item.name + ' comment')
-  })
-  return collection
-})
+const getTaskTypeColumns = ({ name }) => [
+  name,
+  `${name} comment`,
+  `${name} assignations`,
+  `${name} priority`
+]
 
-const shotsRenderColumns = computed(() => {
-  const collection = [...shotsDataMatchers.value, ...shotsOptionalColumns]
-  productionToCreate.shotTaskTypes.forEach(item => {
-    collection.push(item.name)
-    collection.push(item.name + ' comment')
-  })
-  return collection
-})
+// A template just created has no task types in the store until this page
+// reloads the list. Zou does not create a metadata column without a name, or
+// with the name of a built-in field, but a template can hold one.
+const getTemplateColumns = (entityType, taskTypes) => {
+  const { metadata_descriptors, task_types } = pickedTemplate.value
+  return [
+    ...(metadata_descriptors ?? [])
+      .filter(
+        ({ entity_type, name }) =>
+          entity_type === entityType &&
+          name &&
+          !isBuiltInDescriptorName(entityType, name)
+      )
+      .map(({ name }) => name),
+    ...taskTypes
+      .filter(({ id }) => task_types?.includes(id))
+      .flatMap(getTaskTypeColumns)
+  ]
+}
+
+// The metadata and task columns of the production.
+const assetsProductionColumns = computed(() =>
+  pickedTemplate.value
+    ? getTemplateColumns('Asset', assetTaskTypes.value)
+    : productionToCreate.assetTaskTypes.flatMap(getTaskTypeColumns)
+)
+
+const shotsProductionColumns = computed(() =>
+  pickedTemplate.value
+    ? getTemplateColumns('Shot', shotTaskTypes.value)
+    : productionToCreate.shotTaskTypes.flatMap(getTaskTypeColumns)
+)
+
+// A metadata column of a template can have the name of another column.
+const assetsRenderColumns = computed(() => [
+  ...new Set([
+    ...assetsDataMatchers.value,
+    ...assetsOptionalColumns,
+    ...assetsProductionColumns.value
+  ])
+])
+
+const shotsRenderColumns = computed(() => [
+  ...new Set([
+    ...shotsDataMatchers.value,
+    ...shotsOptionalColumns,
+    ...shotsProductionColumns.value
+  ])
+])
 
 const allowedProductionTypes = computed(() =>
   PRODUCTION_TYPE_OPTIONS.map(option => option.value)
@@ -836,21 +891,23 @@ const deleteFromList = (object, listName) => {
   )
 }
 
-const createProductionSettings = async () => {
-  const taskTypes = productionToCreate.assetTaskTypes
-    .concat(productionToCreate.shotTaskTypes)
-    .map((taskType, index) => {
-      // The priority restarts at 1 for each entity kind.
-      const finalIndex =
-        taskType.for_entity === 'Shot'
-          ? index - productionToCreate.assetTaskTypes.length
-          : index
-      return { taskTypeId: taskType.id, priority: finalIndex + 1 }
-    })
+const createProductionSettings = async ({ hasAssets, hasShots }) => {
+  const { assetTaskTypes, assetTypes, shotTaskTypes, taskStatuses } =
+    productionToCreate
+  // The priority restarts at 1 for each entity kind.
+  const taskTypes = [
+    hasAssets ? assetTaskTypes : [],
+    hasShots ? shotTaskTypes : []
+  ].flatMap(entityTaskTypes =>
+    entityTaskTypes.map(({ id }, index) => ({
+      taskTypeId: id,
+      priority: index + 1
+    }))
+  )
   await store.dispatch('addSettingsToProduction', {
     taskTypes,
-    taskStatusIds: productionToCreate.taskStatuses.map(status => status.id),
-    assetTypeIds: productionToCreate.assetTypes.map(assetType => assetType.id)
+    taskStatusIds: taskStatuses.map(status => status.id),
+    assetTypeIds: hasAssets ? assetTypes.map(assetType => assetType.id) : []
   })
 }
 
@@ -991,14 +1048,18 @@ const createProduction = async () => {
     }
     createdProduction.value = await store.dispatch('newProduction', payload)
     await store.dispatch('setProduction', createdProduction.value.id)
+    // What was picked or imported in a step that the type hides stays out.
+    // The form stays editable meanwhile: Zou tells the type of the production.
+    const { production_type } = createdProduction.value
+    const hasAssets = production_type !== 'shots'
+    const hasShots = production_type !== 'assets'
     if (!hasTemplate) {
-      await createProductionSettings()
+      await createProductionSettings({ hasAssets, hasShots })
     }
-    // What was imported in a step the production type now hides stays out.
-    if (!isShotsOnly.value) {
+    if (hasAssets) {
       await createAssets()
     }
-    if (!isAssetsOnly.value) {
+    if (hasShots) {
       await createShots()
     }
     await store.dispatch('loadContext')
@@ -1030,9 +1091,16 @@ const renderAssetsImport = async (data, mode) => {
   errors.importingAssets = false
   errors.readingAssetsCsv = false
   try {
-    parsedAssetsCSV.value = await csv.processCSV(
+    const [headers, ...lines] = await csv.processCSV(
       mode === 'file' ? data.get('file') : data
     )
+    parsedAssetsCSV.value = [
+      csv.renameEntityHeaders(headers, 'asset', {
+        kept: assetsProductionColumns.value,
+        t
+      }),
+      ...lines
+    ]
     pastedAssetsData.value = mode === 'text' ? data : ''
     toggleModal('isAssetsImportDisplayed')
     toggleModal('isAssetsImportRenderDisplayed')
@@ -1075,9 +1143,16 @@ const renderShotsImport = async (data, mode) => {
   errors.importingShots = false
   errors.readingShotsCsv = false
   try {
-    parsedShotsCSV.value = await csv.processCSV(
+    const [headers, ...lines] = await csv.processCSV(
       mode === 'file' ? data.get('file') : data
     )
+    parsedShotsCSV.value = [
+      csv.renameEntityHeaders(headers, 'shot', {
+        kept: shotsProductionColumns.value,
+        t
+      }),
+      ...lines
+    ]
     pastedShotsData.value = mode === 'text' ? data : ''
     toggleModal('isShotsImportDisplayed')
     toggleModal('isShotsImportRenderDisplayed')

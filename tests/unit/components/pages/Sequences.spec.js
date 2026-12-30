@@ -502,7 +502,8 @@ describe('Sequences page, CSV', () => {
       en.sequences.fields.time_spent,
       en.main.estimation_short,
       'Storyboard',
-      'Storyboard assignations'
+      'Storyboard assignations',
+      'Storyboard priority'
     ])
     expect(lines).toEqual([['line']])
   })

@@ -555,6 +555,8 @@
         "column_type": "{name} 열의 유형",
         "create_column_error": "{name} 열을 생성하지 못해 아무것도 가져오지 않았습니다.",
         "duplicate_column": "파일의 앞쪽 열에 같은 이름이 있습니다.",
+        "duplicate_entries": "{count}개의 항목이 여러 행에 있습니다. 해당 행을 확인하세요. 일부 값이 손실될 수 있습니다. | {count}개의 항목이 여러 행에 있습니다. 해당 행을 확인하세요. 일부 값이 손실될 수 있습니다.",
+        "duplicate_entry_lines": "{name}: {lines}번 행",
         "empty_column": "비어 있음",
         "error_empty": "파일이 비어 있습니다.",
         "error_imported_rows": "오류 발생 전에 {count}개의 행을 가져왔습니다. | 오류 발생 전에 {count}개의 행을 가져왔습니다.",

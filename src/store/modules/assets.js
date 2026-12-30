@@ -11,6 +11,7 @@ import tasksStore from '@/store/modules/tasks'
 import taskStatusStore from '@/store/modules/taskstatus'
 import taskTypesStore from '@/store/modules/tasktypes'
 
+import { getTaskCsvCells } from '@/lib/csv'
 import {
   createColumnChangeLog,
   getEntityDescriptors,
@@ -866,24 +867,14 @@ const actions = {
         assetLine.push(minutesToDays(organisation, asset.estimation).toFixed(2))
       }
       if (state.isAssetResolution) assetLine.push(asset.data.resolution)
-      state.assetValidationColumns.forEach(validationColumn => {
-        const task = rootGetters.taskMap.get(
-          asset.validations.get(validationColumn)
-        )
-        if (task) {
-          assetLine.push(task.task_status_short_name)
-          assetLine.push(
-            task.assignees
-              .map(id => personMap.get(id)?.full_name)
-              .filter(Boolean)
-              .join(',')
-          )
-        } else {
-          assetLine.push('') // Status
-          assetLine.push('') // Assignation
-        }
-      })
-      return assetLine
+      return assetLine.concat(
+        getTaskCsvCells(asset, state.assetValidationColumns, {
+          descriptors: sortedDescriptors,
+          personMap,
+          taskMap: rootGetters.taskMap,
+          taskTypeMap
+        })
+      )
     })
     return lines
   },

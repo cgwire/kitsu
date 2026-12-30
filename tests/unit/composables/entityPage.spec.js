@@ -436,6 +436,19 @@ describe('useEntityPage', () => {
       ])
     })
 
+    it('lists the assignations and the priority of the task types too', async () => {
+      const { page } = await mountPage({
+        options: { hasAssignationColumns: true }
+      })
+      expect(page.renderColumns.value).toEqual([
+        'Name',
+        'Animation',
+        'Animation comment',
+        'Animation assignations',
+        'Animation priority'
+      ])
+    })
+
     it('reloads the entities with a no-op by default after an import', async () => {
       const { page, store } = await mountPage()
       page.showImportRenderModal()

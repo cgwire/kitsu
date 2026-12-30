@@ -846,10 +846,12 @@ const renderColumns = computed(() => [
   ...optionalCsvColumns
 ])
 
+// Two sequences can each have a shot of the same name: the parent tells them
+// apart. Zou refuses a file without it.
 const dataMatchers = computed(() =>
   isTVShow.value
-    ? ['Episode', 'Name', 'Asset Type', 'Asset']
-    : ['Name', 'Asset Type', 'Asset']
+    ? ['Episode', 'Parent', 'Name', 'Asset Type', 'Asset']
+    : ['Parent', 'Name', 'Asset Type', 'Asset']
 )
 
 const metadataDescriptors = computed(() => {

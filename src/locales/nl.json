@@ -555,6 +555,8 @@
         "column_type": "Type van de kolom {name}",
         "create_column_error": "De kolom {name} kon niet worden aangemaakt, dus er is niets geïmporteerd.",
         "duplicate_column": "Een eerdere kolom van het bestand heeft dezelfde naam.",
+        "duplicate_entries": "{count} item staat op meerdere regels. Controleer deze regels: sommige waarden kunnen verloren gaan. | {count} items staan op meerdere regels. Controleer deze regels: sommige waarden kunnen verloren gaan.",
+        "duplicate_entry_lines": "{name}: regels {lines}",
         "empty_column": "leeg",
         "error_empty": "Het bestand is leeg.",
         "error_imported_rows": "{count} regel is geïmporteerd vóór de fout. | {count} regels zijn geïmporteerd vóór de fout.",

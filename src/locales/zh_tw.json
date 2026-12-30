@@ -555,6 +555,8 @@
         "column_type": "欄 {name} 的類型",
         "create_column_error": "無法建立欄 {name}，因此未匯入任何內容。",
         "duplicate_column": "檔案中前面的欄已使用相同名稱。",
+        "duplicate_entries": "{count} 個項目出現在多行中。請檢查這些行：部分值可能會遺失。 | {count} 個項目出現在多行中。請檢查這些行：部分值可能會遺失。",
+        "duplicate_entry_lines": "{name}：第 {lines} 行",
         "empty_column": "空",
         "error_empty": "檔案為空。",
         "error_imported_rows": "錯誤發生前已匯入 {count} 行。 | 錯誤發生前已匯入 {count} 行。",

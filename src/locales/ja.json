@@ -555,6 +555,8 @@
         "column_type": "列 {name} のタイプ",
         "create_column_error": "列 {name} を作成できなかったため、何もインポートされませんでした。",
         "duplicate_column": "ファイル内の前の列に同じ名前があります。",
+        "duplicate_entries": "{count} 件の項目が複数の行にあります。これらの行を確認してください。一部の値が失われる可能性があります。 | {count} 件の項目が複数の行にあります。これらの行を確認してください。一部の値が失われる可能性があります。",
+        "duplicate_entry_lines": "{name}: {lines} 行目",
         "empty_column": "空",
         "error_empty": "ファイルが空です。",
         "error_imported_rows": "エラーの前に {count} 行がインポートされました。 | エラーの前に {count} 行がインポートされました。",

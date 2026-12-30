@@ -70,6 +70,48 @@ const unescapeFormula = value =>
     ? value.slice(1)
     : value
 
+// The columns the export writes under a translated label, by the name Zou
+// reads, with the key of their label: the import gives these labels their
+// name back, so a file exported in the language of the user imports as is.
+export const ENTITY_CSV_LABEL_KEYS = {
+  asset: {
+    Type: 'assets.fields.type',
+    Name: 'assets.fields.name',
+    Description: 'assets.fields.description',
+    'Ready for': 'assets.fields.ready_for',
+    Resolution: 'shots.fields.resolution'
+  },
+  edit: {
+    Name: 'edits.fields.name',
+    Description: 'edits.fields.description'
+  },
+  episode: {
+    Name: 'episodes.fields.name',
+    Description: 'episodes.fields.description',
+    Status: 'main.status'
+  },
+  sequence: {
+    Name: 'sequences.fields.name',
+    Description: 'sequences.fields.description'
+  },
+  shot: {
+    Sequence: 'shots.fields.sequence',
+    Name: 'shots.fields.name',
+    Description: 'shots.fields.description',
+    Frames: 'main.frames',
+    'Frame In': 'main.frame_in',
+    'Frame Out': 'main.frame_out',
+    FPS: 'main.fps',
+    Resolution: 'shots.fields.resolution'
+  }
+}
+
+// The other names under which Zou reads a column, with the one the previews
+// ask for.
+const ENTITY_CSV_ALIASES = {
+  shot: { 'Nb Frames': 'Frames', In: 'Frame In', Out: 'Frame Out' }
+}
+
 const ESTIMATIONS_PARENTS = {
   Asset: { field: 'asset_type_name', labelKey: 'tasks.fields.asset_type' },
   Edit: { field: 'episode_name', labelKey: 'shots.fields.episode' },
@@ -126,12 +168,53 @@ const getDescriptorCsvValue = (entity, descriptor, personMap) => {
   return value
 }
 
+// A metadata column named like the priority of a task type wins: a file
+// cannot hold both columns.
+const hasPriorityColumn = (taskType, descriptors) =>
+  !descriptors.some(({ name }) => name === `${taskType?.name} priority`)
+
+// The task columns of an entity export. Qualified by the task type so a
+// re-import can tell the columns apart: bare duplicated headers collapse in
+// the server's reader.
+export const getTaskCsvHeaders = (taskTypeIds, { descriptors, taskTypeMap }) =>
+  taskTypeIds.flatMap(taskTypeId => {
+    const taskType = taskTypeMap.get(taskTypeId)
+    const name = taskType?.name || ''
+    return [
+      name,
+      `${name} assignations`,
+      ...(hasPriorityColumn(taskType, descriptors) ? [`${name} priority`] : [])
+    ]
+  })
+
+// The cells under these headers. A row received live may have no task yet.
+export const getTaskCsvCells = (
+  entity,
+  taskTypeIds,
+  { descriptors, personMap, taskMap, taskTypeMap }
+) =>
+  taskTypeIds.flatMap(taskTypeId => {
+    const hasPriority = hasPriorityColumn(
+      taskTypeMap.get(taskTypeId),
+      descriptors
+    )
+    const task = taskMap.get(entity.validations?.get(taskTypeId))
+    if (!task) return ['', '', ...(hasPriority ? [''] : [])]
+    return [
+      task.task_status_short_name,
+      task.assignees
+        .map(personId => personMap.get(personId)?.full_name)
+        .filter(Boolean)
+        .join(','),
+      ...(hasPriority ? [task.priority || 0] : [])
+    ]
+  })
+
 /*
  * The lines of the export of an edit, sequence, or episode list: the
  * episode in a TV show, the name, the description, the values only the
  * entity type has, the metadata, the time spent and the estimation in days,
- * then the status and the assignees of each task type. A row received live
- * may have no task yet.
+ * then the columns of each task type.
  */
 export const getEntityCsvLines = (
   entities,
@@ -144,6 +227,7 @@ export const getEntityCsvLines = (
     organisation,
     personMap,
     taskMap,
+    taskTypeMap,
     validationColumns = []
   }
 ) =>
@@ -161,16 +245,11 @@ export const getEntityCsvLines = (
     ...(isEstimation
       ? [minutesToDays(organisation, entity.estimation).toFixed(2)]
       : []),
-    ...validationColumns.flatMap(taskTypeId => {
-      const task = taskMap.get(entity.validations?.get(taskTypeId))
-      if (!task) return ['', '']
-      return [
-        task.task_status_short_name,
-        task.assignees
-          .map(personId => personMap.get(personId)?.full_name)
-          .filter(Boolean)
-          .join(',')
-      ]
+    ...getTaskCsvCells(entity, validationColumns, {
+      descriptors,
+      personMap,
+      taskMap,
+      taskTypeMap
     })
   ])
 
@@ -477,6 +556,27 @@ const csv = {
         ? name
         : header
     })
+  },
+
+  /*
+   * Give the headers of an entity import (`type` is asset, shot, ...) the
+   * names the previews ask for, when they are labels of the export, in the
+   * language of `t`, or other names Zou reads. The metadata and task
+   * columns, listed in `kept`, stay as they are.
+   */
+  renameEntityHeaders(headers, type, { kept, t }) {
+    const labels = Object.entries(ENTITY_CSV_LABEL_KEYS[type] || {}).map(
+      ([name, key]) => [t(key), name]
+    )
+    // A metadata column of that name would take the values too.
+    const aliases = Object.entries(ENTITY_CSV_ALIASES[type] || {}).filter(
+      ([, name]) => !kept.includes(name)
+    )
+    // The aliases come last: two columns never end up with the same name.
+    return [labels, aliases].reduce(
+      (renamed, names) => csv.renameHeaders(renamed, new Map(names), kept),
+      headers
+    )
   },
 
   /*

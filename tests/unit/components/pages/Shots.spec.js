@@ -278,13 +278,22 @@ describe('Shots page, CSV import', () => {
       messages: fr.default
     })
 
-  const descriptor = entityType => ({
+  const descriptor = (entityType, name = shots.fields.resolution) => ({
     id: 'descriptor-1',
     entity_type: entityType,
-    name: shots.fields.resolution,
+    name,
     field_name: 'resolution',
     departments: []
   })
+
+  // The headers of the preview for a file that has these ones.
+  const importHeaders = async (wrapper, headers) => {
+    await wrapper
+      .findComponent(ImportModal)
+      .vm.$emit('confirm', headers.join(';'), 'text')
+    await flushPromises()
+    return wrapper.findComponent(ImportRenderModal).props('parsedCsv')[0]
+  }
 
   test('imports back a file exported in the language of the user', async () => {
     const { wrapper } = await mountInFrench({
@@ -317,6 +326,46 @@ describe('Shots page, CSV import', () => {
       'FPS',
       'Resolution'
     ])
+  })
+
+  test('reads the frames under the other names Zou knows', async () => {
+    const { wrapper } = await mountInFrench()
+
+    expect(await importHeaders(wrapper, ['Nb Frames', 'In', 'Out'])).toEqual([
+      'Frames',
+      'Frame In',
+      'Frame Out'
+    ])
+  })
+
+  // Zou keeps the last one of two columns with the same name.
+  test('gives a name to one column of the file only', async () => {
+    const { wrapper } = await mountInFrench()
+
+    expect(
+      await importHeaders(wrapper, [
+        'Nb Frames',
+        main.frames,
+        main.frame_in,
+        'In'
+      ])
+    ).toEqual(['Nb Frames', 'Frames', 'Frame In', 'In'])
+  })
+
+  // A renamed header would also fill the first descriptor, and no longer fill
+  // the second one.
+  test.each([
+    ['Frames', 'Nb Frames'],
+    ['In', 'In']
+  ])('leaves a descriptor named %s alone', async (name, header) => {
+    const { wrapper } = await mountInFrench({
+      currentProduction: {
+        ...production,
+        descriptors: [descriptor('Shot', name)]
+      }
+    })
+
+    expect(await importHeaders(wrapper, [header])).toEqual([header])
   })
 
   test('keeps the header of a descriptor named like a label', async () => {
@@ -360,7 +409,8 @@ describe('Shots page, CSV import', () => {
       'Name',
       'Description',
       taskType.name,
-      `${taskType.name} assignations`
+      `${taskType.name} assignations`,
+      `${taskType.name} priority`
     ])
   })
 
