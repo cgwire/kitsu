@@ -463,6 +463,17 @@ describe('New production page, CSV import', () => {
       return () => wrapper.findComponent({ ref })
     }
 
+    // The headers of the preview for a file that has these ones.
+    const importHeaders = async (wrapper, headers) => {
+      await wrapper
+        .findAllComponents(ImportModal)
+        [buttonIndex].vm.$emit('confirm', headers.join(';'), 'text')
+      await flushPromises()
+      return wrapper
+        .findAllComponents(ImportRenderModal)
+        [buttonIndex].props('parsedCsv')[0]
+    }
+
     const createWithImport = async wrapper => {
       await fillForm(wrapper)
       await wrapper
@@ -532,9 +543,10 @@ describe('New production page, CSV import', () => {
     })
 
     describe('with a template', () => {
-      const { entityType, others, parent, requiredValues, taskTypes } = {
+      const { entityType, label, others, parent, requiredValues, taskTypes } = {
         assets: {
           entityType: 'Asset',
+          label: 'assets.fields.description',
           others: 'shotTaskTypes',
           parent: 'Type',
           requiredValues: [],
@@ -542,6 +554,7 @@ describe('New production page, CSV import', () => {
         },
         shots: {
           entityType: 'Shot',
+          label: 'shots.fields.description',
           others: 'assetTaskTypes',
           parent: 'Sequence',
           requiredValues: ['Episode', 'Sequence', 'Name'],
@@ -621,6 +634,20 @@ describe('New production page, CSV import', () => {
         expect(getPreviewProps(wrapper).dataMatchers).toEqual([parent, 'Name'])
       })
 
+      test('keeps the header of a column of its own named like a label', async () => {
+        const wrapper = await mountWithTemplates([
+          buildTemplate({
+            metadata_descriptors: [{ entity_type: entityType, name: label }]
+          })
+        ])
+        await pickTemplate(wrapper, 'template-1')
+
+        expect(await importHeaders(wrapper, [label])).toEqual([label])
+
+        await pickTemplate(wrapper, null)
+        expect(await importHeaders(wrapper, [label])).toEqual(['Description'])
+      })
+
       test('goes on with a template that Zou sent without its content', async () => {
         const wrapper = await mountWithTemplates([
           buildTemplate({ metadata_descriptors: null, task_types: undefined })
@@ -631,6 +658,36 @@ describe('New production page, CSV import', () => {
 
         expect(getPreviewProps(wrapper).columns).toEqual(columns)
       })
+    })
+
+    // An export writes the labels of the user's language, here their keys.
+    test('reads a file exported in the language of the user', async () => {
+      const wrapper = await mountPage()
+      const columns = {
+        assets: {
+          'assets.fields.type': 'Type',
+          'assets.fields.name': 'Name',
+          'assets.fields.description': 'Description',
+          'assets.fields.ready_for': 'Ready for',
+          'shots.fields.resolution': 'Resolution',
+          'assets.fields.time_spent': 'assets.fields.time_spent'
+        },
+        shots: {
+          'shots.fields.sequence': 'Sequence',
+          'shots.fields.name': 'Name',
+          'shots.fields.description': 'Description',
+          'main.frames': 'Frames',
+          'main.frame_in': 'Frame In',
+          'main.frame_out': 'Frame Out',
+          'main.fps': 'FPS',
+          'shots.fields.resolution': 'Resolution',
+          'shots.fields.time_spent': 'shots.fields.time_spent'
+        }
+      }[kind]
+
+      expect(await importHeaders(wrapper, Object.keys(columns))).toEqual(
+        Object.values(columns)
+      )
     })
 
     test('names every task column among the columns to import', async () => {

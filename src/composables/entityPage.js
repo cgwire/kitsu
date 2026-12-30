@@ -14,7 +14,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { getEntityName, useCellSave } from '@/composables/cellSave'
-import csv, { getTaskCsvHeaders } from '@/lib/csv'
+import csv, { ENTITY_CSV_LABEL_KEYS, getTaskCsvHeaders } from '@/lib/csv'
 import {
   getExportDescriptors,
   isBuiltInDescriptorNameError,
@@ -31,42 +31,6 @@ export const GENERIC_IMPORT_COLUMNS = [
   'Task type name + assignations (full names or emails, separated by commas)',
   'Task type name + priority (0 normal, 1 high, 2 very high, 3 emergency)'
 ]
-
-// The columns the export writes under a translated label, by the name Zou
-// reads, with the key of their label: the import gives these labels their
-// name back, so a file exported in the language of the user imports as is.
-const CSV_LABEL_KEYS = {
-  asset: {
-    Type: 'assets.fields.type',
-    Name: 'assets.fields.name',
-    Description: 'assets.fields.description',
-    'Ready for': 'assets.fields.ready_for',
-    Resolution: 'shots.fields.resolution'
-  },
-  edit: {
-    Name: 'edits.fields.name',
-    Description: 'edits.fields.description'
-  },
-  episode: {
-    Name: 'episodes.fields.name',
-    Description: 'episodes.fields.description',
-    Status: 'main.status'
-  },
-  sequence: {
-    Name: 'sequences.fields.name',
-    Description: 'sequences.fields.description'
-  },
-  shot: {
-    Sequence: 'shots.fields.sequence',
-    Name: 'shots.fields.name',
-    Description: 'shots.fields.description',
-    Frames: 'main.frames',
-    'Frame In': 'main.frame_in',
-    'Frame Out': 'main.frame_out',
-    FPS: 'main.fps',
-    Resolution: 'shots.fields.resolution'
-  }
-}
 
 // The pages whose CSV export and import share their columns: the name, the
 // description, the metadata, and the tasks of an entity. In a TV show, an
@@ -206,7 +170,7 @@ export const useEntityPage = ({
 
   const entityTypeName = stringHelpers.capitalize(type)
   const TYPE = type.toUpperCase()
-  const csvLabelKeys = CSV_LABEL_KEYS[type] || {}
+  const csvLabelKeys = ENTITY_CSV_LABEL_KEYS[type] || {}
   const entityCsv = ENTITY_CSV[type]
 
   // State
@@ -834,16 +798,15 @@ export const useEntityPage = ({
 
   // A descriptor or a task type named like a label keeps its column.
   const renameExportLabels = headers =>
-    csv.renameHeaders(
-      headers,
-      new Map(Object.keys(csvLabelKeys).map(name => [csvLabel(name), name])),
-      [
+    csv.renameEntityHeaders(headers, type, {
+      kept: [
         ...(currentProduction.value?.descriptors || [])
           .filter(descriptor => descriptor.entity_type === entityTypeName)
           .map(descriptor => descriptor.name),
         ...productionTaskTypes.value.map(taskType => taskType.name)
-      ]
-    )
+      ],
+      t
+    })
 
   const renderImport = async (data, mode) => {
     loading.importing = true

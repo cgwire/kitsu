@@ -711,14 +711,25 @@ const getTemplateColumns = (entityType, taskTypes) => {
   ]
 }
 
+// The metadata and task columns of the production.
+const assetsProductionColumns = computed(() =>
+  pickedTemplate.value
+    ? getTemplateColumns('Asset', assetTaskTypes.value)
+    : productionToCreate.assetTaskTypes.flatMap(getTaskTypeColumns)
+)
+
+const shotsProductionColumns = computed(() =>
+  pickedTemplate.value
+    ? getTemplateColumns('Shot', shotTaskTypes.value)
+    : productionToCreate.shotTaskTypes.flatMap(getTaskTypeColumns)
+)
+
 // A metadata column of a template can have the name of another column.
 const assetsRenderColumns = computed(() => [
   ...new Set([
     ...assetsDataMatchers.value,
     ...assetsOptionalColumns,
-    ...(pickedTemplate.value
-      ? getTemplateColumns('Asset', assetTaskTypes.value)
-      : productionToCreate.assetTaskTypes.flatMap(getTaskTypeColumns))
+    ...assetsProductionColumns.value
   ])
 ])
 
@@ -726,9 +737,7 @@ const shotsRenderColumns = computed(() => [
   ...new Set([
     ...shotsDataMatchers.value,
     ...shotsOptionalColumns,
-    ...(pickedTemplate.value
-      ? getTemplateColumns('Shot', shotTaskTypes.value)
-      : productionToCreate.shotTaskTypes.flatMap(getTaskTypeColumns))
+    ...shotsProductionColumns.value
   ])
 ])
 
@@ -1082,9 +1091,16 @@ const renderAssetsImport = async (data, mode) => {
   errors.importingAssets = false
   errors.readingAssetsCsv = false
   try {
-    parsedAssetsCSV.value = await csv.processCSV(
+    const [headers, ...lines] = await csv.processCSV(
       mode === 'file' ? data.get('file') : data
     )
+    parsedAssetsCSV.value = [
+      csv.renameEntityHeaders(headers, 'asset', {
+        kept: assetsProductionColumns.value,
+        t
+      }),
+      ...lines
+    ]
     pastedAssetsData.value = mode === 'text' ? data : ''
     toggleModal('isAssetsImportDisplayed')
     toggleModal('isAssetsImportRenderDisplayed')
@@ -1127,9 +1143,16 @@ const renderShotsImport = async (data, mode) => {
   errors.importingShots = false
   errors.readingShotsCsv = false
   try {
-    parsedShotsCSV.value = await csv.processCSV(
+    const [headers, ...lines] = await csv.processCSV(
       mode === 'file' ? data.get('file') : data
     )
+    parsedShotsCSV.value = [
+      csv.renameEntityHeaders(headers, 'shot', {
+        kept: shotsProductionColumns.value,
+        t
+      }),
+      ...lines
+    ]
     pastedShotsData.value = mode === 'text' ? data : ''
     toggleModal('isShotsImportDisplayed')
     toggleModal('isShotsImportRenderDisplayed')

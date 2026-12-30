@@ -70,6 +70,42 @@ const unescapeFormula = value =>
     ? value.slice(1)
     : value
 
+// The columns the export writes under a translated label, by the name Zou
+// reads, with the key of their label: the import gives these labels their
+// name back, so a file exported in the language of the user imports as is.
+export const ENTITY_CSV_LABEL_KEYS = {
+  asset: {
+    Type: 'assets.fields.type',
+    Name: 'assets.fields.name',
+    Description: 'assets.fields.description',
+    'Ready for': 'assets.fields.ready_for',
+    Resolution: 'shots.fields.resolution'
+  },
+  edit: {
+    Name: 'edits.fields.name',
+    Description: 'edits.fields.description'
+  },
+  episode: {
+    Name: 'episodes.fields.name',
+    Description: 'episodes.fields.description',
+    Status: 'main.status'
+  },
+  sequence: {
+    Name: 'sequences.fields.name',
+    Description: 'sequences.fields.description'
+  },
+  shot: {
+    Sequence: 'shots.fields.sequence',
+    Name: 'shots.fields.name',
+    Description: 'shots.fields.description',
+    Frames: 'main.frames',
+    'Frame In': 'main.frame_in',
+    'Frame Out': 'main.frame_out',
+    FPS: 'main.fps',
+    Resolution: 'shots.fields.resolution'
+  }
+}
+
 const ESTIMATIONS_PARENTS = {
   Asset: { field: 'asset_type_name', labelKey: 'tasks.fields.asset_type' },
   Edit: { field: 'episode_name', labelKey: 'shots.fields.episode' },
@@ -514,6 +550,24 @@ const csv = {
         ? name
         : header
     })
+  },
+
+  /*
+   * Give the headers of an entity import (`type` is asset, shot, ...) that
+   * are labels of the export, in the language of `t`, the name Zou reads.
+   * The metadata and task columns, listed in `kept`, stay as they are.
+   */
+  renameEntityHeaders(headers, type, { kept, t }) {
+    return csv.renameHeaders(
+      headers,
+      new Map(
+        Object.entries(ENTITY_CSV_LABEL_KEYS[type] || {}).map(([name, key]) => [
+          t(key),
+          name
+        ])
+      ),
+      kept
+    )
   },
 
   /*
