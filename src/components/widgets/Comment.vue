@@ -1338,7 +1338,7 @@ watch(menuVisible, visible => {
 // runs through them without a gap.
 .comment-row {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-3);
   padding: var(--space-2) 0;
 }
 
@@ -1374,6 +1374,7 @@ watch(menuVisible, visible => {
   flex: 0 0 48px;
   flex-direction: column;
   gap: var(--space-1);
+  min-width: 0;
   padding-top: 17px;
   position: relative;
 
@@ -1445,8 +1446,11 @@ watch(menuVisible, visible => {
   position: relative;
 }
 
+// As wide as the column. A longer name spreads on both sides of the line,
+// short of the card.
 .timeline-status {
-  width: 100%;
+  max-width: calc(100% + var(--space-4));
+  min-width: 100%;
 
   &:not(:last-child) {
     margin-bottom: var(--space-2);

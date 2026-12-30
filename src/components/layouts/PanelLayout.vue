@@ -455,6 +455,18 @@ const isUnfolded = ref(false)
       border-radius: 0;
     }
   }
+
+  // The last row of the other lists rounds its corners too.
+  // (not on a landscape phone: no frame there, and the chips of a card are
+  // round)
+  @media screen and (min-height: 501px) {
+    .list-panel :deep(.datatable-wrapper .datatable-row) {
+      td:first-child,
+      td:last-child {
+        border-radius: 0;
+      }
+    }
+  }
 }
 
 // A landscape phone is wider than 768px and gets the cards of a phone: no

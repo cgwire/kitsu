@@ -1,5 +1,5 @@
 <template>
-  <div class="tabs">
+  <div class="tabs" @focusin="showWholeTab($event.target)">
     <ul>
       <li
         :key="`task-type-tab-${tab.name || tab.value}`"
@@ -17,6 +17,8 @@
 </template>
 
 <script setup>
+import { showWholeTab } from '@/lib/tabs'
+
 const props = defineProps({
   activeTab: {
     type: String,

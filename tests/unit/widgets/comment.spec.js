@@ -909,6 +909,20 @@ describe('Comment', () => {
     expect(dot.attributes('style')).toContain('rgb(34, 209, 96)')
   })
 
+  // By default, a flex item is no narrower than its content: a long status
+  // widened the column, out of line with the other rows.
+  test('keeps the width of the timeline whatever the status', () => {
+    onTestFinished(applyStyles(Comment, 'src/components/widgets/Comment.vue'))
+    const wrapper = mountComment({ attachTo: document.body, isChange: true })
+
+    const { flexBasis, minWidth } = getComputedStyle(
+      wrapper.find('.timeline').element
+    )
+
+    expect(flexBasis).toBe('48px')
+    expect(minWidth).toBe('0px')
+  })
+
   describe('thumbnail of the revision', () => {
     const makePreviewComment = preview =>
       makeComment({ previews: [{ id: 'preview-1', revision: 1, ...preview }] })

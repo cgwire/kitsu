@@ -3460,10 +3460,6 @@ defineExpose({
 
 <style lang="scss" scoped>
 .dark {
-  .entities {
-    background: inherit;
-  }
-
   .schedule.zoom-level-0 {
     .timeline-content {
       background-image: url('@/assets/background/schedule-dark-1.svg');
@@ -3514,7 +3510,7 @@ defineExpose({
 }
 
 .entities {
-  background: $white;
+  background: var(--background);
   min-width: 300px;
   padding-bottom: 20px; //hack due to custom scrollbar
   overflow: hidden;

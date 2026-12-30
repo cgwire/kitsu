@@ -1699,7 +1699,8 @@ onBeforeUnmount(() => {
 
 @media screen and (max-width: 768px) {
   .comments-list {
-    padding: var(--space-1) var(--space-2) var(--space-4);
+    // more on the left, where a long status spreads out of its column
+    padding: var(--space-1) var(--space-2) var(--space-4) var(--space-3);
 
     :deep(.attachment-file),
     :deep(.attachment) {

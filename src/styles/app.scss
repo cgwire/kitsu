@@ -3200,6 +3200,11 @@ th.validation-cell {
       border-bottom-color: transparent;
       color: var(--text-strong);
     }
+
+    // the bar scrolls sideways, and clips a ring drawn around the tab
+    &:focus-visible {
+      outline-offset: -2px;
+    }
   }
 
   li.is-active a {

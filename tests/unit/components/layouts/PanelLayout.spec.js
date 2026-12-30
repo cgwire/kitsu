@@ -1,7 +1,9 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
+
+import { applyStyles } from '../../fixtures/styles'
 
 const mountLayout = (props = {}, slots = {}) =>
   mount(PanelLayout, {
@@ -210,6 +212,68 @@ describe('PanelLayout', () => {
       await wrapper.setProps({ filtersShown: true })
 
       expect(panel.classes()).toContain('phone-unfolded')
+    })
+  })
+
+  // The frame runs down to the bottom of the panel, past the last row of a
+  // short list: a rounded row looked like the end of the frame.
+  describe('frame of its list', () => {
+    let removeStyles
+
+    beforeAll(() => {
+      removeStyles = applyStyles(
+        PanelLayout,
+        'src/components/layouts/PanelLayout.vue'
+      )
+    })
+
+    afterAll(() => removeStyles())
+
+    const CORNERS = [
+      'borderTopLeftRadius',
+      'borderTopRightRadius',
+      'borderBottomRightRadius',
+      'borderBottomLeftRadius'
+    ]
+
+    const table = (classes, header = 'td') => {
+      const row = `
+        <tr class="datatable-row">
+          <${header} class="datatable-row-header"></${header}>
+          <td></td>
+        </tr>`
+      return `
+        <table class="datatable ${classes}">
+          <tbody>${row}${row}</tbody>
+        </table>`
+    }
+
+    // The radii of the corners of its cells, each one once.
+    const radiiOf = list => {
+      const wrapper = mount(PanelLayout, {
+        attachTo: document.body,
+        slots: { list }
+      })
+      const radii = wrapper.findAll('.datatable-row > *').flatMap(cell => {
+        const style = getComputedStyle(cell.element)
+        return CORNERS.map(corner => style[corner])
+      })
+      wrapper.unmount()
+      return [...new Set(radii)]
+    }
+
+    it.each([
+      ['a plain list', table('')],
+      ['a list in sections', table('multi-section', 'th')]
+    ])('keeps the rows of %s square in it', (_, list) => {
+      expect(radiiOf(`<div class="datatable-wrapper">${list}</div>`)).toEqual([
+        '0px'
+      ])
+    })
+
+    // such as the details of a shot, on its page
+    it('leaves its round corners to a table without a frame', () => {
+      expect(radiiOf(table(''))).toContain('8px')
     })
   })
 
