@@ -9,7 +9,9 @@
       <div v-if="isPreviewAccount" class="preview-banner" role="status">
         {{ $t('main.preview_account_banner') }}
       </div>
-      <onboarding-checklist />
+      <teleport :to="modalPage" :disabled="!modalPage">
+        <onboarding-checklist />
+      </teleport>
       <main id="main-content">
         <router-view />
       </main>
@@ -20,6 +22,8 @@
 <script setup>
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted } from 'vue'
 import { useStore } from 'vuex'
+
+import { getOpenModalAncestor } from '@/composables/modal'
 
 import Sidebar from '@/components/sides/Sidebar.vue'
 import Topbar from '@/components/tops/Topbar.vue'
@@ -32,6 +36,9 @@ const store = useStore()
 const isPreviewAccount = computed(
   () => !!store.getters.user?.preview_project_id
 )
+// A fixed page keeps the z-index of its modals to itself: the checklist goes
+// into it while one is open, or it would cover their buttons.
+const modalPage = computed(() => getOpenModalAncestor('.fixed-page'))
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
 
 // Lifecycle

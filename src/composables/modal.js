@@ -246,6 +246,12 @@ export const isModalOpenIn = element =>
   Boolean(element) &&
   openModals.some(modal => element.contains(modal.container.value))
 
+// The element holding an open modal that matches the selector, null if none.
+export const getOpenModalAncestor = selector =>
+  openModals
+    .map(modal => modal.container.value?.closest(selector))
+    .find(Boolean) ?? null
+
 // The keys belong to the top modal, unless it holds the element.
 export const isBehindModal = element => {
   const top = openModals[openModals.length - 1]

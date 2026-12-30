@@ -1,6 +1,9 @@
 import VueAnimXYZ from '@animxyz/vue3'
 import { flushPromises, mount } from '@vue/test-utils'
+import { ref } from 'vue'
 import { createStore } from 'vuex'
+
+import { useModal } from '@/composables/modal'
 
 const playlistModal = vi.hoisted(() => {
   const state = { loaded: false }
@@ -91,6 +94,85 @@ describe('Main', () => {
   it('shows the onboarding checklist', () => {
     const wrapper = mountMain({ preview_project_id: null })
     expect(wrapper.find('.onboarding-checklist').exists()).toBe(true)
+  })
+
+  describe('checklist under the modals', () => {
+    const isPageShown = ref(true)
+    const isModalOpen = ref(false)
+
+    const Modal = {
+      setup: () => useModal(ref(true), vi.fn()),
+      template: '<div class="modal" />'
+    }
+
+    const mountPage = pageClass => {
+      const RouterView = {
+        components: { Modal },
+        setup: () => ({ isModalOpen, isPageShown }),
+        template: `
+          <div class="${pageClass}" v-if="isPageShown">
+            <Modal v-if="isModalOpen" />
+          </div>
+          <div class="next-page" v-else />
+        `
+      }
+      return mount(Main, {
+        global: {
+          plugins: [createStore({ getters: { user: () => ({}) } })],
+          config: { globalProperties: { $socket: { connect: vi.fn() } } },
+          stubs: { 'router-view': RouterView }
+        }
+      })
+    }
+
+    const getPlace = wrapper =>
+      wrapper.find('.onboarding-checklist').element.parentElement.className
+
+    beforeEach(() => {
+      isPageShown.value = true
+      isModalOpen.value = false
+    })
+
+    // Such a page keeps the z-index of its modals to itself.
+    it('goes into a fixed page while a modal is open there', async () => {
+      const wrapper = mountPage('fixed-page')
+      const checklist = wrapper.find('.onboarding-checklist').element
+      expect(getPlace(wrapper)).toBe('main')
+
+      isModalOpen.value = true
+      await flushPromises()
+
+      expect(getPlace(wrapper)).toBe('fixed-page')
+
+      isModalOpen.value = false
+      await flushPromises()
+
+      expect(getPlace(wrapper)).toBe('main')
+      // Moved, not made again: it would check its steps once more.
+      expect(wrapper.find('.onboarding-checklist').element).toBe(checklist)
+    })
+
+    it('comes back when the page goes away with its modal open', async () => {
+      const wrapper = mountPage('fixed-page')
+      isModalOpen.value = true
+      await flushPromises()
+      expect(getPlace(wrapper)).toBe('fixed-page')
+
+      isPageShown.value = false
+      await flushPromises()
+
+      expect(wrapper.find('.next-page').exists()).toBe(true)
+      expect(getPlace(wrapper)).toBe('main')
+    })
+
+    it('stays in place for a modal of any other page', async () => {
+      const wrapper = mountPage('page')
+
+      isModalOpen.value = true
+      await flushPromises()
+
+      expect(getPlace(wrapper)).toBe('main')
+    })
   })
 
   it('no banner for regular user', () => {

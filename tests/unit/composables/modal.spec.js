@@ -1,7 +1,12 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { h, nextTick, ref, watch } from 'vue'
 
-import { isBehindModal, isModalOpenIn, useModal } from '@/composables/modal'
+import {
+  getOpenModalAncestor,
+  isBehindModal,
+  isModalOpenIn,
+  useModal
+} from '@/composables/modal'
 
 import {
   resetFullScreen,
@@ -657,6 +662,36 @@ describe('composables/modal', () => {
     stop()
     wrapper.unmount()
     panel.remove()
+  })
+
+  it('finds what holds an open modal, whatever its place in the stack', async () => {
+    const mountIn = parent =>
+      mount(
+        { setup: () => useModal(ref(true), vi.fn()), template: '<div />' },
+        { attachTo: parent }
+      )
+    const page = document.body.appendChild(document.createElement('div'))
+    page.className = 'page'
+    const column = page.appendChild(document.createElement('div'))
+    const outside = document.body.appendChild(document.createElement('div'))
+    expect(getOpenModalAncestor('.page')).toBe(null)
+
+    const first = mountIn(outside)
+    await nextTick()
+    expect(getOpenModalAncestor('.page')).toBe(null)
+
+    const second = mountIn(column)
+    const third = mountIn(outside)
+    await nextTick()
+    expect(getOpenModalAncestor('.page')).toBe(page)
+
+    second.unmount()
+    expect(getOpenModalAncestor('.page')).toBe(null)
+
+    first.unmount()
+    third.unmount()
+    page.remove()
+    outside.remove()
   })
 
   describe('full screen left for a file chooser', () => {
