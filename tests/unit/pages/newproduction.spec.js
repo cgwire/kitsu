@@ -7,6 +7,8 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 
 import errors from '@/lib/errors'
+import assetTypeStore from '@/store/modules/assettypes'
+import taskStatusStore from '@/store/modules/taskstatus'
 import taskTypeStore from '@/store/modules/tasktypes'
 
 import EditAssetTypeModal from '@/components/modals/EditAssetTypeModal.vue'
@@ -15,6 +17,8 @@ import EditTaskTypeModal from '@/components/modals/EditTaskTypeModal.vue'
 import ImportModal from '@/components/modals/ImportModal.vue'
 import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import NewProduction from '@/components/pages/production/NewProduction.vue'
+import Combobox from '@/components/widgets/Combobox.vue'
+import ComboboxStatus from '@/components/widgets/ComboboxStatus.vue'
 import ComboboxTaskType from '@/components/widgets/ComboboxTaskType.vue'
 import DateField from '@/components/widgets/DateField.vue'
 
@@ -93,6 +97,12 @@ const pickTemplate = (wrapper, templateId) =>
     .findComponent({ name: 'ComboboxStyled' })
     .vm.$emit('update:modelValue', templateId)
 
+const pickType = (wrapper, type) =>
+  wrapper
+    .findAllComponents({ name: 'ComboboxStyled' })
+    .find(combo => combo.props('localeKeyPrefix') === 'productions.type.')
+    .vm.$emit('update:modelValue', type)
+
 // A template only asks for a name.
 const fillForm = async wrapper => {
   await pickTemplate(wrapper, 'template-1')
@@ -103,6 +113,9 @@ const fillForm = async wrapper => {
 
 describe('New production page, creation', () => {
   afterEach(() => {
+    assetTypeStore.cache.assetTypeMap.clear()
+    taskStatusStore.cache.taskStatusMap.clear()
+    taskTypeStore.cache.taskTypeMap.clear()
     vi.restoreAllMocks()
     push.mockClear()
   })
@@ -301,6 +314,70 @@ describe('New production page, creation', () => {
       expect(push).toHaveBeenCalled()
     }
   )
+
+  // The same goes for what was picked in these steps. The form stays
+  // editable while Zou creates the production.
+  test.each([
+    ['assets', [['Modeling', 1]], ['Props']],
+    ['shots', [['Layout', 1], ['Animation', 2]], []],
+    ['short', [['Modeling', 1], ['Layout', 1], ['Animation', 2]], ['Props']]
+  ])(
+    'sets up a production of the %s type with the picks of its steps',
+    async (type, taskTypes, assetTypeIds) => {
+      const modeling = { id: 'Modeling', for_entity: 'Asset' }
+      const layout = { id: 'Layout', for_entity: 'Shot' }
+      const animation = { id: 'Animation', for_entity: 'Shot' }
+      const props = { id: 'Props', name: 'Props' }
+      const wip = { id: 'WIP' }
+      ;[modeling, layout, animation].forEach(taskType =>
+        taskTypeStore.cache.taskTypeMap.set(taskType.id, taskType)
+      )
+      assetTypeStore.cache.assetTypeMap.set(props.id, props)
+      taskStatusStore.cache.taskStatusMap.set(wip.id, wip)
+      const addSettings = vi.fn()
+      const wrapper = await mountPage({
+        actions: {
+          addSettingsToProduction: addSettings,
+          newProduction: async ({ production_type }) => {
+            await pickType(wrapper, type === 'shots' ? 'assets' : 'shots')
+            return { id: 'production-1', production_type }
+          }
+        },
+        getters: {
+          assetTaskTypes: [modeling],
+          assetTypes: [props],
+          shotTaskTypes: [layout, animation],
+          taskStatus: [wip]
+        },
+        stubs: { draggable: { template: '<div><slot name="header" /></div>' } }
+      })
+      const pick = (component, index, value) =>
+        wrapper
+          .findAllComponents(component)
+          [index].vm.$emit('update:modelValue', value)
+      await pick({ name: 'TextField' }, 0, 'Movie')
+      await pick(DateField, 0, new Date(2030, 0, 7))
+      await pick(DateField, 1, new Date(2030, 5, 28))
+      await pick(ComboboxTaskType, 1, layout.id)
+      await pick(ComboboxTaskType, 1, animation.id)
+      await pick(ComboboxTaskType, 0, modeling.id)
+      await pick(ComboboxStatus, 0, wip.id)
+      await pick(Combobox, 0, props.id)
+      await pickType(wrapper, type)
+
+      await wrapper.find('.big-button').trigger('click')
+      await flushPromises()
+
+      expect(addSettings).toHaveBeenCalledExactlyOnceWith({
+        taskTypes: taskTypes.map(([taskTypeId, priority]) => ({
+          taskTypeId,
+          priority
+        })),
+        taskStatusIds: ['WIP'],
+        assetTypeIds
+      })
+    }
+  )
 })
 
 describe('New production page, import steps', () => {
@@ -322,12 +399,6 @@ describe('New production page, import steps', () => {
         }
       }
     })
-
-  const pickType = (wrapper, type) =>
-    wrapper
-      .findAllComponents({ name: 'ComboboxStyled' })
-      .find(combo => combo.props('localeKeyPrefix') === 'productions.type.')
-      .vm.$emit('update:modelValue', type)
 
   const getSteps = wrapper =>
     wrapper

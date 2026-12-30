@@ -882,21 +882,23 @@ const deleteFromList = (object, listName) => {
   )
 }
 
-const createProductionSettings = async () => {
-  const taskTypes = productionToCreate.assetTaskTypes
-    .concat(productionToCreate.shotTaskTypes)
-    .map((taskType, index) => {
-      // The priority restarts at 1 for each entity kind.
-      const finalIndex =
-        taskType.for_entity === 'Shot'
-          ? index - productionToCreate.assetTaskTypes.length
-          : index
-      return { taskTypeId: taskType.id, priority: finalIndex + 1 }
-    })
+const createProductionSettings = async ({ hasAssets, hasShots }) => {
+  const { assetTaskTypes, assetTypes, shotTaskTypes, taskStatuses } =
+    productionToCreate
+  // The priority restarts at 1 for each entity kind.
+  const taskTypes = [
+    hasAssets ? assetTaskTypes : [],
+    hasShots ? shotTaskTypes : []
+  ].flatMap(entityTaskTypes =>
+    entityTaskTypes.map(({ id }, index) => ({
+      taskTypeId: id,
+      priority: index + 1
+    }))
+  )
   await store.dispatch('addSettingsToProduction', {
     taskTypes,
-    taskStatusIds: productionToCreate.taskStatuses.map(status => status.id),
-    assetTypeIds: productionToCreate.assetTypes.map(assetType => assetType.id)
+    taskStatusIds: taskStatuses.map(status => status.id),
+    assetTypeIds: hasAssets ? assetTypes.map(assetType => assetType.id) : []
   })
 }
 
@@ -1037,16 +1039,18 @@ const createProduction = async () => {
     }
     createdProduction.value = await store.dispatch('newProduction', payload)
     await store.dispatch('setProduction', createdProduction.value.id)
-    if (!hasTemplate) {
-      await createProductionSettings()
-    }
-    // What was imported in a step that the type hides stays out. The form
-    // stays editable meanwhile: Zou tells the type of the production.
+    // What was picked or imported in a step that the type hides stays out.
+    // The form stays editable meanwhile: Zou tells the type of the production.
     const { production_type } = createdProduction.value
-    if (production_type !== 'shots') {
+    const hasAssets = production_type !== 'shots'
+    const hasShots = production_type !== 'assets'
+    if (!hasTemplate) {
+      await createProductionSettings({ hasAssets, hasShots })
+    }
+    if (hasAssets) {
       await createAssets()
     }
-    if (production_type !== 'assets') {
+    if (hasShots) {
       await createShots()
     }
     await store.dispatch('loadContext')
