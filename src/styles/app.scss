@@ -3014,14 +3014,20 @@ th.validation-cell {
     margin-right: 0;
   }
 
+  // The flag of a bot hangs from the edge of the circle, low enough to leave the
+  // initials of the smallest avatar (20px) readable.
+  &.bot {
+    overflow: visible;
+  }
+
   &.bot::after {
     content: 'bot';
     color: $white;
     position: absolute;
-    bottom: -4px;
+    bottom: -6px;
     font-size: var(--font-size-3xs);
-    line-height: 10px;
-    padding: 1px 4px;
+    line-height: 9px;
+    padding: 0 3px;
     background-color: $grey-strong;
     border: 1px solid $white;
     border-radius: var(--radius-xs);
@@ -3037,16 +3043,51 @@ th.validation-cell {
 // A mention, in the comment editor as in a posted comment.
 .mention-chip,
 .mention-chip:hover {
-  align-items: center;
+  align-items: baseline;
   background: var(--background-tag);
   border-radius: var(--radius-pill);
   color: var(--text);
   display: inline-flex;
-  gap: var(--space-1);
-  margin: 0 2px;
-  padding: 1px var(--space-2);
-  vertical-align: middle;
+  line-height: 1;
+  // 1px under it: two mentions one above the other do not touch.
+  margin: 0 2px 1px;
+  // The size in em is for a mention in a title, here and in the strut below.
+  min-height: max(22px, 1.2em);
+  padding: 0 var(--space-2);
   white-space: nowrap;
+
+  // A strut whose bottom is the baseline of the text: it puts the letters in
+  // the middle of the chip, however the browser rounds the metrics of the font.
+  &::before {
+    content: '';
+    height: max(15px, 0.9em);
+  }
+
+  // the avatar or the dot before the text
+  > * {
+    align-self: center;
+    line-height: 1.5;
+    margin-right: var(--space-1);
+  }
+
+  // The flag of a bot follows its name: the one of PeopleAvatar would hide
+  // the initials of an avatar this small.
+  &.bot::after {
+    align-self: center;
+    background: $grey-strong;
+    border-radius: var(--radius-xs);
+    color: $white;
+    content: 'bot';
+    font-size: var(--font-size-3xs);
+    font-weight: 600;
+    line-height: 14px;
+    margin-left: var(--space-1);
+    padding: 0 var(--space-1);
+  }
+
+  .avatar.bot::after {
+    content: none;
+  }
 
   &.with-avatar {
     padding-left: 2px;
@@ -3158,7 +3199,7 @@ th.validation-cell {
     margin: 0;
   }
 
-  .comment-text img {
+  .comment-text img:not(.chip-avatar) {
     max-height: 1em;
   }
 

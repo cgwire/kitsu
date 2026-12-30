@@ -3,6 +3,7 @@
     as="span"
     class="mention-chip"
     :class="{
+      bot: props.node.attrs.person?.is_bot,
       'task-type': props.node.attrs.isTaskType,
       'with-avatar': props.node.attrs.person
     }"

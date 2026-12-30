@@ -27,6 +27,7 @@ import ProgressBar from '@/components/widgets/ProgressBar.vue'
 import ValidationTag from '@/components/widgets/ValidationTag.vue'
 
 import { shallowMountWithI18n } from '../fixtures/i18n'
+import { applyStyles } from '../fixtures/styles'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -454,6 +455,55 @@ describe('Comment', () => {
     expect(wrapper.emitted('time-code-clicked')).toEqual([
       [{ versionRevision: '3', frame: 29 }]
     ])
+  })
+
+  describe('mention of a person', () => {
+    let removeStyles
+
+    beforeAll(() => {
+      removeStyles = applyStyles()
+    })
+
+    afterAll(() => removeStyles())
+
+    const mountMention = () =>
+      mountComment({
+        attachTo: document.body,
+        comment: makeComment({ text: 'Hi @Ann Lee', mentions: ['person-2'] }),
+        storeOptions: {
+          persons: [
+            {
+              id: 'person-2',
+              full_name: 'Ann Lee',
+              has_avatar: true,
+              avatarPath: '/ann.png'
+            }
+          ]
+        }
+      })
+
+    const styleOf = (wrapper, selector) =>
+      getComputedStyle(wrapper.find(selector).element)
+
+    // The pictures of a text are no higher than its letters: the avatar of a
+    // mention is one of them, and was flattened.
+    test('draws its avatar at its full height', () => {
+      const avatar = styleOf(mountMention(), 'img.chip-avatar')
+
+      expect(avatar.height).toBe('18px')
+      expect(avatar.maxHeight).toBe('none')
+    })
+
+    // Centered on the line, the chip wrote the name up to 2px under the text
+    // around it. The avatar has no letters to line up: it stays centered.
+    test('writes its name on the baseline of the text around it', () => {
+      const wrapper = mountMention()
+      const chip = styleOf(wrapper, '.mention-chip')
+
+      expect(chip.verticalAlign).toBe('baseline')
+      expect(chip.alignItems).toBe('baseline')
+      expect(styleOf(wrapper, '.chip-avatar').alignSelf).toBe('center')
+    })
   })
 
   // The store shows a comment at once, under an id of its own, while Zou

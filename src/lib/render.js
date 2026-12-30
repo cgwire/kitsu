@@ -77,7 +77,10 @@ export const renderComment = (
       if (!person) continue
       const fullName = encodeHtmlText(person.full_name)
       const avatar = renderChipAvatar(person)
-      const classes = `mention mention-chip${avatar ? ' with-avatar' : ''}`
+      const classes =
+        'mention mention-chip' +
+        (avatar ? ' with-avatar' : '') +
+        (person.is_bot ? ' bot' : '')
       replacements.set(
         `@${fullName}`,
         `<a class="${classes}" href="/people/${person.id}">${avatar}@${fullName}</a>`
