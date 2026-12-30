@@ -133,7 +133,11 @@ export default defineConfig({
     // Anchored at the repo root, so a stray copy of the suite elsewhere in the
     // tree (an agent worktree, a build output) can never be collected.
     include: ['tests/unit/**/*.spec.js'],
-    setupFiles: ['tests/storage.setup.js', 'tests/unit.setup.js'],
+    setupFiles: [
+      'tests/clock.setup.js',
+      'tests/storage.setup.js',
+      'tests/unit.setup.js'
+    ],
     // A fresh runner spawns per spec file, so spawn cost dominates: threads
     // reuse the process where the default 'forks' pool pays a Node bootstrap.
     pool: 'threads',

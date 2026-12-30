@@ -335,8 +335,7 @@ describe('time', () => {
 
   test('getDayRange', () => {
     // The app reads today in the zone of the profile. At the frozen clock,
-    // Kiritimati is already on the 11th, while UTC and the CI zone are on the
-    // 10th
+    // Kiritimati is already on the 11th, while UTC is on the 10th
     moment.tz.setDefault('Pacific/Kiritimati')
     try {
       expect(getDayRange(2018, 8, 2019, 9)).toEqual(range(1, 31))

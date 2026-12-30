@@ -32,7 +32,7 @@ describe('lib/timesheet', () => {
     })
 
     // 20:00 UTC on 14 March 2025 is already the 15th at Kiritimati, still the
-    // 14th at Pago Pago: the CI zone, Paris and UTC each disagree with one
+    // 14th at Pago Pago: the CI zones, Paris, and UTC each disagree with one
     test.each([
       ['Pacific/Kiritimati', 15],
       ['Pacific/Pago_Pago', 14]

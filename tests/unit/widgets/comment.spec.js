@@ -166,8 +166,8 @@ describe('Comment', () => {
       mountComment({ comment: makeComment({ created_at }) })
         .find('.date')
         .text()
-    const today = new Date().toISOString().slice(0, 10)
-    expect(getDate(`${today}T12:00:00`)).toMatch(/^\d{2}:\d{2}$/)
+    const now = new Date().toISOString().slice(0, 19)
+    expect(getDate(now)).toMatch(/^\d{2}:\d{2}$/)
     expect(getDate('2026-06-06T10:00:00')).toMatch(/06.* \d{2}:\d{2}$/)
   })
 
