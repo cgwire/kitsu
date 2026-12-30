@@ -955,6 +955,29 @@ describe('New production page, CSV import', () => {
   })
 })
 
+// Zou reads the frames under other names too, and this page used to ask for
+// Nb Frames.
+test('New production page, reads the frames of a shot under every name', async () => {
+  const wrapper = await mountPage()
+  const importModal = wrapper.findAllComponents(ImportModal)[1]
+
+  expect(importModal.props('optionalColumns')).toEqual([
+    'Description',
+    'Frames',
+    'Frame In',
+    'Frame Out',
+    'FPS',
+    'Resolution'
+  ])
+
+  await importModal.vm.$emit('confirm', 'Nb Frames;In;Out', 'text')
+  await flushPromises()
+
+  expect(
+    wrapper.findAllComponents(ImportRenderModal)[1].props('parsedCsv')
+  ).toEqual([['Frames', 'Frame In', 'Frame Out']])
+})
+
 describe('New production page, library modals', () => {
   afterEach(() => {
     vi.restoreAllMocks()

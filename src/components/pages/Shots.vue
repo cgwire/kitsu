@@ -426,7 +426,7 @@ const isAllEpisodes = computed(
 const dataMatchers = computed(() =>
   isTVShow.value ? ['Episode', 'Sequence', 'Name'] : ['Sequence', 'Name']
 )
-// Zou reads these names only, whatever the language: it drops a translated
+// Zou reads these names, whatever the language: it drops a translated
 // column without a word.
 const optionalColumns = computed(() => [
   'Description',

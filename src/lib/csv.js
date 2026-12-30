@@ -106,6 +106,12 @@ export const ENTITY_CSV_LABEL_KEYS = {
   }
 }
 
+// The other names under which Zou reads a column, with the one the previews
+// ask for.
+const ENTITY_CSV_ALIASES = {
+  shot: { 'Nb Frames': 'Frames', In: 'Frame In', Out: 'Frame Out' }
+}
+
 const ESTIMATIONS_PARENTS = {
   Asset: { field: 'asset_type_name', labelKey: 'tasks.fields.asset_type' },
   Edit: { field: 'episode_name', labelKey: 'shots.fields.episode' },
@@ -553,20 +559,23 @@ const csv = {
   },
 
   /*
-   * Give the headers of an entity import (`type` is asset, shot, ...) that
-   * are labels of the export, in the language of `t`, the name Zou reads.
-   * The metadata and task columns, listed in `kept`, stay as they are.
+   * Give the headers of an entity import (`type` is asset, shot, ...) the
+   * names the previews ask for, when they are labels of the export, in the
+   * language of `t`, or other names Zou reads. The metadata and task
+   * columns, listed in `kept`, stay as they are.
    */
   renameEntityHeaders(headers, type, { kept, t }) {
-    return csv.renameHeaders(
-      headers,
-      new Map(
-        Object.entries(ENTITY_CSV_LABEL_KEYS[type] || {}).map(([name, key]) => [
-          t(key),
-          name
-        ])
-      ),
-      kept
+    const labels = Object.entries(ENTITY_CSV_LABEL_KEYS[type] || {}).map(
+      ([name, key]) => [t(key), name]
+    )
+    // A metadata column of that name would take the values too.
+    const aliases = Object.entries(ENTITY_CSV_ALIASES[type] || {}).filter(
+      ([, name]) => !kept.includes(name)
+    )
+    // The aliases come last: two columns never end up with the same name.
+    return [labels, aliases].reduce(
+      (renamed, names) => csv.renameHeaders(renamed, new Map(names), kept),
+      headers
     )
   },
 

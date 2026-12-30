@@ -619,7 +619,7 @@ const productionToCreate = reactive({
 const assetsOptionalColumns = ['Description', 'Ready for', 'Resolution']
 const shotsOptionalColumns = [
   'Description',
-  'Nb Frames',
+  'Frames',
   'Frame In',
   'Frame Out',
   'FPS',
