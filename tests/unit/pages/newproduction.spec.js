@@ -316,6 +316,29 @@ describe('New production page, creation', () => {
     }
   )
 
+  // The user can leave for another production before Zou answers: the top bar
+  // sets the created one from the route, once it opens.
+  test('opens the production without setting it under another page', async () => {
+    push.mockClear()
+    const setProduction = vi.fn()
+    const wrapper = await mountPage({
+      actions: {
+        newProduction: () => ({ id: 'production-1', production_type: 'short' }),
+        setProduction
+      }
+    })
+    await fillForm(wrapper)
+
+    await wrapper.find('.big-button').trigger('click')
+    await flushPromises()
+
+    expect(setProduction).not.toHaveBeenCalled()
+    expect(push).toHaveBeenCalledExactlyOnceWith({
+      name: 'assets',
+      params: { production_id: 'production-1' }
+    })
+  })
+
   // The same goes for what was picked in these steps. The form stays
   // editable while Zou creates the production.
   test.each([

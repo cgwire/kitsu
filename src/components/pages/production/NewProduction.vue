@@ -1065,7 +1065,6 @@ const createProduction = async () => {
       })
     }
     createdProduction.value = await store.dispatch('newProduction', payload)
-    await store.dispatch('setProduction', createdProduction.value.id)
     // What was picked or imported in a step that the type hides stays out.
     // The form stays editable meanwhile: Zou tells the type of the production.
     const { production_type } = createdProduction.value
