@@ -39,6 +39,7 @@ import preferences from '@/lib/preferences'
 
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditAssetModal from '@/components/modals/EditAssetModal.vue'
+import EditLabelModal from '@/components/modals/EditLabelModal.vue'
 import ImportModal from '@/components/modals/ImportModal.vue'
 import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import Breakdown from '@/components/pages/Breakdown.vue'
@@ -1497,6 +1498,48 @@ describe('Breakdown page, asset creation', () => {
 
     expect(modal.props('active')).toBe(true)
     expect(modal.props('isSuccess')).toBe(false)
+  })
+})
+
+describe('Breakdown page, asset label', () => {
+  const hero = { asset_id: 'asset-1', name: 'Hero' }
+  const tree = { asset_id: 'asset-2', name: 'Tree' }
+
+  test('opens the form on the asset clicked, without a former error', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const setAssetLinkLabel = vi.fn(() => Promise.reject(buildRefusal()))
+    const { wrapper } = mountPage({
+      state: { isTVShow: false, currentEpisode: null },
+      actions: { setAssetLinkLabel },
+      getters: {
+        castingSequenceShots: () => [{ id: 'shot-a', name: 'SH01', data: {} }]
+      }
+    })
+    await flushPromises()
+    const modal = wrapper.findComponent(EditLabelModal)
+    const open = async (...link) => {
+      wrapper.findComponent(ShotLine).vm.$emit('edit-label', ...link)
+      await nextTick()
+    }
+
+    await open(hero, 'animate', 'shot-a')
+    expect(modal.props()).toMatchObject({ active: true, label: 'animate' })
+    modal.vm.$emit('confirm', { label: 'fixed' })
+    await flushPromises()
+    expect(setAssetLinkLabel.mock.lastCall[1]).toEqual({
+      label: 'fixed',
+      asset: hero,
+      targetEntityId: 'shot-a'
+    })
+    expect(modal.props()).toMatchObject({ active: true, isError: true })
+
+    modal.vm.$emit('cancel')
+    await open(tree, 'fixed', 'shot-a')
+    expect(modal.props()).toMatchObject({
+      active: true,
+      isError: false,
+      label: 'fixed'
+    })
   })
 })
 

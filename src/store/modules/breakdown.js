@@ -222,15 +222,33 @@ const actions = {
     return breakdownApi.postCastingCsv(currentProduction, formData)
   },
 
-  setAssetLinkLabel(
-    { commit, dispatch, state, rootGetters },
+  async setAssetLinkLabel(
+    { commit, dispatch, state },
     { label, asset, targetEntityId }
   ) {
+    const findLink = () =>
+      state.casting[targetEntityId]?.find(
+        link => link.asset_id === asset.asset_id
+      )
+    const link = findLink()
+    const formerLabel = link?.label
     commit(CASTING_SET_LINK_LABEL, { label, asset, targetEntityId })
-    return dispatch('castAsset', {
-      entityIds: [targetEntityId],
-      assetId: asset.asset_id
-    })
+    try {
+      await dispatch('castAsset', {
+        entityIds: [targetEntityId],
+        assetId: asset.asset_id
+      })
+    } catch (error) {
+      // A casting loaded during the save already shows what Zou kept
+      if (findLink() === link) {
+        commit(CASTING_SET_LINK_LABEL, {
+          label: formerLabel,
+          asset,
+          targetEntityId
+        })
+      }
+      throw error
+    }
   },
 
   loadEpisodeCasting({ commit, rootGetters }, episode) {

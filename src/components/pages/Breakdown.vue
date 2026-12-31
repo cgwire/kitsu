@@ -1282,6 +1282,7 @@ const onEditLabelClicked = (asset, label, entityId) => {
   editedAsset.value = asset
   editedEntityId.value = entityId
   editedAssetLinkLabel.value = label
+  errors.editLabel = false
   modals.isEditLabelDisplayed = true
 }
 
