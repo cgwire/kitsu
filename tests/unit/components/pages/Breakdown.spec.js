@@ -579,6 +579,24 @@ describe('Breakdown page, CSV import', () => {
     )
   })
 
+  // Zou refuses a file without the occurrences.
+  test('previews the missing columns as the import asks for them', async () => {
+    const { wrapper } = mountPage({
+      stubs: { BaseModal: false, ImportRenderModal: false }
+    })
+    await flushPromises()
+    const headers = type =>
+      wrapper.findAll(`th.${type}-header`).map(header => header.text())
+
+    wrapper
+      .findComponent(ImportModal)
+      .vm.$emit('confirm', 'Episode;Parent;Name\nE01;SQ01;SH01', 'text')
+    await flushPromises()
+
+    expect(headers('required')).toEqual(['Asset Type', 'Asset', 'Occurences'])
+    expect(headers('optional')).toEqual(['Label'])
+  })
+
   // Close keeps the error of a failed upload: the next import opens without
   // it.
   // The import modal opens on them to edit them; a new import starts empty.

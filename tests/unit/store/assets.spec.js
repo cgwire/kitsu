@@ -673,6 +673,31 @@ describe('Assets store', () => {
       expect(lines).toEqual([['Char', 'A1', '', '']])
     })
 
+    // Imported back, their lines would copy them into the production.
+    test.each([
+      ['the list', [], [['Char', 'A1', '', '']]],
+      ['a search', ['a1', 'a2'], [['Char', 'A1', '', '']]],
+      ['a search that finds nothing else', ['a2'], []]
+    ])('leaves the library assets out of %s', (label, resultIds, expected) => {
+      assetsStore.cache.assets = [
+        { id: 'a1', name: 'A1', asset_type_name: 'Char', description: '' },
+        { id: 'a2', name: 'A2', asset_type_name: 'Char', shared: true }
+      ]
+      assetsStore.cache.result = assetsStore.cache.assets.filter(asset =>
+        resultIds.includes(asset.id)
+      )
+      const rootGetters = baseRootGetters()
+      rootGetters.currentProduction = { id: 'p1' }
+      const state = { assetValidationColumns: [] }
+
+      const lines = assetsStore.actions.getAssetsCsvLines({
+        state,
+        rootGetters
+      })
+
+      expect(lines).toEqual(expected)
+    })
+
     test('orders the descriptor columns by name and skips the other entity types', () => {
       const asset = {
         id: 'a1',

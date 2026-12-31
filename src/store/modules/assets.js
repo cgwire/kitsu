@@ -827,11 +827,10 @@ const actions = {
     if (cache.result && cache.result.length > 0) {
       assets = cache.result
     }
+    // Imported back, a library asset would be copied into the production.
+    assets = assets.filter(asset => !asset.shared)
     const sortedDescriptors = getExportDescriptors(production, 'Asset')
     const lines = assets.map(asset => {
-      if (asset.shared) {
-        return [asset.asset_type_name, asset.name]
-      }
       let assetLine = []
       if (rootGetters.isTVShow) {
         // 'MP' is how the importer spells "no episode", so an episode that

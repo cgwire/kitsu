@@ -53,6 +53,68 @@ describe('lib/csv', () => {
       expect(await csv.processCSV('Name\nE01')).toEqual([['Name'], ['E01']])
     })
 
+    // The empty lines do not count in the guess of the delimiter. They stay in
+    // the data, for the line numbers of the preview.
+    test.each([
+      ['a semicolon', ';'],
+      ['a tab', '\t'],
+      ['a pipe', '|'],
+      ['a comma', ',']
+    ])(
+      'reads a small file of two columns split by %s',
+      async (_, delimiter) => {
+        const lines = [['Type', 'Name'], [''], ['Prop', 'Sword'], ['']]
+        const text = lines.map(line => line.join(delimiter)).join('\n')
+
+        expect(await csv.processCSV(text)).toEqual(lines)
+      }
+    )
+
+    // Typed by hand, a line may stop before its blank cells.
+    test.each([
+      [
+        'with a short line',
+        ';',
+        [['Name', 'Description'], ['Bed', 'Big'], ['Table'], ['']]
+      ],
+      [
+        'with a comma in a header',
+        ';',
+        [['Name', 'Size, cm'], ['Bed', '12'], ['']]
+      ],
+      [
+        'with a semicolon in a header',
+        ',',
+        [['Name', 'Size; cm'], ['Bed', '12'], ['']]
+      ],
+      [
+        'with a pipe in a header and commas in a cell',
+        ';',
+        [
+          ['Type', 'Name', 'Description', 'Notes | misc'],
+          ['Prop', 'Bed'],
+          ['Prop', 'Table', 'Big, old, red, round', 'Ready'],
+          ['']
+        ]
+      ]
+    ])('reads a small file %s', async (_, delimiter, lines) => {
+      const text = lines.map(line => line.join(delimiter)).join('\n')
+
+      expect(await csv.processCSV(text)).toEqual(lines)
+    })
+
+    test.each([
+      ['commas', 'Lights, camera, action'],
+      ['semicolons', 'Intro; part 1; draft']
+    ])('reads a column of names that hold %s', async (_, name) => {
+      expect(await csv.processCSV(`Name\nE01\n${name}\n`)).toEqual([
+        ['Name'],
+        ['E01'],
+        [name],
+        ['']
+      ])
+    })
+
     test('reads back the values an export escaped', async () => {
       const entries = [
         ['Name', 'Description', 'Comment'],

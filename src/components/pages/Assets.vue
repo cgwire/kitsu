@@ -388,19 +388,34 @@ const optionalColumns = computed(() => [
 // Built from the full asset cache, not the paginated display list, so the
 // import duplicate check sees every asset. The cache Map is not reactive:
 // depend on displayedAssets (updated by the same mutations) to invalidate.
+// The library is left out: Zou creates the assets the production lacks.
 const filteredAssets = computed(() => {
   displayedAssets.value // eslint-disable-line no-unused-expressions
+  // Without this column, Zou looks for the asset in every episode.
+  const hasEpisode = isTVShow.value && parsedCSV.value[0]?.includes('Episode')
   return Object.fromEntries(
-    Array.from(assetMap.value.values()).map(asset => {
-      const episode = isTVShow.value && episodeMap.value.get(asset.episode_id)
-      const episodeName = episode ? episode.name : ''
-      return [`${episodeName}${asset.asset_type_name}${asset.name}`, true]
-    })
+    Array.from(assetMap.value.values())
+      .filter(asset => !asset.shared)
+      .flatMap(asset => {
+        const episodeCells = hasEpisode ? getEpisodeCells(asset) : ['']
+        return episodeCells.map(cell => [
+          `${cell}${asset.asset_type_name}${asset.name}`,
+          true
+        ])
+      })
   )
 })
 
 // Functions
 // --------------------------------------------------------------------------
+
+// The cells that give an asset its episode: the export writes MP for the main
+// pack, and Zou reads a blank cell the same way.
+const getEpisodeCells = asset => {
+  if (!asset.episode_id) return ['MP', '']
+  const episode = episodeMap.value.get(asset.episode_id)
+  return episode ? [episode.name] : []
+}
 
 const loadAssets = async () => {
   await store.dispatch('loadAssets')

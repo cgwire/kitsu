@@ -58,6 +58,24 @@ const getFileEncoding = async file => {
   }
 }
 
+// Papa Parse guesses the delimiter on the first ten lines. When they hold less
+// than two cells on average, it takes the comma: in a file of two columns, one
+// short or empty line is enough. The headers tell more: a delimiter that does
+// not split them is a character of the cells. Papa Parse only has to choose
+// when several do.
+const guessDelimiter = text => {
+  const read = config =>
+    Papa.parse(text, { preview: 10, skipEmptyLines: true, ...config })
+  const delimiters = [',', '\t', '|', ';'].filter(
+    delimiter => read({ delimiter }).data[0]?.length > 1
+  )
+  if (delimiters.length > 1) {
+    return read({ delimitersToGuess: delimiters }).meta.delimiter
+  }
+  // No text holds a UNIT_SEP: a single column stays whole.
+  return delimiters[0] ?? Papa.UNIT_SEP
+}
+
 // A cell a spreadsheet may run as a formula: its first character tells,
 // whatever follows.
 const FORMULA_START = /^[=+\-@\t\r]/
@@ -860,6 +878,7 @@ const csv = {
         reject(err)
       }
       Papa.parse(data, {
+        delimiter: guessDelimiter,
         encoding,
         error: fail,
         // Blanks go from both ends, and an export quote comes off between:

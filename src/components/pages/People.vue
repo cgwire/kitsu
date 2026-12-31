@@ -102,6 +102,7 @@
       :parsed-csv="parsedCSV"
       :columns="[...dataMatchers, ...csvColumns, ...optionalCsvColumns]"
       :data-matchers="dataMatchers"
+      :required-columns="csvColumns"
       :database="filteredPeople"
       :is-pasted="Boolean(importPastedData)"
       @reupload="resetImport"

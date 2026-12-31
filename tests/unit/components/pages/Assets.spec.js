@@ -8,6 +8,7 @@ import ConfirmModal from '@/components/modals/ConfirmModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditAssetModal from '@/components/modals/EditAssetModal.vue'
 import ImportModal from '@/components/modals/ImportModal.vue'
+import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
 import Assets from '@/components/pages/Assets.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import ComboboxDepartment from '@/components/widgets/ComboboxDepartment.vue'
@@ -135,6 +136,93 @@ describe('Assets page, CSV import', () => {
       isPasted: true,
       isOpen: true,
       pastedData: 'Type;Name\nProps;Hammer'
+    })
+  })
+
+  // The rows of the real preview: a grayed one is an asset the import leaves
+  // alone.
+  const previewGrayedLines = async (getters, data) => {
+    const { wrapper } = await mountEntityPage(Assets, {
+      listName: 'AssetList',
+      getters,
+      stubs: { BaseModal: false, ImportRenderModal: false }
+    })
+    await wrapper.findComponent(ImportModal).vm.$emit('confirm', data, 'text')
+    await flushPromises()
+    return wrapper
+      .findComponent(ImportRenderModal)
+      .findAll('tbody tr')
+      .map(row => row.classes('disabled'))
+  }
+
+  // Zou looks for the assets of the production only: it creates this one.
+  test('previews a line that names a library asset as a new asset', async () => {
+    const assetMap = new Map([
+      ['a1', { id: 'a1', asset_type_name: 'Props', name: 'Table' }],
+      [
+        'a2',
+        { id: 'a2', asset_type_name: 'Props', name: 'Chair', shared: true }
+      ]
+    ])
+
+    expect(
+      await previewGrayedLines(
+        { assetMap },
+        'Type;Name;Description\nProps;Table;\nProps;Chair;'
+      )
+    ).toEqual([true, false])
+  })
+
+  describe('of a TV show', () => {
+    const buildAsset = (id, name, episode_id) => [
+      id,
+      { id, asset_type_name: 'Props', episode_id, name }
+    ]
+    const getters = {
+      assetMap: new Map([
+        buildAsset('a1', 'Sword', 'ep1'),
+        buildAsset('a2', 'Table', ''),
+        // Its episode is not loaded.
+        buildAsset('a3', 'Lamp', 'ep2')
+      ]),
+      episodeMap: new Map([['ep1', { id: 'ep1', name: 'E01' }]]),
+      isTVShow: true
+    }
+
+    // The export writes MP for the main pack, and Zou reads a blank cell the
+    // same way.
+    test.each([
+      ['E01;Props;Sword', true],
+      ['MP;Props;Table', true],
+      [';Props;Table', true],
+      ['E01;Props;Table', false],
+      ['MP;Props;Sword', false],
+      [';Props;Sword', false],
+      ['MP;Props;Lamp', false],
+      ['ep2;Props;Lamp', false]
+    ])('tells whether the asset of %s exists', async (line, exists) => {
+      expect(
+        await previewGrayedLines(getters, `Episode;Type;Name\n${line}`)
+      ).toEqual([exists])
+    })
+
+    test('reads a line that stops before its episode as a blank cell', async () => {
+      expect(
+        await previewGrayedLines(
+          getters,
+          'Type;Name;Episode\nProps;Table\nProps;Sword\nProps;Sword;E01'
+        )
+      ).toEqual([true, false, true])
+    })
+
+    // Zou then looks for the asset in every episode.
+    test('finds the assets of a file without episodes', async () => {
+      expect(
+        await previewGrayedLines(
+          getters,
+          'Type;Name\nProps;Sword\nProps;Table\nProps;Chair'
+        )
+      ).toEqual([true, true, false])
     })
   })
 

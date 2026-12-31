@@ -53,7 +53,12 @@ const mountPage = async ({
   getters = {},
   stubs = {}
 } = {}) => {
-  routeHolder.route = reactive({ name: 'people', params: {}, query })
+  routeHolder.route = reactive({
+    name: 'people',
+    params: {},
+    path: '/people',
+    query
+  })
   const resolved = () => vi.fn(() => Promise.resolve())
   const actions = {
     deletePeople: resolved(),
@@ -744,6 +749,20 @@ describe('People page', () => {
       await importModal().vm.$emit('cancel')
       await clickImport(wrapper)
       expect(importModal().props('pastedData')).toBe('')
+    })
+
+    // Zou refuses a file without the names.
+    it('previews the missing columns as the import asks for them', async () => {
+      const { wrapper, importModal } = await openImportModal({
+        stubs: { BaseModal: false, ImportRenderModal: false }
+      })
+
+      await importModal().vm.$emit('confirm', 'Phone\n0102030405', 'text')
+      await flushPromises()
+
+      expect(
+        wrapper.findAll('th.required-header').map(header => header.text())
+      ).toEqual(['Email', 'First Name', 'Last Name'])
     })
 
     it('keeps the import modal open on an error when the CSV cannot be read', async () => {
