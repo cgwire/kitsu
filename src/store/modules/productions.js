@@ -1162,12 +1162,9 @@ const actions = {
   },
 
   addTaskTypeToProduction(
-    { commit, state },
-    { taskTypeId, priority = null, ...bitrates }
+    { commit },
+    { production, taskTypeId, priority = null, ...bitrates }
   ) {
-    // A settings field saves on its way out of the page: the next production
-    // is current by the time the answer comes back.
-    const production = state.currentProduction
     const isNew = !production.task_types?.includes(taskTypeId)
     commit(PRODUCTION_ADD_TASK_TYPE, { production, taskTypeId })
     return productionsApi

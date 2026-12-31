@@ -127,6 +127,13 @@ export function getTaskTypePriorityOfProd(taskType, production) {
 export const getProjectTaskTypePriority = (taskTypeId, production) =>
   production?.task_types_priority?.[taskTypeId] || 0
 
+// The priority of a task type added after the ones a production has for the
+// same entity.
+export const getNextTaskTypePriority = (entityType, production, taskTypeMap) =>
+  production.task_types.filter(
+    taskTypeId => taskTypeMap.get(taskTypeId)?.for_entity === entityType
+  ).length + 1
+
 export function getTaskStatusPriorityOfProd(taskStatus, production) {
   if (!taskStatus) {
     return 1

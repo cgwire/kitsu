@@ -1155,26 +1155,25 @@ describe('Productions store', () => {
 
     test('addTaskTypeToProduction', async () => {
       const mockCommit = vi.fn()
-      const state = {
-        currentProduction: { id: '123' }
-      }
+      const production = { id: '123' }
       productionApi.addTaskTypeToProduction = vi.fn(() => Promise.resolve())
       await store.actions.addTaskTypeToProduction(
-        { commit: mockCommit, state },
-        { taskTypeId: '456', priority: 1, hd_bitrate_compression: 20 }
+        { commit: mockCommit },
+        {
+          production,
+          taskTypeId: '456',
+          priority: 1,
+          hd_bitrate_compression: 20
+        }
       )
       expect(mockCommit).toBeCalledTimes(2)
       expect(mockCommit).toHaveBeenNthCalledWith(
         1, PRODUCTION_ADD_TASK_TYPE,
-        { production: state.currentProduction, taskTypeId: '456' }
+        { production, taskTypeId: '456' }
       )
       expect(mockCommit).toHaveBeenNthCalledWith(
         2, PRODUCTION_SET_TASK_TYPE_LINK,
-        {
-          production: state.currentProduction,
-          taskTypeId: '456',
-          hd_bitrate_compression: 20
-        }
+        { production, taskTypeId: '456', hd_bitrate_compression: 20 }
       )
       expect(productionApi.addTaskTypeToProduction).toHaveBeenCalledWith(
         '123', '456', 1, { hd_bitrate_compression: 20 }
@@ -1190,17 +1189,19 @@ describe('Productions store', () => {
       )
       const production = { id: 'a', task_types: [], task_type_links: {} }
       const nextProduction = { id: 'b', task_types: [], task_type_links: {} }
-      const state = { currentProduction: production }
+      const state = { currentProduction: nextProduction }
       const commit = (type, payload) => store.mutations[type](state, payload)
 
       const saving = store.actions.addTaskTypeToProduction(
         { commit, state },
-        { taskTypeId: '456', hd_bitrate_compression: 20 }
+        { production, taskTypeId: '456', hd_bitrate_compression: 20 }
       )
-      state.currentProduction = nextProduction
       answer()
       await saving
 
+      expect(productionApi.addTaskTypeToProduction).toHaveBeenCalledWith(
+        'a', '456', null, { hd_bitrate_compression: 20 }
+      )
       expect(production.task_type_links).toEqual({
         456: { hd_bitrate_compression: 20 }
       })
@@ -1214,17 +1215,14 @@ describe('Productions store', () => {
       const failure = new Error('refused')
       const production = { id: 'a', task_types: taskTypes }
       const nextProduction = { id: 'b', task_types: ['456'] }
-      const state = { currentProduction: production }
-      productionApi.addTaskTypeToProduction = vi.fn(async () => {
-        state.currentProduction = nextProduction
-        throw failure
-      })
+      const state = { currentProduction: nextProduction }
+      productionApi.addTaskTypeToProduction = vi.fn().mockRejectedValue(failure)
       const commit = (type, payload) => store.mutations[type](state, payload)
 
       await expect(
         store.actions.addTaskTypeToProduction(
           { commit, state },
-          { taskTypeId: '456' }
+          { production, taskTypeId: '456' }
         )
       ).rejects.toBe(failure)
 

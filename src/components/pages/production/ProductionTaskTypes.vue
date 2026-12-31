@@ -186,6 +186,7 @@ import { useDraggableRebuild } from '@/composables/draggableRebuild'
 import { useTaskTypeCreation } from '@/composables/taskTypeCreation'
 import { logRequestFailure } from '@/lib/errors'
 import func from '@/lib/func'
+import { getNextTaskTypePriority } from '@/lib/productions'
 import { sortByName, sortTaskTypes } from '@/lib/sorting'
 import stringHelpers from '@/lib/string'
 import { formatFullDate } from '@/lib/time'
@@ -380,16 +381,19 @@ const {
   onRowReleased
 } = useDraggableRebuild(buildDisplayedTaskTypes)
 
-const addTaskType = async taskType => {
+// The top bar can open another production before Zou answers.
+const addTaskType = async (taskType, production = currentProduction.value) => {
   const id = taskType?.id || taskTypeId.value
   const taskTypeToAdd = taskTypeMap.value.get(id)
   if (!taskTypeToAdd) return
-  // The top bar can open another production before Zou answers.
-  const production = currentProduction.value
-  const entityType = taskTypeToAdd.for_entity
   await store.dispatch('addTaskTypeToProduction', {
+    production,
     taskTypeId: id,
-    priority: groupByType[entityType].ref.value.list.length + 1
+    priority: getNextTaskTypePriority(
+      taskTypeToAdd.for_entity,
+      production,
+      taskTypeMap.value
+    )
   })
   try {
     await store.dispatch('createScheduleItem', {
@@ -405,10 +409,10 @@ const addTaskType = async taskType => {
 }
 
 const { confirmCreation, creation, openCreation } = useTaskTypeCreation(
-  async taskType => {
+  async (taskType, production) => {
     errors.delete = false
     try {
-      await addTaskType(taskType)
+      await addTaskType(taskType, production)
     } catch (err) {
       console.error(err)
       errors.delete = true
@@ -512,6 +516,7 @@ const onBitratesChanged = async ({ taskType, ...bitrates }) => {
   errors.scheduleTimeUpdate = false
   try {
     await store.dispatch('addTaskTypeToProduction', {
+      production: currentProduction.value,
       taskTypeId: taskType.id,
       ...bitrates
     })

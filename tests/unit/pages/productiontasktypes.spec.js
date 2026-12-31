@@ -236,7 +236,14 @@ describe('ProductionTaskTypes', () => {
 
       expect(store.dispatch.mock.calls.slice(0, 2)).toEqual([
         ['newTaskType', { name: 'Client Review' }],
-        ['addTaskTypeToProduction', { taskTypeId: 'shot-3', priority: 3 }]
+        [
+          'addTaskTypeToProduction',
+          {
+            production: store.getters.currentProduction,
+            taskTypeId: 'shot-3',
+            priority: 3
+          }
+        ]
       ])
       expect(form.props('active')).toBe(false)
     })
@@ -418,8 +425,28 @@ describe('ProductionTaskTypes', () => {
     await flushPromises()
 
     expect(store.dispatch).toHaveBeenCalledWith('addTaskTypeToProduction', {
+      production: store.getters.currentProduction,
       taskTypeId: newShotTaskType.id,
       priority: 3
+    })
+  })
+
+  it('saves the bitrates of a task type in its production', async () => {
+    const { store, wrapper } = await mountComponent()
+    const taskType = shotTaskTypes[0]
+
+    wrapper.findComponent(ProductionTaskType).vm.$emit('bitrates-changed', {
+      taskType,
+      hd_bitrate_compression: 20,
+      ld_bitrate_compression: 4
+    })
+    await flushPromises()
+
+    expect(store.dispatch).toHaveBeenCalledWith('addTaskTypeToProduction', {
+      production: store.getters.currentProduction,
+      taskTypeId: taskType.id,
+      hd_bitrate_compression: 20,
+      ld_bitrate_compression: 4
     })
   })
 
@@ -766,6 +793,34 @@ describe('ProductionTaskTypes', () => {
       store.commit('setScheduleItems', [bar('production-2')])
       await endLoad()
       expect(rowBarId()).toBe('bar-production-2')
+    })
+
+    it('adds a task type created there to its production', async () => {
+      const { store, wrapper } = await mountComponent(
+        'short',
+        [],
+        undefined,
+        undefined,
+        true
+      )
+      const endCreation = holdAction(store, 'newTaskType')
+      wrapper
+        .findComponent(EditTaskTypeModal)
+        .vm.$emit('confirm', { name: 'Client Review' })
+      await flushPromises()
+
+      await openOther(store)
+      await endCreation(newShotTaskType)
+
+      expect(sent(store, 'addTaskTypeToProduction')).toEqual([
+        { production, taskTypeId: 'shot-3', priority: 3 }
+      ])
+      expect(sent(store, 'createScheduleItem')).toEqual([
+        expect.objectContaining({
+          project_id: 'production-1',
+          task_type_id: 'shot-3'
+        })
+      ])
     })
 
     it('creates the bar of an added task type in its production', async () => {
