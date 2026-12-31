@@ -1324,6 +1324,12 @@
         "assets": "仅资产",
         "shots": "仅镜头"
       },
+      "usage": {
+        "closed_only": "仅已关闭的制作",
+        "empty_selection": "{count} 个制作未在设置中选择任何条目：会显示整个列表。 | {count} 个制作未在设置中选择任何条目：会显示整个列表。",
+        "none": "无",
+        "not_linked": "没有任何制作在设置中包含此项"
+      },
       "edit_error": "编辑制作时出错。请联系我们的支持团队。",
       "brief": {
         "title": "简介",
@@ -2899,6 +2905,7 @@
       "create": "创建自动化",
       "create_error": "无法保存。请重试。",
       "delete_text": "您确定要从数据库中删除此状态自动化吗？",
+      "delete_blocked_by_productions": "这些制作仍在使用此自动化，因此无法删除。请打开它们的设置，将其移除。",
       "delete_error": "删除此状态自动化时出错。它可能与某个制作或制作模板相关联。如果是这样，您必须先将其从每个制作和模板中移除。",
       "edit_title": "编辑状态自动化",
       "number": "状态自动化 | 状态自动化",
@@ -2906,6 +2913,7 @@
       "out_title": "将在触发器触发时应用的更改",
       "new_status_automation": "添加状态自动化",
       "production_description": "自动化会在设置某个状态时更改任务状态或下一个任务。",
+      "productions_title": "使用此自动化的制作",
       "run_for_selection": "为选定的任务运行状态自动化：",
       "save_refused": "此自动化无法按原样保存。",
       "title": "自动化",

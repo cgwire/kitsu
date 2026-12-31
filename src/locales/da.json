@@ -1324,6 +1324,12 @@
         "assets": "Kun assets",
         "shots": "Kun shots"
       },
+      "usage": {
+        "closed_only": "Kun lukkede produktioner",
+        "empty_selection": "{count} produktion har intet valgt i sine indstillinger: den viser hele listen. | {count} produktioner har intet valgt i deres indstillinger: de viser hele listen.",
+        "none": "Ingen",
+        "not_linked": "Ingen produktion har det i sine indstillinger"
+      },
       "edit_error": "Der opstod en fejl under redigering af produktionen. Kontakt venligst vores supportteam.",
       "brief": {
         "title": "Brief",
@@ -2899,6 +2905,7 @@
       "create": "Opret en automatisering",
       "create_error": "Kunne ikke gemme. Prøv venligst igen.",
       "delete_text": "Er du sikker på, at du vil fjerne denne statusautomatisering fra din database?",
+      "delete_blocked_by_productions": "Denne automatisering kan ikke slettes, så længe disse produktioner bruger den. Åbn deres indstillinger for at fjerne den fra dem.",
       "delete_error": "Der opstod en fejl under sletning af denne statusautomatisering. Den kan være knyttet til en produktion eller en produktionsskabelon. Hvis det er tilfældet, skal du først fjerne den fra alle produktioner og skabeloner.",
       "edit_title": "Rediger en statusautomatisering",
       "number": "statusautomatisering | statusautomatiseringer",
@@ -2906,6 +2913,7 @@
       "out_title": "Ændringen, der vil blive anvendt ved udløsning af triggeren",
       "new_status_automation": "Tilføj statusautomatisering",
       "production_description": "En automatisering ændrer en opgaves status, eller den næste opgave, når en status sættes.",
+      "productions_title": "Produktioner, der bruger denne automatisering",
       "run_for_selection": "Kør statusautomatisering for valgte opgaver:",
       "save_refused": "Denne automatisering kan ikke gemmes, som den er.",
       "title": "Automatiseringer",

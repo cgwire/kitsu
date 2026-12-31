@@ -1324,6 +1324,12 @@
         "assets": "Nur Assets",
         "shots": "Nur Shots"
       },
+      "usage": {
+        "closed_only": "Nur geschlossene Produktionen",
+        "empty_selection": "{count} Produktion hat keine Auswahl in ihren Einstellungen: Sie zeigt die gesamte Liste. | {count} Produktionen haben keine Auswahl in ihren Einstellungen: Sie zeigen die gesamte Liste.",
+        "none": "Keine",
+        "not_linked": "In den Einstellungen keiner Produktion enthalten"
+      },
       "edit_error": "Beim Bearbeiten der Produktion ist ein Fehler aufgetreten. Bitte kontaktieren Sie unser Support-Team.",
       "brief": {
         "title": "Briefing",
@@ -2899,6 +2905,7 @@
       "create": "Automatisierung erstellen",
       "create_error": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.",
       "delete_text": "Sind Sie sicher, dass Sie diese Statusautomatisierung aus Ihrer Datenbank entfernen möchten?",
+      "delete_blocked_by_productions": "Diese Automatisierung kann nicht gelöscht werden, solange diese Produktionen sie verwenden. Öffnen Sie deren Einstellungen, um sie dort zu entfernen.",
       "delete_error": "Beim Löschen dieser Statusautomatisierung ist ein Fehler aufgetreten. Sie ist möglicherweise mit einer Produktion oder einer Produktionsvorlage verknüpft. In diesem Fall müssen Sie sie zuerst aus jeder Produktion und jeder Vorlage entfernen.",
       "edit_title": "Eine Statusautomatisierung bearbeiten",
       "number": "Statusautomatisierung | Statusautomatisierungen",
@@ -2906,6 +2913,7 @@
       "out_title": "Die Änderung, die beim Auslösen des Triggers angewendet wird",
       "new_status_automation": "Statusautomatisierung hinzufügen",
       "production_description": "Eine Automatisierung ändert den Status einer Aufgabe oder die nächste Aufgabe, wenn ein Status gesetzt wird.",
+      "productions_title": "Produktionen, die diese Automatisierung verwenden",
       "run_for_selection": "Führen Sie die Statusautomatisierung für ausgewählte Aufgaben aus:",
       "save_refused": "Diese Automatisierung kann so nicht gespeichert werden.",
       "title": "Statusautomatisierungen",

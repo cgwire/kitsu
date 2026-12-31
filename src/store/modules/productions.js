@@ -8,6 +8,7 @@ import {
   updateModelFromList
 } from '@/lib/models'
 import preferences from '@/lib/preferences'
+import { OPEN_STATUS_NAME } from '@/lib/productions'
 import { sortByName, sortProductions } from '@/lib/sorting'
 import assetsApi from '@/store/api/assets'
 import playlistsApi from '@/store/api/playlists'
@@ -65,11 +66,6 @@ import {
 
 const taskTypesCache = taskTypeStore.cache
 const taskStatusCache = taskStatusStore.cache
-
-// The user context lists the productions of this status only, though some
-// zou routes also count Active and open: the open ones stay those a reload
-// shows.
-const OPEN_STATUS_NAME = 'Open'
 
 const initialState = {
   productions: [],
@@ -1653,6 +1649,10 @@ const actions = {
     } catch (err) {
       console.error(err)
     }
+  },
+
+  loadProductionLinks() {
+    return productionsApi.getProductionLinks()
   },
 
   loadProductionStats() {

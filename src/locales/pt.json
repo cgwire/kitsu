@@ -1324,6 +1324,12 @@
         "assets": "Somente assets",
         "shots": "Somente shots"
       },
+      "usage": {
+        "closed_only": "Somente produções fechadas",
+        "empty_selection": "{count} produção não tem nenhuma seleção nas configurações: ela mostra a lista inteira. | {count} produções não têm nenhuma seleção nas configurações: elas mostram a lista inteira.",
+        "none": "Nenhuma",
+        "not_linked": "Nenhuma produção o inclui nas configurações"
+      },
       "edit_error": "Ocorreu um erro durante a edição da produção. Entre em contato com nossa equipe de suporte.",
       "brief": {
         "title": "Brief",
@@ -2899,6 +2905,7 @@
       "create": "Criar uma automação",
       "create_error": "Não foi possível salvar. Tente novamente.",
       "delete_text": "Tem certeza de que deseja remover essa automação de status do seu banco de dados?",
+      "delete_blocked_by_productions": "Esta automação não pode ser excluída enquanto estas produções a usarem. Abra as configurações delas para removê-la.",
       "delete_error": "Ocorreu um erro ao excluir essa automação de status. Ela pode estar vinculada a uma produção ou a um template de produção. Se for o caso, você deve removê-la de cada produção e de cada template primeiro.",
       "edit_title": "Editar uma automação de status",
       "number": "automação de status | automações de status",
@@ -2906,6 +2913,7 @@
       "out_title": "A alteração que será aplicada no disparo do gatilho",
       "new_status_automation": "Adicionar automação de status",
       "production_description": "Uma automação muda o status de uma tarefa, ou a tarefa seguinte, quando um status é definido.",
+      "productions_title": "Produções que usam esta automação",
       "run_for_selection": "Executar automação de status para tarefas selecionadas:",
       "save_refused": "Esta automação não pode ser salva como está.",
       "title": "Automações",

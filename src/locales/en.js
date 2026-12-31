@@ -451,6 +451,7 @@ export default {
     create: 'Create an automation',
     create_error: 'Could not save. Please try again.',
     delete_text: 'Are you sure you want to remove this status automation from your database?',
+    delete_blocked_by_productions: 'This automation cannot be deleted while these productions use it. Open their settings to remove it from them.',
     delete_error: 'An error occurred while deleting this status automation. It may be linked to a production or a production template. If so, you must remove it from every production and template first.',
     edit_title: 'Edit a status automation',
     guard_only_condition_and: 'In this production, {taskType} comes after the applied task type: its status changes do not run this automation, but the condition must still be met.',
@@ -463,6 +464,7 @@ export default {
     remove_condition: 'Remove condition',
     remove_condition_on: 'Remove the condition on {taskType}',
     production_description: 'An automation changes a task status, or the next task, when a status is set.',
+    productions_title: 'Productions using this automation',
     run_for_selection: 'Run status automation for selected tasks:',
     save_refused: 'This automation cannot be saved as it is.',
     title: 'Automations',
@@ -1953,6 +1955,13 @@ export default {
       tvshow: 'TV show',
       assets: 'Only assets',
       shots: 'Only shots'
+    },
+
+    usage: {
+      closed_only: 'Closed productions only',
+      empty_selection: '{count} production has no selection in its settings: it shows the whole list. | {count} productions have no selection in their settings: they show the whole list.',
+      none: 'None',
+      not_linked: 'No production has it in its settings'
     }
   },
 

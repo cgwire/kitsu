@@ -2,6 +2,7 @@ import { AlertTriangleIcon } from '@lucide/vue'
 import { enableAutoUnmount } from '@vue/test-utils'
 import { createStore } from 'vuex'
 
+import LinkedProductionsCell from '@/components/cells/LinkedProductionsCell.vue'
 import StatusAutomationList from '@/components/lists/StatusAutomationList.vue'
 import StatusAutomationConditions from '@/components/widgets/StatusAutomationConditions.vue'
 
@@ -166,5 +167,37 @@ describe('StatusAutomationList', () => {
     expect(wrapper.findAll('td.guard .tag').map(tag => tag.text())).toEqual([
       'wip'
     ])
+  })
+
+  describe('productions', () => {
+    const links = new Map([
+      ['automation-1', { open: [{ id: 'p1', name: 'Alpha' }], closed: [] }]
+    ])
+
+    it('says which row to list the productions of', async () => {
+      const wrapper = mountList({ isEditable: true, links })
+      const cell = wrapper.findComponent(LinkedProductionsCell)
+      expect(cell.props()).toEqual({
+        entryId: 'automation-1',
+        links,
+        title: 'Productions using this automation'
+      })
+
+      cell.vm.$emit('productions-clicked')
+
+      expect(wrapper.emitted('productions-clicked')[0][0]).toMatchObject({
+        id: 'automation-1'
+      })
+    })
+
+    // The settings of a production and of a template share the list.
+    it('stays out of the lists of a production or a template', () => {
+      const wrapper = mountList()
+
+      expect(wrapper.findComponent(LinkedProductionsCell).exists()).toBe(false)
+      expect(wrapper.findAll('th').map(th => th.text())).not.toContain(
+        'Productions'
+      )
+    })
   })
 })

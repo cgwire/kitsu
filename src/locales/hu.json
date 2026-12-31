@@ -1324,6 +1324,12 @@
         "assets": "Csak asset-ek",
         "shots": "Csak shot-ok"
       },
+      "usage": {
+        "closed_only": "Csak lezárt produkciók",
+        "empty_selection": "{count} produkció beállításaiban nincs semmi kiválasztva: a teljes listát mutatja. | {count} produkció beállításaiban nincs semmi kiválasztva: a teljes listát mutatják.",
+        "none": "Nincs",
+        "not_linked": "Egyetlen produkció beállításaiban sem szerepel"
+      },
       "edit_error": "Hiba történt a produkció szerkesztésekor. Kérlek keresd fel a támogató csapatunkat.",
       "brief": {
         "title": "Brief",
@@ -3277,6 +3283,7 @@
       "create_error": "Nem sikerült menteni. Kérlek próbáld újra.",
       "delete_error": "Hiba történt az állapot-automatizálás törlésekor. Lehet, hogy egy produkcióhoz vagy egy produkció-sablonhoz kapcsolódik. Ebben az esetben először el kell távolítanod minden produkcióból és sablonból.",
       "delete_text": "Biztosan eltávolítod ezt az állapot-automatizálást az adatbázisodból?",
+      "delete_blocked_by_productions": "Ez az automatizálás nem törölhető, amíg ezek a produkciók használják. Nyisd meg a beállításaikat, hogy eltávolítsd belőlük.",
       "edit_title": "Állapot-automatizálás szerkesztése",
       "entity_types": {
         "asset": "Asset",
@@ -3306,6 +3313,7 @@
       "number": "állapot-automatizálás | állapot-automatizálás",
       "out_title": "A trigger aktiválódásakor alkalmazott változás",
       "production_description": "Egy automatizálás megváltoztatja egy feladat állapotát vagy a következő feladatot, amikor egy állapotot beállítanak.",
+      "productions_title": "Az automatizálást használó produkciók",
       "run_for_selection": "Állapot-automatizálás futtatása a kijelölt feladatokon:",
       "save_refused": "Ez az automatizálás ebben a formában nem menthető.",
       "title": "Automatizálások",

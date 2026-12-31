@@ -1,3 +1,8 @@
+// The name of the status of the open productions. The user context lists the
+// productions of this status only, though some zou routes also count Active
+// and open: the open ones stay those a reload shows.
+export const OPEN_STATUS_NAME = 'Open'
+
 export const PRODUCTION_TYPE_OPTIONS = [
   {
     label: 'short',

@@ -433,6 +433,7 @@
       "create": "Utwórz automatyzację",
       "create_error": "Nie udało się zapisać. Spróbuj ponownie.",
       "delete_text": "Czy na pewno chcesz usunąć tę automatyzację statusu z bazy danych?",
+      "delete_blocked_by_productions": "Nie można usunąć tej automatyzacji, dopóki używają jej te produkcje. Otwórz ich ustawienia, aby ją z nich usunąć.",
       "delete_error": "Wystąpił błąd podczas usuwania tej automatyzacji statusu. Może być powiązana z produkcją lub szablonem produkcji. W takim przypadku musisz najpierw usunąć ją z każdej produkcji i każdego szablonu.",
       "edit_title": "Edytuj automatyzację statusu",
       "number": "automatyzacja statusu | automatyzacji statusu",
@@ -440,6 +441,7 @@
       "out_title": "Zmiana, która zostanie zastosowana po zadziałaniu wyzwalacza",
       "new_status_automation": "Dodaj automatyzację statusu",
       "production_description": "Automatyzacja zmienia status zadania lub następne zadanie, gdy ustawiony zostanie status.",
+      "productions_title": "Produkcje używające tej automatyzacji",
       "run_for_selection": "Uruchom automatyzację statusu dla wybranych zadań:",
       "save_refused": "Tej automatyzacji nie można zapisać w obecnej postaci.",
       "title": "Automatyzacje",
@@ -1871,6 +1873,12 @@
         "tvshow": "Serial telewizyjny",
         "assets": "Tylko assety",
         "shots": "Tylko ujęcia"
+      },
+      "usage": {
+        "closed_only": "Tylko zamknięte produkcje",
+        "empty_selection": "{count} produkcja nie ma wyboru w ustawieniach: pokazuje całą listę. | Produkcje bez wyboru w ustawieniach, które pokazują całą listę: {count}",
+        "none": "Brak",
+        "not_linked": "Nie występuje w ustawieniach żadnej produkcji"
       }
     },
     "profile": {

@@ -1324,6 +1324,12 @@
         "assets": "Alleen assets",
         "shots": "Alleen opnamen"
       },
+      "usage": {
+        "closed_only": "Alleen gesloten producties",
+        "empty_selection": "{count} productie heeft geen selectie in de instellingen: ze toont de hele lijst. | {count} producties hebben geen selectie in de instellingen: ze tonen de hele lijst.",
+        "none": "Geen",
+        "not_linked": "Staat in de instellingen van geen enkele productie"
+      },
       "edit_error": "Er is een fout opgetreden tijdens het bewerken van de productie. Neem contact op met ons ondersteuningsteam.",
       "brief": {
         "title": "Briefing",
@@ -2899,6 +2905,7 @@
       "create": "Automatisering maken",
       "create_error": "Opslaan mislukt. Probeer het opnieuw.",
       "delete_text": "Weet je zeker dat je deze statusautomatisering uit je database wilt verwijderen?",
+      "delete_blocked_by_productions": "Deze automatisering kan niet worden verwijderd zolang deze producties ze gebruiken. Open hun instellingen om ze daar te verwijderen.",
       "delete_error": "Er is een fout opgetreden bij het verwijderen van deze statusautomatisering. Ze is misschien gekoppeld aan een productie of een productiesjabloon. In dat geval moet je ze eerst uit alle producties en sjablonen verwijderen.",
       "edit_title": "Bewerk een statusautomatisering",
       "number": "statusautomatisering | statusautomatiseringen",
@@ -2906,6 +2913,7 @@
       "out_title": "De wijziging die wordt toegepast bij activatie van de trigger",
       "new_status_automation": "Statusautomatisering toevoegen",
       "production_description": "Een automatisering wijzigt de status van een taak, of de volgende taak, wanneer een status wordt ingesteld.",
+      "productions_title": "Producties die deze automatisering gebruiken",
       "run_for_selection": "Statusautomatisering uitvoeren voor geselecteerde taken:",
       "save_refused": "Deze automatisering kan in deze vorm niet worden opgeslagen.",
       "title": "Automatiseringen",

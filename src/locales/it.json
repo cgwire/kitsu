@@ -1324,6 +1324,12 @@
         "assets": "Solo asset",
         "shots": "Solo shot"
       },
+      "usage": {
+        "closed_only": "Solo produzioni chiuse",
+        "empty_selection": "{count} produzione non ha alcuna selezione nelle impostazioni: mostra l'intera lista. | {count} produzioni non hanno alcuna selezione nelle impostazioni: mostrano l'intera lista.",
+        "none": "Nessuna",
+        "not_linked": "Nessuna produzione lo include nelle impostazioni"
+      },
       "edit_error": "Si è verificato un errore durante la modifica della produzione. Contatta il nostro team di supporto.",
       "brief": {
         "title": "Brief",
@@ -2899,6 +2905,7 @@
       "create": "Crea un'automazione",
       "create_error": "Impossibile salvare. Riprova.",
       "delete_text": "Sei sicuro di voler rimuovere questa automazione di stato dal database?",
+      "delete_blocked_by_productions": "Questa automazione non può essere eliminata finché queste produzioni la usano. Apri le loro impostazioni per rimuoverla.",
       "delete_error": "Si è verificato un errore durante l'eliminazione di questa automazione di stato. Potrebbe essere collegata a una produzione o a un modello di produzione. In tal caso, devi prima rimuoverla da ogni produzione e da ogni modello.",
       "edit_title": "Modifica un'automazione di stato",
       "number": "automazione di stato | automazioni di stato",
@@ -2906,6 +2913,7 @@
       "out_title": "Il cambiamento che verrà applicato all'attivazione del trigger",
       "new_status_automation": "Aggiungi un'automazione di stato",
       "production_description": "Un'automazione cambia lo stato di un task, o il task successivo, quando viene impostato uno stato.",
+      "productions_title": "Produzioni che usano questa automazione",
       "run_for_selection": "Esegui l'automazione di stato per i task selezionati:",
       "save_refused": "Questa automazione non può essere salvata così com'è.",
       "title": "Automazioni",
