@@ -1815,6 +1815,13 @@ const resetDroppableTargets = () => {
   })
 }
 
+// two task types may group their tasks by the same entity type: a person
+// row belongs to a group by its entity type and its task type
+const isRowOfGroup = (row, group) =>
+  row.dataset.entityTypeId === group.object_id &&
+  row.closest('[data-root-element-id]')?.dataset.rootElementId ===
+    group.parentElement?.id
+
 const changeDates = event => {
   if (!isSelected(currentElement.value)) {
     // avoid side effect if item unselected
@@ -1847,7 +1854,7 @@ const changeDates = event => {
       // check rights
       if (
         target.dataset.personId === 'unassigned' ||
-        target.dataset.entityTypeId !== currentElement.value.entity_type_id
+        !isRowOfGroup(target, currentRootElement)
       ) {
         return
       }
@@ -1860,6 +1867,9 @@ const changeDates = event => {
         // a task type or entity group bar selected with the tasks has no
         // assignee: it only moves in time
         if (!item.assignees) return
+        // the person row of another entity group, or of another task type,
+        // cannot take the task: it stays on its row
+        if (!isRowOfGroup(target, item.parentElement)) return
         // multi-selection: an item already on the hovered row would get the
         // assignee id and its bar duplicated
         if (item.assignees.includes(newAssigneeId)) return
