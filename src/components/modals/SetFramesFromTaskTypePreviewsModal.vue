@@ -70,6 +70,10 @@ watch(
   }
 )
 
+// The modal of a running extraction stays open past a switch to another
+// production: the type picked before must not apply there.
+watch(() => store.getters.currentProduction?.id, reset)
+
 onMounted(reset)
 </script>
 

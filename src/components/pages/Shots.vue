@@ -57,7 +57,7 @@
           <button-simple
             icon="file-digit"
             :text="$t('shots.get_frames_from_previews')"
-            @click="modals.isSetFramesDisplayed = true"
+            @click="showSetFramesModal"
           />
           <button-simple
             icon="import-edl"
@@ -732,7 +732,13 @@ const uploadEDLFile = async (edl_file, namingConvention, matchCase) => {
   }
 }
 
+const showSetFramesModal = () => {
+  errors.getFrames = false
+  modals.isSetFramesDisplayed = true
+}
+
 const confirmSetFrames = async taskTypeId => {
+  errors.getFrames = false
   loading.getFrames = true
   try {
     await store.dispatch('setNbFramesFromTaskTypePreviews', {
@@ -773,6 +779,15 @@ watch(currentProduction, () => {
     store.dispatch('loadShots')
   }
 })
+
+// Confirmed there, it would change the frames of the production opened. A
+// running extraction cannot be stopped: the modal waits for its result.
+watch(
+  () => currentProduction.value?.id,
+  () => {
+    if (!loading.getFrames) modals.isSetFramesDisplayed = false
+  }
+)
 
 watch(currentEpisode, () => {
   if (isTVShow.value && currentEpisode.value) {

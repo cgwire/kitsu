@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
-import { nextTick, ref } from 'vue'
+import { nextTick, ref, shallowReactive } from 'vue'
 
 vi.mock('@/store', () => ({ default: {} }))
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
@@ -8,6 +8,7 @@ import DeleteModal from '@/components/modals/DeleteModal.vue'
 import ImportEdlModal from '@/components/modals/ImportEdlModal.vue'
 import ImportModal from '@/components/modals/ImportModal.vue'
 import ImportRenderModal from '@/components/modals/ImportRenderModal.vue'
+import SetFramesFromTaskTypePreviewsModal from '@/components/modals/SetFramesFromTaskTypePreviewsModal.vue'
 import Shots from '@/components/pages/Shots.vue'
 import ButtonSimple from '@/components/widgets/ButtonSimple.vue'
 import en from '@/locales/en'
@@ -667,5 +668,75 @@ describe('Shots page, deleted rows', () => {
     expect(
       wrapper.findComponent({ name: 'ShotList' }).vm.$attrs['displayed-shots']
     ).toEqual([[kept], [deleted]])
+  })
+})
+
+describe('Shots page, frame numbers from the previews', () => {
+  const openModal = async (actions = {}) => {
+    const getters = shallowReactive({
+      currentProduction: production,
+      isCurrentUserProductionManager: true
+    })
+    const { wrapper } = await mountEntityPage(Shots, {
+      listName: 'ShotList',
+      getters,
+      actions
+    })
+    const modal = wrapper.findComponent(SetFramesFromTaskTypePreviewsModal)
+    const open = () =>
+      wrapper
+        .findAllComponents(ButtonSimple)
+        .find(button => button.props('icon') === 'file-digit')
+        .vm.$emit('click')
+    await open()
+    expect(modal.props('active')).toBe(true)
+    return { getters, modal, open }
+  }
+
+  const openThenShow = async currentProduction => {
+    const { getters, modal } = await openModal()
+    getters.currentProduction = currentProduction
+    await flushPromises()
+    return modal.props('active')
+  }
+
+  // Confirmed there, it would change the frames of that production.
+  test('closes its modal when another production opens', async () => {
+    expect(await openThenShow({ ...production, id: 'production-2' })).toBe(
+      false
+    )
+  })
+
+  test('keeps its modal open when the production is refreshed', async () => {
+    expect(await openThenShow({ ...production })).toBe(true)
+  })
+
+  test('reports a failure past a switch, then opens without it', async () => {
+    const error = new Error('refused')
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    let refuse
+    const { getters, modal, open } = await openModal({
+      setNbFramesFromTaskTypePreviews: () =>
+        new Promise((resolve, reject) => {
+          refuse = () => reject(error)
+        })
+    })
+    modal.vm.$emit('confirm', 'task-type-1')
+    getters.currentProduction = { ...production, id: 'production-2' }
+    await flushPromises()
+    refuse()
+    await flushPromises()
+
+    expect(modal.props()).toMatchObject({
+      active: true,
+      isError: true,
+      isLoading: false
+    })
+    expect(consoleError).toHaveBeenCalledExactlyOnceWith(error)
+    consoleError.mockRestore()
+
+    await modal.vm.$emit('cancel')
+    await open()
+    expect(modal.props()).toMatchObject({ active: true, isError: false })
   })
 })
