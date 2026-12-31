@@ -497,8 +497,7 @@ const actions = {
     })
   },
 
-  uploadEditFile({ commit, state, rootGetters }, toUpdate) {
-    const production = rootGetters.currentProduction
+  uploadEditFile({ commit, state }, { production, toUpdate }) {
     return editsApi
       .postCsv(production, state.editsCsvFormData, toUpdate)
       .then(() => {

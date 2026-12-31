@@ -583,8 +583,7 @@ const actions = {
     commit(COMPUTE_EPISODE_STATS, { taskStatusMap, taskMap })
   },
 
-  uploadEpisodeFile({ commit, state, rootGetters }, toUpdate) {
-    const production = rootGetters.currentProduction
+  uploadEpisodeFile({ commit, state }, { production, toUpdate }) {
     return shotsApi
       .postEpisodesCsv(production, state.episodesCsvFormData, toUpdate)
       .then(() => {

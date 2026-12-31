@@ -666,8 +666,7 @@ const actions = {
     commit(RESET_SEQUENCES)
   },
 
-  uploadSequenceFile({ commit, state, rootGetters }, toUpdate) {
-    const production = rootGetters.currentProduction
+  uploadSequenceFile({ commit, state }, { production, toUpdate }) {
     return shotsApi
       .postSequencesCsv(production, state.sequencesCsvFormData, toUpdate)
       .then(() => {

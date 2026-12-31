@@ -1,4 +1,5 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
+import { reactive } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
@@ -185,6 +186,55 @@ export const confirmWithNewColumn = async (wrapper, lines) => {
   ])
   await flushPromises()
   return preview.props()
+}
+
+// Imports two columns to create, and switches the production while the first
+// one is created: returns the production each request goes to, and the loads
+// made after the switch. The store creates a column in the current production
+// by default.
+export const switchProductionDuringImport = async (
+  page,
+  { getters = {}, lines, listName, uploadAction }
+) => {
+  const storeGetters = reactive({ currentProduction: production, ...getters })
+  const targets = []
+  let createFirstColumn
+  const { wrapper, store } = await mountEntityPage(page, {
+    listName,
+    getters: storeGetters,
+    actions: {
+      addMetadataDescriptor: ({ projectId }) => {
+        targets.push(projectId ?? storeGetters.currentProduction.id)
+        return createFirstColumn
+          ? undefined
+          : new Promise(resolve => {
+              createFirstColumn = resolve
+            })
+      },
+      [uploadAction]: ({ production }) => {
+        targets.push(production.id)
+      }
+    }
+  })
+  const preview = wrapper.findComponent(ImportRenderModal)
+  preview.vm.$emit('confirm', lines, false, [
+    { name: 'Tape', data_type: 'string', values: [] },
+    { name: 'Lens', data_type: 'string', values: [] }
+  ])
+  await flushPromises()
+
+  storeGetters.currentProduction = { ...production, id: 'production-2' }
+  await flushPromises()
+  store.dispatch.mockClear()
+  createFirstColumn()
+  await flushPromises()
+
+  return {
+    loads: store.dispatch.mock.calls
+      .map(([action]) => action)
+      .filter(action => action.startsWith('load')),
+    targets
+  }
 }
 
 // Previews pasted data, then goes back from the preview: returns what the

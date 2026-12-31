@@ -23,7 +23,8 @@ import {
   pasteThenGoBack,
   production,
   refusedColumn,
-  reimportExport
+  reimportExport,
+  switchProductionDuringImport
 } from '../../fixtures/entity-page'
 import { buildSearchQueryListStub } from '../../fixtures/search-query-list'
 import { recordUnhandledRejections } from '../../fixtures/unhandled-rejections'
@@ -656,7 +657,10 @@ describe('Sequences page, CSV', () => {
       'SEQUENCE_CSV_FILE_SELECTED',
       expect.any(FormData)
     )
-    expect(uploadSequenceFile).toHaveBeenCalledWith(true)
+    expect(uploadSequenceFile).toHaveBeenCalledWith({
+      production,
+      toUpdate: true
+    })
     expect(dispatched('loadSequencesWithTasks')).toHaveLength(loadsBefore + 1)
     expect(wrapper.findComponent(ImportRenderModal).props('active')).toBe(false)
   })
@@ -718,5 +722,20 @@ describe('Sequences page, CSV import', () => {
     })
     expect(dispatched('uploadSequenceFile')).toEqual([])
     expect(props.columnError).toEqual({ name: 'Tape', error: refusedColumn })
+  })
+
+  test('sends a whole import to the production it started in', async () => {
+    const { loads, targets } = await switchProductionDuringImport(Sequences, {
+      listName: 'SequenceList',
+      lines: [
+        ['Name', 'Tape', 'Lens'],
+        ['SQ01', 'A001', '35']
+      ],
+      uploadAction: 'uploadSequenceFile'
+    })
+
+    expect(targets).toEqual([production.id, production.id, production.id])
+    // The list on screen is the one of the other production.
+    expect(loads).toEqual([])
   })
 })

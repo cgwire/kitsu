@@ -23,7 +23,8 @@ import {
   pasteThenGoBack,
   production,
   refusedColumn,
-  reimportExport
+  reimportExport,
+  switchProductionDuringImport
 } from '../../fixtures/entity-page'
 import { BrokenFileReader, GoneFileReader } from '../../fixtures/file-reader'
 import { buildSearchQueryListStub } from '../../fixtures/search-query-list'
@@ -247,6 +248,22 @@ describe('Assets page, CSV import', () => {
     })
     expect(dispatched('uploadAssetFile')).toEqual([])
     expect(props.columnError).toEqual({ name: 'Tape', error: refusedColumn })
+  })
+
+  test('sends a whole import to the production it started in', async () => {
+    const { loads, targets } = await switchProductionDuringImport(Assets, {
+      listName: 'AssetList',
+      getters: { assetMap },
+      lines: [
+        ['Type', 'Name', 'Tape', 'Lens'],
+        ['Character', 'Ray', 'A001', '35']
+      ],
+      uploadAction: 'uploadAssetFile'
+    })
+
+    expect(targets).toEqual([production.id, production.id, production.id])
+    // The list on screen is the one of the other production.
+    expect(loads).toEqual([])
   })
 })
 

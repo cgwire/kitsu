@@ -2137,7 +2137,8 @@ describe('Sequences store, CSV', () => {
     ).toEqual([['E01', 'SQ02', '']])
   })
 
-  test('sends the file picked for the import, then forgets it', async () => {
+  // The current production may have changed since the import started.
+  test('sends the picked file to the given production, then forgets it', async () => {
     const formData = { file: 'import.csv' }
     vi.spyOn(shotsApi, 'postSequencesCsv').mockResolvedValue([])
     const commit = vi.fn()
@@ -2150,11 +2151,11 @@ describe('Sequences store, CSV', () => {
         state: csvState,
         rootGetters: { currentProduction: { id: 'p1' } }
       },
-      true
+      { production: { id: 'p2' }, toUpdate: true }
     )
 
     expect(shotsApi.postSequencesCsv).toHaveBeenCalledWith(
-      { id: 'p1' },
+      { id: 'p2' },
       formData,
       true
     )
