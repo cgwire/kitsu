@@ -21,7 +21,7 @@ const createTasks = (type, selectionOnly) =>
     { commit: vi.fn(), rootGetters: { currentProduction: {} } },
     {
       type,
-      task_type_id: 'task-type-1',
+      task_type_ids: ['task-type-1'],
       project_id: 'production-1',
       selectionOnly
     }

@@ -737,24 +737,32 @@ export const useEntityPage = ({
     }
   }
 
-  const createTasksForType = (taskTypeId, selectionOnly) =>
-    store.dispatch('createTasks', {
-      type: `${type}s`,
-      task_type_id: taskTypeId,
-      project_id: currentProduction.value.id,
-      selectionOnly
-    })
-
-  const runTasksCreation = async (loadingKey, create, closeModal) => {
+  const runTasksCreation = async (
+    loadingKey,
+    { taskTypeIds, selectionOnly },
+    closeModal
+  ) => {
+    const productionId = currentProduction.value.id
+    // The top bar can open another production meanwhile: its list stays.
+    const resetList = () => {
+      if (currentProduction.value?.id === productionId) reset()
+    }
     errors.creatingTasks = false
     loading[loadingKey] = true
     try {
-      await create()
-      reset()
+      await store.dispatch('createTasks', {
+        type: `${type}s`,
+        task_type_ids: taskTypeIds,
+        project_id: productionId,
+        selectionOnly
+      })
+      resetList()
       if (closeModal) hideCreateTasksModal()
     } catch (err) {
       console.error(err)
       errors.creatingTasks = true
+      // The task types created before the failure need their columns.
+      if (taskTypeIds.length > 1) resetList()
     } finally {
       loading[loadingKey] = false
     }
@@ -763,14 +771,14 @@ export const useEntityPage = ({
   const confirmCreateTasks = ({ form, selectionOnly }) =>
     runTasksCreation(
       'creatingTasks',
-      () => createTasksForType(form.task_type_id, selectionOnly),
+      { taskTypeIds: [form.task_type_id], selectionOnly },
       true
     )
 
   const confirmCreateTasksAndStay = ({ form, selectionOnly }) =>
     runTasksCreation(
       'creatingTasksStay',
-      () => createTasksForType(form.task_type_id, selectionOnly),
+      { taskTypeIds: [form.task_type_id], selectionOnly },
       false
     )
 
@@ -780,16 +788,7 @@ export const useEntityPage = ({
   }) =>
     runTasksCreation(
       'creatingAllTasks',
-      () =>
-        func
-          .runPromiseMapAsSeries(missingTaskTypeIds, taskTypeId =>
-            createTasksForType(taskTypeId, selectionOnly)
-          )
-          .catch(err => {
-            // The task types created before the failure need their columns.
-            reset()
-            throw err
-          }),
+      { taskTypeIds: missingTaskTypeIds, selectionOnly },
       true
     )
 

@@ -2688,9 +2688,9 @@ describe('Creating tasks', () => {
 
     const tasks = await store.dispatch('createTasks', {
       type: 'shots',
-      task_type_id: 'task-type-1',
+      task_type_ids: ['task-type-1'],
       project_id: 'production-1',
-      entityIds: ['entity-1']
+      selectionOnly: false
     })
 
     expect(ids(tasks)).toEqual(['task-1'])
@@ -2704,9 +2704,9 @@ describe('Creating tasks', () => {
     await expect(
       store.dispatch('createTasks', {
         type: 'shots',
-        task_type_id: 'task-type-1',
+        task_type_ids: ['task-type-1'],
         project_id: 'production-1',
-        entityIds: ['entity-1']
+        selectionOnly: false
       })
     ).rejects.toBe(error)
 

@@ -1,5 +1,5 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, ref } from 'vue'
+import { defineComponent, ref, shallowReactive } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
@@ -41,7 +41,7 @@ const buildSearchField = () => {
 
 const mountPage = async ({ getters = {}, query, options = {} } = {}) => {
   const store = {
-    getters: {
+    getters: shallowReactive({
       clientAccess: { isTaskPanelVisible: true },
       currentEpisode: null,
       currentProduction: production,
@@ -59,7 +59,7 @@ const mountPage = async ({ getters = {}, query, options = {} } = {}) => {
       taskTypeMap: new Map(taskTypes.map(taskType => [taskType.id, taskType])),
       user: { departments: [] },
       ...getters
-    },
+    }),
     commit: vi.fn(),
     dispatch: vi.fn(() => Promise.resolve())
   }
@@ -337,7 +337,7 @@ describe('useEntityPage', () => {
           'createTasks',
           {
             type: 'shots',
-            task_type_id: 'animation',
+            task_type_ids: ['animation'],
             project_id: 'production-1',
             selectionOnly: true
           }
@@ -348,33 +348,56 @@ describe('useEntityPage', () => {
       expect(page.loading.creatingTasksStay).toBe(false)
     })
 
-    it('creates the missing tasks one type after the other', async () => {
+    it('creates the missing tasks of every type', async () => {
       const { page, reset, store } = await mountPage()
-      const pending = []
-      store.dispatch.mockImplementation(
-        () => new Promise(resolve => pending.push(resolve))
-      )
       page.showCreateTasksModal()
 
-      const creation = page.confirmCreateAllMissingTasks({
+      await page.confirmCreateAllMissingTasks({
         missingTaskTypeIds: ['animation', 'layout'],
         selectionOnly: false
       })
-      await flushPromises()
-      expect(dispatched(store, 'createTasks')).toHaveLength(1)
-      pending[0]()
-      await flushPromises()
-      expect(dispatched(store, 'createTasks')).toHaveLength(2)
-      pending[1]()
-      await creation
 
-      expect(
-        dispatched(store, 'createTasks').map(([, data]) => data.task_type_id)
-      ).toEqual(['animation', 'layout'])
+      expect(dispatched(store, 'createTasks')).toEqual([
+        [
+          'createTasks',
+          {
+            type: 'shots',
+            task_type_ids: ['animation', 'layout'],
+            project_id: 'production-1',
+            selectionOnly: false
+          }
+        ]
+      ])
       expect(reset).toHaveBeenCalledTimes(1)
       expect(page.modals.isCreateTasksDisplayed).toBe(false)
       expect(page.loading.creatingAllTasks).toBe(false)
     })
+
+    it.each([
+      ['ends', () => Promise.resolve()],
+      ['fails', () => Promise.reject(new Error('refused'))]
+    ])(
+      'leaves the list of another production alone when it %s',
+      async (_, answer) => {
+        const consoleError = vi
+          .spyOn(console, 'error')
+          .mockImplementation(() => {})
+        const { page, reset, store } = await mountPage()
+        store.dispatch.mockImplementation(() => {
+          store.getters.currentProduction = { ...production, id: 'production-2' }
+          return answer()
+        })
+
+        await page.confirmCreateAllMissingTasks({
+          missingTaskTypeIds: ['animation', 'layout'],
+          selectionOnly: false
+        })
+
+        expect(reset).not.toHaveBeenCalled()
+        expect(page.loading.creatingAllTasks).toBe(false)
+        consoleError.mockRestore()
+      }
+    )
 
     it('keeps the modal open with its error on a failed creation', async () => {
       const error = new Error('refused')
@@ -398,15 +421,13 @@ describe('useEntityPage', () => {
       consoleError.mockRestore()
     })
 
-    it('reloads the list when Add all missing fails after a created type', async () => {
+    it('reloads the list when Add all missing fails, for the types created before', async () => {
       const error = new Error('refused')
       const consoleError = vi
         .spyOn(console, 'error')
         .mockImplementation(() => {})
       const { page, reset, store } = await mountPage()
-      store.dispatch
-        .mockImplementationOnce(() => Promise.resolve())
-        .mockImplementationOnce(() => Promise.reject(error))
+      store.dispatch.mockImplementation(() => Promise.reject(error))
       page.showCreateTasksModal()
 
       await page.confirmCreateAllMissingTasks({
@@ -414,9 +435,6 @@ describe('useEntityPage', () => {
         selectionOnly: false
       })
 
-      expect(
-        dispatched(store, 'createTasks').map(([, data]) => data.task_type_id)
-      ).toEqual(['animation', 'layout'])
       expect(reset).toHaveBeenCalledTimes(1)
       expect(page.modals.isCreateTasksDisplayed).toBe(true)
       expect(page.errors.creatingTasks).toBe(true)
