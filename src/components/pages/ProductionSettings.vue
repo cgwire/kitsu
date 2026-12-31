@@ -179,7 +179,7 @@ import { useFieldCommitOnLeave } from '@/composables/fieldCommit'
 import { useHelpPage } from '@/composables/helpPage'
 import { useIntroTour } from '@/composables/tours/intro'
 import { getProductionPath } from '@/lib/path'
-import { sortTaskStatuses, sortTaskTypes } from '@/lib/sorting'
+import { sortByName, sortTaskStatuses, sortTaskTypes } from '@/lib/sorting'
 
 import BooleanCell from '@/components/cells/BooleanCell.vue'
 import AssetTypeSettings from '@/components/pages/production/AssetTypeSettings.vue'
@@ -249,9 +249,15 @@ const isCurrentUserVendor = computed(() => store.getters.isCurrentUserVendor)
 const isRouteProduction = computed(
   () => currentProduction.value?.id === route.params.production_id
 )
+// The archived ones too: the studio cannot delete them while the production
+// uses them, and they are removed from it here.
 const restrictedAssetTypes = computed(() => {
   const ids = currentProduction.value?.asset_types ?? []
-  return assetTypes.value.filter(assetType => ids.includes(assetType.id))
+  return sortByName(
+    [...assetTypes.value, ...store.getters.archivedAssetTypes].filter(
+      assetType => ids.includes(assetType.id)
+    )
+  )
 })
 const productionTaskStatuses = computed(
   () => store.getters.productionTaskStatuses
