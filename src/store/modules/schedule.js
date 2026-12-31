@@ -37,9 +37,12 @@ const actions = {
     return scheduleItems
   },
 
-  async loadAllScheduleItems({ commit }, production) {
+  async loadAllScheduleItems({ commit, rootGetters }, production) {
     const scheduleItems = await scheduleApi.getAllScheduleItems(production)
-    commit(SET_CURRENT_SCHEDULE_ITEMS, scheduleItems)
+    if (production.id === rootGetters.currentProduction?.id) {
+      commit(SET_CURRENT_SCHEDULE_ITEMS, scheduleItems)
+    }
+    return scheduleItems
   },
 
   loadAssetTypeScheduleItems({}, { production, taskType, episodeId = null }) {

@@ -11,24 +11,30 @@ describe('Schedule store', () => {
     vi.restoreAllMocks()
   })
 
-  // The schedule page reloads for the production switched to: the response
-  // of the production left must not replace its items.
-  test('ignores the schedule items of a production left during the fetch', async () => {
-    const rootGetters = { currentProduction: { id: 'p1' } }
-    vi.spyOn(scheduleApi, 'getScheduleItems').mockImplementation(async () => {
-      rootGetters.currentProduction = { id: 'p2' }
-      return [{ id: 'item-1' }]
-    })
-    const commit = vi.fn()
+  // The page reloads for the production switched to: the response of the
+  // production left must not replace its items.
+  test.each([
+    ['loadScheduleItems', 'getScheduleItems'],
+    ['loadAllScheduleItems', 'getAllScheduleItems']
+  ])(
+    '%s ignores the items of a production left during the fetch',
+    async (action, route) => {
+      const rootGetters = { currentProduction: { id: 'p1' } }
+      vi.spyOn(scheduleApi, route).mockImplementation(async () => {
+        rootGetters.currentProduction = { id: 'p2' }
+        return [{ id: 'item-1' }]
+      })
+      const commit = vi.fn()
 
-    const items = await scheduleStore.actions.loadScheduleItems(
-      { commit, rootGetters },
-      { id: 'p1' }
-    )
+      const items = await scheduleStore.actions[action](
+        { commit, rootGetters },
+        { id: 'p1' }
+      )
 
-    expect(items).toEqual([{ id: 'item-1' }])
-    expect(commit).not.toHaveBeenCalled()
-  })
+      expect(items).toEqual([{ id: 'item-1' }])
+      expect(commit).not.toHaveBeenCalled()
+    }
+  )
 
   // A schedule puts back a bar whose change Zou refuses, and says so: the
   // refusal has to reach it.

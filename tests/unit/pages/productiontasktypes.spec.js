@@ -75,10 +75,10 @@ const mountComponent = async (
     task_types: [assetTaskType.id, ...shotTaskTypes.map(taskType => taskType.id)]
   }
   const store = createStore({
-    state: { currentProduction },
+    state: { currentProduction, scheduleItems },
     getters: {
       currentProduction: state => state.currentProduction,
-      currentScheduleItems: () => scheduleItems,
+      currentScheduleItems: state => state.scheduleItems,
       getProductionTaskTypes: () => () => [],
       isCurrentUserAdmin: () => isAdmin,
       isTVShow: state => state.currentProduction.production_type === 'tvshow',
@@ -102,6 +102,9 @@ const mountComponent = async (
       },
       setProduction: (state, production) => {
         state.currentProduction = production
+      },
+      setScheduleItems: (state, items) => {
+        state.scheduleItems = items
       }
     }
   })
@@ -449,11 +452,13 @@ describe('ProductionTaskTypes', () => {
   it('hands each task type row its own bar, not an entity bar', async () => {
     const sequenceBar = {
       id: 'sequence-bar',
+      project_id: 'production-1',
       task_type_id: 'shot-1',
       object_id: 'sequence-1'
     }
     const taskTypeBar = {
       id: 'task-type-bar',
+      project_id: 'production-1',
       task_type_id: 'shot-1',
       object_id: null
     }
@@ -510,6 +515,7 @@ describe('ProductionTaskTypes', () => {
     it('deletes the bar of the task type only when it has one', async () => {
       const taskTypeBar = {
         id: 'task-type-bar',
+        project_id: 'production-1',
         task_type_id: 'shot-1',
         object_id: null
       }
@@ -733,6 +739,33 @@ describe('ProductionTaskTypes', () => {
 
       expect(removalModal(wrapper).exists()).toBe(false)
       expect(sent(store, 'removeTaskTypeFromProduction')).toEqual([])
+    })
+
+    // Removing the task type deletes the bar its row holds.
+    it('hands each row the bar of the production on screen', async () => {
+      const bar = productionId => ({
+        id: `bar-${productionId}`,
+        project_id: productionId,
+        task_type_id: 'shot-1',
+        object_id: null
+      })
+      const { store, wrapper } = await mountComponent('short', [
+        bar('production-1')
+      ])
+      const rowBarId = () =>
+        wrapper
+          .findAllComponents(ProductionTaskType)
+          .find(component => component.props('taskType').id === 'shot-1')
+          .props('scheduleItem').id
+      expect(rowBarId()).toBe('bar-production-1')
+      const endLoad = holdAction(store, 'loadAllScheduleItems')
+
+      await openOther(store)
+      expect(rowBarId()).toBeUndefined()
+
+      store.commit('setScheduleItems', [bar('production-2')])
+      await endLoad()
+      expect(rowBarId()).toBe('bar-production-2')
     })
 
     it('creates the bar of an added task type in its production', async () => {

@@ -346,11 +346,14 @@ const taskTypeTabs = computed(() =>
 const isEmpty = list => !list || list.length === 0
 
 // The loaded items also hold the entity bars of each task type: keep the
-// task type bar, the one attached to no entity.
+// task type bar, the one attached to no entity. Until the bars of a production
+// load, they are the ones of the production left.
 const getScheduleItemForTaskType = taskType =>
   currentScheduleItems.value.find(
     scheduleItem =>
-      scheduleItem.task_type_id === taskType.id && !scheduleItem.object_id
+      scheduleItem.project_id === currentProduction.value.id &&
+      scheduleItem.task_type_id === taskType.id &&
+      !scheduleItem.object_id
   ) || {
     start_date: formatFullDate(moment()),
     end_date: formatFullDate(moment())
@@ -613,9 +616,10 @@ const importTaskTypesFromProduction = async productionId => {
 // --------------------------------------------------------------------------
 watch(
   currentProduction,
-  () => {
-    store.dispatch('loadAllScheduleItems', currentProduction.value)
+  (production, previous) => {
+    const loading = store.dispatch('loadAllScheduleItems', production)
     resetDisplayedTaskTypes()
+    if (production?.id !== previous?.id) loading.then(resetDisplayedTaskTypes)
   },
   { deep: true }
 )
