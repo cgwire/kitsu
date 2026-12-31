@@ -3,10 +3,15 @@ import { flushPromises } from '@vue/test-utils'
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
 import Budget from '@/components/pages/budget/Budget.vue'
+import ErrorText from '@/components/widgets/ErrorText.vue'
 
 import { mountEntityPage } from '../../../fixtures/entity-page'
+import { buildRefusal } from '../../../fixtures/refusal'
 
-const mountBudget = (budgets = [], { actions, getters, stubs } = {}) =>
+const mountBudget = (
+  budgets = [],
+  { actions, getters, messages, stubs } = {}
+) =>
   mountEntityPage(Budget, {
     listName: 'BudgetList',
     config: {
@@ -26,11 +31,26 @@ const mountBudget = (budgets = [], { actions, getters, stubs } = {}) =>
       loadProductionBudgetEntries: () => [],
       ...actions
     },
+    messages,
     stubs: { PanelLayout: false, ...stubs }
   })
 
 const header = wrapper => wrapper.findComponent({ name: 'BudgetHeader' })
 const list = wrapper => wrapper.findComponent({ name: 'BudgetList' })
+
+const buildBudgets = () => [
+  { id: 'budget-2', name: 'Second', revision: 2, currency: 'EUR' },
+  { id: 'budget-1', name: 'First', revision: 1, currency: 'EUR' }
+]
+
+// A save that waits for the test to answer it
+const buildSave = () => {
+  const save = vi.fn(
+    () =>
+      new Promise((resolve, reject) => Object.assign(save, { reject, resolve }))
+  )
+  return save
+}
 
 describe('Budget page', () => {
   test('lays its header, its list and its analytics out in panels', async () => {
@@ -124,11 +144,156 @@ describe('Budget page', () => {
     expect(wrapper.findAll('.input-editor')).toHaveLength(4)
   })
 
+  describe('amount of a month, typed in the table', () => {
+    const buildEntry = fields => ({
+      id: 'entry-1',
+      department_id: 'department-1',
+      person_id: 'person-1',
+      daily_salary: 300,
+      months_duration: 2,
+      start_date: '2026-01-01',
+      exceptions: { '2026-01': 5000 },
+      ...fields
+    })
+
+    const mountTable = (save, entry = buildEntry()) =>
+      mountBudget(buildBudgets(), {
+        actions: {
+          loadLinkedHardwareItems: () => ({}),
+          loadLinkedSoftwareLicenses: () => ({}),
+          loadProductionBudgetEntries: () => [entry],
+          updateProductionBudgetEntry: save
+        },
+        getters: {
+          personMap: new Map([['person-1', { id: 'person-1', full_name: 'Ada' }]])
+        },
+        messages: {
+          budget: { new_hiring: 'New hiring' },
+          main: { cell_save_error: '"{name}" not saved.' }
+        },
+        stubs: { BudgetList: false, BudgetPersonRow: false }
+      })
+
+    const amounts = wrapper =>
+      wrapper.findAll('.input-editor').map(({ element }) => element.value)
+    const total = wrapper => wrapper.find('.card-total').text()
+    const typeAmount = (wrapper, index, amount) =>
+      wrapper.findAll('.input-editor')[index].setValue(amount)
+    const message = wrapper => wrapper.findComponent(ErrorText)
+
+    beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => {}))
+    afterEach(() => vi.restoreAllMocks())
+
+    test('stays once saved', async () => {
+      const sent = []
+      // A copy: the page goes on changing the entry it gives.
+      const { wrapper } = await mountTable(({ budgetEntry }) => {
+        sent.push({ ...budgetEntry.exceptions })
+      })
+      expect(amounts(wrapper)).toEqual(['5000', '6000'])
+
+      await typeAmount(wrapper, 1, '7000')
+      await flushPromises()
+
+      expect(sent).toEqual([{ '2026-01': 5000, '2026-02': 7000 }])
+      expect(amounts(wrapper)).toEqual(['5000', '7000'])
+      expect(message(wrapper).exists()).toBe(false)
+    })
+
+    test.each([
+      ['typed', 1, '7000', '12,000'],
+      ['cleared', 0, '', '12,000']
+    ])('goes back once Zou refuses a %s one', async (_, index, amount, typedTotal) => {
+      const save = buildSave()
+      const { wrapper } = await mountTable(save)
+      await typeAmount(wrapper, index, amount)
+      expect(total(wrapper)).toBe(typedTotal)
+
+      const refusal = buildRefusal(500)
+      save.reject(refusal)
+      await flushPromises()
+
+      expect(amounts(wrapper)).toEqual(['5000', '6000'])
+      expect(total(wrapper)).toBe('11,000')
+      expect(message(wrapper).props('text')).toBe('"Ada" not saved.')
+      expect(console.error.mock.calls).toEqual([[refusal]])
+    })
+
+    test.each([
+      ['reject', '6000'],
+      ['resolve', '7000']
+    ])('goes back to the last one Zou took, after a %s then a refusal', async (end, amount) => {
+      const saves = [buildSave(), buildSave()]
+      const { wrapper } = await mountTable(entry =>
+        saves.find(save => save.mock.calls.length === 0)(entry)
+      )
+      await typeAmount(wrapper, 1, '7000')
+      await typeAmount(wrapper, 1, '8000')
+
+      saves[0][end](buildRefusal())
+      await flushPromises()
+      expect(amounts(wrapper)).toEqual(['5000', '8000'])
+      saves[1].reject(buildRefusal())
+      await flushPromises()
+
+      expect(amounts(wrapper)).toEqual(['5000', amount])
+    })
+
+    test('names an entry without a person as its row does', async () => {
+      const { wrapper } = await mountTable(
+        () => Promise.reject(buildRefusal()),
+        buildEntry({ person_id: null })
+      )
+
+      await typeAmount(wrapper, 1, '7000')
+      await flushPromises()
+
+      expect(message(wrapper).props('text')).toBe('"New hiring" not saved.')
+    })
+
+    test('does not take the person for deleted along with the entry', async () => {
+      const { wrapper } = await mountTable(() =>
+        Promise.reject(buildRefusal(404))
+      )
+
+      await typeAmount(wrapper, 1, '7000')
+      await flushPromises()
+
+      expect(message(wrapper).props('text')).toBe('"Ada" not saved.')
+    })
+
+    // A click from the cell on Add an entry saves the amount first.
+    test('leaves the form of an entry out of its save', async () => {
+      const save = buildSave()
+      const { wrapper } = await mountTable(save)
+      await typeAmount(wrapper, 1, '7000')
+      await list(wrapper).vm.$emit('add-budget-entry')
+      const form = wrapper.findComponent({ name: 'EditBudgetEntryModal' })
+      expect(form.props()).toMatchObject({ active: true, isLoading: false })
+
+      save.reject(buildRefusal())
+      await flushPromises()
+
+      expect(form.props()).toMatchObject({ active: true, isError: false })
+    })
+
+    test('drops its message once another budget is shown', async () => {
+      const { wrapper } = await mountTable(() => Promise.reject(buildRefusal()))
+      await typeAmount(wrapper, 1, '7000')
+      await flushPromises()
+      expect(message(wrapper).exists()).toBe(true)
+
+      await header(wrapper).vm.$emit(
+        'change-budget',
+        header(wrapper).props('budgetOptions')[1].value
+      )
+      await flushPromises()
+
+      expect(message(wrapper).exists()).toBe(false)
+    })
+  })
+
   describe('forms', () => {
-    const buildBudgets = () => [
-      { id: 'budget-2', name: 'Second', revision: 2, currency: 'EUR' },
-      { id: 'budget-1', name: 'First', revision: 1, currency: 'EUR' }
-    ]
     const newBudget = { id: 'budget-3', name: 'Third', revision: 3 }
     const renamedBudget = { id: 'budget-2', name: 'Renamed', currency: 'EUR' }
     const entry = { id: 'entry-1', department_id: 'department-1' }
@@ -141,15 +306,6 @@ describe('Budget page', () => {
     const editOtherEntry = wrapper =>
       list(wrapper).vm.$emit('edit-budget-entry', otherEntry)
     const addEntry = wrapper => list(wrapper).vm.$emit('add-budget-entry')
-
-    // A save that waits for the test to answer it
-    const buildSave = () => {
-      const save = vi.fn(
-        () =>
-          new Promise((resolve, reject) => Object.assign(save, { reject, resolve }))
-      )
-      return save
-    }
 
     beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => {}))
     afterEach(() => vi.restoreAllMocks())

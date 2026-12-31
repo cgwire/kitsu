@@ -94,15 +94,18 @@ td.datatable-row-header.name {
   }
 }
 
+// The field fills its cell, its amount in line with the totals of the column.
 .cell-editor {
   display: flex;
-  align-items: center;
-  gap: 2px;
+  margin: 0 calc(var(--space-3) * -1);
+  position: relative;
 }
 
 .input-editor {
   flex: 1;
   min-width: 0;
+  padding-left: 0;
+  padding-right: calc(var(--space-3) - 1px);
   text-align: right;
   // The global `td .input-editor` sets z-index: 100, which (because this is a
   // flex item, so z-index applies without position) makes the monthly value
@@ -110,20 +113,29 @@ td.datatable-row-header.name {
   // frozen Position/Seniority/Name columns stay on top.
   z-index: auto;
 
+  // Inside the cell, clear of the cross of the next month.
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
   &.has-exception {
     font-weight: 600;
   }
 }
 
+// Over the left end of the field, clear of an amount of six digits.
 .clear-exception {
-  flex-shrink: 0;
-  display: flex;
   align-items: center;
-  padding: 0;
-  border: none;
   background: transparent;
+  border: none;
+  bottom: 0;
   color: var(--text);
   cursor: pointer;
+  display: flex;
+  left: var(--space-1);
+  padding: 0;
+  position: absolute;
+  top: 0;
 
   &:hover {
     color: $red;

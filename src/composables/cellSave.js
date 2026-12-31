@@ -13,9 +13,10 @@ export const getEntityName = entity =>
 /*
  * Saves the cells of the rows of a list, which have no modal to tell a
  * refusal: cellSaveErrorText does, until a later change goes through or the
- * list moves to another URL path, production, or episode. The store has put
- * the former value back. Anything but a refused request is a bug, left
- * unhandled for Sentry.
+ * list moves to another URL path, production, or episode. A page that shows
+ * another list under the same URL calls clearCellSaveError. The store or the
+ * page puts the former value back. Anything but a refused request is a bug,
+ * left unhandled for Sentry.
  *
  * getName(entry): the name the row shows, for the message.
  * rowsAreTasks: a row names the entity of its task, which may outlive a task
@@ -88,6 +89,10 @@ export const useCellSave = (
     }
   }
 
+  const clearCellSaveError = () => {
+    refusedCellSaves.value = []
+  }
+
   // A change of production or episode keeps the list mounted: the topbar
   // keeps the page, and on Person and My Checks it only writes the query. The
   // message is about the former list, even when one of its rows stays shown.
@@ -98,10 +103,8 @@ export const useCellSave = (
       () => route.query.project_id,
       () => route.query.episode_id
     ],
-    () => {
-      refusedCellSaves.value = []
-    }
+    clearCellSaveError
   )
 
-  return { cellSaveErrorText, groupSaves, saveCell }
+  return { cellSaveErrorText, clearCellSaveError, groupSaves, saveCell }
 }

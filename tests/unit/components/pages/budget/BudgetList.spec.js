@@ -27,7 +27,7 @@ const department = (id, persons) => ({
   total: 8000
 })
 
-const mountList = (props = {}) => {
+const mountList = (props = {}, options = {}) => {
   const departments = props.extendedBudgetDepartments || [
     department('anim', [person('entry-1'), person('entry-2')]),
     department('comp', [])
@@ -47,6 +47,7 @@ const mountList = (props = {}) => {
     }
   })
   return mount(BudgetList, {
+    ...options,
     props: {
       budgetDepartments: departments,
       extendedBudgetDepartments: departments,
@@ -119,6 +120,63 @@ describe('BudgetList, loading', () => {
     const wrapper = mountList()
     expect(wrapper.find('tbody[aria-hidden="true"]').exists()).toBe(false)
     expect(wrapper.find('.skeleton-block').exists()).toBe(false)
+  })
+})
+
+describe('BudgetList, amount of a month', () => {
+  const amounts = wrapper =>
+    wrapper.findAll('.input-editor').map(({ element }) => element.value)
+
+  // The browser sends no change while the user types.
+  const typeIn = async (wrapper, index, amount) => {
+    const input = wrapper.findAll('.input-editor')[index]
+    input.element.value = amount
+    await input.trigger('input')
+    return input
+  }
+
+  // The page builds every row again when any entry changes.
+  const saveFirstAmount = wrapper =>
+    wrapper.setProps({
+      extendedBudgetDepartments: [
+        department('anim', [
+          person('entry-1', {
+            monthCosts: { '2026-11': 5000, '2026-12': 4000 }
+          }),
+          person('entry-2')
+        ])
+      ]
+    })
+
+  it('keeps the one being typed when another one is saved', async () => {
+    const wrapper = mountList()
+    expect(amounts(wrapper)).toEqual(['4000', '4000', '4000', '4000'])
+    await typeIn(wrapper, 1, '75')
+
+    await saveFirstAmount(wrapper)
+
+    expect(amounts(wrapper)).toEqual(['5000', '75', '4000', '4000'])
+  })
+
+  // Safari then sends a blur alone, and the change once the cell is left.
+  it('keeps the one being typed when the user switches to another window', async () => {
+    const wrapper = mountList({}, { attachTo: document.body })
+    const input = await typeIn(wrapper, 1, '75')
+    input.element.focus()
+
+    await input.trigger('blur')
+
+    expect(amounts(wrapper)).toEqual(['4000', '75', '4000', '4000'])
+  })
+
+  // An empty cell stands for the salary of the month, which it shows again.
+  it.each(['change', 'blur'])('shows the one of the entry on a %s', async event => {
+    const wrapper = mountList()
+    const input = await typeIn(wrapper, 1, '')
+
+    await input.trigger(event)
+
+    expect(amounts(wrapper)).toEqual(['4000', '4000', '4000', '4000'])
   })
 })
 

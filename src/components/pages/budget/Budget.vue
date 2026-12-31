@@ -20,6 +20,7 @@
       />
     </template>
     <template #list v-if="isBudgetShown">
+      <error-text :text="cellSaveErrorText" v-if="cellSaveErrorText" />
       <budget-list
         data-tour="budget-list"
         :budget-departments="budgetDepartments"
@@ -122,10 +123,12 @@ import {
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
+import { useCellSave } from '@/composables/cellSave'
 import { useHelpPage } from '@/composables/helpPage'
 import { useBudgetTour } from '@/composables/tours/budget'
 import { getMonthCost } from '@/lib/budget'
 import csv from '@/lib/csv'
+import { trackEdit } from '@/lib/models'
 import { parseSimpleDate } from '@/lib/time'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
@@ -136,6 +139,7 @@ import HardDeleteModal from '@/components/modals/HardDeleteModal.vue'
 import BudgetAnalytics from '@/components/pages/budget/BudgetAnalytics.vue'
 import BudgetHeader from '@/components/pages/budget/BudgetHeader.vue'
 import BudgetList from '@/components/pages/budget/BudgetList.vue'
+import ErrorText from '@/components/widgets/ErrorText.vue'
 
 const SENIORITY_WEIGHT = { junior: 1, mid: 2, senior: 3 }
 const POSITION_WEIGHT = { artist: 1, lead: 2, supervisor: 3 }
@@ -207,6 +211,14 @@ const compareRoles = (a, b) => {
 const { t } = useI18n()
 const store = useStore()
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
+const { cellSaveErrorText, clearCellSaveError, saveCell } = useCellSave(
+  ({ person_id: personId }) => {
+    const person = personMap.value.get(personId)
+    return person?.full_name || person?.name || t('budget.new_hiring')
+  },
+  // As for a task, the name outlives an entry deleted meanwhile.
+  { rowsAreTasks: true }
+)
 
 // State
 // --------------------------------------------------------------------------
@@ -769,10 +781,10 @@ const confirmCreateBudgetEntry = budgetEntry => {
  * falls back to the computed salary rather than storing a 0 exception (which
  * the backend would drop anyway).
  */
-const addPersonException = ({ personEntry, month, value }) => {
-  const entry = budgetEntries.value.find(
-    e => e.id === personEntry.budget_entry_id
-  )
+const addPersonException = async ({ personEntry, month, value }) => {
+  const getEntry = () =>
+    budgetEntries.value.find(e => e.id === personEntry.budget_entry_id)
+  const entry = getEntry()
   if (!entry) return
   const monthKey = month.format('YYYY-MM')
   const amount = parseInt(value)
@@ -782,8 +794,10 @@ const addPersonException = ({ personEntry, month, value }) => {
   } else {
     delete exceptions[monthKey]
   }
-  entry.exceptions = exceptions
-  return runRequest('editBudgetEntry', () =>
+  const trackedEdit = trackEdit(getEntry, () => {
+    entry.exceptions = exceptions
+  })
+  const isSaved = await saveCell(entry, () =>
     store.dispatch('updateProductionBudgetEntry', {
       productionId: currentProduction.value.id,
       budgetId: currentBudget.value.id,
@@ -791,6 +805,11 @@ const addPersonException = ({ personEntry, month, value }) => {
       budgetEntry: entry
     })
   )
+  if (isSaved) {
+    trackedEdit.keep()
+  } else {
+    Object.assign(entry, trackedEdit.undo())
+  }
 }
 
 const deleteBudgetEntry = budgetEntry => {
@@ -896,7 +915,10 @@ const socketEvents = {
 // Watchers
 // --------------------------------------------------------------------------
 watch(currentProduction, loadBudgets)
-watch(currentBudget, loadBudgetEntries)
+watch(currentBudget, () => {
+  clearCellSaveError()
+  loadBudgetEntries()
+})
 
 // Lifecycle
 // --------------------------------------------------------------------------
