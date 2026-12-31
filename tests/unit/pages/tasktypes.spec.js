@@ -9,7 +9,9 @@ vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 import TaskTypeList from '@/components/lists/TaskTypeList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditTaskTypeModal from '@/components/modals/EditTaskTypeModal.vue'
+import LinkedProductionsModal from '@/components/modals/LinkedProductionsModal.vue'
 import TaskTypes from '@/components/pages/TaskTypes.vue'
+import LinkedProductions from '@/components/widgets/LinkedProductions.vue'
 import ListPageHeader from '@/components/widgets/ListPageHeader.vue'
 
 const taskType = {
@@ -44,8 +46,9 @@ const router = createRouter({
 })
 
 // The plain deletion rejects with deleteError, the forced one resolves,
-// unless deleteImpl takes over the deleteTaskType dispatch.
-const mountComponent = async (deleteError, deleteImpl) => {
+// unless deleteImpl takes over the deleteTaskType dispatch. The productions
+// use the task types they list.
+const mountComponent = async (deleteError, deleteImpl, productions = []) => {
   const store = createStore({
     getters: {
       archivedTaskTypes: () => [taskType, otherTaskType],
@@ -57,13 +60,19 @@ const mountComponent = async (deleteError, deleteImpl) => {
     deleteImpl ||
     (payload =>
       payload.force ? Promise.resolve() : Promise.reject(deleteError))
-  store.dispatch = vi.fn((action, payload) =>
-    action === 'deleteTaskType' ? deleteTaskType(payload) : Promise.resolve()
-  )
+  store.dispatch = vi.fn((action, payload) => {
+    if (action === 'deleteTaskType') return deleteTaskType(payload)
+    return Promise.resolve(
+      action === 'loadProductionLinks' ? [...productions] : undefined
+    )
+  })
   await router.push('/task-types?tab=archived')
   await router.isReady()
   const wrapper = shallowMount(TaskTypes, {
-    global: { plugins: [store, router], stubs: { PanelLayout: false } }
+    global: {
+      plugins: [store, router],
+      stubs: { DeleteModal: false, PanelLayout: false }
+    }
   })
   await flushPromises()
   return { store, wrapper }
@@ -199,6 +208,148 @@ describe('TaskTypes', () => {
     })
   })
 
+  describe('when productions are known to use it', () => {
+    const production = (id, name, status = 'Open') => ({
+      id,
+      name,
+      project_status_name: status,
+      task_types: ['task-type-1']
+    })
+    const alpha = production('p1', 'Alpha')
+    const oldShow = production('p2', 'Old show', 'Closed')
+    const free = { ...alpha, id: 'p3', name: 'Free', task_types: [] }
+
+    it('gives its list the productions of each row', async () => {
+      const { wrapper } = await mountComponent(null, null, [
+        oldShow,
+        alpha,
+        free
+      ])
+
+      expect(wrapper.findComponent(TaskTypeList).props('links')).toEqual(
+        new Map([['task-type-1', { open: [alpha], closed: [oldShow] }]])
+      )
+    })
+
+    it('lists them', async () => {
+      const { wrapper } = await mountComponent(null, null, [
+        oldShow,
+        alpha,
+        free
+      ])
+      const modal = wrapper.findComponent(LinkedProductionsModal)
+      expect(modal.props('active')).toBe(false)
+
+      wrapper.findComponent(TaskTypeList).vm.$emit(
+        'productions-clicked',
+        taskType
+      )
+      await flushPromises()
+
+      expect(modal.props()).toEqual({
+        active: true,
+        links: { open: [alpha], closed: [oldShow] },
+        nbUnrestricted: 1,
+        section: 'assets',
+        tab: 'taskTypes',
+        title: 'productions.usage.title'
+      })
+      modal.vm.$emit('cancel')
+      await flushPromises()
+      expect(modal.props('active')).toBe(false)
+    })
+
+    it.each([
+      ['an open', alpha],
+      ['a closed', oldShow]
+    ])(
+      'names %s one, and detaches and deletes at once',
+      async (kind, linked) => {
+        const { store, wrapper } = await mountComponent(linksError, null, [
+          linked
+        ])
+
+        const modal = await openDeleteModal(wrapper)
+
+        const { open, closed } = modal
+          .findComponent(LinkedProductions)
+          .props('links')
+        expect([...open, ...closed]).toEqual([linked])
+        expect(modal.props('isBlocked')).toBe(false)
+        expect(modal.props('text')).toBe('task_types.delete_detach_text')
+        expect(modal.props('deleteButtonText')).toBe('task_types.delete_force')
+        await confirmDeletion(wrapper)
+        expect(store.dispatch).toHaveBeenLastCalledWith('deleteTaskType', {
+          taskType,
+          force: true
+        })
+        expect(modal.props('active')).toBe(false)
+      }
+    )
+
+    it('still explains when tasks use it too', async () => {
+      const { wrapper } = await mountComponent(
+        null,
+        () => Promise.reject(tasksError),
+        [alpha]
+      )
+      await openDeleteModal(wrapper)
+
+      const modal = await confirmDeletion(wrapper)
+
+      expect(modal.props('active')).toBe(true)
+      expect(modal.props('errorText')).toBe(
+        'task_types.delete_blocked_by_tasks'
+      )
+    })
+
+    // The settings of a production open on the assets otherwise, where a task
+    // type for the shots is not listed.
+    it('links to the section of the task types on screen', async () => {
+      const { wrapper } = await mountComponent(null, null, [alpha])
+      await router.push('/task-types?tab=archived&entity=shots')
+      await flushPromises()
+
+      wrapper
+        .findComponent(TaskTypeList)
+        .vm.$emit('productions-clicked', taskType)
+      const modal = await openDeleteModal(wrapper)
+
+      expect(
+        wrapper.findComponent(LinkedProductionsModal).props('section')
+      ).toBe('shots')
+      expect(modal.findComponent(LinkedProductions).props('section')).toBe(
+        'shots'
+      )
+    })
+
+    it('asks a plain confirmation for a task type none uses', async () => {
+      const { store, wrapper } = await mountComponent(linksError, null, [alpha])
+
+      const modal = await openDeleteModal(wrapper, otherTaskType)
+
+      expect(modal.findComponent(LinkedProductions).exists()).toBe(false)
+      expect(modal.props('text')).toBe('task_types.delete_text')
+      expect(modal.props('deleteButtonText')).toBe('')
+      await confirmDeletion(wrapper)
+      expect(store.dispatch).toHaveBeenLastCalledWith('deleteTaskType', {
+        taskType: otherTaskType,
+        force: false
+      })
+    })
+
+    // The settings of a production may have changed since the page load.
+    it('reads them again when the deletion opens', async () => {
+      const productions = [alpha]
+      const { wrapper } = await mountComponent(null, null, productions)
+      productions.length = 0
+
+      const modal = await openDeleteModal(wrapper)
+
+      expect(modal.findComponent(LinkedProductions).exists()).toBe(false)
+    })
+  })
+
   // Force only purges schedule items and production links, so a task type
   // still carrying tasks cannot be forced: no detach button.
   it('explains when tasks still use it, without offering to force', async () => {
@@ -263,7 +414,10 @@ describe('TaskTypes', () => {
     const modal = wrapper.findComponent(DeleteModal)
     expect(modal.props('isError')).toBe(false)
     expect(modal.props('deleteButtonText')).toEqual('')
-    expect(store.dispatch).toHaveBeenCalledTimes(3)
+    const deletions = store.dispatch.mock.calls.filter(
+      ([action]) => action === 'deleteTaskType'
+    )
+    expect(deletions).toHaveLength(1)
   })
 
   it('falls back to the generic message on any other error', async () => {

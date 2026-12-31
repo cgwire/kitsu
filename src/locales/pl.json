@@ -2078,6 +2078,7 @@
       "delete_blocked_by_automations": "Nadal istnieją automatyzacje statusu używające tego typu zadania, w tym zarchiwizowane. Najpierw je edytuj lub usuń.",
       "delete_blocked_by_links": "Ten typ zadania jest nadal używany w harmonogramie lub w przepływie pracy niektórych produkcji. Odłączenie go usunie jego daty z harmonogramu we wszystkich produkcjach.",
       "delete_blocked_by_tasks": "Nadal istnieją zadania używające tego typu zadania. Usuń je lub przypisz ponownie przed jego usunięciem.",
+      "delete_detach_text": "Te produkcje używają typu zadania {name}. Jego usunięcie wycofa go z ich przepływu pracy i usunie jego daty z harmonogramu we wszystkich produkcjach.",
       "delete_force": "Odłącz i usuń",
       "edit_title": "Edytuj typ zadania",
       "create_error": "Wystąpił błąd podczas tworzenia typu zadania. Sprawdź, czy nie istnieje już typ zadania o podobnej nazwie.",

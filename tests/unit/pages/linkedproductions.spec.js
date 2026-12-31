@@ -127,6 +127,7 @@ describe.each(pages)(
         active: true,
         links: { open: [alpha], closed: [oldShow] },
         nbUnrestricted,
+        section: '',
         tab,
         title: 'Productions using Main'
       })

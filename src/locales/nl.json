@@ -1610,6 +1610,7 @@
       "delete_blocked_by_automations": "Er zijn nog statusautomatiseringen die dit taaktype gebruiken, ook gearchiveerde. Pas ze aan of verwijder ze eerst.",
       "delete_blocked_by_links": "Dit taaktype wordt nog gebruikt in de planning of in de workflow van sommige producties. Loskoppelen verwijdert de planningsdatums ervan in alle producties.",
       "delete_blocked_by_tasks": "Er zijn nog taken die dit taaktype gebruiken. Verwijder ze of wijs ze opnieuw toe voordat je het verwijdert.",
+      "delete_detach_text": "Deze producties gebruiken {name}. Als je het taaktype verwijdert, verdwijnt het uit hun workflow en worden de planningsdatums ervan in alle producties verwijderd.",
       "delete_force": "Loskoppelen en verwijderen",
       "edit_title": "Bewerk taaktype",
       "create_error": "Er is een fout opgetreden bij het maken van het taaktype. Controleer of er geen taaktype is met een vergelijkbare naam.",

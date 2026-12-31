@@ -1610,6 +1610,7 @@
       "delete_blocked_by_automations": "Des automatisations utilisent encore ce type de tâche, archivées comprises. Modifiez-les ou supprimez-les d'abord.",
       "delete_blocked_by_links": "Ce type de tâche est encore utilisé dans le planning ou dans le workflow de certaines productions. Le détacher supprimera ses dates de planning dans toutes les productions.",
       "delete_blocked_by_tasks": "Des tâches utilisent encore ce type de tâche. Supprimez-les ou réaffectez-les avant de le retirer.",
+      "delete_detach_text": "Ces productions utilisent {name}. Sa suppression le retire de leur workflow et supprime ses dates de planning dans toutes les productions.",
       "delete_force": "Détacher et supprimer",
       "edit_title": "Modifier le type de tâche",
       "create_error": "Une erreur est survenue en créant le type de tâche. Êtes-vous sûr qu'il n'y a pas un type avec un nom similaire ?",

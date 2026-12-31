@@ -1610,6 +1610,7 @@
       "delete_blocked_by_automations": "Ainda há automações de status que usam este tipo de tarefa, incluindo as arquivadas. Edite-as ou exclua-as primeiro.",
       "delete_blocked_by_links": "Este tipo de tarefa ainda é usado no cronograma ou no fluxo de trabalho de algumas produções. Desvinculá-lo excluirá suas datas de cronograma em todas as produções.",
       "delete_blocked_by_tasks": "Ainda há tarefas que usam este tipo de tarefa. Exclua-as ou reatribua-as antes de removê-lo.",
+      "delete_detach_text": "Estas produções usam {name}. Ao excluí-lo, ele será removido do fluxo de trabalho delas e suas datas de cronograma serão excluídas em todas as produções.",
       "delete_force": "Desvincular e excluir",
       "edit_title": "Editar tipo de tarefa",
       "create_error": "Ocorreu um erro ao criar o tipo de tarefa. Por favor, verifique se não há tipo de tarefa com nome semelhante.",

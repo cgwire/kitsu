@@ -21,11 +21,12 @@ const mountModal = props =>
 
 describe('LinkedProductionsModal', () => {
   it('lists the productions under the name of the item', () => {
-    const wrapper = mountModal()
+    const wrapper = mountModal({ section: 'shots' })
 
     expect(wrapper.get('h2').text()).toBe('Productions using Layout')
     expect(wrapper.findComponent(LinkedProductions).props()).toEqual({
       links,
+      section: 'shots',
       tab: 'taskTypes'
     })
   })

@@ -1610,6 +1610,7 @@
       "delete_blocked_by_automations": "Der er stadig statusautomatiseringer, der bruger denne opgavetype, også arkiverede. Rediger eller slet dem først.",
       "delete_blocked_by_links": "Denne opgavetype bruges stadig i tidsplanen eller i workflowet for nogle produktioner. Hvis den frakobles, slettes dens tidsplandatoer i alle produktioner.",
       "delete_blocked_by_tasks": "Der er stadig opgaver, der bruger denne opgavetype. Slet eller omfordel dem, før du fjerner den.",
+      "delete_detach_text": "Disse produktioner bruger {name}. Hvis opgavetypen slettes, fjernes den fra deres workflow, og dens tidsplandatoer slettes i alle produktioner.",
       "delete_force": "Frakobl og slet",
       "edit_title": "Rediger opgavetype",
       "create_error": "Der opstod en fejl under oprettelse af opgavetypen. Kontrollér venligst, at der ikke allerede findes en opgavetype med et lignende navn.",

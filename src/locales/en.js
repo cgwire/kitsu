@@ -2169,6 +2169,7 @@ export default {
     delete_blocked_by_automations: 'Status automations still use this task type, archived ones included. Edit or delete them first.',
     delete_blocked_by_links: 'This task type is still used in the schedule or in the workflow of some productions. Detaching it will drop its schedule dates in every production.',
     delete_blocked_by_tasks: 'Tasks still use this task type. Delete or reassign them before removing it.',
+    delete_detach_text: 'These productions use {name}. Deleting it removes it from their workflow and drops its schedule dates in every production.',
     delete_force: 'Detach and delete',
     edit_title: 'Edit task type',
     create_error: 'An error occurred while creating the task type. Please check that there is no task type with a similar name.',

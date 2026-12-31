@@ -1,6 +1,11 @@
 <template>
   <base-modal :active="active" :title="title" @cancel="$emit('cancel')">
-    <linked-productions :links="links" :tab="tab" v-if="links" />
+    <linked-productions
+      :links="links"
+      :section="section"
+      :tab="tab"
+      v-if="links"
+    />
     <p class="unrestricted" v-if="nbUnrestricted > 0">
       {{ $t('productions.usage.empty_selection', { count: nbUnrestricted }) }}
     </p>
@@ -24,6 +29,8 @@ defineProps({
   links: { type: Object, default: null },
   // the productions without selection, which use the item without a link
   nbUnrestricted: { type: Number, default: 0 },
+  // see LinkedProductions
+  section: { type: String, default: '' },
   tab: { type: String, required: true },
   title: { type: String, default: '' }
 })

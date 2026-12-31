@@ -10,7 +10,7 @@
             :to="{
               name: 'production-settings',
               params: { production_id: production.id },
-              query: { tab }
+              query: { tab, section: section || undefined }
             }"
           >
             <production-name :production="production" :size="24" />
@@ -31,6 +31,8 @@ import ProductionName from '@/components/widgets/ProductionName.vue'
 const props = defineProps({
   // the productions of one item, see useLinkedProductions
   links: { type: Object, required: true },
+  // the section of this tab that lists the item, if it has some
+  section: { type: String, default: '' },
   // the tab of the production settings that holds the item
   tab: { type: String, required: true }
 })

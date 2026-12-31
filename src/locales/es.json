@@ -1610,6 +1610,7 @@
       "delete_blocked_by_automations": "Todavía hay automatizaciones de estado que usan este tipo de tarea, incluidas las archivadas. Modifíquelas o bórrelas primero.",
       "delete_blocked_by_links": "Este tipo de tarea todavía se usa en el calendario o en el flujo de trabajo de algunas producciones. Desvincularlo eliminará sus fechas del calendario en todas las producciones.",
       "delete_blocked_by_tasks": "Todavía hay tareas que usan este tipo de tarea. Bórrelas o reasígnelas antes de quitarlo.",
+      "delete_detach_text": "Estas producciones usan {name}. Al eliminarlo, se quita de su flujo de trabajo y se eliminan sus fechas del calendario en todas las producciones.",
       "delete_force": "Desvincular y borrar",
       "edit_title": "Modificar tipo de tarea",
       "create_error": "Se ha producido un error al crear el tipo de tarea. Asegúrese de que no haya otro tipo de tarea con un nombre similar.",

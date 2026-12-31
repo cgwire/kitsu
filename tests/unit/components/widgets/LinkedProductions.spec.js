@@ -7,9 +7,9 @@ import { mountWithI18n } from '../../fixtures/i18n'
 const alpha = { id: 'p1', name: 'Alpha' }
 const oldShow = { id: 'p2', name: 'Old show' }
 
-const mountList = links =>
+const mountList = (links, props) =>
   mountWithI18n(LinkedProductions, {
-    props: { links, tab: 'taskTypes' },
+    props: { links, tab: 'taskTypes', ...props },
     global: { stubs: { RouterLink: RouterLinkStub } }
   })
 
@@ -47,5 +47,17 @@ describe('LinkedProductions', () => {
         query: { tab: 'taskTypes' }
       }))
     )
+  })
+
+  it('links to the section of the tab that lists the item', () => {
+    const link = mountList(
+      { open: [alpha], closed: [] },
+      { section: 'shots' }
+    ).findComponent(RouterLinkStub)
+
+    expect(link.props('to').query).toEqual({
+      tab: 'taskTypes',
+      section: 'shots'
+    })
   })
 })

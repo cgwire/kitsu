@@ -227,6 +227,7 @@ describe('StatusAutomations page', () => {
         active: true,
         links: { open: [alpha], closed: [oldShow] },
         nbUnrestricted: 0,
+        section: '',
         tab: 'statusAutomations',
         title: 'Productions using this automation'
       })
