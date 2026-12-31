@@ -560,9 +560,13 @@ const actions = {
     ) {
       return Promise.reject(new Error('Sequence already exists'))
     }
+    // Read before the request: the production may change until it answers
+    const production = rootGetters.currentProduction
+    const taskTypeIds = rootGetters.productionSequenceTaskTypeIds
     return shotsApi.newSequence(sequence).then(sequence => {
-      commit(NEW_SEQUENCE_END, { sequence, episodeMap })
-      const taskTypeIds = rootGetters.productionSequenceTaskTypeIds
+      if (rootGetters.currentProduction?.id === production?.id) {
+        commit(NEW_SEQUENCE_END, { sequence, episodeMap })
+      }
       // An empty list means "all valid task types" server-side: skip the call.
       if (taskTypeIds.length === 0) return sequence
       return dispatch('createEntityTasks', {

@@ -551,7 +551,10 @@ const addEpisode = async () => {
     project_id: currentProduction.value.id
   })
   if (created) {
-    selectEpisode(created.id)
+    // Another production opened meanwhile lacks the episode
+    if (episodes.value.some(({ id }) => id === created.id)) {
+      selectEpisode(created.id)
+    }
     names.episode = stringHelpers.generateNextName(created.name)
   }
 }

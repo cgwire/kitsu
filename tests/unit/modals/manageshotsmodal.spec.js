@@ -738,6 +738,22 @@ describe('ManageShotsModal on a TV show', () => {
     expect(lines(2)).toEqual(['SH01', 'SH02'])
   })
 
+  // The page of the other production would open on an episode it lacks.
+  test('stays on the production opened while an episode is created', async () => {
+    await open('episode-1', [])
+    newEpisode.mockImplementation(async () => {
+      store.commit('setEpisodes', [{ id: 'episode-9', name: 'E90' }])
+      return { id: 'episode-3', name: 'E03' }
+    })
+    const episodeColumn = wrapper.findAll('.shot-column')[0]
+    await episodeColumn.find('input').setValue('E03')
+    await episodeColumn.find('.button').trigger('click')
+    await flushPromises()
+
+    expect(newEpisode).toHaveBeenCalledTimes(1)
+    expect(push).not.toHaveBeenCalled()
+  })
+
   test('creates nothing while the episode picked loads', async () => {
     await open('episode-1', [buildShot('SH01', 'sequence-1')])
     const [singleTab, bulkTab] = wrapper.findAll('.tab-button')
