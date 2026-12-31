@@ -25,7 +25,8 @@ import {
   pasteThenGoBack,
   production,
   refusedColumn,
-  reimportExport
+  reimportExport,
+  switchProductionDuringImport
 } from '../../fixtures/entity-page'
 import { buildSearchQueryListStub } from '../../fixtures/search-query-list'
 import { recordUnhandledRejections } from '../../fixtures/unhandled-rejections'
@@ -600,6 +601,21 @@ describe('Episodes page, CSV', () => {
     expect(props.columnError).toEqual({ name: 'Tape', error: refusedColumn })
   })
 
+  test('sends a whole import to the production it started in', async () => {
+    const { loads, targets } = await switchProductionDuringImport(Episodes, {
+      listName: 'EpisodeList',
+      lines: [
+        ['Name', 'Tape', 'Lens'],
+        ['E01', 'A001', '35']
+      ],
+      uploadAction: 'uploadEpisodeFile'
+    })
+
+    expect(targets).toEqual([production.id, production.id, production.id])
+    // The list on screen is the one of the other production.
+    expect(loads).toEqual([])
+  })
+
   const mountCsvPage = ({ getters = {}, ...options } = {}) =>
     mountPage({
       getters: {
@@ -767,7 +783,10 @@ describe('Episodes page, CSV', () => {
       'EPISODE_CSV_FILE_SELECTED',
       expect.any(FormData)
     )
-    expect(uploadEpisodeFile).toHaveBeenCalledWith(true)
+    expect(uploadEpisodeFile).toHaveBeenCalledWith({
+      production,
+      toUpdate: true
+    })
     expect(dispatched('loadEpisodesWithTasks')).toHaveLength(loadsBefore + 1)
   })
 })

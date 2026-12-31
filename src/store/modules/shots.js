@@ -689,8 +689,7 @@ const actions = {
     })
   },
 
-  uploadShotFile({ commit, state, rootGetters }, toUpdate) {
-    const production = rootGetters.currentProduction
+  uploadShotFile({ commit, state }, { production, toUpdate }) {
     return shotsApi
       .postCsv(production, state.shotsCsvFormData, toUpdate)
       .then(() => {
@@ -716,7 +715,9 @@ const actions = {
     const formData = new FormData()
     formData.append('file', file)
     commit(SHOT_CSV_FILE_SELECTED, formData)
-    return dispatch('uploadShotFile', false)
+    return dispatch('uploadShotFile', {
+      production: rootGetters.currentProduction
+    })
   },
 
   uploadEdlFile({ rootGetters }, { edl_file, namingConvention, matchCase }) {

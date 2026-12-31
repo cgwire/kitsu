@@ -848,7 +848,7 @@ export const useEntityPage = ({
   // The columns to create come first, one at a time in the order of the
   // file: a refusal stops before the upload, and the columns created before
   // it stay, matched by the next try.
-  const createImportColumns = newColumns =>
+  const createImportColumns = (newColumns, projectId) =>
     func.runPromiseMapAsSeries(newColumns, column =>
       store
         .dispatch('addMetadataDescriptor', {
@@ -857,7 +857,8 @@ export const useEntityPage = ({
           values: column.values,
           for_client: 'false',
           departments: [],
-          entity_type: entityTypeName
+          entity_type: entityTypeName,
+          projectId
         })
         .catch(error => {
           errors.importColumn = { name: column.name, error }
@@ -866,6 +867,9 @@ export const useEntityPage = ({
     )
 
   const uploadImportFile = async (data, toUpdate, newColumns = []) => {
+    // The top bar can open another production during the import: the columns
+    // and the file still go to the one it started in.
+    const production = currentProduction.value
     const formData = new FormData()
     // A film has no episode: the preview shows its Episode column as
     // ignored, so the upload leaves it out instead of having Zou refuse it.
@@ -888,14 +892,19 @@ export const useEntityPage = ({
     errors.importingError = null
     errors.importColumn = null
     try {
-      await createImportColumns(newColumns)
+      await createImportColumns(newColumns, production.id)
       // Stored once the columns exist: another import may store its own
       // file meanwhile.
       store.commit(`${TYPE}_CSV_FILE_SELECTED`, formData)
-      await store.dispatch(`upload${entityTypeName}File`, toUpdate)
-      store.dispatch('loadEpisodes').catch(console.error)
+      await store.dispatch(`upload${entityTypeName}File`, {
+        production,
+        toUpdate
+      })
       hideImportRenderModal()
-      loadEntities()
+      if (currentProduction.value?.id === production.id) {
+        store.dispatch('loadEpisodes').catch(console.error)
+        loadEntities()
+      }
     } catch (err) {
       if (!errors.importColumn) {
         console.error(err)

@@ -2887,17 +2887,21 @@ describe('Shots store, through a store', () => {
   })
 
   describe('imports', () => {
-    test('imports a CSV file of shots', async () => {
+    // The current production may have changed since the import started.
+    test('imports a CSV file of shots into the given production', async () => {
       const store = buildStore()
       const formData = { file: 'shots.csv' }
       store.commit(SHOT_CSV_FILE_SELECTED, formData)
       expect(store.getters.shotsCsvFormData).toEqual(formData)
       client.ppost.mockResolvedValueOnce({})
 
-      await store.dispatch('uploadShotFile', true)
+      await store.dispatch('uploadShotFile', {
+        production: { id: 'p2' },
+        toUpdate: true
+      })
 
       expect(client.ppost).toHaveBeenCalledWith(
-        '/api/import/csv/projects/p1/shots?update=true',
+        '/api/import/csv/projects/p2/shots?update=true',
         formData
       )
       expect(store.getters.shotsCsvFormData).toBe(null)

@@ -22,7 +22,8 @@ import {
   pasteThenGoBack,
   production,
   refusedColumn,
-  reimportExport
+  reimportExport,
+  switchProductionDuringImport
 } from '../../fixtures/entity-page'
 import { buildSearchQueryListStub } from '../../fixtures/search-query-list'
 
@@ -470,6 +471,22 @@ describe('Shots page, CSV import', () => {
     })
     expect(dispatched('uploadShotFile')).toEqual([])
     expect(props.columnError).toEqual({ name: 'Tape', error: refusedColumn })
+  })
+
+  test('sends a whole import to the production it started in', async () => {
+    const { loads, targets } = await switchProductionDuringImport(Shots, {
+      listName: 'ShotList',
+      getters: { shotValidationColumns: [] },
+      lines: [
+        ['Sequence', 'Name', 'Tape', 'Lens'],
+        ['SQ01', 'SH01', 'A001', '35']
+      ],
+      uploadAction: 'uploadShotFile'
+    })
+
+    expect(targets).toEqual([production.id, production.id, production.id])
+    // The list on screen is the one of the other production.
+    expect(loads).toEqual([])
   })
 })
 

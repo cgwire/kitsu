@@ -455,7 +455,12 @@ describe('useEntityPage', () => {
 
       await page.uploadImportFile([['Name'], ['SH01']], false)
 
-      expect(store.dispatch).toHaveBeenCalledWith('uploadShotFile', false)
+      expect(store.dispatch).toHaveBeenCalledWith('uploadShotFile', {
+        production,
+        toUpdate: false
+      })
+      // In a TV show, the import may create episodes.
+      expect(dispatched(store, 'loadEpisodes')).toHaveLength(1)
       expect(page.modals.isImportRenderDisplayed).toBe(false)
       expect(page.errors.importing).toBe(false)
     })
@@ -475,7 +480,8 @@ describe('useEntityPage', () => {
         values: [],
         for_client: 'false',
         departments: [],
-        entity_type: 'Shot'
+        entity_type: 'Shot',
+        projectId: production.id
       })
       const refusal = message =>
         Object.assign(new Error('Bad Request'), { body: { message } })
@@ -515,7 +521,7 @@ describe('useEntityPage', () => {
         expect(importCalls()).toEqual([
           ['addMetadataDescriptor', descriptor('Start TC', 'string')],
           ['addMetadataDescriptor', descriptor('Duration', 'number')],
-          ['uploadShotFile', false]
+          ['uploadShotFile', { production, toUpdate: false }]
         ])
         expect(page.modals.isImportRenderDisplayed).toBe(false)
       })

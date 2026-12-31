@@ -37,6 +37,7 @@ const buildTemplate = (fields = {}) => ({
 const mountPage = async ({
   config = {},
   actions = {},
+  commit = vi.fn(),
   dateFormat,
   getters = {},
   stubs = {}
@@ -54,7 +55,7 @@ const mountPage = async ({
       taskStatus: [],
       ...getters
     },
-    commit: vi.fn(),
+    commit,
     dispatch: vi.fn((name, payload) =>
       Promise.resolve(actions[name] ? actions[name](payload) : undefined)
     )
@@ -448,6 +449,42 @@ describe('New production page, CSV import', () => {
     push.mockClear()
   })
 
+  // The store keeps one file per entity type, for every page: an import made
+  // in another production during the creation takes the place of the last one.
+  test('sends its own files after imports made elsewhere', async () => {
+    const stored = {}
+    const sent = {}
+    const wrapper = await mountPage({
+      commit: (mutation, formData) => {
+        stored[mutation] = formData
+      },
+      actions: {
+        newProduction: () => {
+          stored.ASSET_CSV_FILE_SELECTED = buildFormData()
+          return { id: 'production-1', production_type: 'short' }
+        },
+        uploadAssetFile: () => {
+          sent.assets = stored.ASSET_CSV_FILE_SELECTED.get('file')
+          stored.SHOT_CSV_FILE_SELECTED = buildFormData()
+        },
+        uploadShotFile: () => {
+          sent.shots = stored.SHOT_CSV_FILE_SELECTED.get('file')
+        }
+      }
+    })
+    await fillForm(wrapper)
+    const [assetsPreview, shotsPreview] =
+      wrapper.findAllComponents(ImportRenderModal)
+    await assetsPreview.vm.$emit('confirm', [['Name'], ['Hero']])
+    await shotsPreview.vm.$emit('confirm', [['Name'], ['SH010']])
+
+    await wrapper.find('.big-button').trigger('click')
+    await flushPromises()
+
+    expect(await sent.assets.text()).toBe('"Name"\n"Hero"')
+    expect(await sent.shots.text()).toBe('"Name"\n"SH010"')
+  })
+
   describe.each([
     [
       'assets',
@@ -482,6 +519,18 @@ describe('New production page, CSV import', () => {
       await wrapper.find('.big-button').trigger('click')
       await flushPromises()
     }
+
+    test('sends the file to the production it created', async () => {
+      const created = { id: 'production-1', production_type: 'short' }
+      const upload = vi.fn()
+      const wrapper = await mountPage({
+        actions: { newProduction: () => created, [uploadAction]: upload }
+      })
+
+      await createWithImport(wrapper)
+
+      expect(upload.mock.calls).toEqual([[{ production: created }]])
+    })
 
     test('shows the error of a file the browser cannot read', async () => {
       vi.stubGlobal('FileReader', GoneFileReader)

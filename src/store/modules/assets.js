@@ -726,8 +726,7 @@ const actions = {
     return assetsApi.shareAssets(null, null, assetIds, false)
   },
 
-  uploadAssetFile({ commit, state }, toUpdate) {
-    const production = helpers.getCurrentProduction()
+  uploadAssetFile({ commit, state }, { production, toUpdate }) {
     commit(IMPORT_ASSETS_START)
     return assetsApi
       .postCsv(production, state.assetsCsvFormData, toUpdate)

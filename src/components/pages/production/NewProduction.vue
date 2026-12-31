@@ -911,12 +911,26 @@ const createProductionSettings = async ({ hasAssets, hasShots }) => {
   })
 }
 
+// Stored right before its upload: the store keeps one file per entity type,
+// and another page may import its own during the creation.
+const storeImportFile = (mutation, data) => {
+  const formData = new FormData()
+  const file = new File([csv.turnEntriesToCsvString(data)], 'import.csv', {
+    type: 'text/csv'
+  })
+  formData.append('file', file)
+  store.commit(mutation, formData)
+}
+
 const createAssets = async () => {
   if (productionToCreate.assetsToAdd !== null) {
     loading.importingAssets = true
     errors.importingAssets = false
     try {
-      await store.dispatch('uploadAssetFile', false)
+      storeImportFile('ASSET_CSV_FILE_SELECTED', productionToCreate.assetsToAdd)
+      await store.dispatch('uploadAssetFile', {
+        production: createdProduction.value
+      })
     } catch (err) {
       errors.importingAssets = true
       errors.importingAssetsError = err
@@ -932,7 +946,10 @@ const createShots = async () => {
     loading.importingShots = true
     errors.importingShots = false
     try {
-      await store.dispatch('uploadShotFile', false)
+      storeImportFile('SHOT_CSV_FILE_SELECTED', productionToCreate.shotsToAdd)
+      await store.dispatch('uploadShotFile', {
+        production: createdProduction.value
+      })
     } catch (err) {
       errors.importingShots = true
       errors.importingShotsError = err
@@ -1115,19 +1132,12 @@ const renderAssetsImport = async (data, mode) => {
 const resetAssetsImport = () => {
   errors.importingAssets = false
   toggleModal('isAssetsImportRenderDisplayed')
-  store.commit('ASSET_CSV_FILE_SELECTED', null)
   productionToCreate.assetsToAdd = null
   importAssetsModal.value?.reset()
   toggleModal('isAssetsImportDisplayed')
 }
 
 const uploadAssetsImportFile = data => {
-  const formData = new FormData()
-  const file = new File([csv.turnEntriesToCsvString(data)], 'import.csv', {
-    type: 'text/csv'
-  })
-  formData.append('file', file)
-  store.commit('ASSET_CSV_FILE_SELECTED', formData)
   productionToCreate.assetsToAdd = data
   toggleModal('isAssetsImportRenderDisplayed')
 }
@@ -1167,19 +1177,12 @@ const renderShotsImport = async (data, mode) => {
 const resetShotsImport = () => {
   errors.importingShots = false
   toggleModal('isShotsImportRenderDisplayed')
-  store.commit('SHOT_CSV_FILE_SELECTED', null)
   productionToCreate.shotsToAdd = null
   importShotsModal.value?.reset()
   toggleModal('isShotsImportDisplayed')
 }
 
 const uploadShotsImportFile = data => {
-  const formData = new FormData()
-  const file = new File([csv.turnEntriesToCsvString(data)], 'import.csv', {
-    type: 'text/csv'
-  })
-  formData.append('file', file)
-  store.commit('SHOT_CSV_FILE_SELECTED', formData)
   productionToCreate.shotsToAdd = data
   toggleModal('isShotsImportRenderDisplayed')
 }

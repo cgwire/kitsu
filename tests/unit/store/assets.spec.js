@@ -3089,17 +3089,24 @@ describe('Assets store, list workflow', () => {
       ])
     })
 
-    test('imports the selected CSV file, then forgets it', async () => {
+    // The current production may have changed since the import started.
+    test.each([
+      [{}, ''],
+      [{ toUpdate: true }, '?update=true']
+    ])('imports the selected CSV file into the given production, then forgets it, %o', async (options, query) => {
       productionsStore.state.currentProduction = production
       const store = buildStore()
       const formData = { file: 'assets.csv' }
       client.ppost.mockResolvedValueOnce({})
 
       store.commit('ASSET_CSV_FILE_SELECTED', formData)
-      await store.dispatch('uploadAssetFile', true)
+      await store.dispatch('uploadAssetFile', {
+        production: { id: 'p2' },
+        ...options
+      })
 
       expect(client.ppost).toHaveBeenCalledWith(
-        '/api/import/csv/projects/p1/assets?update=true',
+        `/api/import/csv/projects/p2/assets${query}`,
         formData
       )
       expect(store.getters.assetsCsvFormData).toBeNull()
