@@ -1326,9 +1326,11 @@
       },
       "usage": {
         "closed_only": "Csak lezárt produkciók",
+        "delete_blocked": "Nem törölhető, amíg ezek a produkciók használják: {name}. Nyisd meg a beállításaikat, hogy eltávolítsd belőlük.",
         "empty_selection": "{count} produkció beállításaiban nincs semmi kiválasztva: a teljes listát mutatja. | {count} produkció beállításaiban nincs semmi kiválasztva: a teljes listát mutatják.",
         "none": "Nincs",
-        "not_linked": "Egyetlen produkció beállításaiban sem szerepel"
+        "not_linked": "Egyetlen produkció beállításaiban sem szerepel",
+        "title": "Produkciók, amelyek ezt használják: {name}"
       },
       "edit_error": "Hiba történt a produkció szerkesztésekor. Kérlek keresd fel a támogató csapatunkat.",
       "brief": {

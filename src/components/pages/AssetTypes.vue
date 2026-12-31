@@ -17,8 +17,10 @@
         :entries="assetTypesList"
         :is-loading="loading.list"
         :is-error="errors.list"
+        :links="links"
         @edit-clicked="onEditClicked"
         @delete-clicked="onDeleteClicked"
+        @productions-clicked="onProductionsClicked"
       />
     </template>
 
@@ -32,15 +34,31 @@
       @confirm="confirmEditAssetType"
     />
 
+    <linked-productions-modal
+      :active="modals.productions"
+      :links="links?.get(assetTypeToShow?.id)"
+      :nb-unrestricted="nbUnrestricted"
+      tab="assetTypes"
+      :title="$t('productions.usage.title', { name: assetTypeToShow?.name })"
+      @cancel="modals.productions = false"
+    />
+
     <delete-modal
       :active="modals.del"
+      :is-blocked="!!linksToDelete"
       :is-loading="loading.del"
       :is-error="errors.del"
       :text="deleteText"
       :error-text="$t('asset_types.delete_error')"
       @cancel="modals.del = false"
       @confirm="confirmDeleteAssetType"
-    />
+    >
+      <linked-productions
+        :links="linksToDelete"
+        tab="assetTypes"
+        v-if="linksToDelete"
+      />
+    </delete-modal>
   </panel-layout>
 </template>
 
@@ -52,6 +70,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useLinkedProductions } from '@/composables/linkedProductions'
 import { useAssetTypesTour } from '@/composables/tours/assetTypes'
 import csv from '@/lib/csv'
 import stringHelpers from '@/lib/string'
@@ -60,21 +79,25 @@ import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import AssetTypeList from '@/components/lists/AssetTypeList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditAssetTypeModal from '@/components/modals/EditAssetTypeModal.vue'
+import LinkedProductionsModal from '@/components/modals/LinkedProductionsModal.vue'
+import LinkedProductions from '@/components/widgets/LinkedProductions.vue'
 import ListPageHeader from '@/components/widgets/ListPageHeader.vue'
 
 const { t } = useI18n()
 const route = useRoute()
 const store = useStore()
+const { links, loadLinks, nbUnrestricted } = useLinkedProductions('asset_types')
 
 // State
 
 const activeTab = ref('active')
 const assetTypeToDelete = ref(null)
 const assetTypeToEdit = ref({})
+const assetTypeToShow = ref(null)
 
 const errors = reactive({ del: false, edit: false, list: false })
 const loading = reactive({ del: false, edit: false, list: false })
-const modals = reactive({ del: false, edit: false })
+const modals = reactive({ del: false, edit: false, productions: false })
 
 // Computed
 
@@ -93,9 +116,17 @@ const tabs = computed(() => [
   { name: 'archived', label: t('main.archived') }
 ])
 
+const linksToDelete = computed(() =>
+  links.value?.get(assetTypeToDelete.value?.id)
+)
+
 const deleteText = computed(() => {
   const assetType = assetTypeToDelete.value
-  return assetType ? t('asset_types.delete_text', { name: assetType.name }) : ''
+  if (!assetType) return ''
+  const key = linksToDelete.value
+    ? 'productions.usage.delete_blocked'
+    : 'asset_types.delete_text'
+  return t(key, { name: assetType.name })
 })
 
 // Functions
@@ -172,6 +203,13 @@ const onDeleteClicked = assetType => {
   assetTypeToDelete.value = assetType
   errors.del = false
   modals.del = true
+  // The production settings may have changed since the page load.
+  loadLinks()
+}
+
+const onProductionsClicked = assetType => {
+  assetTypeToShow.value = assetType
+  modals.productions = true
 }
 
 // Watchers
@@ -186,6 +224,7 @@ watch(
 // Lifecycle
 
 onMounted(() => {
+  loadLinks()
   activeTab.value = route.query.tab || 'active'
 })
 

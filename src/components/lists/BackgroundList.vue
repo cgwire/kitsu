@@ -10,6 +10,9 @@
             <th scope="col" class="is-default">
               {{ $t('backgrounds.fields.is_default') }}
             </th>
+            <th scope="col" class="has-text-centered">
+              {{ $t('productions.title') }}
+            </th>
             <th scope="col" class="actions"></th>
           </tr>
         </thead>
@@ -37,7 +40,14 @@
               :data-label="$t('backgrounds.fields.is_default')"
               :value="entry.is_default"
             />
+            <linked-productions-cell
+              :entry-id="entry.id"
+              :links="links"
+              :title="$t('productions.usage.title', { name: entry.name })"
+              @productions-clicked="$emit('productions-clicked', entry)"
+            />
             <row-actions-cell
+              class="datatable-row-footer"
               :hide-delete="entry.is_default === true"
               @edit-clicked="$emit('edit-clicked', entry)"
               @delete-clicked="$emit('delete-clicked', entry)"
@@ -63,6 +73,7 @@
 
 <script setup>
 import BooleanCell from '@/components/cells/BooleanCell.vue'
+import LinkedProductionsCell from '@/components/cells/LinkedProductionsCell.vue'
 import RowActionsCell from '@/components/cells/RowActionsCell.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 
@@ -78,10 +89,12 @@ defineProps({
   isLoading: {
     type: Boolean,
     default: false
-  }
+  },
+  // The productions of each row, see useLinkedProductions
+  links: { type: Map, default: null }
 })
 
-defineEmits(['delete-clicked', 'edit-clicked'])
+defineEmits(['delete-clicked', 'edit-clicked', 'productions-clicked'])
 </script>
 
 <style lang="scss" scoped>

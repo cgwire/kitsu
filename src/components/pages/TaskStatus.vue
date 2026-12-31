@@ -23,8 +23,10 @@
         :entries="taskStatusList"
         :is-loading="loading.list"
         :is-error="errors.list"
+        :links="links"
         @edit-clicked="onEditClicked"
         @delete-clicked="onDeleteClicked"
+        @productions-clicked="onProductionsClicked"
         @update-priorities="updatePriorities"
         v-if="entityTab === 'entities'"
       />
@@ -33,6 +35,7 @@
         :entries="conceptStatusList"
         :is-loading="loading.list"
         :is-error="errors.list"
+        hide-productions
         @edit-clicked="onEditClicked"
         @delete-clicked="onDeleteClicked"
         @update-priorities="updatePriorities"
@@ -50,8 +53,18 @@
       @confirm="confirmEditTaskStatus"
     />
 
+    <linked-productions-modal
+      :active="modals.productions"
+      :links="links?.get(taskStatusToShow?.id)"
+      :nb-unrestricted="nbUnrestrictedToShow"
+      tab="taskStatus"
+      :title="$t('productions.usage.title', { name: taskStatusToShow?.name })"
+      @cancel="modals.productions = false"
+    />
+
     <delete-modal
       :active="modals.del"
+      :is-blocked="!!linksToDelete"
       :is-loading="loading.del"
       :is-error="errors.del"
       :text="deleteText"
@@ -59,7 +72,13 @@
       :error-details="deleteErrorMessage"
       @cancel="modals.del = false"
       @confirm="confirmDeleteTaskStatus"
-    />
+    >
+      <linked-productions
+        :links="linksToDelete"
+        tab="taskStatus"
+        v-if="linksToDelete"
+      />
+    </delete-modal>
   </panel-layout>
 </template>
 
@@ -71,6 +90,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useLinkedProductions } from '@/composables/linkedProductions'
 import { useTaskStatusTour } from '@/composables/tours/taskStatus'
 import csv from '@/lib/csv'
 import func from '@/lib/func'
@@ -80,12 +100,16 @@ import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import TaskStatusList from '@/components/lists/TaskStatusList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditTaskStatusModal from '@/components/modals/EditTaskStatusModal.vue'
+import LinkedProductionsModal from '@/components/modals/LinkedProductionsModal.vue'
+import LinkedProductions from '@/components/widgets/LinkedProductions.vue'
 import ListPageHeader from '@/components/widgets/ListPageHeader.vue'
 import RouteTabs from '@/components/widgets/RouteTabs.vue'
 
 const { t } = useI18n()
 const route = useRoute()
 const store = useStore()
+const { links, loadLinks, nbUnrestricted } =
+  useLinkedProductions('task_statuses')
 
 // State
 
@@ -94,10 +118,11 @@ const deleteErrorMessage = ref('')
 const entityTab = ref('entities')
 const taskStatusToDelete = ref(null)
 const taskStatusToEdit = ref({ color: '#000000' })
+const taskStatusToShow = ref(null)
 
 const errors = reactive({ del: false, edit: false, list: false })
 const loading = reactive({ del: false, edit: false, list: false })
-const modals = reactive({ del: false, edit: false })
+const modals = reactive({ del: false, edit: false, productions: false })
 
 // Computed
 
@@ -132,11 +157,23 @@ const entityTabs = computed(() => [
   { name: 'concepts', label: t('concepts.title') }
 ])
 
-const deleteText = computed(() =>
-  taskStatusToDelete.value
-    ? t('task_status.delete_text', { name: taskStatusToDelete.value.name })
-    : ''
+const linksToDelete = computed(() =>
+  links.value?.get(taskStatusToDelete.value?.id)
 )
+
+// A production with no selection uses the active statuses only.
+const nbUnrestrictedToShow = computed(() =>
+  taskStatusToShow.value?.archived ? 0 : nbUnrestricted.value
+)
+
+const deleteText = computed(() => {
+  const status = taskStatusToDelete.value
+  if (!status) return ''
+  const key = linksToDelete.value
+    ? 'productions.usage.delete_blocked'
+    : 'task_status.delete_text'
+  return t(key, { name: status.name })
+})
 
 // Zou refuses to delete a status a status automation uses, and its message
 // says so.
@@ -259,6 +296,13 @@ const onDeleteClicked = status => {
   deleteErrorMessage.value = ''
   errors.del = false
   modals.del = true
+  // The production settings may have changed since the page load.
+  loadLinks()
+}
+
+const onProductionsClicked = status => {
+  taskStatusToShow.value = status
+  modals.productions = true
 }
 
 // Watchers
@@ -274,6 +318,7 @@ watch(
 // Lifecycle
 
 onMounted(() => {
+  loadLinks()
   activeTab.value = route.query.tab || 'active'
   entityTab.value = route.query.entity || 'entities'
 })

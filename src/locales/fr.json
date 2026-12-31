@@ -1326,9 +1326,11 @@
       },
       "usage": {
         "closed_only": "Productions fermées uniquement",
+        "delete_blocked": "Impossible de supprimer {name} tant que ces productions l'utilisent. Ouvrez leurs paramètres pour l'en retirer.",
         "empty_selection": "{count} production n'a aucune sélection dans ses paramètres : elle affiche toute la liste. | {count} productions n'ont aucune sélection dans leurs paramètres : elles affichent toute la liste.",
         "none": "Aucune",
-        "not_linked": "Aucune production ne l'a dans ses paramètres"
+        "not_linked": "Aucune production ne l'a dans ses paramètres",
+        "title": "Productions utilisant {name}"
       },
       "edit_error": "Une erreur s'est produite lors de l'édition de la production. Veuillez contacter notre équipe d'assistance.",
       "brief": {

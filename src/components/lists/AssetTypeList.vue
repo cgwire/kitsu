@@ -13,6 +13,9 @@
             <th scope="col" class="task-types">
               {{ $t('asset_types.fields.task_types') }}
             </th>
+            <th scope="col" class="has-text-centered">
+              {{ $t('productions.title') }}
+            </th>
             <th scope="col" class="actions"></th>
           </tr>
         </thead>
@@ -54,7 +57,14 @@
             >
               {{ $t('asset_types.include_all') }}
             </td>
+            <linked-productions-cell
+              :entry-id="entry.id"
+              :links="links"
+              :title="$t('productions.usage.title', { name: entry.name })"
+              @productions-clicked="$emit('productions-clicked', entry)"
+            />
             <row-actions-cell
+              class="datatable-row-footer"
               @edit-clicked="$emit('edit-clicked', entry)"
               @delete-clicked="$emit('delete-clicked', entry)"
             />
@@ -88,6 +98,7 @@ import { useStore } from 'vuex'
 
 import { sortTaskTypes } from '@/lib/sorting'
 
+import LinkedProductionsCell from '@/components/cells/LinkedProductionsCell.vue'
 import RowActionsCell from '@/components/cells/RowActionsCell.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
 import TaskTypeName from '@/components/widgets/TaskTypeName.vue'
@@ -97,10 +108,12 @@ const store = useStore()
 defineProps({
   entries: { type: Array, default: () => [] },
   isError: { type: Boolean, default: false },
-  isLoading: { type: Boolean, default: false }
+  isLoading: { type: Boolean, default: false },
+  // The productions of each row, see useLinkedProductions
+  links: { type: Map, default: null }
 })
 
-defineEmits(['delete-clicked', 'edit-clicked'])
+defineEmits(['delete-clicked', 'edit-clicked', 'productions-clicked'])
 
 // Computed
 

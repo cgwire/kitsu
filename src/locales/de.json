@@ -1326,9 +1326,11 @@
       },
       "usage": {
         "closed_only": "Nur geschlossene Produktionen",
+        "delete_blocked": "{name} kann nicht gelöscht werden, solange diese Produktionen den Eintrag verwenden. Öffnen Sie deren Einstellungen, um ihn dort zu entfernen.",
         "empty_selection": "{count} Produktion hat keine Auswahl in ihren Einstellungen: Sie zeigt die gesamte Liste. | {count} Produktionen haben keine Auswahl in ihren Einstellungen: Sie zeigen die gesamte Liste.",
         "none": "Keine",
-        "not_linked": "In den Einstellungen keiner Produktion enthalten"
+        "not_linked": "In den Einstellungen keiner Produktion enthalten",
+        "title": "Produktionen mit {name}"
       },
       "edit_error": "Beim Bearbeiten der Produktion ist ein Fehler aufgetreten. Bitte kontaktieren Sie unser Support-Team.",
       "brief": {

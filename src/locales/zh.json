@@ -1326,9 +1326,11 @@
       },
       "usage": {
         "closed_only": "仅已关闭的制作",
+        "delete_blocked": "这些制作仍在使用 {name}，因此无法删除。请打开它们的设置，将其移除。",
         "empty_selection": "{count} 个制作未在设置中选择任何条目：会显示整个列表。 | {count} 个制作未在设置中选择任何条目：会显示整个列表。",
         "none": "无",
-        "not_linked": "没有任何制作在设置中包含此项"
+        "not_linked": "没有任何制作在设置中包含此项",
+        "title": "使用 {name} 的制作"
       },
       "edit_error": "编辑制作时出错。请联系我们的支持团队。",
       "brief": {

@@ -16,8 +16,10 @@
         :entries="backgroundsList"
         :is-loading="loading.list"
         :is-error="errors.list"
+        :links="links"
         @edit-clicked="onEditClicked"
         @delete-clicked="onDeleteClicked"
+        @productions-clicked="onProductionsClicked"
       />
     </template>
 
@@ -32,15 +34,30 @@
       @confirm="confirmEditBackground"
     />
 
+    <linked-productions-modal
+      :active="modals.productions"
+      :links="links?.get(backgroundToShow?.id)"
+      tab="backgrounds"
+      :title="$t('productions.usage.title', { name: backgroundToShow?.name })"
+      @cancel="modals.productions = false"
+    />
+
     <delete-modal
       :active="modals.del"
+      :is-blocked="!!linksToDelete"
       :is-loading="loading.del"
       :is-error="errors.del"
       :text="deleteText"
       :error-text="$t('backgrounds.delete_error')"
       @cancel="modals.del = false"
       @confirm="confirmDeleteBackground"
-    />
+    >
+      <linked-productions
+        :links="linksToDelete"
+        tab="backgrounds"
+        v-if="linksToDelete"
+      />
+    </delete-modal>
   </panel-layout>
 </template>
 
@@ -52,12 +69,15 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useLinkedProductions } from '@/composables/linkedProductions'
 import { useListTour } from '@/composables/tours/list'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import BackgroundList from '@/components/lists/BackgroundList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditBackgroundModal from '@/components/modals/EditBackgroundModal.vue'
+import LinkedProductionsModal from '@/components/modals/LinkedProductionsModal.vue'
+import LinkedProductions from '@/components/widgets/LinkedProductions.vue'
 import ListPageHeader from '@/components/widgets/ListPageHeader.vue'
 
 // Composables
@@ -65,13 +85,15 @@ import ListPageHeader from '@/components/widgets/ListPageHeader.vue'
 const { t } = useI18n()
 const route = useRoute()
 const store = useStore()
+const { links, loadLinks } = useLinkedProductions('preview_background_files')
 
 // State
 // --------------------------------------------------------------------------
 const activeTab = ref('active')
 const backgroundToEdit = ref({})
 const backgroundToDelete = ref({})
-const modals = reactive({ edit: false, del: false })
+const backgroundToShow = ref(null)
+const modals = reactive({ edit: false, del: false, productions: false })
 const loading = reactive({ edit: false, del: false, list: false })
 const errors = reactive({ edit: false, del: false, list: false })
 const editErrorText = ref('')
@@ -90,11 +112,18 @@ const backgroundsList = computed(() =>
   activeTab.value === 'active' ? backgrounds.value : archivedBackgrounds.value
 )
 
-const deleteText = computed(() =>
-  backgroundToDelete.value
-    ? t('backgrounds.delete_text', { name: backgroundToDelete.value.name })
-    : ''
+const linksToDelete = computed(() =>
+  links.value?.get(backgroundToDelete.value?.id)
 )
+
+const deleteText = computed(() => {
+  const background = backgroundToDelete.value
+  if (!background) return ''
+  const key = linksToDelete.value
+    ? 'productions.usage.delete_blocked'
+    : 'backgrounds.delete_text'
+  return t(key, { name: background.name })
+})
 
 // Functions
 // --------------------------------------------------------------------------
@@ -168,6 +197,13 @@ const onDeleteClicked = background => {
   backgroundToDelete.value = background
   errors.del = false
   modals.del = true
+  // The production settings may have changed since the page load.
+  loadLinks()
+}
+
+const onProductionsClicked = background => {
+  backgroundToShow.value = background
+  modals.productions = true
 }
 
 // Watchers
@@ -182,6 +218,7 @@ watch(
 // Lifecycle
 // --------------------------------------------------------------------------
 onMounted(() => {
+  loadLinks()
   activeTab.value = route.query.tab || 'active'
 })
 

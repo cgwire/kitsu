@@ -1326,9 +1326,11 @@
       },
       "usage": {
         "closed_only": "Kun lukkede produktioner",
+        "delete_blocked": "{name} kan ikke slettes, så længe disse produktioner bruger elementet. Åbn deres indstillinger for at fjerne det fra dem.",
         "empty_selection": "{count} produktion har intet valgt i sine indstillinger: den viser hele listen. | {count} produktioner har intet valgt i deres indstillinger: de viser hele listen.",
         "none": "Ingen",
-        "not_linked": "Ingen produktion har det i sine indstillinger"
+        "not_linked": "Ingen produktion har det i sine indstillinger",
+        "title": "Produktioner, der bruger {name}"
       },
       "edit_error": "Der opstod en fejl under redigering af produktionen. Kontakt venligst vores supportteam.",
       "brief": {

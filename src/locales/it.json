@@ -1326,9 +1326,11 @@
       },
       "usage": {
         "closed_only": "Solo produzioni chiuse",
+        "delete_blocked": "Non è possibile eliminare {name} finché queste produzioni usano questo elemento. Apri le loro impostazioni per rimuoverlo.",
         "empty_selection": "{count} produzione non ha alcuna selezione nelle impostazioni: mostra l'intera lista. | {count} produzioni non hanno alcuna selezione nelle impostazioni: mostrano l'intera lista.",
         "none": "Nessuna",
-        "not_linked": "Nessuna produzione lo include nelle impostazioni"
+        "not_linked": "Nessuna produzione lo include nelle impostazioni",
+        "title": "Produzioni che usano {name}"
       },
       "edit_error": "Si è verificato un errore durante la modifica della produzione. Contatta il nostro team di supporto.",
       "brief": {

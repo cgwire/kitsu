@@ -36,7 +36,11 @@ const failingStore = error => {
       backgrounds: () => [background]
     }
   })
-  store.dispatch = vi.fn().mockRejectedValue(error)
+  store.dispatch = vi.fn(action =>
+    action === 'loadProductionLinks'
+      ? Promise.resolve([])
+      : Promise.reject(error)
+  )
   return store
 }
 

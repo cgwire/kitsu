@@ -1876,9 +1876,11 @@
       },
       "usage": {
         "closed_only": "Tylko zamknięte produkcje",
+        "delete_blocked": "Nie można usunąć elementu {name}, dopóki używają go te produkcje. Otwórz ich ustawienia, aby go z nich usunąć.",
         "empty_selection": "{count} produkcja nie ma wyboru w ustawieniach: pokazuje całą listę. | Produkcje bez wyboru w ustawieniach, które pokazują całą listę: {count}",
         "none": "Brak",
-        "not_linked": "Nie występuje w ustawieniach żadnej produkcji"
+        "not_linked": "Nie występuje w ustawieniach żadnej produkcji",
+        "title": "Produkcje, w których jest używany element {name}"
       }
     },
     "profile": {

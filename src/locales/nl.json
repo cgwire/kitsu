@@ -1326,9 +1326,11 @@
       },
       "usage": {
         "closed_only": "Alleen gesloten producties",
+        "delete_blocked": "{name} kan niet worden verwijderd zolang deze producties dit item gebruiken. Open hun instellingen om het daar te verwijderen.",
         "empty_selection": "{count} productie heeft geen selectie in de instellingen: ze toont de hele lijst. | {count} producties hebben geen selectie in de instellingen: ze tonen de hele lijst.",
         "none": "Geen",
-        "not_linked": "Staat in de instellingen van geen enkele productie"
+        "not_linked": "Staat in de instellingen van geen enkele productie",
+        "title": "Producties die {name} gebruiken"
       },
       "edit_error": "Er is een fout opgetreden tijdens het bewerken van de productie. Neem contact op met ons ondersteuningsteam.",
       "brief": {

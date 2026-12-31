@@ -1959,9 +1959,11 @@ export default {
 
     usage: {
       closed_only: 'Closed productions only',
+      delete_blocked: '{name} cannot be deleted while these productions use it. Open their settings to remove it from them.',
       empty_selection: '{count} production has no selection in its settings: it shows the whole list. | {count} productions have no selection in their settings: they show the whole list.',
       none: 'None',
-      not_linked: 'No production has it in its settings'
+      not_linked: 'No production has it in its settings',
+      title: 'Productions using {name}'
     }
   },
 
