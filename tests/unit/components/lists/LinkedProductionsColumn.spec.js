@@ -41,13 +41,15 @@ describe.each([
   })
 
   it('says which row to list the productions of', () => {
-    const links = new Map([['entry-1', { open: [], closed: [] }]])
+    const links = new Map([
+      ['entry-1', { open: [], closed: [], templates: [] }]
+    ])
     const wrapper = mountList(links)
     const cell = wrapper.findComponent(LinkedProductionsCell)
     expect(cell.props()).toEqual({
       entryId: 'entry-1',
       links,
-      title: 'Productions using Main'
+      title: 'Where Main is used'
     })
 
     cell.vm.$emit('productions-clicked')

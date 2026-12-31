@@ -9,28 +9,37 @@ import { sortByName } from '@/lib/sorting'
 const UNRESTRICTED_FIELDS = ['asset_types', 'task_statuses', 'task_types']
 
 /*
- * The productions that use each item of a studio list, read from the given
- * field of the productions (task_types, status_automations...). Zou refuses to
- * delete an item a production uses, a closed one included.
+ * The productions and the production templates that use each item of a studio
+ * list, read from the given field of both (task_types, status_automations...).
+ * Zou refuses to delete an item that one of them uses, a closed production
+ * included.
  *
- * links maps the id of an item to its productions, { open, closed }. It is
- * null until a load succeeds, and has no entry for an item without production.
+ * links maps the id of an item to { open, closed, templates }. It is null
+ * until a load succeeds, and has no entry for an item that nothing uses.
  */
 export const useLinkedProductions = field => {
   const store = useStore()
 
   const productions = ref(null)
+  const templates = ref([])
 
   const links = computed(() => {
     if (!productions.value) return null
     const linksById = new Map()
+    const addLinks = (entry, group) =>
+      entry[field].forEach(id => {
+        if (!linksById.has(id)) {
+          linksById.set(id, { open: [], closed: [], templates: [] })
+        }
+        linksById.get(id)[group].push(entry)
+      })
     sortByName([...productions.value]).forEach(production => {
       const isOpen = production.project_status_name === OPEN_STATUS_NAME
-      production[field].forEach(id => {
-        if (!linksById.has(id)) linksById.set(id, { open: [], closed: [] })
-        linksById.get(id)[isOpen ? 'open' : 'closed'].push(production)
-      })
+      addLinks(production, isOpen ? 'open' : 'closed')
     })
+    sortByName([...templates.value]).forEach(template =>
+      addLinks(template, 'templates')
+    )
     return linksById
   })
 
@@ -43,7 +52,13 @@ export const useLinkedProductions = field => {
 
   const loadLinks = async () => {
     try {
-      productions.value = await store.dispatch('loadProductionLinks')
+      // Both or none: one alone would show a used item as unused.
+      const [loadedProductions, loadedTemplates] = await Promise.all([
+        store.dispatch('loadProductionLinks'),
+        store.dispatch('loadProjectTemplates')
+      ])
+      productions.value = loadedProductions
+      templates.value = loadedTemplates
     } catch (err) {
       logRequestFailure(err)
     }

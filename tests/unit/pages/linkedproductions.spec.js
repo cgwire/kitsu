@@ -76,19 +76,19 @@ describe.each(pages)(
     const alpha = production('p1', 'Alpha', ['used'])
     const oldShow = production('p2', 'Old show', ['used'], 'Closed')
     const free = production('p3', 'Free', [])
+    const feature = { id: 't1', name: 'Feature', [field]: ['used'] }
 
-    // Each load of the productions takes the next answer, then the last one.
-    const mountPage = async (...answers) => {
+    // Each load takes the next answer of its list, then the last one.
+    const mountPage = async (productions, templates = [[]]) => {
+      const answers = {
+        loadProductionLinks: productions,
+        loadProjectTemplates: templates
+      }
       const store = createStore({ getters })
-      store.dispatch = vi.fn(action =>
-        Promise.resolve(
-          action === 'loadProductionLinks'
-            ? answers.length > 1
-              ? answers.shift()
-              : answers[0]
-            : undefined
-        )
-      )
+      store.dispatch = vi.fn(async action => {
+        const list = answers[action]
+        return list?.length > 1 ? list.shift() : list?.[0]
+      })
       await router.push('/settings')
       await router.isReady()
       const wrapper = shallowMountWithI18n(component, {
@@ -108,15 +108,17 @@ describe.each(pages)(
     }
 
     it('gives its list the productions of each row', async () => {
-      const wrapper = await mountPage([oldShow, alpha, free])
+      const wrapper = await mountPage([[oldShow, alpha, free]], [[feature]])
 
       expect(wrapper.findComponent(list).props('links')).toEqual(
-        new Map([['used', { open: [alpha], closed: [oldShow] }]])
+        new Map([
+          ['used', { open: [alpha], closed: [oldShow], templates: [feature] }]
+        ])
       )
     })
 
-    it('lists the productions that use it', async () => {
-      const wrapper = await mountPage([oldShow, alpha, free])
+    it('lists the productions and the templates that use it', async () => {
+      const wrapper = await mountPage([[oldShow, alpha, free]], [[feature]])
       const modal = wrapper.findComponent(LinkedProductionsModal)
       expect(modal.props('active')).toBe(false)
 
@@ -125,44 +127,45 @@ describe.each(pages)(
 
       expect(modal.props()).toEqual({
         active: true,
-        links: { open: [alpha], closed: [oldShow] },
+        links: { open: [alpha], closed: [oldShow], templates: [feature] },
         nbUnrestricted,
         section: '',
         tab,
-        title: 'Productions using Main'
+        title: 'Where Main is used'
       })
       modal.vm.$emit('cancel')
       await flushPromises()
       expect(modal.props('active')).toBe(false)
     })
 
-    // Zou refuses it for a closed production as for an open one.
+    // Zou refuses it for a closed production or a template as for an open
+    // production.
     it.each([
-      ['an open', alpha],
-      ['a closed', oldShow]
+      ['an open production', [alpha], []],
+      ['a closed production', [oldShow], []],
+      ['a production template', [free], [feature]]
     ])(
-      'names %s production instead of offering a deletion Zou refuses',
-      async (kind, linked) => {
-        const wrapper = await mountPage([linked])
+      'names %s instead of offering a deletion Zou refuses',
+      async (kind, productions, templates) => {
+        const wrapper = await mountPage([productions], [templates])
 
         const modal = await openDeletion(wrapper, used)
 
         expect(modal.props('isBlocked')).toBe(true)
         expect(modal.get('.text').text()).toBe(
-          'Main cannot be deleted while these productions use it. ' +
-            'Open their settings to remove it from them.'
+          'Main cannot be deleted while these productions or production ' +
+            'templates use it. Open their settings to remove it from them.'
         )
         const shown = modal.findComponent(LinkedProductions)
         expect(shown.props('tab')).toBe(tab)
-        expect([
-          ...shown.props('links').open,
-          ...shown.props('links').closed
-        ]).toEqual([linked])
+        expect(Object.values(shown.props('links')).flat()).toEqual(
+          [...productions, ...templates].filter(({ id }) => id !== free.id)
+        )
       }
     )
 
-    it('offers the deletion of a row no production uses', async () => {
-      const wrapper = await mountPage([alpha, free])
+    it('offers the deletion of a row nothing uses', async () => {
+      const wrapper = await mountPage([[alpha, free]], [[feature]])
 
       const modal = await openDeletion(wrapper, unused)
 
@@ -171,9 +174,9 @@ describe.each(pages)(
       expect(modal.findComponent(LinkedProductions).exists()).toBe(false)
     })
 
-    // The settings of a production may have changed since the page load.
-    it('reads the productions again when the deletion opens', async () => {
-      const wrapper = await mountPage([alpha], [])
+    // The settings may have changed since the page load.
+    it('reads the links again when the deletion opens', async () => {
+      const wrapper = await mountPage([[alpha], []], [[feature], []])
 
       const modal = await openDeletion(wrapper, used)
 
@@ -215,10 +218,13 @@ describe('pages/TaskStatus, productions with no selection', () => {
       getters: { archivedTaskStatus: () => [status], taskStatus: () => [status] }
     })
     const production = { name: 'Alpha', project_status_name: 'Open' }
-    store.dispatch = vi.fn().mockResolvedValue([
+    const productions = [
       { ...production, id: 'p1', task_statuses: ['used'] },
       { ...production, id: 'p2', task_statuses: [] }
-    ])
+    ]
+    store.dispatch = vi.fn(async action =>
+      action === 'loadProductionLinks' ? productions : []
+    )
     await router.push(`/task-status?tab=${archived ? 'archived' : 'active'}`)
     await router.isReady()
     const wrapper = shallowMountWithI18n(TaskStatus, {

@@ -1325,12 +1325,15 @@
         "shots": "Nur Shots"
       },
       "usage": {
+        "closed_and_templates_only": "Nur geschlossene Produktionen und Produktionsvorlagen",
         "closed_only": "Nur geschlossene Produktionen",
-        "delete_blocked": "{name} kann nicht gelöscht werden, solange diese Produktionen den Eintrag verwenden. Öffnen Sie deren Einstellungen, um ihn dort zu entfernen.",
+        "delete_blocked": "{name} kann nicht gelöscht werden, solange diese Produktionen oder Produktionsvorlagen den Eintrag verwenden. Öffnen Sie deren Einstellungen, um ihn dort zu entfernen.",
         "empty_selection": "{count} Produktion hat keine Auswahl in ihren Einstellungen: Sie zeigt die gesamte Liste. | {count} Produktionen haben keine Auswahl in ihren Einstellungen: Sie zeigen die gesamte Liste.",
         "none": "Keine",
-        "not_linked": "In den Einstellungen keiner Produktion enthalten",
-        "title": "Produktionen mit {name}"
+        "not_linked": "In den Einstellungen keiner Produktion oder Produktionsvorlage enthalten",
+        "templates": "Produktionsvorlagen",
+        "templates_only": "Nur Produktionsvorlagen",
+        "title": "Verwendung von {name}"
       },
       "edit_error": "Beim Bearbeiten der Produktion ist ein Fehler aufgetreten. Bitte kontaktieren Sie unser Support-Team.",
       "brief": {
@@ -1610,6 +1613,7 @@
       "delete_blocked_by_automations": "Es gibt noch Statusautomatisierungen mit diesem Aufgabentyp, auch archivierte. Bearbeiten oder löschen Sie sie zuerst.",
       "delete_blocked_by_links": "Dieser Aufgabentyp wird noch im Zeitplan oder im Workflow einiger Produktionen verwendet. Beim Loslösen werden seine Zeitplandaten in allen Produktionen gelöscht.",
       "delete_blocked_by_tasks": "Es gibt noch Aufgaben mit diesem Aufgabentyp. Löschen Sie sie oder weisen Sie sie neu zu, bevor Sie ihn entfernen.",
+      "delete_blocked_by_templates": "{name} kann nicht gelöscht werden, solange diese Produktionsvorlagen den Aufgabentyp verwenden. Öffnen Sie deren Einstellungen, um ihn dort zu entfernen.",
       "delete_detach_text": "Diese Produktionen verwenden {name}. Beim Löschen wird der Aufgabentyp aus ihrem Workflow entfernt, und seine Zeitplandaten werden in allen Produktionen gelöscht.",
       "delete_force": "Loslösen und löschen",
       "edit_title": "Aufgabentyp bearbeiten",
@@ -2908,7 +2912,7 @@
       "create": "Automatisierung erstellen",
       "create_error": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.",
       "delete_text": "Sind Sie sicher, dass Sie diese Statusautomatisierung aus Ihrer Datenbank entfernen möchten?",
-      "delete_blocked_by_productions": "Diese Automatisierung kann nicht gelöscht werden, solange diese Produktionen sie verwenden. Öffnen Sie deren Einstellungen, um sie dort zu entfernen.",
+      "delete_blocked_by_productions": "Diese Automatisierung kann nicht gelöscht werden, solange diese Produktionen oder Produktionsvorlagen sie verwenden. Öffnen Sie deren Einstellungen, um sie dort zu entfernen.",
       "delete_error": "Beim Löschen dieser Statusautomatisierung ist ein Fehler aufgetreten. Sie ist möglicherweise mit einer Produktion oder einer Produktionsvorlage verknüpft. In diesem Fall müssen Sie sie zuerst aus jeder Produktion und jeder Vorlage entfernen.",
       "edit_title": "Eine Statusautomatisierung bearbeiten",
       "number": "Statusautomatisierung | Statusautomatisierungen",
@@ -2916,7 +2920,7 @@
       "out_title": "Die Änderung, die beim Auslösen des Triggers angewendet wird",
       "new_status_automation": "Statusautomatisierung hinzufügen",
       "production_description": "Eine Automatisierung ändert den Status einer Aufgabe oder die nächste Aufgabe, wenn ein Status gesetzt wird.",
-      "productions_title": "Produktionen, die diese Automatisierung verwenden",
+      "productions_title": "Verwendung dieser Automatisierung",
       "run_for_selection": "Führen Sie die Statusautomatisierung für ausgewählte Aufgaben aus:",
       "save_refused": "Diese Automatisierung kann so nicht gespeichert werden.",
       "title": "Statusautomatisierungen",

@@ -55,6 +55,7 @@
 
     <delete-modal
       :active="modals.del"
+      :is-blocked="isBlockedByTemplates"
       :is-loading="loading.del"
       :is-error="errors.del"
       :text="deleteText"
@@ -157,13 +158,28 @@ const entityTabs = computed(() => [
   { name: 'edits', label: t('edits.title') }
 ])
 
-const linksToDelete = computed(() =>
+const allLinksToDelete = computed(() =>
   links.value?.get(taskTypeToDelete.value?.id)
+)
+
+const isBlockedByTemplates = computed(
+  () => !!allLinksToDelete.value?.templates.length
+)
+
+// Zou detaches a task type from the productions, never from the templates:
+// the user has to visit the templates only.
+const linksToDelete = computed(() =>
+  isBlockedByTemplates.value
+    ? { ...allLinksToDelete.value, open: [], closed: [] }
+    : allLinksToDelete.value
 )
 
 const deleteText = computed(() => {
   const taskType = taskTypeToDelete.value
   if (!taskType) return ''
+  if (isBlockedByTemplates.value) {
+    return t('task_types.delete_blocked_by_templates', { name: taskType.name })
+  }
   const key = linksToDelete.value
     ? 'task_types.delete_detach_text'
     : 'task_types.delete_text'
@@ -297,7 +313,7 @@ const onDeleteClicked = taskType => {
   deleteErrorMessage.value = ''
   errors.del = false
   modals.del = true
-  // The production settings may have changed since the page load.
+  // The settings may have changed since the page load.
   loadLinks()
 }
 

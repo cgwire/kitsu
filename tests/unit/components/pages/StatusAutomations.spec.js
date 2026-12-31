@@ -78,6 +78,7 @@ describe('StatusAutomations page', () => {
       },
       actions: {
         loadProductionLinks: () => [],
+        loadProjectTemplates: () => [],
         loadStatusAutomations: () => {},
         ...actions
       }
@@ -202,6 +203,11 @@ describe('StatusAutomations page', () => {
     })
     const alpha = production('p1', 'Alpha', ['automation-1'])
     const oldShow = production('p2', 'Old show', ['automation-1'], 'Closed')
+    const feature = {
+      id: 't1',
+      name: 'Feature',
+      status_automations: ['automation-1']
+    }
 
     const openDeletion = async (wrapper, row = statusAutomation) => {
       wrapper
@@ -211,9 +217,10 @@ describe('StatusAutomations page', () => {
       return wrapper.findComponent(DeleteModal)
     }
 
-    it('lists the productions that use an automation', async () => {
+    it('lists the productions and the templates that use an automation', async () => {
       const wrapper = await mountPage({
-        loadProductionLinks: () => [oldShow, alpha]
+        loadProductionLinks: () => [oldShow, alpha],
+        loadProjectTemplates: () => [feature]
       })
       const list = wrapper.findComponent(StatusAutomationList)
       const modal = wrapper.findComponent(LinkedProductionsModal)
@@ -225,39 +232,44 @@ describe('StatusAutomations page', () => {
 
       expect(modal.props()).toEqual({
         active: true,
-        links: { open: [alpha], closed: [oldShow] },
+        links: { open: [alpha], closed: [oldShow], templates: [feature] },
         nbUnrestricted: 0,
         section: '',
         tab: 'statusAutomations',
-        title: 'Productions using this automation'
+        title: 'Where this automation is used'
       })
       modal.vm.$emit('cancel')
       await nextTick()
       expect(modal.props('active')).toBe(false)
     })
 
-    // Zou refuses it for a closed production as for an open one.
+    // Zou refuses it for a closed production or a template as for an open
+    // production.
     it.each([
-      ['an open', alpha],
-      ['a closed', oldShow]
+      ['an open production', [alpha], []],
+      ['a closed production', [oldShow], []],
+      ['a production template', [], [feature]]
     ])(
-      'names %s production instead of offering a deletion Zou refuses',
-      async (kind, linked) => {
+      'names %s instead of offering a deletion Zou refuses',
+      async (kind, productions, templates) => {
         const wrapper = await mountPage({
-          loadProductionLinks: () => [linked]
+          loadProductionLinks: () => productions,
+          loadProjectTemplates: () => templates
         })
 
         const modal = await openDeletion(wrapper)
 
         expect(modal.props('isBlocked')).toBe(true)
         expect(modal.get('.text').text()).toBe(
-          'This automation cannot be deleted while these productions use it. ' +
-            'Open their settings to remove it from them.'
+          'This automation cannot be deleted while these productions or ' +
+            'production templates use it. Open their settings to remove it ' +
+            'from them.'
         )
-        const { open, closed } = modal
-          .findComponent(LinkedProductions)
-          .props('links')
-        expect([...open, ...closed]).toEqual([linked])
+        const links = modal.findComponent(LinkedProductions).props('links')
+        expect(Object.values(links).flat()).toEqual([
+          ...productions,
+          ...templates
+        ])
       }
     )
 
@@ -282,7 +294,7 @@ describe('StatusAutomations page', () => {
       expect(modal.props('isBlocked')).toBe(false)
     })
 
-    // A production template blocks it too, and Zou alone knows.
+    // A template may take the automation once the modal is open.
     it('adds the reason Zou gives to a refusal', async () => {
       const consoleError = vi
         .spyOn(console, 'error')

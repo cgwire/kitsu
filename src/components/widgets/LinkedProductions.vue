@@ -1,19 +1,15 @@
 <template>
   <div class="linked-productions">
-    <section :key="group.status" v-for="group in groups">
-      <h3 class="group-title">
-        {{ $t(`productions.status.${group.status}`) }}
-      </h3>
+    <section :key="group.id" v-for="group in groups">
+      <h3 class="group-title">{{ $t(group.label) }}</h3>
       <ul>
-        <li :key="production.id" v-for="production in group.productions">
-          <router-link
-            :to="{
-              name: 'production-settings',
-              params: { production_id: production.id },
-              query: { tab, section: section || undefined }
-            }"
-          >
-            <production-name :production="production" :size="24" />
+        <li :key="entry.id" v-for="entry in group.entries">
+          <router-link :to="group.getRoute(entry)">
+            <production-name
+              :production="entry"
+              :size="24"
+              :with-avatar="group.id !== 'templates'"
+            />
           </router-link>
         </li>
       </ul>
@@ -29,7 +25,7 @@ import ProductionName from '@/components/widgets/ProductionName.vue'
 // Props
 // --------------------------------------------------------------------------
 const props = defineProps({
-  // the productions of one item, see useLinkedProductions
+  // the productions and templates of one item, see useLinkedProductions
   links: { type: Object, required: true },
   // the section of this tab that lists the item, if it has some
   section: { type: String, default: '' },
@@ -37,13 +33,49 @@ const props = defineProps({
   tab: { type: String, required: true }
 })
 
+// The tabs that the settings of a template name otherwise.
+const TEMPLATE_TABS = { taskStatus: 'taskStatuses' }
+
 // Computed
 // --------------------------------------------------------------------------
 const groups = computed(() =>
-  ['open', 'closed']
-    .map(status => ({ status, productions: props.links[status] }))
-    .filter(({ productions }) => productions.length > 0)
+  [
+    {
+      id: 'open',
+      label: 'productions.status.open',
+      getRoute: getProductionRoute
+    },
+    {
+      id: 'closed',
+      label: 'productions.status.closed',
+      getRoute: getProductionRoute
+    },
+    {
+      id: 'templates',
+      label: 'productions.usage.templates',
+      getRoute: getTemplateRoute
+    }
+  ]
+    .map(group => ({ ...group, entries: props.links[group.id] }))
+    .filter(({ entries }) => entries.length > 0)
 )
+
+// Functions
+// --------------------------------------------------------------------------
+const getProductionRoute = production => ({
+  name: 'production-settings',
+  params: { production_id: production.id },
+  query: { tab: props.tab, section: props.section || undefined }
+})
+
+const getTemplateRoute = template => ({
+  name: 'project-template-settings',
+  params: { template_id: template.id },
+  query: {
+    tab: TEMPLATE_TABS[props.tab] ?? props.tab,
+    section: props.section || undefined
+  }
+})
 </script>
 
 <style lang="scss" scoped>
