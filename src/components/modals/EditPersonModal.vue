@@ -1,6 +1,6 @@
 <template>
   <base-modal :active="active" :title="modalTitle" @cancel="$emit('cancel')">
-    <form @submit.prevent="emitForm('confirm')">
+    <form @submit.prevent="save('confirm')">
       <div class="warning-text mb2" v-if="isUserLimitWarning">
         {{ $t('people.user_limit_error') }}
       </div>
@@ -147,7 +147,7 @@
             :is-loading="isInviteLoading"
             :disabled="!isValidEmail"
             type="button"
-            @click="emitForm('invite')"
+            @click="invite"
           />
           <button-simple
             icon="link"
@@ -155,7 +155,7 @@
             :is-loading="isInviteLinkLoading"
             :disabled="!isValidEmail"
             type="button"
-            @click="emitForm('copy-invite-link')"
+            @click="copyInviteLink"
           />
         </div>
       </div>
@@ -168,7 +168,7 @@
           }"
           :disabled="!isValidForm"
           type="button"
-          @click="emitForm('confirm-invite')"
+          @click="save('confirm-invite')"
           v-if="!isEditing && !isBot && isFormActive"
         >
           {{ $t('people.create_invite') }}
@@ -441,6 +441,20 @@ const emitForm = event => {
     // Don't store a country for excluded roles (field hidden but value kept).
     country: showCountryField.value ? form.value.country : null
   })
+}
+
+// A button that spins only stops the mouse, and on itself: Enter or the other
+// button would create the person again.
+const save = event => {
+  if (!props.isLoading && !props.isCreateInviteLoading) emitForm(event)
+}
+
+const invite = () => {
+  if (!props.isInviteLoading) emitForm('invite')
+}
+
+const copyInviteLink = () => {
+  if (!props.isInviteLinkLoading) emitForm('copy-invite-link')
 }
 
 const addDepartment = () => {

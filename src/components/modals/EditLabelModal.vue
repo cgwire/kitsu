@@ -12,15 +12,15 @@
         v-model="form.label"
         v-focus
       />
-
-      <modal-footer
-        :confirm-label="$t('breakdown.change_label')"
-        :is-error="isError"
-        :is-loading="isLoading"
-        @confirm="confirm"
-        @cancel="$emit('cancel')"
-      />
     </form>
+
+    <modal-footer
+      :confirm-label="$t('breakdown.change_label')"
+      :is-error="isError"
+      :is-loading="isLoading"
+      @confirm="confirm"
+      @cancel="$emit('cancel')"
+    />
   </base-modal>
 </template>
 
@@ -59,7 +59,7 @@ const typeOptions = computed(() => [
 // Functions
 
 const confirm = () => {
-  emit('confirm', form.value)
+  if (!props.isLoading) emit('confirm', form.value)
 }
 
 // Watchers

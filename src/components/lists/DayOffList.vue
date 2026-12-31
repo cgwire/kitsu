@@ -84,6 +84,7 @@
       :active="modals.setDayOff"
       :day-off-to-edit="dayOffToEdit"
       :is-error="isDayOffError"
+      :is-loading="isDayOffSaving"
       :error-text="dayOffTextError"
       @confirm="$emit('set-day-off', $event)"
       @cancel="closeSetDayOffModal"
@@ -140,13 +141,18 @@ const props = defineProps({
   dayOffError: {
     default: false,
     type: [String, Boolean]
+  },
+  isDayOffSaving: {
+    default: false,
+    type: Boolean
   }
 })
 
 const emit = defineEmits([
   'set-day-off',
   'unset-day-off',
-  'update:day-off-error'
+  'update:day-off-error',
+  'update:is-day-off-saving'
 ])
 
 // State
@@ -216,9 +222,11 @@ const formatCardDay = date => {
   return day.format(day.year() === moment().year() ? 'ddd D MMM' : 'll')
 }
 
-// The page keeps the error of a refused confirm: each form opens without it.
+// The page keeps the error of a refused confirm, and may still be saving a
+// canceled form: each form opens without them.
 const openSetDayOffModal = (dayOff = null) => {
   emit('update:day-off-error', false)
+  emit('update:is-day-off-saving', false)
   dayOffToEdit.value = dayOff || { date: getUserDay().toDate() }
   modals.setDayOff = true
 }

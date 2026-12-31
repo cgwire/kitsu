@@ -223,8 +223,9 @@ const onPersonChanged = person => {
 }
 
 const runConfirmation = () => {
-  // Enter in a field lands here too, past the grayed confirm button.
-  if (isDisabled.value) return
+  // Enter in a field lands here too, past the grayed or loading confirm
+  // button.
+  if (props.isLoading || isDisabled.value) return
   emit('confirm', {
     ...form.value,
     person_id: form.value.person?.id,

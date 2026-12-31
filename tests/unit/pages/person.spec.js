@@ -2834,6 +2834,36 @@ describe('Person page', () => {
       expect(timesheetList.props('dayOffError')).toBe(false)
       wrapper.unmount()
     })
+
+    // It also leaves a form still being saved, to open another one
+    it('tells the timesheet when a day off is saving', async () => {
+      let refuse
+      const setDayOff = () =>
+        new Promise((resolve, reject) => {
+          refuse = reject
+        })
+      const wrapper = await mountPage({
+        actions: { setDayOff },
+        query: { section: 'timesheets' }
+      })
+      const timesheetList = wrapper.findComponent(TimesheetList)
+      const save = async () => {
+        timesheetList.vm.$emit('set-day-off', { date: '2026-10-01' })
+        await nextTick()
+      }
+
+      await save()
+      expect(timesheetList.props('isDayOffSaving')).toBe(true)
+      timesheetList.vm.$emit('update:is-day-off-saving', false)
+      await nextTick()
+      expect(timesheetList.props('isDayOffSaving')).toBe(false)
+
+      await save()
+      expect(timesheetList.props('isDayOffSaving')).toBe(true)
+      refuse(new Error('Down'))
+      await flushPromises()
+      expect(timesheetList.props('isDayOffSaving')).toBe(false)
+    })
   })
 
   describe('last tab', () => {

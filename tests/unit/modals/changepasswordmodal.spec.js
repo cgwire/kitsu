@@ -3,6 +3,7 @@ import { createI18n } from 'vue-i18n'
 import { createStore } from 'vuex'
 
 import ChangePasswordModal from '@/components/modals/ChangePasswordModal.vue'
+import TextField from '@/components/widgets/TextField.vue'
 
 const i18n = createI18n({
   legacy: false,
@@ -34,6 +35,41 @@ const mountModal = () => {
 const zouAnswer = message => ({ status: 400, body: { error: true, message } })
 
 describe('ChangePasswordModal', () => {
+  // Both buttons spin during a save, which only stops the mouse: Enter still
+  // reached them, and the password fields.
+  it.each([
+    ['a new password', 'button.is-primary', 'changePasswordPerson'],
+    [
+      'the end of the two-factor authentication',
+      'button.is-warning',
+      'disableTwoFactorAuthenticationPerson'
+    ]
+  ])('sends %s once, and nothing else meanwhile', async (_, button, action) => {
+    const { wrapper, actions, click } = mountModal()
+    const countSent = () =>
+      Object.values(actions).reduce((sum, { mock }) => sum + mock.calls.length, 0)
+    let refuse
+    actions[action].mockImplementationOnce(
+      () =>
+        new Promise((resolve, reject) => {
+          refuse = reject
+        })
+    )
+    await click(button)
+
+    wrapper
+      .findAllComponents(TextField)
+      .forEach(field => field.vm.$emit('enter'))
+    await click('button.is-primary')
+    await click('button.is-warning')
+    expect(countSent()).toBe(1)
+
+    refuse(zouAnswer('Down'))
+    await flushPromises()
+    await click(button)
+    expect(actions[action]).toHaveBeenCalledTimes(2)
+  })
+
   describe('password change', () => {
     const changePassword = 'button.is-primary'
 

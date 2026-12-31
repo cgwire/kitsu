@@ -98,7 +98,7 @@ const TodosListStub = {
 }
 
 const DayOffListStub = {
-  props: ['daysOff', 'dayOffError', 'isError'],
+  props: ['daysOff', 'dayOffError', 'isDayOffSaving', 'isError'],
   template: '<div />',
   methods: {
     closeSetDayOffModal: () => {},
@@ -689,6 +689,40 @@ describe('Todos page', () => {
         wrapper.unmount()
       }
     )
+
+    // They also leave a form still being saved, to open another one
+    it.each([
+      ['daysoff', DayOffListStub],
+      ['timesheets', TimesheetList]
+    ])('tells the %s list when a day off is saving', async (section, list) => {
+      let refuse
+      const setDayOff = () =>
+        new Promise((resolve, reject) => {
+          refuse = reject
+        })
+      const wrapper = await mountPage([], {
+        actions: { setDayOff },
+        query: { section }
+      })
+      await flushPromises()
+      const dayOffList = wrapper.findComponent(list)
+      const save = async () => {
+        dayOffList.vm.$emit('set-day-off', { date: '2026-10-01' })
+        await nextTick()
+      }
+
+      await save()
+      expect(dayOffList.props('isDayOffSaving')).toBe(true)
+      dayOffList.vm.$emit('update:is-day-off-saving', false)
+      await nextTick()
+      expect(dayOffList.props('isDayOffSaving')).toBe(false)
+
+      await save()
+      expect(dayOffList.props('isDayOffSaving')).toBe(true)
+      refuse(new Error('Down'))
+      await flushPromises()
+      expect(dayOffList.props('isDayOffSaving')).toBe(false)
+    })
   })
 
   // Zou sends one event per task assigned to the user.

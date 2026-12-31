@@ -444,8 +444,9 @@ const loadStaleDescriptors = () => {
 }
 
 const confirm = () => {
-  // Enter in a field lands here too, past the grayed confirm button.
-  if (!isFormFilled.value) return
+  // Enter in a field lands here too, past the grayed or loading confirm
+  // button.
+  if (props.isLoading || !isFormFilled.value) return
   if (SIMPLE_TYPES.includes(form.value.data_type)) {
     form.value.values = []
   } else if (form.value.data_type === 'checklist') {

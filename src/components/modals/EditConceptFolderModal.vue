@@ -60,7 +60,7 @@ const name = ref('')
 // Functions
 // --------------------------------------------------------------------------
 const confirm = () => {
-  if (name.value) emit('confirm', name.value)
+  if (name.value && !props.isLoading) emit('confirm', name.value)
 }
 
 // Watchers

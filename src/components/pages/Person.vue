@@ -208,6 +208,7 @@
             :is-error="isAllTasksLoadingError || isTimeSpentsLoadingError"
             :days-off="daysOff"
             v-model:day-off-error="dayOffError"
+            v-model:is-day-off-saving="isDayOffSaving"
             :time-spent-map="personTimeSpentMap"
             :time-spent-total="personTimeSpentTotal"
             :hide-day-off="!(isCurrentUserAdmin || user.id === person.id)"
@@ -377,6 +378,7 @@ const daysOff = ref([])
 const dayOffError = ref(false)
 const failedTimeSpentKey = ref(null)
 const init = ref(false)
+const isDayOffSaving = ref(false)
 const isDoneTasksLoading = ref(false)
 const isDoneTasksLoadingError = ref(false)
 const isTasksLoading = ref(false)
@@ -1123,6 +1125,7 @@ const onDateChanged = async date => {
 
 const onSetDayOff = async dayOff => {
   dayOffError.value = false
+  isDayOffSaving.value = true
   try {
     await store.dispatch('setDayOff', {
       ...dayOff,
@@ -1132,6 +1135,7 @@ const onSetDayOff = async dayOff => {
   } catch (error) {
     dayOffError.value = error.body?.message || true
   }
+  isDayOffSaving.value = false
   await loadDaysOff()
 }
 

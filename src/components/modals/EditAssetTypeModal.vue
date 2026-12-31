@@ -152,6 +152,7 @@ const removeTaskType = idToRemove => {
 }
 
 const runConfirmation = () => {
+  if (props.isLoading) return
   if (!form.value.name) {
     nameField.value?.focus()
     return

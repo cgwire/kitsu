@@ -191,6 +191,7 @@
           :is-error="isTodosLoadingError || isTimeSpentsLoadingError"
           :days-off="daysOff"
           v-model:day-off-error="dayOffError"
+          v-model:is-day-off-saving="isDayOffSaving"
           :time-spent-map="timeSpentMap"
           :time-spent-total="timeSpentTotal"
           :hide-done="loggableDoneTasks.length === 0"
@@ -206,6 +207,7 @@
           ref="day-off-list"
           :days-off="daysOff"
           v-model:day-off-error="dayOffError"
+          v-model:is-day-off-saving="isDayOffSaving"
           :is-error="isDaysOffLoadingError"
           @set-day-off="onSetDayOff"
           @unset-day-off="onUnsetDayOff"
@@ -325,6 +327,7 @@ const currentSection = ref('todos')
 const daysOff = ref([])
 const isDaysOffLoadingError = ref(false)
 const dayOffError = ref(false)
+const isDayOffSaving = ref(false)
 const areFiltersFolded = ref(true)
 const productionId = ref(undefined)
 const {
@@ -693,6 +696,7 @@ const onCalendarDatesChanged = async ({ start, end }) => {
 
 const onSetDayOff = async dayOff => {
   dayOffError.value = false
+  isDayOffSaving.value = true
   try {
     await store.dispatch('setDayOff', { ...dayOff, personId: user.value.id })
     timesheetListRef.value?.closeSetDayOffModal()
@@ -700,6 +704,7 @@ const onSetDayOff = async dayOff => {
   } catch (error) {
     dayOffError.value = error.body?.message || true
   }
+  isDayOffSaving.value = false
   await loadData(true)
 }
 
