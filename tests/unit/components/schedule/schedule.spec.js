@@ -1466,6 +1466,7 @@ const buildSubchildrenHierarchy = (nbEntities = 3) => {
       id: `task-${e}`,
       type: 'Task',
       entity_id: `shot-${e}`,
+      entity_type_id: `seq-${e}`,
       entity: { name: `SH${e}` },
       assignees: ['person-1'],
       startDate: moment.utc('2026-08-10').add(e * 7, 'days'),
@@ -4097,7 +4098,6 @@ describe('Schedule widget - the task rows of an inactive person', () => {
     const [root] = hierarchy
     const [row] = root.children
     const [task] = row.children.get('person-1')
-    task.entity_type_id = row.object_id
     const kept = {
       ...task,
       id: 'task-kept',
@@ -4241,6 +4241,382 @@ describe('Schedule widget - the task rows of an inactive person', () => {
       ['task-kept', 'person-3'],
       ['task-0', 'person-3'],
       ['task-kept', 'person-2']
+    ])
+    wrapper.unmount()
+  })
+})
+
+// A task assigned to several people has one bar per assignee row, all of
+// them the same object: the selection cannot tell which one was clicked.
+describe('Schedule widget - a selected task of several assignees', () => {
+  let rafSpy
+
+  beforeEach(() => {
+    rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation(callback => {
+        callback()
+        return 0
+      })
+  })
+
+  afterEach(() => {
+    rafSpy.mockRestore()
+  })
+
+  // task-q is on the rows of person-1 and person-2
+  const mountRows = ({ pressedRowId = 'person-3' } = {}) => {
+    const hierarchy = buildSubchildrenHierarchy(1)
+    const [root] = hierarchy
+    const [row] = root.children
+    const [task] = row.children.get('person-1')
+    const withDates = (id, assignees, start, end) => ({
+      ...task,
+      id,
+      assignees,
+      startDate: moment.utc(start),
+      endDate: moment.utc(end)
+    })
+    const shared = withDates(
+      'task-q',
+      ['person-1', 'person-2'],
+      '2026-08-24',
+      '2026-08-28'
+    )
+    const pressed = withDates(
+      'task-p',
+      [pressedRowId],
+      '2026-09-07',
+      '2026-09-11'
+    )
+    const other = withDates('task-s', ['person-5'], '2026-09-21', '2026-09-25')
+    ;['person-2', 'person-3', 'person-4', 'person-5'].forEach(id => {
+      root.people[id] = { ...person, id, daysOff: [] }
+    })
+    const rows = new Map(
+      ['person-1', 'person-2', 'person-3', 'person-4', 'person-5'].map(id => [
+        id,
+        []
+      ])
+    )
+    rows.get(pressedRowId).push(pressed)
+    rows.get('person-1').push(shared)
+    rows.get('person-2').push(shared)
+    rows.get('person-5').push(other)
+    row.children = rows
+    // the page owns the assignees, as ProductionSchedule does
+    return mountSubchildren(hierarchy, {
+      onItemAssign: (item, personId) => {
+        item.assignees = [...item.assignees, personId]
+      },
+      onItemUnassign: (item, personId) => {
+        item.assignees = item.assignees.filter(id => id !== personId)
+      }
+    })
+  }
+  const barOf = (wrapper, personId) =>
+    wrapper.find(`.subchild[data-person-id="${personId}"] .timebar-center`)
+  // with Ctrl held, as a multi-selection is built
+  const ctrlDragOverRows = async (wrapper, bar, personIds) => {
+    await bar.trigger('mousedown', { clientX: 300, ctrlKey: true })
+    personIds.forEach(personId => {
+      wrapper
+        .find(`.subchild[data-person-id="${personId}"]`)
+        .element.dispatchEvent(
+          new MouseEvent('mousemove', {
+            bubbles: true,
+            clientX: 300,
+            ctrlKey: true
+          })
+        )
+    })
+    document.dispatchEvent(
+      new MouseEvent('mouseup', { bubbles: true, clientX: 300, ctrlKey: true })
+    )
+    await nextTick()
+  }
+  const unassignedRows = wrapper =>
+    (wrapper.emitted('item-unassign') ?? []).map(([item, personId]) => [
+      item.id,
+      personId
+    ])
+
+  it('takes a selected task off the row it was clicked on', async () => {
+    const wrapper = mountRows()
+
+    await ctrlDragOverRows(wrapper, barOf(wrapper, 'person-2'), [])
+    await ctrlDragOverRows(wrapper, barOf(wrapper, 'person-3'), ['person-4'])
+
+    expect(unassignedRows(wrapper)).toEqual([
+      ['task-q', 'person-2'],
+      ['task-p', 'person-3']
+    ])
+    wrapper.unmount()
+  })
+
+  it('takes it off that row when the pressed bar shares an assignee', async () => {
+    const wrapper = mountRows({ pressedRowId: 'person-1' })
+
+    await ctrlDragOverRows(wrapper, barOf(wrapper, 'person-2'), [])
+    await ctrlDragOverRows(wrapper, barOf(wrapper, 'person-1'), ['person-4'])
+
+    expect(unassignedRows(wrapper)).toEqual([
+      ['task-q', 'person-2'],
+      ['task-p', 'person-1']
+    ])
+    wrapper.unmount()
+  })
+
+  it('takes it off the row it still sits on once the clicked row lost it', async () => {
+    const wrapper = mountRows()
+    await ctrlDragOverRows(wrapper, barOf(wrapper, 'person-2'), [])
+    // another change takes person-2 off the task while it stays selected
+    const [root] = wrapper.props('hierarchy')
+    const rows = root.children[0].children
+    const [shared] = rows.get('person-2')
+    shared.assignees = ['person-1']
+    rows.set('person-2', [])
+    await nextTick()
+
+    await ctrlDragOverRows(wrapper, barOf(wrapper, 'person-3'), ['person-4'])
+
+    expect(unassignedRows(wrapper)).toEqual([
+      ['task-q', 'person-1'],
+      ['task-p', 'person-3']
+    ])
+    wrapper.unmount()
+  })
+
+  it('follows the selected task to its new row in the next drag', async () => {
+    const wrapper = mountRows()
+    await ctrlDragOverRows(wrapper, barOf(wrapper, 'person-2'), [])
+    await ctrlDragOverRows(wrapper, barOf(wrapper, 'person-3'), ['person-4'])
+
+    await ctrlDragOverRows(wrapper, barOf(wrapper, 'person-5'), ['person-3'])
+
+    expect(unassignedRows(wrapper).slice(2)).toEqual([
+      ['task-q', 'person-4'],
+      ['task-p', 'person-4'],
+      ['task-s', 'person-5']
+    ])
+    wrapper.unmount()
+  })
+})
+
+// The bars of a task type and of an entity group go in a multi-selection
+// like a task bar, with no assignees of their own.
+describe('Schedule widget - a group bar selected with a task', () => {
+  let rafSpy
+
+  beforeEach(() => {
+    rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation(callback => {
+        callback()
+        return 0
+      })
+  })
+
+  afterEach(() => {
+    rafSpy.mockRestore()
+  })
+
+  it.each([
+    ['an entity group', '.child-line > .timebar > .timebar-center'],
+    ['a task type', '.root-element .timebar > .timebar-center']
+  ])('moves the task selected with %s bar', async (_, groupBar) => {
+    const hierarchy = buildSubchildrenHierarchy(1)
+    const [root] = hierarchy
+    const [row] = root.children
+    root.people['person-2'] = { ...person, id: 'person-2', daysOff: [] }
+    row.children.set('person-2', [])
+    const wrapper = mountSubchildren(hierarchy)
+    const press = async (bar, personIds) => {
+      await bar.trigger('mousedown', { clientX: 300, ctrlKey: true })
+      personIds.forEach(personId => {
+        wrapper
+          .find(`.subchild[data-person-id="${personId}"]`)
+          .element.dispatchEvent(
+            new MouseEvent('mousemove', {
+              bubbles: true,
+              clientX: 300,
+              ctrlKey: true
+            })
+          )
+      })
+      document.dispatchEvent(
+        new MouseEvent('mouseup', { bubbles: true, clientX: 300, ctrlKey: true })
+      )
+      await nextTick()
+    }
+
+    await press(wrapper.find(groupBar), [])
+    await press(
+      wrapper.find('.subchild[data-person-id="person-1"] .timebar-center'),
+      ['person-2']
+    )
+
+    expect(
+      (wrapper.emitted('item-assign') ?? []).map(([item, personId]) => [
+        item.id,
+        personId
+      ])
+    ).toEqual([['task-0', 'person-2']])
+    wrapper.unmount()
+  })
+})
+
+// Each entity group has its own person rows, and two task types may group
+// their tasks by the same entity type.
+describe('Schedule widget - a person row of another entity group', () => {
+  let rafSpy
+
+  beforeEach(() => {
+    rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation(callback => {
+        callback()
+        return 0
+      })
+  })
+
+  afterEach(() => {
+    rafSpy.mockRestore()
+  })
+
+  const addRow = (root, group, personId, tasks = []) => {
+    root.people[personId] = { ...person, id: personId, daysOff: [] }
+    group.children.set(personId, tasks)
+  }
+
+  const drag = async (wrapper, bar, row, { ctrlKey = false, toX = 300 }) => {
+    await bar.trigger('mousedown', { clientX: 300, ctrlKey })
+    if (row) {
+      row.element.dispatchEvent(
+        new MouseEvent('mousemove', { bubbles: true, clientX: toX, ctrlKey })
+      )
+    }
+    document.dispatchEvent(
+      new MouseEvent('mouseup', { bubbles: true, clientX: toX, ctrlKey })
+    )
+    await nextTick()
+  }
+
+  const emittedRows = (wrapper, event) =>
+    (wrapper.emitted(event) ?? []).map(([item, personId]) => [
+      item.id,
+      personId
+    ])
+
+  it('moves a selected task of another group in time only', async () => {
+    const hierarchy = buildSubchildrenHierarchy(2)
+    const [root] = hierarchy
+    const [character, prop] = root.children
+    const [other] = prop.children.get('person-1')
+    addRow(root, character, 'person-2')
+    const otherStart = other.startDate.clone()
+    const wrapper = mountSubchildren(hierarchy)
+    const rowOf = (group, personId) =>
+      wrapper.find(
+        `.subchild[data-entity-type-id="${group.object_id}"][data-person-id="${personId}"]`
+      )
+
+    await drag(wrapper, rowOf(prop, 'person-1').find('.timebar-center'), null, {
+      ctrlKey: true
+    })
+    await drag(
+      wrapper,
+      rowOf(character, 'person-1').find('.timebar-center'),
+      rowOf(character, 'person-2'),
+      { ctrlKey: true, toX: 400 }
+    )
+
+    expect(emittedRows(wrapper, 'item-unassign')).toEqual([
+      ['task-0', 'person-1']
+    ])
+    expect(emittedRows(wrapper, 'item-assign')).toEqual([
+      ['task-0', 'person-2']
+    ])
+    expect(other.startDate.isAfter(otherStart)).toBe(true)
+    wrapper.unmount()
+  })
+
+  // a Modeling task on person-1, and a Rigging task on person-2, both
+  // grouped by the same entity type; Rigging also shows person-3
+  const mountTwoTaskTypes = () => {
+    const hierarchy = buildSubchildrenHierarchy(1)
+    const [rigging] = buildSubchildrenHierarchy(1)
+    rigging.id = 'tt-2'
+    rigging.task_type_id = 'tt-2'
+    rigging.people = {}
+    const [riggingGroup] = rigging.children
+    riggingGroup.id = 'seq-0-rigging'
+    const [riggingTask] = riggingGroup.children.get('person-1')
+    riggingTask.id = 'task-rigging'
+    riggingTask.assignees = ['person-2']
+    riggingGroup.children.delete('person-1')
+    addRow(rigging, riggingGroup, 'person-2', [riggingTask])
+    addRow(rigging, riggingGroup, 'person-3')
+    hierarchy.push(rigging)
+    const wrapper = mountSubchildren(hierarchy)
+    const rowOf = (rootId, personId) =>
+      wrapper.find(
+        `[data-root-element-id="${rootId}"] .subchild[data-person-id="${personId}"]`
+      )
+    return { wrapper, rowOf }
+  }
+
+  it('keeps a bar off the person rows of another task type', async () => {
+    const { wrapper, rowOf } = mountTwoTaskTypes()
+
+    await drag(
+      wrapper,
+      rowOf('tt-1', 'person-1').find('.timebar-center'),
+      rowOf('tt-2', 'person-2'),
+      {}
+    )
+
+    expect(wrapper.emitted('item-unassign')).toBeUndefined()
+    expect(wrapper.emitted('item-assign')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('keeps the selection off the rows of the task type not pressed', async () => {
+    const { wrapper, rowOf } = mountTwoTaskTypes()
+
+    await drag(wrapper, rowOf('tt-2', 'person-2').find('.timebar-center'), null, {
+      ctrlKey: true
+    })
+    await drag(
+      wrapper,
+      rowOf('tt-1', 'person-1').find('.timebar-center'),
+      rowOf('tt-2', 'person-3'),
+      { ctrlKey: true }
+    )
+
+    expect(wrapper.emitted('item-unassign')).toBeUndefined()
+    expect(wrapper.emitted('item-assign')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('leaves a selected task of another task type on its row', async () => {
+    const { wrapper, rowOf } = mountTwoTaskTypes()
+
+    await drag(wrapper, rowOf('tt-1', 'person-1').find('.timebar-center'), null, {
+      ctrlKey: true
+    })
+    await drag(
+      wrapper,
+      rowOf('tt-2', 'person-2').find('.timebar-center'),
+      rowOf('tt-2', 'person-3'),
+      { ctrlKey: true }
+    )
+
+    expect(emittedRows(wrapper, 'item-unassign')).toEqual([
+      ['task-rigging', 'person-2']
+    ])
+    expect(emittedRows(wrapper, 'item-assign')).toEqual([
+      ['task-rigging', 'person-3']
     ])
     wrapper.unmount()
   })
