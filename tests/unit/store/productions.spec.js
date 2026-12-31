@@ -1131,7 +1131,10 @@ describe('Productions store', () => {
       productionApi.addAssetTypeToProduction = vi.fn()
       store.actions.addAssetTypeToProduction({ commit: mockCommit, state }, '456')
       expect(mockCommit).toBeCalledTimes(1)
-      expect(mockCommit).toHaveBeenNthCalledWith(1, PRODUCTION_ADD_ASSET_TYPE, '456')
+      expect(mockCommit).toHaveBeenNthCalledWith(1, PRODUCTION_ADD_ASSET_TYPE, {
+        production: state.currentProduction,
+        assetTypeId: '456'
+      })
       expect(productionApi.addAssetTypeToProduction).toBeCalledTimes(1)
     })
 
@@ -1143,7 +1146,10 @@ describe('Productions store', () => {
       productionApi.removeAssetTypeFromProduction = vi.fn()
       store.actions.removeAssetTypeFromProduction({ commit: mockCommit, state }, '456')
       expect(mockCommit).toBeCalledTimes(1)
-      expect(mockCommit).toHaveBeenNthCalledWith(1, PRODUCTION_REMOVE_ASSET_TYPE, '456')
+      expect(mockCommit).toHaveBeenNthCalledWith(1, PRODUCTION_REMOVE_ASSET_TYPE, {
+        production: state.currentProduction,
+        assetTypeId: '456'
+      })
       expect(productionApi.removeAssetTypeFromProduction).toBeCalledTimes(1)
     })
 
@@ -1159,7 +1165,8 @@ describe('Productions store', () => {
       )
       expect(mockCommit).toBeCalledTimes(2)
       expect(mockCommit).toHaveBeenNthCalledWith(
-        1, PRODUCTION_ADD_TASK_TYPE, '456'
+        1, PRODUCTION_ADD_TASK_TYPE,
+        { production: state.currentProduction, taskTypeId: '456' }
       )
       expect(mockCommit).toHaveBeenNthCalledWith(
         2, PRODUCTION_SET_TASK_TYPE_LINK,
@@ -1205,11 +1212,13 @@ describe('Productions store', () => {
       ['keeps a task type already linked', ['456'], ['456']]
     ])('addTaskTypeToProduction %s', async (_, taskTypes, expected) => {
       const failure = new Error('refused')
-      productionApi.addTaskTypeToProduction = vi.fn(() =>
-        Promise.reject(failure)
-      )
       const production = { id: 'a', task_types: taskTypes }
+      const nextProduction = { id: 'b', task_types: ['456'] }
       const state = { currentProduction: production }
+      productionApi.addTaskTypeToProduction = vi.fn(async () => {
+        state.currentProduction = nextProduction
+        throw failure
+      })
       const commit = (type, payload) => store.mutations[type](state, payload)
 
       await expect(
@@ -1220,6 +1229,7 @@ describe('Productions store', () => {
       ).rejects.toBe(failure)
 
       expect(production.task_types).toEqual(expected)
+      expect(nextProduction.task_types).toEqual(['456'])
     })
 
     test('setTaskTypeClientVisibility sends the flag and updates the link', async () => {
@@ -1291,36 +1301,54 @@ describe('Productions store', () => {
       })
     })
 
-    test('addSettingsToProduction', async () => {
-      const mockCommit = vi.fn()
-      const state = {
-        currentProduction: { id: '123', task_types: ['old-1', 'kept-1'] }
+    // The top bar can open another production before Zou answers.
+    test('addSettingsToProduction updates the production it is given', async () => {
+      const production = {
+        id: '123',
+        task_types: ['old-1', 'kept-1'],
+        task_statuses: [],
+        asset_types: []
       }
-      productionApi.addSettingsToProduction = vi.fn(() =>
-        Promise.resolve({ id: '123' })
-      )
+      const other = {
+        id: '456',
+        task_types: ['old-1'],
+        task_statuses: [],
+        asset_types: []
+      }
+      const state = { currentProduction: production }
+      productionApi.addSettingsToProduction = vi.fn(async () => {
+        state.currentProduction = other
+        return { id: '123' }
+      })
+      const settings = {
+        taskTypes: [{ taskTypeId: 'kept-1' }, { taskTypeId: 'new-1', priority: 1 }],
+        taskStatusIds: ['status-1'],
+        assetTypeIds: ['asset-type-1'],
+        replaceTaskTypes: true
+      }
+
       await store.actions.addSettingsToProduction(
-        { commit: mockCommit, state },
         {
-          taskTypes: [{ taskTypeId: 'kept-1' }, { taskTypeId: 'new-1', priority: 1 }],
-          taskStatusIds: ['status-1'],
-          assetTypeIds: ['asset-type-1'],
-          replaceTaskTypes: true
-        }
+          commit: (type, payload) => store.mutations[type](state, payload)
+        },
+        { production, ...settings }
       )
-      expect(productionApi.addSettingsToProduction).toBeCalledTimes(1)
+
+      expect(
+        productionApi.addSettingsToProduction
+      ).toHaveBeenCalledExactlyOnceWith('123', settings)
       // Replace mode drops the task type absent from the wanted set.
-      expect(mockCommit).toHaveBeenCalledWith(
-        PRODUCTION_REMOVE_TASK_TYPE, 'old-1'
-      )
-      expect(mockCommit).toHaveBeenCalledWith(PRODUCTION_ADD_TASK_TYPE, 'kept-1')
-      expect(mockCommit).toHaveBeenCalledWith(PRODUCTION_ADD_TASK_TYPE, 'new-1')
-      expect(mockCommit).toHaveBeenCalledWith(
-        PRODUCTION_ADD_TASK_STATUS, 'status-1'
-      )
-      expect(mockCommit).toHaveBeenCalledWith(
-        PRODUCTION_ADD_ASSET_TYPE, 'asset-type-1'
-      )
+      expect(production).toMatchObject({
+        task_types: ['kept-1', 'new-1'],
+        task_statuses: ['status-1'],
+        asset_types: ['asset-type-1']
+      })
+      expect(other).toEqual({
+        id: '456',
+        task_types: ['old-1'],
+        task_statuses: [],
+        asset_types: []
+      })
     })
 
     test('removing a task type or asset type updates the workflows', () => {
@@ -1334,11 +1362,17 @@ describe('Productions store', () => {
           }
         }
       }
-      store.mutations[PRODUCTION_REMOVE_TASK_TYPE](state, 'shading')
+      store.mutations[PRODUCTION_REMOVE_TASK_TYPE](state, {
+        production: state.currentProduction,
+        taskTypeId: 'shading'
+      })
       expect(state.currentProduction.asset_type_workflows).toEqual({
         props: ['rigging']
       })
-      store.mutations[PRODUCTION_REMOVE_ASSET_TYPE](state, 'props')
+      store.mutations[PRODUCTION_REMOVE_ASSET_TYPE](state, {
+        production: state.currentProduction,
+        assetTypeId: 'props'
+      })
       expect(state.currentProduction.asset_type_workflows).toEqual({})
     })
 
@@ -1352,11 +1386,17 @@ describe('Productions store', () => {
           }
         }
       }
-      store.mutations[PRODUCTION_REMOVE_TASK_STATUS](state, 'done')
+      store.mutations[PRODUCTION_REMOVE_TASK_STATUS](state, {
+        production: state.currentProduction,
+        taskStatusId: 'done'
+      })
       expect(
         state.currentProduction.task_type_links.shading.task_status_ids
       ).toEqual(['wip'])
-      store.mutations[PRODUCTION_REMOVE_TASK_TYPE](state, 'shading')
+      store.mutations[PRODUCTION_REMOVE_TASK_TYPE](state, {
+        production: state.currentProduction,
+        taskTypeId: 'shading'
+      })
       expect(state.currentProduction.task_type_links).toEqual({})
     })
 
@@ -1421,14 +1461,18 @@ describe('Productions store', () => {
 
     test('removeTaskTypeFromProduction', () => {
       const mockCommit = vi.fn()
-      const state = {
-        currentProduction: { id: '123' }
-      }
+      const production = { id: '123' }
       productionApi.removeTaskTypeFromProduction = vi.fn()
-      store.actions.removeTaskTypeFromProduction({ commit: mockCommit, state }, '456')
-      expect(mockCommit).toBeCalledTimes(1)
-      expect(mockCommit).toHaveBeenNthCalledWith(1, PRODUCTION_REMOVE_TASK_TYPE, '456')
-      expect(productionApi.removeTaskTypeFromProduction).toBeCalledTimes(1)
+      store.actions.removeTaskTypeFromProduction(
+        { commit: mockCommit, state: { currentProduction: { id: '789' } } },
+        { production, taskTypeId: '456' }
+      )
+      expect(mockCommit).toHaveBeenCalledExactlyOnceWith(
+        PRODUCTION_REMOVE_TASK_TYPE, { production, taskTypeId: '456' }
+      )
+      expect(
+        productionApi.removeTaskTypeFromProduction
+      ).toHaveBeenCalledExactlyOnceWith('123', '456')
     })
 
     test('addTaskStatusToProduction', () => {
@@ -1439,7 +1483,10 @@ describe('Productions store', () => {
       productionApi.addTaskStatusToProduction = vi.fn()
       store.actions.addTaskStatusToProduction({ commit: mockCommit, state }, '456')
       expect(mockCommit).toBeCalledTimes(1)
-      expect(mockCommit).toHaveBeenNthCalledWith(1, PRODUCTION_ADD_TASK_STATUS, '456')
+      expect(mockCommit).toHaveBeenNthCalledWith(1, PRODUCTION_ADD_TASK_STATUS, {
+        production: state.currentProduction,
+        taskStatusId: '456'
+      })
       expect(productionApi.addTaskStatusToProduction).toBeCalledTimes(1)
     })
 
@@ -1451,7 +1498,10 @@ describe('Productions store', () => {
       productionApi.removeTaskStatusFromProduction = vi.fn()
       store.actions.removeTaskStatusFromProduction({ commit: mockCommit, state }, '456')
       expect(mockCommit).toBeCalledTimes(1)
-      expect(mockCommit).toHaveBeenNthCalledWith(1, PRODUCTION_REMOVE_TASK_STATUS, '456')
+      expect(mockCommit).toHaveBeenNthCalledWith(1, PRODUCTION_REMOVE_TASK_STATUS, {
+        production: state.currentProduction,
+        taskStatusId: '456'
+      })
       expect(productionApi.removeTaskStatusFromProduction).toBeCalledTimes(1)
     })
 
@@ -2350,7 +2400,10 @@ describe('Productions store', () => {
       state.currentProduction = {
         asset_types: []
       }
-      store.mutations.PRODUCTION_ADD_ASSET_TYPE(state, 123)
+      store.mutations.PRODUCTION_ADD_ASSET_TYPE(state, {
+        production: state.currentProduction,
+        assetTypeId: 123
+      })
       expect(state.currentProduction.asset_types[0]).toEqual(123)
     })
 
@@ -2358,7 +2411,10 @@ describe('Productions store', () => {
       state.currentProduction = {
         asset_types: [123]
       }
-      store.mutations.PRODUCTION_REMOVE_ASSET_TYPE(state, 123)
+      store.mutations.PRODUCTION_REMOVE_ASSET_TYPE(state, {
+        production: state.currentProduction,
+        assetTypeId: 123
+      })
       expect(state.currentProduction.asset_types).toHaveLength(0)
     })
 
@@ -2366,7 +2422,10 @@ describe('Productions store', () => {
       state.currentProduction = {
         task_statuses: []
       }
-      store.mutations.PRODUCTION_ADD_TASK_STATUS(state, 123)
+      store.mutations.PRODUCTION_ADD_TASK_STATUS(state, {
+        production: state.currentProduction,
+        taskStatusId: 123
+      })
       expect(state.currentProduction.task_statuses[0]).toEqual(123)
     })
 
@@ -2374,7 +2433,10 @@ describe('Productions store', () => {
       state.currentProduction = {
         task_statuses: [123]
       }
-      store.mutations.PRODUCTION_REMOVE_TASK_STATUS(state, 123)
+      store.mutations.PRODUCTION_REMOVE_TASK_STATUS(state, {
+        production: state.currentProduction,
+        taskStatusId: 123
+      })
       expect(state.currentProduction.task_statuses).toHaveLength(0)
     })
 
@@ -2382,7 +2444,10 @@ describe('Productions store', () => {
       state.currentProduction = {
         task_types: []
       }
-      store.mutations.PRODUCTION_ADD_TASK_TYPE(state, 123)
+      store.mutations.PRODUCTION_ADD_TASK_TYPE(state, {
+        production: state.currentProduction,
+        taskTypeId: 123
+      })
       expect(state.currentProduction.task_types[0]).toEqual(123)
     })
 
@@ -2390,7 +2455,10 @@ describe('Productions store', () => {
       state.currentProduction = {
         task_types: [123]
       }
-      store.mutations.PRODUCTION_REMOVE_TASK_TYPE(state, 123)
+      store.mutations.PRODUCTION_REMOVE_TASK_TYPE(state, {
+        production: state.currentProduction,
+        taskTypeId: 123
+      })
       expect(state.currentProduction.task_types).toHaveLength(0)
     })
 
@@ -2877,6 +2945,52 @@ describe('Productions store, production backgrounds', () => {
     expect(vuexStore.getters.getProductionBackgrounds('production-2')).toEqual(
       []
     )
+  })
+
+  // The top bar can open another production before Zou answers.
+  test.each([
+    [
+      'addBackgroundToProduction',
+      'background-3',
+      { preview_background_files: ['background-1', 'background-3'] }
+    ],
+    [
+      'removeBackgroundFromProduction',
+      'background-1',
+      { preview_background_files: [] }
+    ],
+    [
+      'setDefaultBackgroundToProduction',
+      'background-1',
+      { default_preview_background_file_id: 'background-1' }
+    ]
+  ])('%s updates the production it was asked in', async (name, id, expected) => {
+    const build = productionId => ({
+      id: productionId,
+      default_preview_background_file_id: null,
+      preview_background_files: ['background-1']
+    })
+    const production = build('production-1')
+    const nextProduction = build('production-2')
+    const state = { currentProduction: production }
+    productionApi[name] = vi.fn(async () => {
+      state.currentProduction = nextProduction
+    })
+
+    await store.actions[name](
+      {
+        commit: (type, payload) => store.mutations[type](state, payload),
+        state
+      },
+      id
+    )
+
+    expect(productionApi[name]).toHaveBeenCalledExactlyOnceWith(
+      'production-1',
+      id
+    )
+    expect(production).toMatchObject(expected)
+    expect(nextProduction).toEqual(build('production-2'))
   })
 
   test('follow a load of the background list', () => {

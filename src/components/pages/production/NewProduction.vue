@@ -905,6 +905,7 @@ const createProductionSettings = async ({ hasAssets, hasShots }) => {
     }))
   )
   await store.dispatch('addSettingsToProduction', {
+    production: createdProduction.value,
     taskTypes,
     taskStatusIds: taskStatuses.map(status => status.id),
     assetTypeIds: hasAssets ? assetTypes.map(assetType => assetType.id) : []

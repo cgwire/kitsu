@@ -370,6 +370,7 @@ describe('New production page, creation', () => {
       await flushPromises()
 
       expect(addSettings).toHaveBeenCalledExactlyOnceWith({
+        production: { id: 'production-1', production_type: type },
         taskTypes: taskTypes.map(([taskTypeId, priority]) => ({
           taskTypeId,
           priority

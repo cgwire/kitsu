@@ -628,6 +628,150 @@ describe('ProductionTaskTypes', () => {
     })
   })
 
+  // The top bar switches the production under the mounted page: what follows
+  // a wait still belongs to the production of the click.
+  describe('when another production opens meanwhile', () => {
+    const production = expect.objectContaining({ id: 'production-1' })
+
+    const openOther = async store => {
+      store.commit('setProduction', {
+        id: 'production-2',
+        production_type: 'short',
+        task_types: ['shot-1']
+      })
+      await flushPromises()
+    }
+
+    // Holds the answer to one action, the others get theirs at once.
+    const holdAction = (store, heldAction, answers = {}) => {
+      let answer
+      store.dispatch.mockImplementation(action =>
+        action === heldAction
+          ? new Promise(resolve => {
+              answer = resolve
+            })
+          : Promise.resolve(answers[action])
+      )
+      return async value => {
+        answer(value)
+        await flushPromises()
+      }
+    }
+
+    const clickRemove = async wrapper => {
+      const row = wrapper
+        .findAllComponents(ProductionTaskType)
+        .find(component => component.props('taskType').id === 'shot-1')
+      row.vm.$emit('remove', {
+        taskType: row.props('taskType'),
+        scheduleItem: row.props('scheduleItem')
+      })
+      await flushPromises()
+    }
+
+    const removalModal = wrapper => wrapper.findComponent(RemoveTaskTypeModal)
+
+    const sent = (store, action) =>
+      store.dispatch.mock.calls
+        .filter(([name]) => name === action)
+        .map(([, payload]) => payload)
+
+    it('removes the task type from the production whose tasks it deleted', async () => {
+      const { store, wrapper } = await mountComponent()
+      const endDeletion = holdAction(store, 'deleteAllTasks', {
+        countTasks: 12
+      })
+      await clickRemove(wrapper)
+      removalModal(wrapper).vm.$emit('confirm', true)
+      await flushPromises()
+
+      await openOther(store)
+      expect(removalModal(wrapper).props('isLoading')).toBe(true)
+      await endDeletion()
+
+      expect(sent(store, 'deleteAllTasks')).toEqual([
+        { projectId: 'production-1', taskTypeId: 'shot-1' }
+      ])
+      expect(sent(store, 'removeTaskTypeFromProduction')).toEqual([
+        { production, taskTypeId: 'shot-1' }
+      ])
+      expect(removalModal(wrapper).exists()).toBe(false)
+    })
+
+    it('removes a task type with no task left from its production', async () => {
+      const { store, wrapper } = await mountComponent()
+      const endCount = holdAction(store, 'countTasks')
+      await clickRemove(wrapper)
+
+      await openOther(store)
+      await endCount(0)
+
+      expect(sent(store, 'removeTaskTypeFromProduction')).toEqual([
+        { production, taskTypeId: 'shot-1' }
+      ])
+    })
+
+    // Its count of tasks is the one of the production left.
+    it('closes the removal modal', async () => {
+      const { store, wrapper } = await mountComponent()
+      holdAction(store, 'none', { countTasks: 12 })
+      await clickRemove(wrapper)
+      expect(removalModal(wrapper).exists()).toBe(true)
+
+      await openOther(store)
+
+      expect(removalModal(wrapper).exists()).toBe(false)
+    })
+
+    it('does not open the removal modal on the other production', async () => {
+      const { store, wrapper } = await mountComponent()
+      const endCount = holdAction(store, 'countTasks')
+      await clickRemove(wrapper)
+
+      await openOther(store)
+      await endCount(12)
+
+      expect(removalModal(wrapper).exists()).toBe(false)
+      expect(sent(store, 'removeTaskTypeFromProduction')).toEqual([])
+    })
+
+    it('creates the bar of an added task type in its production', async () => {
+      const { store, wrapper } = await mountComponent()
+      const endAddition = holdAction(store, 'addTaskTypeToProduction')
+      await wrapper.find('.add-task-type button').trigger('click')
+
+      await openOther(store)
+      await endAddition()
+
+      expect(sent(store, 'createScheduleItem')).toEqual([
+        expect.objectContaining({
+          project_id: 'production-1',
+          task_type_id: 'shot-3'
+        })
+      ])
+    })
+
+    // The task-types route creates the missing bars of its production.
+    it('creates the bars of the imported task types in their production', async () => {
+      const { store, wrapper } = await mountComponent()
+      const endImport = holdAction(store, 'addSettingsToProduction')
+      wrapper
+        .findComponent(SettingImporter)
+        .vm.$emit('import-from-production', 'production-3')
+      await flushPromises()
+
+      await openOther(store)
+      await endImport()
+
+      expect(sent(store, 'addSettingsToProduction')).toEqual([
+        expect.objectContaining({ production })
+      ])
+      expect(sent(store, 'loadScheduleItems')).toEqual([production])
+      // The bars on screen are the ones of the other production.
+      expect(sent(store, 'loadAllScheduleItems').at(-1).id).toBe('production-2')
+    })
+  })
+
   it('explains the bitrate columns and gives their maximum', async () => {
     const { wrapper } = await mountComponent()
     const help = maximum =>
