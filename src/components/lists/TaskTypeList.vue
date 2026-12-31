@@ -142,7 +142,7 @@ const props = defineProps({
   entries: { type: Array, default: () => [] },
   isError: { type: Boolean, default: false },
   isLoading: { type: Boolean, default: false },
-  // The productions of each row, see useLinkedProductions
+  // The productions and templates of each row, see useLinkedProductions
   links: { type: Map, default: null }
 })
 

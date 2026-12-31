@@ -2,19 +2,17 @@
   <td
     class="linked-productions"
     :data-label="links ? $t('productions.title') : null"
-    :title="links && !productions ? $t('productions.usage.not_linked') : null"
+    :title="links && !usage ? $t('productions.usage.not_linked') : null"
   >
     <button
       class="count"
-      :class="{ 'is-muted': !productions.open.length }"
-      :title="
-        productions.open.length ? title : $t('productions.usage.closed_only')
-      "
+      :class="{ 'is-muted': !usage.open.length }"
+      :title="usage.open.length ? title : mutedTitle"
       type="button"
       @click="$emit('productions-clicked')"
-      v-if="productions"
+      v-if="usage"
     >
-      {{ productions.open.length }}
+      {{ usage.open.length }}
     </button>
     <span class="none" v-else-if="links">
       {{ $t('productions.usage.none') }}
@@ -24,6 +22,11 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+// Composables
+// --------------------------------------------------------------------------
+const { t } = useI18n()
 
 // Props / Emits
 // --------------------------------------------------------------------------
@@ -38,7 +41,15 @@ defineEmits(['productions-clicked'])
 
 // Computed
 // --------------------------------------------------------------------------
-const productions = computed(() => props.links?.get(props.entryId))
+const usage = computed(() => props.links?.get(props.entryId))
+
+// No open production uses the item: the title says what does.
+const mutedTitle = computed(() => {
+  if (!usage.value.templates.length) return t('productions.usage.closed_only')
+  return usage.value.closed.length
+    ? t('productions.usage.closed_and_templates_only')
+    : t('productions.usage.templates_only')
+})
 </script>
 
 <style lang="scss" scoped>

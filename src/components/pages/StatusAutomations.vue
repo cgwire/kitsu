@@ -248,7 +248,7 @@ const onDeleteClicked = sa => {
   deleteErrorMessage.value = ''
   errors.del = false
   modals.del = true
-  // The production settings may have changed since the page load.
+  // The settings may have changed since the page load.
   loadLinks()
 }
 

@@ -25,7 +25,7 @@ import LinkedProductions from '@/components/widgets/LinkedProductions.vue'
 // --------------------------------------------------------------------------
 defineProps({
   active: { type: Boolean, default: false },
-  // the productions of one item, see useLinkedProductions
+  // the productions and templates of one item, see useLinkedProductions
   links: { type: Object, default: null },
   // the productions without selection, which use the item without a link
   nbUnrestricted: { type: Number, default: 0 },

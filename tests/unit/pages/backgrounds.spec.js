@@ -37,7 +37,7 @@ const failingStore = error => {
     }
   })
   store.dispatch = vi.fn(action =>
-    action === 'loadProductionLinks'
+    ['loadProductionLinks', 'loadProjectTemplates'].includes(action)
       ? Promise.resolve([])
       : Promise.reject(error)
   )

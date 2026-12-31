@@ -5,7 +5,11 @@ import LinkedProductions from '@/components/widgets/LinkedProductions.vue'
 
 import { mountWithI18n } from '../fixtures/i18n'
 
-const links = { open: [{ id: 'p1', name: 'Alpha' }], closed: [] }
+const links = {
+  open: [{ id: 'p1', name: 'Alpha' }],
+  closed: [],
+  templates: []
+}
 
 const mountModal = props =>
   mountWithI18n(LinkedProductionsModal, {
@@ -13,7 +17,7 @@ const mountModal = props =>
       active: true,
       links,
       tab: 'taskTypes',
-      title: 'Productions using Layout',
+      title: 'Where Layout is used',
       ...props
     },
     global: { stubs: { RouterLink: RouterLinkStub } }
@@ -23,7 +27,7 @@ describe('LinkedProductionsModal', () => {
   it('lists the productions under the name of the item', () => {
     const wrapper = mountModal({ section: 'shots' })
 
-    expect(wrapper.get('h2').text()).toBe('Productions using Layout')
+    expect(wrapper.get('h2').text()).toBe('Where Layout is used')
     expect(wrapper.findComponent(LinkedProductions).props()).toEqual({
       links,
       section: 'shots',

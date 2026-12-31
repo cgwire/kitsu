@@ -47,8 +47,13 @@ const router = createRouter({
 
 // The plain deletion rejects with deleteError, the forced one resolves,
 // unless deleteImpl takes over the deleteTaskType dispatch. The productions
-// use the task types they list.
-const mountComponent = async (deleteError, deleteImpl, productions = []) => {
+// and the templates use the task types they list.
+const mountComponent = async (
+  deleteError,
+  deleteImpl,
+  productions = [],
+  templates = []
+) => {
   const store = createStore({
     getters: {
       archivedTaskTypes: () => [taskType, otherTaskType],
@@ -62,9 +67,11 @@ const mountComponent = async (deleteError, deleteImpl, productions = []) => {
       payload.force ? Promise.resolve() : Promise.reject(deleteError))
   store.dispatch = vi.fn((action, payload) => {
     if (action === 'deleteTaskType') return deleteTaskType(payload)
-    return Promise.resolve(
-      action === 'loadProductionLinks' ? [...productions] : undefined
-    )
+    const answers = {
+      loadProductionLinks: productions,
+      loadProjectTemplates: templates
+    }
+    return Promise.resolve(answers[action] && [...answers[action]])
   })
   await router.push('/task-types?tab=archived')
   await router.isReady()
@@ -227,7 +234,9 @@ describe('TaskTypes', () => {
       ])
 
       expect(wrapper.findComponent(TaskTypeList).props('links')).toEqual(
-        new Map([['task-type-1', { open: [alpha], closed: [oldShow] }]])
+        new Map([
+          ['task-type-1', { open: [alpha], closed: [oldShow], templates: [] }]
+        ])
       )
     })
 
@@ -248,7 +257,7 @@ describe('TaskTypes', () => {
 
       expect(modal.props()).toEqual({
         active: true,
-        links: { open: [alpha], closed: [oldShow] },
+        links: { open: [alpha], closed: [oldShow], templates: [] },
         nbUnrestricted: 1,
         section: 'assets',
         tab: 'taskTypes',
@@ -347,6 +356,64 @@ describe('TaskTypes', () => {
       const modal = await openDeleteModal(wrapper)
 
       expect(modal.findComponent(LinkedProductions).exists()).toBe(false)
+    })
+  })
+
+  // Force detaches the productions, not the templates: Zou refuses it too.
+  describe('when a production template is known to use it', () => {
+    const feature = { id: 't1', name: 'Feature', task_types: ['task-type-1'] }
+    const alpha = {
+      id: 'p1',
+      name: 'Alpha',
+      project_status_name: 'Open',
+      task_types: ['task-type-1']
+    }
+
+    it('lists it with the productions', async () => {
+      const { wrapper } = await mountComponent(null, null, [alpha], [feature])
+
+      expect(wrapper.findComponent(TaskTypeList).props('links')).toEqual(
+        new Map([
+          ['task-type-1', { open: [alpha], closed: [], templates: [feature] }]
+        ])
+      )
+    })
+
+    // The productions need no visit to their settings: they are left out.
+    it.each([
+      ['alone', []],
+      ['beside a production', [alpha]]
+    ])(
+      'names it %s, and offers neither to delete nor to detach',
+      async (kind, productions) => {
+        const { wrapper } = await mountComponent(null, null, productions, [
+          feature
+        ])
+
+        const modal = await openDeleteModal(wrapper)
+
+        expect(modal.props('isBlocked')).toBe(true)
+        expect(modal.props('text')).toBe(
+          'task_types.delete_blocked_by_templates'
+        )
+        expect(modal.findComponent(LinkedProductions).props()).toEqual({
+          links: { open: [], closed: [], templates: [feature] },
+          section: 'assets',
+          tab: 'taskTypes'
+        })
+      }
+    )
+
+    it('offers to detach the productions once no template uses it', async () => {
+      const templates = [feature]
+      const { wrapper } = await mountComponent(null, null, [alpha], templates)
+      templates.length = 0
+
+      const modal = await openDeleteModal(wrapper)
+
+      expect(modal.props('isBlocked')).toBe(false)
+      expect(modal.props('text')).toBe('task_types.delete_detach_text')
+      expect(modal.props('deleteButtonText')).toBe('task_types.delete_force')
     })
   })
 

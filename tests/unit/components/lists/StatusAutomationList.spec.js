@@ -180,7 +180,7 @@ describe('StatusAutomationList', () => {
       expect(cell.props()).toEqual({
         entryId: 'automation-1',
         links,
-        title: 'Productions using this automation'
+        title: 'Where this automation is used'
       })
 
       cell.vm.$emit('productions-clicked')

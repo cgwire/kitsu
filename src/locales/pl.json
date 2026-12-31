@@ -433,7 +433,7 @@
       "create": "Utwórz automatyzację",
       "create_error": "Nie udało się zapisać. Spróbuj ponownie.",
       "delete_text": "Czy na pewno chcesz usunąć tę automatyzację statusu z bazy danych?",
-      "delete_blocked_by_productions": "Nie można usunąć tej automatyzacji, dopóki używają jej te produkcje. Otwórz ich ustawienia, aby ją z nich usunąć.",
+      "delete_blocked_by_productions": "Nie można usunąć tej automatyzacji, dopóki używają jej te produkcje lub szablony produkcji. Otwórz ich ustawienia, aby ją z nich usunąć.",
       "delete_error": "Wystąpił błąd podczas usuwania tej automatyzacji statusu. Może być powiązana z produkcją lub szablonem produkcji. W takim przypadku musisz najpierw usunąć ją z każdej produkcji i każdego szablonu.",
       "edit_title": "Edytuj automatyzację statusu",
       "number": "automatyzacja statusu | automatyzacji statusu",
@@ -441,7 +441,7 @@
       "out_title": "Zmiana, która zostanie zastosowana po zadziałaniu wyzwalacza",
       "new_status_automation": "Dodaj automatyzację statusu",
       "production_description": "Automatyzacja zmienia status zadania lub następne zadanie, gdy ustawiony zostanie status.",
-      "productions_title": "Produkcje używające tej automatyzacji",
+      "productions_title": "Gdzie jest używana ta automatyzacja",
       "run_for_selection": "Uruchom automatyzację statusu dla wybranych zadań:",
       "save_refused": "Tej automatyzacji nie można zapisać w obecnej postaci.",
       "title": "Automatyzacje",
@@ -1875,12 +1875,15 @@
         "shots": "Tylko ujęcia"
       },
       "usage": {
+        "closed_and_templates_only": "Tylko zamknięte produkcje i szablony produkcji",
         "closed_only": "Tylko zamknięte produkcje",
-        "delete_blocked": "Nie można usunąć elementu {name}, dopóki używają go te produkcje. Otwórz ich ustawienia, aby go z nich usunąć.",
+        "delete_blocked": "Nie można usunąć elementu {name}, dopóki używają go te produkcje lub szablony produkcji. Otwórz ich ustawienia, aby go z nich usunąć.",
         "empty_selection": "{count} produkcja nie ma wyboru w ustawieniach: pokazuje całą listę. | Produkcje bez wyboru w ustawieniach, które pokazują całą listę: {count}",
         "none": "Brak",
-        "not_linked": "Nie występuje w ustawieniach żadnej produkcji",
-        "title": "Produkcje, w których jest używany element {name}"
+        "not_linked": "Nie występuje w ustawieniach żadnej produkcji ani żadnego szablonu produkcji",
+        "templates": "Szablony produkcji",
+        "templates_only": "Tylko szablony produkcji",
+        "title": "Gdzie jest używany element {name}"
       }
     },
     "profile": {
@@ -2078,6 +2081,7 @@
       "delete_blocked_by_automations": "Nadal istnieją automatyzacje statusu używające tego typu zadania, w tym zarchiwizowane. Najpierw je edytuj lub usuń.",
       "delete_blocked_by_links": "Ten typ zadania jest nadal używany w harmonogramie lub w przepływie pracy niektórych produkcji. Odłączenie go usunie jego daty z harmonogramu we wszystkich produkcjach.",
       "delete_blocked_by_tasks": "Nadal istnieją zadania używające tego typu zadania. Usuń je lub przypisz ponownie przed jego usunięciem.",
+      "delete_blocked_by_templates": "Nie można usunąć typu zadania {name}, dopóki używają go te szablony produkcji. Otwórz ich ustawienia, aby go z nich usunąć.",
       "delete_detach_text": "Te produkcje używają typu zadania {name}. Jego usunięcie wycofa go z ich przepływu pracy i usunie jego daty z harmonogramu we wszystkich produkcjach.",
       "delete_force": "Odłącz i usuń",
       "edit_title": "Edytuj typ zadania",

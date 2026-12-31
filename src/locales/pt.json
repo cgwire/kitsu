@@ -1325,12 +1325,15 @@
         "shots": "Somente shots"
       },
       "usage": {
+        "closed_and_templates_only": "Somente produções fechadas e templates de produção",
         "closed_only": "Somente produções fechadas",
-        "delete_blocked": "Não é possível excluir {name} enquanto estas produções usarem este item. Abra as configurações delas para removê-lo.",
+        "delete_blocked": "Não é possível excluir {name} enquanto estas produções ou estes templates de produção usarem este item. Abra as configurações deles para removê-lo.",
         "empty_selection": "{count} produção não tem nenhuma seleção nas configurações: ela mostra a lista inteira. | {count} produções não têm nenhuma seleção nas configurações: elas mostram a lista inteira.",
         "none": "Nenhuma",
-        "not_linked": "Nenhuma produção o inclui nas configurações",
-        "title": "Produções que usam {name}"
+        "not_linked": "Nenhuma produção nem template de produção o inclui nas configurações",
+        "templates": "Templates de produção",
+        "templates_only": "Somente templates de produção",
+        "title": "Uso de {name}"
       },
       "edit_error": "Ocorreu um erro durante a edição da produção. Entre em contato com nossa equipe de suporte.",
       "brief": {
@@ -1610,6 +1613,7 @@
       "delete_blocked_by_automations": "Ainda há automações de status que usam este tipo de tarefa, incluindo as arquivadas. Edite-as ou exclua-as primeiro.",
       "delete_blocked_by_links": "Este tipo de tarefa ainda é usado no cronograma ou no fluxo de trabalho de algumas produções. Desvinculá-lo excluirá suas datas de cronograma em todas as produções.",
       "delete_blocked_by_tasks": "Ainda há tarefas que usam este tipo de tarefa. Exclua-as ou reatribua-as antes de removê-lo.",
+      "delete_blocked_by_templates": "Não é possível excluir {name} enquanto estes templates de produção usarem este tipo de tarefa. Abra as configurações deles para removê-lo.",
       "delete_detach_text": "Estas produções usam {name}. Ao excluí-lo, ele será removido do fluxo de trabalho delas e suas datas de cronograma serão excluídas em todas as produções.",
       "delete_force": "Desvincular e excluir",
       "edit_title": "Editar tipo de tarefa",
@@ -2908,7 +2912,7 @@
       "create": "Criar uma automação",
       "create_error": "Não foi possível salvar. Tente novamente.",
       "delete_text": "Tem certeza de que deseja remover essa automação de status do seu banco de dados?",
-      "delete_blocked_by_productions": "Esta automação não pode ser excluída enquanto estas produções a usarem. Abra as configurações delas para removê-la.",
+      "delete_blocked_by_productions": "Esta automação não pode ser excluída enquanto estas produções ou estes templates de produção a usarem. Abra as configurações deles para removê-la.",
       "delete_error": "Ocorreu um erro ao excluir essa automação de status. Ela pode estar vinculada a uma produção ou a um template de produção. Se for o caso, você deve removê-la de cada produção e de cada template primeiro.",
       "edit_title": "Editar uma automação de status",
       "number": "automação de status | automações de status",
@@ -2916,7 +2920,7 @@
       "out_title": "A alteração que será aplicada no disparo do gatilho",
       "new_status_automation": "Adicionar automação de status",
       "production_description": "Uma automação muda o status de uma tarefa, ou a tarefa seguinte, quando um status é definido.",
-      "productions_title": "Produções que usam esta automação",
+      "productions_title": "Uso desta automação",
       "run_for_selection": "Executar automação de status para tarefas selecionadas:",
       "save_refused": "Esta automação não pode ser salva como está.",
       "title": "Automações",
