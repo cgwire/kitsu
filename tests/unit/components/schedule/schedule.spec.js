@@ -4403,3 +4403,67 @@ describe('Schedule widget - a selected task of several assignees', () => {
     wrapper.unmount()
   })
 })
+
+// The bars of a task type and of an entity group go in a multi-selection
+// like a task bar, with no assignees of their own.
+describe('Schedule widget - a group bar selected with a task', () => {
+  let rafSpy
+
+  beforeEach(() => {
+    rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation(callback => {
+        callback()
+        return 0
+      })
+  })
+
+  afterEach(() => {
+    rafSpy.mockRestore()
+  })
+
+  it.each([
+    ['an entity group', '.child-line > .timebar > .timebar-center'],
+    ['a task type', '.root-element .timebar > .timebar-center']
+  ])('moves the task selected with %s bar', async (_, groupBar) => {
+    const hierarchy = buildSubchildrenHierarchy(1)
+    const [root] = hierarchy
+    const [row] = root.children
+    row.children.get('person-1')[0].entity_type_id = row.object_id
+    root.people['person-2'] = { ...person, id: 'person-2', daysOff: [] }
+    row.children.set('person-2', [])
+    const wrapper = mountSubchildren(hierarchy)
+    const press = async (bar, personIds) => {
+      await bar.trigger('mousedown', { clientX: 300, ctrlKey: true })
+      personIds.forEach(personId => {
+        wrapper
+          .find(`.subchild[data-person-id="${personId}"]`)
+          .element.dispatchEvent(
+            new MouseEvent('mousemove', {
+              bubbles: true,
+              clientX: 300,
+              ctrlKey: true
+            })
+          )
+      })
+      document.dispatchEvent(
+        new MouseEvent('mouseup', { bubbles: true, clientX: 300, ctrlKey: true })
+      )
+      await nextTick()
+    }
+
+    await press(wrapper.find(groupBar), [])
+    await press(
+      wrapper.find('.subchild[data-person-id="person-1"] .timebar-center'),
+      ['person-2']
+    )
+
+    expect(
+      (wrapper.emitted('item-assign') ?? []).map(([item, personId]) => [
+        item.id,
+        personId
+      ])
+    ).toEqual([['task-0', 'person-2']])
+    wrapper.unmount()
+  })
+})

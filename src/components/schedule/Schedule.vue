@@ -1857,6 +1857,9 @@ const changeDates = event => {
         currentRootElement.parentElement?.people?.[newAssigneeId]?.active ===
         false
       selection.value.forEach(item => {
+        // a task type or entity group bar selected with the tasks has no
+        // assignee: it only moves in time
+        if (!item.assignees) return
         // multi-selection: an item already on the hovered row would get the
         // assignee id and its bar duplicated
         if (item.assignees.includes(newAssigneeId)) return
