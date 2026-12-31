@@ -104,6 +104,25 @@ describe('ProductionSettings — asset types tab', () => {
       wrapper.findComponent(AssetTypeSettings).props('assetTypes')
     ).toEqual([{ id: 'at-2', name: 'Prop' }])
   })
+
+  it('imports the asset types in the production on screen', async () => {
+    const wrapper = await mountWithAssetTypes(['at-2'])
+    const done = vi.fn()
+
+    wrapper
+      .findComponent(AssetTypeSettings)
+      .vm.$emit('import-items', { ids: ['at-1', 'at-3'], done })
+    await flushPromises()
+
+    expect(wrapper.vm.$store.dispatch).toHaveBeenCalledExactlyOnceWith(
+      'addSettingsToProduction',
+      {
+        production: expect.objectContaining({ id: 'prod-1' }),
+        assetTypeIds: ['at-1', 'at-3']
+      }
+    )
+    expect(done).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('ProductionSettings — tab widths', () => {

@@ -1114,7 +1114,8 @@ describe('Small store modules', () => {
 
         const concept = await store.dispatch('newConcept', {
           form,
-          parentId: 'folder-1'
+          parentId: 'folder-1',
+          production: { id: productionId }
         })
 
         expect(client.ppost).toHaveBeenCalledExactlyOnceWith(

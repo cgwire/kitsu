@@ -394,7 +394,8 @@ describe('Concepts page', () => {
 
       expect(dispatch).toHaveBeenCalledWith('newConcept', {
         form: forms[0],
-        parentId: 'folder-1'
+        parentId: 'folder-1',
+        production: expect.objectContaining({ id: 'production-1' })
       })
     })
 
@@ -772,6 +773,20 @@ describe('Concepts page', () => {
       expect(isAddDisabled(wrapper)).toBe(false)
     })
 
+    test('sends every file to the production it started in', async () => {
+      const { dispatch, pending, store } = await mountUploading()
+
+      store.state.production = { id: 'production-2', name: 'Other' }
+      await settle(pending[0])
+      await settle(pending[1])
+
+      expect(
+        dispatch.mock.calls
+          .filter(([action]) => action === 'newConcept')
+          .map(([, { production }]) => production.id)
+      ).toEqual(['production-1', 'production-1'])
+    })
+
     test('tells how far a failed upload went, until dismissed', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {})
       const { pending, wrapper } = await mountUploading()
@@ -811,7 +826,8 @@ describe('Concepts page', () => {
       expect(pending).toHaveLength(3)
       expect(dispatch).toHaveBeenLastCalledWith('newConcept', {
         form: expect.any(FormData),
-        parentId: null
+        parentId: null,
+        production: expect.objectContaining({ id: 'production-1' })
       })
       expect(status().classes()).not.toContain('is-error')
       expect(status().text()).toContain('1 / 3')

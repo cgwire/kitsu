@@ -142,6 +142,7 @@ import { useStore } from 'vuex'
 
 import { useModal } from '@/composables/modal'
 import { useTaskTypeCreation } from '@/composables/taskTypeCreation'
+import { getNextTaskTypePriority } from '@/lib/productions'
 import stringHelpers from '@/lib/string'
 
 import EditTaskTypeModal from '@/components/modals/EditTaskTypeModal.vue'
@@ -179,6 +180,7 @@ const selectionOnly = ref('true')
 
 const currentProduction = computed(() => store.getters.currentProduction)
 const isCurrentUserAdmin = computed(() => store.getters.isCurrentUserAdmin)
+const taskTypeMap = computed(() => store.getters.taskTypeMap)
 const productionAssetTaskTypes = computed(
   () => store.getters.productionAssetTaskTypes
 )
@@ -260,18 +262,25 @@ const getApplicableValidationColumns = () => {
 }
 
 const { confirmCreation, creation, openCreation } = useTaskTypeCreation(
-  async ({ id }) => {
+  async ({ id, for_entity }, production) => {
     isLinkError.value = false
     try {
       // A production without a task type of its own offers them all: a first
       // link would leave it with that one only.
-      if (currentProduction.value.task_types?.length) {
+      if (production.task_types?.length) {
         await store.dispatch('addTaskTypeToProduction', {
+          production,
           taskTypeId: id,
-          priority: getApplicableTaskTypes().length + 1
+          priority: getNextTaskTypePriority(
+            for_entity,
+            production,
+            taskTypeMap.value
+          )
         })
       }
-      form.value.task_type_id = id
+      if (currentProduction.value?.id === production.id) {
+        form.value.task_type_id = id
+      }
     } catch (err) {
       console.error(err)
       isLinkError.value = true

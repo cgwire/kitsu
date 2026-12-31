@@ -491,9 +491,13 @@ const actions = {
     if (cache.episodes.find(ep => ep.name === episode.name)) {
       return Promise.reject(new Error('Episode already exists'))
     }
+    // Read before the request: the production may change until it answers
+    const production = rootGetters.currentProduction
+    const taskTypeIds = rootGetters.productionEpisodeTaskTypeIds
     return shotsApi.newEpisode(episode).then(episode => {
-      commit(NEW_EPISODE_END, episode)
-      const taskTypeIds = rootGetters.productionEpisodeTaskTypeIds
+      if (rootGetters.currentProduction?.id === production?.id) {
+        commit(NEW_EPISODE_END, episode)
+      }
       // An empty list means "all valid task types" server-side: skip the call.
       if (taskTypeIds.length === 0) return episode
       return dispatch('createEntityTasks', {

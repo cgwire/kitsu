@@ -655,11 +655,13 @@ const actions = {
     })
   },
 
-  createTasks({ commit, rootGetters }, payload) {
+  // The page can show another production, episode, or search before the last
+  // task type: every type gets the production and the entities of the start.
+  async createTasks({ commit, rootGetters }, payload) {
     const production = rootGetters.currentProduction
     const taskStatusMap = taskStatusStore.cache.taskStatusMap
     const taskTypeMap = taskTypeStore.cache.taskTypeMap
-    let entityIds = payload.entityIds || []
+    let entityIds = []
     if (payload.selectionOnly) {
       if (payload.type === 'shots') {
         entityIds = shotStore.cache.result.map(shot => shot.id)
@@ -673,23 +675,28 @@ const actions = {
         entityIds = sequenceStore.cache.result.map(sequence => sequence.id)
       }
       // Zou takes an empty list for every entity of the production.
-      if (entityIds.length === 0) return Promise.resolve([])
+      if (entityIds.length === 0) return []
     }
-    const data = {
-      task_type_id: payload.task_type_id,
-      type: payload.type,
-      project_id: payload.project_id,
-      entityIds
-    }
-    return tasksApi.createTasks(data).then(tasks => {
-      commit(CREATE_TASKS_END, {
-        tasks,
-        production,
-        taskStatusMap,
-        taskTypeMap
-      })
-      return tasks
-    })
+    const createdTasks = []
+    await func.runPromiseMapAsSeries(
+      payload.task_type_ids,
+      async taskTypeId => {
+        const tasks = await tasksApi.createTasks({
+          task_type_id: taskTypeId,
+          type: payload.type,
+          project_id: payload.project_id,
+          entityIds
+        })
+        commit(CREATE_TASKS_END, {
+          tasks,
+          production,
+          taskStatusMap,
+          taskTypeMap
+        })
+        createdTasks.push(...tasks)
+      }
+    )
+    return createdTasks
   },
 
   createSelectedTasks({ commit, state, rootGetters }, { type, projectId }) {

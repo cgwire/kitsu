@@ -22,8 +22,8 @@ const i18n = createI18n({
 })
 
 const shotTaskTypes = [
-  { id: 'tt-anim', name: 'Animation' },
-  { id: 'tt-comp', name: 'Compositing' }
+  { id: 'tt-anim', name: 'Animation', for_entity: 'Shot' },
+  { id: 'tt-comp', name: 'Compositing', for_entity: 'Shot' }
 ]
 
 const buildStore = (
@@ -32,21 +32,26 @@ const buildStore = (
   { actions = {}, isAdmin = false, linkedIds = ['tt-anim', 'tt-comp'] } = {}
 ) =>
   createStore({
-    state: { taskTypes },
+    state: { production: { id: 'p1', task_types: linkedIds }, taskTypes },
     actions,
     mutations: {
+      setProduction: (state, production) => {
+        state.production = production
+      },
       setShotTaskTypes: (state, taskTypes) => {
         state.taskTypes = taskTypes
       }
     },
     getters: {
-      currentProduction: () => ({ id: 'p1', task_types: linkedIds }),
+      currentProduction: state => state.production,
       isCurrentUserAdmin: () => isAdmin,
       productionAssetTaskTypes: () => [],
       productionEditTaskTypes: () => [],
       productionEpisodeTaskTypes: () => [],
       productionSequenceTaskTypes: () => [],
       productionShotTaskTypes: state => state.taskTypes,
+      taskTypeMap: () =>
+        new Map(shotTaskTypes.map(taskType => [taskType.id, taskType])),
       assetValidationColumns: () => [],
       editValidationColumns: () => [],
       episodeValidationColumns: () => [],
@@ -245,10 +250,17 @@ describe('modals/CreateTasksModal', () => {
       wrapper
         .findAll('button')
         .find(button => button.text() === 'task_types.create')
-    const layout = { id: 'tt-layout', name: 'Layout' }
-    const createLayout = async (link = () => {}, linkedIds) => {
+    const layout = { id: 'tt-layout', name: 'Layout', for_entity: 'Shot' }
+    const createLayout = async (
+      link = () => {},
+      linkedIds,
+      whileCreating = () => {}
+    ) => {
       const actions = {
-        newTaskType: vi.fn(() => Promise.resolve(layout)),
+        newTaskType: vi.fn(async ({ commit }) => {
+          whileCreating(commit)
+          return layout
+        }),
         addTaskTypeToProduction: vi.fn(async ({ commit }) => {
           await link()
           commit('setShotTaskTypes', [...shotTaskTypes, layout])
@@ -284,10 +296,29 @@ describe('modals/CreateTasksModal', () => {
       const { actions, wrapper } = await createLayout()
 
       expect(actions.addTaskTypeToProduction.mock.calls[0][1]).toEqual({
+        production: expect.objectContaining({ id: 'p1' }),
         taskTypeId: 'tt-layout',
         priority: 3
       })
       expect(selected(wrapper)).toBe('tt-layout')
+    })
+
+    // The top bar opens another production before Zou answers.
+    it('adds the task type to the production it was created from', async () => {
+      const { actions, wrapper } = await createLayout(
+        undefined,
+        undefined,
+        commit =>
+          commit('setProduction', { id: 'p2', task_types: ['tt-anim'] })
+      )
+
+      expect(actions.addTaskTypeToProduction.mock.calls[0][1]).toEqual({
+        production: expect.objectContaining({ id: 'p1' }),
+        taskTypeId: 'tt-layout',
+        priority: 3
+      })
+      // Its tasks would go to the production on screen.
+      expect(selected(wrapper)).toBe('tt-anim')
     })
 
     // Such a production offers every task type: a first link would leave it

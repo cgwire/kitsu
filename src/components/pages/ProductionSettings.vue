@@ -281,7 +281,10 @@ const addAssetType = assetTypeId => {
 
 const importAssetTypes = async ({ ids, done }) => {
   try {
-    await store.dispatch('addSettingsToProduction', { assetTypeIds: ids })
+    await store.dispatch('addSettingsToProduction', {
+      production: currentProduction.value,
+      assetTypeIds: ids
+    })
   } catch (err) {
     console.error(err)
   }

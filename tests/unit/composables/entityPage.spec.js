@@ -1,5 +1,5 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, ref } from 'vue'
+import { defineComponent, ref, shallowReactive } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
@@ -41,7 +41,7 @@ const buildSearchField = () => {
 
 const mountPage = async ({ getters = {}, query, options = {} } = {}) => {
   const store = {
-    getters: {
+    getters: shallowReactive({
       clientAccess: { isTaskPanelVisible: true },
       currentEpisode: null,
       currentProduction: production,
@@ -59,7 +59,7 @@ const mountPage = async ({ getters = {}, query, options = {} } = {}) => {
       taskTypeMap: new Map(taskTypes.map(taskType => [taskType.id, taskType])),
       user: { departments: [] },
       ...getters
-    },
+    }),
     commit: vi.fn(),
     dispatch: vi.fn(() => Promise.resolve())
   }
@@ -337,7 +337,7 @@ describe('useEntityPage', () => {
           'createTasks',
           {
             type: 'shots',
-            task_type_id: 'animation',
+            task_type_ids: ['animation'],
             project_id: 'production-1',
             selectionOnly: true
           }
@@ -348,33 +348,56 @@ describe('useEntityPage', () => {
       expect(page.loading.creatingTasksStay).toBe(false)
     })
 
-    it('creates the missing tasks one type after the other', async () => {
+    it('creates the missing tasks of every type', async () => {
       const { page, reset, store } = await mountPage()
-      const pending = []
-      store.dispatch.mockImplementation(
-        () => new Promise(resolve => pending.push(resolve))
-      )
       page.showCreateTasksModal()
 
-      const creation = page.confirmCreateAllMissingTasks({
+      await page.confirmCreateAllMissingTasks({
         missingTaskTypeIds: ['animation', 'layout'],
         selectionOnly: false
       })
-      await flushPromises()
-      expect(dispatched(store, 'createTasks')).toHaveLength(1)
-      pending[0]()
-      await flushPromises()
-      expect(dispatched(store, 'createTasks')).toHaveLength(2)
-      pending[1]()
-      await creation
 
-      expect(
-        dispatched(store, 'createTasks').map(([, data]) => data.task_type_id)
-      ).toEqual(['animation', 'layout'])
+      expect(dispatched(store, 'createTasks')).toEqual([
+        [
+          'createTasks',
+          {
+            type: 'shots',
+            task_type_ids: ['animation', 'layout'],
+            project_id: 'production-1',
+            selectionOnly: false
+          }
+        ]
+      ])
       expect(reset).toHaveBeenCalledTimes(1)
       expect(page.modals.isCreateTasksDisplayed).toBe(false)
       expect(page.loading.creatingAllTasks).toBe(false)
     })
+
+    it.each([
+      ['ends', () => Promise.resolve()],
+      ['fails', () => Promise.reject(new Error('refused'))]
+    ])(
+      'leaves the list of another production alone when it %s',
+      async (_, answer) => {
+        const consoleError = vi
+          .spyOn(console, 'error')
+          .mockImplementation(() => {})
+        const { page, reset, store } = await mountPage()
+        store.dispatch.mockImplementation(() => {
+          store.getters.currentProduction = { ...production, id: 'production-2' }
+          return answer()
+        })
+
+        await page.confirmCreateAllMissingTasks({
+          missingTaskTypeIds: ['animation', 'layout'],
+          selectionOnly: false
+        })
+
+        expect(reset).not.toHaveBeenCalled()
+        expect(page.loading.creatingAllTasks).toBe(false)
+        consoleError.mockRestore()
+      }
+    )
 
     it('keeps the modal open with its error on a failed creation', async () => {
       const error = new Error('refused')
@@ -398,15 +421,13 @@ describe('useEntityPage', () => {
       consoleError.mockRestore()
     })
 
-    it('reloads the list when Add all missing fails after a created type', async () => {
+    it('reloads the list when Add all missing fails, for the types created before', async () => {
       const error = new Error('refused')
       const consoleError = vi
         .spyOn(console, 'error')
         .mockImplementation(() => {})
       const { page, reset, store } = await mountPage()
-      store.dispatch
-        .mockImplementationOnce(() => Promise.resolve())
-        .mockImplementationOnce(() => Promise.reject(error))
+      store.dispatch.mockImplementation(() => Promise.reject(error))
       page.showCreateTasksModal()
 
       await page.confirmCreateAllMissingTasks({
@@ -414,14 +435,91 @@ describe('useEntityPage', () => {
         selectionOnly: false
       })
 
-      expect(
-        dispatched(store, 'createTasks').map(([, data]) => data.task_type_id)
-      ).toEqual(['animation', 'layout'])
       expect(reset).toHaveBeenCalledTimes(1)
       expect(page.modals.isCreateTasksDisplayed).toBe(true)
       expect(page.errors.creatingTasks).toBe(true)
       expect(page.loading.creatingAllTasks).toBe(false)
       expect(consoleError).toHaveBeenCalledWith(error)
+      consoleError.mockRestore()
+    })
+  })
+
+  describe('deletion of all the tasks of a type', () => {
+    const openThenShow = async currentProduction => {
+      const { page, store } = await mountPage()
+      page.onDeleteAllTasksClicked('animation')
+      expect(page.modals.isDeleteAllTasksDisplayed).toBe(true)
+
+      store.getters.currentProduction = currentProduction
+      await flushPromises()
+      return page.modals.isDeleteAllTasksDisplayed
+    }
+
+    // Confirmed there, it would delete the tasks of that production.
+    it('closes its modal when another production opens', async () => {
+      const isOpen = await openThenShow({ ...production, id: 'production-2' })
+
+      expect(isOpen).toBe(false)
+    })
+
+    it('keeps its modal open when the production is refreshed', async () => {
+      expect(await openThenShow({ ...production })).toBe(true)
+    })
+
+    // Zou runs a deletion it has received, whatever is on screen.
+    const switchDuringDeletion = async answer => {
+      const { page, reset, store } = await mountPage()
+      let isOpenMeanwhile
+      page.onDeleteAllTasksClicked('animation')
+      store.dispatch.mockImplementation(async () => {
+        store.getters.currentProduction = { ...production, id: 'production-2' }
+        await flushPromises()
+        isOpenMeanwhile = page.modals.isDeleteAllTasksDisplayed
+        return answer()
+      })
+      await page.confirmDeleteAllTasks(false)
+      return { isOpenMeanwhile, page, reset }
+    }
+
+    it('keeps its modal open until a running deletion ends', async () => {
+      const { isOpenMeanwhile, page, reset } = await switchDuringDeletion(
+        () => {}
+      )
+
+      expect(isOpenMeanwhile).toBe(true)
+      expect(page.modals.isDeleteAllTasksDisplayed).toBe(false)
+      // The list on screen is the one of the other production.
+      expect(reset).not.toHaveBeenCalled()
+    })
+
+    it('reports a failed deletion past a switch, with no second try', async () => {
+      const error = new Error('refused')
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+
+      const { page } = await switchDuringDeletion(() => Promise.reject(error))
+
+      expect(page.modals.isDeleteAllTasksDisplayed).toBe(true)
+      expect(page.errors.deleteAllTasks).toBe(true)
+      expect(page.loading.deleteAllTasks).toBe(false)
+      expect(page.deleteAllTasksLockText.value).toBe(null)
+      expect(consoleError).toHaveBeenCalledExactlyOnceWith(error)
+      consoleError.mockRestore()
+    })
+
+    it('lets a failed deletion be tried again in its production', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const { page, store } = await mountPage()
+      page.onDeleteAllTasksClicked('animation')
+      store.dispatch.mockRejectedValue(new Error('refused'))
+
+      await page.confirmDeleteAllTasks(false)
+
+      expect(page.errors.deleteAllTasks).toBe(true)
+      expect(page.deleteAllTasksLockText.value).toBe('Animation')
       consoleError.mockRestore()
     })
   })

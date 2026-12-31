@@ -69,10 +69,14 @@ import { createStore } from 'vuex'
 import errors from '@/lib/errors'
 import playlistsApi from '@/store/api/playlists'
 import tasksApi from '@/store/api/tasks'
+import assetsStore from '@/store/modules/assets'
+import editsStore from '@/store/modules/edits'
+import episodesStore from '@/store/modules/episodes'
 import tasksStore from '@/store/modules/tasks'
 import peopleStore from '@/store/modules/people'
 import previewsStore from '@/store/modules/previews'
 import sequencesStore from '@/store/modules/sequences'
+import shotsStore from '@/store/modules/shots'
 import taskStatusStore from '@/store/modules/taskstatus'
 import userStore from '@/store/modules/user'
 
@@ -648,10 +652,14 @@ describe('Tasks store', () => {
     const rootGetters = { currentProduction: { id: 'production-1' } }
     const payload = {
       type: 'sequences',
-      task_type_id: 'type-1',
+      task_type_ids: ['type-1'],
       project_id: 'production-1',
       selectionOnly: false
     }
+
+    beforeEach(() => {
+      tasksApi.createTasks.mockReset()
+    })
 
     test('commits and returns the created tasks', async () => {
       const commit = vi.fn()
@@ -678,6 +686,87 @@ describe('Tasks store', () => {
         tasksStore.actions.createTasks({ commit, rootGetters }, payload)
       ).rejects.toBe(error)
       expect(commit).not.toHaveBeenCalled()
+    })
+
+    // Another production, another episode, or a search replaces the list of
+    // the page before the last type is created.
+    test.each([
+      ['assets', assetsStore],
+      ['edits', editsStore],
+      ['episodes', episodesStore],
+      ['sequences', sequencesStore],
+      ['shots', shotsStore]
+    ])(
+      'creates every type for the %s listed at the start',
+      async (type, { cache }) => {
+        const { result } = cache
+        cache.result = [{ id: 'listed-1' }, { id: 'listed-2' }]
+        const getters = { ...rootGetters }
+        const commit = vi.fn()
+        tasksApi.createTasks
+          .mockImplementationOnce(async () => {
+            cache.result = [{ id: 'other-1' }]
+            getters.currentProduction = { id: 'production-2' }
+            return [{ id: 'task-1' }]
+          })
+          .mockResolvedValueOnce([{ id: 'task-2' }])
+
+        const tasks = await tasksStore.actions.createTasks(
+          { commit, rootGetters: getters },
+          {
+            ...payload,
+            type,
+            task_type_ids: ['type-1', 'type-2'],
+            selectionOnly: true
+          }
+        )
+        cache.result = result
+
+        expect(tasksApi.createTasks.mock.calls).toEqual(
+          ['type-1', 'type-2'].map(taskTypeId => [
+            {
+              type,
+              task_type_id: taskTypeId,
+              project_id: 'production-1',
+              entityIds: ['listed-1', 'listed-2']
+            }
+          ])
+        )
+        expect(
+          commit.mock.calls.map(([, { production }]) => production.id)
+        ).toEqual(['production-1', 'production-1'])
+        expect(tasks).toEqual([{ id: 'task-1' }, { id: 'task-2' }])
+      }
+    )
+
+    test('creates one type after the other, and stops at a refused one', async () => {
+      const commit = vi.fn()
+      const error = new Error('refused')
+      let createFirstType
+      tasksApi.createTasks
+        .mockReturnValueOnce(
+          new Promise(resolve => {
+            createFirstType = resolve
+          })
+        )
+        .mockRejectedValueOnce(error)
+
+      const creation = tasksStore.actions.createTasks(
+        { commit, rootGetters },
+        { ...payload, task_type_ids: ['type-1', 'type-2', 'type-3'] }
+      )
+      const refusal = expect(creation).rejects.toBe(error)
+      await Promise.resolve()
+      expect(tasksApi.createTasks).toHaveBeenCalledTimes(1)
+      createFirstType([{ id: 'task-1' }])
+      await refusal
+
+      expect(
+        tasksApi.createTasks.mock.calls.map(([data]) => data.task_type_id)
+      ).toEqual(['type-1', 'type-2'])
+      expect(commit.mock.calls.map(([, { tasks }]) => tasks)).toEqual([
+        [{ id: 'task-1' }]
+      ])
     })
   })
 

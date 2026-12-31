@@ -186,6 +186,7 @@ import { useDraggableRebuild } from '@/composables/draggableRebuild'
 import { useTaskTypeCreation } from '@/composables/taskTypeCreation'
 import { logRequestFailure } from '@/lib/errors'
 import func from '@/lib/func'
+import { getNextTaskTypePriority } from '@/lib/productions'
 import { sortByName, sortTaskTypes } from '@/lib/sorting'
 import stringHelpers from '@/lib/string'
 import { formatFullDate } from '@/lib/time'
@@ -224,6 +225,7 @@ const taskTypeRemoval = reactive({
   isError: false,
   isLoading: false,
   nbTasks: 0,
+  production: null,
   scheduleItem: null,
   taskType: null
 })
@@ -345,11 +347,14 @@ const taskTypeTabs = computed(() =>
 const isEmpty = list => !list || list.length === 0
 
 // The loaded items also hold the entity bars of each task type: keep the
-// task type bar, the one attached to no entity.
+// task type bar, the one attached to no entity. Until the bars of a production
+// load, they are the ones of the production left.
 const getScheduleItemForTaskType = taskType =>
   currentScheduleItems.value.find(
     scheduleItem =>
-      scheduleItem.task_type_id === taskType.id && !scheduleItem.object_id
+      scheduleItem.project_id === currentProduction.value.id &&
+      scheduleItem.task_type_id === taskType.id &&
+      !scheduleItem.object_id
   ) || {
     start_date: formatFullDate(moment()),
     end_date: formatFullDate(moment())
@@ -376,20 +381,25 @@ const {
   onRowReleased
 } = useDraggableRebuild(buildDisplayedTaskTypes)
 
-const addTaskType = async taskType => {
+// The top bar can open another production before Zou answers.
+const addTaskType = async (taskType, production = currentProduction.value) => {
   const id = taskType?.id || taskTypeId.value
   const taskTypeToAdd = taskTypeMap.value.get(id)
   if (!taskTypeToAdd) return
-  const entityType = taskTypeToAdd.for_entity
   await store.dispatch('addTaskTypeToProduction', {
+    production,
     taskTypeId: id,
-    priority: groupByType[entityType].ref.value.list.length + 1
+    priority: getNextTaskTypePriority(
+      taskTypeToAdd.for_entity,
+      production,
+      taskTypeMap.value
+    )
   })
   try {
     await store.dispatch('createScheduleItem', {
       startDate: moment(),
       endDate: moment(),
-      project_id: currentProduction.value.id,
+      project_id: production.id,
       task_type_id: id
     })
   } catch (err) {
@@ -399,10 +409,10 @@ const addTaskType = async taskType => {
 }
 
 const { confirmCreation, creation, openCreation } = useTaskTypeCreation(
-  async taskType => {
+  async (taskType, production) => {
     errors.delete = false
     try {
-      await addTaskType(taskType)
+      await addTaskType(taskType, production)
     } catch (err) {
       console.error(err)
       errors.delete = true
@@ -423,10 +433,13 @@ const addSelectedTaskType = async () => {
   }
 }
 
-const applyTaskTypeRemoval = async ({ taskType, scheduleItem }) => {
+const applyTaskTypeRemoval = async ({ production, scheduleItem, taskType }) => {
   errors.delete = false
   try {
-    await store.dispatch('removeTaskTypeFromProduction', taskType.id)
+    await store.dispatch('removeTaskTypeFromProduction', {
+      production,
+      taskTypeId: taskType.id
+    })
     // A task type without a bar of its own gets a placeholder with no id.
     if (scheduleItem?.id) {
       loading.scheduleTimeDelete = true
@@ -444,10 +457,11 @@ const applyTaskTypeRemoval = async ({ taskType, scheduleItem }) => {
 
 const removeTaskType = async ({ taskType, scheduleItem }) => {
   errors.delete = false
+  const production = currentProduction.value
   let nbTasks
   try {
     nbTasks = await store.dispatch('countTasks', {
-      project_id: currentProduction.value.id,
+      project_id: production.id,
       task_type_id: taskType.id
     })
   } catch (err) {
@@ -456,25 +470,28 @@ const removeTaskType = async ({ taskType, scheduleItem }) => {
     return
   }
   if (nbTasks > 0) {
-    Object.assign(taskTypeRemoval, {
-      isError: false,
-      nbTasks,
-      scheduleItem,
-      taskType
-    })
+    if (currentProduction.value?.id === production.id) {
+      Object.assign(taskTypeRemoval, {
+        isError: false,
+        nbTasks,
+        production,
+        scheduleItem,
+        taskType
+      })
+    }
   } else {
-    await applyTaskTypeRemoval({ taskType, scheduleItem })
+    await applyTaskTypeRemoval({ production, scheduleItem, taskType })
   }
 }
 
 const confirmTaskTypeRemoval = async isDeletingTasks => {
-  const { scheduleItem, taskType } = taskTypeRemoval
+  const { production, scheduleItem, taskType } = taskTypeRemoval
   taskTypeRemoval.isError = false
   taskTypeRemoval.isLoading = true
   try {
     if (isDeletingTasks) {
       await store.dispatch('deleteAllTasks', {
-        projectId: currentProduction.value.id,
+        projectId: production.id,
         taskTypeId: taskType.id
       })
     }
@@ -486,7 +503,7 @@ const confirmTaskTypeRemoval = async isDeletingTasks => {
     taskTypeRemoval.isLoading = false
   }
   taskTypeRemoval.taskType = null
-  await applyTaskTypeRemoval({ taskType, scheduleItem })
+  await applyTaskTypeRemoval({ production, scheduleItem, taskType })
 }
 
 // A deletion of the tasks cannot be stopped once sent: the modal stays open
@@ -499,6 +516,7 @@ const onBitratesChanged = async ({ taskType, ...bitrates }) => {
   errors.scheduleTimeUpdate = false
   try {
     await store.dispatch('addTaskTypeToProduction', {
+      production: currentProduction.value,
       taskTypeId: taskType.id,
       ...bitrates
     })
@@ -560,12 +578,13 @@ const updatePriorities = async items => {
 const importTaskTypesFromProduction = async productionId => {
   loading.import = true
   errors.delete = false
+  const production = currentProduction.value
   const imported = getProductionTaskTypes
     .value(productionId)
     .filter(tt => `${tt.for_entity.toLowerCase()}s` === activeTab.value)
   // The imported list replaces the task types of the active tab only: the
   // other tabs' task types are sent along so the replace keeps them.
-  const kept = currentProduction.value.task_types.filter(id => {
+  const kept = production.task_types.filter(id => {
     const taskType = taskTypeMap.value.get(id)
     return (
       taskType && `${taskType.for_entity.toLowerCase()}s` !== activeTab.value
@@ -573,6 +592,7 @@ const importTaskTypesFromProduction = async productionId => {
   })
   try {
     await store.dispatch('addSettingsToProduction', {
+      production,
       taskTypes: kept
         .map(id => ({ taskTypeId: id }))
         .concat(
@@ -587,7 +607,7 @@ const importTaskTypesFromProduction = async productionId => {
     // which Zou keeps: one reload replaces per-task-type calls. The bars of
     // the whole production load last, stale ones included, so that a task
     // type added back finds its bar instead of asking Zou for another one.
-    await store.dispatch('loadScheduleItems', currentProduction.value)
+    await store.dispatch('loadScheduleItems', production)
     await store.dispatch('loadAllScheduleItems', currentProduction.value)
   } catch (err) {
     console.error(err)
@@ -601,12 +621,16 @@ const importTaskTypesFromProduction = async productionId => {
 // --------------------------------------------------------------------------
 watch(
   currentProduction,
-  () => {
-    store.dispatch('loadAllScheduleItems', currentProduction.value)
+  (production, previous) => {
+    const loading = store.dispatch('loadAllScheduleItems', production)
     resetDisplayedTaskTypes()
+    if (production?.id !== previous?.id) loading.then(resetDisplayedTaskTypes)
   },
   { deep: true }
 )
+
+// The removal modal counts the tasks of the production left.
+watch(() => currentProduction.value?.id, cancelTaskTypeRemoval)
 
 // The top bar switches the production under the mounted tab, and keeps the
 // section of the URL, which another type of production may lack.

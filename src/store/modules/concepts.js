@@ -95,10 +95,8 @@ const actions = {
 
   async newConcept(
     { commit, dispatch, rootGetters },
-    { form, parentId = null }
+    { form, parentId = null, production }
   ) {
-    const production = rootGetters.currentProduction
-
     // Create Entity
     const entity = {
       name: form.get('file').name + '-' + uuidv4(), // unique and mandatory field
@@ -131,11 +129,14 @@ const actions = {
     concept.preview_file_status = preview.status
     helpers.populateConcept(concept)
 
-    commit(EDIT_CONCEPT_END, concept)
-    // The variants may have been stored before the concept was listed: the
-    // event announcing them then matched no card.
-    if (concept.preview_file_status === 'processing') {
-      dispatch('refreshConceptPreview', concept).catch(console.error)
+    // Another production may be on screen by now, with its own list.
+    if (rootGetters.currentProduction?.id === production.id) {
+      commit(EDIT_CONCEPT_END, concept)
+      // The variants may have been stored before the concept was listed: the
+      // event announcing them then matched no card.
+      if (concept.preview_file_status === 'processing') {
+        dispatch('refreshConceptPreview', concept).catch(console.error)
+      }
     }
     return concept
   },

@@ -430,9 +430,13 @@ const actions = {
     ) {
       return Promise.reject(new Error('Edit already exists'))
     }
+    // Read before the request: the production may change until it answers
+    const production = rootGetters.currentProduction
+    const taskTypeIds = rootGetters.productionEditTaskTypeIds
     return editsApi.newEdit(edit).then(edit => {
-      commit(NEW_EDIT_END, edit)
-      const taskTypeIds = rootGetters.productionEditTaskTypeIds
+      if (rootGetters.currentProduction?.id === production?.id) {
+        commit(NEW_EDIT_END, edit)
+      }
       // An empty list means "all valid task types" server-side: skip the call.
       if (taskTypeIds.length === 0) return edit
       return dispatch('createEntityTasks', { entityId: edit.id, taskTypeIds })

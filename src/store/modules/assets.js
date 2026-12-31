@@ -619,23 +619,27 @@ const actions = {
     if (cache.assets.find(asset => asset.name === data.name)) {
       return Promise.reject(new Error('Asset already exists'))
     }
+    // Read before the request: the production may change until it answers
+    const production = rootGetters.currentProduction
+    const workflow = rootGetters.getAssetTypeWorkflow(data.entity_type_id)
+    let taskTypeIds = rootGetters.productionAssetTaskTypeIds
+    // Creates tasks related to the asset type workflow
+    if (workflow.length > 0) {
+      taskTypeIds = taskTypeIds.filter(taskTypeId => {
+        return workflow.includes(taskTypeId)
+      })
+    }
     return assetsApi.newAsset(data).then(asset => {
-      const assetTypeMap = rootGetters.assetTypeMap
-      const workflow = rootGetters.getAssetTypeWorkflow(asset.entity_type_id)
-      let taskTypeIds = rootGetters.productionAssetTaskTypeIds
-      const sortInfo =
-        state.assetSorting && state.assetSorting.length > 0
-          ? state.assetSorting[0]
-          : null
-      // Add asset to the list
-      commit(EDIT_ASSET_END, { newAsset: asset, assetTypeMap })
-      // Sort list
-      dispatch('changeAssetSort', sortInfo)
-      // Creates tasks related to the asset type workflow
-      if (workflow.length > 0) {
-        taskTypeIds = taskTypeIds.filter(taskTypeId => {
-          return workflow.includes(taskTypeId)
-        })
+      if (rootGetters.currentProduction?.id === production?.id) {
+        const assetTypeMap = rootGetters.assetTypeMap
+        const sortInfo =
+          state.assetSorting && state.assetSorting.length > 0
+            ? state.assetSorting[0]
+            : null
+        // Add asset to the list
+        commit(EDIT_ASSET_END, { newAsset: asset, assetTypeMap })
+        // Sort list
+        dispatch('changeAssetSort', sortInfo)
       }
       // An empty list means "all valid task types" server-side: skip the call.
       if (taskTypeIds.length === 0) return asset

@@ -759,6 +759,8 @@ const confirmAddConceptModal = async forms => {
     isError: false,
     total: forms.length
   })
+  // The top bar can open another production before the last file.
+  const production = currentProduction.value
   const parentId = currentFolder.value?.id ?? null
   try {
     // Each concept creation is several requests (entity, task, preview):
@@ -769,7 +771,7 @@ const confirmAddConceptModal = async forms => {
         filePercent: 0
       })
       try {
-        await store.dispatch('newConcept', { form, parentId })
+        await store.dispatch('newConcept', { form, parentId, production })
         upload.done += 1
       } catch (err) {
         // Its comment was deleted meanwhile: the next files still go, and Zou

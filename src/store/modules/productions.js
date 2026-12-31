@@ -1060,17 +1060,16 @@ const actions = {
   },
 
   addAssetTypeToProduction({ commit, state }, assetTypeId) {
-    commit(PRODUCTION_ADD_ASSET_TYPE, assetTypeId)
-    return productionsApi.addAssetTypeToProduction(
-      state.currentProduction.id,
-      assetTypeId
-    )
+    const production = state.currentProduction
+    commit(PRODUCTION_ADD_ASSET_TYPE, { production, assetTypeId })
+    return productionsApi.addAssetTypeToProduction(production.id, assetTypeId)
   },
 
   removeAssetTypeFromProduction({ commit, state }, assetTypeId) {
-    commit(PRODUCTION_REMOVE_ASSET_TYPE, assetTypeId)
+    const production = state.currentProduction
+    commit(PRODUCTION_REMOVE_ASSET_TYPE, { production, assetTypeId })
     return productionsApi.removeAssetTypeFromProduction(
-      state.currentProduction.id,
+      production.id,
       assetTypeId
     )
   },
@@ -1163,14 +1162,11 @@ const actions = {
   },
 
   addTaskTypeToProduction(
-    { commit, state },
-    { taskTypeId, priority = null, ...bitrates }
+    { commit },
+    { production, taskTypeId, priority = null, ...bitrates }
   ) {
-    // A settings field saves on its way out of the page: the next production
-    // is current by the time the answer comes back.
-    const production = state.currentProduction
     const isNew = !production.task_types?.includes(taskTypeId)
-    commit(PRODUCTION_ADD_TASK_TYPE, taskTypeId)
+    commit(PRODUCTION_ADD_TASK_TYPE, { production, taskTypeId })
     return productionsApi
       .addTaskTypeToProduction(production.id, taskTypeId, priority, bitrates)
       .then(() => {
@@ -1181,8 +1177,8 @@ const actions = {
         })
       })
       .catch(err => {
-        if (isNew && state.currentProduction?.id === production.id) {
-          commit(PRODUCTION_REMOVE_TASK_TYPE, taskTypeId)
+        if (isNew) {
+          commit(PRODUCTION_REMOVE_TASK_TYPE, { production, taskTypeId })
         }
         throw err
       })
@@ -1220,60 +1216,68 @@ const actions = {
       })
   },
 
-  removeTaskTypeFromProduction({ commit, state }, taskTypeId) {
-    commit(PRODUCTION_REMOVE_TASK_TYPE, taskTypeId)
+  removeTaskTypeFromProduction({ commit }, { production, taskTypeId }) {
+    commit(PRODUCTION_REMOVE_TASK_TYPE, { production, taskTypeId })
     return productionsApi.removeTaskTypeFromProduction(
-      state.currentProduction.id,
+      production.id,
       taskTypeId
     )
   },
 
   addTaskStatusToProduction({ commit, state }, taskStatusId) {
-    commit(PRODUCTION_ADD_TASK_STATUS, taskStatusId)
-    return productionsApi.addTaskStatusToProduction(
-      state.currentProduction.id,
-      taskStatusId
-    )
+    const production = state.currentProduction
+    commit(PRODUCTION_ADD_TASK_STATUS, { production, taskStatusId })
+    return productionsApi.addTaskStatusToProduction(production.id, taskStatusId)
   },
 
   removeTaskStatusFromProduction({ commit, state }, taskStatusId) {
-    commit(PRODUCTION_REMOVE_TASK_STATUS, taskStatusId)
+    const production = state.currentProduction
+    commit(PRODUCTION_REMOVE_TASK_STATUS, { production, taskStatusId })
     return productionsApi.removeTaskStatusFromProduction(
-      state.currentProduction.id,
+      production.id,
       taskStatusId
     )
   },
 
   /**
-   * Attach task types, task statuses and asset types to the current
-   * production in a single request. With replaceTaskTypes, taskTypes is the
-   * full wanted set: task type links absent from it are removed.
+   * Attach task types, task statuses and asset types to a production in a
+   * single request. With replaceTaskTypes, taskTypes is the full wanted set:
+   * task type links absent from it are removed.
    */
   async addSettingsToProduction(
-    { commit, state },
+    { commit },
     {
+      production,
       taskTypes = [],
       taskStatusIds = [],
       assetTypeIds = [],
       replaceTaskTypes = false
     }
   ) {
-    const production = await productionsApi.addSettingsToProduction(
-      state.currentProduction.id,
-      { taskTypes, taskStatusIds, assetTypeIds, replaceTaskTypes }
-    )
+    const answer = await productionsApi.addSettingsToProduction(production.id, {
+      taskTypes,
+      taskStatusIds,
+      assetTypeIds,
+      replaceTaskTypes
+    })
     if (replaceTaskTypes) {
       const wantedIds = taskTypes.map(({ taskTypeId }) => taskTypeId)
-      state.currentProduction.task_types
+      production.task_types
         .filter(id => !wantedIds.includes(id))
-        .forEach(id => commit(PRODUCTION_REMOVE_TASK_TYPE, id))
+        .forEach(taskTypeId =>
+          commit(PRODUCTION_REMOVE_TASK_TYPE, { production, taskTypeId })
+        )
     }
     taskTypes.forEach(({ taskTypeId }) =>
-      commit(PRODUCTION_ADD_TASK_TYPE, taskTypeId)
+      commit(PRODUCTION_ADD_TASK_TYPE, { production, taskTypeId })
     )
-    taskStatusIds.forEach(id => commit(PRODUCTION_ADD_TASK_STATUS, id))
-    assetTypeIds.forEach(id => commit(PRODUCTION_ADD_ASSET_TYPE, id))
-    return production
+    taskStatusIds.forEach(taskStatusId =>
+      commit(PRODUCTION_ADD_TASK_STATUS, { production, taskStatusId })
+    )
+    assetTypeIds.forEach(assetTypeId =>
+      commit(PRODUCTION_ADD_ASSET_TYPE, { production, assetTypeId })
+    )
+    return answer
   },
 
   addStatusAutomationToProduction({ commit, state }, statusAutomationId) {
@@ -1620,32 +1624,32 @@ const actions = {
   },
 
   async addBackgroundToProduction({ commit, state }, backgroundId) {
-    await productionsApi.addBackgroundToProduction(
-      state.currentProduction.id,
-      backgroundId
-    )
-    commit(PRODUCTION_ADD_BACKGROUND, backgroundId)
+    const production = state.currentProduction
+    await productionsApi.addBackgroundToProduction(production.id, backgroundId)
+    commit(PRODUCTION_ADD_BACKGROUND, { production, backgroundId })
   },
 
   async removeBackgroundFromProduction({ commit, state }, backgroundId) {
+    const production = state.currentProduction
     try {
       await productionsApi.removeBackgroundFromProduction(
-        state.currentProduction.id,
+        production.id,
         backgroundId
       )
-      commit(PRODUCTION_REMOVE_BACKGROUND, backgroundId)
+      commit(PRODUCTION_REMOVE_BACKGROUND, { production, backgroundId })
     } catch (err) {
       console.error(err)
     }
   },
 
   async setDefaultBackgroundToProduction({ commit, state }, backgroundId) {
+    const production = state.currentProduction
     try {
       await productionsApi.setDefaultBackgroundToProduction(
-        state.currentProduction.id,
+        production.id,
         backgroundId
       )
-      commit(PRODUCTION_UPDATE_DEFAULT_BACKGROUND, backgroundId)
+      commit(PRODUCTION_UPDATE_DEFAULT_BACKGROUND, { production, backgroundId })
     } catch (err) {
       console.error(err)
     }
@@ -1877,15 +1881,15 @@ const mutations = {
     }
   },
 
-  [PRODUCTION_ADD_ASSET_TYPE](state, assetTypeId) {
-    addToIdList(state.currentProduction, 'asset_types', assetTypeId)
+  [PRODUCTION_ADD_ASSET_TYPE](state, { production, assetTypeId }) {
+    addToIdList(production, 'asset_types', assetTypeId)
   },
 
-  [PRODUCTION_REMOVE_ASSET_TYPE](state, assetTypeId) {
-    removeFromIdList(state.currentProduction, 'asset_types', assetTypeId)
-    const workflows = { ...state.currentProduction.asset_type_workflows }
+  [PRODUCTION_REMOVE_ASSET_TYPE](state, { production, assetTypeId }) {
+    removeFromIdList(production, 'asset_types', assetTypeId)
+    const workflows = { ...production.asset_type_workflows }
     delete workflows[assetTypeId]
-    state.currentProduction.asset_type_workflows = workflows
+    production.asset_type_workflows = workflows
   },
 
   [PRODUCTION_SET_ASSET_TYPE_WORKFLOW](
@@ -1904,46 +1908,36 @@ const mutations = {
     }
   },
 
-  [PRODUCTION_ADD_BACKGROUND](state, backgroundId) {
-    addToIdList(
-      state.currentProduction,
-      'preview_background_files',
-      backgroundId
-    )
+  [PRODUCTION_ADD_BACKGROUND](state, { production, backgroundId }) {
+    addToIdList(production, 'preview_background_files', backgroundId)
   },
 
-  [PRODUCTION_REMOVE_BACKGROUND](state, backgroundId) {
-    removeFromIdList(
-      state.currentProduction,
-      'preview_background_files',
-      backgroundId
-    )
+  [PRODUCTION_REMOVE_BACKGROUND](state, { production, backgroundId }) {
+    removeFromIdList(production, 'preview_background_files', backgroundId)
   },
 
-  [PRODUCTION_UPDATE_DEFAULT_BACKGROUND](state, backgroundId) {
-    state.currentProduction.default_preview_background_file_id = backgroundId
+  [PRODUCTION_UPDATE_DEFAULT_BACKGROUND](state, { production, backgroundId }) {
+    production.default_preview_background_file_id = backgroundId
   },
 
-  [PRODUCTION_ADD_TASK_STATUS](state, taskStatusId) {
-    addToIdList(state.currentProduction, 'task_statuses', taskStatusId)
+  [PRODUCTION_ADD_TASK_STATUS](state, { production, taskStatusId }) {
+    addToIdList(production, 'task_statuses', taskStatusId)
   },
 
-  [PRODUCTION_REMOVE_TASK_STATUS](state, taskStatusId) {
-    removeFromIdList(state.currentProduction, 'task_statuses', taskStatusId)
+  [PRODUCTION_REMOVE_TASK_STATUS](state, { production, taskStatusId }) {
+    removeFromIdList(production, 'task_statuses', taskStatusId)
     // Zou drops it from the statuses of the task types too.
-    Object.values(state.currentProduction.task_type_links || {}).forEach(
-      link => {
-        if (link.task_status_ids) {
-          link.task_status_ids = link.task_status_ids.filter(
-            id => id !== taskStatusId
-          )
-        }
+    Object.values(production.task_type_links || {}).forEach(link => {
+      if (link.task_status_ids) {
+        link.task_status_ids = link.task_status_ids.filter(
+          id => id !== taskStatusId
+        )
       }
-    )
+    })
   },
 
-  [PRODUCTION_ADD_TASK_TYPE](state, taskTypeId) {
-    addToIdList(state.currentProduction, 'task_types', taskTypeId)
+  [PRODUCTION_ADD_TASK_TYPE](state, { production, taskTypeId }) {
+    addToIdList(production, 'task_types', taskTypeId)
   },
 
   [PRODUCTION_SET_TASK_TYPE_LINK](state, { production, taskTypeId, ...link }) {
@@ -1965,13 +1959,13 @@ const mutations = {
     }
   },
 
-  [PRODUCTION_REMOVE_TASK_TYPE](state, taskTypeId) {
-    removeFromIdList(state.currentProduction, 'task_types', taskTypeId)
+  [PRODUCTION_REMOVE_TASK_TYPE](state, { production, taskTypeId }) {
+    removeFromIdList(production, 'task_types', taskTypeId)
     // Zou drops its link, with its statuses: a new link starts from scratch.
-    delete state.currentProduction.task_type_links?.[taskTypeId]
+    delete production.task_type_links?.[taskTypeId]
     // Zou drops it from the workflows too, and an emptied one no longer exists.
-    state.currentProduction.asset_type_workflows = Object.fromEntries(
-      Object.entries(state.currentProduction.asset_type_workflows || {})
+    production.asset_type_workflows = Object.fromEntries(
+      Object.entries(production.asset_type_workflows || {})
         .map(([id, workflow]) => [id, workflow.filter(t => t !== taskTypeId)])
         .filter(([, workflow]) => workflow.length)
     )

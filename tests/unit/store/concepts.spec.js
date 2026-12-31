@@ -130,7 +130,7 @@ describe('Concepts store', () => {
             taskTypes: [{ id: 'task-type-1', for_entity: 'Concept' }]
           }
         },
-        { form, parentId: 'folder-1' }
+        { form, parentId: 'folder-1', production: { id: 'production-1' } }
       )
 
       expect(conceptsApi.newConcept).toHaveBeenCalledWith(
@@ -164,7 +164,7 @@ describe('Concepts store', () => {
             taskTypes: [{ id: 'task-type-1', for_entity: 'Concept' }]
           }
         },
-        { form }
+        { form, production: rootGetters.currentProduction }
       )
 
       expect(dispatch).toHaveBeenCalledWith('commentTaskWithPreview', {
@@ -173,6 +173,53 @@ describe('Concepts store', () => {
         forms: [form]
       })
     })
+  })
+
+  // The files of an upload go one after the other: another production can
+  // open before the last one.
+  test('newConcept stays in its production when another one is shown', async () => {
+    vi.spyOn(conceptsApi, 'newConcept').mockResolvedValue({
+      id: 'concept-3',
+      project_id: 'production-1'
+    })
+    const commit = vi.fn()
+    const dispatch = vi.fn(action =>
+      Promise.resolve(
+        action === 'commentTaskWithPreview'
+          ? { preview: { id: 'preview-1', status: 'processing' } }
+          : { id: 'task-1' }
+      )
+    )
+
+    const concept = await store.actions.newConcept(
+      {
+        commit,
+        dispatch,
+        rootGetters: {
+          currentProduction: { id: 'production-2' },
+          taskTypes: [{ id: 'task-type-1', for_entity: 'Concept' }]
+        }
+      },
+      {
+        form: new Map([['file', { name: 'hero.png' }]]),
+        production: { id: 'production-1' }
+      }
+    )
+
+    expect(conceptsApi.newConcept).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ project_id: 'production-1' })
+    )
+    expect(dispatch).toHaveBeenCalledWith(
+      'createTask',
+      expect.objectContaining({ projectId: 'production-1' })
+    )
+    expect(concept.preview_file_id).toBe('preview-1')
+    // The list on screen is the one of the other production.
+    expect(commit).not.toHaveBeenCalled()
+    expect(dispatch).not.toHaveBeenCalledWith(
+      'refreshConceptPreview',
+      expect.anything()
+    )
   })
 
   // Zou builds the variants of an uploaded picture in the background: the
@@ -204,7 +251,10 @@ describe('Concepts store', () => {
             taskTypes: [{ id: 'task-type-1', for_entity: 'Concept' }]
           }
         },
-        { form: new Map([['file', { name: 'hero.png' }]]) }
+        {
+          form: new Map([['file', { name: 'hero.png' }]]),
+          production: rootGetters.currentProduction
+        }
       )
       return { commit, dispatch }
     }
