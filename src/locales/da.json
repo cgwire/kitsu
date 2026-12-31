@@ -1324,6 +1324,14 @@
         "assets": "Kun assets",
         "shots": "Kun shots"
       },
+      "usage": {
+        "closed_only": "Kun lukkede produktioner",
+        "delete_blocked": "{name} kan ikke slettes, så længe disse produktioner bruger elementet. Åbn deres indstillinger for at fjerne det fra dem.",
+        "empty_selection": "{count} produktion har intet valgt i sine indstillinger: den viser hele listen. | {count} produktioner har intet valgt i deres indstillinger: de viser hele listen.",
+        "none": "Ingen",
+        "not_linked": "Ingen produktion har det i sine indstillinger",
+        "title": "Produktioner, der bruger {name}"
+      },
       "edit_error": "Der opstod en fejl under redigering af produktionen. Kontakt venligst vores supportteam.",
       "brief": {
         "title": "Brief",
@@ -1602,6 +1610,7 @@
       "delete_blocked_by_automations": "Der er stadig statusautomatiseringer, der bruger denne opgavetype, også arkiverede. Rediger eller slet dem først.",
       "delete_blocked_by_links": "Denne opgavetype bruges stadig i tidsplanen eller i workflowet for nogle produktioner. Hvis den frakobles, slettes dens tidsplandatoer i alle produktioner.",
       "delete_blocked_by_tasks": "Der er stadig opgaver, der bruger denne opgavetype. Slet eller omfordel dem, før du fjerner den.",
+      "delete_detach_text": "Disse produktioner bruger {name}. Hvis opgavetypen slettes, fjernes den fra deres workflow, og dens tidsplandatoer slettes i alle produktioner.",
       "delete_force": "Frakobl og slet",
       "edit_title": "Rediger opgavetype",
       "create_error": "Der opstod en fejl under oprettelse af opgavetypen. Kontrollér venligst, at der ikke allerede findes en opgavetype med et lignende navn.",
@@ -2899,6 +2908,7 @@
       "create": "Opret en automatisering",
       "create_error": "Kunne ikke gemme. Prøv venligst igen.",
       "delete_text": "Er du sikker på, at du vil fjerne denne statusautomatisering fra din database?",
+      "delete_blocked_by_productions": "Denne automatisering kan ikke slettes, så længe disse produktioner bruger den. Åbn deres indstillinger for at fjerne den fra dem.",
       "delete_error": "Der opstod en fejl under sletning af denne statusautomatisering. Den kan være knyttet til en produktion eller en produktionsskabelon. Hvis det er tilfældet, skal du først fjerne den fra alle produktioner og skabeloner.",
       "edit_title": "Rediger en statusautomatisering",
       "number": "statusautomatisering | statusautomatiseringer",
@@ -2906,6 +2916,7 @@
       "out_title": "Ændringen, der vil blive anvendt ved udløsning af triggeren",
       "new_status_automation": "Tilføj statusautomatisering",
       "production_description": "En automatisering ændrer en opgaves status, eller den næste opgave, når en status sættes.",
+      "productions_title": "Produktioner, der bruger denne automatisering",
       "run_for_selection": "Kør statusautomatisering for valgte opgaver:",
       "save_refused": "Denne automatisering kan ikke gemmes, som den er.",
       "title": "Automatiseringer",

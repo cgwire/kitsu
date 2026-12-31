@@ -32,6 +32,9 @@
             <th scope="col" class="is-feedback-request">
               {{ $t('task_status.fields.is_feedback_request') }}
             </th>
+            <th scope="col" class="has-text-centered" v-if="!hideProductions">
+              {{ $t('productions.title') }}
+            </th>
             <th scope="col" class="actions"></th>
           </tr>
         </thead>
@@ -98,6 +101,13 @@
                 :value="status.is_feedback_request"
                 :data-label="$t('task_status.fields.is_feedback_request')"
               />
+              <linked-productions-cell
+                :entry-id="status.id"
+                :links="links"
+                :title="$t('productions.usage.title', { name: status.name })"
+                @productions-clicked="$emit('productions-clicked', status)"
+                v-if="!hideProductions"
+              />
               <row-actions-cell
                 class="datatable-row-footer"
                 :hide-delete="status.is_default === true || status.for_concept"
@@ -137,6 +147,7 @@ import { useDraggableRebuild } from '@/composables/draggableRebuild'
 import { usePhoneLayout } from '@/composables/phoneLayout'
 
 import BooleanCell from '@/components/cells/BooleanCell.vue'
+import LinkedProductionsCell from '@/components/cells/LinkedProductionsCell.vue'
 import RowActionsCell from '@/components/cells/RowActionsCell.vue'
 import TaskStatusCell from '@/components/cells/TaskStatusCell.vue'
 import TableInfo from '@/components/widgets/TableInfo.vue'
@@ -145,13 +156,17 @@ const { isPhone } = usePhoneLayout()
 
 const props = defineProps({
   entries: { type: Array, default: () => [] },
+  hideProductions: { type: Boolean, default: false },
   isError: { type: Boolean, default: false },
-  isLoading: { type: Boolean, default: false }
+  isLoading: { type: Boolean, default: false },
+  // The productions of each row, see useLinkedProductions
+  links: { type: Map, default: null }
 })
 
 const emit = defineEmits([
   'delete-clicked',
   'edit-clicked',
+  'productions-clicked',
   'update-priorities'
 ])
 

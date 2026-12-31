@@ -2703,6 +2703,32 @@ describe('Productions store', () => {
       pget.mockRestore()
     })
 
+    // Every production, closed ones included, without the rest of its data.
+    it('reads the studio items each production uses', async () => {
+      const productions = [{ id: 'production-1', task_types: ['layout'] }]
+      const pget = vi.spyOn(client, 'pget').mockResolvedValue(productions)
+
+      expect(await store.actions.loadProductionLinks()).toBe(productions)
+
+      const [url, query] = pget.mock.calls[0][0].split('?')
+      pget.mockRestore()
+      const params = new URLSearchParams(query)
+      expect(url).toBe('/api/data/projects')
+      expect(params.get('relations')).toBe('true')
+      expect(params.get('fields').split(',').sort()).toEqual([
+        'asset_types',
+        'has_avatar',
+        'id',
+        'name',
+        'preview_background_files',
+        'project_status_name',
+        'status_automations',
+        'task_statuses',
+        'task_types',
+        'updated_at'
+      ])
+    })
+
     // Unlike a read, the listing answers a production out of the user's
     // teams with none rather than a refusal.
     describe('getListedProduction', () => {

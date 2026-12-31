@@ -18,8 +18,10 @@
         :is-editable="true"
         :is-loading="loading.list"
         :is-error="errors.list"
+        :links="links"
         @edit-clicked="onEditClicked"
         @delete-clicked="onDeleteClicked"
+        @productions-clicked="onProductionsClicked"
       />
     </template>
 
@@ -34,15 +36,35 @@
       @confirm="confirmEditStatusAutomation"
     />
 
+    <linked-productions-modal
+      :active="modals.productions"
+      :links="links?.get(statusAutomationToShow?.id)"
+      tab="statusAutomations"
+      :title="$t('status_automations.productions_title')"
+      @cancel="modals.productions = false"
+    />
+
     <delete-modal
       :active="modals.del"
+      :is-blocked="!!linksToDelete"
       :is-loading="loading.del"
       :is-error="errors.del"
-      :text="$t('status_automations.delete_text')"
+      :text="
+        linksToDelete
+          ? $t('status_automations.delete_blocked_by_productions')
+          : $t('status_automations.delete_text')
+      "
       :error-text="$t('status_automations.delete_error')"
+      :error-details="deleteErrorMessage"
       @cancel="modals.del = false"
       @confirm="confirmDeleteStatusAutomation"
-    />
+    >
+      <linked-productions
+        :links="linksToDelete"
+        tab="statusAutomations"
+        v-if="linksToDelete"
+      />
+    </delete-modal>
   </panel-layout>
 </template>
 
@@ -54,6 +76,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useLinkedProductions } from '@/composables/linkedProductions'
 import { useListTour } from '@/composables/tours/list'
 import csv from '@/lib/csv'
 import {
@@ -67,20 +90,25 @@ import stringHelpers from '@/lib/string'
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditStatusAutomationModal from '@/components/modals/EditStatusAutomationModal.vue'
+import LinkedProductionsModal from '@/components/modals/LinkedProductionsModal.vue'
+import LinkedProductions from '@/components/widgets/LinkedProductions.vue'
 import ListPageHeader from '@/components/widgets/ListPageHeader.vue'
 import StatusAutomationList from '@/components/lists/StatusAutomationList.vue'
 
 const { t } = useI18n()
 const route = useRoute()
 const store = useStore()
+const { links, loadLinks } = useLinkedProductions('status_automations')
 
 // State
 
 const activeTab = ref(route.query.tab || 'active')
+const deleteErrorMessage = ref('')
 const editErrorMessage = ref('')
 const statusAutomationToDelete = ref(null)
 const statusAutomationToEdit = ref(null)
-const modals = reactive({ edit: false, del: false })
+const statusAutomationToShow = ref(null)
+const modals = reactive({ edit: false, del: false, productions: false })
 const loading = reactive({ edit: false, del: false, list: false })
 const errors = reactive({ edit: false, del: false, list: false })
 
@@ -89,6 +117,9 @@ const errors = reactive({ edit: false, del: false, list: false })
 const statusAutomations = computed(() => store.getters.statusAutomations)
 const archivedStatusAutomations = computed(
   () => store.getters.archivedStatusAutomations
+)
+const linksToDelete = computed(() =>
+  links.value?.get(statusAutomationToDelete.value?.id)
 )
 const taskStatusMap = computed(() => store.getters.taskStatusMap)
 const taskTypeMap = computed(() => store.getters.taskTypeMap)
@@ -152,6 +183,7 @@ const confirmDeleteStatusAutomation = () => {
       console.error(err)
       // A late answer must not land on a modal reopened for another row.
       if (modals.del && statusAutomation === statusAutomationToDelete.value) {
+        deleteErrorMessage.value = err.body?.message || ''
         errors.del = true
       }
     })
@@ -213,8 +245,16 @@ const onEditClicked = sa => {
 
 const onDeleteClicked = sa => {
   statusAutomationToDelete.value = sa
+  deleteErrorMessage.value = ''
   errors.del = false
   modals.del = true
+  // The production settings may have changed since the page load.
+  loadLinks()
+}
+
+const onProductionsClicked = sa => {
+  statusAutomationToShow.value = sa
+  modals.productions = true
 }
 
 // Watchers
@@ -229,6 +269,7 @@ watch(
 // Lifecycle
 
 onMounted(async () => {
+  loadLinks()
   loading.list = true
   errors.list = false
   try {

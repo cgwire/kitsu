@@ -451,6 +451,7 @@ export default {
     create: 'Create an automation',
     create_error: 'Could not save. Please try again.',
     delete_text: 'Are you sure you want to remove this status automation from your database?',
+    delete_blocked_by_productions: 'This automation cannot be deleted while these productions use it. Open their settings to remove it from them.',
     delete_error: 'An error occurred while deleting this status automation. It may be linked to a production or a production template. If so, you must remove it from every production and template first.',
     edit_title: 'Edit a status automation',
     guard_only_condition_and: 'In this production, {taskType} comes after the applied task type: its status changes do not run this automation, but the condition must still be met.',
@@ -463,6 +464,7 @@ export default {
     remove_condition: 'Remove condition',
     remove_condition_on: 'Remove the condition on {taskType}',
     production_description: 'An automation changes a task status, or the next task, when a status is set.',
+    productions_title: 'Productions using this automation',
     run_for_selection: 'Run status automation for selected tasks:',
     save_refused: 'This automation cannot be saved as it is.',
     title: 'Automations',
@@ -1953,6 +1955,15 @@ export default {
       tvshow: 'TV show',
       assets: 'Only assets',
       shots: 'Only shots'
+    },
+
+    usage: {
+      closed_only: 'Closed productions only',
+      delete_blocked: '{name} cannot be deleted while these productions use it. Open their settings to remove it from them.',
+      empty_selection: '{count} production has no selection in its settings: it shows the whole list. | {count} productions have no selection in their settings: they show the whole list.',
+      none: 'None',
+      not_linked: 'No production has it in its settings',
+      title: 'Productions using {name}'
     }
   },
 
@@ -2158,6 +2169,7 @@ export default {
     delete_blocked_by_automations: 'Status automations still use this task type, archived ones included. Edit or delete them first.',
     delete_blocked_by_links: 'This task type is still used in the schedule or in the workflow of some productions. Detaching it will drop its schedule dates in every production.',
     delete_blocked_by_tasks: 'Tasks still use this task type. Delete or reassign them before removing it.',
+    delete_detach_text: 'These productions use {name}. Deleting it removes it from their workflow and drops its schedule dates in every production.',
     delete_force: 'Detach and delete',
     edit_title: 'Edit task type',
     create_error: 'An error occurred while creating the task type. Please check that there is no task type with a similar name.',

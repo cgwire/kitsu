@@ -25,6 +25,9 @@
             <th scope="col" class="import-last-revision">
               {{ $t('status_automations.fields.import_last_revision') }}
             </th>
+            <th scope="col" class="has-text-centered" v-if="isEditable">
+              {{ $t('productions.title') }}
+            </th>
             <th scope="col" class="actions">&nbsp;</th>
           </tr>
         </thead>
@@ -110,7 +113,17 @@
             >
               {{ formatBoolean(statusAutomation.import_last_revision) }}
             </td>
+            <linked-productions-cell
+              :entry-id="statusAutomation.id"
+              :links="links"
+              :title="$t('status_automations.productions_title')"
+              @productions-clicked="
+                $emit('productions-clicked', statusAutomation)
+              "
+              v-if="isEditable"
+            />
             <row-actions-cell
+              class="datatable-row-footer"
               @edit-clicked="$emit('edit-clicked', statusAutomation)"
               @delete-clicked="$emit('delete-clicked', statusAutomation)"
               v-if="isEditable"
@@ -154,6 +167,7 @@ import { useStore } from 'vuex'
 import { useTaskStatusStyle } from '@/composables/taskStatus'
 import { getEntityTypeName, getGuardStatusIds } from '@/lib/statusautomations'
 
+import LinkedProductionsCell from '@/components/cells/LinkedProductionsCell.vue'
 import RowActionsCell from '@/components/cells/RowActionsCell.vue'
 import TaskStatusCell from '@/components/cells/TaskStatusCell.vue'
 import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
@@ -171,12 +185,19 @@ const props = defineProps({
   isEditable: { type: Boolean, default: false },
   isError: { type: Boolean, default: false },
   isLoading: { type: Boolean, default: false },
+  // The productions of each row, see useLinkedProductions
+  links: { type: Map, default: null },
   // The priorities of the current production: the production settings set
   // it, the admin page and the templates have no current production.
   withPriorityWarnings: { type: Boolean, default: false }
 })
 
-defineEmits(['delete-clicked', 'edit-clicked', 'remove-clicked'])
+defineEmits([
+  'delete-clicked',
+  'edit-clicked',
+  'productions-clicked',
+  'remove-clicked'
+])
 
 // Computed
 // --------------------------------------------------------------------------

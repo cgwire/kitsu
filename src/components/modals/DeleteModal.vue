@@ -10,6 +10,7 @@
     <div class="modal-content">
       <div class="box">
         <p class="text">{{ text }}</p>
+        <slot />
         <div role="alert" v-if="isError">
           <p class="is-danger has-text-right">{{ errorText }}</p>
           <p class="error-details has-text-right" v-if="errorDetails">
@@ -29,11 +30,12 @@
             @click="$emit('confirm')"
             @keydown.enter.prevent="$emit('confirm')"
             @keydown.space.prevent="$emit('confirm')"
+            v-if="!isBlocked"
           >
             {{ deleteButtonText || $t('main.delete') }}
           </a>
           <button class="button is-link" @click="$emit('cancel')">
-            {{ $t('main.cancel') }}
+            {{ isBlocked ? $t('main.close') : $t('main.cancel') }}
           </button>
         </p>
       </div>
@@ -49,6 +51,8 @@ import { useModal } from '@/composables/modal'
 const props = defineProps({
   text: { required: true, type: String },
   active: { default: false, type: Boolean },
+  // The deletion is known to be refused: the text says why.
+  isBlocked: { default: false, type: Boolean },
   isLoading: { default: false, type: Boolean },
   isError: { default: false, type: Boolean },
   errorText: { default: '', type: String },

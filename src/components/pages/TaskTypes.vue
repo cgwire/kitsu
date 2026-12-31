@@ -24,9 +24,11 @@
         :entries="listTaskTypes"
         :is-loading="loading.taskTypes || loading.departments"
         :is-error="errors.taskTypes || errors.departments"
+        :links="links"
         @update-priorities="updatePriorities"
         @edit-clicked="onEditClicked"
         @delete-clicked="onDeleteClicked"
+        @productions-clicked="onProductionsClicked"
       />
     </template>
 
@@ -41,6 +43,16 @@
       @confirm="confirmEditTaskType"
     />
 
+    <linked-productions-modal
+      :active="modals.productions"
+      :links="links?.get(taskTypeToShow?.id)"
+      :nb-unrestricted="nbUnrestricted"
+      :section="entityTab"
+      tab="taskTypes"
+      :title="$t('productions.usage.title', { name: taskTypeToShow?.name })"
+      @cancel="modals.productions = false"
+    />
+
     <delete-modal
       :active="modals.del"
       :is-loading="loading.del"
@@ -51,7 +63,14 @@
       :delete-button-text="deleteButtonText"
       @cancel="modals.del = false"
       @confirm="confirmDeleteTaskType"
-    />
+    >
+      <linked-productions
+        :links="linksToDelete"
+        :section="entityTab"
+        tab="taskTypes"
+        v-if="linksToDelete"
+      />
+    </delete-modal>
   </panel-layout>
 </template>
 
@@ -63,6 +82,7 @@ import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 
 import { useHelpPage } from '@/composables/helpPage'
+import { useLinkedProductions } from '@/composables/linkedProductions'
 import { useTaskTypesTour } from '@/composables/tours/taskTypes'
 import csv from '@/lib/csv'
 import func from '@/lib/func'
@@ -72,12 +92,15 @@ import PanelLayout from '@/components/layouts/PanelLayout.vue'
 import TaskTypeList from '@/components/lists/TaskTypeList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditTaskTypeModal from '@/components/modals/EditTaskTypeModal.vue'
+import LinkedProductionsModal from '@/components/modals/LinkedProductionsModal.vue'
+import LinkedProductions from '@/components/widgets/LinkedProductions.vue'
 import ListPageHeader from '@/components/widgets/ListPageHeader.vue'
 import RouteTabs from '@/components/widgets/RouteTabs.vue'
 
 const { t } = useI18n()
 const route = useRoute()
 const store = useStore()
+const { links, loadLinks, nbUnrestricted } = useLinkedProductions('task_types')
 
 // State
 
@@ -85,6 +108,7 @@ const activeTab = ref('active')
 const entityTab = ref('assets')
 const taskTypeToDelete = ref({ color: '#999999' })
 const taskTypeToEdit = ref(null)
+const taskTypeToShow = ref(null)
 const deleteBlockedBy = ref('')
 const deleteErrorMessage = ref('')
 
@@ -100,7 +124,7 @@ const loading = reactive({
   edit: false,
   del: false
 })
-const modals = reactive({ del: false, edit: false })
+const modals = reactive({ del: false, edit: false, productions: false })
 
 // Computed
 
@@ -133,16 +157,27 @@ const entityTabs = computed(() => [
   { name: 'edits', label: t('edits.title') }
 ])
 
-const deleteText = computed(() =>
-  taskTypeToDelete.value
-    ? t('task_types.delete_text', { name: taskTypeToDelete.value.name })
-    : ''
+const linksToDelete = computed(() =>
+  links.value?.get(taskTypeToDelete.value?.id)
 )
+
+const deleteText = computed(() => {
+  const taskType = taskTypeToDelete.value
+  if (!taskType) return ''
+  const key = linksToDelete.value
+    ? 'task_types.delete_detach_text'
+    : 'task_types.delete_text'
+  return t(key, { name: taskType.name })
+})
 
 // Zou refuses to delete a task type still attached to schedule items or
 // productions unless force is passed, and force does not help with
-// remaining tasks or status automations. The server message says which case
-// it is.
+// remaining tasks or status automations. The known productions ask for it
+// up front, the server message says which other case it is.
+const isDetachNeeded = computed(
+  () => !!linksToDelete.value || deleteBlockedBy.value === 'links'
+)
+
 const deleteErrorText = computed(() => {
   const explanations = {
     automations: 'task_types.delete_blocked_by_automations',
@@ -153,7 +188,7 @@ const deleteErrorText = computed(() => {
 })
 
 const deleteButtonText = computed(() =>
-  deleteBlockedBy.value === 'links' ? t('task_types.delete_force') : ''
+  isDetachNeeded.value ? t('task_types.delete_force') : ''
 )
 
 // Functions
@@ -194,7 +229,7 @@ const confirmDeleteTaskType = async () => {
   try {
     await store.dispatch('deleteTaskType', {
       taskType,
-      force: deleteBlockedBy.value === 'links'
+      force: isDetachNeeded.value
     })
     if (taskType === taskTypeToDelete.value) modals.del = false
   } catch (err) {
@@ -262,6 +297,13 @@ const onDeleteClicked = taskType => {
   deleteErrorMessage.value = ''
   errors.del = false
   modals.del = true
+  // The production settings may have changed since the page load.
+  loadLinks()
+}
+
+const onProductionsClicked = taskType => {
+  taskTypeToShow.value = taskType
+  modals.productions = true
 }
 
 // Watchers
@@ -279,6 +321,7 @@ watch(
 onMounted(async () => {
   activeTab.value = route.query.tab || 'active'
   entityTab.value = route.query.entity || 'assets'
+  loadLinks()
 
   loading.departments = true
   errors.departments = false

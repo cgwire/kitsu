@@ -10,7 +10,9 @@ import csv from '@/lib/csv'
 import StatusAutomationList from '@/components/lists/StatusAutomationList.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
 import EditStatusAutomationModal from '@/components/modals/EditStatusAutomationModal.vue'
+import LinkedProductionsModal from '@/components/modals/LinkedProductionsModal.vue'
 import StatusAutomations from '@/components/pages/StatusAutomations.vue'
+import LinkedProductions from '@/components/widgets/LinkedProductions.vue'
 import ListPageHeader from '@/components/widgets/ListPageHeader.vue'
 
 import { shallowMountWithI18n } from '../../fixtures/i18n'
@@ -74,7 +76,11 @@ describe('StatusAutomations page', () => {
         taskStatusMap: () => taskStatusMap,
         taskTypeMap: () => taskTypeMap
       },
-      actions: { loadStatusAutomations: () => {}, ...actions }
+      actions: {
+        loadProductionLinks: () => [],
+        loadStatusAutomations: () => {},
+        ...actions
+      }
     })
     const router = createRouter({
       history: createMemoryHistory(),
@@ -185,6 +191,123 @@ describe('StatusAutomations page', () => {
     expect(editModal().props('errorDetails')).toBe('')
     expect(consoleError).toHaveBeenCalledTimes(2)
     consoleError.mockRestore()
+  })
+
+  describe('productions', () => {
+    const production = (id, name, automationIds, status = 'Open') => ({
+      id,
+      name,
+      project_status_name: status,
+      status_automations: automationIds
+    })
+    const alpha = production('p1', 'Alpha', ['automation-1'])
+    const oldShow = production('p2', 'Old show', ['automation-1'], 'Closed')
+
+    const openDeletion = async (wrapper, row = statusAutomation) => {
+      wrapper
+        .findComponent(StatusAutomationList)
+        .vm.$emit('delete-clicked', row)
+      await flushPromises()
+      return wrapper.findComponent(DeleteModal)
+    }
+
+    it('lists the productions that use an automation', async () => {
+      const wrapper = await mountPage({
+        loadProductionLinks: () => [oldShow, alpha]
+      })
+      const list = wrapper.findComponent(StatusAutomationList)
+      const modal = wrapper.findComponent(LinkedProductionsModal)
+      expect(list.props('links').get('automation-1').open).toEqual([alpha])
+      expect(modal.props('active')).toBe(false)
+
+      list.vm.$emit('productions-clicked', statusAutomation)
+      await nextTick()
+
+      expect(modal.props()).toEqual({
+        active: true,
+        links: { open: [alpha], closed: [oldShow] },
+        nbUnrestricted: 0,
+        section: '',
+        tab: 'statusAutomations',
+        title: 'Productions using this automation'
+      })
+      modal.vm.$emit('cancel')
+      await nextTick()
+      expect(modal.props('active')).toBe(false)
+    })
+
+    // Zou refuses it for a closed production as for an open one.
+    it.each([
+      ['an open', alpha],
+      ['a closed', oldShow]
+    ])(
+      'names %s production instead of offering a deletion Zou refuses',
+      async (kind, linked) => {
+        const wrapper = await mountPage({
+          loadProductionLinks: () => [linked]
+        })
+
+        const modal = await openDeletion(wrapper)
+
+        expect(modal.props('isBlocked')).toBe(true)
+        expect(modal.get('.text').text()).toBe(
+          'This automation cannot be deleted while these productions use it. ' +
+            'Open their settings to remove it from them.'
+        )
+        const { open, closed } = modal
+          .findComponent(LinkedProductions)
+          .props('links')
+        expect([...open, ...closed]).toEqual([linked])
+      }
+    )
+
+    it('offers the deletion of an automation no production uses', async () => {
+      const wrapper = await mountPage({ loadProductionLinks: () => [alpha] })
+
+      const modal = await openDeletion(wrapper, multiConditionAutomation)
+
+      expect(modal.props('isBlocked')).toBe(false)
+      expect(modal.findComponent(LinkedProductions).exists()).toBe(false)
+    })
+
+    // The settings of a production may have changed since the page load.
+    it('reads the productions again when the deletion opens', async () => {
+      const answers = [[alpha], []]
+      const wrapper = await mountPage({
+        loadProductionLinks: () => answers.shift()
+      })
+
+      const modal = await openDeletion(wrapper)
+
+      expect(modal.props('isBlocked')).toBe(false)
+    })
+
+    // A production template blocks it too, and Zou alone knows.
+    it('adds the reason Zou gives to a refusal', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const message = 'This automation is used in a project template.'
+      const wrapper = await mountPage({
+        deleteStatusAutomation: () =>
+          Promise.reject(
+            Object.assign(new Error('Bad request'), {
+              status: 400,
+              body: { message }
+            })
+          )
+      })
+      const modal = await openDeletion(wrapper)
+
+      modal.vm.$emit('confirm')
+      await flushPromises()
+      expect(modal.props('errorDetails')).toBe(message)
+
+      await openDeletion(wrapper, multiConditionAutomation)
+      expect(modal.props('errorDetails')).toBe('')
+      expect(consoleError).toHaveBeenCalledOnce()
+      consoleError.mockRestore()
+    })
   })
 
   describe('answers', () => {

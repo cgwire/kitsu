@@ -80,4 +80,25 @@ describe('DeleteModal', () => {
     expect(document.activeElement).toBe(wrapper.get('button.is-link').element)
     wrapper.unmount()
   })
+
+  it('shows what the page adds between the question and the error', () => {
+    const wrapper = mount(DeleteModal, {
+      props: { active: true, text: 'Are you sure?' },
+      slots: { default: '<p class="extra">Used by Alpha</p>' }
+    })
+
+    expect(wrapper.get('.text + .extra').text()).toBe('Used by Alpha')
+  })
+
+  // A deletion the server is known to refuse.
+  it('offers no deletion while it is blocked', async () => {
+    const wrapper = mountModal({ isBlocked: true })
+
+    expect(wrapper.find('a.button').exists()).toBe(false)
+    expect(wrapper.get('button').text()).toBe('main.close')
+
+    await wrapper.setProps({ isBlocked: false })
+    expect(wrapper.get('a.button').text()).toBe('main.delete')
+    expect(wrapper.get('button').text()).toBe('main.cancel')
+  })
 })

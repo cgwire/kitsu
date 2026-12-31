@@ -1324,6 +1324,14 @@
         "assets": "Csak asset-ek",
         "shots": "Csak shot-ok"
       },
+      "usage": {
+        "closed_only": "Csak lezárt produkciók",
+        "delete_blocked": "Nem törölhető, amíg ezek a produkciók használják: {name}. Nyisd meg a beállításaikat, hogy eltávolítsd belőlük.",
+        "empty_selection": "{count} produkció beállításaiban nincs semmi kiválasztva: a teljes listát mutatja. | {count} produkció beállításaiban nincs semmi kiválasztva: a teljes listát mutatják.",
+        "none": "Nincs",
+        "not_linked": "Egyetlen produkció beállításaiban sem szerepel",
+        "title": "Produkciók, amelyek ezt használják: {name}"
+      },
       "edit_error": "Hiba történt a produkció szerkesztésekor. Kérlek keresd fel a támogató csapatunkat.",
       "brief": {
         "title": "Brief",
@@ -1602,6 +1610,7 @@
       "delete_blocked_by_automations": "Még vannak állapot-automatizálások, amelyek ezt a feladat típust használják, az archiváltakat is beleértve. Előbb szerkeszd vagy töröld őket.",
       "delete_blocked_by_links": "Ezt a feladat típust még használja néhány produkció időbeosztása vagy munkafolyamata. A leválasztás minden produkcióban törli az időbeosztási dátumait.",
       "delete_blocked_by_tasks": "Még vannak feladatok, amelyek ezt a feladat típust használják. Töröld vagy oszd ki újra őket, mielőtt eltávolítod.",
+      "delete_detach_text": "Ezek a produkciók használják: {name}. A törlés eltávolítja a munkafolyamatukból, és minden produkcióban törli az időbeosztási dátumait.",
       "delete_force": "Leválasztás és törlés",
       "edit_title": "Feladat típus szerkesztése",
       "create_error": "Hiba történt a feladat típus létrehozásakor. Kérlek ellenőrizd, hogy nincs-e azonos nevű feladat típus.",
@@ -3277,6 +3286,7 @@
       "create_error": "Nem sikerült menteni. Kérlek próbáld újra.",
       "delete_error": "Hiba történt az állapot-automatizálás törlésekor. Lehet, hogy egy produkcióhoz vagy egy produkció-sablonhoz kapcsolódik. Ebben az esetben először el kell távolítanod minden produkcióból és sablonból.",
       "delete_text": "Biztosan eltávolítod ezt az állapot-automatizálást az adatbázisodból?",
+      "delete_blocked_by_productions": "Ez az automatizálás nem törölhető, amíg ezek a produkciók használják. Nyisd meg a beállításaikat, hogy eltávolítsd belőlük.",
       "edit_title": "Állapot-automatizálás szerkesztése",
       "entity_types": {
         "asset": "Asset",
@@ -3306,6 +3316,7 @@
       "number": "állapot-automatizálás | állapot-automatizálás",
       "out_title": "A trigger aktiválódásakor alkalmazott változás",
       "production_description": "Egy automatizálás megváltoztatja egy feladat állapotát vagy a következő feladatot, amikor egy állapotot beállítanak.",
+      "productions_title": "Az automatizálást használó produkciók",
       "run_for_selection": "Állapot-automatizálás futtatása a kijelölt feladatokon:",
       "save_refused": "Ez az automatizálás ebben a formában nem menthető.",
       "title": "Automatizálások",

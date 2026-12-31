@@ -1,5 +1,19 @@
 import client from '@/store/api/client'
 
+// The studio items a production uses, and what it takes to name it.
+const PRODUCTION_LINK_FIELDS = [
+  'id',
+  'name',
+  'has_avatar',
+  'updated_at',
+  'project_status_name',
+  'asset_types',
+  'preview_background_files',
+  'status_automations',
+  'task_statuses',
+  'task_types'
+]
+
 const toBoolean = value => value === true || value === 'true'
 
 export default {
@@ -18,6 +32,12 @@ export default {
     return client
       .pget(`/api/data/projects?id=${productionId}`)
       .then(([production]) => production)
+  },
+
+  // Every production for an admin, closed ones included.
+  getProductionLinks() {
+    const fields = PRODUCTION_LINK_FIELDS.join(',')
+    return client.pget(`/api/data/projects?relations=true&fields=${fields}`)
   },
 
   getProductionStatus() {

@@ -31,6 +31,7 @@ const allAssetTypes = [
   { id: 'at-2', name: 'Prop' },
   { id: 'at-3', name: 'Set' }
 ]
+const archivedAssetTypes = [{ id: 'at-4', name: 'Matte', archived: true }]
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -48,6 +49,7 @@ const SETTINGS_PATH = '/productions/prod-1/settings'
 const mountWithAssetTypes = async (assetTypeIds, path = SETTINGS_PATH) => {
   const store = createStore({
     getters: {
+      archivedAssetTypes: () => archivedAssetTypes,
       assetTypes: () => allAssetTypes,
       currentProduction: () => ({
         id: 'prod-1',
@@ -103,6 +105,20 @@ describe('ProductionSettings — asset types tab', () => {
     expect(
       wrapper.findComponent(AssetTypeSettings).props('assetTypes')
     ).toEqual([{ id: 'at-2', name: 'Prop' }])
+  })
+
+  // The studio keeps an archived type as long as a production uses it: this
+  // is where to remove it from the production.
+  it('passes the archived asset types it uses, for the user to remove', async () => {
+    const wrapper = await mountWithAssetTypes(['at-4', 'at-2', 'at-1'])
+    const settings = wrapper.findComponent(AssetTypeSettings)
+
+    expect(settings.props('assetTypes').map(({ name }) => name)).toEqual([
+      'Character',
+      'Matte',
+      'Prop'
+    ])
+    expect(settings.props('allAssetTypes')).toEqual(allAssetTypes)
   })
 
   it('imports the asset types in the production on screen', async () => {
@@ -161,6 +177,7 @@ describe('ProductionSettings — access', () => {
     const store = createStore({
       state: { managedIds, productionId: 'first' },
       getters: {
+        archivedAssetTypes: () => [],
         assetTypes: () => [],
         currentProduction: ({ productionId: id }) => ({ id, name: id }),
         isCurrentUserProductionManager: ({ managedIds, productionId }) =>
@@ -375,6 +392,7 @@ const mountWithTaskStatuses = async (taskStatusIds, { errorHandler } = {}) => {
     state: { taskStatusIds },
     getters: {
       productionAssetTaskTypes: () => [],
+      archivedAssetTypes: () => [],
       assetTypes: () => [],
       currentProduction: state => ({
         id: 'prod-1',

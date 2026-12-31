@@ -20,6 +20,9 @@
             <th scope="col" class="description">
               {{ $t('task_types.fields.description') }}
             </th>
+            <th scope="col" class="has-text-centered">
+              {{ $t('productions.title') }}
+            </th>
             <th scope="col" class="actions"></th>
           </tr>
         </thead>
@@ -79,6 +82,12 @@
               >
                 {{ taskType.description }}
               </td>
+              <linked-productions-cell
+                :entry-id="taskType.id"
+                :links="links"
+                :title="$t('productions.usage.title', { name: taskType.name })"
+                @productions-clicked="$emit('productions-clicked', taskType)"
+              />
               <row-actions-cell
                 class="datatable-row-footer"
                 @delete-clicked="$emit('delete-clicked', taskType)"
@@ -118,6 +127,7 @@ import { useDraggableRebuild } from '@/composables/draggableRebuild'
 import { usePhoneLayout } from '@/composables/phoneLayout'
 
 import BooleanCell from '@/components/cells/BooleanCell.vue'
+import LinkedProductionsCell from '@/components/cells/LinkedProductionsCell.vue'
 import RowActionsCell from '@/components/cells/RowActionsCell.vue'
 import TaskTypeCell from '@/components/cells/TaskTypeCell.vue'
 import DepartmentName from '@/components/widgets/DepartmentName.vue'
@@ -131,12 +141,15 @@ const store = useStore()
 const props = defineProps({
   entries: { type: Array, default: () => [] },
   isError: { type: Boolean, default: false },
-  isLoading: { type: Boolean, default: false }
+  isLoading: { type: Boolean, default: false },
+  // The productions of each row, see useLinkedProductions
+  links: { type: Map, default: null }
 })
 
 const emit = defineEmits([
   'delete-clicked',
   'edit-clicked',
+  'productions-clicked',
   'update-priorities'
 ])
 
@@ -198,10 +211,6 @@ watch(() => props.entries, resetItems, { deep: true, immediate: true })
   width: 100px;
   min-width: 100px;
   text-align: center;
-}
-
-.actions {
-  min-width: 100px;
 }
 
 .tasktype-item {
