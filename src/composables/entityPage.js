@@ -719,19 +719,23 @@ export const useEntityPage = ({
   }
 
   const confirmDeleteAllTasks = async selectionOnly => {
+    const productionId = currentProduction.value.id
+    const isOnScreen = () => currentProduction.value?.id === productionId
     errors.deleteAllTasks = false
     loading.deleteAllTasks = true
     try {
       await store.dispatch(`deleteAll${entityTypeName}Tasks`, {
-        projectId: currentProduction.value.id,
+        projectId: productionId,
         taskTypeId: taskTypeForTaskDeletion.value.id,
         selectionOnly
       })
-      if (!selectionOnly) reset()
+      if (!selectionOnly && isOnScreen()) reset()
       modals.isDeleteAllTasksDisplayed = false
     } catch (err) {
       console.error(err)
       errors.deleteAllTasks = true
+      // A second try would read the list of the production opened meanwhile.
+      if (!isOnScreen()) deleteAllTasksLockText.value = null
     } finally {
       loading.deleteAllTasks = false
     }
@@ -979,6 +983,9 @@ export const useEntityPage = ({
   watch(currentProduction, (production, previous) => {
     if (!previous || !production || previous.id === production.id) return
     keepTaskPanelOpen.value = false
+    // Confirmed there, it would delete the tasks of the production opened. A
+    // running deletion cannot be stopped: the modal waits for its result.
+    if (!loading.deleteAllTasks) modals.isDeleteAllTasksDisplayed = false
     clearSelection()
   })
 

@@ -444,6 +444,86 @@ describe('useEntityPage', () => {
     })
   })
 
+  describe('deletion of all the tasks of a type', () => {
+    const openThenShow = async currentProduction => {
+      const { page, store } = await mountPage()
+      page.onDeleteAllTasksClicked('animation')
+      expect(page.modals.isDeleteAllTasksDisplayed).toBe(true)
+
+      store.getters.currentProduction = currentProduction
+      await flushPromises()
+      return page.modals.isDeleteAllTasksDisplayed
+    }
+
+    // Confirmed there, it would delete the tasks of that production.
+    it('closes its modal when another production opens', async () => {
+      const isOpen = await openThenShow({ ...production, id: 'production-2' })
+
+      expect(isOpen).toBe(false)
+    })
+
+    it('keeps its modal open when the production is refreshed', async () => {
+      expect(await openThenShow({ ...production })).toBe(true)
+    })
+
+    // Zou runs a deletion it has received, whatever is on screen.
+    const switchDuringDeletion = async answer => {
+      const { page, reset, store } = await mountPage()
+      let isOpenMeanwhile
+      page.onDeleteAllTasksClicked('animation')
+      store.dispatch.mockImplementation(async () => {
+        store.getters.currentProduction = { ...production, id: 'production-2' }
+        await flushPromises()
+        isOpenMeanwhile = page.modals.isDeleteAllTasksDisplayed
+        return answer()
+      })
+      await page.confirmDeleteAllTasks(false)
+      return { isOpenMeanwhile, page, reset }
+    }
+
+    it('keeps its modal open until a running deletion ends', async () => {
+      const { isOpenMeanwhile, page, reset } = await switchDuringDeletion(
+        () => {}
+      )
+
+      expect(isOpenMeanwhile).toBe(true)
+      expect(page.modals.isDeleteAllTasksDisplayed).toBe(false)
+      // The list on screen is the one of the other production.
+      expect(reset).not.toHaveBeenCalled()
+    })
+
+    it('reports a failed deletion past a switch, with no second try', async () => {
+      const error = new Error('refused')
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+
+      const { page } = await switchDuringDeletion(() => Promise.reject(error))
+
+      expect(page.modals.isDeleteAllTasksDisplayed).toBe(true)
+      expect(page.errors.deleteAllTasks).toBe(true)
+      expect(page.loading.deleteAllTasks).toBe(false)
+      expect(page.deleteAllTasksLockText.value).toBe(null)
+      expect(consoleError).toHaveBeenCalledExactlyOnceWith(error)
+      consoleError.mockRestore()
+    })
+
+    it('lets a failed deletion be tried again in its production', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      const { page, store } = await mountPage()
+      page.onDeleteAllTasksClicked('animation')
+      store.dispatch.mockRejectedValue(new Error('refused'))
+
+      await page.confirmDeleteAllTasks(false)
+
+      expect(page.errors.deleteAllTasks).toBe(true)
+      expect(page.deleteAllTasksLockText.value).toBe('Animation')
+      consoleError.mockRestore()
+    })
+  })
+
   describe('CSV import', () => {
     it('lists the columns of the task types after the name by default', async () => {
       const { page } = await mountPage()
