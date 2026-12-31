@@ -12,24 +12,29 @@
 <script setup>
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import moment from 'moment'
-import { range } from '@/lib/time'
+import { getMonthsBetween, range } from '@/lib/time'
 
 import ComboboxNumber from '@/components/widgets/ComboboxNumber.vue'
 
+// The dates are days, as YYYY-MM-DD: a Date can fall in another month from one
+// time zone to another.
 const props = defineProps({
   label: {
     type: String,
     default: ''
   },
   minDate: {
-    type: Date,
+    type: String,
     required: true
   },
   maxDate: {
-    type: Date,
+    type: String,
     required: true
   },
-  modelValue: {}
+  modelValue: {
+    type: String,
+    default: null
+  }
 })
 
 const emit = defineEmits(['update:model-value'])
@@ -39,68 +44,64 @@ const selectedYear = ref(null)
 const months = ref([])
 const silent = ref(false)
 
+const getYearAndMonth = day => day.split('-').map(Number)
+
+const emitMonth = (year, month) => {
+  emit('update:model-value', `${year}-${String(month).padStart(2, '0')}-01`)
+}
+
+const selectModelValue = () => {
+  if (props.modelValue) {
+    const [year, month] = getYearAndMonth(props.modelValue)
+    selectedMonth.value = month
+    selectedYear.value = year
+  }
+}
+
+selectModelValue()
+
 onMounted(() => {
   months.value = range(1, 12).map(month => ({
-    value: month - 1,
+    value: month,
     label: moment()
       .month(month - 1)
       .format('MMMM')
   }))
-  if (props.modelValue && props.modelValue.getMonth) {
-    selectedMonth.value = props.modelValue.getMonth()
-    selectedYear.value = props.modelValue.getFullYear()
-  }
+})
+
+// The month the field holds is offered even out of the bounds: the lists would
+// show another one. The first month is too, when the last one comes before it.
+const availableDates = computed(() => {
+  const { maxDate, minDate, modelValue } = props
+  const [year, month] = getYearAndMonth(modelValue || minDate)
+  const lastDate = maxDate > minDate ? maxDate : minDate
+  return [{ year, month }, ...getMonthsBetween(minDate, lastDate)]
 })
 
 const availableYears = computed(() => {
-  const years = []
-  const startYear = props.minDate.getFullYear()
-  const endYear = props.maxDate.getFullYear()
-
-  for (let year = startYear; year <= endYear; year++) {
-    years.push(year)
-  }
-  return years.map(year => ({
-    value: year,
-    label: year
-  }))
+  const years = new Set(availableDates.value.map(({ year }) => year))
+  return [...years]
+    .sort((a, b) => a - b)
+    .map(year => ({
+      value: year,
+      label: year
+    }))
 })
 
 const availableMonths = computed(() => {
   const currentYear = selectedYear.value || availableYears.value[0].value
-  const startYear = props.minDate.getFullYear()
-  const endYear = props.maxDate.getFullYear()
-  const minMonth = props.minDate.getMonth()
-  const maxMonth = props.maxDate.getMonth()
-
-  return months.value
-    .filter(month => {
-      if (currentYear === startYear && currentYear === endYear) {
-        // If same year, only show months between start and end
-        return month.value >= minMonth && month.value <= maxMonth
-      } else if (currentYear === startYear) {
-        // If start year, only show months after start date
-        return month.value >= minMonth
-      } else if (currentYear === endYear) {
-        // If end year, only show months before end date
-        return month.value <= maxMonth
-      }
-      return true
-    })
-    .map(month => ({
-      value: month.value,
-      label: month.label
-    }))
+  return months.value.filter(({ value }) =>
+    availableDates.value.some(
+      ({ year, month }) => year === currentYear && month === value
+    )
+  )
 })
 
 watch(
   () => props.modelValue,
   () => {
     silent.value = true
-    if (props.modelValue && props.modelValue.getMonth) {
-      selectedMonth.value = props.modelValue.getMonth()
-      selectedYear.value = props.modelValue.getFullYear()
-    }
+    selectModelValue()
     nextTick(() => {
       silent.value = false
     })
@@ -109,16 +110,14 @@ watch(
 
 watch(selectedMonth, newMonth => {
   if (silent.value) return
-  const date = moment(new Date(selectedYear.value, newMonth, 1, 0, 0, 0, 0))
-  emit('update:model-value', date.startOf('month').toDate())
+  emitMonth(selectedYear.value, newMonth)
 })
 
 watch(selectedYear, newYear => {
   if (silent.value) return
   nextTick(() => {
     selectedMonth.value = availableMonths.value[0].value
-    const date = moment(new Date(newYear, selectedMonth.value, 1, 0, 0, 0, 0))
-    emit('update:model-value', date.startOf('month').toDate())
+    emitMonth(newYear, selectedMonth.value)
   })
 })
 </script>

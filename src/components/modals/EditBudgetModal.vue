@@ -98,12 +98,26 @@ const runConfirmation = () => {
   emit('confirm', form.value)
 }
 
+const resetForm = () => {
+  const budget = props.budgetToEdit
+  if (budget?.id) {
+    form.value = {
+      id: budget.id,
+      name: budget.name,
+      currency: budget.currency || 'USD'
+    }
+  } else {
+    form.value = { id: null, name: '', currency: 'USD' }
+  }
+}
+
 // Watchers
 
 watch(
   () => props.active,
   active => {
     if (active) {
+      resetForm()
       setTimeout(() => {
         nameField.value?.focus()
       }, 100)
@@ -111,20 +125,7 @@ watch(
   }
 )
 
-watch(
-  () => props.budgetToEdit,
-  budget => {
-    if (budget?.id) {
-      form.value = {
-        id: budget.id,
-        name: budget.name,
-        currency: budget.currency || 'USD'
-      }
-    } else {
-      form.value = { id: null, name: '', currency: 'USD' }
-    }
-  }
-)
+watch(() => props.budgetToEdit, resetForm)
 </script>
 
 <style lang="scss" scoped>

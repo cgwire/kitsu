@@ -153,7 +153,7 @@ const sumMonthlyCosts = items =>
 
 const getMonthsBetweenDates = (startDate, endDate) => {
   const months = []
-  const current = parseSimpleDate(startDate)
+  const current = parseSimpleDate(startDate).startOf('month')
   const end = parseSimpleDate(endDate)
   while (current <= end) {
     months.push(current.clone())
@@ -598,14 +598,20 @@ const sortDepartmentPersons = (a, b) => {
   return nameA === nameB ? compareRoles(a, b) : nameA.localeCompare(nameB)
 }
 
-const runRequest = async (key, request) => {
+// form: the ref of the item its form edits. A late answer must not land on a
+// form opened since for another item: compared by id, as the list builds its
+// rows again, or by object for a new item, which has no id.
+const runRequest = async (key, request, form) => {
+  const getItem = () => form?.value.id ?? form?.value
+  const item = getItem()
+  const isShown = () => getItem() === item
   loading[key] = true
   errors[key] = false
   try {
-    await request()
+    await request(isShown)
   } catch (error) {
     console.error(error)
-    errors[key] = true
+    if (isShown()) errors[key] = true
   }
   loading[key] = false
 }
@@ -635,15 +641,15 @@ const onChangeBudget = budget => {
   currentBudget.value = budget
 }
 
-const onEditBudgetClicked = () => {
-  budgetToEdit.value = currentBudget.value
+const openBudgetForm = budget => {
+  errors.createBudget = false
+  budgetToEdit.value = budget
   modals.createBudget = true
 }
 
-const onNewBudgetVersionClicked = () => {
-  budgetToEdit.value = {}
-  modals.createBudget = true
-}
+const onEditBudgetClicked = () => openBudgetForm(currentBudget.value)
+
+const onNewBudgetVersionClicked = () => openBudgetForm({})
 
 const onExportBudgetClicked = () => {
   const nameData = [
@@ -676,25 +682,29 @@ const onExportBudgetClicked = () => {
 }
 
 const createBudget = budget =>
-  runRequest('createBudget', async () => {
-    const productionId = currentProduction.value.id
-    if (budget.id) {
-      const { name, currency } = budget
-      await store.dispatch('updateProductionBudget', {
-        productionId,
-        budget: { id: currentBudget.value.id, name, currency }
-      })
-      mergeById(budgets.value, currentBudget.value.id, { name, currency })
-    } else {
-      const newBudget = await store.dispatch('createProductionBudget', {
-        productionId,
-        budget
-      })
-      budgets.value.unshift(newBudget)
-      currentBudget.value = newBudget
-    }
-    modals.createBudget = false
-  })
+  runRequest(
+    'createBudget',
+    async isShown => {
+      const productionId = currentProduction.value.id
+      if (budget.id) {
+        const { id, name, currency } = budget
+        await store.dispatch('updateProductionBudget', {
+          productionId,
+          budget: { id, name, currency }
+        })
+        mergeById(budgets.value, id, { name, currency })
+      } else {
+        const newBudget = await store.dispatch('createProductionBudget', {
+          productionId,
+          budget
+        })
+        budgets.value.unshift(newBudget)
+        currentBudget.value = newBudget
+      }
+      if (isShown()) modals.createBudget = false
+    },
+    budgetToEdit
+  )
 
 const onDeleteBudgetClicked = () => {
   errors.deleteBudget = false
@@ -713,15 +723,16 @@ const deleteBudget = () =>
     modals.deleteBudget = false
   })
 
-const onAddBudgetEntry = () => {
-  budgetEntryToEdit.value = {}
-  modals.createBudgetEntry = true
-}
-
-const editBudgetEntry = budgetEntry => {
+const openBudgetEntryForm = budgetEntry => {
+  errors.createBudgetEntry = false
+  errors.editBudgetEntry = false
   budgetEntryToEdit.value = budgetEntry
   modals.createBudgetEntry = true
 }
+
+const onAddBudgetEntry = () => openBudgetEntryForm({})
+
+const editBudgetEntry = budgetEntry => openBudgetEntryForm(budgetEntry)
 
 const confirmCreateBudgetEntry = budgetEntry => {
   const isEdit = Boolean(budgetEntry.id)
@@ -732,13 +743,13 @@ const confirmCreateBudgetEntry = budgetEntry => {
         position: budgetEntry.position,
         seniority: budgetEntry.seniority,
         start_date: budgetEntry.start_date,
-        months_duration: budgetEntry.duration,
+        months_duration: budgetEntry.months_duration,
         daily_salary: budgetEntry.daily_salary
       }
     : budgetEntry
   return runRequest(
     isEdit ? 'editBudgetEntry' : 'createBudgetEntry',
-    async () => {
+    async isShown => {
       await store.dispatch(
         isEdit ? 'updateProductionBudgetEntry' : 'createProductionBudgetEntry',
         {
@@ -748,8 +759,9 @@ const confirmCreateBudgetEntry = budgetEntry => {
           budgetEntry: { ...payload, person_id: budgetEntry.person?.id || null }
         }
       )
-      modals.createBudgetEntry = false
-    }
+      if (isShown()) modals.createBudgetEntry = false
+    },
+    budgetEntryToEdit
   )
 }
 
