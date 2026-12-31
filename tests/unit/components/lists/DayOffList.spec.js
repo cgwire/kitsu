@@ -115,6 +115,33 @@ describe('DayOffList', () => {
     })
   })
 
+  // Bound with v-model, as the page does. A form canceled during its save
+  // leaves the next one free.
+  it('sends a form once while the page saves it', async () => {
+    const wrapper = mountListWithForm({
+      daysOff: [],
+      isDayOffSaving: false,
+      'onUpdate:isDayOffSaving': isDayOffSaving =>
+        wrapper.setProps({ isDayOffSaving })
+    })
+    const modal = wrapper.findComponent(DayOffModal)
+    const confirmButton = modal.find('.button.is-primary')
+    const submit = () => modal.find('form').trigger('submit')
+
+    await clickAdd(wrapper)
+    await submit()
+    await wrapper.setProps({ isDayOffSaving: true })
+    await submit()
+    expect(wrapper.emitted('set-day-off')).toHaveLength(1)
+    expect(confirmButton.classes()).toContain('is-loading')
+
+    await modal.find('.button.is-link').trigger('click')
+    await clickAdd(wrapper)
+    expect(confirmButton.classes()).not.toContain('is-loading')
+    await submit()
+    expect(wrapper.emitted('set-day-off')).toHaveLength(2)
+  })
+
   // The page keeps the error of a refused confirm until a new confirm:
   // every form opened after a cancel showed it.
   describe('day-off error', () => {

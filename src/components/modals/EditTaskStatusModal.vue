@@ -178,6 +178,7 @@ const modalTitle = computed(() =>
 // Functions
 
 const confirmClicked = () => {
+  if (props.isLoading) return
   if (!form.value.name?.length && nameField.value) {
     nameField.value.focus()
     return

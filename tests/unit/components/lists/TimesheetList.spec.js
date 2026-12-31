@@ -421,6 +421,33 @@ describe('lists/TimesheetList', () => {
       expect(modal.props('active')).toBe(true)
       expect(fieldDates(modal)).toEqual([day, day])
     })
+
+    // Bound with v-model, as the pages do. A form canceled during its save
+    // leaves the next one free.
+    it('goes once while the page saves it', async () => {
+      const wrapper = mountListWithForm({
+        initialDate: '2026-08-04',
+        isDayOffSaving: false,
+        'onUpdate:isDayOffSaving': isDayOffSaving =>
+          wrapper.setProps({ isDayOffSaving })
+      })
+      const modal = wrapper.findComponent(DayOffModal)
+      const confirmButton = modal.find('.button.is-primary')
+      const submit = () => modal.find('form').trigger('submit')
+
+      await openDayOffModal(wrapper)
+      await submit()
+      await wrapper.setProps({ isDayOffSaving: true })
+      await submit()
+      expect(wrapper.emitted('set-day-off')).toHaveLength(1)
+      expect(confirmButton.classes()).toContain('is-loading')
+
+      await modal.find('.button.is-link').trigger('click')
+      await openDayOffModal(wrapper)
+      expect(confirmButton.classes()).not.toContain('is-loading')
+      await submit()
+      expect(wrapper.emitted('set-day-off')).toHaveLength(2)
+    })
   })
 
   // The page keeps the error of a refused confirm until a new confirm:

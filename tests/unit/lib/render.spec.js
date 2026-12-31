@@ -72,6 +72,17 @@ describe('render', () => {
     )
   })
 
+  test('renderComment flags the chip of a bot', () => {
+    const personMap = new Map([
+      ['bot-1', { id: 'bot-1', full_name: 'Robo', is_bot: true }]
+    ])
+    const result = renderComment('Hi @Robo', ['bot-1'], [], personMap, new Map())
+    expect(result.trim()).toEqual(
+      '<p>Hi <a class="mention mention-chip bot" href="/people/bot-1">' +
+        '@Robo</a></p>'
+    )
+  })
+
   test('renderComment with departments', () => {
     const input = 'Text @Modeling'
     const mentions = ['department-1']

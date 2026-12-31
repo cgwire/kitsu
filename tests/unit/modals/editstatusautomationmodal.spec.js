@@ -1,4 +1,3 @@
-import { enableAutoUnmount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { createStore } from 'vuex'
 
@@ -92,8 +91,6 @@ const ComboboxTaskTypeStub = {
   emits: ['update:model-value'],
   template: '<div class="task-type-stub" role="combobox" tabindex="0"></div>'
 }
-
-enableAutoUnmount(afterEach)
 
 describe('EditStatusAutomationModal', () => {
   // Mounted closed and opened afterwards, as the automations page does.

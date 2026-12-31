@@ -1,8 +1,11 @@
 import { flushPromises } from '@vue/test-utils'
+import { createStore } from 'vuex'
 
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
 import errors from '@/lib/errors'
+import productionsApi from '@/store/api/productions'
+import productionsStore from '@/store/modules/productions'
 
 import AddMetadataModal from '@/components/modals/AddMetadataModal.vue'
 import DeleteModal from '@/components/modals/DeleteModal.vue'
@@ -38,15 +41,17 @@ const buildSocket = () => ({ ...buildEmitter(), io: buildEmitter() })
 
 const mountPage = ({
   actions = {},
+  getters = { productions: [production] },
   socket = buildSocket(),
+  stubs = {},
   errorHandler
 } = {}) =>
   mountEntityPage(Productions, {
     listName: 'ProductionList',
     config: { globalProperties: { $socket: socket }, errorHandler },
-    getters: { productions: [production] },
+    getters,
     actions: { loadProductionStats: () => ({}), ...actions },
-    stubs: { PanelLayout: false }
+    stubs: { PanelLayout: false, ...stubs }
   })
 
 // Regression: a save or a deletion failing after Cancel showed its error on
@@ -56,13 +61,6 @@ describe('Productions page, production modals', () => {
 
   test.each([
     ['edit', 'edit-clicked', production, EditProductionModal, 'editProduction'],
-    [
-      'deletion',
-      'delete-clicked',
-      production,
-      HardDeleteModal,
-      'deleteProduction'
-    ],
     [
       'column deletion',
       'delete-metadata',
@@ -99,6 +97,306 @@ describe('Productions page, production modals', () => {
 
       expect(modal().props('active')).toBe(true)
       expect(modal().props('isError')).toBe(false)
+    }
+  )
+})
+
+// Regression: a deletion cut after 10 minutes read as refused, although Zou
+// carried on with it, and was sent a second time.
+describe('Productions page, failed deletion', () => {
+  const other = { id: 'production-2', name: 'Other', descriptors: [] }
+  let answers
+  let vuexStore
+
+  // The page reads the list and where a deletion stands in the store, which
+  // outlives it.
+  const mountDeletion = async () => {
+    const { store, wrapper } = await mountPage({
+      actions: {
+        deleteProduction: entry => vuexStore.dispatch('deleteProduction', entry)
+      },
+      getters: {
+        get productions() {
+          return vuexStore.getters.productions
+        },
+        get productionDeletions() {
+          return vuexStore.getters.productionDeletions
+        }
+      },
+      stubs: { HardDeleteModal: false }
+    })
+    store.commit.mockImplementation((...args) => vuexStore.commit(...args))
+    const modal = wrapper.findComponent(HardDeleteModal)
+    const button = () => modal.find('.button.is-danger')
+    return {
+      modal,
+      button,
+      cancel: () => modal.find('.button.is-link').trigger('click'),
+      confirm: async ({ name }) => {
+        await modal.find('input').setValue(name)
+        await button().trigger('click')
+      },
+      leave: () => wrapper.unmount(),
+      open: entry =>
+        wrapper
+          .findComponent({ name: 'ProductionList' })
+          .vm.$emit('delete-clicked', entry)
+    }
+  }
+  const failure = fields => Object.assign(new Error('Failure'), fields)
+
+  beforeEach(() => {
+    answers = []
+    vuexStore = createStore({ modules: { productions: productionsStore } })
+    vuexStore.commit('RESET_ALL')
+    vuexStore.commit('LOAD_PRODUCTIONS_END', [production, other])
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(productionsApi, 'deleteProduction').mockImplementation(
+      ({ id }) =>
+        new Promise((resolve, reject) => answers.push({ id, resolve, reject }))
+    )
+  })
+  afterEach(() => vi.restoreAllMocks())
+
+  test.each([
+    ['cut by a timeout', { isTimeout: true }],
+    ['cut by the timeout of the proxy', { isTimeout: true, status: 504 }],
+    ['cut by a proxy error', { status: 502 }],
+    ['cut by a lost connection', {}]
+  ])('sends no second deletion after one %s', async (_, fields) => {
+    const { button, confirm, modal, open } = await mountDeletion()
+    await open(production)
+    await confirm(production)
+    const error = failure(fields)
+    answers[0].reject(error)
+    await flushPromises()
+
+    expect(console.error).toHaveBeenCalledWith(error)
+    expect(modal.text()).toContain('productions.delete_unconfirmed')
+    expect(button().attributes('aria-disabled')).toBe('true')
+    await button().trigger('click')
+    expect(answers).toHaveLength(1)
+  })
+
+  // The text asks for a reload, which is what frees the button.
+  test('keeps the button locked on a new opening after an unconfirmed one', async () => {
+    const { button, cancel, confirm, modal, open } = await mountDeletion()
+    await open(production)
+    await confirm(production)
+    await cancel()
+    await open(other)
+    answers[0].reject(failure({ isTimeout: true }))
+    await flushPromises()
+
+    await open(production)
+    expect(modal.text()).toContain('productions.delete_unconfirmed')
+    expect(button().attributes('aria-disabled')).toBe('true')
+    await confirm(production)
+    expect(answers).toHaveLength(1)
+
+    await open(other)
+    expect(modal.props('isError')).toBe(false)
+    await confirm(other)
+    expect(answers).toHaveLength(2)
+    answers[1].resolve()
+    await flushPromises()
+
+    await open(production)
+    expect(modal.text()).toContain('productions.delete_unconfirmed')
+    await confirm(production)
+    expect(answers).toHaveLength(2)
+  })
+
+  // The project:delete event, minutes after Kitsu stopped waiting.
+  test('closes the modal once Zou tells the end of an unconfirmed one', async () => {
+    const { confirm, modal, open } = await mountDeletion()
+    await open(production)
+    await confirm(production)
+    answers[0].reject(failure({ isTimeout: true }))
+    await flushPromises()
+    expect(modal.props('active')).toBe(true)
+
+    // The user lost access to it: Zou may still delete it.
+    vuexStore.commit('REMOVE_PRODUCTION', { id: production.id })
+    await flushPromises()
+    expect(modal.props('active')).toBe(true)
+    expect(modal.text()).toContain('productions.delete_unconfirmed')
+
+    vuexStore.commit('SET_PRODUCTION_DELETION', {
+      productionId: production.id,
+      status: 'deleted'
+    })
+    await flushPromises()
+    expect(modal.props('active')).toBe(false)
+  })
+
+  // Some data of the production may be gone: nothing else tells it.
+  test('opens on the error of a failure after Cancel, until a retry', async () => {
+    const { button, cancel, confirm, modal, open } = await mountDeletion()
+    await open(production)
+    await confirm(production)
+    await cancel()
+    answers[0].reject(failure({ status: 500 }))
+    await flushPromises()
+
+    await open(production)
+    expect(modal.props('active')).toBe(true)
+    expect(modal.text()).toContain('productions.delete_error')
+    await open(other)
+    expect(modal.props('isError')).toBe(false)
+
+    await open(production)
+    await confirm(production)
+    expect(modal.props('isError')).toBe(false)
+    expect(button().classes()).toContain('is-loading')
+    expect(answers).toHaveLength(2)
+  })
+
+  // Zou refuses before it removes anything.
+  test('opens without the refusal of a past deletion', async () => {
+    const { cancel, confirm, modal, open } = await mountDeletion()
+    await open(production)
+    await confirm(production)
+    await cancel()
+    answers[0].reject(failure({ status: 400 }))
+    await flushPromises()
+
+    await open(production)
+    expect(modal.props('active')).toBe(true)
+    expect(modal.props('isError')).toBe(false)
+  })
+
+  // Another page of Kitsu, then the productions again.
+  describe('across a page left', () => {
+    const comeBack = async () => {
+      const first = await mountDeletion()
+      await first.open(production)
+      await first.confirm(production)
+      await first.leave()
+      const second = await mountDeletion()
+      await second.open(production)
+      return second
+    }
+
+    test('sends no second deletion while the first one runs', async () => {
+      const { button, confirm } = await comeBack()
+
+      expect(button().classes()).toContain('is-loading')
+      await confirm(production)
+      expect(answers).toHaveLength(1)
+    })
+
+    test.each([
+      [{ isTimeout: true }, 'productions.delete_unconfirmed'],
+      [{ status: 500 }, 'productions.delete_error']
+    ])('tells the failure %o that comes later', async (fields, text) => {
+      const { button, modal } = await comeBack()
+      answers[0].reject(failure(fields))
+      await flushPromises()
+
+      expect(modal.text()).toContain(text)
+      expect(button().classes()).not.toContain('is-loading')
+    })
+
+    test('closes the modal once the production is deleted', async () => {
+      const { modal } = await comeBack()
+      expect(modal.props('active')).toBe(true)
+      answers[0].resolve()
+      await flushPromises()
+
+      expect(modal.props('active')).toBe(false)
+    })
+
+    test.each([
+      ['locked', { isTimeout: true }, 'productions.delete_unconfirmed', 1],
+      ['on', { status: 500 }, 'productions.delete_error', 2]
+    ])(
+      'keeps the button %s after the failure %o in between',
+      async (_, fields, text, requests) => {
+        const first = await mountDeletion()
+        await first.open(production)
+        await first.confirm(production)
+        await first.leave()
+        answers[0].reject(failure(fields))
+        await flushPromises()
+
+        const { confirm, modal, open } = await mountDeletion()
+        await open(production)
+        expect(modal.text()).toContain(text)
+        await confirm(production)
+        expect(answers).toHaveLength(requests)
+      }
+    )
+  })
+
+  test('leaves the modal of another production ready to use', async () => {
+    const { button, cancel, confirm, open } = await mountDeletion()
+    await open(production)
+    await confirm(production)
+    await cancel()
+    await open(other)
+
+    expect(button().classes()).not.toContain('is-loading')
+    await confirm(other)
+    expect(answers.map(({ id }) => id)).toEqual([production.id, other.id])
+  })
+
+  test('closes the modal once the production is deleted', async () => {
+    const { confirm, modal, open } = await mountDeletion()
+    await open(production)
+    await confirm(production)
+    expect(modal.props('active')).toBe(true)
+    answers[0].resolve()
+    await flushPromises()
+
+    expect(modal.props('active')).toBe(false)
+
+    // A listing sent before the deletion ended may show it again.
+    vuexStore.commit('LOAD_PRODUCTIONS_END', [production, other])
+    await open(production)
+    expect(modal.props('active')).toBe(true)
+  })
+
+  test.each([
+    [400, 'productions.delete_refused'],
+    [403, 'productions.delete_refused'],
+    [500, 'productions.delete_error']
+  ])(
+    'deletes again from the same opening after Zou answers %i',
+    async (status, text) => {
+      const { button, confirm, modal, open } = await mountDeletion()
+      await open(production)
+      await confirm(production)
+      answers[0].reject(failure({ status }))
+      await flushPromises()
+
+      expect(modal.text()).toContain(text)
+      await button().trigger('click')
+      expect(answers).toHaveLength(2)
+      expect(modal.text()).not.toContain(text)
+    }
+  )
+
+  test.each([
+    ['refusal', ({ reject }) => reject(failure({ status: 400 }))],
+    ['failure', ({ reject }) => reject(failure({ status: 500 }))],
+    ['timeout', ({ reject }) => reject(failure({ isTimeout: true }))],
+    ['success', ({ resolve }) => resolve()]
+  ])(
+    'keeps the late %s of a deletion out of the next one',
+    async (_, answer) => {
+      const { cancel, confirm, modal, open } = await mountDeletion()
+      await open(production)
+      await confirm(production)
+      await cancel()
+      await open(other)
+      answer(answers[0])
+      await flushPromises()
+
+      expect(modal.props('active')).toBe(true)
+      expect(modal.props('isError')).toBe(false)
+      await confirm(other)
+      expect(answers.map(({ id }) => id)).toEqual([production.id, other.id])
     }
   )
 })

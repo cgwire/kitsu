@@ -21,21 +21,42 @@ env:
 
 jobs:
   test:
-    name: Test (Node ${{ matrix.node }})
+    name: Test (Node ${{ matrix.node }}, ${{ matrix.tz }})
     runs-on: ubuntu-latest
     env:
-      # The runners run in UTC, where midnight in the zone of the browser is
-      # midnight UTC: a test of a day placed at local midnight passes there
-      # even with code that reads the day in UTC. Tokyo, 9 hours ahead and
-      # without summer time, tells them apart.
-      TZ: Asia/Tokyo
+      TZ: ${{ matrix.tz }}
+      TEST_NOW: ${{ matrix.now }}
       # Vitest transform cache version (see its cache step). Change it to a
       # value no other branch would pick, such as the date and the moved
       # module: two branches changing it at the same time then conflict here.
       VITEST_CACHE_VERSION: 2026-09-17
     strategy:
+      # By default, the first job to fail cancels the others: a test broken
+      # everywhere then looks tied to the Node version and the time zone in the
+      # name of that job.
+      fail-fast: false
       matrix:
-        node: [22, 24, current]
+        # The runners run in UTC, where a test passes even with code that reads
+        # the day in UTC instead of the zone of the browser. In another zone,
+        # the two days differ at some hours only, and many tests stop the clock
+        # at an hour of their own: three distant zones cover nearly all hours.
+        # Each job also starts its specs on its own date (tests/clock.setup.js).
+        # Keep these dates in the future, so that the dates written in a new
+        # spec are in the past, as in a local run.
+        include:
+          # 8 hours behind UTC, with daylight saving time. December 31 at
+          # 23:30: in UTC, already the next week, month, and year.
+          - node: 22
+            tz: America/Los_Angeles
+            now: '2029-01-01T07:30:00Z'
+          # 9 hours ahead of UTC, on the default date: an ordinary day.
+          - node: 24
+            tz: Asia/Tokyo
+          # 14 hours ahead of UTC: at noon, it is still the day before in UTC.
+          # February 29.
+          - node: current
+            tz: Pacific/Kiritimati
+            now: '2028-02-28T23:30:00Z'
     steps:
       - name: Git checkout
         uses: actions/checkout@v7
@@ -56,7 +77,7 @@ jobs:
         with:
           path: node_modules/.vite
           key: vite-${{ runner.os }}-node${{ matrix.node }}-${{ hashFiles('package-lock.json', 'vite.config.js') }}
-      # Vitest transform cache: each passing run saves its own copy and restores
+      # Vitest transform cache: each passing job saves its own copy and restores
       # the latest one saved on its ref, then on the base branch. Entries
       # ignore how imports resolve (see vite.config.js): with a change to the
       # file an unchanged extensionless import resolves to, and again with its

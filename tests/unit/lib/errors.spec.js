@@ -1,7 +1,11 @@
  
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-import errors, { isMissingEntity, isUnreadablePicture } from '@/lib/errors'
+import errors, {
+  hasFailedForGood,
+  isMissingEntity,
+  isUnreadablePicture
+} from '@/lib/errors'
 
 describe('errors', () => {
   beforeEach(() => {
@@ -68,6 +72,19 @@ describe('errors', () => {
       false
     )
     expect(isMissingEntity(new TypeError('x is undefined'))).toBe(false)
+  })
+
+  it('tells a request that ended from one Zou may still process', () => {
+    expect(
+      [{ status: 400 }, { status: 500 }, { isBodySent: false }].map(
+        hasFailedForGood
+      )
+    ).toEqual([true, true, true])
+    expect(
+      [{ status: 502 }, { status: 504 }, { isBodySent: true }, {}].map(
+        hasFailedForGood
+      )
+    ).toEqual([false, false, false, false])
   })
 
   describe('unreadable picture', () => {

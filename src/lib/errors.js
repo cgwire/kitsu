@@ -30,6 +30,12 @@ export const captureBug = err => {
 // another session for instance.
 export const isNotFound = err => err?.status === 404
 
+// Zou or the proxy refused the request (4xx, 500), or never got its whole
+// file: nothing of it goes on. After a timeout, a proxy error (502 and up), or
+// a connection lost once the request left, Zou may still process it.
+export const hasFailedForGood = err =>
+  err?.status ? err.status <= 500 : err?.isBodySent === false
+
 // An entity deleted (404), out of the user's reach (403), or named by a
 // malformed id from a broken link (400).
 export const isMissingEntity = err => [400, 403, 404].includes(err?.status)

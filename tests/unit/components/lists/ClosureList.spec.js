@@ -1,4 +1,3 @@
-import { enableAutoUnmount } from '@vue/test-utils'
 import { createStore } from 'vuex'
 
 import i18n, { loadLocaleMessages } from '@/lib/i18n'
@@ -9,8 +8,6 @@ import RowActionsCell from '@/components/cells/RowActionsCell.vue'
 import ClosureList from '@/components/lists/ClosureList.vue'
 
 import { shallowMountWithI18n } from '../../fixtures/i18n'
-
-enableAutoUnmount(afterEach)
 
 // Friday 25 December 2026
 const christmas = {

@@ -179,7 +179,7 @@ describe('TeamSchedule page', () => {
     // expectations stay literal, and silence the errors the failure paths log.
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ['Date'] })
-      vi.setSystemTime(new Date('2026-09-09T12:00:00Z'))
+      vi.setSystemTime(new Date(2026, 8, 9, 12))
       vi.spyOn(console, 'error').mockImplementation(() => {})
     })
 
@@ -426,11 +426,11 @@ describe('TeamSchedule page', () => {
           ['2026-01-05', '2027-06-30']
         ])
         expect(
-          moment(wrapper.vm.selectedStartDate).format('YYYY-MM-DD')
+          moment.utc(wrapper.vm.selectedStartDate).format('YYYY-MM-DD')
         ).toBe('2026-01-05')
-        expect(moment(wrapper.vm.selectedEndDate).format('YYYY-MM-DD')).toBe(
-          '2027-06-30'
-        )
+        expect(
+          moment.utc(wrapper.vm.selectedEndDate).format('YYYY-MM-DD')
+        ).toBe('2027-06-30')
         // the window grew to the left, the view stays on its date
         expect(scrollsOf(scrollToDate)).toEqual(['2026-10-01'])
         wrapper.unmount()
@@ -460,7 +460,7 @@ describe('TeamSchedule page', () => {
           ['2026-03-02', '2026-12-09']
         ])
         expect(
-          moment(wrapper.vm.selectedStartDate).format('YYYY-MM-DD')
+          moment.utc(wrapper.vm.selectedStartDate).format('YYYY-MM-DD')
         ).toBe('2026-03-02')
         expect(scrollsOf(scrollToDate)).toEqual(['2026-10-01'])
         wrapper.unmount()
@@ -598,7 +598,7 @@ describe('TeamSchedule page', () => {
           '2027-06-30'
         ])
         expect(
-          moment(wrapper.vm.selectedStartDate).format('YYYY-MM-DD')
+          moment.utc(wrapper.vm.selectedStartDate).format('YYYY-MM-DD')
         ).toBe('2026-01-05')
         wrapper.unmount()
       })

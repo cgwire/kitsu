@@ -194,6 +194,17 @@ describe('useCellSave', () => {
     }
   )
 
+  // Such as another version of a budget, shown under the same URL.
+  test('clears the message when the page asks', async () => {
+    const { cellSaveErrorText, clearCellSaveError, saveCell } = setup()
+    await saveCell(shot1, refuse)
+    expect(cellSaveErrorText.value).not.toBe('')
+
+    clearCellSaveError()
+
+    expect(cellSaveErrorText.value).toBe('')
+  })
+
   test('keeps the message when a search or a selected task changes the URL query', async () => {
     const { cellSaveErrorText, saveCell } = setup()
 

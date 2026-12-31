@@ -133,7 +133,7 @@ function validateName(name) {
 }
 
 function runConfirmation() {
-  if (!isValidForm.value) {
+  if (props.isLoading || !isValidForm.value) {
     return
   }
   const data = {

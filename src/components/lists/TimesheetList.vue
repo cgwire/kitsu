@@ -288,6 +288,7 @@
       :active="modals.setDayOff"
       :day-off-to-edit="dayOffToEdit"
       :is-error="isDayOffError"
+      :is-loading="isDayOffSaving"
       :error-text="dayOffTextError"
       @confirm="$emit('set-day-off', $event)"
       @cancel="closeSetDayOffModal"
@@ -377,6 +378,10 @@ const props = defineProps({
     default: false,
     type: [String, Boolean]
   },
+  isDayOffSaving: {
+    default: false,
+    type: Boolean
+  },
   timeSpentMap: {
     default: () => ({}),
     type: Object
@@ -408,7 +413,8 @@ const emit = defineEmits([
   'set-day-off',
   'time-spent-change',
   'unset-day-off',
-  'update:day-off-error'
+  'update:day-off-error',
+  'update:is-day-off-saving'
 ])
 
 // State
@@ -605,9 +611,11 @@ const loadWeekTimeSpents = async () => {
 
 const entityPath = entity => getTaskEntityPath(entity, entity.episode_id)
 
-// The page keeps the error of a refused confirm: each form opens without it.
+// The page keeps the error of a refused confirm, and may still be saving a
+// canceled form: each form opens without them.
 const toggleDayOff = () => {
   emit('update:day-off-error', false)
+  emit('update:is-day-off-saving', false)
   if (personIsDayOff.value) {
     modals.unsetDayOff = true
   } else {

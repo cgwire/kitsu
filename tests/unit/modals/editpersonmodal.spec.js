@@ -167,7 +167,55 @@ describe('EditPersonModal', () => {
 
       expect(createAndInvite()).toHaveLength(0)
     })
+
+    // Zou sends an email for each invitation it is asked for.
+    it.each([
+      ['send', 'invite', 'isInviteLoading'],
+      ['link', 'copy-invite-link', 'isInviteLinkLoading']
+    ])('ignore a second press (%s)', async (icon, event, prop) => {
+      const wrapper = mountModal({ ...person, active: true })
+      const press = () =>
+        invitationButtons(wrapper)
+          .find(button => button.props('icon') === icon)
+          .vm.$emit('click')
+
+      press()
+      await wrapper.setProps({ [prop]: true })
+      press()
+      expect(wrapper.emitted(event)).toHaveLength(1)
+
+      await wrapper.setProps({ [prop]: false })
+      press()
+      expect(wrapper.emitted(event)).toHaveLength(2)
+    })
   })
+
+  // A person can be created with an invitation or without: a button that
+  // spins only stops the mouse, on itself.
+  it.each(['isLoading', 'isCreateInviteLoading'])(
+    'sends nothing more while the form is saving (%s)',
+    async prop => {
+      const wrapper = mountModal({ role: 'user' })
+      const saveBothWays = async () => {
+        await wrapper.find('form').trigger('submit')
+        await wrapper
+          .findAll('button')
+          .find(button => button.text() === 'people.create_invite')
+          .trigger('click')
+      }
+      await wrapper
+        .findComponent(TextField)
+        .vm.$emit('update:modelValue', 'Jane')
+      await emailField(wrapper).vm.$emit('update:modelValue', 'jane@studio.com')
+      await saveBothWays()
+
+      await wrapper.setProps({ [prop]: true })
+      await saveBothWays()
+
+      expect(wrapper.emitted('confirm')).toHaveLength(1)
+      expect(wrapper.emitted('confirm-invite')).toHaveLength(1)
+    }
+  )
 
   // Zou refuses an active account past the seat limit, on creation and on
   // reactivation: the form says so before the save.

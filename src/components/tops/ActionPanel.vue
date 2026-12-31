@@ -2231,8 +2231,7 @@ onBeforeUnmount(() => {
 
 .menu {
   color: var(--text);
-  // no padding on the right: the box of the cross is wider than its drawing
-  padding: var(--space-1) 0 var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
   border-bottom: 1px solid $light-grey-light;
   background: #fcfcff;
   overflow-x: auto;
@@ -2245,12 +2244,18 @@ onBeforeUnmount(() => {
 
 .menu-item {
   align-items: center;
+  border-radius: var(--radius-md);
   cursor: pointer;
   display: flex;
   flex: none;
   height: 36px;
   justify-content: center;
   min-width: 36px;
+  transition: background-color var(--duration-fast) ease;
+
+  &:hover {
+    background: var(--background-hover);
+  }
 
   svg,
   .kitsu-icon {

@@ -1584,11 +1584,10 @@ describe('Task.vue task that fails to load', () => {
         confirmAnnotationsSaved: vi.fn(),
         restoreFailedAnnotations: vi.fn()
       }
-      const updatePreviewAnnotation = vi.fn(() =>
-        outcome === 'fails'
-          ? Promise.reject(requestFailure(502))
-          : Promise.resolve()
-      )
+      const updatePreviewAnnotation = vi.fn().mockResolvedValue()
+      if (outcome === 'fails') {
+        updatePreviewAnnotation.mockRejectedValueOnce(requestFailure(502))
+      }
       const { wrapper } = await mountWithStrokes(
         changes,
         { updatePreviewAnnotation },

@@ -5,7 +5,12 @@ if (typeof document !== 'undefined') {
   // stub matchMedia where they test the phone or tablet one.
   delete window.matchMedia
 
-  const { config } = await import('@vue/test-utils')
+  const { config, enableAutoUnmount } = await import('@vue/test-utils')
+
+  // A component left mounted renders again in the later tests of its file, each
+  // time they change a store or a ref it reads.
+  enableAutoUnmount(afterEach)
+
   config.global.mocks = {
     $t: tKey => tKey // just return translation key
   }

@@ -45,7 +45,11 @@
         {{ errorText || $t('days_off.error_days_off') }}
       </p>
       <p class="has-text-right mt2">
-        <button type="submit" class="button is-primary">
+        <button
+          type="submit"
+          class="button is-primary"
+          :class="{ 'is-loading': isLoading }"
+        >
           {{ isEditing ? $t('main.save_changes') : $t('days_off.add') }}
         </button>
         <button type="button" class="button is-link" @click="$emit('cancel')">
@@ -76,7 +80,8 @@ const props = defineProps({
   active: { type: Boolean, default: false },
   dayOffToEdit: { type: Object, default: () => ({}) },
   errorText: { type: String, default: '' },
-  isError: { type: Boolean, default: false }
+  isError: { type: Boolean, default: false },
+  isLoading: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['cancel', 'confirm'])
@@ -109,6 +114,7 @@ const nbDays = computed(() =>
 // Functions
 // --------------------------------------------------------------------------
 const confirm = () => {
+  if (props.isLoading) return
   emit('confirm', {
     ...props.dayOffToEdit,
     date: form.value.startDate,

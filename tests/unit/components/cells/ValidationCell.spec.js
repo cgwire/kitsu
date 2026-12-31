@@ -46,6 +46,22 @@ describe('ValidationCell, masked task', () => {
   })
 })
 
+describe('ValidationCell, subscription', () => {
+  test('names the eye icon of a subscribed task', async () => {
+    const wrapper = mountCell({ taskTest: { ...task, is_subscribed: true } })
+    await flushPromises()
+    expect(wrapper.get('.subscribed').attributes('title')).toBe(
+      'tasks.subscribed_to_notifications'
+    )
+  })
+
+  test('shows no eye icon without a subscription', async () => {
+    const wrapper = mountCell({ taskTest: { ...task, is_subscribed: false } })
+    await flushPromises()
+    expect(wrapper.find('.subscribed').exists()).toBe(false)
+  })
+})
+
 describe('ValidationCell, column tint', () => {
   const column = { id: 'modeling', color: '#ff0000' }
 

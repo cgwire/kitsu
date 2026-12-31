@@ -1,5 +1,5 @@
 import { hasDataValue } from '@/lib/descriptors'
-import { captureBug, isNotFound } from '@/lib/errors'
+import { captureBug, hasFailedForGood, isNotFound } from '@/lib/errors'
 import func from '@/lib/func'
 import {
   addToIdList,
@@ -30,6 +30,7 @@ import {
   ADD_PRODUCTION,
   UPDATE_PRODUCTION,
   REMOVE_PRODUCTION,
+  SET_PRODUCTION_DELETION,
   SET_CURRENT_PRODUCTION,
   PRODUCTION_PICTURE_FILE_SELECTED,
   PRODUCTION_AVATAR_UPLOADED,
@@ -82,6 +83,10 @@ const initialState = {
   // managers of its production too.
   teamEmails: {},
   productionAvatarFormData: null,
+  // productionId -> 'running', 'refused', 'failed', 'unconfirmed' (Zou may
+  // still run it) or 'deleted'. A deletion takes minutes and outlives the page
+  // that asks it.
+  productionDeletions: {},
 
   isProductionsLoading: false,
   isProductionsLoadingError: false,
@@ -95,6 +100,13 @@ const initialState = {
 const state = { ...initialState }
 
 const helpers = {
+  // Zou checks the role and that the production is closed before it removes
+  // anything.
+  getFailedDeletionStatus(err) {
+    if ([400, 403].includes(err.status)) return 'refused'
+    return hasFailedForGood(err) ? 'failed' : 'unconfirmed'
+  },
+
   // Route of a production section, following the current production and
   // episode so the back links never point to a scope left behind.
   getSectionPath(getters, rootGetters, routeName, episodic = true) {
@@ -527,6 +539,7 @@ const getters = {
     state.teamRoles[productionId] || {},
 
   productionAvatarFormData: state => state.productionAvatarFormData,
+  productionDeletions: state => state.productionDeletions,
 
   isProductionsLoading: state => state.isProductionsLoading,
   isProductionsLoadingError: state => state.isProductionsLoadingError,
@@ -957,9 +970,26 @@ const actions = {
   },
 
   deleteProduction({ commit, state }, production) {
-    return productionsApi.deleteProduction(production).then(() => {
-      commit(REMOVE_PRODUCTION, production)
-    })
+    const setStatus = status =>
+      commit(SET_PRODUCTION_DELETION, { productionId: production.id, status })
+    setStatus('running')
+    return productionsApi
+      .deleteProduction(production)
+      .catch(err => {
+        // Another tab, or a request Kitsu stopped waiting for, deleted it.
+        // Zou may also tell the end by an event, then lose the connection.
+        const isDeleted =
+          isNotFound(err) ||
+          state.productionDeletions[production.id] === 'deleted'
+        if (!isDeleted) {
+          setStatus(helpers.getFailedDeletionStatus(err))
+          throw err
+        }
+      })
+      .then(() => {
+        setStatus('deleted')
+        commit(REMOVE_PRODUCTION, production)
+      })
   },
 
   setProduction({ commit }, productionId) {
@@ -1819,6 +1849,13 @@ const mutations = {
       productionToDelete
     )
     state.productionMap.delete(productionToDelete.id)
+  },
+
+  [SET_PRODUCTION_DELETION](state, { productionId, status }) {
+    state.productionDeletions = {
+      ...state.productionDeletions,
+      [productionId]: status
+    }
   },
 
   [PRODUCTION_PICTURE_FILE_SELECTED](state, formData) {

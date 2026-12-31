@@ -1,4 +1,3 @@
-import { enableAutoUnmount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { createStore } from 'vuex'
 
@@ -12,8 +11,6 @@ const na = { id: 'task-status-na', name: 'Not applicable', short_name: 'na' }
 const wip = { id: 'task-status-wip', name: 'WIP', short_name: 'wip' }
 // Archived: kept by the map, left out of the options.
 const ok = { id: 'task-status-ok', name: 'OK', short_name: 'ok' }
-
-enableAutoUnmount(afterEach)
 
 describe('TaskStatusSetField', () => {
   const createFieldStore = () =>

@@ -1,5 +1,5 @@
 import { useHead } from '@unhead/vue'
-import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
 
@@ -9,8 +9,6 @@ import ErrorText from '@/components/widgets/ErrorText.vue'
 import { mountEntityPage } from '../../fixtures/entity-page'
 import { buildRefusal } from '../../fixtures/refusal'
 import { recordUnhandledRejections } from '../../fixtures/unhandled-rejections'
-
-enableAutoUnmount(afterEach)
 
 const people = [
   { id: 'ann', name: 'Ann', role: 'user', departments: ['anim'] },

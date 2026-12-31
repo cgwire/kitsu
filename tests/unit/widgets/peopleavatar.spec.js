@@ -3,6 +3,8 @@ import { mount, RouterLinkStub } from '@vue/test-utils'
 import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import PeopleAvatarWithMenu from '@/components/widgets/PeopleAvatarWithMenu.vue'
 
+import { applyStyles } from '../fixtures/styles'
+
 const person = { id: 'p1', full_name: 'Ada Lovelace', initials: 'AL', color: '#642dd2' }
 const global = {
   mocks: { $t: key => key },
@@ -36,6 +38,19 @@ describe('PeopleAvatar', () => {
     })
     expect(wrapper.find('.initials').exists()).toBe(false)
     expect(wrapper.find('img').attributes('src')).toBe('/a.png')
+  })
+
+  // The flag of a bot hangs from the edge of the circle, which cut it.
+  it('leaves the flag of a bot whole', () => {
+    const removeStyles = applyStyles()
+    const wrapper = mount(PeopleAvatar, {
+      attachTo: document.body,
+      props: { person: { ...person, is_bot: true } },
+      global
+    })
+    const { overflow } = getComputedStyle(wrapper.element)
+    removeStyles()
+    expect(overflow).toBe('visible')
   })
 })
 

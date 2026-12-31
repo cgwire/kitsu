@@ -70,9 +70,7 @@
       </div>
       <div class="mt0">
         <span class="salary-label">{{ $t('budget.fields.start_date') }}</span>
-        <span class="salary-value">{{
-          formatDate(form.start_date).substring(0, 7)
-        }}</span>
+        <span class="salary-value">{{ startMonth }}</span>
         <br />
         <span class="salary-label">{{ $t('budget.fields.end_date') }}</span>
         <span class="salary-value">{{ endMonth }}</span>
@@ -102,11 +100,10 @@
 </template>
 
 <script setup>
-import moment from 'moment'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 
-import { formatSimpleDate, parseSimpleDate } from '@/lib/time'
+import { getMonthsBetween, parseSimpleDate } from '@/lib/time'
 
 import BaseModal from '@/components/modals/BaseModal.vue'
 import ModalFooter from '@/components/modals/ModalFooter.vue'
@@ -166,29 +163,32 @@ const isDisabled = computed(
 )
 
 const projectStartDate = computed(() =>
-  parseSimpleDate(currentProduction.value.start_date).toDate()
+  parseSimpleDate(currentProduction.value.start_date).format('YYYY-MM-DD')
 )
 
 const projectEndDate = computed(() =>
-  parseSimpleDate(currentProduction.value.end_date).toDate()
+  parseSimpleDate(currentProduction.value.end_date).format('YYYY-MM-DD')
 )
 
 const maxDuration = computed(() => {
-  const startDate = parseSimpleDate(form.value.start_date)
-  const end = parseSimpleDate(currentProduction.value.end_date).endOf('month')
-  const months = end.diff(startDate, 'months')
-  return months > 0 ? months : 1
+  const endDate = currentProduction.value.end_date
+  if (!endDate) return Infinity
+  return Math.max(getMonthsBetween(form.value.start_date, endDate).length, 1)
 })
 
-const endMonth = computed(() => {
-  const startDate = parseSimpleDate(form.value.start_date)
-  const projectEnd = parseSimpleDate(currentProduction.value.end_date)
-  const endDate = moment.min(
-    startDate.add(form.value.months_duration, 'months'),
-    projectEnd
-  )
-  return endDate.format('YYYY-MM')
-})
+const duration = computed(() =>
+  Math.min(form.value.months_duration, maxDuration.value)
+)
+
+const startMonth = computed(() =>
+  parseSimpleDate(form.value.start_date).format('YYYY-MM')
+)
+
+const endMonth = computed(() =>
+  parseSimpleDate(form.value.start_date)
+    .add(Math.max(duration.value - 1, 0), 'months')
+    .format('YYYY-MM')
+)
 
 const dailySalary = computed(() => {
   if (!form.value.department_id) return 0
@@ -205,8 +205,7 @@ const monthlySalary = computed(() => dailySalary.value * 20)
 
 const totalSalary = computed(() => {
   if (!form.value.department_id) return 0
-  const duration = Math.min(form.value.months_duration, maxDuration.value)
-  return monthlySalary.value * duration
+  return monthlySalary.value * duration.value
 })
 
 const departmentPeople = computed(() => {
@@ -218,20 +217,19 @@ const departmentPeople = computed(() => {
 
 // Functions
 
-const formatDate = date => formatSimpleDate(date)
-
 const onPersonChanged = person => {
   form.value.position = person?.position || 'artist'
   form.value.seniority = person?.seniority || 'junior'
 }
 
 const runConfirmation = () => {
-  // Enter in a field lands here too, past the grayed confirm button.
-  if (isDisabled.value) return
+  // Enter in a field lands here too, past the grayed or loading confirm
+  // button.
+  if (props.isLoading || isDisabled.value) return
   emit('confirm', {
     ...form.value,
     person_id: form.value.person?.id,
-    duration: Math.min(form.value.months_duration, maxDuration.value),
+    months_duration: duration.value,
     salary: monthlySalary.value,
     total_salary: totalSalary.value
   })
@@ -247,7 +245,7 @@ const resetForm = () => {
       person,
       position: entry.position || 'artist',
       seniority: entry.seniority || 'junior',
-      start_date: parseSimpleDate(entry.start_date).toDate(),
+      start_date: entry.start_date,
       months_duration: entry.months_duration,
       daily_salary: entry.daily_salary
     })
@@ -265,7 +263,7 @@ const resetForm = () => {
       seniority: 'junior',
       start_date: parseSimpleDate(currentProduction.value.start_date)
         .startOf('month')
-        .toDate(),
+        .format('YYYY-MM-DD'),
       months_duration: 1,
       daily_salary: 0
     }

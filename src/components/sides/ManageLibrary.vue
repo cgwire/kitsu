@@ -111,7 +111,7 @@
                       :empty-width="50"
                       :empty-height="32"
                     />
-                    <span class="entity-name ml05">
+                    <span class="entity-name">
                       {{ entity.name }}
                     </span>
                   </div>
@@ -313,7 +313,7 @@ onMounted(async () => {
   padding: var(--space-4);
 
   // every control takes the width of the panel
-  .flexrow-item {
+  .flexcolumn > .flexrow-item {
     margin-right: 0;
   }
 

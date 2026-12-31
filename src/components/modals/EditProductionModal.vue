@@ -161,6 +161,7 @@ const resetForm = () => {
 }
 
 const runConfirmation = async () => {
+  if (props.isLoading) return
   if (!form.value.name) {
     nameField.value?.focus()
     return

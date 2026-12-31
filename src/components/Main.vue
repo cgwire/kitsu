@@ -1,5 +1,5 @@
 <template>
-  <XyzTransition appear xyz="fade">
+  <transition name="main-fade" appear>
     <div class="main">
       <a class="skip-link" href="#main-content">{{
         $t('main.skip_to_content')
@@ -9,17 +9,21 @@
       <div v-if="isPreviewAccount" class="preview-banner" role="status">
         {{ $t('main.preview_account_banner') }}
       </div>
-      <onboarding-checklist />
+      <teleport :to="modalPage" :disabled="!modalPage">
+        <onboarding-checklist />
+      </teleport>
       <main id="main-content">
         <router-view />
       </main>
     </div>
-  </XyzTransition>
+  </transition>
 </template>
 
 <script setup>
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted } from 'vue'
 import { useStore } from 'vuex'
+
+import { getOpenModalAncestor } from '@/composables/modal'
 
 import Sidebar from '@/components/sides/Sidebar.vue'
 import Topbar from '@/components/tops/Topbar.vue'
@@ -32,6 +36,9 @@ const store = useStore()
 const isPreviewAccount = computed(
   () => !!store.getters.user?.preview_project_id
 )
+// A fixed page keeps the z-index of its modals to itself: the checklist goes
+// into it while one is open, or it would cover their buttons.
+const modalPage = computed(() => getOpenModalAncestor('.fixed-page'))
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
 
 // Lifecycle
@@ -62,6 +69,22 @@ onBeforeUnmount(() => {
   height: 100%;
   display: flex;
   flex-direction: column;
+}
+
+/* Opacity alone: an animated transform makes .main, which has no height, the
+   box of the fixed pages, and they collapse under the topbar until it ends. */
+.main-fade-enter-active {
+  transition: opacity var(--duration-slow) ease;
+}
+
+.main-fade-enter-from {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-fade-enter-active {
+    transition: none;
+  }
 }
 
 .preview-banner {

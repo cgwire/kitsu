@@ -20,6 +20,7 @@
       />
     </template>
     <template #list v-if="isBudgetShown">
+      <error-text :text="cellSaveErrorText" v-if="cellSaveErrorText" />
       <budget-list
         data-tour="budget-list"
         :budget-departments="budgetDepartments"
@@ -122,10 +123,12 @@ import {
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
+import { useCellSave } from '@/composables/cellSave'
 import { useHelpPage } from '@/composables/helpPage'
 import { useBudgetTour } from '@/composables/tours/budget'
 import { getMonthCost } from '@/lib/budget'
 import csv from '@/lib/csv'
+import { trackEdit } from '@/lib/models'
 import { parseSimpleDate } from '@/lib/time'
 
 import PanelLayout from '@/components/layouts/PanelLayout.vue'
@@ -136,6 +139,7 @@ import HardDeleteModal from '@/components/modals/HardDeleteModal.vue'
 import BudgetAnalytics from '@/components/pages/budget/BudgetAnalytics.vue'
 import BudgetHeader from '@/components/pages/budget/BudgetHeader.vue'
 import BudgetList from '@/components/pages/budget/BudgetList.vue'
+import ErrorText from '@/components/widgets/ErrorText.vue'
 
 const SENIORITY_WEIGHT = { junior: 1, mid: 2, senior: 3 }
 const POSITION_WEIGHT = { artist: 1, lead: 2, supervisor: 3 }
@@ -153,7 +157,7 @@ const sumMonthlyCosts = items =>
 
 const getMonthsBetweenDates = (startDate, endDate) => {
   const months = []
-  const current = parseSimpleDate(startDate)
+  const current = parseSimpleDate(startDate).startOf('month')
   const end = parseSimpleDate(endDate)
   while (current <= end) {
     months.push(current.clone())
@@ -207,6 +211,14 @@ const compareRoles = (a, b) => {
 const { t } = useI18n()
 const store = useStore()
 const socket = getCurrentInstance().appContext.config.globalProperties.$socket
+const { cellSaveErrorText, clearCellSaveError, saveCell } = useCellSave(
+  ({ person_id: personId }) => {
+    const person = personMap.value.get(personId)
+    return person?.full_name || person?.name || t('budget.new_hiring')
+  },
+  // As for a task, the name outlives an entry deleted meanwhile.
+  { rowsAreTasks: true }
+)
 
 // State
 // --------------------------------------------------------------------------
@@ -598,14 +610,20 @@ const sortDepartmentPersons = (a, b) => {
   return nameA === nameB ? compareRoles(a, b) : nameA.localeCompare(nameB)
 }
 
-const runRequest = async (key, request) => {
+// form: the ref of the item its form edits. A late answer must not land on a
+// form opened since for another item: compared by id, as the list builds its
+// rows again, or by object for a new item, which has no id.
+const runRequest = async (key, request, form) => {
+  const getItem = () => form?.value.id ?? form?.value
+  const item = getItem()
+  const isShown = () => getItem() === item
   loading[key] = true
   errors[key] = false
   try {
-    await request()
+    await request(isShown)
   } catch (error) {
     console.error(error)
-    errors[key] = true
+    if (isShown()) errors[key] = true
   }
   loading[key] = false
 }
@@ -635,15 +653,15 @@ const onChangeBudget = budget => {
   currentBudget.value = budget
 }
 
-const onEditBudgetClicked = () => {
-  budgetToEdit.value = currentBudget.value
+const openBudgetForm = budget => {
+  errors.createBudget = false
+  budgetToEdit.value = budget
   modals.createBudget = true
 }
 
-const onNewBudgetVersionClicked = () => {
-  budgetToEdit.value = {}
-  modals.createBudget = true
-}
+const onEditBudgetClicked = () => openBudgetForm(currentBudget.value)
+
+const onNewBudgetVersionClicked = () => openBudgetForm({})
 
 const onExportBudgetClicked = () => {
   const nameData = [
@@ -676,25 +694,29 @@ const onExportBudgetClicked = () => {
 }
 
 const createBudget = budget =>
-  runRequest('createBudget', async () => {
-    const productionId = currentProduction.value.id
-    if (budget.id) {
-      const { name, currency } = budget
-      await store.dispatch('updateProductionBudget', {
-        productionId,
-        budget: { id: currentBudget.value.id, name, currency }
-      })
-      mergeById(budgets.value, currentBudget.value.id, { name, currency })
-    } else {
-      const newBudget = await store.dispatch('createProductionBudget', {
-        productionId,
-        budget
-      })
-      budgets.value.unshift(newBudget)
-      currentBudget.value = newBudget
-    }
-    modals.createBudget = false
-  })
+  runRequest(
+    'createBudget',
+    async isShown => {
+      const productionId = currentProduction.value.id
+      if (budget.id) {
+        const { id, name, currency } = budget
+        await store.dispatch('updateProductionBudget', {
+          productionId,
+          budget: { id, name, currency }
+        })
+        mergeById(budgets.value, id, { name, currency })
+      } else {
+        const newBudget = await store.dispatch('createProductionBudget', {
+          productionId,
+          budget
+        })
+        budgets.value.unshift(newBudget)
+        currentBudget.value = newBudget
+      }
+      if (isShown()) modals.createBudget = false
+    },
+    budgetToEdit
+  )
 
 const onDeleteBudgetClicked = () => {
   errors.deleteBudget = false
@@ -713,15 +735,16 @@ const deleteBudget = () =>
     modals.deleteBudget = false
   })
 
-const onAddBudgetEntry = () => {
-  budgetEntryToEdit.value = {}
-  modals.createBudgetEntry = true
-}
-
-const editBudgetEntry = budgetEntry => {
+const openBudgetEntryForm = budgetEntry => {
+  errors.createBudgetEntry = false
+  errors.editBudgetEntry = false
   budgetEntryToEdit.value = budgetEntry
   modals.createBudgetEntry = true
 }
+
+const onAddBudgetEntry = () => openBudgetEntryForm({})
+
+const editBudgetEntry = budgetEntry => openBudgetEntryForm(budgetEntry)
 
 const confirmCreateBudgetEntry = budgetEntry => {
   const isEdit = Boolean(budgetEntry.id)
@@ -732,13 +755,13 @@ const confirmCreateBudgetEntry = budgetEntry => {
         position: budgetEntry.position,
         seniority: budgetEntry.seniority,
         start_date: budgetEntry.start_date,
-        months_duration: budgetEntry.duration,
+        months_duration: budgetEntry.months_duration,
         daily_salary: budgetEntry.daily_salary
       }
     : budgetEntry
   return runRequest(
     isEdit ? 'editBudgetEntry' : 'createBudgetEntry',
-    async () => {
+    async isShown => {
       await store.dispatch(
         isEdit ? 'updateProductionBudgetEntry' : 'createProductionBudgetEntry',
         {
@@ -748,8 +771,9 @@ const confirmCreateBudgetEntry = budgetEntry => {
           budgetEntry: { ...payload, person_id: budgetEntry.person?.id || null }
         }
       )
-      modals.createBudgetEntry = false
-    }
+      if (isShown()) modals.createBudgetEntry = false
+    },
+    budgetEntryToEdit
   )
 }
 
@@ -757,10 +781,10 @@ const confirmCreateBudgetEntry = budgetEntry => {
  * falls back to the computed salary rather than storing a 0 exception (which
  * the backend would drop anyway).
  */
-const addPersonException = ({ personEntry, month, value }) => {
-  const entry = budgetEntries.value.find(
-    e => e.id === personEntry.budget_entry_id
-  )
+const addPersonException = async ({ personEntry, month, value }) => {
+  const getEntry = () =>
+    budgetEntries.value.find(e => e.id === personEntry.budget_entry_id)
+  const entry = getEntry()
   if (!entry) return
   const monthKey = month.format('YYYY-MM')
   const amount = parseInt(value)
@@ -770,8 +794,10 @@ const addPersonException = ({ personEntry, month, value }) => {
   } else {
     delete exceptions[monthKey]
   }
-  entry.exceptions = exceptions
-  return runRequest('editBudgetEntry', () =>
+  const trackedEdit = trackEdit(getEntry, () => {
+    entry.exceptions = exceptions
+  })
+  const isSaved = await saveCell(entry, () =>
     store.dispatch('updateProductionBudgetEntry', {
       productionId: currentProduction.value.id,
       budgetId: currentBudget.value.id,
@@ -779,6 +805,11 @@ const addPersonException = ({ personEntry, month, value }) => {
       budgetEntry: entry
     })
   )
+  if (isSaved) {
+    trackedEdit.keep()
+  } else {
+    Object.assign(entry, trackedEdit.undo())
+  }
 }
 
 const deleteBudgetEntry = budgetEntry => {
@@ -884,7 +915,10 @@ const socketEvents = {
 // Watchers
 // --------------------------------------------------------------------------
 watch(currentProduction, loadBudgets)
-watch(currentBudget, loadBudgetEntries)
+watch(currentBudget, () => {
+  clearCellSaveError()
+  loadBudgetEntries()
+})
 
 // Lifecycle
 // --------------------------------------------------------------------------

@@ -47,7 +47,8 @@ import {
   PRODUCTION_REMOVE_ASSET_TYPE,
   PRODUCTION_REMOVE_TASK_STATUS,
   PRODUCTION_REMOVE_TASK_TYPE,
-  REMOVE_PRODUCTION,
+  RESET_ALL,
+  SET_PRODUCTION_DELETION,
   SET_CURRENT_PRODUCTION,
   UPDATE_METADATA_DESCRIPTOR_END,
   UPDATE_PRODUCTION
@@ -791,24 +792,6 @@ describe('Productions store', () => {
           start_date: '2026-01-01'
         })
       })
-    })
-
-    test('deleteProduction', async () => {
-      let mockCommit = vi.fn()
-      productionApi.deleteProduction = vi.fn(() => Promise.resolve({ id: '1' }))
-      await store.actions.deleteProduction({ commit: mockCommit, state: null }, 'production-id')
-      expect(productionApi.deleteProduction).toBeCalledTimes(1)
-      expect(mockCommit).toBeCalledTimes(1)
-      expect(mockCommit).toHaveBeenNthCalledWith(1, REMOVE_PRODUCTION, 'production-id')
-
-      mockCommit = vi.fn()
-      productionApi.deleteProduction = vi.fn(() => Promise.reject(new Error('error')))
-      try {
-        await store.actions.deleteProduction({ commit: mockCommit, state: null }, 'production-id')
-      } catch {
-        expect(productionApi.deleteProduction).toBeCalledTimes(1)
-        expect(mockCommit).toBeCalledTimes(0)
-      }
     })
 
     test('setProduction', () => {
@@ -2906,6 +2889,82 @@ describe('Productions store, production paths', () => {
       name: 'episode-stats',
       params: { production_id: 'production-id' }
     })
+  })
+})
+
+// The page may be left and opened again while Zou deletes.
+describe('Productions store, deletions', () => {
+  const alpha = { id: 'alpha', name: 'Alpha' }
+  const beta = { id: 'beta', name: 'Beta' }
+  let vuexStore
+
+  const statuses = () => vuexStore.getters.productionDeletions
+  const listed = () => vuexStore.getters.productions.map(({ id }) => id)
+
+  beforeEach(() => {
+    vuexStore = createStore({ modules: { productions: store } })
+    vuexStore.commit(RESET_ALL)
+    vuexStore.commit(LOAD_PRODUCTIONS_END, [{ ...alpha }, { ...beta }])
+  })
+  afterEach(() => {
+    vuexStore.commit(RESET_ALL)
+    vi.restoreAllMocks()
+  })
+
+  test.each([
+    ['the answer of Zou', () => Promise.resolve()],
+    // From another tab, or by a request Kitsu stopped waiting for.
+    ['a 404', () => Promise.reject(Object.assign(new Error(), { status: 404 }))]
+  ])('removes the production after %s', async (_, answer) => {
+    vi.spyOn(productionApi, 'deleteProduction').mockImplementation(answer)
+    const deletion = vuexStore.dispatch('deleteProduction', alpha)
+    expect(statuses()).toEqual({ alpha: 'running' })
+    expect(listed()).toEqual(['alpha', 'beta'])
+
+    await deletion
+    expect(statuses()).toEqual({ alpha: 'deleted' })
+    expect(listed()).toEqual(['beta'])
+  })
+
+  test.each([
+    ['failed', { status: 500 }],
+    ['refused', { status: 400 }],
+    ['refused', { status: 403 }],
+    ['unconfirmed', { status: 502 }],
+    ['unconfirmed', { isTimeout: true }]
+  ])('keeps the production of a deletion %s with %o', async (status, fields) => {
+    const failure = Object.assign(new Error('Failure'), fields)
+    vi.spyOn(productionApi, 'deleteProduction').mockRejectedValue(failure)
+
+    await expect(vuexStore.dispatch('deleteProduction', alpha)).rejects.toBe(
+      failure
+    )
+    expect(statuses()).toEqual({ alpha: status })
+    expect(listed()).toEqual(['alpha', 'beta'])
+  })
+
+  test('counts as deleted once Zou tells it, even without an answer', async () => {
+    let cut
+    vi.spyOn(productionApi, 'deleteProduction').mockImplementation(
+      () => new Promise((resolve, reject) => (cut = reject))
+    )
+    const deletion = vuexStore.dispatch('deleteProduction', alpha)
+    vuexStore.commit(SET_PRODUCTION_DELETION, {
+      productionId: 'alpha',
+      status: 'deleted'
+    })
+
+    cut(new Error('Request has been terminated'))
+    await deletion
+    expect(statuses()).toEqual({ alpha: 'deleted' })
+    expect(listed()).toEqual(['beta'])
+  })
+
+  test('starts over with another session', async () => {
+    vi.spyOn(productionApi, 'deleteProduction').mockResolvedValue()
+    await vuexStore.dispatch('deleteProduction', alpha)
+    vuexStore.commit(RESET_ALL)
+    expect(statuses()).toEqual({})
   })
 })
 

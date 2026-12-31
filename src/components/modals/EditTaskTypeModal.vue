@@ -203,7 +203,7 @@ const newPriority = forEntity =>
   1
 
 const confirmClicked = () => {
-  if (isNameTaken.value) return
+  if (props.isLoading || isNameTaken.value) return
   if (!form.value.name) {
     nameField.value?.focus()
     return

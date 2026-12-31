@@ -35,7 +35,16 @@ describe('CommentEditor', () => {
   const press = (key, options = {}) =>
     field().trigger('keydown', { key, ...options })
 
-  afterEach(() => wrapper.unmount())
+  // A frame after it takes the focus, the editor scrolls to its caret: jsdom
+  // has no scroll, and prints it.
+  beforeEach(() => {
+    vi.spyOn(window, 'scrollBy').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    wrapper.unmount()
+    vi.restoreAllMocks()
+  })
 
   it('shows its Markdown as rich text', async () => {
     await mountEditor({ modelValue: 'A **bold** move\n\n- one\n- two' })
@@ -146,6 +155,15 @@ describe('CommentEditor', () => {
       expect(chip.classes()).toContain('task-type')
       expect(chip.find('.dot').exists()).toBe(false)
       expect(lastValue()).toBe('#Modeling done')
+    })
+
+    it('flags the chip of a bot', async () => {
+      const bot = { full_name: 'Robo', id: 'bot-1', initials: 'R', is_bot: true }
+      await mountEditor({ members: [bot] })
+      wrapper.vm.insertText('@robo')
+      await flushPromises()
+      await press('Enter')
+      expect(field().find('[data-mention]').classes()).toContain('bot')
     })
 
     it('lists the task types of a #', async () => {

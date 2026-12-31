@@ -1481,6 +1481,8 @@ article.add-comment {
   // in a narrow panel, the status and the post button go under the icons
   flex-wrap: wrap;
   gap: var(--space-1);
+  // the frame of the first icon falls on the border of the field
+  margin-left: -0.5px;
   padding-bottom: var(--space-2);
 
   .button:not(.post-button),

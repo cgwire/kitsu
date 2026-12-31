@@ -70,11 +70,11 @@
     />
 
     <hard-delete-modal
-      :active="modals.isDeleteDisplayed"
-      :is-loading="loading.del"
-      :is-error="errors.del"
+      :active="modals.isDeleteDisplayed && deletionStatus !== 'deleted'"
+      :is-loading="deletionStatus === 'running'"
+      :is-error="['failed', 'refused', 'unconfirmed'].includes(deletionStatus)"
       :text="deleteText()"
-      :error-text="$t('productions.delete_error')"
+      :error-text="deleteErrorText"
       :lock-text="currentLockText"
       @cancel="modals.isDeleteDisplayed = false"
       @confirm="confirmDeleteProduction"
@@ -160,7 +160,6 @@ const groupBy = ref('')
 const errors = reactive({
   addMetadata: false,
   deleteProjectMetadata: false,
-  del: false,
   edit: false,
   takenMetadataName: ''
 })
@@ -168,7 +167,6 @@ const errors = reactive({
 const loading = reactive({
   addMetadata: false,
   deleteProjectMetadata: false,
-  del: false,
   edit: false,
   stats: false
 })
@@ -191,7 +189,17 @@ const productionAvatarFormData = computed(
 )
 const productions = computed(() => store.getters.productions)
 
-const currentLockText = computed(() => productionToDelete.value?.name || '')
+const deletionStatus = computed(
+  () => store.getters.productionDeletions[productionToDelete.value?.id]
+)
+
+// Deleting again right away would race the deletion still running: the modal
+// ignores any name typed for 'locked'.
+const currentLockText = computed(() =>
+  deletionStatus.value === 'unconfirmed'
+    ? 'locked'
+    : productionToDelete.value?.name || ''
+)
 
 const mergedProjectMetadataDescriptors = computed(
   () => store.getters.mergedProjectMetadataDescriptors
@@ -214,6 +222,13 @@ const groupByOptions = computed(() => [
 const isStatsDisplayed = computed(
   () => Object.keys(productionStats.value).length > 0
 )
+
+const deleteErrorText = computed(() => {
+  if (deletionStatus.value === 'refused') return t('productions.delete_refused')
+  return deletionStatus.value === 'unconfirmed'
+    ? t('productions.delete_unconfirmed')
+    : t('productions.delete_error')
+})
 
 const deleteProjectMetadataText = computed(() => {
   const d = findFirstProjectDescriptorByFieldName(
@@ -279,25 +294,14 @@ const removeProductionPicture = async () => {
   loading.edit = false
 }
 
-const confirmDeleteProduction = () => {
-  loading.del = true
-  errors.del = false
+// The store keeps where the deletion stands, for the modal to follow.
+const confirmDeleteProduction = () =>
   store
     .dispatch('deleteProduction', productionToDelete.value)
-    .then(() => {
-      modals.isDeleteDisplayed = false
-    })
-    .catch(err => {
-      console.error(err)
-      errors.del = true
-    })
-    .finally(() => {
-      loading.del = false
-    })
-}
+    .catch(err => console.error(err))
 
-// A save or a deletion can still fail after Cancel: its error is cleared on
-// opening, not on closing.
+// A save can still fail after Cancel: its error is cleared on opening, not on
+// closing.
 const onEditClicked = production => {
   store.dispatch('storeProductionPicture', null)
   productionToEdit.value = production
@@ -305,9 +309,14 @@ const onEditClicked = production => {
   modals.isEditDisplayed = true
 }
 
+// The failure of a past deletion stays, unlike a refusal: some data may be
+// gone. A production already deleted is back when a listing sent before the
+// end lands after it.
 const onDeleteClicked = production => {
   productionToDelete.value = production
-  errors.del = false
+  if (['deleted', 'refused'].includes(deletionStatus.value)) {
+    store.commit('SET_PRODUCTION_DELETION', { productionId: production.id })
+  }
   modals.isDeleteDisplayed = true
 }
 

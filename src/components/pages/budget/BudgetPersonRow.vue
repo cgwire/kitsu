@@ -100,14 +100,10 @@
           type="number"
           min="0"
           step="1"
-          :value="getMonthCost(personEntry, month)"
-          @change="
-            $emit('add-person-exception', {
-              personEntry,
-              month,
-              value: $event.target.value
-            })
-          "
+          :value="getShownAmount(month)"
+          @blur="onAmountBlur"
+          @change="onAmountChange(month, $event.target.value)"
+          @input="onAmountInput(month, $event.target.value)"
         />
       </div>
       <span v-else>&nbsp;</span>
@@ -144,7 +140,7 @@
 
 <script setup>
 import { XIcon } from '@lucide/vue'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useStore } from 'vuex'
 
 import { getMonthCost } from '@/lib/budget'
@@ -154,7 +150,7 @@ import PeopleAvatar from '@/components/widgets/PeopleAvatar.vue'
 import PeopleName from '@/components/widgets/PeopleName.vue'
 import RowActionsCell from '@/components/cells/RowActionsCell.vue'
 
-defineEmits([
+const emit = defineEmits([
   'delete-budget-entry',
   'edit-budget-entry',
   'add-person-exception'
@@ -201,6 +197,11 @@ const props = defineProps({
   }
 })
 
+// The amount of the cell being typed in. The event that follows the save of
+// another one often comes meanwhile and draws every row again: the cell would
+// take its former amount back under the keys.
+const typedAmount = ref(null)
+
 const personMap = computed(() => store.getters.personMap)
 
 const personDonePrevisional = computed(() => {
@@ -240,6 +241,30 @@ const personTotalGap = computed(() => {
 const hasException = (personEntry, month) => {
   const monthKey = typeof month === 'string' ? month : month.format('YYYY-MM')
   return personEntry.exceptions?.[monthKey] != null
+}
+
+const getShownAmount = month =>
+  typedAmount.value?.monthKey === month.format('YYYY-MM')
+    ? typedAmount.value.amount
+    : getMonthCost(props.personEntry, month)
+
+// A switch to another window leaves the cell its focus. Safari sends a blur
+// then, without the change that saves the amount.
+const onAmountBlur = ({ target }) => {
+  if (document.activeElement !== target) typedAmount.value = null
+}
+
+const onAmountInput = (month, amount) => {
+  typedAmount.value = { amount, monthKey: month.format('YYYY-MM') }
+}
+
+const onAmountChange = (month, value) => {
+  typedAmount.value = null
+  emit('add-person-exception', {
+    personEntry: props.personEntry,
+    month,
+    value
+  })
 }
 
 /* It tells whether the real cost spent for the given month went over the

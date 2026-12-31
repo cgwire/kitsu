@@ -141,6 +141,7 @@ const clearMessages = () => {
 }
 
 const confirmClicked = async () => {
+  if (isLoading.value) return
   clearMessages()
   isLoading.value = true
   try {
@@ -162,6 +163,7 @@ const confirmClicked = async () => {
 }
 
 const disableTwoFactorAuthenticationClicked = async () => {
+  if (isLoading.value) return
   clearMessages()
   isLoading.value = true
   try {

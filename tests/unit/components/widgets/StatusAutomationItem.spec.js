@@ -1,4 +1,3 @@
-import { enableAutoUnmount } from '@vue/test-utils'
 import { createStore } from 'vuex'
 
 import StatusAutomationItem from '@/components/widgets/StatusAutomationItem.vue'
@@ -23,8 +22,6 @@ const statusAutomation = {
   out_task_status_id: 'ready',
   out_only_if_task_status_ids: ['todo']
 }
-
-enableAutoUnmount(afterEach)
 
 describe('StatusAutomationItem', () => {
   const mountItem = props =>

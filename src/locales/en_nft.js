@@ -80,7 +80,6 @@ export default {
   },
 
   productions: {
-    delete_error: 'An error occurred while deleting this production. There may be existing data currently linked to it. Are you sure this production has no task, NFT, or asset linked to it? Kitsu doesn\'t allow production deletion. If you don\'t want to see the production anymore, you can close it instead.',
     clients: {
       access_task_list: 'Asset, NFT, and edit lists',
       access_task_list_description: 'Clients can open the asset, NFT, and edit lists and their pages.',

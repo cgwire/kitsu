@@ -1,4 +1,4 @@
-import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { createStore } from 'vuex'
 
 import i18n, { loadLocaleMessages } from '@/lib/i18n'
@@ -13,9 +13,6 @@ import TwoFactorAuthentication from '@/components/widgets/TwoFactorAuthenticatio
 import { mountWithI18n, shallowMountWithI18n } from '../fixtures/i18n'
 
 vi.mock('@unhead/vue', () => ({ useHead: vi.fn() }))
-
-// A page left mounted renders again on each locale change of a later test.
-enableAutoUnmount(afterEach)
 
 const INFO_CARD = 0
 const NOTIFICATIONS_CARD = 1

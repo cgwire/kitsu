@@ -608,6 +608,54 @@ describe('Breakdown store, through a store', () => {
       )
     })
 
+    describe('a label Zou refuses', () => {
+      const refusal = new Error('Refused')
+      const saveRefusedLabel = async (store, meanwhile = () => {}) => {
+        breakdownStore.state.casting = {
+          sh1: [{ asset_id: 'a1', nb_occurences: 2, label: 'animate' }]
+        }
+        client.pput.mockImplementationOnce(async () => {
+          meanwhile()
+          throw refusal
+        })
+        await expect(
+          store.dispatch('setAssetLinkLabel', {
+            label: 'fixed',
+            asset: { asset_id: 'a1' },
+            targetEntityId: 'sh1'
+          })
+        ).rejects.toBe(refusal)
+      }
+
+      test('puts the former one back', async () => {
+        const store = buildStore()
+        const labelsDuringSave = []
+
+        await saveRefusedLabel(store, () =>
+          labelsDuringSave.push(store.getters.casting.sh1[0].label)
+        )
+
+        expect(labelsDuringSave).toEqual(['fixed'])
+        expect(store.getters.casting.sh1).toEqual([
+          { asset_id: 'a1', nb_occurences: 2, label: 'animate' }
+        ])
+      })
+
+      test('leaves a casting loaded during the save as it is', async () => {
+        const store = buildStore()
+
+        await saveRefusedLabel(store, () => {
+          breakdownStore.state.casting.sh1 = [
+            { asset_id: 'a1', nb_occurences: 3, label: 'fixed' }
+          ]
+        })
+
+        expect(store.getters.casting.sh1).toEqual([
+          { asset_id: 'a1', nb_occurences: 3, label: 'fixed' }
+        ])
+      })
+    })
+
     test('imports a casting file', async () => {
       const store = buildStore()
       const formData = { file: 'casting.csv' }

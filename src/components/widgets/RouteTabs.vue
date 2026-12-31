@@ -1,5 +1,5 @@
 <template>
-  <div class="tabs">
+  <div class="tabs" ref="barRef" @focusin="showWholeTab($event.target)">
     <ul>
       <li
         :key="`route-tab-${tab.name}`"
@@ -19,7 +19,13 @@
 </template>
 
 <script setup>
-defineProps({
+import { ref, watch } from 'vue'
+
+import { showWholeTab } from '@/lib/tabs'
+
+// Props
+// --------------------------------------------------------------------------
+const props = defineProps({
   activeTab: {
     type: String,
     default: ''
@@ -33,6 +39,24 @@ defineProps({
     default: 'tab'
   }
 })
+
+// State
+// --------------------------------------------------------------------------
+const barRef = ref(null)
+
+// Watchers
+// --------------------------------------------------------------------------
+// A count that loads with its tab lengthens the label.
+watch(
+  () => props.tabs.map(tab => tab.label).join(),
+  () => {
+    const tab = barRef.value.querySelector('a:focus')
+    if (tab) {
+      showWholeTab(tab)
+    }
+  },
+  { flush: 'post' }
+)
 </script>
 
 <style lang="scss" scoped>

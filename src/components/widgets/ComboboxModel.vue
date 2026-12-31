@@ -57,7 +57,7 @@ const emitEnter = value => {
 const reset = () => {
   if (props.models.length > 0) {
     currentModelId.value =
-      props.models.find(model => model.id === props.modelValue.id) ??
+      props.models.find(model => model.id === props.modelValue.id)?.id ??
       props.models[0].id
     modelMap.value = {}
     modelOptions.value = props.models.map(model => ({

@@ -12,20 +12,21 @@
         v-model="form.label"
         v-focus
       />
-
-      <modal-footer
-        :confirm-label="$t('breakdown.change_label')"
-        :is-error="isError"
-        :is-loading="isLoading"
-        @confirm="confirm"
-        @cancel="$emit('cancel')"
-      />
     </form>
+
+    <modal-footer
+      :confirm-label="$t('breakdown.change_label')"
+      :error-text="$t('breakdown.save_error')"
+      :is-error="isError"
+      :is-loading="isLoading"
+      @confirm="confirm"
+      @cancel="$emit('cancel')"
+    />
   </base-modal>
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import BaseModal from '@/components/modals/BaseModal.vue'
@@ -59,21 +60,16 @@ const typeOptions = computed(() => [
 // Functions
 
 const confirm = () => {
-  emit('confirm', form.value)
+  if (!props.isLoading) emit('confirm', form.value)
 }
 
 // Watchers
 
+// Each opening drops a choice that was not saved
 watch(
-  () => props.label,
-  label => {
-    form.value.label = label
+  () => props.active,
+  isActive => {
+    if (isActive) form.value.label = props.label
   }
 )
-
-// Lifecycle
-
-onMounted(() => {
-  form.value.label = props.label
-})
 </script>

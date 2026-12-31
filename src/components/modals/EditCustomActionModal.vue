@@ -119,6 +119,7 @@ const isEditing = computed(() => Boolean(props.customActionToEdit?.id))
 // Functions
 
 const confirmClicked = () => {
+  if (props.isLoading) return
   errors.name = false
   errors.url = false
   if (!form.name) {
